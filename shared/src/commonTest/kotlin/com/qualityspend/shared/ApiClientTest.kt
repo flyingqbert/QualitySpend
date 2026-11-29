@@ -104,4 +104,18 @@ class ApiClientTest {
         assertEquals(ApiResult.Ok(Unit), api.signOutDevice("d2"))
         assertEquals("needs_reauth", api.items().getOrNull()!!.single().status)
     }
+
+    @Test fun `errors have separate text for failed loads and failed edits`() {
+        assertEquals("You're offline. Pull down to try again.", AppError.Offline.readMessage)
+        assertEquals("You're offline. Changes weren't saved.", AppError.Offline.writeMessage)
+        assertEquals(AppError.Offline.writeMessage, AppError.Offline.message)
+        val server = AppError.Server("internal")
+        assertEquals("Couldn't load. Pull down to try again.", server.readMessage)
+        assertEquals("Something went wrong. Try again.", server.writeMessage)
+        // Errors that aren't about connectivity read the same either way.
+        val dup = AppError.DuplicateName("You already have a category called Pets.")
+        assertEquals(dup.message, dup.readMessage)
+        assertEquals(dup.message, dup.writeMessage)
+        assertEquals(AppError.DeviceSignedOut.message, AppError.DeviceSignedOut.readMessage)
+    }
 }

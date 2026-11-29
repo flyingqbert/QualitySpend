@@ -56,7 +56,12 @@ sealed interface ApiResult<out T> {
 }
 // helpers: onOk {}, onErr {}, getOrNull(), map {}
 
-sealed interface AppError { val message: String }  // message is user-facing, sentence case
+sealed interface AppError {
+    val message: String       // = writeMessage (kept for existing callers)
+    val writeMessage: String  // an edit failed: Offline → "You're offline. Changes weren't saved."
+    val readMessage: String   // a load/refresh/sync failed: Offline → "You're offline. Pull down to try again.",
+                              //   Server → "Couldn't load. Pull down to try again."; others same as message
+}
   Offline              // no connection / timeout ("You're offline. Changes weren't saved.")
   Unauthorized         // token rejected after refresh → go to Sign in
   DeviceSignedOut      // code device_signed_out → this device was signed out elsewhere → Sign in

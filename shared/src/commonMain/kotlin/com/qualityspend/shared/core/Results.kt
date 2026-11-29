@@ -18,12 +18,20 @@ inline fun <T, R> ApiResult<T>.map(f: (T) -> R): ApiResult<R> = when (this) {
 inline fun <T> ApiResult<T>.onOk(f: (T) -> Unit): ApiResult<T> = also { if (it is ApiResult.Ok) f(it.value) }
 inline fun <T> ApiResult<T>.onErr(f: (AppError) -> Unit): ApiResult<T> = also { if (it is ApiResult.Err) f(it.error) }
 
-/** Errors the app can act on. [message] is user-facing, sentence case. */
+/**
+ * Errors the app can act on. All text is user-facing, sentence case:
+ * - [readMessage] when loading or refreshing failed (screen error state, pull-to-refresh, Sync now);
+ * - [writeMessage] when an edit failed (snackbar after a rollback);
+ * - [message] is the same as [writeMessage], kept so existing callers work.
+ */
 sealed interface AppError {
     val message: String
+    val writeMessage: String get() = message
+    val readMessage: String get() = message
 
     data object Offline : AppError {
         override val message = "You're offline. Changes weren't saved."
+        override val readMessage = "You're offline. Pull down to try again."
     }
     data object Unauthorized : AppError {
         override val message = "Sign in again to continue."
@@ -40,7 +48,9 @@ sealed interface AppError {
     data class NotFound(override val message: String = "It's no longer there.") : AppError
     data class Validation(override val message: String) : AppError
     data class Plaid(override val message: String = "The bank connection had a problem. Try again.") : AppError
-    data class Server(val code: String, override val message: String = "Something went wrong. Try again.") : AppError
+    data class Server(val code: String, override val message: String = "Something went wrong. Try again.") : AppError {
+        override val readMessage: String get() = "Couldn't load. Pull down to try again."
+    }
 
     companion object {
         /** Maps the backend's ErrorResponse code (and HTTP status) to a typed error. */
