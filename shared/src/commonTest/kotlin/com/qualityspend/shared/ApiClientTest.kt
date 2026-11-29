@@ -1,0 +1,107 @@
+package com.qualityspend.shared
+
+import com.qualityspend.shared.api.ItemDto
+import com.qualityspend.shared.api.MeResponse
+import com.qualityspend.shared.api.SplitDto
+import com.qualityspend.shared.api.TransactionPage
+import com.qualityspend.shared.api.TransactionQuery
+import com.qualityspend.shared.api.TransactionUpdate
+import com.qualityspend.shared.core.ApiResult
+import com.qualityspend.shared.core.AppError
+import com.qualityspend.shared.core.getOrNull
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class ApiClientTest {
+
+    @Test fun `sends the bearer token and device headers`() = runTest {
+        val server = FakeServer()
+        server.on("GET /v1/me") { ok(json(MeResponse("u1", "matt@example.com", "Matt", "dev-1234"))) }
+        val me = testApi(server).me().getOrNull()
+        assertEquals("u1", me?.userId)
+        val h = server.requests.single().headers
+        assertEquals("Bearer tok-1", h["Authorization"])
+        assertEquals("dev-1234", h["X-Device-Id"])
+        assertEquals("Pixel 9", h["X-Device-Name"])
+        assertEquals("android", h["X-Device-Platform"])
+    }
+
+    @Test fun `retries once with a refreshed token after a 401`() = runTest {
+        val server = FakeServer()
+        val auth = CountingAuth()
+        server.on("GET /v1/me") { req ->
+            if (req.headers["Authorization"] == "Bearer tok-2") ok(json(MeResponse("u1", null, null, "d")))
+            else error(HttpStatusCode.Unauthorized, "unauthorized")
+        }
+        assertIs<ApiResult.Ok<MeResponse>>(testApi(server, auth).me())
+        assertEquals(1, auth.refreshes)
+        assertEquals(2, server.requests.size)
+    }
+
+    @Test fun `a signed-out device reports DeviceSignedOut and tells the session`() = runTest {
+        val server = FakeServer()
+        server.on("GET /v1/items") { error(HttpStatusCode.Unauthorized, "device_signed_out") }
+        val signedOut = mutableListOf<AppError>()
+        val r = testApi(server, signedOut = signedOut).items()
+        assertEquals(AppError.DeviceSignedOut, (r as ApiResult.Err).error)
+        assertEquals(listOf<AppError>(AppError.DeviceSignedOut), signedOut)
+        assertEquals(1, server.requests.size) // no token refresh for a revoked device
+    }
+
+    @Test fun `maps error codes to typed errors`() = runTest {
+        val server = FakeServer()
+        server.on("POST /v1/items/i1/sync") { error(HttpStatusCode.Conflict, "needs_reauth", "The bank needs you to sign in again") }
+        server.on("POST /v1/categories") { error(HttpStatusCode.Conflict, "duplicate_name", "That name is already used") }
+        server.on("PUT /v1/transactions/t1/splits") { error(HttpStatusCode.BadRequest, "split_mismatch", "Split lines add up to \$63.20") }
+        server.on("PATCH /v1/transactions/t1") { error(HttpStatusCode.BadRequest, "bad_request", "Note is too long (500 characters max)") }
+        server.on("GET /v1/labels") { error(HttpStatusCode.InternalServerError, "internal", "Something went wrong") }
+        val api = testApi(server)
+
+        assertEquals(AppError.NeedsReauth("i1"), (api.syncItem("i1") as ApiResult.Err).error)
+        assertIs<AppError.DuplicateName>((api.createCategory(com.qualityspend.shared.api.CreateCategoryRequest("Groceries")) as ApiResult.Err).error)
+        val split = (api.setSplits("t1", listOf(SplitDto("c", 1))) as ApiResult.Err).error
+        assertIs<AppError.SplitMismatch>(split)
+        assertEquals("Split lines add up to \$63.20", split.message)
+        assertEquals(AppError.Validation("Note is too long (500 characters max)"), (api.updateTransaction("t1", TransactionUpdate(note = "x")) as ApiResult.Err).error)
+        assertEquals(AppError.Server("internal"), (api.labels() as ApiResult.Err).error)
+    }
+
+    @Test fun `network failure is Offline, not a crash`() = runTest {
+        val server = FakeServer()
+        server.on("GET /v1/items") { throw kotlinx.io.IOException("connection refused") }
+        assertEquals(AppError.Offline, (testApi(server).items() as ApiResult.Err).error)
+    }
+
+    @Test fun `transaction filters become query parameters and bodies are JSON`() = runTest {
+        val server = FakeServer()
+        server.on("GET /v1/transactions") { ok(json(TransactionPage(emptyList(), null))) }
+        server.on("PATCH /v1/transactions/t1") { ok(json(sampleTxnDto("t1"))) }
+        val api = testApi(server)
+        api.transactions(TransactionQuery(month = "2026-11", category = "uncategorized", needsReview = true, search = " ", limit = 2, cursor = "abc"))
+        val url = server.requests[0].url
+        assertEquals("2026-11", url.parameters["month"])
+        assertEquals("uncategorized", url.parameters["category"])
+        assertEquals("true", url.parameters["needsReview"])
+        assertEquals("2", url.parameters["limit"])
+        assertEquals("abc", url.parameters["cursor"])
+        assertEquals(null, url.parameters["search"]) // blank search is left out
+        assertEquals(null, url.parameters["pending"])
+
+        api.updateTransaction("t1", TransactionUpdate(categoryId = "c1", reviewed = true))
+        val body = server.bodyOf(server.requests[1])
+        assertTrue(body.contains("\"categoryId\":\"c1\"") && body.contains("\"reviewed\":true"), body)
+    }
+
+    @Test fun `204 responses map to Unit and lists decode`() = runTest {
+        val server = FakeServer()
+        server.on("DELETE /v1/devices/d2") { ok("", HttpStatusCode.NoContent) }
+        server.on("GET /v1/items") { ok(json(listOf(ItemDto("i1", "Baxter Credit Union", "needs_reauth", null, false, emptyList())))) }
+        val api = testApi(server)
+        assertEquals(ApiResult.Ok(Unit), api.signOutDevice("d2"))
+        assertEquals("needs_reauth", api.items().getOrNull()!!.single().status)
+    }
+}

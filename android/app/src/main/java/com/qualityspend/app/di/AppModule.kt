@@ -1,0 +1,63 @@
+package com.qualityspend.app.di
+
+import com.qualityspend.app.BuildConfig
+import com.qualityspend.app.core.auth.AuthManager
+import com.qualityspend.app.core.auth.FirebaseAuthGateway
+import com.qualityspend.app.core.auth.SessionController
+import com.qualityspend.app.core.auth.SignOutThisDevice
+import com.qualityspend.app.core.device.DeviceNames
+import com.qualityspend.app.core.settings.AppPreferences
+import com.qualityspend.app.feature.accounts.AccountsViewModel
+import com.qualityspend.app.feature.signin.SignInViewModel
+import com.qualityspend.app.navigation.AppShellViewModel
+import com.qualityspend.shared.auth.ApiConfig
+import com.qualityspend.shared.auth.AuthProvider
+import com.qualityspend.shared.auth.DeviceInfo
+import com.qualityspend.shared.auth.DevicePlatform
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.runBlocking
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.module.dsl.viewModelOf
+import org.koin.core.qualifier.named
+import org.koin.dsl.module
+
+/** Lives as long as the process: session watching, post-sign-in registration. */
+val AppScope = named("qualityspend.appScope")
+
+/**
+ * Android-side bindings. `:shared`'s `sharedModule` needs exactly three things from us:
+ * [AuthProvider], [DeviceInfo] and [ApiConfig]. Everything else here is app plumbing and
+ * ViewModels (add yours to [viewModelsModule]).
+ */
+val appModule = module {
+    single<CoroutineScope>(AppScope) { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
+    single { AppPreferences(androidContext()) }
+    single { AuthManager(get(), FirebaseAuthGateway.create(androidContext()), get(AppScope)) }
+    single<AuthProvider> { get<AuthManager>() }
+    single { SessionController(get(), get(), get(AppScope)) }
+    single<SignOutThisDevice> { get<SessionController>() }
+
+    // Both read DataStore once, the first time the API client is built (after sign-in, off the
+    // first frame). The device id must be stable before any request goes out, hence blocking.
+    single {
+        val prefs = get<AppPreferences>()
+        DeviceInfo(
+            id = runBlocking { prefs.deviceId() },
+            name = DeviceNames.current(androidContext()),
+            platform = DevicePlatform.Android,
+        )
+    }
+    single {
+        val override = if (BuildConfig.DEBUG) runBlocking { get<AppPreferences>().baseUrlOverride() } else null
+        ApiConfig(baseUrl = override ?: BuildConfig.API_BASE_URL)
+    }
+}
+
+/** One line per screen ViewModel. Parameters come from Koin; nav args via `SavedStateHandle`. */
+val viewModelsModule = module {
+    viewModelOf(::AppShellViewModel)
+    viewModelOf(::SignInViewModel)
+    viewModelOf(::AccountsViewModel)
+}

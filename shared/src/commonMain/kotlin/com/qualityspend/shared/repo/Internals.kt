@@ -1,0 +1,80 @@
+package com.qualityspend.shared.repo
+
+import com.qualityspend.shared.core.AppError
+import com.qualityspend.shared.core.Loadable
+import com.qualityspend.shared.model.Category
+import com.qualityspend.shared.model.Transaction
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.datetime.YearMonth
+
+/**
+ * Glue between repositories: after a write succeeds anywhere, derived data (budgets, overview) is
+ * refreshed in the background; on sign-out every cache is dropped.
+ */
+internal class CacheCoordinator {
+    private val changeListeners = mutableListOf<() -> Unit>()
+    private val clearListeners = mutableListOf<() -> Unit>()
+
+    fun onDataChanged(listener: () -> Unit) { changeListeners += listener }
+    fun onClear(listener: () -> Unit) { clearListeners += listener }
+
+    /** Something that feeds budgets or the overview changed on the server. */
+    fun dataChanged() = changeListeners.toList().forEach { it() }
+    fun clearAll() = clearListeners.toList().forEach { it() }
+}
+
+internal data class TxnChange(val before: Transaction?, val after: Transaction?)
+
+/** The one in-memory copy of every transaction the app has seen. Lists hold ids and read rows from here. */
+internal class TransactionStore {
+    val cache = MutableStateFlow<Map<String, Transaction>>(emptyMap())
+    /** Bumped when server-side changes may have touched many rows (rule applied, sync, merge). */
+    val staleTicks = MutableStateFlow(0)
+    private val listeners = mutableListOf<(TxnChange) -> Unit>()
+
+    fun onChange(listener: (TxnChange) -> Unit) { listeners += listener }
+
+    fun putAll(list: List<Transaction>) {
+        if (list.isEmpty()) return
+        cache.update { m -> m + list.associateBy { it.id } }
+    }
+
+    /** Replaces one row and tells listeners (overview counts, review queue) what changed. */
+    fun replace(before: Transaction?, after: Transaction?) {
+        val id = (after ?: before)?.id ?: return
+        cache.update { m -> if (after == null) m - id else m + (id to after) }
+        val change = TxnChange(before, after)
+        listeners.toList().forEach { it(change) }
+    }
+
+    operator fun get(id: String): Transaction? = cache.value[id]
+
+    fun markStale() = staleTicks.update { it + 1 }
+    fun clear() { cache.value = emptyMap(); markStale() }
+}
+
+/** Whether [t] still belongs in a list with this filter, so optimistic edits move rows in and out. */
+internal fun TransactionFilter.matches(t: Transaction): Boolean {
+    month?.let { if (YearMonth(t.date.year, t.date.month) != it) return false }
+    categoryId?.let { c ->
+        if (c == Category.UNCATEGORIZED_ID) {
+            if (!t.isUncategorized) return false
+        } else if (t.categoryId != c && t.splits.none { it.categoryId == c }) {
+            return false
+        }
+    }
+    accountId?.let { if (t.accountId != it) return false }
+    labelId?.let { if (it !in t.labelIds) return false }
+    needsReview?.let { if (t.needsReview != it) return false }
+    pending?.let { if (t.pending != it) return false }
+    search?.trim()?.takeIf { it.isNotEmpty() }?.let { if (!t.merchant.contains(it, ignoreCase = true)) return false }
+    return true
+}
+
+/** Newest first, the server's order. */
+internal val transactionOrder = compareByDescending<Transaction> { it.date }.thenByDescending { it.id }
+
+internal fun <T> MutableStateFlow<Loadable<T>>.startLoading() = update { it.copy(loading = true, error = null) }
+internal fun <T> MutableStateFlow<Loadable<T>>.loaded(value: T) { this.value = Loadable(value) }
+internal fun <T> MutableStateFlow<Loadable<T>>.failed(error: AppError) = update { it.copy(loading = false, error = error) }

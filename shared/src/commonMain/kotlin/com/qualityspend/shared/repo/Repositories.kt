@@ -1,0 +1,177 @@
+package com.qualityspend.shared.repo
+
+import com.qualityspend.shared.core.ApiResult
+import com.qualityspend.shared.core.AppError
+import com.qualityspend.shared.core.Loadable
+import com.qualityspend.shared.model.ApplyResult
+import com.qualityspend.shared.model.BudgetMonth
+import com.qualityspend.shared.model.Category
+import com.qualityspend.shared.model.Connection
+import com.qualityspend.shared.model.Device
+import com.qualityspend.shared.model.Label
+import com.qualityspend.shared.model.Me
+import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.Overview
+import com.qualityspend.shared.model.ReviewQueue
+import com.qualityspend.shared.model.Rule
+import com.qualityspend.shared.model.RuleDraft
+import com.qualityspend.shared.model.RuleSaved
+import com.qualityspend.shared.model.Split
+import com.qualityspend.shared.model.SyncResult
+import com.qualityspend.shared.model.Transaction
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlin.time.Instant
+
+/** "Today" for display logic; fixed in fakes so screenshots never change. */
+interface AppClock {
+    fun now(): Instant
+    fun today(): LocalDate
+    fun currentMonth(): YearMonth = today().let { YearMonth(it.year, it.month) }
+}
+
+sealed interface SessionEvent {
+    /** Unauthorized or DeviceSignedOut: go to Sign in. */
+    data class SignedOut(val reason: AppError) : SessionEvent
+}
+
+interface SessionRepository {
+    val me: StateFlow<Loadable<Me>>
+    val devices: StateFlow<Loadable<List<Device>>>
+    val events: SharedFlow<SessionEvent>
+    /** Call right after sign-in: registers this device with the backend. */
+    suspend fun refreshMe(): ApiResult<Me>
+    suspend fun refreshDevices(): ApiResult<List<Device>>
+    /** Optimistic: the row disappears at once and comes back on error. */
+    suspend fun signOutDevice(id: String): ApiResult<Unit>
+    suspend fun signOutOtherDevices(): ApiResult<Int>
+    /** On sign-out: drops every repository's in-memory cache. */
+    fun clear()
+}
+
+interface ConnectionsRepository {
+    val connections: StateFlow<Loadable<List<Connection>>>
+    suspend fun refresh(): ApiResult<List<Connection>>
+    /** Token for Plaid Link; pass [fixItemId] to open update mode ("Fix connection"). */
+    suspend fun createLinkToken(fixItemId: String? = null, androidPackageName: String? = null): ApiResult<String>
+    suspend fun exchange(publicToken: String, institutionId: String?, institutionName: String?): ApiResult<Connection>
+    suspend fun syncNow(itemId: String): ApiResult<SyncResult>
+    /** Pull-to-refresh: "Sync now" for every connected item, then refresh everything shown. */
+    suspend fun syncAll(): ApiResult<SyncResult>
+    suspend fun reauthComplete(itemId: String): ApiResult<Connection>
+    suspend fun remove(itemId: String): ApiResult<Unit>
+}
+
+data class TransactionFilter(
+    val month: YearMonth? = null,
+    /** A category id, or [Category.UNCATEGORIZED_ID]. */
+    val categoryId: String? = null,
+    val accountId: String? = null,
+    val labelId: String? = null,
+    val needsReview: Boolean? = null,
+    val pending: Boolean? = null,
+    val search: String? = null,
+    val pageSize: Int = 50,
+)
+
+data class PagedState(
+    val items: List<Transaction> = emptyList(),
+    /** First page / refresh in flight. */
+    val loading: Boolean = false,
+    val loadingMore: Boolean = false,
+    val endReached: Boolean = false,
+    val error: AppError? = null,
+    /** True once the first page has arrived (tells "empty" apart from "not loaded yet"). */
+    val loaded: Boolean = false,
+)
+
+/** One list (one filter). Rows come from the shared cache, so edits anywhere show up here at once. */
+interface TransactionPager {
+    val filter: TransactionFilter
+    val state: StateFlow<PagedState>
+    suspend fun refresh()
+    /** No-op when the end is reached or a load is running. */
+    suspend fun loadMore()
+}
+
+interface TransactionsRepository {
+    fun pager(filter: TransactionFilter): TransactionPager
+    fun observe(id: String): Flow<Transaction?>
+    suspend fun get(id: String): ApiResult<Transaction>
+
+    /** Needs-review transactions, newest first. */
+    val reviewQueue: StateFlow<ReviewQueue>
+    suspend fun refreshReviewQueue()
+    /** The item to open after [afterId] is handled; null when the queue is empty. */
+    fun nextToReview(afterId: String): Transaction?
+
+    suspend fun categorize(id: String, categoryId: String?, markReviewed: Boolean = true): ApiResult<Transaction>
+    suspend fun markReviewed(id: String, reviewed: Boolean = true): ApiResult<Transaction>
+    suspend fun setLabels(id: String, labelIds: List<String>): ApiResult<Transaction>
+    /** An empty string clears the note. */
+    suspend fun setNote(id: String, note: String): ApiResult<Transaction>
+    suspend fun setExcluded(id: String, excluded: Boolean): ApiResult<Transaction>
+    /** Empty list un-splits. Checked locally first: lines must add up ([AppError.SplitMismatch]). */
+    suspend fun setSplits(id: String, splits: List<Split>): ApiResult<Transaction>
+    suspend fun bulkUpdate(
+        ids: List<String>,
+        categoryId: String? = null,
+        addLabelIds: List<String> = emptyList(),
+        markReviewed: Boolean = false,
+    ): ApiResult<Int>
+}
+
+interface CategoriesRepository {
+    /** Active categories in display order. */
+    val categories: StateFlow<Loadable<List<Category>>>
+    /** Including archived ones (Manage categories). */
+    val allCategories: StateFlow<Loadable<List<Category>>>
+    suspend fun refresh(): ApiResult<List<Category>>
+    suspend fun create(name: String, monthlyBudget: Money?, rollover: Boolean): ApiResult<Category>
+    suspend fun rename(id: String, name: String): ApiResult<Category>
+    /** Null = "No budget (track only)". */
+    suspend fun setBudget(id: String, monthlyBudget: Money?): ApiResult<Category>
+    suspend fun setRollover(id: String, rollover: Boolean): ApiResult<Category>
+    suspend fun setArchived(id: String, archived: Boolean): ApiResult<Category>
+    suspend fun reorder(ids: List<String>): ApiResult<Unit>
+    suspend fun merge(id: String, intoId: String): ApiResult<Unit>
+    /** "Uncategorized" for null or an unknown id. */
+    fun nameOf(id: String?): String
+}
+
+interface LabelsRepository {
+    val labels: StateFlow<Loadable<List<Label>>>
+    suspend fun refresh(): ApiResult<List<Label>>
+    suspend fun create(name: String): ApiResult<Label>
+    suspend fun delete(id: String): ApiResult<Unit>
+    fun nameOf(id: String): String?
+}
+
+interface RulesRepository {
+    val rules: StateFlow<Loadable<List<Rule>>>
+    suspend fun refresh(): ApiResult<List<Rule>>
+    suspend fun create(draft: RuleDraft, applyToPast: Boolean = false): ApiResult<RuleSaved>
+    suspend fun update(id: String, draft: RuleDraft, applyToPast: Boolean = false): ApiResult<RuleSaved>
+    suspend fun setEnabled(id: String, enabled: Boolean): ApiResult<RuleSaved>
+    suspend fun delete(id: String): ApiResult<Unit>
+    suspend fun reorder(ids: List<String>): ApiResult<Unit>
+    suspend fun applyToPast(id: String): ApiResult<ApplyResult>
+    /** "Always categorize Chipotle as Dining out": a merchant-is rule, applied to past transactions. */
+    suspend fun alwaysCategorize(merchant: String, categoryId: String): ApiResult<RuleSaved>
+}
+
+interface BudgetsRepository {
+    fun month(month: YearMonth): StateFlow<Loadable<BudgetMonth>>
+    suspend fun refresh(month: YearMonth): ApiResult<BudgetMonth>
+    /** One month only; null = "No budget" that month. */
+    suspend fun setMonthOverride(month: YearMonth, categoryId: String, amount: Money?): ApiResult<BudgetMonth>
+    suspend fun clearMonthOverride(month: YearMonth, categoryId: String): ApiResult<BudgetMonth>
+}
+
+interface OverviewRepository {
+    fun overview(month: YearMonth): StateFlow<Loadable<Overview>>
+    suspend fun refresh(month: YearMonth): ApiResult<Overview>
+}

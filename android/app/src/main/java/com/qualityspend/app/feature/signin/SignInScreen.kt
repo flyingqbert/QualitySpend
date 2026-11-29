@@ -1,0 +1,231 @@
+package com.qualityspend.app.feature.signin
+
+import android.app.Activity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.qualityspend.app.core.auth.SignInMethod
+import com.qualityspend.app.ui.designsystem.components.IconTile
+import com.qualityspend.app.ui.designsystem.components.InlineErrorBanner
+import com.qualityspend.app.ui.designsystem.components.QsBottomSheet
+import com.qualityspend.app.ui.designsystem.components.QsInkButton
+import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
+import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
+import com.qualityspend.app.ui.designsystem.components.QsButtonSize
+import com.qualityspend.app.ui.designsystem.components.QsTextButton
+import com.qualityspend.app.ui.designsystem.components.QsTextField
+import com.qualityspend.app.ui.designsystem.components.InfoNote
+import com.qualityspend.app.ui.designsystem.icons.QsIcons
+import com.qualityspend.app.ui.designsystem.theme.QsTheme
+import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
+import org.koin.compose.viewmodel.koinViewModel
+
+/** Stateful entry point: wires the ViewModel. */
+@Composable
+fun SignInRoute(signedOutMessage: String?, vm: SignInViewModel = koinViewModel()) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val activity = LocalContext.current as? Activity
+    LaunchedEffect(signedOutMessage) { vm.showSignedOutMessage(signedOutMessage) }
+    SignInScreen(
+        state = state,
+        onApple = { activity?.let(vm::signInWithApple) },
+        onGoogle = { activity?.let(vm::signInWithGoogle) },
+        onAction = vm::onAction,
+    )
+    state.email?.let { EmailSignInSheet(it, vm::onAction) }
+    state.dev?.let { DevSignInSheet(it, busy = state.busy == SignInMethod.Dev, onAction = vm::onAction) }
+}
+
+/** m-signin. Stateless: previews and Paparazzi render this directly. */
+@Composable
+fun SignInScreen(
+    state: SignInUiState,
+    onApple: () -> Unit,
+    onGoogle: () -> Unit,
+    onAction: (SignInAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = QsTheme.colors
+    // Brand block at the top, sign-in buttons at the bottom; scrolls when the font is large.
+    BoxWithConstraints(modifier.fillMaxSize().background(c.ground).safeDrawingPadding()) {
+        val minHeight = maxHeight
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Column(
+                Modifier
+                    .heightIn(min = minHeight)
+                    .padding(horizontal = 24.dp, vertical = 40.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(Modifier.padding(top = 56.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                    LogoTile()
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("QualitySpend", style = QsTheme.type.brand, color = c.ink, modifier = Modifier.semantics { heading() })
+                        Text(
+                            "Your household budget, synced from your bank and sorted in seconds.",
+                            style = QsTheme.type.lead,
+                            color = c.muted,
+                        )
+                    }
+                }
+                Column { SignInButtons(state, onApple, onGoogle, onAction) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.SignInButtons(
+    state: SignInUiState,
+    onApple: () -> Unit,
+    onGoogle: () -> Unit,
+    onAction: (SignInAction) -> Unit,
+) {
+    val c = QsTheme.colors
+    val idle = state.busy == null
+    if (state.message != null) {
+        InlineErrorBanner(state.message, icon = QsIcons.Warning, modifier = Modifier.padding(bottom = 16.dp))
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // TODO(brand): Apple and Google require their official marks on these buttons; add the
+        // approved artwork (not bundled here) as leading icons.
+        QsInkButton(
+            "Continue with Apple", onApple, Modifier.fillMaxWidth(),
+            enabled = idle || state.busy == SignInMethod.Apple, loading = state.busy == SignInMethod.Apple,
+        )
+        QsSecondaryButton(
+            "Continue with Google", onGoogle, Modifier.fillMaxWidth(), size = QsButtonSize.Large,
+            enabled = idle || state.busy == SignInMethod.Google, loading = state.busy == SignInMethod.Google,
+        )
+        QsSecondaryButton(
+            "Continue with email", { onAction(SignInAction.OpenEmail) }, Modifier.fillMaxWidth(),
+            icon = QsIcons.Mail, size = QsButtonSize.Large, enabled = idle,
+        )
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(top = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(QsIcons.Devices, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
+        Text("Same account on phone and web", style = QsTheme.type.label, color = c.ink)
+    }
+    Text(
+        "By continuing you agree to the Terms and Privacy Policy.",
+        style = QsTheme.type.caption,
+        color = c.muted,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+    )
+    if (state.showDevOption) {
+        QsTextButton(
+            "Continue as dev user",
+            { onAction(SignInAction.OpenDev) },
+            Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp),
+            icon = QsIcons.Edit,
+            enabled = idle,
+        )
+    }
+}
+
+/** The app mark: ink tile with the pie glyph (same as web). */
+@Composable
+fun LogoTile(size: Dp = 56.dp) {
+    val c = QsTheme.colors
+    IconTile(size = size, shape = QsTheme.shapes.card, background = c.inverse, border = null) {
+        Icon(QsIcons.Budgets, contentDescription = null, tint = c.onInverse, modifier = Modifier.size(size * 30 / 56))
+    }
+}
+
+@Composable
+private fun EmailSignInSheet(state: EmailSheetState, onAction: (SignInAction) -> Unit) {
+    QsBottomSheet(
+        title = if (state.sentTo == null) "Continue with email" else "Check your email",
+        onDismiss = { onAction(SignInAction.DismissEmail) },
+    ) { EmailSheetBody(state, onAction) }
+}
+
+@Composable
+fun EmailSheetBody(state: EmailSheetState, onAction: (SignInAction) -> Unit) {
+    val c = QsTheme.colors
+    if (state.sentTo == null) {
+        Text("We'll email you a sign-in link. No password needed.", style = QsTheme.type.small, color = c.muted)
+        QsTextField(
+            value = state.address,
+            onValueChange = { onAction(SignInAction.EmailChanged(it)) },
+            label = "Email address",
+            placeholder = "you@example.com",
+            error = state.error,
+            imeAction = ImeAction.Send,
+            onImeAction = { onAction(SignInAction.SendEmailLink) },
+        )
+        QsPrimaryButton(
+            "Send sign-in link", { onAction(SignInAction.SendEmailLink) }, Modifier.fillMaxWidth(),
+            enabled = state.canSend || state.sending, loading = state.sending,
+        )
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(buildString { append("We sent a link to "); append(state.sentTo); append(". Open it on this phone to finish signing in.") }, style = QsTheme.type.body, color = c.ink)
+            InfoNote("The link can be used once. Didn't get it? Check spam, or send it again.", QsIcons.Clock)
+        }
+        QsSecondaryButton("Use a different email", { onAction(SignInAction.OpenEmail) }, Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun DevSignInSheet(state: DevSheetState, busy: Boolean, onAction: (SignInAction) -> Unit) {
+    QsBottomSheet(
+        title = "Continue as dev user",
+        subtitle = "Debug builds only. The backend must run with DEV_AUTH_ENABLED=true.",
+        onDismiss = { onAction(SignInAction.DismissDev) },
+    ) { DevSheetBody(state, busy, onAction) }
+}
+
+@Composable
+fun DevSheetBody(state: DevSheetState, busy: Boolean, onAction: (SignInAction) -> Unit) {
+    QsTextField(state.name, { onAction(SignInAction.DevNameChanged(it)) }, label = "User name", placeholder = "matt")
+    QsTextField(
+        state.serverUrl, { onAction(SignInAction.DevUrlChanged(it)) }, label = "Server",
+        placeholder = "http://10.0.2.2:8080",
+    )
+    InfoNote("Signs in as Bearer dev-${state.name.ifBlank { "matt" }}. A new server address applies from the next app launch if you've already signed in this session.", QsIcons.Devices)
+    QsPrimaryButton("Continue", { onAction(SignInAction.ContinueAsDev) }, Modifier.fillMaxWidth(), loading = busy)
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun SignInPreview() {
+    QualitySpendTheme { SignInScreen(SignInUiState(showDevOption = true), {}, {}, {}) }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun SignInDarkPreview() {
+    QualitySpendTheme(darkTheme = true) { SignInScreen(SignInUiState(message = "This device was signed out. Sign in again."), {}, {}, {}) }
+}

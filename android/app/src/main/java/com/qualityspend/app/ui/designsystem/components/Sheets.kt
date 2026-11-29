@@ -1,0 +1,117 @@
+package com.qualityspend.app.ui.designsystem.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.qualityspend.app.ui.designsystem.icons.QsIcons
+import com.qualityspend.app.ui.designsystem.theme.QsTheme
+
+/**
+ * Bottom sheet scaffold (category picker, label picker, "Fix connection" explainer, email sign-in).
+ * Surface color, 16dp top corners, a hairline drag handle, a title row with a close button,
+ * then [content]. Sheets save a navigation step: prefer them for pick-one / short forms.
+ *
+ * [footer] is pinned below the content (e.g. a primary "Save" button).
+ */
+@Composable
+fun QsBottomSheet(
+    title: String,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    subtitle: String? = null,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val c = QsTheme.colors
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        modifier = modifier,
+        sheetState = sheetState,
+        shape = QsTheme.shapes.sheet,
+        containerColor = c.ground,
+        contentColor = c.ink,
+        scrimColor = c.scrim,
+        tonalElevation = 0.dp,
+        dragHandle = {
+            Box(Modifier.padding(top = 8.dp, bottom = 4.dp).size(width = 36.dp, height = 4.dp).clip(QsTheme.shapes.pill).background(c.hairline))
+        },
+    ) {
+        QsSheetContent(title = title, onClose = onDismiss, subtitle = subtitle, footer = footer, content = content)
+    }
+}
+
+/**
+ * The inside of [QsBottomSheet], usable on its own (Paparazzi can't render a ModalBottomSheet window,
+ * so snapshot tests render this directly).
+ */
+@Composable
+fun QsSheetContent(
+    title: String,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val c = QsTheme.colors
+    Column(modifier.fillMaxWidth().clip(QsTheme.shapes.sheet).background(c.ground).navigationBarsPadding().padding(top = 8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                Text(title, style = QsTheme.type.cardTitle.copy(fontSize = QsTheme.type.monthTitle.fontSize), color = c.ink, modifier = Modifier.semantics { heading() })
+                if (subtitle != null) Text(subtitle, style = QsTheme.type.caption, color = c.muted)
+            }
+            QsIconButton(QsIcons.Close, contentDescription = "Close", onClick = onClose, tint = c.muted)
+        }
+        Column(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content,
+        )
+        if (footer != null) {
+            QsDivider()
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                content = footer,
+            )
+        }
+    }
+}
+
+/**
+ * Pinned bottom action area (m-txn-detail "Mark reviewed" + "Next: 5 more to review"):
+ * ground fill with a top hairline. Place at the bottom of the screen's Column.
+ */
+@Composable
+fun QsBottomActionBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth().background(QsTheme.colors.ground)) {
+        QsDivider()
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            content = content,
+        )
+    }
+}

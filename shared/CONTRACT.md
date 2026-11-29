@@ -1,0 +1,246 @@
+# `:shared` contract (iteration 1)
+
+The API the Android app (and later iOS) codes against. Everything here is in `commonMain`, package
+`com.qualityspend.shared` unless noted. DTOs in `shared.api` are the wire format only: **apps use the
+domain types below, never DTOs.**
+
+## Wiring (Koin)
+
+```kotlin
+// App module provides these three; shared provides everything else.
+single<AuthProvider> { FirebaseAuthProvider(...) /* or DevAuthProvider("matt") */ }
+single { DeviceInfo(id = persistedUuid, name = "Pixel 9", platform = DevicePlatform.Android) }
+single { ApiConfig(baseUrl = BuildConfig.API_BASE_URL) }
+
+startKoin { modules(appModule, sharedModule) }        // real network
+startKoin { modules(fakeSharedModule()) }             // previews / Paparazzi / UI tests: no network
+```
+
+- `sharedModule: Module` (`shared.di`) — `QualitySpendApi`, all repositories as singletons, and
+  `AppClock` (`now()`, `today()`, `currentMonth()`; `SystemAppClock` = device time zone). Override `AppClock` in your
+  module if needed. `sharedModule(engine = { MockEngine(...) })` for instrumented tests.
+- `fakeSharedModule(backend: FakeBackend = FakeBackend())` (`shared.fake`) — the same repository interfaces
+  backed by `FakeQualitySpendData` (the November 2026 sample data). Edits work in memory (categorize advances
+  the queue, the Overview count follows). `backend.failNext = AppError.Offline` makes the next write fail (rollback
+  previews). Without Koin: `FakeBackend().transactions`, `.overview`, `.categories`, `.clock`, `.data` …
+- Sample data: "today" is **Sat, Nov 28, 2026** (`data.today`, `data.now` = 3:00 pm Central), so headers read
+  "Today · Sat, Nov 28", "2 days left", BCU "synced 2 min ago". Ids are constants on `FakeQualitySpendData`
+  (`CAT_DINING`, `LABEL_KIDS`, `ITEM_SAMPLE` …). The 8 brief transactions are `data.briefTransactions`; 4 more
+  earlier-November needs-review rows (Caribou Coffee, Walgreens, Speedway, Barnes & Noble, all bank-suggested)
+  make the review queue 6. Devices: **Pixel 9 is "This device"** (the app runs on Android), iPhone 3 hours ago,
+  Chrome on Mac. `FakeQualitySpendData(includeReauthExample = false)` drops "Checking ••0000 · Sample bank".
+- The HTTP engine is picked per platform (`OkHttp` on Android, `Darwin` on iOS, `CIO` on JVM).
+
+```kotlin
+interface AuthProvider {
+    /** Current bearer token without "Bearer ", or null when signed out. forceRefresh after a 401. */
+    suspend fun token(forceRefresh: Boolean = false): String?
+}
+class DevAuthProvider(name: String) : AuthProvider            // "dev-<name>", for "Continue as dev user"
+data class DeviceInfo(val id: String, val name: String, val platform: DevicePlatform)
+enum class DevicePlatform { Android, Ios, Web }               // header values: android | ios | web
+data class ApiConfig(val baseUrl: String)                     // e.g. "http://10.0.2.2:8080"
+```
+
+Every request sends `Authorization: Bearer <token>`, `X-Device-Id`, `X-Device-Name`, `X-Device-Platform`.
+On `401 unauthorized` the client retries once with `token(forceRefresh = true)`.
+
+## Results and errors
+
+Every suspend call that can fail returns `ApiResult<T>` (`shared.core`); nothing throws to the UI.
+
+```kotlin
+sealed interface ApiResult<out T> {
+    data class Ok<T>(val value: T) : ApiResult<T>
+    data class Err(val error: AppError) : ApiResult<Nothing>
+}
+// helpers: onOk {}, onErr {}, getOrNull(), map {}
+
+sealed interface AppError { val message: String }  // message is user-facing, sentence case
+  Offline              // no connection / timeout ("You're offline. Changes weren't saved.")
+  Unauthorized         // token rejected after refresh → go to Sign in
+  DeviceSignedOut      // code device_signed_out → this device was signed out elsewhere → Sign in
+  NeedsReauth(itemId)  // code needs_reauth → show "Fix connection"
+  DuplicateName        // code duplicate_name (category/label name already used)
+  SplitMismatch        // code split_mismatch
+  AlreadyLinked        // code already_linked
+  NotFound
+  Validation(message)  // other 400s; message comes from the server and is fine to show
+  Plaid(message)       // 502 plaid_error
+  Server(code, message)// anything else
+```
+
+`SessionRepository.events: SharedFlow<SessionEvent>` emits `SessionEvent.SignedOut(reason: AppError)`
+whenever any call hits `Unauthorized` or `DeviceSignedOut`; the app navigates to Sign in on it.
+
+## Loading state
+
+```kotlin
+data class Loadable<out T>(val value: T? = null, val loading: Boolean = false, val error: AppError? = null)
+```
+
+Repositories expose `StateFlow<Loadable<T>>`. They keep the last value in memory, so returning to a
+screen renders instantly; `refresh()` keeps `value` and sets `loading = true` (pull-to-refresh spinner).
+Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is cached) from their ViewModel.
+
+## Domain models (`shared.model`)
+
+- `Money(cents: Long)` (value class). Positive = spent, negative = refund/payment.
+  `format()` → `"$2,219.36"`, `"-$12.00"`; `formatShort()` drops `.00` → `"$2,800"`; `Money.parse("23.85")`;
+  `+ - compareTo`, `abs`, `isZero`. en-US only.
+- Dates: `kotlinx.datetime.LocalDate`, `YearMonth` (kotlinx-datetime), `kotlin.time.Instant`.
+- `Transaction(id, accountId, date, merchant, amount: Money, pending, categoryId: String? /*null = Uncategorized*/,
+  categorySource: CategorySource /*Plaid, Rule, Manual, None*/, plaidCategory, excluded, needsReview, note,
+  labelIds, splits: List<Split(categoryId, amount)>)` with `isSplit`, `isUncategorized`.
+- `Category(id, name, position, monthlyBudget: Money? /*null = No budget (track only)*/, rollover, archived)`.
+  `Category.UNCATEGORIZED_ID = "uncategorized"` for filters.
+- `Label(id, name)`.
+- `Rule(id, field: RuleField /*Merchant, Amount, Account, PlaidCategory*/, op: RuleOp /*Contains, Is,
+  StartsWith, GreaterThan, LessThan*/, value, categoryId, labelIds, position, enabled)`;
+  `RuleDraft(field, op, value, categoryId, labelIds, enabled)`; `rule.conditionText()` → `Merchant contains “Holiday”`.
+- `Connection(id, institutionName, status: ConnectionStatus /*Connected, NeedsReauth*/, lastSyncedAt, historyPending,
+  accounts: List<Account(id, name, mask, type, subtype)>)`; `account.displayName` → `BCU Visa Signature ••4417`.
+- `Me(userId, email, displayName, deviceId)`, `Device(id, displayName, platform, lastActiveAt, current)`.
+- `BudgetMonth(month, lines: List<BudgetLine>, totalBudget, spentInBudgeted, totalSpent, uncategorized)`;
+  `BudgetLine(categoryId, categoryName, budget: Money?, carryIn, spent, remaining: Money?, rollover)`.
+- `Overview(month, budget: BudgetMonth, needsReviewCount, uncategorizedCount, reviewPreview: List<Transaction>,
+  connections: List<Connection>)` — one call (`GET /v1/overview`).
+
+## Display logic (`shared.display`) — pure functions, unit-tested; use them so iOS matches
+
+- `BudgetLine.display(): BudgetLineDisplay(spentText "$389.40", ofText "of $350", statusText "Over by $39.40" |
+  "$157.82 left" | "No budget", status: BudgetStatus /*Under, Over, NoBudget*/, progress: Float 0..1 (capped),
+  percent: Int (uncapped, 111), accessibilityText "Dining out, $389.40 of $350, over by $39.40, 111% of budget")`.
+  Remaining includes rollover carry-in.
+- `BudgetMonth.summary(today)` → `"$2,184.37 of $2,800 · 78% · 2 days left"`, `leftText "$615.63 left"`,
+  `rolloverText "3 of 7 roll over."`; `BudgetMonth.topCategories(n = 4)` (budgeted, by spent desc).
+- `Formatters`: `dayHeader(date, today)` → `"Today · Sat, Nov 28"`, `"Yesterday · Fri, Nov 27"`, `"Tue, Nov 24"`;
+  `ago(instant, now)` → `"just now"`, `"2 min ago"`, `"3 hours ago"`, `"yesterday"`;
+  `monthTitle(ym)` → `"November 2026"`, `monthShort(ym)` → `"Nov 2026"`; `daysLeft(ym, today)`, `daysLeftText` → `"2 days left"`.
+- `groupByDay(transactions, today): List<DayGroup(date, header, items)>`.
+- `connectionSubtitle(c, now)` → `"Connected · synced 2 min ago"` / `"Needs re-auth"`;
+  `deviceSubtitle(d, now)` → `"This device · active now"`, `"iOS · active 3 hours ago"`.
+- `splitBalance(total, lines)` → `SplitBalance(allocated, remaining, fullyAllocated, text "Fully allocated" | "$0.99 left to assign" | "$1.00 over")`.
+- `BudgetLine.overBudgetNote()` → `"Dining out is over by $39.40 this month"`; `uncategorizedCaption(1)` → `"Not in any budget · 1 transaction"`.
+
+## Repositories (`shared.repo`)
+
+All are interfaces with a real implementation and a fake. All methods are `suspend` and main-safe.
+
+```kotlin
+interface SessionRepository {
+    val me: StateFlow<Loadable<Me>>
+    val devices: StateFlow<Loadable<List<Device>>>
+    val events: SharedFlow<SessionEvent>
+    suspend fun refreshMe(): ApiResult<Me>              // call after sign-in: registers this device
+    suspend fun refreshDevices(): ApiResult<List<Device>>
+    suspend fun signOutDevice(id: String): ApiResult<Unit>   // optimistic remove
+    suspend fun signOutOtherDevices(): ApiResult<Int>
+    fun clear()                                           // on sign-out: drops every repository cache
+}
+
+interface ConnectionsRepository {
+    val connections: StateFlow<Loadable<List<Connection>>>
+    suspend fun refresh(): ApiResult<List<Connection>>
+    suspend fun createLinkToken(fixItemId: String? = null, androidPackageName: String? = null): ApiResult<String>
+    suspend fun exchange(publicToken: String, institutionId: String?, institutionName: String?): ApiResult<Connection>
+    suspend fun syncNow(itemId: String): ApiResult<SyncResult>  // then refreshes transactions/overview
+    suspend fun syncAll(): ApiResult<SyncResult>                // pull-to-refresh = "Sync now" for every connected item
+    suspend fun reauthComplete(itemId: String): ApiResult<Connection>
+    suspend fun remove(itemId: String): ApiResult<Unit>
+}
+
+data class TransactionFilter(month: YearMonth? = null, categoryId: String? = null /*or UNCATEGORIZED_ID*/,
+    accountId: String? = null, labelId: String? = null, needsReview: Boolean? = null, pending: Boolean? = null,
+    search: String? = null, pageSize: Int = 50)
+
+interface TransactionPager {           // one per list/filter; rows come from the shared cache
+    val state: StateFlow<PagedState>   // PagedState(items, loading, loadingMore, endReached, error, loaded)
+                                       // hot while collected (WhileSubscribed 5s); create one per filter in the ViewModel
+    suspend fun refresh()
+    suspend fun loadMore()             // no-op when endReached or already loading
+}
+
+interface TransactionsRepository {
+    fun pager(filter: TransactionFilter): TransactionPager
+    fun observe(id: String): Flow<Transaction?>
+    suspend fun get(id: String): ApiResult<Transaction>
+    val reviewQueue: StateFlow<ReviewQueue>   // ReviewQueue(items, count, loading, error); loads up to 200
+    suspend fun refreshReviewQueue()
+    fun nextToReview(afterId: String): Transaction?   // the next item, or null when the queue is empty
+
+    // Optimistic: the cache, every pager, the review queue and the Overview update immediately;
+    // on error they roll back and the error is returned.
+    suspend fun categorize(id: String, categoryId: String?, markReviewed: Boolean = true): ApiResult<Transaction>
+    suspend fun markReviewed(id: String, reviewed: Boolean = true): ApiResult<Transaction>
+    suspend fun setLabels(id: String, labelIds: List<String>): ApiResult<Transaction>
+    suspend fun setNote(id: String, note: String): ApiResult<Transaction>          // "" clears
+    suspend fun setExcluded(id: String, excluded: Boolean): ApiResult<Transaction>
+    suspend fun setSplits(id: String, splits: List<Split>): ApiResult<Transaction>  // empty = un-split; validates sum locally → SplitMismatch
+    suspend fun bulkUpdate(ids: List<String>, categoryId: String? = null, addLabelIds: List<String> = emptyList(),
+        markReviewed: Boolean = false): ApiResult<Int>
+}
+
+interface CategoriesRepository {
+    val categories: StateFlow<Loadable<List<Category>>>     // active, display order
+    val allCategories: StateFlow<Loadable<List<Category>>>  // incl. archived (Manage categories)
+    suspend fun refresh(): ApiResult<List<Category>>
+    suspend fun create(name: String, monthlyBudget: Money?, rollover: Boolean): ApiResult<Category>
+    suspend fun rename(id: String, name: String): ApiResult<Category>
+    suspend fun setBudget(id: String, monthlyBudget: Money?): ApiResult<Category>  // null = No budget (track only)
+    suspend fun setRollover(id: String, rollover: Boolean): ApiResult<Category>
+    suspend fun setArchived(id: String, archived: Boolean): ApiResult<Category>
+    suspend fun reorder(ids: List<String>): ApiResult<Unit>     // optimistic
+    suspend fun merge(id: String, intoId: String): ApiResult<Unit>
+    fun nameOf(id: String?): String                             // "Uncategorized" for null
+}
+
+interface LabelsRepository {
+    val labels: StateFlow<Loadable<List<Label>>>
+    suspend fun refresh(): ApiResult<List<Label>>
+    suspend fun create(name: String): ApiResult<Label>
+    suspend fun delete(id: String): ApiResult<Unit>
+    fun nameOf(id: String): String?
+}
+
+interface RulesRepository {
+    val rules: StateFlow<Loadable<List<Rule>>>
+    suspend fun refresh(): ApiResult<List<Rule>>
+    suspend fun create(draft: RuleDraft, applyToPast: Boolean = false): ApiResult<RuleSaved>  // RuleSaved(rule, applied: ApplyResult?)
+    suspend fun update(id: String, draft: RuleDraft, applyToPast: Boolean = false): ApiResult<RuleSaved>
+    suspend fun setEnabled(id: String, enabled: Boolean): ApiResult<RuleSaved>  // optimistic
+    suspend fun delete(id: String): ApiResult<Unit>
+    suspend fun reorder(ids: List<String>): ApiResult<Unit>
+    suspend fun applyToPast(id: String): ApiResult<ApplyResult>   // ApplyResult(matched, updated)
+    /** "Always categorize Chipotle as Dining out": merchant-is rule, applied to past. */
+    suspend fun alwaysCategorize(merchant: String, categoryId: String): ApiResult<RuleSaved>
+}
+
+interface BudgetsRepository {
+    fun month(month: YearMonth): StateFlow<Loadable<BudgetMonth>>
+    suspend fun refresh(month: YearMonth): ApiResult<BudgetMonth>
+    suspend fun setMonthOverride(month: YearMonth, categoryId: String, amount: Money?): ApiResult<BudgetMonth>
+    suspend fun clearMonthOverride(month: YearMonth, categoryId: String): ApiResult<BudgetMonth>
+}
+
+interface OverviewRepository {
+    fun overview(month: YearMonth): StateFlow<Loadable<Overview>>
+    suspend fun refresh(month: YearMonth): ApiResult<Overview>
+}
+```
+
+### Review queue (the "≤ 2 taps" flow)
+`reviewQueue.items` = transactions with `needsReview`, newest first. `categorize(id, cat)` marks reviewed by
+default, removes the row from the queue immediately, and the detail screen opens `nextToReview(id)`
+("Next: 5 more to review" = `queue.count - 1`). Suggested category = the transaction's current
+`categoryId` when `categorySource` is `Plaid` or `Rule` (one-tap confirm = `markReviewed(id)`).
+
+### Cross-repository freshness
+After any transaction/category/rule/budget mutation succeeds, the shared `CacheInvalidator` marks
+budgets and overview stale and refreshes the months that are currently observed (in the background).
+Optimistic local patches cover what the user sees immediately (review count, row category, chips).
+
+### Notes for the app
+- `Transaction.suggestedCategoryId` gives the one-tap confirm; `categorize(id, null)` moves a row to Uncategorized.
+- `CategoriesRepository.create/rename` check duplicate names locally first (`DuplicateName`), then the server.
+- State flows are updated from Ktor's threads; collect them with `collectAsStateWithLifecycle()` as usual.

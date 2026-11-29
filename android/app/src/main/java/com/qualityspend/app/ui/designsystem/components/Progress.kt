@@ -1,0 +1,141 @@
+package com.qualityspend.app.ui.designsystem.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.qualityspend.app.ui.designsystem.theme.QsTheme
+import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
+
+/**
+ * Budget progress bar. Accent fill when under, warning fill (full width) when over.
+ *
+ * Accessibility (R1 §11): the range is 0..1 and the current value is **capped** at 1, so TalkBack
+ * never reads "111 percent" as a raw value; [stateDescription] carries the real meaning,
+ * e.g. "Over by $39.40, 111% of budget" or "82% of budget used". [label] names the bar
+ * ("Dining out budget"). Over-budget is never color-only: callers also show [OverByText].
+ */
+@Composable
+fun BudgetProgressBar(
+    progress: Float,
+    over: Boolean,
+    label: String,
+    stateDescription: String,
+    modifier: Modifier = Modifier,
+    height: Dp = 6.dp,
+) {
+    val c = QsTheme.colors
+    val clamped = progress.coerceIn(0f, 1f)
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(QsTheme.shapes.pill)
+            .background(c.hairline)
+            .clearAndSetSemantics {
+                contentDescription = label
+                this.stateDescription = stateDescription
+                progressBarRangeInfo = ProgressBarRangeInfo(current = clamped, range = 0f..1f)
+            },
+    ) {
+        if (clamped > 0f) {
+            Box(
+                Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(if (over) 1f else clamped)
+                    .clip(QsTheme.shapes.pill)
+                    .background(if (over) c.warning else c.accent),
+            )
+        }
+    }
+}
+
+/** Already-formatted text for one budget line (from the shared `BudgetLine.display()`). */
+@Immutable
+data class BudgetRowModel(
+    val categoryName: String,
+    /** "$389.40" */
+    val spent: String,
+    /** "of $350" */
+    val ofBudget: String,
+    /** "$157.82 left" or "Over by $39.40" */
+    val status: String,
+    val over: Boolean,
+    /** 0..1, capped. */
+    val progress: Float,
+    /** Uncapped percent, e.g. 111. */
+    val percent: Int,
+    val rollsOver: Boolean = false,
+)
+
+/**
+ * One category row from m-home / m-budgets: name (+ "Rolls over"), "$742.18 of $900",
+ * bar, and "$157.82 left" / "Over by $39.40". Use inside a [QsListCard].
+ */
+@Composable
+fun BudgetProgressRow(model: BudgetRowModel, modifier: Modifier = Modifier, showRollover: Boolean = true) {
+    val c = QsTheme.colors
+    val state = if (model.over) "${model.status}, ${model.percent}% of budget" else "${model.percent}% of budget used, ${model.status}"
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(model.categoryName, style = QsTheme.type.bodyMedium, color = c.ink, maxLines = 1)
+                if (showRollover && model.rollsOver) RollsOverChip()
+            }
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = c.ink)) { append(model.spent) }
+                    withStyle(SpanStyle(color = c.muted)) { append(" ${model.ofBudget}") }
+                },
+                style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers),
+                maxLines = 1,
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            BudgetProgressBar(
+                progress = model.progress,
+                over = model.over,
+                label = "${model.categoryName} budget",
+                stateDescription = state,
+                modifier = Modifier.weight(1f),
+            )
+            Box(Modifier.widthIn(min = 122.dp), contentAlignment = Alignment.CenterEnd) {
+                if (model.over) {
+                    OverByText(model.status)
+                } else {
+                    Text(model.status, style = QsTheme.type.caption, color = c.muted, textAlign = TextAlign.End, maxLines = 1)
+                }
+            }
+        }
+    }
+}

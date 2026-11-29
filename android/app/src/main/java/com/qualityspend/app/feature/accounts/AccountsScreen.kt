@@ -1,0 +1,295 @@
+package com.qualityspend.app.feature.accounts
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.qualityspend.app.core.plaid.rememberPlaidLinkLauncher
+import com.qualityspend.app.navigation.LocalSnackbarHostState
+import com.qualityspend.app.ui.designsystem.components.ConnectionState
+import com.qualityspend.app.ui.designsystem.components.ConnectionStatusText
+import com.qualityspend.app.ui.designsystem.components.ErrorState
+import com.qualityspend.app.ui.designsystem.components.IconTile
+import com.qualityspend.app.ui.designsystem.components.InfoNote
+import com.qualityspend.app.ui.designsystem.components.InlineErrorBanner
+import com.qualityspend.app.ui.designsystem.components.NavigationRow
+import com.qualityspend.app.ui.designsystem.components.QsButtonSize
+import com.qualityspend.app.ui.designsystem.components.QsCard
+import com.qualityspend.app.ui.designsystem.components.QsConfirmDialog
+import com.qualityspend.app.ui.designsystem.components.QsDivider
+import com.qualityspend.app.ui.designsystem.components.QsListCard
+import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
+import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
+import com.qualityspend.app.ui.designsystem.components.QsTopBar
+import com.qualityspend.app.ui.designsystem.components.SkeletonList
+import com.qualityspend.app.ui.designsystem.components.SyncRefreshBox
+import com.qualityspend.app.ui.designsystem.icons.QsIcons
+import com.qualityspend.app.ui.designsystem.theme.QsTheme
+import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
+import com.qualityspend.shared.fake.FakeQualitySpendData
+import org.koin.compose.viewmodel.koinViewModel
+
+/** Stateful entry point: ViewModel, Plaid launcher, snackbar, dialogs. */
+@Composable
+fun AccountsRoute(
+    onOpenRules: () -> Unit,
+    onOpenCategories: () -> Unit,
+    vm: AccountsViewModel = koinViewModel(),
+) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val snackbar = LocalSnackbarHostState.current
+    val openPlaid = rememberPlaidLinkLauncher { vm.onAction(AccountsAction.PlaidFinished(it)) }
+
+    LaunchedEffect(state.pendingPlaidLink) {
+        state.pendingPlaidLink?.let {
+            vm.onAction(AccountsAction.PlaidLaunched)
+            openPlaid(it.linkToken)
+        }
+    }
+    LaunchedEffect(state.message) {
+        state.message?.let {
+            vm.onAction(AccountsAction.MessageShown)
+            snackbar.showSnackbar(it)
+        }
+    }
+    AccountsScreen(state, vm::onAction, onOpenRules, onOpenCategories)
+
+    when (val target = state.confirmSignOut) {
+        SignOutTarget.ThisDevice -> QsConfirmDialog(
+            title = "Sign out of this device?",
+            body = "Your other devices stay signed in. Your bank stays linked.",
+            confirmLabel = "Sign out",
+            onConfirm = { vm.onAction(AccountsAction.ConfirmSignOut) },
+            onDismiss = { vm.onAction(AccountsAction.DismissSignOut) },
+        )
+        is SignOutTarget.OtherDevice -> QsConfirmDialog(
+            title = "Sign out ${target.name}?",
+            body = "It will need to sign in again. Nothing else changes.",
+            confirmLabel = "Sign out",
+            onConfirm = { vm.onAction(AccountsAction.ConfirmSignOut) },
+            onDismiss = { vm.onAction(AccountsAction.DismissSignOut) },
+        )
+        null -> Unit
+    }
+}
+
+/** m-accounts. Stateless: previews and Paparazzi render this. */
+@Composable
+fun AccountsScreen(
+    state: AccountsUiState,
+    onAction: (AccountsAction) -> Unit,
+    onOpenRules: () -> Unit,
+    onOpenCategories: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxSize()) {
+        QsTopBar("Accounts")
+        SyncRefreshBox(syncing = state.syncingAll, onSync = { onAction(AccountsAction.SyncAll) }, modifier = Modifier.weight(1f)) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                when {
+                    state.loading -> SkeletonList(rows = 2)
+                    state.error != null -> ErrorState(state.error, onRetry = { onAction(AccountsAction.Retry) })
+                    else -> {
+                        state.staleError?.let { InlineErrorBanner(it, onRetry = { onAction(AccountsAction.Retry) }) }
+                        state.connections.forEach { c ->
+                            ConnectionCard(
+                                model = c,
+                                syncing = state.syncingItemId == c.id || state.syncingAll,
+                                fixing = state.preparingLinkFor == LinkTarget.Fix(c.id),
+                                onSync = { onAction(AccountsAction.SyncNow(c.id)) },
+                                onFix = { onAction(AccountsAction.FixConnection(c.id)) },
+                            )
+                        }
+                    }
+                }
+                LinkAnotherAccount(
+                    preparing = state.preparingLinkFor == LinkTarget.NewAccount,
+                    onClick = { onAction(AccountsAction.LinkAnother) },
+                )
+                SettingsCard(state, onAction, onOpenRules, onOpenCategories)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConnectionCard(
+    model: ConnectionCardModel,
+    syncing: Boolean,
+    fixing: Boolean,
+    onSync: () -> Unit,
+    onFix: () -> Unit,
+) {
+    val c = QsTheme.colors
+    val reauth = model.state == ConnectionState.NeedsReauth
+    QsCard {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                if (reauth) {
+                    IconTile(background = c.warningSoft, border = null) {
+                        Icon(QsIcons.Warning, contentDescription = null, tint = c.warning, modifier = Modifier.size(22.dp))
+                    }
+                } else {
+                    IconTile { Icon(QsIcons.Accounts, contentDescription = null, tint = c.ink, modifier = Modifier.size(22.dp)) }
+                }
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                    Text(model.title, style = QsTheme.type.bodyStrong, color = c.ink)
+                    Text(model.subtitle, style = QsTheme.type.caption, color = c.muted)
+                    if (reauth) {
+                        ConnectionStatusText(ConnectionState.NeedsReauth, Modifier.padding(top = 2.dp))
+                        Text(model.detail, style = QsTheme.type.caption, color = c.muted, modifier = Modifier.padding(top = 2.dp))
+                    }
+                }
+            }
+            if (reauth) {
+                QsPrimaryButton(
+                    "Fix connection", onFix, Modifier.fillMaxWidth(), size = QsButtonSize.Medium, loading = fixing,
+                    accessibilityLabel = "Fix connection for ${model.title}",
+                )
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        ConnectionStatusText(ConnectionState.Connected)
+                        Text(model.detail, style = QsTheme.type.caption, color = c.muted)
+                    }
+                    QsSecondaryButton(
+                        "Sync now", onSync, size = QsButtonSize.Small, icon = QsIcons.Sync, loading = syncing,
+                        accessibilityLabel = model.syncLabel,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinkAnotherAccount(preparing: Boolean, onClick: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        QsSecondaryButton(
+            "Link another account", onClick, Modifier.fillMaxWidth(), icon = QsIcons.Plus, emphasis = true, loading = preparing,
+        )
+        InfoNote("Linked once for your whole account — your other devices see it automatically.", QsIcons.Devices)
+    }
+}
+
+@Composable
+private fun SettingsCard(
+    state: AccountsUiState,
+    onAction: (AccountsAction) -> Unit,
+    onOpenRules: () -> Unit,
+    onOpenCategories: () -> Unit,
+) {
+    val c = QsTheme.colors
+    QsListCard {
+        NavigationRow("Rules", onOpenRules, icon = QsIcons.Rules, trailing = state.rulesCount?.toString())
+        QsDivider()
+        NavigationRow("Manage categories", onOpenCategories, icon = QsIcons.Categories, trailing = state.categoriesCount?.toString())
+        QsDivider()
+        // Expandable "Signed-in devices" row.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable(role = Role.Button, onClickLabel = if (state.devicesExpanded) "Collapse" else "Expand") {
+                    onAction(AccountsAction.ToggleDevices)
+                }
+                .semantics(mergeDescendants = true) { stateDescription = if (state.devicesExpanded) "Expanded" else "Collapsed" }
+                .padding(start = 16.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(QsIcons.Devices, contentDescription = null, tint = c.ink, modifier = Modifier.size(20.dp))
+            Text("Signed-in devices", style = QsTheme.type.bodyMedium, color = c.ink, modifier = Modifier.weight(1f))
+            if (state.devices.isNotEmpty()) Text(state.devices.size.toString(), style = QsTheme.type.caption, color = c.muted)
+            Icon(
+                QsIcons.ChevronDown, contentDescription = null, tint = c.muted,
+                modifier = Modifier.size(18.dp).rotate(if (state.devicesExpanded) 180f else 0f),
+            )
+        }
+        if (state.devicesExpanded) {
+            Column(Modifier.padding(start = 48.dp, end = 8.dp, bottom = 8.dp)) {
+                state.devices.forEachIndexed { i, d ->
+                    DeviceRow(d) {
+                        onAction(AccountsAction.RequestSignOut(if (d.current) SignOutTarget.ThisDevice else SignOutTarget.OtherDevice(d.id, d.name)))
+                    }
+                    if (i < state.devices.lastIndex) QsDivider()
+                }
+            }
+        }
+        QsDivider()
+        NavigationRow(
+            "Sign out of this device",
+            { onAction(AccountsAction.RequestSignOut(SignOutTarget.ThisDevice)) },
+            icon = QsIcons.SignOut,
+            showChevron = false,
+        )
+    }
+}
+
+@Composable
+private fun DeviceRow(model: DeviceRowModel, onSignOut: () -> Unit) {
+    val c = QsTheme.colors
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+            Text(model.name, style = QsTheme.type.label, color = c.ink)
+            Text(model.subtitle, style = QsTheme.type.caption, color = c.muted)
+        }
+        QsSecondaryButton("Sign out", onSignOut, size = QsButtonSize.Small, accessibilityLabel = "Sign out ${model.name}")
+    }
+}
+
+/** Preview state from the shared fake data (same values the Paparazzi snapshots use). */
+fun previewAccountsState(
+    data: FakeQualitySpendData = FakeQualitySpendData(),
+    devicesExpanded: Boolean = false,
+): AccountsUiState = accountsUiState(
+    connections = com.qualityspend.shared.core.Loadable(data.connections),
+    devices = com.qualityspend.shared.core.Loadable(data.devices),
+    rules = com.qualityspend.shared.core.Loadable(data.rules),
+    categories = com.qualityspend.shared.core.Loadable(data.categories),
+    now = data.now,
+    local = AccountsUiState(devicesExpanded = devicesExpanded),
+)
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun AccountsPreview() {
+    QualitySpendTheme { AccountsScreen(previewAccountsState(devicesExpanded = true), {}, {}, {}) }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun AccountsDarkPreview() {
+    QualitySpendTheme(darkTheme = true) { AccountsScreen(previewAccountsState(), {}, {}, {}) }
+}

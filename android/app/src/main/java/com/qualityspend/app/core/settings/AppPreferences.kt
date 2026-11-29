@@ -1,0 +1,54 @@
+package com.qualityspend.app.core.settings
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import java.util.UUID
+
+private val Context.qsDataStore: DataStore<Preferences> by preferencesDataStore(name = "qualityspend")
+
+/**
+ * Small per-install settings in DataStore (excluded from backup; see data_extraction_rules.xml).
+ *
+ * - **Device id**: a random UUID made on first launch and kept for the life of the install. The
+ *   backend keys sessions on it (`X-Device-Id`), so "Sign out" on another device can target this one.
+ * - **Dev user** (debug only): the `<name>` in `Bearer dev-<name>`.
+ * - **Server URL override** (debug only): replaces `BuildConfig.API_BASE_URL` (e.g. a LAN machine).
+ * - **Pending email**: the address an email sign-in link was sent to, needed to finish the sign-in.
+ */
+class AppPreferences(context: Context) {
+    private val store = context.applicationContext.qsDataStore
+
+    /** Returns the persisted device id, creating it on first call. */
+    suspend fun deviceId(): String {
+        store.data.first()[DEVICE_ID]?.let { return it }
+        var id = ""
+        store.edit { prefs ->
+            id = prefs[DEVICE_ID] ?: UUID.randomUUID().toString().also { prefs[DEVICE_ID] = it }
+        }
+        return id
+    }
+
+    val devUser: Flow<String?> = store.data.map { it[DEV_USER] }
+    suspend fun devUserNow(): String? = devUser.first()
+    suspend fun setDevUser(name: String?) = store.edit { if (name == null) it.remove(DEV_USER) else it[DEV_USER] = name }
+
+    suspend fun baseUrlOverride(): String? = store.data.first()[BASE_URL]
+    suspend fun setBaseUrlOverride(url: String?) = store.edit { if (url.isNullOrBlank()) it.remove(BASE_URL) else it[BASE_URL] = url.trim() }
+
+    suspend fun pendingEmail(): String? = store.data.first()[PENDING_EMAIL]
+    suspend fun setPendingEmail(email: String?) = store.edit { if (email == null) it.remove(PENDING_EMAIL) else it[PENDING_EMAIL] = email }
+
+    private companion object {
+        val DEVICE_ID = stringPreferencesKey("device_id")
+        val DEV_USER = stringPreferencesKey("dev_user")
+        val BASE_URL = stringPreferencesKey("base_url_override")
+        val PENDING_EMAIL = stringPreferencesKey("pending_email_link_address")
+    }
+}

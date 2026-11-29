@@ -7,6 +7,7 @@ import com.qualityspend.auth.userContextPlugin
 import com.qualityspend.badRequest
 import com.qualityspend.service.TransactionFilter
 import com.qualityspend.shared.api.BulkTransactionUpdate
+import com.qualityspend.shared.api.BulkUpdateResponse
 import com.qualityspend.shared.api.CreateCategoryRequest
 import com.qualityspend.shared.api.CreateLabelRequest
 import com.qualityspend.shared.api.ExchangeRequest
@@ -15,7 +16,9 @@ import com.qualityspend.shared.api.MeResponse
 import com.qualityspend.shared.api.MergeCategoryRequest
 import com.qualityspend.shared.api.ReorderRequest
 import com.qualityspend.shared.api.RuleRequest
+import com.qualityspend.shared.api.RuleWithResult
 import com.qualityspend.shared.api.SetBudgetRequest
+import com.qualityspend.shared.api.SignOutOthersResponse
 import com.qualityspend.shared.api.SplitsRequest
 import com.qualityspend.shared.api.TransactionUpdate
 import com.qualityspend.shared.api.UpdateCategoryRequest
@@ -48,6 +51,10 @@ fun Route.apiRoutes(s: Services) {
             labelRoutes(s)
             ruleRoutes(s)
             budgetRoutes(s)
+            get("/overview") {
+                val month = call.request.queryParameters["month"]?.let(::parseMonth) ?: YearMonth.now()
+                call.respond(s.overview.month(call.ctx.userId, month))
+            }
         }
     }
 }
@@ -64,7 +71,7 @@ private fun Route.accountRoutes(s: Services) {
     }
     post("/devices/sign-out-others") {
         val n = s.users.revokeOtherDevices(call.ctx.userId, call.ctx.deviceId)
-        call.respond(mapOf("signedOut" to n))
+        call.respond(SignOutOthersResponse(n))
     }
 }
 
@@ -104,7 +111,7 @@ private fun Route.transactionRoutes(s: Services) {
     }
     post("/transactions/bulk") {
         val n = s.transactions.bulkUpdate(call.ctx.userId, call.receive<BulkTransactionUpdate>())
-        call.respond(mapOf("updated" to n))
+        call.respond(BulkUpdateResponse(n))
     }
     put("/transactions/{id}/splits") {
         call.respond(s.transactions.setSplits(call.ctx.userId, call.idParam(), call.receive<SplitsRequest>().splits))
@@ -177,12 +184,6 @@ private fun Route.budgetRoutes(s: Services) {
         call.respond(s.budgets.month(call.ctx.userId, month))
     }
 }
-
-@kotlinx.serialization.Serializable
-private data class RuleWithResult(
-    val rule: com.qualityspend.shared.api.RuleDto,
-    val applied: com.qualityspend.shared.api.ApplyRuleResult?,
-)
 
 private fun ApplicationCall.idParam(): UUID = parameters["id"]!!.toUuidOr400()
 

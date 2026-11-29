@@ -1,0 +1,71 @@
+package com.qualityspend.shared.core
+
+/** The outcome of every call that can fail. Nothing in `:shared` throws to the UI. */
+sealed interface ApiResult<out T> {
+    data class Ok<T>(val value: T) : ApiResult<T>
+    data class Err(val error: AppError) : ApiResult<Nothing>
+}
+
+fun <T> ApiResult<T>.getOrNull(): T? = (this as? ApiResult.Ok)?.value
+fun <T> ApiResult<T>.errorOrNull(): AppError? = (this as? ApiResult.Err)?.error
+val ApiResult<*>.isOk: Boolean get() = this is ApiResult.Ok
+
+inline fun <T, R> ApiResult<T>.map(f: (T) -> R): ApiResult<R> = when (this) {
+    is ApiResult.Ok -> ApiResult.Ok(f(value))
+    is ApiResult.Err -> this
+}
+
+inline fun <T> ApiResult<T>.onOk(f: (T) -> Unit): ApiResult<T> = also { if (it is ApiResult.Ok) f(it.value) }
+inline fun <T> ApiResult<T>.onErr(f: (AppError) -> Unit): ApiResult<T> = also { if (it is ApiResult.Err) f(it.error) }
+
+/** Errors the app can act on. [message] is user-facing, sentence case. */
+sealed interface AppError {
+    val message: String
+
+    data object Offline : AppError {
+        override val message = "You're offline. Changes weren't saved."
+    }
+    data object Unauthorized : AppError {
+        override val message = "Sign in again to continue."
+    }
+    data object DeviceSignedOut : AppError {
+        override val message = "This device was signed out. Sign in again."
+    }
+    data class NeedsReauth(val itemId: String? = null) : AppError {
+        override val message = "The bank needs you to sign in again."
+    }
+    data class DuplicateName(override val message: String = "That name is already used.") : AppError
+    data class SplitMismatch(override val message: String) : AppError
+    data class AlreadyLinked(override val message: String = "This bank login is already linked.") : AppError
+    data class NotFound(override val message: String = "It's no longer there.") : AppError
+    data class Validation(override val message: String) : AppError
+    data class Plaid(override val message: String = "The bank connection had a problem. Try again.") : AppError
+    data class Server(val code: String, override val message: String = "Something went wrong. Try again.") : AppError
+
+    companion object {
+        /** Maps the backend's ErrorResponse code (and HTTP status) to a typed error. */
+        fun fromCode(status: Int, code: String?, message: String?, itemId: String? = null): AppError = when (code) {
+            "unauthorized" -> Unauthorized
+            "device_signed_out" -> DeviceSignedOut
+            "needs_reauth" -> NeedsReauth(itemId)
+            "duplicate_name" -> DuplicateName(message ?: "That name is already used.")
+            "split_mismatch" -> SplitMismatch(message ?: "Split lines must add up to the total.")
+            "already_linked" -> AlreadyLinked(message ?: "This bank login is already linked.")
+            "not_found" -> NotFound(message ?: "It's no longer there.")
+            "plaid_error" -> Plaid()
+            "bad_request", "missing_device" -> Validation(message ?: "Check what you entered.")
+            else -> when (status) {
+                401 -> Unauthorized
+                404 -> NotFound()
+                else -> Server(code ?: "http_$status")
+            }
+        }
+    }
+}
+
+/** What a screen renders: the last value (kept while refreshing), whether a load is running, and the last error. */
+data class Loadable<out T>(val value: T? = null, val loading: Boolean = false, val error: AppError? = null) {
+    companion object {
+        fun <T> loaded(value: T) = Loadable(value)
+    }
+}

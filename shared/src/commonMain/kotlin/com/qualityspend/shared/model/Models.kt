@@ -1,0 +1,172 @@
+package com.qualityspend.shared.model
+
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlin.time.Instant
+
+enum class CategorySource { Plaid, Rule, Manual, None;
+    companion object {
+        fun parse(s: String) = when (s) { "plaid" -> Plaid; "rule" -> Rule; "manual" -> Manual; else -> None }
+    }
+}
+
+data class Split(val categoryId: String, val amount: Money)
+
+data class Transaction(
+    val id: String,
+    val accountId: String,
+    val date: LocalDate,
+    val merchant: String,
+    val amount: Money,
+    val pending: Boolean,
+    /** Null means Uncategorized. */
+    val categoryId: String?,
+    val categorySource: CategorySource,
+    val plaidCategory: String?,
+    /** Card payment, transfer or income: left out of budgets. */
+    val excluded: Boolean,
+    val needsReview: Boolean,
+    val note: String?,
+    val labelIds: List<String>,
+    val splits: List<Split>,
+) {
+    val isSplit: Boolean get() = splits.isNotEmpty()
+    val isUncategorized: Boolean get() = categoryId == null && !isSplit && !excluded
+
+    /**
+     * The one-tap "confirm" suggestion on a needs-review row: the category the bank data or a rule
+     * picked. Null when the person already chose (manual) or nothing matched.
+     */
+    val suggestedCategoryId: String?
+        get() = categoryId?.takeIf { categorySource == CategorySource.Plaid || categorySource == CategorySource.Rule }
+}
+
+data class Category(
+    val id: String,
+    val name: String,
+    val position: Int,
+    /** Null means "No budget (track only)". */
+    val monthlyBudget: Money?,
+    val rollover: Boolean,
+    val archived: Boolean,
+) {
+    companion object {
+        /** Filter value and picker id for "Uncategorized". */
+        const val UNCATEGORIZED_ID = "uncategorized"
+        const val UNCATEGORIZED_NAME = "Uncategorized"
+    }
+}
+
+data class Label(val id: String, val name: String)
+
+enum class RuleField(val wire: String, val label: String) {
+    Merchant("merchant", "Merchant"), Amount("amount", "Amount"), Account("account", "Account"),
+    PlaidCategory("plaid_category", "Bank category");
+    companion object { fun parse(s: String) = entries.firstOrNull { it.wire == s } ?: Merchant }
+}
+
+enum class RuleOp(val wire: String, val label: String) {
+    Contains("contains", "contains"), Is("is", "is"), StartsWith("starts_with", "starts with"),
+    GreaterThan("gt", "is more than"), LessThan("lt", "is less than");
+    companion object { fun parse(s: String) = entries.firstOrNull { it.wire == s } ?: Contains }
+}
+
+data class Rule(
+    val id: String,
+    val field: RuleField,
+    val op: RuleOp,
+    /** For amount rules a dollar value like "50.00". */
+    val value: String,
+    val categoryId: String?,
+    val labelIds: List<String>,
+    val position: Int,
+    val enabled: Boolean,
+) {
+    /** `Merchant contains “Holiday”`, `Amount is more than $50`. */
+    fun conditionText(): String {
+        val v = if (field == RuleField.Amount) (Money.parse(value)?.formatShort() ?: value) else "“$value”"
+        return "${field.label} ${op.label} $v"
+    }
+
+    fun toDraft() = RuleDraft(field, op, value, categoryId, labelIds, enabled)
+}
+
+data class RuleDraft(
+    val field: RuleField,
+    val op: RuleOp,
+    val value: String,
+    val categoryId: String? = null,
+    val labelIds: List<String> = emptyList(),
+    val enabled: Boolean = true,
+)
+
+data class ApplyResult(val matched: Int, val updated: Int)
+data class RuleSaved(val rule: Rule, val applied: ApplyResult?)
+
+enum class ConnectionStatus { Connected, NeedsReauth }
+
+data class Account(val id: String, val name: String, val mask: String?, val type: String, val subtype: String?) {
+    /** "BCU Visa Signature ••4417". */
+    val displayName: String get() = if (mask.isNullOrEmpty()) name else "$name ••$mask"
+}
+
+data class Connection(
+    val id: String,
+    val institutionName: String?,
+    val status: ConnectionStatus,
+    val lastSyncedAt: Instant?,
+    /** True until the first full history sync arrives ("Syncing history…"). */
+    val historyPending: Boolean,
+    val accounts: List<Account>,
+)
+
+data class SyncResult(val added: Int, val modified: Int, val removed: Int)
+
+data class Me(val userId: String, val email: String?, val displayName: String?, val deviceId: String)
+
+data class Device(
+    val id: String,
+    val displayName: String,
+    /** "android" | "ios" | "web" */
+    val platform: String,
+    val lastActiveAt: Instant,
+    val current: Boolean,
+)
+
+data class BudgetLine(
+    val categoryId: String,
+    val categoryName: String,
+    /** Null means "No budget (track only)". */
+    val budget: Money?,
+    val carryIn: Money,
+    val spent: Money,
+    /** budget + carry-in − spent; negative is over budget. Null without a budget. */
+    val remaining: Money?,
+    val rollover: Boolean,
+)
+
+data class BudgetMonth(
+    val month: YearMonth,
+    val lines: List<BudgetLine>,
+    val totalBudget: Money,
+    /** Everything spent this month, including no-budget categories and Uncategorized. */
+    val totalSpent: Money,
+    val uncategorized: Money,
+) {
+    /** Spent in categories that have a budget ("$2,184.37 of $2,800"). */
+    val spentInBudgeted: Money get() = lines.filter { it.budget != null }.map { it.spent }.sum()
+    val budgetedLines: List<BudgetLine> get() = lines.filter { it.budget != null }
+}
+
+data class Overview(
+    val month: YearMonth,
+    val budget: BudgetMonth,
+    val needsReviewCount: Int,
+    val uncategorizedCount: Int,
+    val reviewPreview: List<Transaction>,
+    val connections: List<Connection>,
+)
+
+data class ReviewQueue(val items: List<Transaction> = emptyList(), val loading: Boolean = false, val error: com.qualityspend.shared.core.AppError? = null) {
+    val count: Int get() = items.size
+}

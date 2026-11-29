@@ -1,0 +1,166 @@
+package com.qualityspend.shared.fake
+
+import com.qualityspend.shared.model.Account
+import com.qualityspend.shared.model.BudgetLine
+import com.qualityspend.shared.model.BudgetMonth
+import com.qualityspend.shared.model.Category
+import com.qualityspend.shared.model.CategorySource
+import com.qualityspend.shared.model.Connection
+import com.qualityspend.shared.model.ConnectionStatus
+import com.qualityspend.shared.model.Device
+import com.qualityspend.shared.model.Label
+import com.qualityspend.shared.model.Me
+import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.Rule
+import com.qualityspend.shared.model.RuleField
+import com.qualityspend.shared.model.RuleOp
+import com.qualityspend.shared.model.Split
+import com.qualityspend.shared.model.Transaction
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
+
+/**
+ * The November 2026 sample data from the design brief, as domain objects: previews, Paparazzi
+ * screenshots and UI tests all render exactly what the approved wireframes show.
+ *
+ * "Today" is Saturday, Nov 28, 2026 (the wireframes show "Today · Sat, Nov 28" and "2 days left").
+ */
+class FakeQualitySpendData(
+    /** The "Checking ••0000 · Sample bank" connection that needs re-auth (the wireframes' example state). */
+    val includeReauthExample: Boolean = true,
+) {
+    val today: LocalDate = LocalDate(2026, 11, 28)
+    /** 3:00 pm in Minneapolis. */
+    val now: Instant = Instant.parse("2026-11-28T21:00:00Z")
+    val month: YearMonth = YearMonth(2026, 11)
+
+    // ---------- Categories (7 + Uncategorized) ----------
+    val groceries = Category(CAT_GROCERIES, "Groceries", 0, Money(90000), rollover = true, archived = false)
+    val dining = Category(CAT_DINING, "Dining out", 1, Money(35000), rollover = false, archived = false)
+    val gas = Category(CAT_GAS, "Gas & transit", 2, Money(25000), rollover = false, archived = false)
+    val household = Category(CAT_HOUSEHOLD, "Household", 3, Money(30000), rollover = true, archived = false)
+    val kids = Category(CAT_KIDS, "Kids & school", 4, Money(40000), rollover = true, archived = false)
+    val entertainment = Category(CAT_ENTERTAINMENT, "Entertainment", 5, Money(15000), rollover = false, archived = false)
+    val shopping = Category(CAT_SHOPPING, "Shopping", 6, Money(45000), rollover = false, archived = false)
+    val categories: List<Category> = listOf(groceries, dining, gas, household, kids, entertainment, shopping)
+
+    // ---------- Labels ----------
+    val kidsLabel = Label(LABEL_KIDS, "Kids")
+    val reimbursableLabel = Label(LABEL_REIMBURSABLE, "Reimbursable")
+    val labels: List<Label> = listOf(kidsLabel, reimbursableLabel)
+
+    // ---------- Connections ----------
+    val bcuVisa = Account(ACCOUNT_BCU, "BCU Visa Signature", "4417", "credit", "credit card")
+    val bcu = Connection(
+        id = ITEM_BCU,
+        institutionName = "Baxter Credit Union",
+        status = ConnectionStatus.Connected,
+        lastSyncedAt = now - 2.minutes,
+        historyPending = false,
+        accounts = listOf(bcuVisa),
+    )
+    val sampleBank = Connection(
+        id = ITEM_SAMPLE,
+        institutionName = "Sample bank",
+        status = ConnectionStatus.NeedsReauth,
+        lastSyncedAt = now - 3.days,
+        historyPending = false,
+        accounts = listOf(Account(ACCOUNT_SAMPLE, "Checking", "0000", "depository", "checking")),
+    )
+    val connections: List<Connection> = if (includeReauthExample) listOf(bcu, sampleBank) else listOf(bcu)
+
+    // ---------- Transactions ----------
+    private fun txn(
+        id: String, day: Int, merchant: String, cents: Long, categoryId: String?, source: CategorySource,
+        pending: Boolean = false, needsReview: Boolean = false, labels: List<String> = emptyList(),
+        splits: List<Split> = emptyList(), plaid: String? = null,
+    ) = Transaction(
+        id = id, accountId = ACCOUNT_BCU, date = LocalDate(2026, 11, day), merchant = merchant, amount = Money(cents),
+        pending = pending, categoryId = categoryId, categorySource = source, plaidCategory = plaid, excluded = false,
+        needsReview = needsReview, note = null, labelIds = labels, splits = splits,
+    )
+
+    /** The brief's 8 transactions, newest first. */
+    val cubFoods = txn("txn-cub", 28, "Cub Foods", 8642, CAT_GROCERIES, CategorySource.Plaid, pending = true, plaid = "FOOD_AND_DRINK_GROCERIES")
+    val holiday = txn("txn-holiday", 27, "Holiday Station", 4107, CAT_GAS, CategorySource.Rule, plaid = "TRANSPORTATION_GAS")
+    val chipotle = txn("txn-chipotle", 27, "Chipotle", 2385, CAT_DINING, CategorySource.Plaid, needsReview = true, plaid = "FOOD_AND_DRINK_FAST_FOOD")
+    val target = txn(
+        "txn-target", 26, "Target", 6419, CAT_HOUSEHOLD, CategorySource.Manual, labels = listOf(LABEL_KIDS),
+        splits = listOf(Split(CAT_HOUSEHOLD, Money(3820)), Split(CAT_KIDS, Money(2599))), plaid = "GENERAL_MERCHANDISE_SUPERSTORES",
+    )
+    val costco = txn("txn-costco", 25, "Costco", 21263, CAT_GROCERIES, CategorySource.Rule, plaid = "FOOD_AND_DRINK_GROCERIES")
+    val amazon = txn("txn-amazon", 24, "Amazon", 3499, null, CategorySource.None, needsReview = true)
+    val amc = txn("txn-amc", 23, "AMC Theatres", 4800, CAT_ENTERTAINMENT, CategorySource.Plaid, plaid = "ENTERTAINMENT_TV_AND_MOVIES")
+    val wayzataSchools = txn("txn-wps", 22, "Wayzata Public Schools", 5500, CAT_KIDS, CategorySource.Rule, labels = listOf(LABEL_KIDS))
+
+    /**
+     * The other 4 of the "6 need review" ("The other 4 continue below, from earlier in November").
+     * Not in the brief's list of 8; each has a bank-suggested category, so Uncategorized stays at 1.
+     */
+    val earlierReview: List<Transaction> = listOf(
+        txn("txn-caribou", 21, "Caribou Coffee", 645, CAT_DINING, CategorySource.Plaid, needsReview = true, plaid = "FOOD_AND_DRINK_COFFEE"),
+        txn("txn-walgreens", 20, "Walgreens", 1837, CAT_HOUSEHOLD, CategorySource.Plaid, needsReview = true, plaid = "MEDICAL_PHARMACIES_AND_SUPPLEMENTS"),
+        txn("txn-speedway", 19, "Speedway", 3850, CAT_GAS, CategorySource.Plaid, needsReview = true, plaid = "TRANSPORTATION_GAS"),
+        txn("txn-barnes", 18, "Barnes & Noble", 2794, CAT_SHOPPING, CategorySource.Plaid, needsReview = true, plaid = "GENERAL_MERCHANDISE_BOOKSTORES_AND_NEWSSTANDS"),
+    )
+
+    val briefTransactions: List<Transaction> = listOf(cubFoods, holiday, chipotle, target, costco, amazon, amc, wayzataSchools)
+    val transactions: List<Transaction> = briefTransactions + earlierReview
+
+    // ---------- Budgets (the brief's numbers, exactly) ----------
+    private fun line(c: Category, spentCents: Long) = BudgetLine(
+        categoryId = c.id, categoryName = c.name, budget = c.monthlyBudget, carryIn = Money.ZERO, spent = Money(spentCents),
+        remaining = c.monthlyBudget?.let { Money(it.cents - spentCents) }, rollover = c.rollover,
+    )
+    val budget = BudgetMonth(
+        month = month,
+        lines = listOf(
+            line(groceries, 74218), line(dining, 38940), line(gas, 16822), line(household, 21105),
+            line(kids, 28690), line(entertainment, 9748), line(shopping, 28914),
+        ),
+        totalBudget = Money(280000),
+        totalSpent = Money(221936),
+        uncategorized = Money(3499),
+    )
+
+    // ---------- Rules ----------
+    val rules: List<Rule> = listOf(
+        Rule(RULE_HOLIDAY, RuleField.Merchant, RuleOp.Contains, "Holiday", CAT_GAS, emptyList(), 0, true),
+        Rule(RULE_SCHOOLS, RuleField.Merchant, RuleOp.Is, "Wayzata Public Schools", CAT_KIDS, listOf(LABEL_KIDS), 1, true),
+        Rule(RULE_COSTCO, RuleField.Merchant, RuleOp.Contains, "Costco", CAT_GROCERIES, emptyList(), 2, true),
+    )
+
+    // ---------- Account & devices (this app runs on the Pixel) ----------
+    val me = Me(userId = "user-matt", email = "matt@example.com", displayName = "Matt", deviceId = DEVICE_PIXEL)
+    val devices: List<Device> = listOf(
+        Device(DEVICE_PIXEL, "Pixel 9", "android", now, current = true),
+        Device(DEVICE_IPHONE, "iPhone", "ios", now - 3.hours, current = false),
+        Device(DEVICE_CHROME, "Chrome on Mac", "web", now - 1.minutes, current = false),
+    )
+
+    companion object {
+        const val CAT_GROCERIES = "cat-groceries"
+        const val CAT_DINING = "cat-dining"
+        const val CAT_GAS = "cat-gas"
+        const val CAT_HOUSEHOLD = "cat-household"
+        const val CAT_KIDS = "cat-kids"
+        const val CAT_ENTERTAINMENT = "cat-entertainment"
+        const val CAT_SHOPPING = "cat-shopping"
+        const val LABEL_KIDS = "label-kids"
+        const val LABEL_REIMBURSABLE = "label-reimbursable"
+        const val ITEM_BCU = "item-bcu"
+        const val ITEM_SAMPLE = "item-sample"
+        const val ACCOUNT_BCU = "acc-bcu-4417"
+        const val ACCOUNT_SAMPLE = "acc-sample-0000"
+        const val RULE_HOLIDAY = "rule-holiday"
+        const val RULE_SCHOOLS = "rule-schools"
+        const val RULE_COSTCO = "rule-costco"
+        const val DEVICE_PIXEL = "device-pixel"
+        const val DEVICE_IPHONE = "device-iphone"
+        const val DEVICE_CHROME = "device-chrome"
+    }
+}

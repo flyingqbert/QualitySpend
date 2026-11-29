@@ -1,0 +1,122 @@
+package com.qualityspend.shared.display
+
+import com.qualityspend.shared.model.Transaction
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.minus
+import kotlinx.datetime.DatePeriod
+import kotlin.time.Duration
+import kotlin.time.Instant
+
+/** en-US date and time text, identical on Android and iOS. */
+object Formatters {
+
+    fun monthName(m: Month): String = m.name.lowercase().replaceFirstChar { it.uppercase() }
+    fun monthAbbr(m: Month): String = monthName(m).take(3)
+    fun weekdayAbbr(d: DayOfWeek): String = d.name.lowercase().replaceFirstChar { it.uppercase() }.take(3)
+
+    /** "November 2026". */
+    fun monthTitle(ym: YearMonth): String = "${monthName(ym.month)} ${ym.year}"
+
+    /** "Nov 2026". */
+    fun monthShort(ym: YearMonth): String = "${monthAbbr(ym.month)} ${ym.year}"
+
+    /** "Nov 27". */
+    fun shortDate(d: LocalDate): String = "${monthAbbr(d.month)} ${d.day}"
+
+    /** "Fri, Nov 27". */
+    fun weekdayDate(d: LocalDate): String = "${weekdayAbbr(d.dayOfWeek)}, ${shortDate(d)}"
+
+    /** Transaction list group header: "Today", "Yesterday · Fri, Nov 27", "Tue, Nov 24"; adds the year when it differs. */
+    fun dayHeader(d: LocalDate, today: LocalDate): String {
+        val base = weekdayDate(d) + if (d.year != today.year) ", ${d.year}" else ""
+        return when (d) {
+            today -> "Today · $base"
+            today.minus(DatePeriod(days = 1)) -> "Yesterday · $base"
+            else -> base
+        }
+    }
+
+    /** Whole days left in [month] after [today] (2 on Sat, Nov 28). Zero outside the month. */
+    fun daysLeft(month: YearMonth, today: LocalDate): Int =
+        if (YearMonth(today.year, today.month) != month) 0 else today.daysUntil(month.lastDay)
+
+    /** "2 days left", "1 day left", "Last day". */
+    fun daysLeftText(month: YearMonth, today: LocalDate): String? {
+        if (YearMonth(today.year, today.month) != month) return null
+        return when (val left = daysLeft(month, today)) {
+            0 -> "Last day"
+            1 -> "1 day left"
+            else -> "$left days left"
+        }
+    }
+
+    /** "just now", "2 min ago", "3 hours ago", "yesterday", "Nov 27". */
+    fun ago(then: Instant, now: Instant, today: LocalDate? = null, thenDate: LocalDate? = null): String {
+        val d: Duration = now - then
+        return when {
+            d.inWholeMinutes < 1 -> "just now"
+            d.inWholeMinutes < 60 -> "${d.inWholeMinutes} min ago"
+            d.inWholeHours == 1L -> "1 hour ago"
+            d.inWholeHours < 24 -> "${d.inWholeHours} hours ago"
+            d.inWholeHours < 48 -> "yesterday"
+            thenDate != null -> shortDate(thenDate)
+            else -> "${d.inWholeDays} days ago"
+        }
+    }
+
+    /** "3 transactions", "1 transaction". */
+    fun count(n: Int, one: String, many: String = one + "s") = "$n ${if (n == 1) one else many}"
+}
+
+data class DayGroup(val date: LocalDate, val header: String, val items: List<Transaction>)
+
+/** Groups newest-first transactions by day with headers for the list. */
+fun groupByDay(transactions: List<Transaction>, today: LocalDate): List<DayGroup> =
+    transactions.groupBy { it.date }
+        .toList()
+        .sortedByDescending { it.first }
+        .map { (d, items) -> DayGroup(d, Formatters.dayHeader(d, today), items) }
+
+/** Signed-in devices row subtitle: "This device · active now", "iOS · active 3 hours ago", "Web · active now". */
+fun deviceSubtitle(device: com.qualityspend.shared.model.Device, now: Instant): String {
+    if (device.current) return "This device · active now"
+    val platform = when (device.platform) { "android" -> "Android"; "ios" -> "iOS"; "web" -> "Web"; else -> device.platform }
+    val d = now - device.lastActiveAt
+    val active = if (d.inWholeMinutes < 5) "active now" else "active " + Formatters.ago(device.lastActiveAt, now)
+    return "$platform · $active"
+}
+
+/** Connection row: "Connected · synced 2 min ago", "Needs re-auth", "Syncing history…". */
+fun connectionSubtitle(c: com.qualityspend.shared.model.Connection, now: Instant): String = when {
+    c.status == com.qualityspend.shared.model.ConnectionStatus.NeedsReauth -> "Needs re-auth"
+    c.historyPending -> "Connected · syncing history…"
+    c.lastSyncedAt != null -> "Connected · synced " + Formatters.ago(c.lastSyncedAt, now)
+    else -> "Connected"
+}
+
+/** Accounts card title: the first account ("BCU Visa Signature ••4417"), else the institution, else "Bank account". */
+fun connectionTitle(c: com.qualityspend.shared.model.Connection): String =
+    c.accounts.firstOrNull()?.displayName ?: c.institutionName ?: "Bank account"
+
+/** Accounts card subtitle: "Baxter Credit Union · via Plaid", plus " · 2 accounts" when there are several. */
+fun connectionSourceText(c: com.qualityspend.shared.model.Connection): String =
+    (c.institutionName ?: "Bank") + " · via Plaid" + if (c.accounts.size > 1) " · ${c.accounts.size} accounts" else ""
+
+/**
+ * Accounts card detail line: "Last synced 2 min ago · updates arrive automatically", the history-pending
+ * note, or the re-auth explanation.
+ */
+fun connectionDetail(c: com.qualityspend.shared.model.Connection, now: Instant): String = when {
+    c.status == com.qualityspend.shared.model.ConnectionStatus.NeedsReauth ->
+        "Syncing is paused. Fix opens Plaid to sign in again; every device resumes."
+    c.historyPending -> "Syncing your history. This can take a few minutes."
+    else -> Formatters.syncedDetail(c, now)
+}
+
+/** "Last synced 2 min ago · updates arrive automatically", or "Updates arrive automatically" before the first sync. */
+fun Formatters.syncedDetail(c: com.qualityspend.shared.model.Connection, now: Instant): String =
+    c.lastSyncedAt?.let { "Last synced ${ago(it, now)} · updates arrive automatically" } ?: "Updates arrive automatically"

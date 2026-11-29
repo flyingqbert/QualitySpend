@@ -1,0 +1,81 @@
+package com.qualityspend.app.ui.designsystem.icons
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.unit.dp
+
+/**
+ * The wireframes' inline stroke icons (24×24, 1.75 stroke, round caps/joins), as ImageVectors.
+ * The path data is copied verbatim from the approved `.dc.html` sources, so web, iOS and Android
+ * share one icon set. Tint with `Icon(tint = …)`; they're stroke-only (no fill).
+ *
+ * Icons are decorative by default: pass `contentDescription = null` unless the icon is the only
+ * label of a control (then the control needs a description).
+ */
+object QsIcons {
+    // Tabs
+    val Overview = icon("Overview", rect(3f, 3f, 7f, 9f, 1.5f), rect(14f, 3f, 7f, 5f, 1.5f), rect(14f, 12f, 7f, 9f, 1.5f), rect(3f, 16f, 7f, 5f, 1.5f))
+    val Transactions = icon("Transactions", "M9 6h12M9 12h12M9 18h12", "M4 6h.01M4 12h.01M4 18h.01")
+    /** Also the QualitySpend logo glyph. */
+    val Budgets = icon("Budgets", "M21 13a9 9 0 1 1-10-10v10z", "M14.5 3.2A9 9 0 0 1 20.8 9.5H14.5z")
+    val Accounts = icon("Accounts", rect(2.5f, 5f, 19f, 14f, 2f), "M2.5 10h19M6 15h4")
+
+    // Navigation
+    val ChevronRight = icon("ChevronRight", "m9 6 6 6-6 6")
+    val ChevronLeft = icon("ChevronLeft", "m15 6-6 6 6 6")
+    val ChevronDown = icon("ChevronDown", "m6 9 6 6 6-6")
+    val ArrowRight = icon("ArrowRight", "M5 12h14M13 6l6 6-6 6")
+
+    // Status
+    val Check = icon("Check", "m5 12.5 4.5 4.5L19 7")
+    val CheckCircle = icon("CheckCircle", circle(12f, 12f, 9f), "m8 12.5 2.8 2.8L16 10")
+    val Clock = icon("Clock", circle(12f, 12f, 9f), "M12 7.5V12l3 2")
+    val Warning = icon("Warning", "M12 3.5 2.5 20h19z", "M12 10v4.5M12 17.5h.01")
+
+    // Objects & actions
+    val Split = icon("Split", "M12 21v-6.5L6 8.5M12 14.5l6-6", "M6 13V8.5h4.5M18 13V8.5h-4.5")
+    val Tag = icon("Tag", "M3 12.5V4h8.5L21 13.5 13.5 21z", circle(7.5f, 8f, 1.5f))
+    val Plus = icon("Plus", "M12 5v14M5 12h14")
+    val Search = icon("Search", circle(11f, 11f, 7f), "m20 20-3.5-3.5")
+    val Sync = icon("Sync", "M20 12a8 8 0 1 1-2.34-5.66", "M20 4v5h-5")
+    val Devices = icon("Devices", rect(2f, 4f, 14f, 10f, 1.5f), "M6 18h6", rect(17f, 8f, 5f, 12f, 1f))
+    val SignOut = icon("SignOut", "M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11")
+    val Rules = icon("Rules", "M4 6h9M17 6h3M4 12h3M11 12h9M4 18h9M17 18h3", circle(15f, 6f, 2f), circle(9f, 12f, 2f), circle(15f, 18f, 2f))
+    val Mail = icon("Mail", rect(3f, 5f, 18f, 14f, 2f), "m3 7 9 6 9-6")
+    val Trash = icon("Trash", "M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13")
+    val Edit = icon("Edit", "M4 20h4L19 9l-4-4L4 16z", "m13.5 6.5 4 4")
+    val Close = icon("Close", "M6 6l12 12M18 6 6 18")
+    /** Categories (Manage categories row): stacked chips. */
+    val Categories = icon("Categories", rect(3f, 4f, 18f, 6f, 3f), rect(3f, 14f, 12f, 6f, 3f))
+    val Offline = icon("Offline", "M3 3l18 18", "M8.5 16.5a5 5 0 0 1 7 0", "M5 12.9a10 10 0 0 1 4.2-2.4M19 12.9a10 10 0 0 0-2.4-1.6", "M12 20h.01")
+    val Bank = icon("Bank", "M3 10h18L12 4z", "M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18")
+}
+
+private fun icon(name: String, vararg paths: String): ImageVector =
+    ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+        .apply {
+            paths.forEach { d ->
+                addPath(
+                    pathData = addPathNodes(d),
+                    fill = null,
+                    stroke = SolidColor(Color.Black),
+                    strokeLineWidth = 1.75f,
+                    strokeLineCap = StrokeCap.Round,
+                    strokeLineJoin = StrokeJoin.Round,
+                )
+            }
+        }
+        .build()
+
+/** SVG `<rect x y width height rx>` as path data. */
+private fun rect(x: Float, y: Float, w: Float, h: Float, r: Float): String =
+    "M${x + r} ${y}h${w - 2 * r}a$r $r 0 0 1 $r ${r}v${h - 2 * r}a$r $r 0 0 1 -$r ${r}h-${w - 2 * r}" +
+        "a$r $r 0 0 1 -$r -${r}v-${h - 2 * r}a$r $r 0 0 1 $r -${r}z"
+
+/** SVG `<circle cx cy r>` as path data. */
+private fun circle(cx: Float, cy: Float, r: Float): String =
+    "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 -${2 * r} 0z"

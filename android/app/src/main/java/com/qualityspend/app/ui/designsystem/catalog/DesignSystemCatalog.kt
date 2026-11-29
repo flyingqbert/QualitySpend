@@ -1,0 +1,242 @@
+package com.qualityspend.app.ui.designsystem.catalog
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.qualityspend.app.ui.designsystem.components.BottomBarItem
+import com.qualityspend.app.ui.designsystem.components.BudgetProgressRow
+import com.qualityspend.app.ui.designsystem.components.BudgetRowModel
+import com.qualityspend.app.ui.designsystem.components.CategoryChip
+import com.qualityspend.app.ui.designsystem.components.ConnectionState
+import com.qualityspend.app.ui.designsystem.components.ConnectionStatusText
+import com.qualityspend.app.ui.designsystem.components.EmptyState
+import com.qualityspend.app.ui.designsystem.components.ErrorState
+import com.qualityspend.app.ui.designsystem.components.ExampleStateChip
+import com.qualityspend.app.ui.designsystem.components.InlineErrorBanner
+import com.qualityspend.app.ui.designsystem.components.LabelChip
+import com.qualityspend.app.ui.designsystem.components.MoneyText
+import com.qualityspend.app.ui.designsystem.components.NavigationRow
+import com.qualityspend.app.ui.designsystem.components.NeedsReviewChip
+import com.qualityspend.app.ui.designsystem.components.OverByText
+import com.qualityspend.app.ui.designsystem.components.PendingChip
+import com.qualityspend.app.ui.designsystem.components.QsAddChip
+import com.qualityspend.app.ui.designsystem.components.QsBottomActionBar
+import com.qualityspend.app.ui.designsystem.components.QsBottomBar
+import com.qualityspend.app.ui.designsystem.components.QsButtonSize
+import com.qualityspend.app.ui.designsystem.components.QsDivider
+import com.qualityspend.app.ui.designsystem.components.QsFilterChip
+import com.qualityspend.app.ui.designsystem.components.QsInkButton
+import com.qualityspend.app.ui.designsystem.components.QsLabeledSwitch
+import com.qualityspend.app.ui.designsystem.components.QsListCard
+import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
+import com.qualityspend.app.ui.designsystem.components.QsSearchField
+import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
+import com.qualityspend.app.ui.designsystem.components.QsSheetContent
+import com.qualityspend.app.ui.designsystem.components.QsTextButton
+import com.qualityspend.app.ui.designsystem.components.QsTextField
+import com.qualityspend.app.ui.designsystem.components.QsToggleChip
+import com.qualityspend.app.ui.designsystem.components.QsTopBar
+import com.qualityspend.app.ui.designsystem.components.RollsOverChip
+import com.qualityspend.app.ui.designsystem.components.SectionHeader
+import com.qualityspend.app.ui.designsystem.components.SkeletonList
+import com.qualityspend.app.ui.designsystem.components.SplitChip
+import com.qualityspend.app.ui.designsystem.components.TransactionRow
+import com.qualityspend.app.ui.designsystem.components.TransactionRowModel
+import com.qualityspend.app.ui.designsystem.icons.QsIcons
+import com.qualityspend.app.ui.designsystem.theme.QsTheme
+import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
+
+/*
+ * The design-system catalog: every component in its real states, with the brief's sample data.
+ * Each page fits one phone screen so Paparazzi captures it whole (DesignSystemSnapshotTest).
+ */
+
+@Composable
+private fun CatalogPage(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxSize().background(QsTheme.colors.ground)) {
+        QsTopBar(title)
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun Caption(text: String) = SectionHeader(text)
+
+/** Sample rows matching m-transactions. */
+val sampleRows = listOf(
+    TransactionRowModel("1", "Cub Foods", "$86.42", "Groceries", pending = true),
+    TransactionRowModel("2", "Chipotle", "$23.85", "Dining out", needsReview = true),
+    TransactionRowModel("3", "Target", "$64.19", "Household", splitCategories = "Household · Kids & school", splitCount = 2, labels = listOf("Kids")),
+    TransactionRowModel("4", "Amazon", "$34.99", "Uncategorized", uncategorized = true, needsReview = true),
+    TransactionRowModel("5", "Wayzata Public Schools", "$55.00", "Kids & school", labels = listOf("Kids")),
+)
+
+val sampleBudgetRows = listOf(
+    BudgetRowModel("Groceries", "$742.18", "of $900", "$157.82 left", over = false, progress = 0.82f, percent = 82, rollsOver = true),
+    BudgetRowModel("Dining out", "$389.40", "of $350", "Over by $39.40", over = true, progress = 1f, percent = 111),
+    BudgetRowModel("Gas & transit", "$168.22", "of $250", "$81.78 left", over = false, progress = 0.67f, percent = 67),
+)
+
+@Composable
+fun CatalogButtons() = CatalogPage("Buttons") {
+    Caption("Primary · 52dp")
+    QsPrimaryButton("Mark reviewed", {}, Modifier.fillMaxWidth(), icon = QsIcons.Check)
+    QsPrimaryButton("Saving", {}, Modifier.fillMaxWidth(), loading = true)
+    QsPrimaryButton("Disabled", {}, Modifier.fillMaxWidth(), enabled = false)
+    Caption("Ink · secondary · text")
+    QsInkButton("Continue with Apple", {}, Modifier.fillMaxWidth())
+    QsSecondaryButton("Continue with email", {}, Modifier.fillMaxWidth(), icon = QsIcons.Mail, size = QsButtonSize.Large)
+    QsSecondaryButton("Link another account", {}, Modifier.fillMaxWidth(), icon = QsIcons.Plus, emphasis = true)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        QsSecondaryButton("Sync now", {}, size = QsButtonSize.Small, icon = QsIcons.Sync)
+        QsSecondaryButton("Sign out", {}, size = QsButtonSize.Small)
+        QsTextButton("Add split line", {}, icon = QsIcons.Plus)
+    }
+    QsTextButton("Remove split", {}, muted = true)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun CatalogChips() = CatalogPage("Chips & status") {
+    Caption("Status chips (R1 §1)")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        CategoryChip("Groceries"); CategoryChip("Uncategorized", uncategorized = true)
+        NeedsReviewChip(); PendingChip(); SplitChip(2); LabelChip("Kids"); ExampleStateChip(); RollsOverChip()
+    }
+    Caption("Status text")
+    ConnectionStatusText(ConnectionState.Connected, detail = null)
+    ConnectionStatusText(ConnectionState.NeedsReauth)
+    ConnectionStatusText(ConnectionState.Connected, detail = "synced 2 min ago", compact = true)
+    OverByText("Over by $39.40")
+    Caption("Filter chips")
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        QsFilterChip("All", selected = true, onClick = {})
+        QsFilterChip("Needs review (6)", selected = false, onClick = {})
+        QsFilterChip("Pending", selected = false, onClick = {}, icon = QsIcons.Clock)
+        QsFilterChip("Category", selected = false, onClick = {}, dropdown = true)
+    }
+    Caption("Label toggles")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        QsToggleChip("Kids", checked = true, onCheckedChange = {})
+        QsToggleChip("Reimbursable", checked = false, onCheckedChange = {})
+        QsAddChip("Add label", {})
+    }
+    Caption("Money")
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        MoneyText("$2,219.36", style = QsTheme.type.heroAmount)
+        MoneyText("$86.42", muted = true)
+        MoneyText("-$12.00")
+    }
+}
+
+@Composable
+fun CatalogRows() = CatalogPage("Rows") {
+    Caption("Yesterday · Fri, Nov 27")
+    QsListCard {
+        sampleRows.forEachIndexed { i, r ->
+            TransactionRow(r, onClick = if (i == 0) null else ({}))
+            if (i < sampleRows.lastIndex) QsDivider()
+        }
+    }
+    QsListCard {
+        NavigationRow("Rules", {}, icon = QsIcons.Rules, trailing = "3")
+        QsDivider()
+        NavigationRow("Sign out of this device", {}, icon = QsIcons.SignOut, showChevron = false)
+    }
+}
+
+@Composable
+fun CatalogProgress() = CatalogPage("Budgets & bars") {
+    Caption("Budget rows (bar range capped; state says “Over by $39.40, 111% of budget”)")
+    QsListCard {
+        sampleBudgetRows.forEachIndexed { i, r ->
+            BudgetProgressRow(r)
+            if (i < sampleBudgetRows.lastIndex) QsDivider()
+        }
+    }
+    Caption("Bottom tab bar")
+    QsBottomBar(
+        items = listOf(
+            BottomBarItem("Overview", QsIcons.Overview),
+            BottomBarItem("Transactions", QsIcons.Transactions, 6, "6 need review"),
+            BottomBarItem("Budgets", QsIcons.Budgets),
+            BottomBarItem("Accounts", QsIcons.Accounts),
+        ),
+        selectedIndex = 0,
+        onSelect = {},
+    )
+    Caption("Pinned action bar")
+    QsBottomActionBar {
+        QsPrimaryButton("Mark reviewed", {}, Modifier.fillMaxWidth(), icon = QsIcons.Check)
+        Text("Next: 5 more to review", style = QsTheme.type.caption, color = QsTheme.colors.muted, modifier = Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally))
+    }
+}
+
+@Composable
+fun CatalogInputs() = CatalogPage("Inputs") {
+    QsSearchField("", {})
+    QsSearchField("Costco", {})
+    QsTextField("", {}, label = "Note", placeholder = "Add a note (optional)")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        QsTextField("38.20", {}, label = "Amount", numeric = true, prefix = "$", modifier = Modifier.weight(1f))
+        QsTextField("12.00", {}, label = "Amount", numeric = true, prefix = "$", error = "$2.00 left to assign", modifier = Modifier.weight(1f))
+    }
+    QsListCard {
+        QsLabeledSwitch("Rollover", checked = true, onCheckedChange = {}, description = "Unused budget carries forward", accessibilityLabel = "Rollover for Groceries", modifier = Modifier.padding(horizontal = 16.dp))
+        QsDivider()
+        QsLabeledSwitch("Rollover", checked = false, onCheckedChange = {}, accessibilityLabel = "Rollover for Dining out", modifier = Modifier.padding(horizontal = 16.dp))
+    }
+}
+
+@Composable
+fun CatalogStates() = CatalogPage("States") {
+    EmptyState("All caught up", "Nothing needs review. New purchases show up here after the next sync.")
+    ErrorState("You're offline. Pull down to try again when you're back online.", onRetry = {})
+    InlineErrorBanner("You're offline. Showing what was last synced.", onRetry = {})
+    SkeletonList(rows = 2)
+}
+
+@Composable
+fun CatalogSheet() = Column(Modifier.fillMaxSize().background(QsTheme.colors.scrim)) {
+    Column(Modifier.weight(1f)) {}
+    QsSheetContent(
+        title = "Category",
+        subtitle = "Chipotle · $23.85",
+        onClose = {},
+        footer = { QsPrimaryButton("Done", {}, Modifier.fillMaxWidth()) },
+    ) {
+        QsListCard {
+            NavigationRow("Dining out", {}, trailing = "Suggested", trailingIcon = QsIcons.Check)
+            QsDivider()
+            NavigationRow("Groceries", {}, showChevron = false)
+            QsDivider()
+            NavigationRow("New category", {}, icon = QsIcons.Plus, showChevron = false)
+        }
+    }
+}
+
+@Preview(widthDp = 390, heightDp = 844) @Composable private fun P1() = QualitySpendTheme { CatalogButtons() }
+@Preview(widthDp = 390, heightDp = 844) @Composable private fun P2() = QualitySpendTheme { CatalogChips() }
+@Preview(widthDp = 390, heightDp = 844) @Composable private fun P3() = QualitySpendTheme { CatalogRows() }
+@Preview(widthDp = 390, heightDp = 844) @Composable private fun P4() = QualitySpendTheme { CatalogProgress() }
+@Preview(widthDp = 390, heightDp = 844) @Composable private fun P5() = QualitySpendTheme { CatalogInputs() }
+@Preview(widthDp = 390, heightDp = 844) @Composable private fun P6() = QualitySpendTheme { CatalogStates() }
+@Preview(widthDp = 390, heightDp = 844) @Composable private fun P7() = QualitySpendTheme(darkTheme = true) { CatalogRows() }

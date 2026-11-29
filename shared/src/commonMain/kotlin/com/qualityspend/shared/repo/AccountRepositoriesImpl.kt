@@ -1,0 +1,184 @@
+package com.qualityspend.shared.repo
+
+import com.qualityspend.shared.api.ExchangeRequest
+import com.qualityspend.shared.api.LinkTokenRequest
+import com.qualityspend.shared.api.QualitySpendApi
+import com.qualityspend.shared.core.ApiResult
+import com.qualityspend.shared.core.AppError
+import com.qualityspend.shared.core.Loadable
+import com.qualityspend.shared.core.map
+import com.qualityspend.shared.model.Connection
+import com.qualityspend.shared.model.ConnectionStatus
+import com.qualityspend.shared.model.Device
+import com.qualityspend.shared.model.Me
+import com.qualityspend.shared.model.SyncResult
+import com.qualityspend.shared.model.toDomain
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+/** Receives Unauthorized / DeviceSignedOut from the API client. */
+internal class SessionEvents {
+    val flow = MutableSharedFlow<SessionEvent>(extraBufferCapacity = 8)
+    fun signedOut(reason: AppError) { flow.tryEmit(SessionEvent.SignedOut(reason)) }
+}
+
+internal class SessionRepositoryImpl(
+    private val api: QualitySpendApi,
+    private val coordinator: CacheCoordinator,
+    sessionEvents: SessionEvents,
+) : SessionRepository {
+    private val _me = MutableStateFlow(Loadable<Me>())
+    private val _devices = MutableStateFlow(Loadable<List<Device>>())
+    override val me: StateFlow<Loadable<Me>> = _me.asStateFlow()
+    override val devices: StateFlow<Loadable<List<Device>>> = _devices.asStateFlow()
+    override val events: SharedFlow<SessionEvent> = sessionEvents.flow.asSharedFlow()
+
+    init {
+        coordinator.onClear {
+            _me.value = Loadable()
+            _devices.value = Loadable()
+        }
+    }
+
+    override suspend fun refreshMe(): ApiResult<Me> {
+        _me.startLoading()
+        return api.me().map { it.toDomain() }.also { r ->
+            when (r) {
+                is ApiResult.Ok -> _me.loaded(r.value)
+                is ApiResult.Err -> _me.failed(r.error)
+            }
+        }
+    }
+
+    override suspend fun refreshDevices(): ApiResult<List<Device>> {
+        _devices.startLoading()
+        return api.devices().map { list -> list.map { it.toDomain() } }.also { r ->
+            when (r) {
+                is ApiResult.Ok -> _devices.loaded(r.value)
+                is ApiResult.Err -> _devices.failed(r.error)
+            }
+        }
+    }
+
+    override suspend fun signOutDevice(id: String): ApiResult<Unit> {
+        val before = _devices.value.value
+        _devices.update { it.copy(value = before?.filterNot { d -> d.id == id }) }
+        return api.signOutDevice(id).also { r ->
+            if (r is ApiResult.Err && before != null) _devices.update { it.copy(value = before) }
+        }
+    }
+
+    override suspend fun signOutOtherDevices(): ApiResult<Int> {
+        val before = _devices.value.value
+        _devices.update { it.copy(value = before?.filter { d -> d.current }) }
+        return api.signOutOtherDevices().map { it.signedOut }.also { r ->
+            if (r is ApiResult.Err && before != null) _devices.update { it.copy(value = before) }
+        }
+    }
+
+    override fun clear() = coordinator.clearAll()
+}
+
+internal class ConnectionsRepositoryImpl(
+    private val api: QualitySpendApi,
+    private val store: TransactionStore,
+    private val coordinator: CacheCoordinator,
+) : ConnectionsRepository {
+    private val _connections = MutableStateFlow(Loadable<List<Connection>>())
+    override val connections: StateFlow<Loadable<List<Connection>>> = _connections.asStateFlow()
+
+    init {
+        coordinator.onClear { _connections.value = Loadable() }
+    }
+
+    override suspend fun refresh(): ApiResult<List<Connection>> {
+        _connections.startLoading()
+        return api.items().map { l -> l.map { it.toDomain() } }.also { r ->
+            when (r) {
+                is ApiResult.Ok -> _connections.loaded(r.value)
+                is ApiResult.Err -> _connections.failed(r.error)
+            }
+        }
+    }
+
+    override suspend fun createLinkToken(fixItemId: String?, androidPackageName: String?): ApiResult<String> =
+        api.linkToken(LinkTokenRequest(fixItemId, androidPackageName)).map { it.linkToken }
+
+    override suspend fun exchange(publicToken: String, institutionId: String?, institutionName: String?): ApiResult<Connection> =
+        api.exchange(ExchangeRequest(publicToken, institutionId, institutionName)).map { it.toDomain() }.also { r ->
+            if (r is ApiResult.Ok) {
+                upsert(r.value)
+                dataArrived()
+            }
+        }
+
+    override suspend fun syncNow(itemId: String): ApiResult<SyncResult> {
+        val r = api.syncItem(itemId).map { it.toDomain() }
+        when (r) {
+            is ApiResult.Ok -> {
+                refresh()
+                dataArrived()
+            }
+            is ApiResult.Err -> if (r.error is AppError.NeedsReauth) setStatus(itemId, ConnectionStatus.NeedsReauth)
+        }
+        return r
+    }
+
+    override suspend fun syncAll(): ApiResult<SyncResult> {
+        val items = (_connections.value.value ?: (refresh() as? ApiResult.Ok)?.value).orEmpty()
+        var total = SyncResult(0, 0, 0)
+        var firstError: AppError? = null
+        items.filter { it.status == ConnectionStatus.Connected }.forEach { item ->
+            when (val r = api.syncItem(item.id).map { it.toDomain() }) {
+                is ApiResult.Ok -> total = SyncResult(total.added + r.value.added, total.modified + r.value.modified, total.removed + r.value.removed)
+                is ApiResult.Err -> {
+                    if (r.error is AppError.NeedsReauth) setStatus(item.id, ConnectionStatus.NeedsReauth)
+                    if (firstError == null) firstError = r.error
+                }
+            }
+        }
+        refresh()
+        dataArrived()
+        // Offline or signed out: report it. A bank needing re-auth shows on its row instead.
+        val err = firstError
+        return if (err != null && err !is AppError.NeedsReauth) ApiResult.Err(err) else ApiResult.Ok(total)
+    }
+
+    override suspend fun reauthComplete(itemId: String): ApiResult<Connection> =
+        api.reauthComplete(itemId).map { it.toDomain() }.also { r ->
+            if (r is ApiResult.Ok) {
+                upsert(r.value)
+                dataArrived()
+            }
+        }
+
+    override suspend fun remove(itemId: String): ApiResult<Unit> {
+        val before = _connections.value.value
+        _connections.update { it.copy(value = before?.filterNot { c -> c.id == itemId }) }
+        return api.removeItem(itemId).also { r ->
+            when (r) {
+                is ApiResult.Ok -> dataArrived()
+                is ApiResult.Err -> if (before != null) _connections.update { it.copy(value = before) }
+            }
+        }
+    }
+
+    private fun dataArrived() {
+        store.markStale()
+        coordinator.dataChanged()
+    }
+
+    private fun upsert(c: Connection) = _connections.update { l ->
+        val list = l.value.orEmpty()
+        l.copy(value = if (list.any { it.id == c.id }) list.map { if (it.id == c.id) c else it } else list + c)
+    }
+
+    private fun setStatus(id: String, status: ConnectionStatus) = _connections.update { l ->
+        l.copy(value = l.value?.map { if (it.id == id) it.copy(status = status) else it })
+    }
+}

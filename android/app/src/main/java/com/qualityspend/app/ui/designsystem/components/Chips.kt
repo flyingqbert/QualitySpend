@@ -1,0 +1,166 @@
+package com.qualityspend.app.ui.designsystem.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.qualityspend.app.ui.designsystem.icons.QsIcons
+import com.qualityspend.app.ui.designsystem.theme.QsTheme
+
+/*
+ * Status chips, exactly per R1-DECISIONS §1. They are read-only (24dp tall, not touch targets);
+ * the row they sit in is the touch target. Every chip carries words, never color alone.
+ */
+
+private enum class ChipBorder { Solid, Dashed, None }
+
+@Composable
+private fun StaticChip(
+    text: String,
+    background: Color,
+    content: Color,
+    borderColor: Color,
+    border: ChipBorder,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    leadingDot: Boolean = false,
+    height: Dp = 24.dp,
+    padding: PaddingValues = PaddingValues(horizontal = 8.dp),
+    style: TextStyle = QsTheme.type.captionMedium,
+) {
+    val shape = QsTheme.shapes.pill
+    Row(
+        modifier
+            .height(height)
+            .clip(shape)
+            .background(background)
+            .then(
+                when (border) {
+                    ChipBorder.Solid -> Modifier.border(1.dp, borderColor, shape)
+                    ChipBorder.Dashed -> Modifier.dashedBorder(borderColor, height / 2)
+                    ChipBorder.None -> Modifier
+                },
+            )
+            .padding(padding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (leadingDot) 6.dp else 4.dp),
+    ) {
+        if (leadingDot) Box(Modifier.size(7.dp).clip(CircleShape).background(content))
+        if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(14.dp))
+        Text(text, style = style, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Category on a transaction row: ground fill + hairline. Uncategorized: dashed muted border, muted text. */
+@Composable
+fun CategoryChip(name: String, modifier: Modifier = Modifier, uncategorized: Boolean = false) {
+    val c = QsTheme.colors
+    if (uncategorized) {
+        StaticChip(name, c.surface, c.muted, c.muted, ChipBorder.Dashed, modifier, padding = PaddingValues(horizontal = 10.dp))
+    } else {
+        StaticChip(name, c.ground, c.ink, c.hairline, ChipBorder.Solid, modifier, padding = PaddingValues(horizontal = 10.dp))
+    }
+}
+
+/** "Needs review": accent-soft fill, accent text, filled dot. Not orange. */
+@Composable
+fun NeedsReviewChip(modifier: Modifier = Modifier, large: Boolean = false) {
+    val c = QsTheme.colors
+    StaticChip(
+        "Needs review", c.accentSoft, c.accent, c.accentSoft, ChipBorder.None, modifier,
+        leadingDot = true, height = if (large) 28.dp else 24.dp, style = QsTheme.type.captionStrong,
+    )
+}
+
+/** "Pending": dashed hairline-muted border, clock icon, muted text. Pair with a muted amount. */
+@Composable
+fun PendingChip(modifier: Modifier = Modifier) {
+    val c = QsTheme.colors
+    StaticChip("Pending", c.surface, c.muted, c.muted, ChipBorder.Dashed, modifier, icon = QsIcons.Clock)
+}
+
+/** "Split · 2": neutral chip with split icon. */
+@Composable
+fun SplitChip(parts: Int, modifier: Modifier = Modifier) {
+    val c = QsTheme.colors
+    StaticChip("Split · $parts", c.surface, c.ink, c.hairline, ChipBorder.Solid, modifier, icon = QsIcons.Split)
+}
+
+/** A label ("Kids"): neutral chip with tag icon. */
+@Composable
+fun LabelChip(name: String, modifier: Modifier = Modifier) {
+    val c = QsTheme.colors
+    StaticChip(name, c.surface, c.ink, c.hairline, ChipBorder.Solid, modifier, icon = QsIcons.Tag)
+}
+
+/** "Example state" pill on placeholder cards. */
+@Composable
+fun ExampleStateChip(modifier: Modifier = Modifier) {
+    val c = QsTheme.colors
+    StaticChip(
+        "Example state", c.surface, c.muted, c.hairline, ChipBorder.Solid, modifier,
+        height = 22.dp, padding = PaddingValues(horizontal = 10.dp), style = QsTheme.type.captionStrong,
+    )
+}
+
+/** "Rolls over" next to a budget's category name. */
+@Composable
+fun RollsOverChip(modifier: Modifier = Modifier) {
+    val c = QsTheme.colors
+    StaticChip(
+        "Rolls over", c.ground, c.muted, c.hairline, ChipBorder.Solid, modifier,
+        icon = QsIcons.Sync, height = 22.dp, padding = PaddingValues(horizontal = 6.dp),
+    )
+}
+
+/** Connection status kinds shown on Accounts / Overview. */
+enum class ConnectionState { Connected, NeedsReauth }
+
+/**
+ * Inline status line: icon + words in success ("Connected") or warning ("Needs re-auth") color.
+ * [detail] appends " · synced 2 min ago" style text in the same color (Overview's compact form).
+ */
+@Composable
+fun ConnectionStatusText(state: ConnectionState, modifier: Modifier = Modifier, detail: String? = null, compact: Boolean = false) {
+    val c = QsTheme.colors
+    val (color, icon, label) = when (state) {
+        ConnectionState.Connected -> Triple(c.success, QsIcons.CheckCircle, "Connected")
+        ConnectionState.NeedsReauth -> Triple(c.warning, QsIcons.Warning, "Needs re-auth")
+    }
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
+        Text(
+            if (detail != null) "$label · $detail" else label,
+            style = if (compact) QsTheme.type.caption else QsTheme.type.labelStrong,
+            color = color,
+        )
+    }
+}
+
+/** "Over by $39.40" with a warning icon, in warning color. Never color alone. */
+@Composable
+fun OverByText(text: String, modifier: Modifier = Modifier, style: TextStyle = QsTheme.type.captionStrong) {
+    val c = QsTheme.colors
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Icon(QsIcons.Warning, contentDescription = null, tint = c.warning, modifier = Modifier.size(14.dp))
+        Text(text, style = style, color = c.warning, maxLines = 1)
+    }
+}

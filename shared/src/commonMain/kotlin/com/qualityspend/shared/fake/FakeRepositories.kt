@@ -1,0 +1,411 @@
+package com.qualityspend.shared.fake
+
+import com.qualityspend.shared.core.ApiResult
+import com.qualityspend.shared.core.AppError
+import com.qualityspend.shared.core.Loadable
+import com.qualityspend.shared.display.splitBalance
+import com.qualityspend.shared.model.ApplyResult
+import com.qualityspend.shared.model.BudgetMonth
+import com.qualityspend.shared.model.Category
+import com.qualityspend.shared.model.CategorySource
+import com.qualityspend.shared.model.Connection
+import com.qualityspend.shared.model.ConnectionStatus
+import com.qualityspend.shared.model.Device
+import com.qualityspend.shared.model.Label
+import com.qualityspend.shared.model.Me
+import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.Overview
+import com.qualityspend.shared.model.ReviewQueue
+import com.qualityspend.shared.model.Rule
+import com.qualityspend.shared.model.RuleDraft
+import com.qualityspend.shared.model.RuleField
+import com.qualityspend.shared.model.RuleOp
+import com.qualityspend.shared.model.RuleSaved
+import com.qualityspend.shared.model.Split
+import com.qualityspend.shared.model.SyncResult
+import com.qualityspend.shared.model.Transaction
+import com.qualityspend.shared.repo.AppClock
+import com.qualityspend.shared.repo.BudgetsRepository
+import com.qualityspend.shared.repo.CategoriesRepository
+import com.qualityspend.shared.repo.ConnectionsRepository
+import com.qualityspend.shared.repo.LabelsRepository
+import com.qualityspend.shared.repo.OverviewRepository
+import com.qualityspend.shared.repo.PagedState
+import com.qualityspend.shared.repo.RulesRepository
+import com.qualityspend.shared.repo.SessionEvent
+import com.qualityspend.shared.repo.SessionRepository
+import com.qualityspend.shared.repo.TransactionFilter
+import com.qualityspend.shared.repo.TransactionPager
+import com.qualityspend.shared.repo.TransactionsRepository
+import com.qualityspend.shared.repo.matches
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlin.time.Instant
+
+class FakeAppClock(private val instant: Instant, private val date: LocalDate) : AppClock {
+    override fun now() = instant
+    override fun today() = date
+}
+
+/**
+ * In-memory stand-ins for every repository, seeded with [FakeQualitySpendData]. Edits work (categorize
+ * removes the row from the review queue, labels and splits stick), so interactive previews behave.
+ * Set [failNext] to make the next write fail, to preview rollback and error UI.
+ */
+class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
+    var failNext: AppError? = null
+    private var nextId = 1
+
+    internal val txns = MutableStateFlow(data.transactions)
+    internal val cats = MutableStateFlow(data.categories)
+    internal val labels = MutableStateFlow(data.labels)
+    internal val rules = MutableStateFlow(data.rules)
+    internal val connections = MutableStateFlow(data.connections)
+    internal val devices = MutableStateFlow(data.devices)
+    internal val budget = MutableStateFlow(data.budget)
+
+    private val txnListeners = mutableListOf<() -> Unit>()
+    internal fun onTxnsChanged(l: () -> Unit) { txnListeners += l }
+    internal fun txnsChanged() = txnListeners.toList().forEach { it() }
+
+    internal fun newId(prefix: String) = "$prefix-new-${nextId++}"
+
+    /** Returns the queued failure (once), or null to go ahead. */
+    internal fun takeFailure(): AppError? = failNext.also { failNext = null }
+
+    internal fun updateTxn(id: String, f: (Transaction) -> Transaction): ApiResult<Transaction> {
+        takeFailure()?.let { return ApiResult.Err(it) }
+        val t = txns.value.firstOrNull { it.id == id } ?: return ApiResult.Err(AppError.NotFound())
+        val updated = f(t)
+        txns.update { l -> l.map { if (it.id == id) updated else it } }
+        txnsChanged()
+        return ApiResult.Ok(updated)
+    }
+
+    val clock: AppClock = FakeAppClock(data.now, data.today)
+    val session: SessionRepository = FakeSessionRepository(this)
+    val connectionsRepo: ConnectionsRepository = FakeConnectionsRepository(this)
+    val transactions: TransactionsRepository = FakeTransactionsRepository(this)
+    val categories: CategoriesRepository = FakeCategoriesRepository(this)
+    val labelsRepo: LabelsRepository = FakeLabelsRepository(this)
+    val rulesRepo: RulesRepository = FakeRulesRepository(this)
+    val budgets: BudgetsRepository = FakeBudgetsRepository(this)
+    val overview: OverviewRepository = FakeOverviewRepository(this)
+}
+
+private fun <T> ok(v: T) = ApiResult.Ok(v)
+
+private class FakeSessionRepository(private val b: FakeBackend) : SessionRepository {
+    override val me: StateFlow<Loadable<Me>> = MutableStateFlow(Loadable(b.data.me))
+    private val deviceSink = MutableStateFlow(Loadable(b.devices.value))
+    override val devices: StateFlow<Loadable<List<Device>>> = deviceSink.asStateFlow()
+    override val events: SharedFlow<SessionEvent> = MutableSharedFlow()
+
+    private fun publish() { deviceSink.value = Loadable(b.devices.value) }
+
+    override suspend fun refreshMe(): ApiResult<Me> = ok(b.data.me)
+    override suspend fun refreshDevices(): ApiResult<List<Device>> = ok(b.devices.value).also { publish() }
+    override suspend fun signOutDevice(id: String): ApiResult<Unit> {
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        b.devices.update { l -> l.filterNot { it.id == id } }
+        publish()
+        return ok(Unit)
+    }
+    override suspend fun signOutOtherDevices(): ApiResult<Int> {
+        val n = b.devices.value.count { !it.current }
+        b.devices.update { l -> l.filter { it.current } }
+        publish()
+        return ok(n)
+    }
+    override fun clear() {}
+}
+
+private class FakeConnectionsRepository(private val b: FakeBackend) : ConnectionsRepository {
+    private val flow = MutableStateFlow(Loadable(b.connections.value))
+    override val connections: StateFlow<Loadable<List<Connection>>> = flow.asStateFlow()
+    private fun publish() { flow.value = Loadable(b.connections.value) }
+
+    override suspend fun refresh() = ok(b.connections.value).also { publish() }
+    override suspend fun createLinkToken(fixItemId: String?, androidPackageName: String?) = ok("link-sandbox-fake")
+    override suspend fun exchange(publicToken: String, institutionId: String?, institutionName: String?): ApiResult<Connection> {
+        val c = Connection(b.newId("item"), institutionName, ConnectionStatus.Connected, b.data.now, true, emptyList())
+        b.connections.update { it + c }
+        publish()
+        return ok(c)
+    }
+    override suspend fun syncNow(itemId: String): ApiResult<SyncResult> {
+        val c = b.connections.value.firstOrNull { it.id == itemId } ?: return ApiResult.Err(AppError.NotFound())
+        if (c.status == ConnectionStatus.NeedsReauth) return ApiResult.Err(AppError.NeedsReauth(itemId))
+        return ok(SyncResult(0, 0, 0))
+    }
+    override suspend fun syncAll(): ApiResult<SyncResult> = b.takeFailure()?.let { ApiResult.Err(it) } ?: ok(SyncResult(0, 0, 0))
+    override suspend fun reauthComplete(itemId: String): ApiResult<Connection> {
+        b.connections.update { l -> l.map { if (it.id == itemId) it.copy(status = ConnectionStatus.Connected, lastSyncedAt = b.data.now) else it } }
+        publish()
+        return ok(b.connections.value.first { it.id == itemId })
+    }
+    override suspend fun remove(itemId: String): ApiResult<Unit> {
+        b.connections.update { l -> l.filterNot { it.id == itemId } }
+        publish()
+        return ok(Unit)
+    }
+}
+
+private class FakePager(private val b: FakeBackend, override val filter: TransactionFilter) : TransactionPager {
+    private val flow = MutableStateFlow(compute())
+    override val state: StateFlow<PagedState> = flow.asStateFlow()
+    private fun compute() = PagedState(items = b.txns.value.filter { filter.matches(it) }, endReached = true, loaded = true)
+    fun publish() { flow.value = compute() }
+    override suspend fun refresh() = publish()
+    override suspend fun loadMore() {}
+}
+
+private class FakeTransactionsRepository(private val b: FakeBackend) : TransactionsRepository {
+    private val pagers = mutableListOf<FakePager>()
+    private val queue = FakePager(b, TransactionFilter(needsReview = true))
+    private val queueFlow = MutableStateFlow(ReviewQueue(queue.state.value.items))
+    override val reviewQueue: StateFlow<ReviewQueue> = queueFlow.asStateFlow()
+    private var order: List<String> = queue.state.value.items.map { it.id }
+
+    init {
+        b.onTxnsChanged { publish() }
+    }
+
+    private fun publish() {
+        pagers.forEach { it.publish() }
+        queue.publish()
+        queueFlow.value = ReviewQueue(queue.state.value.items)
+    }
+
+    override fun pager(filter: TransactionFilter): TransactionPager = FakePager(b, filter).also { pagers += it }
+    override fun observe(id: String): Flow<Transaction?> = b.txns.map { l -> l.firstOrNull { it.id == id } }.distinctUntilChanged()
+    override suspend fun get(id: String): ApiResult<Transaction> =
+        b.txns.value.firstOrNull { it.id == id }?.let { ok(it) } ?: ApiResult.Err(AppError.NotFound())
+
+    override suspend fun refreshReviewQueue() = publish()
+    override fun nextToReview(afterId: String): Transaction? {
+        val visible = queueFlow.value.items.filter { it.id != afterId }
+        if (visible.isEmpty()) return null
+        val pos = order.indexOf(afterId)
+        return visible.firstOrNull { order.indexOf(it.id) > pos } ?: visible.first()
+    }
+
+    private fun edit(id: String, f: (Transaction) -> Transaction) = b.updateTxn(id, f)
+
+    override suspend fun categorize(id: String, categoryId: String?, markReviewed: Boolean) = edit(id) {
+        it.copy(categoryId = categoryId, categorySource = CategorySource.Manual, splits = emptyList(), needsReview = if (markReviewed) false else it.needsReview)
+    }
+    override suspend fun markReviewed(id: String, reviewed: Boolean) = edit(id) { it.copy(needsReview = !reviewed) }
+    override suspend fun setLabels(id: String, labelIds: List<String>) = edit(id) { it.copy(labelIds = labelIds) }
+    override suspend fun setNote(id: String, note: String) = edit(id) { it.copy(note = note.trim().ifEmpty { null }) }
+    override suspend fun setExcluded(id: String, excluded: Boolean) = edit(id) { it.copy(excluded = excluded) }
+    override suspend fun setSplits(id: String, splits: List<Split>): ApiResult<Transaction> {
+        val t = b.txns.value.firstOrNull { it.id == id } ?: return ApiResult.Err(AppError.NotFound())
+        val bal = splitBalance(t.amount, splits.map { it.amount })
+        if (splits.isNotEmpty() && !bal.fullyAllocated) {
+            return ApiResult.Err(AppError.SplitMismatch("Split lines add up to ${bal.allocated.format()} but the transaction is ${t.amount.format()}"))
+        }
+        return edit(id) { it.copy(splits = splits) }
+    }
+    override suspend fun bulkUpdate(ids: List<String>, categoryId: String?, addLabelIds: List<String>, markReviewed: Boolean): ApiResult<Int> {
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        ids.forEach { id ->
+            b.updateTxn(id) { t ->
+                t.copy(
+                    categoryId = categoryId ?: t.categoryId,
+                    categorySource = if (categoryId != null) CategorySource.Manual else t.categorySource,
+                    labelIds = (t.labelIds + addLabelIds).distinct(),
+                    needsReview = if (markReviewed) false else t.needsReview,
+                )
+            }
+        }
+        publish()
+        return ok(ids.size)
+    }
+}
+
+private class FakeCategoriesRepository(private val b: FakeBackend) : CategoriesRepository {
+    private val all = MutableStateFlow(Loadable(b.cats.value))
+    private val active = MutableStateFlow(Loadable(b.cats.value.filterNot { it.archived }))
+    override val categories: StateFlow<Loadable<List<Category>>> = active.asStateFlow()
+    override val allCategories: StateFlow<Loadable<List<Category>>> = all.asStateFlow()
+
+    private fun publish() {
+        val sorted = b.cats.value.sortedBy { it.position }
+        all.value = Loadable(sorted)
+        active.value = Loadable(sorted.filterNot { it.archived })
+    }
+
+    private fun edit(id: String, f: (Category) -> Category): ApiResult<Category> {
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        val c = b.cats.value.firstOrNull { it.id == id } ?: return ApiResult.Err(AppError.NotFound())
+        val updated = f(c)
+        b.cats.update { l -> l.map { if (it.id == id) updated else it } }
+        publish()
+        return ok(updated)
+    }
+
+    private fun clash(name: String, exceptId: String?): AppError? = when {
+        name.isBlank() -> AppError.Validation("Give the category a name.")
+        name.trim().equals(Category.UNCATEGORIZED_NAME, true) -> AppError.Validation("\"Uncategorized\" is reserved.")
+        b.cats.value.any { it.id != exceptId && it.name.equals(name.trim(), true) } -> AppError.DuplicateName("You already have a category called ${name.trim()}.")
+        else -> null
+    }
+
+    override suspend fun refresh() = ok(b.cats.value).also { publish() }
+    override suspend fun create(name: String, monthlyBudget: Money?, rollover: Boolean): ApiResult<Category> {
+        clash(name, null)?.let { return ApiResult.Err(it) }
+        val c = Category(b.newId("cat"), name.trim(), b.cats.value.size, monthlyBudget, rollover, false)
+        b.cats.update { it + c }
+        publish()
+        return ok(c)
+    }
+    override suspend fun rename(id: String, name: String): ApiResult<Category> {
+        clash(name, id)?.let { return ApiResult.Err(it) }
+        return edit(id) { it.copy(name = name.trim()) }
+    }
+    override suspend fun setBudget(id: String, monthlyBudget: Money?) = edit(id) { it.copy(monthlyBudget = monthlyBudget) }
+    override suspend fun setRollover(id: String, rollover: Boolean) = edit(id) { it.copy(rollover = rollover) }
+    override suspend fun setArchived(id: String, archived: Boolean) = edit(id) { it.copy(archived = archived) }
+    override suspend fun reorder(ids: List<String>): ApiResult<Unit> {
+        b.cats.update { l -> l.map { c -> c.copy(position = ids.indexOf(c.id).takeIf { it >= 0 } ?: c.position) } }
+        publish()
+        return ok(Unit)
+    }
+    override suspend fun merge(id: String, intoId: String): ApiResult<Unit> {
+        if (id == intoId) return ApiResult.Err(AppError.Validation("Can't merge a category into itself"))
+        b.txns.update { l ->
+            l.map { t ->
+                t.copy(
+                    categoryId = if (t.categoryId == id) intoId else t.categoryId,
+                    splits = t.splits.map { s -> if (s.categoryId == id) s.copy(categoryId = intoId) else s },
+                )
+            }
+        }
+        b.cats.update { l -> l.filterNot { it.id == id } }
+        b.txnsChanged()
+        publish()
+        return ok(Unit)
+    }
+    override fun nameOf(id: String?): String = id?.let { b.cats.value.firstOrNull { c -> c.id == it }?.name } ?: Category.UNCATEGORIZED_NAME
+}
+
+private class FakeLabelsRepository(private val b: FakeBackend) : LabelsRepository {
+    private val flow = MutableStateFlow(Loadable(b.labels.value))
+    override val labels: StateFlow<Loadable<List<Label>>> = flow.asStateFlow()
+    private fun publish() { flow.value = Loadable(b.labels.value) }
+    override suspend fun refresh() = ok(b.labels.value).also { publish() }
+    override suspend fun create(name: String): ApiResult<Label> {
+        b.labels.value.firstOrNull { it.name.equals(name.trim(), true) }?.let { return ok(it) }
+        val l = Label(b.newId("label"), name.trim())
+        b.labels.update { (it + l).sortedBy { x -> x.name.lowercase() } }
+        publish()
+        return ok(l)
+    }
+    override suspend fun delete(id: String): ApiResult<Unit> {
+        b.labels.update { l -> l.filterNot { it.id == id } }
+        publish()
+        return ok(Unit)
+    }
+    override fun nameOf(id: String): String? = b.labels.value.firstOrNull { it.id == id }?.name
+}
+
+private class FakeRulesRepository(private val b: FakeBackend) : RulesRepository {
+    private val flow = MutableStateFlow(Loadable(b.rules.value))
+    override val rules: StateFlow<Loadable<List<Rule>>> = flow.asStateFlow()
+    private fun publish() { flow.value = Loadable(b.rules.value.sortedBy { it.position }) }
+
+    override suspend fun refresh() = ok(b.rules.value).also { publish() }
+    override suspend fun create(draft: RuleDraft, applyToPast: Boolean): ApiResult<RuleSaved> {
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        val r = Rule(b.newId("rule"), draft.field, draft.op, draft.value, draft.categoryId, draft.labelIds, b.rules.value.size, draft.enabled)
+        b.rules.update { it + r }
+        publish()
+        return ok(RuleSaved(r, if (applyToPast) ApplyResult(0, 0) else null))
+    }
+    override suspend fun update(id: String, draft: RuleDraft, applyToPast: Boolean): ApiResult<RuleSaved> {
+        val old = b.rules.value.firstOrNull { it.id == id } ?: return ApiResult.Err(AppError.NotFound())
+        val r = old.copy(field = draft.field, op = draft.op, value = draft.value, categoryId = draft.categoryId, labelIds = draft.labelIds, enabled = draft.enabled)
+        b.rules.update { l -> l.map { if (it.id == id) r else it } }
+        publish()
+        return ok(RuleSaved(r, if (applyToPast) ApplyResult(0, 0) else null))
+    }
+    override suspend fun setEnabled(id: String, enabled: Boolean): ApiResult<RuleSaved> {
+        val old = b.rules.value.firstOrNull { it.id == id } ?: return ApiResult.Err(AppError.NotFound())
+        return update(id, old.toDraft().copy(enabled = enabled))
+    }
+    override suspend fun delete(id: String): ApiResult<Unit> {
+        b.rules.update { l -> l.filterNot { it.id == id } }
+        publish()
+        return ok(Unit)
+    }
+    override suspend fun reorder(ids: List<String>): ApiResult<Unit> {
+        b.rules.update { l -> l.map { r -> r.copy(position = ids.indexOf(r.id).takeIf { it >= 0 } ?: r.position) } }
+        publish()
+        return ok(Unit)
+    }
+    override suspend fun applyToPast(id: String) = ok(ApplyResult(0, 0))
+    override suspend fun alwaysCategorize(merchant: String, categoryId: String) =
+        create(RuleDraft(RuleField.Merchant, RuleOp.Is, merchant.trim(), categoryId), applyToPast = true)
+}
+
+private class FakeBudgetsRepository(private val b: FakeBackend) : BudgetsRepository {
+    private val flows = HashMap<YearMonth, MutableStateFlow<Loadable<BudgetMonth>>>()
+    private fun valueFor(m: YearMonth) =
+        if (m == b.data.month) b.budget.value
+        else b.budget.value.let { nov ->
+            BudgetMonth(m, nov.lines.map { it.copy(spent = Money.ZERO, remaining = it.budget) }, nov.totalBudget, Money.ZERO, Money.ZERO)
+        }
+    private fun flowFor(m: YearMonth) = flows.getOrPut(m) { MutableStateFlow(Loadable(valueFor(m))) }
+
+    override fun month(month: YearMonth): StateFlow<Loadable<BudgetMonth>> = flowFor(month).asStateFlow()
+    override suspend fun refresh(month: YearMonth) = ok(valueFor(month)).also { flowFor(month).value = Loadable(it.value) }
+    override suspend fun setMonthOverride(month: YearMonth, categoryId: String, amount: Money?): ApiResult<BudgetMonth> {
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        if (month == b.data.month) {
+            b.budget.update { bm ->
+                val lines = bm.lines.map { l -> if (l.categoryId == categoryId) l.copy(budget = amount, remaining = amount?.let { it - l.spent }) else l }
+                bm.copy(lines = lines, totalBudget = Money(lines.sumOf { it.budget?.cents ?: 0 }))
+            }
+        }
+        return refresh(month)
+    }
+    override suspend fun clearMonthOverride(month: YearMonth, categoryId: String): ApiResult<BudgetMonth> {
+        val default = b.cats.value.firstOrNull { it.id == categoryId }?.monthlyBudget
+        return setMonthOverride(month, categoryId, default)
+    }
+}
+
+private class FakeOverviewRepository(private val b: FakeBackend) : OverviewRepository {
+    private val flows = HashMap<YearMonth, MutableStateFlow<Loadable<Overview>>>()
+
+    init {
+        b.onTxnsChanged { flows.forEach { (m, f) -> f.value = Loadable(compute(m)) } }
+    }
+
+    private fun compute(m: YearMonth): Overview {
+        val review = b.txns.value.filter { it.needsReview }
+        return Overview(
+            month = m,
+            budget = b.budget.value,
+            needsReviewCount = review.size,
+            uncategorizedCount = b.txns.value.count { YearMonth(it.date.year, it.date.month) == m && it.isUncategorized },
+            reviewPreview = review.take(5),
+            connections = b.connections.value,
+        )
+    }
+
+    private fun flowFor(m: YearMonth) = flows.getOrPut(m) { MutableStateFlow(Loadable(compute(m))) }
+
+    override fun overview(month: YearMonth): StateFlow<Loadable<Overview>> = flowFor(month).asStateFlow()
+    override suspend fun refresh(month: YearMonth) = ok(compute(month)).also { flowFor(month).value = Loadable(it.value) }
+}

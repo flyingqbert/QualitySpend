@@ -1,0 +1,197 @@
+package com.qualityspend.app.ui.designsystem.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.qualityspend.app.ui.designsystem.theme.QsTheme
+
+/** Button sizes. Every size keeps a ≥ 48dp touch target. */
+enum class QsButtonSize(val minHeight: Dp, val horizontalPadding: Dp) {
+    /** Full-width primary actions ("Mark reviewed", "Continue with Google"): 52dp. */
+    Large(52.dp, 20.dp),
+    /** Standard: 48dp. */
+    Medium(48.dp, 16.dp),
+    /** Compact inline actions ("Sync now", "Sign out" in a list): 48dp tall, tighter padding. */
+    Small(48.dp, 12.dp),
+}
+
+@Composable
+private fun QsButtonBase(
+    onClick: () -> Unit,
+    modifier: Modifier,
+    enabled: Boolean,
+    loading: Boolean,
+    container: Color,
+    content: Color,
+    border: BorderStroke?,
+    size: QsButtonSize,
+    textStyle: TextStyle,
+    icon: ImageVector?,
+    text: String,
+    accessibilityLabel: String?,
+) {
+    val alpha = if (enabled) 1f else 0.45f
+    Surface(
+        onClick = { if (!loading) onClick() },
+        modifier = modifier
+            .defaultMinSize(minHeight = size.minHeight)
+            .then(if (accessibilityLabel != null) Modifier.semantics { contentDescription = accessibilityLabel } else Modifier),
+        enabled = enabled,
+        shape = QsTheme.shapes.control,
+        color = container.copy(alpha = container.alpha * alpha),
+        contentColor = content.copy(alpha = alpha),
+        border = border,
+    ) {
+        Row(
+            Modifier.padding(PaddingValues(horizontal = size.horizontalPadding)),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ButtonContent(loading, icon, text, textStyle)
+        }
+    }
+}
+
+@Composable
+private fun RowScope.ButtonContent(loading: Boolean, icon: ImageVector?, text: String, textStyle: TextStyle) {
+    if (loading) {
+        CircularProgressIndicator(Modifier.size(18.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
+    } else if (icon != null) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+    }
+    Text(text, style = textStyle, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 12.dp))
+}
+
+/** Filled accent button. One per screen: the main action ("Mark reviewed", "Save split", "Fix connection"). */
+@Composable
+fun QsPrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+    size: QsButtonSize = QsButtonSize.Large,
+    accessibilityLabel: String? = null,
+) {
+    val c = QsTheme.colors
+    QsButtonBase(
+        onClick, modifier, enabled, loading, c.accent, c.onAccent, null, size,
+        if (size == QsButtonSize.Large) QsTheme.type.button else QsTheme.type.bodyStrong, icon, text, accessibilityLabel,
+    )
+}
+
+/**
+ * Surface + hairline button. [emphasis] = accent text ("Link another account", "Edit budgets");
+ * otherwise ink text ("Sync now", "Sign out", "Continue with Google").
+ */
+@Composable
+fun QsSecondaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    emphasis: Boolean = false,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+    size: QsButtonSize = QsButtonSize.Medium,
+    accessibilityLabel: String? = null,
+) {
+    val c = QsTheme.colors
+    val style = when (size) {
+        QsButtonSize.Large -> QsTheme.type.button
+        QsButtonSize.Medium -> if (emphasis) QsTheme.type.bodyStrong else QsTheme.type.bodyMedium
+        QsButtonSize.Small -> QsTheme.type.label
+    }
+    QsButtonBase(
+        onClick, modifier, enabled, loading, c.surface, if (emphasis) c.accent else c.ink,
+        BorderStroke(1.dp, c.hairline), size, style, icon, text, accessibilityLabel,
+    )
+}
+
+/** Ink-filled button ("Continue with Apple"). */
+@Composable
+fun QsInkButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+    accessibilityLabel: String? = null,
+) {
+    val c = QsTheme.colors
+    QsButtonBase(
+        onClick, modifier, enabled, loading, c.inverse, c.onInverse, BorderStroke(1.dp, c.inverse),
+        QsButtonSize.Large, QsTheme.type.button, icon, text, accessibilityLabel,
+    )
+}
+
+/** Borderless text button ("Add split line" in accent, "Remove split" in muted). */
+@Composable
+fun QsTextButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    muted: Boolean = false,
+    enabled: Boolean = true,
+    accessibilityLabel: String? = null,
+) {
+    val c = QsTheme.colors
+    QsButtonBase(
+        onClick, modifier, enabled, false, Color.Transparent, if (muted) c.muted else c.accent, null,
+        QsButtonSize.Small, if (muted) QsTheme.type.label else QsTheme.type.bodyStrong, icon, text, accessibilityLabel,
+    )
+}
+
+/** Icon-only button (48dp). [contentDescription] is required: it is the button's only label. */
+@Composable
+fun QsIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    outlined: Boolean = false,
+    tint: Color = QsTheme.colors.ink,
+    enabled: Boolean = true,
+) {
+    val c = QsTheme.colors
+    Surface(
+        onClick = onClick,
+        modifier = modifier.size(48.dp).semantics { this.contentDescription = contentDescription },
+        enabled = enabled,
+        shape = QsTheme.shapes.control,
+        color = if (outlined) c.surface else Color.Transparent,
+        contentColor = tint,
+        border = if (outlined) BorderStroke(1.dp, c.hairline) else null,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides tint) {
+            androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
+            }
+        }
+    }
+}

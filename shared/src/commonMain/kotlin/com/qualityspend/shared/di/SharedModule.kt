@@ -1,0 +1,70 @@
+package com.qualityspend.shared.di
+
+import com.qualityspend.shared.api.QualitySpendApi
+import com.qualityspend.shared.repo.AppClock
+import com.qualityspend.shared.repo.BudgetsRepository
+import com.qualityspend.shared.repo.BudgetsRepositoryImpl
+import com.qualityspend.shared.repo.CacheCoordinator
+import com.qualityspend.shared.repo.CategoriesRepository
+import com.qualityspend.shared.repo.CategoriesRepositoryImpl
+import com.qualityspend.shared.repo.ConnectionsRepository
+import com.qualityspend.shared.repo.ConnectionsRepositoryImpl
+import com.qualityspend.shared.repo.LabelsRepository
+import com.qualityspend.shared.repo.LabelsRepositoryImpl
+import com.qualityspend.shared.repo.OverviewRepository
+import com.qualityspend.shared.repo.OverviewRepositoryImpl
+import com.qualityspend.shared.repo.RulesRepository
+import com.qualityspend.shared.repo.RulesRepositoryImpl
+import com.qualityspend.shared.repo.SessionEvents
+import com.qualityspend.shared.repo.SessionRepository
+import com.qualityspend.shared.repo.SessionRepositoryImpl
+import com.qualityspend.shared.repo.TransactionStore
+import com.qualityspend.shared.repo.TransactionsRepository
+import com.qualityspend.shared.repo.TransactionsRepositoryImpl
+import io.ktor.client.engine.HttpClientEngine
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import org.koin.core.module.Module
+import org.koin.core.qualifier.named
+import org.koin.dsl.module
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+/** The real clock in the device's time zone. */
+class SystemAppClock(private val zone: TimeZone = TimeZone.currentSystemDefault()) : AppClock {
+    override fun now(): Instant = Clock.System.now()
+    override fun today(): LocalDate = now().toLocalDateTime(zone).date
+}
+
+internal val SharedScope = named("qualityspend.sharedScope")
+
+/**
+ * Everything `:shared` provides. The app module must provide [com.qualityspend.shared.auth.AuthProvider],
+ * [com.qualityspend.shared.auth.DeviceInfo] and [com.qualityspend.shared.auth.ApiConfig].
+ */
+val sharedModule: Module = sharedModule()
+
+/** [engine] is for tests (Ktor MockEngine); the app uses the platform engine. */
+fun sharedModule(engine: (() -> HttpClientEngine)? = null): Module = module {
+    single<CoroutineScope>(SharedScope) { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
+    single<AppClock> { SystemAppClock() }
+    single { SessionEvents() }
+    single { CacheCoordinator() }
+    single { TransactionStore() }
+    single {
+        val events = get<SessionEvents>()
+        QualitySpendApi((engine ?: ::platformHttpEngine)(), get(), get(), get(), onSignedOut = events::signedOut)
+    }
+    single<SessionRepository> { SessionRepositoryImpl(get(), get(), get()) }
+    single<ConnectionsRepository> { ConnectionsRepositoryImpl(get(), get(), get()) }
+    single<TransactionsRepository> { TransactionsRepositoryImpl(get(), get(), get(), get(SharedScope)) }
+    single<CategoriesRepository> { CategoriesRepositoryImpl(get(), get(), get(), get(SharedScope)) }
+    single<LabelsRepository> { LabelsRepositoryImpl(get(), get()) }
+    single<RulesRepository> { RulesRepositoryImpl(get(), get(), get()) }
+    single<BudgetsRepository> { BudgetsRepositoryImpl(get(), get(), get(SharedScope)) }
+    single<OverviewRepository> { OverviewRepositoryImpl(get(), get(), get(), get(SharedScope)) }
+}

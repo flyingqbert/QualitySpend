@@ -1,0 +1,117 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.paparazzi)
+}
+
+// Firebase needs android/app/google-services.json (not in the repo yet). Without it the app still
+// builds and runs: the Google / Apple / email buttons explain that sign-in isn't configured, and
+// debug builds offer "Continue as dev user" (Bearer dev-<name>, accepted by a local backend).
+val hasGoogleServices = file("google-services.json").exists()
+if (hasGoogleServices) {
+    apply(plugin = libs.plugins.google.services.get().pluginId)
+}
+
+android {
+    namespace = "com.qualityspend.app"
+    compileSdk = libs.versions.androidCompileSdk.get().toInt()
+
+    defaultConfig {
+        applicationId = "com.qualityspend.app"
+        minSdk = libs.versions.androidMinSdk.get().toInt()
+        targetSdk = libs.versions.androidCompileSdk.get().toInt()
+        versionCode = 1
+        versionName = "0.1.0"
+
+        buildConfigField("boolean", "FIREBASE_CONFIGURED", hasGoogleServices.toString())
+        // Firebase email-link sign-in: the HTTPS link Firebase sends must open the app.
+        // TODO(firebase): set to your Firebase Hosting domain once the project exists.
+        buildConfigField("String", "EMAIL_LINK_DOMAIN", "\"qualityspend.firebaseapp.com\"")
+    }
+
+    buildTypes {
+        debug {
+            // Emulator → host machine. Overridable at runtime in debug (Sign in → Server settings).
+            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080\"")
+            buildConfigField("boolean", "DEV_AUTH_ENABLED", "true")
+        }
+        release {
+            // TODO(deploy): Cloud Run URL once the backend is deployed.
+            buildConfigField("String", "API_BASE_URL", "\"https://api.qualityspend.app\"")
+            buildConfigField("boolean", "DEV_AUTH_ENABLED", "false")
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
+    packaging {
+        resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/INDEX.LIST", "/META-INF/io.netty.versions.properties")
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+        optIn.addAll(
+            "androidx.compose.material3.ExperimentalMaterial3Api",
+            "kotlin.time.ExperimentalTime",
+        )
+    }
+}
+
+dependencies {
+    implementation(project(":shared"))
+
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.material3)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.datastore.preferences)
+
+    implementation(platform(libs.koin.bom))
+    implementation(libs.koin.android)
+    implementation(libs.koin.androidx.compose)
+
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
+
+    implementation(libs.plaid.link)
+
+    constraints {
+        implementation(libs.okhttp) { version { strictly(libs.versions.okhttp.get()) }; because("okhttp 5.5+ needs compileSdk 37 (AGP 9)") }
+    }
+
+    testImplementation(libs.junit4)
+    testImplementation(libs.coroutines.test)
+    testImplementation(kotlin("test"))
+}

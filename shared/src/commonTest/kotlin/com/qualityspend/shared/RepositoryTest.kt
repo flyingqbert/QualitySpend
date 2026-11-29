@@ -1,0 +1,179 @@
+package com.qualityspend.shared
+
+import com.qualityspend.shared.api.BudgetMonthDto
+import com.qualityspend.shared.api.OverviewDto
+import com.qualityspend.shared.api.TransactionPage
+import com.qualityspend.shared.api.TransactionUpdate
+import com.qualityspend.shared.core.ApiResult
+import com.qualityspend.shared.core.AppError
+import com.qualityspend.shared.api.QualitySpendJson
+import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.Split
+import com.qualityspend.shared.repo.CacheCoordinator
+import com.qualityspend.shared.repo.OverviewRepositoryImpl
+import com.qualityspend.shared.repo.TransactionFilter
+import com.qualityspend.shared.repo.TransactionStore
+import com.qualityspend.shared.repo.TransactionsRepositoryImpl
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.YearMonth
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RepositoryTest {
+
+    /** Waits (real time) for a state the repositories publish from Ktor's threads. */
+    private suspend fun <T> StateFlow<T>.await(predicate: (T) -> Boolean): T =
+        withContext(Dispatchers.Default) { withTimeout(5_000) { first(predicate) } }
+
+    private class Env(scope: CoroutineScope) {
+        val server = FakeServer()
+        val api = testApi(server)
+        val store = TransactionStore()
+        val coordinator = CacheCoordinator()
+        val txns = TransactionsRepositoryImpl(api, store, coordinator, scope)
+        val overview = OverviewRepositoryImpl(api, store, coordinator, scope)
+    }
+
+    private fun test(block: suspend TestScope.(Env) -> Unit) = runTest(UnconfinedTestDispatcher()) {
+        block(Env(backgroundScope))
+    }
+
+    private val reviewIds = listOf("chipotle", "amazon", "caribou")
+
+    private fun Env.serveReviewQueue() {
+        server.on("GET /v1/transactions") { req ->
+            if (req.url.parameters["needsReview"] == "true") {
+                ok(json(TransactionPage(reviewIds.mapIndexed { i, id -> sampleTxnDto(id, date = "2026-11-2${7 - i}") }, null)))
+            } else {
+                ok(json(TransactionPage(emptyList(), null)))
+            }
+        }
+    }
+
+    @Test fun `paging appends pages and stops at the end`() = test { env ->
+        env.server.on("GET /v1/transactions") { req ->
+            when (req.url.parameters["cursor"]) {
+                null -> ok(json(TransactionPage(listOf(sampleTxnDto("t5"), sampleTxnDto("t4")), "c1")))
+                "c1" -> ok(json(TransactionPage(listOf(sampleTxnDto("t3")), null)))
+                else -> error(HttpStatusCode.BadRequest, "bad_request")
+            }
+        }
+        val pager = env.txns.pager(TransactionFilter(pageSize = 2))
+        backgroundScope.launch { pager.state.collect {} }
+        pager.refresh()
+        val first = pager.state.await { it.loaded }
+        assertEquals(listOf("t5", "t4"), first.items.map { it.id })
+        assertEquals(false, first.endReached)
+        pager.loadMore()
+        val second = pager.state.await { it.endReached }
+        assertEquals(listOf("t5", "t4", "t3"), second.items.map { it.id })
+        pager.loadMore() // no-op at the end
+        assertEquals(2, env.server.requests.size)
+        assertEquals("2", env.server.requests[0].url.parameters["limit"])
+    }
+
+    @Test fun `categorize is instant, advances the queue, and the server row wins`() = test { env ->
+        env.serveReviewQueue()
+        val gate = CompletableDeferred<Unit>()
+        env.server.on("PATCH /v1/transactions/chipotle") {
+            gate.await()
+            ok(json(sampleTxnDto("chipotle", date = "2026-11-27", categoryId = "cat-dining", source = "manual", needsReview = false)))
+        }
+        env.txns.refreshReviewQueue()
+        env.txns.reviewQueue.await { it.count == 3 }
+
+        val call = async { env.txns.categorize("chipotle", "cat-dining") }
+        // Before the server answers: gone from the queue, and the next one is Amazon.
+        env.txns.reviewQueue.await { q -> q.items.map { it.id } == listOf("amazon", "caribou") }
+        assertEquals("amazon", env.txns.nextToReview("chipotle")?.id)
+        assertTrue(!gate.isCompleted)
+        gate.complete(Unit)
+        val r = call.await()
+        assertIs<ApiResult.Ok<*>>(r)
+        val body = env.server.bodyOf(env.server.requests.last())
+        assertEquals(TransactionUpdate(categoryId = "cat-dining", reviewed = true), QualitySpendJson.decodeFromString(TransactionUpdate.serializer(), body))
+        assertEquals(2, env.txns.reviewQueue.await { it.count == 2 }.count)
+    }
+
+    @Test fun `a failed edit rolls back and returns the error`() = test { env ->
+        env.serveReviewQueue()
+        val gate = CompletableDeferred<Unit>()
+        env.server.on("PATCH /v1/transactions/amazon") {
+            gate.await()
+            error(HttpStatusCode.Unauthorized, "device_signed_out")
+        }
+        env.txns.refreshReviewQueue()
+        env.txns.reviewQueue.await { it.count == 3 }
+        val call = async { env.txns.markReviewed("amazon") }
+        env.txns.reviewQueue.await { q -> q.items.map { it.id } == listOf("chipotle", "caribou") }
+        gate.complete(Unit)
+        assertEquals(AppError.DeviceSignedOut, (call.await() as ApiResult.Err).error)
+        env.txns.reviewQueue.await { q -> q.items.map { it.id } == reviewIds }
+    }
+
+    @Test fun `next to review walks down the list and ends empty`() = test { env ->
+        env.serveReviewQueue()
+        env.server.on("PATCH /v1/transactions/amazon") { ok(json(sampleTxnDto("amazon", date = "2026-11-26", needsReview = false))) }
+        env.server.on("PATCH /v1/transactions/caribou") { ok(json(sampleTxnDto("caribou", date = "2026-11-25", needsReview = false))) }
+        env.server.on("PATCH /v1/transactions/chipotle") { ok(json(sampleTxnDto("chipotle", date = "2026-11-27", needsReview = false))) }
+        env.txns.refreshReviewQueue()
+        env.txns.reviewQueue.await { it.count == 3 }
+        env.txns.markReviewed("amazon")
+        assertEquals("caribou", env.txns.nextToReview("amazon")?.id)
+        env.txns.markReviewed("caribou")
+        assertEquals("chipotle", env.txns.nextToReview("caribou")?.id) // wraps to the top
+        env.txns.markReviewed("chipotle")
+        assertNull(env.txns.nextToReview("chipotle"))
+    }
+
+    @Test fun `splits that don't add up fail locally without a request`() = test { env ->
+        env.server.on("GET /v1/transactions/t1") { ok(json(sampleTxnDto("t1", cents = 6419))) }
+        env.txns.get("t1")
+        val r = env.txns.setSplits("t1", listOf(Split("h", Money(3820)), Split("k", Money(2500))))
+        val err = (r as ApiResult.Err).error
+        assertIs<AppError.SplitMismatch>(err)
+        assertEquals("Split lines add up to \$63.20 but the transaction is \$64.19", err.message)
+        assertEquals(1, env.server.requests.size)
+    }
+
+    @Test fun `the overview count follows edits optimistically`() = test { env ->
+        env.serveReviewQueue()
+        val month = BudgetMonthDto("2026-11", emptyList(), 0, 0, 0)
+        env.server.on("GET /v1/overview") {
+            ok(json(OverviewDto("2026-11", month, 6, 1, reviewIds.mapIndexed { i, id -> sampleTxnDto(id, date = "2026-11-2${7 - i}") }, emptyList())))
+        }
+        val gate = CompletableDeferred<Unit>()
+        env.server.on("PATCH /v1/transactions/chipotle") {
+            gate.await()
+            error(HttpStatusCode.ServiceUnavailable, "unavailable")
+        }
+        val nov = YearMonth(2026, 11)
+        env.overview.refresh(nov)
+        env.txns.refreshReviewQueue()
+        val call = async { env.txns.markReviewed("chipotle") }
+        val during = env.overview.overview(nov).await { it.value?.needsReviewCount == 5 }.value!!
+        assertEquals(listOf("amazon", "caribou"), during.reviewPreview.map { it.id })
+        gate.complete(Unit)
+        call.await()
+        val after = env.overview.overview(nov).value.value!!
+        assertEquals(6, after.needsReviewCount)
+        assertEquals(reviewIds, after.reviewPreview.map { it.id })
+    }
+}

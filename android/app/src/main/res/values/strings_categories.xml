@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Picker -->
+    <string name="categories_picker_title">Choose a category</string>
+    <string name="categories_new">New category</string>
+    <string name="categories_suggested">Suggested</string>
+    <string name="categories_suggested_named">%1$s, suggested</string>
+    <string name="categories_any">Any category</string>
+    <string name="categories_uncategorized">Uncategorized</string>
+
+    <!-- New / edit form -->
+    <string name="categories_name">Name</string>
+    <string name="categories_name_placeholder">e.g. Pets</string>
+    <string name="categories_budget_heading">Monthly budget</string>
+    <string name="categories_budget_amount">Monthly budget</string>
+    <string name="categories_budget_amount_hint">Counts toward your monthly total</string>
+    <string name="categories_no_budget">No budget (track only)</string>
+    <string name="categories_no_budget_hint">Spending shows up, but not in your total</string>
+    <string name="categories_rollover">Roll over</string>
+    <string name="categories_rollover_hint">Unused budget carries forward; overspend reduces next month.</string>
+    <string name="categories_rollover_for">Rollover for %1$s</string>
+    <string name="categories_create">Create category</string>
+    <string name="categories_create_and_assign">Create and categorize %1$s</string>
+    <string name="categories_error_name">Give the category a name.</string>
+    <string name="categories_error_amount">Enter an amount like 250 or 49.99.</string>
+    <string name="categories_created">Created %1$s.</string>
+    <string name="categories_created_assigned">Created %1$s and filed %2$s there.</string>
+
+    <!-- Manage -->
+    <string name="categories_manage_title">Categories</string>
+    <string name="categories_manage_intro">Your categories, in the order they appear in pickers and on Budgets.</string>
+    <string name="categories_active">Active</string>
+    <string name="categories_archived">Archived</string>
+    <string name="categories_caption_budget">%1$s a month</string>
+    <string name="categories_caption_rolls_over">%1$s a month · Rolls over</string>
+    <string name="categories_caption_no_budget">No budget · track only</string>
+    <string name="categories_edit">Edit %1$s</string>
+    <string name="categories_edit_title">Edit category</string>
+    <string name="categories_save">Save changes</string>
+    <string name="categories_saved">Saved %1$s.</string>
+    <string name="categories_archive">Archive category</string>
+    <string name="categories_archive_note">Archiving hides it from pickers and Budgets. It keeps its past transactions, and you can restore it here.</string>
+    <string name="categories_archived_msg">Archived %1$s. Past transactions keep it.</string>
+    <string name="categories_restore">Restore</string>
+    <string name="categories_restore_named">Restore %1$s</string>
+    <string name="categories_restored">Restored %1$s.</string>
+    <string name="categories_merge">Merge into…</string>
+    <string name="categories_merge_note">Moves every transaction and split line to another category, then removes this one.</string>
+    <string name="categories_merge_pick_title">Merge %1$s into…</string>
+    <string name="categories_merge_confirm_title">Merge %1$s into %2$s?</string>
+    <string name="categories_merge_confirm_body">All of its transactions and rules move to %2$s and %1$s is removed. This can\'t be undone.</string>
+    <string name="categories_merge_confirm">Merge</string>
+    <string name="categories_merged">Merged %1$s into %2$s.</string>
+    <string name="categories_reorder_hint">Use the arrows to change the order.</string>
+    <string name="categories_empty_title">No categories yet</string>
+    <string name="categories_empty_body">Create one to start sorting your spending.</string>
+</resources>

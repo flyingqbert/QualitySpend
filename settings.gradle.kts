@@ -2,6 +2,7 @@ rootProject.name = "qualityspend"
 
 pluginManagement {
     repositories {
+        google()
         gradlePluginPortal()
         mavenCentral()
     }
@@ -9,9 +10,11 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
+        google()
         mavenCentral()
     }
 }
 
 include(":shared")
 include(":backend")
+include(":android:app")

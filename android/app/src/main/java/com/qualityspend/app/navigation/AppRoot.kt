@@ -1,0 +1,94 @@
+package com.qualityspend.app.navigation
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.qualityspend.app.core.auth.AuthManager
+import com.qualityspend.app.core.auth.AuthState
+import com.qualityspend.app.core.auth.SessionController
+import com.qualityspend.app.feature.signin.SignInRoute
+import com.qualityspend.app.ui.designsystem.components.BottomBarItem
+import com.qualityspend.app.ui.designsystem.components.QsBottomBar
+import com.qualityspend.app.ui.designsystem.components.QsSnackbarHost
+import com.qualityspend.app.ui.designsystem.theme.QsTheme
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+
+/** One snackbar host for the whole app; screens show messages with `LocalSnackbarHostState.current`. */
+val LocalSnackbarHostState = staticCompositionLocalOf { SnackbarHostState() }
+
+/** The sign-in gate: Sign in when signed out, the tabbed app when signed in. */
+@Composable
+fun AppRoot(auth: AuthManager = koinInject(), session: SessionController = koinInject()) {
+    val state by auth.state.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    CompositionLocalProvider(LocalSnackbarHostState provides snackbar) {
+        when (val s = state) {
+            AuthState.Unknown -> Box(Modifier.fillMaxSize().background(QsTheme.colors.ground))
+            is AuthState.SignedOut -> SignInRoute(signedOutMessage = s.message)
+            is AuthState.SignedIn -> {
+                LaunchedEffect(Unit) { session.onSignedIn() }
+                MainScaffold(snackbar)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MainScaffold(snackbar: SnackbarHostState, shell: AppShellViewModel = koinViewModel()) {
+    val navController = rememberNavController()
+    val entry by navController.currentBackStackEntryAsState()
+    val backStack by navController.currentBackStack.collectAsStateWithLifecycle()
+    val reviewCount by shell.needsReviewCount.collectAsStateWithLifecycle()
+
+    val destination = entry?.destination
+    val showBottomBar = destination != null && routesWithoutBottomBar.none { destination.hasRoute(it) }
+    // The selected tab is the nearest tab in the back stack, so pushed screens (e.g. a transaction
+    // opened from Overview) keep their tab highlighted.
+    val selectedTab = backStack.asReversed().firstNotNullOfOrNull { e ->
+        TopLevelDestination.entries.firstOrNull { e.destination.hasRoute(it.routeClass) }
+    } ?: TopLevelDestination.Overview
+
+    Scaffold(
+        containerColor = QsTheme.colors.ground,
+        contentColor = QsTheme.colors.ink,
+        // Top bars handle the status bar themselves; the tab bar handles the navigation bar.
+        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+        snackbarHost = { QsSnackbarHost(snackbar) },
+        bottomBar = {
+            if (showBottomBar) {
+                QsBottomBar(
+                    items = TopLevelDestination.entries.map { tab ->
+                        if (tab == TopLevelDestination.Transactions) {
+                            BottomBarItem(tab.label, tab.icon, reviewCount, "$reviewCount need review")
+                        } else {
+                            BottomBarItem(tab.label, tab.icon)
+                        }
+                    },
+                    selectedIndex = selectedTab.ordinal,
+                    onSelect = { i -> navController.navigateToTab(TopLevelDestination.entries[i].route) },
+                )
+            }
+        },
+    ) { padding ->
+        AppNavHost(navController, Modifier.fillMaxSize().background(QsTheme.colors.ground).padding(padding))
+    }
+}

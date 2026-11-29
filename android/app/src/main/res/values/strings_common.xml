@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shared by the mid-level feature screens (Overview, Transactions, detail, Split, Budgets, Rules, Categories). -->
+<resources>
+    <string name="common_undo">Undo</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_save">Save</string>
+    <string name="common_back">Back</string>
+    <string name="common_retry">Try again</string>
+    <string name="common_reorder">Reorder</string>
+    <string name="common_done">Done</string>
+    <string name="common_move_up">Move up</string>
+    <string name="common_move_down">Move down</string>
+    <string name="common_move_up_named">Move %1$s up</string>
+    <string name="common_move_down_named">Move %1$s down</string>
+    <string name="common_sync_up_to_date">Up to date. No new transactions.</string>
+    <plurals name="common_sync_new">
+        <item quantity="one">%d new transaction.</item>
+        <item quantity="other">%d new transactions.</item>
+    </plurals>
+    <string name="common_sync_fix">Fix the bank connection to sync again.</string>
+    <string name="common_loading">Loading</string>
+</resources>

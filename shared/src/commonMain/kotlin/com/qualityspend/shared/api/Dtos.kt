@@ -226,3 +226,34 @@ data class BudgetMonthDto(
 
 @Serializable
 data class SetBudgetRequest(val amountCents: Long?)
+
+// ---------- Small results ----------
+
+@Serializable
+data class SignOutOthersResponse(val signedOut: Int)
+
+@Serializable
+data class BulkUpdateResponse(val updated: Int)
+
+@Serializable
+data class RuleWithResult(val rule: RuleDto, val applied: ApplyRuleResult?)
+
+// ---------- Overview ----------
+
+/**
+ * Everything the app's Overview screen needs in one round-trip: the month's budget lines and totals,
+ * how many transactions need review (plus the first few to show), and each connection's status.
+ */
+@Serializable
+data class OverviewDto(
+    val month: String,
+    val budget: BudgetMonthDto,
+    val needsReviewCount: Int,
+    /** How many of this month's transactions are Uncategorized (not excluded, not split). */
+    val uncategorizedCount: Int,
+    /** Newest needs-review transactions first, at most [OVERVIEW_REVIEW_PREVIEW]. */
+    val reviewPreview: List<TransactionDto>,
+    val items: List<ItemDto>,
+)
+
+const val OVERVIEW_REVIEW_PREVIEW = 5

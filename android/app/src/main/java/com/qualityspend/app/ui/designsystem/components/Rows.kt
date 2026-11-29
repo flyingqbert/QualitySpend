@@ -1,0 +1,134 @@
+package com.qualityspend.app.ui.designsystem.components
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.qualityspend.app.ui.designsystem.icons.QsIcons
+import com.qualityspend.app.ui.designsystem.theme.QsTheme
+
+/**
+ * Everything a transaction row shows, already formatted. Map from the shared `Transaction`
+ * in the screen's ViewModel/mapper (keeps the design system free of domain types).
+ */
+@Immutable
+data class TransactionRowModel(
+    val id: String,
+    val merchant: String,
+    /** "$23.85" (shared `Money.format()`). */
+    val amount: String,
+    /** Category name, or "Uncategorized". Ignored when [splitCategories] is set. */
+    val category: String,
+    val uncategorized: Boolean = false,
+    val pending: Boolean = false,
+    val needsReview: Boolean = false,
+    /** For split transactions: "Household · Kids & school", shown as a muted line; [splitCount] ≥ 2. */
+    val splitCategories: String? = null,
+    val splitCount: Int = 0,
+    val labels: List<String> = emptyList(),
+)
+
+/**
+ * Merchant row from m-transactions: merchant (15/500), then chips (category, Pending, Needs review,
+ * Split · 2, labels), amount on the right (tabular; muted when pending), chevron when tappable.
+ * The whole row is one TalkBack node ("Chipotle, Dining out, Needs review, $23.85").
+ * Use inside a [QsListCard] with [QsDivider]s between rows.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun TransactionRow(
+    model: TransactionRowModel,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val c = QsTheme.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = "Open", onClick = onClick) else Modifier)
+            .semantics(mergeDescendants = true) {}
+            .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column {
+                Text(model.merchant, style = QsTheme.type.bodyMedium, color = c.ink)
+                if (model.splitCategories != null) {
+                    Text(model.splitCategories, style = QsTheme.type.caption, color = c.muted)
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (model.splitCount >= 2) {
+                    SplitChip(model.splitCount)
+                } else {
+                    CategoryChip(model.category, uncategorized = model.uncategorized)
+                }
+                if (model.pending) PendingChip()
+                if (model.needsReview) NeedsReviewChip()
+                model.labels.forEach { LabelChip(it) }
+            }
+        }
+        MoneyText(model.amount, muted = model.pending)
+        if (onClick != null) {
+            Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
+        } else {
+            Spacer(Modifier.width(18.dp))
+        }
+    }
+}
+
+/**
+ * Settings-style navigation row (Accounts: "Rules 3 >", "Manage categories", "Sign out of this device").
+ * 48dp min height, leading icon, optional trailing value, chevron when [showChevron].
+ */
+@Composable
+fun NavigationRow(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    trailing: String? = null,
+    showChevron: Boolean = true,
+    trailingIcon: ImageVector = QsIcons.ChevronRight,
+    subtitle: String? = null,
+) {
+    val c = QsTheme.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {}
+            .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (icon != null) Icon(icon, contentDescription = null, tint = c.ink, modifier = Modifier.size(20.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = QsTheme.type.bodyMedium, color = c.ink)
+            if (subtitle != null) Text(subtitle, style = QsTheme.type.caption, color = c.muted)
+        }
+        if (trailing != null) Text(trailing, style = QsTheme.type.caption, color = c.muted)
+        if (showChevron) Icon(trailingIcon, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
+    }
+}

@@ -1,0 +1,300 @@
+package com.qualityspend.app.ui.designsystem.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.qualityspend.app.ui.designsystem.icons.QsIcons
+import com.qualityspend.app.ui.designsystem.theme.QsTheme
+
+/** Search box from m-transactions: 48dp, search icon, placeholder, clear button when non-empty. */
+@Composable
+fun QsSearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "Search merchant, note or label",
+    label: String = "Search transactions",
+    onSearch: () -> Unit = {},
+) {
+    val c = QsTheme.colors
+    val shape = QsTheme.shapes.control
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .semantics { contentDescription = label },
+        singleLine = true,
+        textStyle = QsTheme.type.body.copy(color = c.ink),
+        cursorBrush = SolidColor(c.accent),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+        decorationBox = { inner ->
+            Row(
+                Modifier
+                    .clip(shape)
+                    .background(c.surface)
+                    .border(1.dp, c.hairline, shape)
+                    .heightIn(min = 48.dp)
+                    .padding(start = 14.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(QsIcons.Search, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
+                Box(Modifier.weight(1f)) {
+                    if (value.isEmpty()) Text(placeholder, style = QsTheme.type.body, color = c.muted, maxLines = 1)
+                    inner()
+                }
+                if (value.isNotEmpty()) {
+                    QsIconButton(QsIcons.Close, contentDescription = "Clear search", onClick = { onValueChange("") }, tint = c.muted)
+                }
+            }
+        },
+    )
+}
+
+/**
+ * Text input with a visible label above (m-txn-detail "Note", m-split "Amount").
+ * [prefix] renders inside the box ("$" for money); [numeric] right-aligns with tabular figures.
+ */
+@Composable
+fun QsTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    prefix: String? = null,
+    numeric: Boolean = false,
+    showLabel: Boolean = true,
+    error: String? = null,
+    imeAction: ImeAction = ImeAction.Done,
+    onImeAction: () -> Unit = {},
+) {
+    val c = QsTheme.colors
+    val shape = QsTheme.shapes.control
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (showLabel) FieldLabel(label)
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .semantics {
+                    if (!showLabel) contentDescription = label
+                    if (error != null) stateDescription = error
+                },
+            singleLine = true,
+            textStyle = (if (numeric) QsTheme.type.body.copy(fontFeatureSettings = "tnum", textAlign = TextAlign.End) else QsTheme.type.body)
+                .copy(color = c.ink),
+            cursorBrush = SolidColor(c.accent),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text,
+                imeAction = imeAction,
+            ),
+            keyboardActions = KeyboardActions(onAny = { onImeAction() }),
+            decorationBox = { inner ->
+                Row(
+                    Modifier
+                        .clip(shape)
+                        .background(c.surface)
+                        .border(if (error != null) 2.dp else 1.dp, if (error != null) c.ink else c.hairline, shape)
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (prefix != null) Text(prefix, style = QsTheme.type.body, color = c.muted)
+                    Box(Modifier.weight(1f), contentAlignment = if (numeric) Alignment.CenterEnd else Alignment.CenterStart) {
+                        if (value.isEmpty() && placeholder != null) Text(placeholder, style = QsTheme.type.body, color = c.muted)
+                        inner()
+                    }
+                }
+            },
+        )
+        // Field errors are ink + icon: orange is reserved for over budget / needs re-auth (R1 §1).
+        if (error != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Icon(QsIcons.Warning, contentDescription = null, tint = c.ink, modifier = Modifier.size(14.dp))
+                Text(error, style = QsTheme.type.captionMedium, color = c.ink)
+            }
+        }
+    }
+}
+
+/**
+ * Filter chip (m-transactions filter row): 48dp pill. Selected = accent fill + check icon + white text.
+ * [dropdown] adds a chevron for chips that open a picker ("Category", "Account").
+ */
+@Composable
+fun QsFilterChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    dropdown: Boolean = false,
+) {
+    val c = QsTheme.colors
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .semantics {
+                this.selected = selected
+                role = if (dropdown) Role.DropdownList else Role.Tab
+            },
+        shape = QsTheme.shapes.pill,
+        color = if (selected) c.accent else c.surface,
+        contentColor = if (selected) c.onAccent else c.ink,
+        border = BorderStroke(1.dp, if (selected) c.accent else c.hairline),
+    ) {
+        Row(
+            Modifier.padding(PaddingValues(horizontal = 14.dp, vertical = 8.dp)),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            val leading = if (selected) QsIcons.Check else icon
+            if (leading != null) Icon(leading, contentDescription = null, modifier = Modifier.size(16.dp))
+            Text(text, style = if (selected) QsTheme.type.labelStrong else QsTheme.type.label, maxLines = 1)
+            if (dropdown) Icon(QsIcons.ChevronDown, contentDescription = null, modifier = Modifier.size(16.dp))
+        }
+    }
+}
+
+/**
+ * Toggle chip for labels on the detail/split screens. Off: surface + hairline + tag icon.
+ * On: accent-soft fill + accent border + check icon. 48dp target; TalkBack says "Kids, selected".
+ */
+@Composable
+fun QsToggleChip(
+    text: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector = QsIcons.Tag,
+) {
+    val c = QsTheme.colors
+    val shape = QsTheme.shapes.pill
+    Row(
+        modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(if (checked) c.accentSoft else c.surface)
+            .border(1.dp, if (checked) c.accent else c.hairline, shape)
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        val tint = if (checked) c.accent else c.ink
+        Icon(if (checked) QsIcons.Check else icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+        Text(text, style = if (checked) QsTheme.type.labelStrong else QsTheme.type.label, color = tint)
+    }
+}
+
+/** Dashed "+ Add label" style chip (an action, not a toggle). */
+@Composable
+fun QsAddChip(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = QsTheme.colors
+    Row(
+        modifier
+            .heightIn(min = 48.dp)
+            .clip(QsTheme.shapes.pill)
+            .dashedBorder(c.muted, 24.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(QsIcons.Plus, contentDescription = null, tint = c.accent, modifier = Modifier.size(16.dp))
+        Text(text, style = QsTheme.type.labelStrong, color = c.accent)
+    }
+}
+
+/** Themed switch colors: accent track when on; muted outline when off (never color alone — the label says what it is). */
+@Composable
+fun qsSwitchColors() = QsTheme.colors.let { c ->
+    SwitchDefaults.colors(
+        checkedThumbColor = c.onAccent,
+        checkedTrackColor = c.accent,
+        checkedBorderColor = c.accent,
+        checkedIconColor = c.accent,
+        uncheckedThumbColor = c.muted,
+        uncheckedTrackColor = c.surface,
+        uncheckedBorderColor = c.muted,
+        uncheckedIconColor = c.surface,
+    )
+}
+
+/**
+ * A switch with its label; the whole row is one toggle target (48dp) so TalkBack reads
+ * "Rollover for Groceries, switch, on". Pass [label] even if the visible text is shorter
+ * (e.g. visible "Rollover", label "Rollover for Groceries") via [accessibilityLabel].
+ */
+@Composable
+fun QsLabeledSwitch(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    accessibilityLabel: String? = null,
+    showLabel: Boolean = true,
+    enabled: Boolean = true,
+) {
+    Row(
+        modifier
+            .heightIn(min = 48.dp)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+            .then(if (accessibilityLabel != null) Modifier.semantics { contentDescription = accessibilityLabel } else Modifier),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (showLabel) {
+            Column(Modifier.weight(1f)) {
+                Text(label, style = QsTheme.type.bodyMedium, color = QsTheme.colors.ink)
+                if (description != null) Text(description, style = QsTheme.type.caption, color = QsTheme.colors.muted)
+            }
+        }
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled, colors = qsSwitchColors())
+    }
+}
+

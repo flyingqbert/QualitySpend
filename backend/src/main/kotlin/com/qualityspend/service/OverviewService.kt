@@ -1,0 +1,43 @@
+package com.qualityspend.service
+
+import com.qualityspend.db.Db
+import com.qualityspend.shared.api.OVERVIEW_REVIEW_PREVIEW
+import com.qualityspend.shared.api.OverviewDto
+import java.time.YearMonth
+import java.util.UUID
+
+/**
+ * The app's Overview screen in one call: budgets for the month, the review queue's size and first
+ * few rows, and connection status. Saves a phone four round-trips on every launch.
+ */
+class OverviewService(
+    private val db: Db,
+    private val budgets: BudgetService,
+    private val transactions: TransactionService,
+    private val items: ItemService,
+) {
+    suspend fun month(userId: UUID, month: YearMonth): OverviewDto {
+        val (needsReview, uncategorized) = db.tx {
+            val review = one(
+                "SELECT count(*) FROM transactions WHERE user_id = ? AND needs_review",
+                userId,
+            ) { it.getInt(1) }!!
+            val uncat = one(
+                """SELECT count(*) FROM transactions t
+                   WHERE t.user_id = ? AND t.category_id IS NULL AND NOT t.excluded AND t.date >= ? AND t.date < ?
+                     AND NOT EXISTS (SELECT 1 FROM splits s WHERE s.transaction_id = t.id)""",
+                userId, month.atDay(1), month.plusMonths(1).atDay(1),
+            ) { it.getInt(1) }!!
+            review to uncat
+        }
+        val preview = transactions.list(userId, TransactionFilter(needsReview = true, limit = OVERVIEW_REVIEW_PREVIEW)).items
+        return OverviewDto(
+            month = month.toString(),
+            budget = budgets.month(userId, month),
+            needsReviewCount = needsReview,
+            uncategorizedCount = uncategorized,
+            reviewPreview = preview,
+            items = items.list(userId),
+        )
+    }
+}

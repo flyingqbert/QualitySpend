@@ -11,6 +11,7 @@ import com.qualityspend.shared.api.LabelDto
 import com.qualityspend.shared.api.LinkTokenRequest
 import com.qualityspend.shared.api.LinkTokenResponse
 import com.qualityspend.shared.api.MeResponse
+import com.qualityspend.shared.api.OverviewDto
 import com.qualityspend.shared.api.SplitDto
 import com.qualityspend.shared.api.SplitsRequest
 import com.qualityspend.shared.api.SyncResultDto
@@ -437,6 +438,36 @@ class ApiFlowTest {
             }
             assertEquals(3, matt.txns("?needsReview=true").size)
             assertEquals(listOf("Store 3"), matt.txns("?search=store%203").map { it.merchant })
+        }
+    }
+
+    @Test fun `overview returns budgets, the review queue and connections in one call`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            plaid.page(
+                added = listOf(
+                    txn("chip", "Chipotle", 23.85, date = "2026-11-27", primary = "FOOD_AND_DRINK", detailed = "FOOD_AND_DRINK_FAST_FOOD"),
+                    txn("amz", "Amazon", 34.99, date = "2026-11-24", primary = null),
+                    txn("pay", "BCU Payment", -500.0, date = "2026-11-20", primary = "LOAN_PAYMENTS", detailed = "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT"),
+                    txn("oct", "Costco", 99.0, date = "2026-10-30", primary = "FOOD_AND_DRINK", detailed = "FOOD_AND_DRINK_GROCERIES"),
+                ),
+            )
+            matt.linkAndSync()
+            val costco = matt.byMerchant("Costco")
+            matt.patch("/v1/transactions/${costco.id}") { setBody(TransactionUpdate(reviewed = true)) }
+
+            val o: OverviewDto = matt.get("/v1/overview?month=2026-11").body()
+            assertEquals("2026-11", o.month)
+            assertEquals(2, o.needsReviewCount) // Chipotle, Amazon; Costco was reviewed, the card payment never needs review
+            assertEquals(1, o.uncategorizedCount) // Amazon; the excluded card payment doesn't count
+            assertEquals(listOf("Chipotle", "Amazon"), o.reviewPreview.map { it.merchant })
+            assertEquals(3499, o.budget.uncategorizedCents)
+            assertEquals(2385 + 3499L, o.budget.totalSpentCents)
+            assertEquals("connected", o.items.single().status)
+
+            val bad = matt.get("/v1/overview?month=nov")
+            assertEquals(HttpStatusCode.BadRequest, bad.status)
         }
     }
 }

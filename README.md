@@ -6,7 +6,7 @@ with bank and credit card transactions pulled in through [Plaid](https://plaid.c
 | Folder | What it is | Status |
 |---|---|---|
 | `backend/` | Kotlin + Ktor API, Postgres | First version working |
-| `shared/` | Kotlin Multiplatform code shared by the backend and the mobile apps (API models today) | Started |
+| `shared/` | Kotlin Multiplatform core: API models, Ktor client, repositories, formatting (see [`shared/CONTRACT.md`](shared/CONTRACT.md)) | Android + JVM working; iOS targets declared |
 | `android/` | Jetpack Compose app on the shared core | Not started |
 | `ios/` | SwiftUI app on the shared core | Not started |
 | `web/` | Next.js website | Not started |
@@ -92,6 +92,7 @@ Money is in integer cents: positive means spent, negative means a refund or paym
 | PUT / DELETE | `/v1/rules/{id}` | Edit / delete |
 | POST | `/v1/rules/reorder`, `/v1/rules/{id}/apply` | Order (first match wins) / apply to past |
 | GET | `/v1/budgets/{month}` | Budget, carry-in, spent and remaining per category |
+| GET | `/v1/overview?month=` | The app's Overview in one call: the month's budgets, needs-review count and first 5 rows, uncategorized count, connections |
 | PUT / DELETE | `/v1/budgets/{month}/{categoryId}` | Override / restore one month's budget |
 | POST | `/webhooks/plaid` | Plaid webhooks (signature-checked) |
 

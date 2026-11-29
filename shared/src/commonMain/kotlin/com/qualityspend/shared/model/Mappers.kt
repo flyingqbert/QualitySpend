@@ -1,0 +1,103 @@
+package com.qualityspend.shared.model
+
+import com.qualityspend.shared.api.AccountDto
+import com.qualityspend.shared.api.ApplyRuleResult
+import com.qualityspend.shared.api.BudgetLineDto
+import com.qualityspend.shared.api.BudgetMonthDto
+import com.qualityspend.shared.api.CategoryDto
+import com.qualityspend.shared.api.DeviceDto
+import com.qualityspend.shared.api.ItemDto
+import com.qualityspend.shared.api.LabelDto
+import com.qualityspend.shared.api.MeResponse
+import com.qualityspend.shared.api.OverviewDto
+import com.qualityspend.shared.api.RuleDto
+import com.qualityspend.shared.api.RuleRequest
+import com.qualityspend.shared.api.RuleWithResult
+import com.qualityspend.shared.api.SplitDto
+import com.qualityspend.shared.api.SyncResultDto
+import com.qualityspend.shared.api.TransactionDto
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlin.time.Instant
+
+// DTO <-> domain. Internal: apps only ever see domain types.
+
+internal fun TransactionDto.toDomain() = Transaction(
+    id = id,
+    accountId = accountId,
+    date = LocalDate.parse(date),
+    merchant = merchant,
+    amount = Money(amountCents),
+    pending = pending,
+    categoryId = categoryId,
+    categorySource = CategorySource.parse(categorySource),
+    plaidCategory = plaidCategory,
+    excluded = excluded,
+    needsReview = needsReview,
+    note = note,
+    labelIds = labelIds,
+    splits = splits.map { Split(it.categoryId, Money(it.amountCents)) },
+)
+
+internal fun Split.toDto() = SplitDto(categoryId, amount.cents)
+
+internal fun CategoryDto.toDomain() = Category(id, name, position, monthlyBudgetCents?.let(::Money), rollover, archived)
+internal fun LabelDto.toDomain() = Label(id, name)
+
+internal fun RuleDto.toDomain() = Rule(
+    id = id,
+    field = RuleField.parse(field),
+    op = RuleOp.parse(op),
+    value = value,
+    categoryId = categoryId,
+    labelIds = labelIds,
+    position = position,
+    enabled = enabled,
+)
+
+internal fun RuleDraft.toRequest(applyToPast: Boolean) =
+    RuleRequest(field.wire, op.wire, value, categoryId, labelIds, enabled, applyToPast)
+
+internal fun ApplyRuleResult.toDomain() = ApplyResult(matched, updated)
+internal fun RuleWithResult.toDomain() = RuleSaved(rule.toDomain(), applied?.toDomain())
+
+internal fun AccountDto.toDomain() = Account(id, name, mask, type, subtype)
+internal fun ItemDto.toDomain() = Connection(
+    id = id,
+    institutionName = institutionName,
+    status = if (status == "needs_reauth") ConnectionStatus.NeedsReauth else ConnectionStatus.Connected,
+    lastSyncedAt = lastSyncedAt?.let { Instant.parse(it) },
+    historyPending = historyPending,
+    accounts = accounts.map { it.toDomain() },
+)
+
+internal fun SyncResultDto.toDomain() = SyncResult(added, modified, removed)
+internal fun MeResponse.toDomain() = Me(userId, email, displayName, deviceId)
+internal fun DeviceDto.toDomain() = Device(id, displayName, platform, Instant.parse(lastActiveAt), current)
+
+internal fun BudgetLineDto.toDomain() = BudgetLine(
+    categoryId = categoryId,
+    categoryName = categoryName,
+    budget = budgetCents?.let(::Money),
+    carryIn = Money(carryInCents),
+    spent = Money(spentCents),
+    remaining = remainingCents?.let(::Money),
+    rollover = rollover,
+)
+
+internal fun BudgetMonthDto.toDomain() = BudgetMonth(
+    month = YearMonth.parse(month),
+    lines = lines.map { it.toDomain() },
+    totalBudget = Money(totalBudgetCents),
+    totalSpent = Money(totalSpentCents),
+    uncategorized = Money(uncategorizedCents),
+)
+
+internal fun OverviewDto.toDomain() = Overview(
+    month = YearMonth.parse(month),
+    budget = budget.toDomain(),
+    needsReviewCount = needsReviewCount,
+    uncategorizedCount = uncategorizedCount,
+    reviewPreview = reviewPreview.map { it.toDomain() },
+    connections = items.map { it.toDomain() },
+)

@@ -1,0 +1,225 @@
+package com.qualityspend.shared.api
+
+import com.qualityspend.shared.auth.ApiConfig
+import com.qualityspend.shared.auth.AuthProvider
+import com.qualityspend.shared.auth.DeviceInfo
+import com.qualityspend.shared.core.ApiResult
+import com.qualityspend.shared.core.AppError
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.header
+import io.ktor.client.request.parameter
+import io.ktor.client.request.request
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
+import io.ktor.http.encodeURLPathPart
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.serializer
+
+/** The same JSON settings as the backend's `apiJson`. */
+val QualitySpendJson = Json {
+    ignoreUnknownKeys = true
+    explicitNulls = true
+    encodeDefaults = true
+}
+
+/** Query parameters for `GET /v1/transactions`; null fields are left out. */
+data class TransactionQuery(
+    val month: String? = null,
+    val category: String? = null,
+    val accountId: String? = null,
+    val labelId: String? = null,
+    val needsReview: Boolean? = null,
+    val pending: Boolean? = null,
+    val search: String? = null,
+    val limit: Int? = null,
+    val cursor: String? = null,
+)
+
+/**
+ * Every `/v1` endpoint as a suspend function returning [ApiResult]. Adds the bearer token from
+ * [AuthProvider] and the device headers to each call, retries once with a refreshed token on 401,
+ * and turns error bodies into typed [AppError]s. Never throws (except cancellation).
+ */
+class QualitySpendApi(
+    engine: HttpClientEngine,
+    private val config: ApiConfig,
+    private val auth: AuthProvider,
+    private val device: DeviceInfo,
+    /** Called with Unauthorized / DeviceSignedOut so the session can send the person to Sign in. */
+    private val onSignedOut: (AppError) -> Unit = {},
+) {
+    private val client = HttpClient(engine) {
+        expectSuccess = false
+        install(HttpTimeout) {
+            requestTimeoutMillis = 30_000
+            connectTimeoutMillis = 15_000
+        }
+        defaultRequest {
+            header("X-Device-Id", device.id)
+            header("X-Device-Name", device.name)
+            header("X-Device-Platform", device.platform.header)
+        }
+    }
+
+    // ---------- Account & devices ----------
+    suspend fun me(): ApiResult<MeResponse> = get("/v1/me")
+    suspend fun devices(): ApiResult<List<DeviceDto>> = get("/v1/devices")
+    suspend fun signOutDevice(id: String): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/devices/${id.p}")
+    suspend fun signOutOtherDevices(): ApiResult<SignOutOthersResponse> = send(HttpMethod.Post, "/v1/devices/sign-out-others")
+
+    // ---------- Connections ----------
+    suspend fun linkToken(req: LinkTokenRequest): ApiResult<LinkTokenResponse> = send(HttpMethod.Post, "/v1/plaid/link-token", req)
+    suspend fun exchange(req: ExchangeRequest): ApiResult<ItemDto> = send(HttpMethod.Post, "/v1/plaid/exchange", req)
+    suspend fun items(): ApiResult<List<ItemDto>> = get("/v1/items")
+    suspend fun syncItem(id: String): ApiResult<SyncResultDto> = send(HttpMethod.Post, "/v1/items/${id.p}/sync", itemId = id)
+    suspend fun reauthComplete(id: String): ApiResult<ItemDto> = send(HttpMethod.Post, "/v1/items/${id.p}/reauth-complete", itemId = id)
+    suspend fun removeItem(id: String): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/items/${id.p}")
+
+    // ---------- Transactions ----------
+    suspend fun transactions(q: TransactionQuery): ApiResult<TransactionPage> = get("/v1/transactions") {
+        parameter("month", q.month)
+        parameter("category", q.category)
+        parameter("accountId", q.accountId)
+        parameter("labelId", q.labelId)
+        parameter("needsReview", q.needsReview)
+        parameter("pending", q.pending)
+        parameter("search", q.search?.takeIf { it.isNotBlank() })
+        parameter("limit", q.limit)
+        parameter("cursor", q.cursor)
+    }
+    suspend fun transaction(id: String): ApiResult<TransactionDto> = get("/v1/transactions/${id.p}")
+    suspend fun updateTransaction(id: String, update: TransactionUpdate): ApiResult<TransactionDto> =
+        send(HttpMethod.Patch, "/v1/transactions/${id.p}", update)
+    suspend fun bulkUpdate(req: BulkTransactionUpdate): ApiResult<BulkUpdateResponse> = send(HttpMethod.Post, "/v1/transactions/bulk", req)
+    suspend fun setSplits(id: String, splits: List<SplitDto>): ApiResult<TransactionDto> =
+        send(HttpMethod.Put, "/v1/transactions/${id.p}/splits", SplitsRequest(splits))
+
+    // ---------- Categories ----------
+    suspend fun categories(includeArchived: Boolean = false): ApiResult<List<CategoryDto>> =
+        get("/v1/categories") { if (includeArchived) parameter("includeArchived", true) }
+    suspend fun createCategory(req: CreateCategoryRequest): ApiResult<CategoryDto> = send(HttpMethod.Post, "/v1/categories", req)
+    suspend fun updateCategory(id: String, req: UpdateCategoryRequest): ApiResult<CategoryDto> =
+        send(HttpMethod.Patch, "/v1/categories/${id.p}", req)
+    suspend fun reorderCategories(ids: List<String>): ApiResult<Unit> = send(HttpMethod.Post, "/v1/categories/reorder", ReorderRequest(ids))
+    suspend fun mergeCategory(id: String, intoId: String): ApiResult<Unit> =
+        send(HttpMethod.Post, "/v1/categories/${id.p}/merge", MergeCategoryRequest(intoId))
+
+    // ---------- Labels ----------
+    suspend fun labels(): ApiResult<List<LabelDto>> = get("/v1/labels")
+    suspend fun createLabel(name: String): ApiResult<LabelDto> = send(HttpMethod.Post, "/v1/labels", CreateLabelRequest(name))
+    suspend fun deleteLabel(id: String): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/labels/${id.p}")
+
+    // ---------- Rules ----------
+    suspend fun rules(): ApiResult<List<RuleDto>> = get("/v1/rules")
+    suspend fun createRule(req: RuleRequest): ApiResult<RuleWithResult> = send(HttpMethod.Post, "/v1/rules", req)
+    suspend fun updateRule(id: String, req: RuleRequest): ApiResult<RuleWithResult> = send(HttpMethod.Put, "/v1/rules/${id.p}", req)
+    suspend fun deleteRule(id: String): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/rules/${id.p}")
+    suspend fun reorderRules(ids: List<String>): ApiResult<Unit> = send(HttpMethod.Post, "/v1/rules/reorder", ReorderRequest(ids))
+    suspend fun applyRule(id: String): ApiResult<ApplyRuleResult> = send(HttpMethod.Post, "/v1/rules/${id.p}/apply")
+
+    // ---------- Budgets & overview ----------
+    suspend fun budget(month: String): ApiResult<BudgetMonthDto> = get("/v1/budgets/${month.p}")
+    suspend fun setMonthBudget(month: String, categoryId: String, amountCents: Long?): ApiResult<BudgetMonthDto> =
+        send(HttpMethod.Put, "/v1/budgets/${month.p}/${categoryId.p}", SetBudgetRequest(amountCents))
+    suspend fun clearMonthBudget(month: String, categoryId: String): ApiResult<BudgetMonthDto> =
+        send(HttpMethod.Delete, "/v1/budgets/${month.p}/${categoryId.p}")
+    suspend fun overview(month: String): ApiResult<OverviewDto> = get("/v1/overview") { parameter("month", month) }
+
+    // ---------- plumbing ----------
+
+    private val String.p get() = encodeURLPathPart()
+
+    private suspend inline fun <reified T> get(
+        path: String,
+        noinline block: HttpRequestBuilder.() -> Unit = {},
+    ): ApiResult<T> = call(HttpMethod.Get, path, null, serializer(), null, block)
+
+    private suspend inline fun <reified T> send(
+        method: HttpMethod,
+        path: String,
+        itemId: String? = null,
+    ): ApiResult<T> = call(method, path, null, serializer(), itemId) {}
+
+    private suspend inline fun <reified B, reified T> send(
+        method: HttpMethod,
+        path: String,
+        body: B,
+        itemId: String? = null,
+    ): ApiResult<T> = call(method, path, QualitySpendJson.encodeToString(serializer<B>(), body), serializer(), itemId) {}
+
+    @PublishedApi
+    internal suspend fun <T> call(
+        method: HttpMethod,
+        path: String,
+        body: String?,
+        serializer: KSerializer<T>,
+        itemId: String?,
+        block: HttpRequestBuilder.() -> Unit,
+    ): ApiResult<T> {
+        try {
+            var response = execute(method, path, body, forceRefresh = false, block)
+            if (response.status == HttpStatusCode.Unauthorized && errorCode(response) == "unauthorized") {
+                response = execute(method, path, body, forceRefresh = true, block)
+            }
+            if (response.status.value in 200..299) {
+                @Suppress("UNCHECKED_CAST")
+                if (serializer.descriptor.serialName == "kotlin.Unit") return ApiResult.Ok(Unit as T)
+                return ApiResult.Ok(QualitySpendJson.decodeFromString(serializer, response.bodyAsText()))
+            }
+            val err = parseError(response, itemId)
+            if (err == AppError.Unauthorized || err == AppError.DeviceSignedOut) onSignedOut(err)
+            return ApiResult.Err(err)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: HttpRequestTimeoutException) {
+            return ApiResult.Err(AppError.Offline)
+        } catch (e: kotlinx.io.IOException) {
+            return ApiResult.Err(AppError.Offline)
+        } catch (e: kotlinx.serialization.SerializationException) {
+            return ApiResult.Err(AppError.Server("bad_response", "The server sent something unexpected."))
+        } catch (e: Exception) {
+            // Platform network errors that aren't kotlinx.io.IOException (e.g. UnresolvedAddressException).
+            return ApiResult.Err(AppError.Offline)
+        }
+    }
+
+    private suspend fun execute(
+        method: HttpMethod,
+        path: String,
+        body: String?,
+        forceRefresh: Boolean,
+        block: HttpRequestBuilder.() -> Unit,
+    ): HttpResponse {
+        val token = auth.token(forceRefresh)
+        return client.request(config.baseUrl.trimEnd('/') + path) {
+            this.method = method
+            token?.let { header(HttpHeaders.Authorization, "Bearer $it") }
+            if (body != null) setBody(TextContent(body, ContentType.Application.Json))
+            block()
+        }
+    }
+
+    private suspend fun errorCode(response: HttpResponse): String? = runCatching {
+        QualitySpendJson.decodeFromString(ErrorResponse.serializer(), response.bodyAsText()).code
+    }.getOrNull()
+
+    private suspend fun parseError(response: HttpResponse, itemId: String?): AppError {
+        val parsed = runCatching { QualitySpendJson.decodeFromString(ErrorResponse.serializer(), response.bodyAsText()) }.getOrNull()
+        return AppError.fromCode(response.status.value, parsed?.code, parsed?.message, itemId)
+    }
+
+    fun close() = client.close()
+}

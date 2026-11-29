@@ -1,0 +1,124 @@
+package com.qualityspend.shared
+
+import com.qualityspend.shared.display.BudgetStatus
+import com.qualityspend.shared.display.Formatters
+import com.qualityspend.shared.display.deviceSubtitle
+import com.qualityspend.shared.display.connectionSubtitle
+import com.qualityspend.shared.display.connectionDetail
+import com.qualityspend.shared.display.connectionSourceText
+import com.qualityspend.shared.display.connectionTitle
+import com.qualityspend.shared.display.syncedDetail
+import com.qualityspend.shared.display.display
+import com.qualityspend.shared.display.groupByDay
+import com.qualityspend.shared.display.splitBalance
+import com.qualityspend.shared.display.summary
+import com.qualityspend.shared.display.topCategories
+import com.qualityspend.shared.fake.FakeQualitySpendData
+import com.qualityspend.shared.model.Money
+import kotlinx.datetime.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class DisplayTest {
+    private val data = FakeQualitySpendData()
+
+    @Test fun `money formats en-US`() {
+        assertEquals("$2,219.36", Money(221936).format())
+        assertEquals("-$12.00", Money(-1200).format())
+        assertEquals("$0.05", Money(5).format())
+        assertEquals("$1,234,567.89", Money(123456789).format())
+        assertEquals("$2,800", Money(280000).formatShort())
+        assertEquals("$23.85", Money(2385).formatShort())
+        assertEquals(Money(2385), Money.parse("23.85"))
+        assertEquals(Money(120000), Money.parse("$1,200"))
+        assertEquals(Money(1250), Money.parse("12.5"))
+        assertEquals(Money(-400), Money.parse("-4"))
+        assertNull(Money.parse("12.345"))
+        assertNull(Money.parse("abc"))
+        assertNull(Money.parse(""))
+    }
+
+    @Test fun `budget lines say over by and left`() {
+        val dining = data.budget.lines.first { it.categoryName == "Dining out" }.display()
+        assertEquals("Over by $39.40", dining.statusText)
+        assertEquals("of $350", dining.ofText)
+        assertEquals(BudgetStatus.Over, dining.status)
+        assertEquals(111, dining.percent)
+        assertEquals(1f, dining.progress)
+        assertEquals("Dining out, $389.40 of $350, over by $39.40, 111% of budget", dining.accessibilityText)
+
+        val groceries = data.budget.lines.first { it.categoryName == "Groceries" }.display()
+        assertEquals("$157.82 left", groceries.statusText)
+        assertEquals("$742.18", groceries.spentText)
+        assertEquals(BudgetStatus.Under, groceries.status)
+    }
+
+    @Test fun `month summary matches the wireframes`() {
+        val s = data.budget.summary(data.today)
+        assertEquals("$2,184.37 of $2,800 · 78% · 2 days left", s.line)
+        assertEquals("of $2,800 · 78%", s.ofText)
+        assertEquals("$615.63 left", s.leftText)
+        assertEquals("$2,219.36", s.totalSpentText)
+        assertEquals("total, incl. $34.99 uncategorized", s.totalCaption)
+        assertEquals("3 of 7 roll over.", s.rolloverText)
+        assertEquals(listOf("Groceries", "Dining out", "Shopping", "Kids & school"), data.budget.topCategories().map { it.categoryName })
+    }
+
+    @Test fun `day headers and relative times`() {
+        val today = data.today
+        assertEquals("Today · Sat, Nov 28", Formatters.dayHeader(today, today))
+        assertEquals("Yesterday · Fri, Nov 27", Formatters.dayHeader(LocalDate(2026, 11, 27), today))
+        assertEquals("Tue, Nov 24", Formatters.dayHeader(LocalDate(2026, 11, 24), today))
+        assertEquals("Wed, Dec 31, 2025", Formatters.dayHeader(LocalDate(2025, 12, 31), today))
+        assertEquals("November 2026", Formatters.monthTitle(data.month))
+        assertEquals("Nov 2026", Formatters.monthShort(data.month))
+        assertEquals("Connected · synced 2 min ago", connectionSubtitle(data.bcu, data.now))
+        assertEquals("Needs re-auth", connectionSubtitle(data.sampleBank, data.now))
+        assertEquals(
+            listOf("This device · active now", "iOS · active 3 hours ago", "Web · active now"),
+            data.devices.map { deviceSubtitle(it, data.now) },
+        )
+        val groups = groupByDay(data.briefTransactions, today)
+        assertEquals(7, groups.size)
+        assertEquals(listOf("Holiday Station", "Chipotle"), groups[1].items.map { it.merchant })
+    }
+
+    @Test fun `connection card text`() {
+        val now = data.now
+        assertEquals("BCU Visa Signature ••4417", connectionTitle(data.bcu))
+        assertEquals("Checking ••0000", connectionTitle(data.sampleBank))
+        assertEquals("Sample bank", connectionTitle(data.sampleBank.copy(accounts = emptyList())))
+        assertEquals("Bank account", connectionTitle(data.sampleBank.copy(accounts = emptyList(), institutionName = null)))
+        assertEquals("Baxter Credit Union · via Plaid", connectionSourceText(data.bcu))
+        assertEquals(
+            "Baxter Credit Union · via Plaid · 2 accounts",
+            connectionSourceText(data.bcu.copy(accounts = data.bcu.accounts + data.sampleBank.accounts)),
+        )
+        assertEquals("Last synced 2 min ago · updates arrive automatically", Formatters.syncedDetail(data.bcu, now))
+        assertEquals("Last synced 2 min ago · updates arrive automatically", connectionDetail(data.bcu, now))
+        assertEquals("Updates arrive automatically", Formatters.syncedDetail(data.bcu.copy(lastSyncedAt = null), now))
+        assertEquals("Syncing your history. This can take a few minutes.", connectionDetail(data.bcu.copy(historyPending = true), now))
+        assertEquals("Syncing is paused. Fix opens Plaid to sign in again; every device resumes.", connectionDetail(data.sampleBank, now))
+    }
+
+    @Test fun `split balance`() {
+        assertEquals("Fully allocated", splitBalance(Money(6419), listOf(Money(3820), Money(2599))).text)
+        assertEquals("$0.99 left to assign", splitBalance(Money(6419), listOf(Money(3820), Money(2500))).text)
+        assertEquals("$1.00 over", splitBalance(Money(6419), listOf(Money(3820), Money(2699))).text)
+    }
+
+    @Test fun `sample data matches the brief`() {
+        assertEquals(8, data.briefTransactions.size)
+        assertEquals(6, data.transactions.count { it.needsReview })
+        assertEquals(1, data.transactions.count { it.isUncategorized })
+        assertEquals(Money(221936), data.budget.totalSpent)
+        assertEquals(Money(218437), data.budget.spentInBudgeted)
+        assertEquals("BCU Visa Signature ••4417", data.bcuVisa.displayName)
+        assertEquals("Checking ••0000", data.sampleBank.accounts.single().displayName)
+        assertEquals(listOf("Merchant contains “Holiday”", "Merchant is “Wayzata Public Schools”", "Merchant contains “Costco”"), data.rules.map { it.conditionText() })
+        val target = data.target
+        assertEquals(listOf(Money(3820), Money(2599)), target.splits.map { it.amount })
+        assertEquals(listOf(FakeQualitySpendData.LABEL_KIDS), target.labelIds)
+    }
+}
