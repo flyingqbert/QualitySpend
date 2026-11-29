@@ -1,0 +1,121 @@
+package com.qualityspend.auth
+
+import com.auth0.jwk.JwkProviderBuilder
+import com.auth0.jwt.JWT
+import com.auth0.jwt.algorithms.Algorithm
+import io.ktor.http.auth.HttpAuthHeader
+import java.security.interfaces.RSAPublicKey
+import com.qualityspend.ApiException
+import com.qualityspend.service.UserService
+import com.qualityspend.shared.api.ErrorResponse
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.createRouteScopedPlugin
+import io.ktor.server.application.install
+import io.ktor.server.auth.Authentication
+import io.ktor.server.auth.AuthenticationChecked
+import io.ktor.server.auth.bearer
+import io.ktor.server.auth.jwt.jwt
+import io.ktor.server.auth.principal
+import io.ktor.server.response.respond
+import io.ktor.util.AttributeKey
+import java.net.URI
+import java.time.Instant
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+
+/** Who signed in, according to their Firebase ID token (or the local dev shortcut). */
+data class AuthUser(
+    val firebaseUid: String,
+    val email: String?,
+    val name: String?,
+    /** When the person last actually signed in; used to re-admit a device after it was signed out. */
+    val authTime: Instant?,
+)
+
+/** The signed-in user and the device they are calling from, resolved once per request. */
+data class UserContext(val userId: UUID, val deviceId: UUID, val auth: AuthUser)
+
+const val AUTH_FIREBASE = "firebase"
+const val AUTH_DEV = "dev"
+
+private const val FIREBASE_JWKS =
+    "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"
+
+fun Application.installAuth(firebaseProjectId: String, devAuthEnabled: Boolean) {
+    val jwkProvider = JwkProviderBuilder(URI(FIREBASE_JWKS).toURL())
+        .cached(10, 12, TimeUnit.HOURS)
+        .rateLimited(10, 1, TimeUnit.MINUTES)
+        .build()
+
+    install(Authentication) {
+        // Firebase ID tokens: signed by Google, issuer and audience tied to our Firebase project.
+        jwt(AUTH_FIREBASE) {
+            // Pick Google's signing key by the token's key id. An unknown or malformed token gets no
+            // verifier, which means a plain 401 rather than an error.
+            verifier { header ->
+                val token = (header as? HttpAuthHeader.Single)?.blob ?: return@verifier null
+                val keyId = runCatching { JWT.decode(token).keyId }.getOrNull() ?: return@verifier null
+                val key = runCatching { jwkProvider.get(keyId).publicKey as RSAPublicKey }.getOrNull() ?: return@verifier null
+                JWT.require(Algorithm.RSA256(key, null))
+                    .withIssuer("https://securetoken.google.com/$firebaseProjectId")
+                    .withAudience(firebaseProjectId)
+                    .acceptLeeway(30)
+                    .build()
+            }
+            validate { credential ->
+                val payload = credential.payload
+                val uid = payload.subject?.takeIf { it.isNotBlank() } ?: return@validate null
+                AuthUser(
+                    firebaseUid = uid,
+                    email = payload.getClaim("email").asString(),
+                    name = payload.getClaim("name").asString(),
+                    authTime = payload.getClaim("auth_time").asLong()?.let(Instant::ofEpochSecond),
+                )
+            }
+            challenge { _, _ ->
+                call.respond(HttpStatusCode.Unauthorized, ErrorResponse("unauthorized", "Sign in again"))
+            }
+        }
+        if (devAuthEnabled) {
+            // Local development only: "Authorization: Bearer dev-<any-id>" signs in as that user.
+            bearer(AUTH_DEV) {
+                authenticate { token ->
+                    val id = token.token.removePrefix("dev-").takeIf { token.token.startsWith("dev-") && it.isNotBlank() }
+                    id?.let { AuthUser("dev-$it", "$it@example.dev", it, authTime = null) }
+                }
+            }
+        }
+    }
+}
+
+fun authProviders(devAuthEnabled: Boolean): Array<String> =
+    if (devAuthEnabled) arrayOf(AUTH_FIREBASE, AUTH_DEV) else arrayOf(AUTH_FIREBASE)
+
+private val UserContextKey = AttributeKey<UserContext>("UserContext")
+
+/**
+ * After sign-in is checked: find or create the user, then record the calling device.
+ * Clients send X-Device-Id (a random id made at install), X-Device-Name and X-Device-Platform.
+ * A device that was signed out from another device is refused until the person signs in again.
+ */
+fun userContextPlugin(users: UserService) = createRouteScopedPlugin("UserContext") {
+    on(AuthenticationChecked) { call ->
+        val auth = call.principal<AuthUser>() ?: return@on
+        val clientDeviceId = call.request.headers["X-Device-Id"]?.trim()?.takeIf { it.length in 8..128 }
+            ?: throw ApiException(HttpStatusCode.BadRequest, "missing_device", "X-Device-Id header is required")
+        val name = call.request.headers["X-Device-Name"]?.trim()?.take(80)?.ifEmpty { null } ?: "Unknown device"
+        val platform = call.request.headers["X-Device-Platform"]?.trim()?.lowercase()
+            ?.takeIf { it in setOf("ios", "android", "web") } ?: "web"
+
+        val userId = users.upsert(auth)
+        val deviceId = users.touchDevice(userId, clientDeviceId, name, platform, auth.authTime)
+            ?: throw ApiException(HttpStatusCode.Unauthorized, "device_signed_out", "This device was signed out. Sign in again.")
+        call.attributes.put(UserContextKey, UserContext(userId, deviceId, auth))
+    }
+}
+
+val ApplicationCall.ctx: UserContext
+    get() = attributes.getOrNull(UserContextKey)
+        ?: throw ApiException(HttpStatusCode.Unauthorized, "unauthorized", "Sign in again")

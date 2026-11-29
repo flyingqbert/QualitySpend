@@ -1,0 +1,112 @@
+package com.qualityspend.service
+
+import com.qualityspend.badRequest
+import com.qualityspend.db.Db
+import com.qualityspend.db.date
+import com.qualityspend.db.longOrNull
+import com.qualityspend.db.uuid
+import com.qualityspend.db.uuidOrNull
+import com.qualityspend.shared.api.BudgetLineDto
+import com.qualityspend.shared.api.BudgetMonthDto
+import java.time.YearMonth
+import java.time.ZoneOffset
+import java.util.UUID
+
+class BudgetService(private val db: Db) {
+
+    /**
+     * The Budgets screen for one month: each category's budget, carry-in from rollover, spending
+     * (split transactions count by their split lines) and what's left. Excluded transactions
+     * (card payments, transfers, income) never count.
+     */
+    suspend fun month(userId: UUID, month: YearMonth): BudgetMonthDto = db.tx {
+        data class Cat(val id: UUID, val name: String, val defaultBudget: Long?, val rollover: Boolean, val archived: Boolean, val created: YearMonth)
+
+        val cats = query(
+            """SELECT id, name, monthly_budget_cents, rollover, archived, created_at FROM categories
+               WHERE user_id = ? ORDER BY position, name""",
+            userId,
+        ) {
+            Cat(
+                id = it.uuid("id"),
+                name = it.getString("name"),
+                defaultBudget = it.longOrNull("monthly_budget_cents"),
+                rollover = it.getBoolean("rollover"),
+                archived = it.getBoolean("archived"),
+                created = YearMonth.from(it.getTimestamp("created_at").toInstant().atZone(ZoneOffset.UTC)),
+            )
+        }
+
+        val from = month.minusMonths(BudgetMath.MAX_ROLLOVER_MONTHS)
+        val overrides = query(
+            """SELECT b.category_id, b.month, b.amount_cents FROM budgets b JOIN categories c ON c.id = b.category_id
+               WHERE c.user_id = ? AND b.month >= ? AND b.month <= ?""",
+            userId, from.atDay(1), month.atDay(1),
+        ) { Triple(it.uuid("category_id"), YearMonth.from(it.date("month")), it.longOrNull("amount_cents")) }
+            .associate { (c, m, a) -> (c to m) to a }
+
+        // Spending per (category, month); a null category is Uncategorized.
+        val spent = query(
+            """WITH lines AS (
+                   SELECT t.category_id, date_trunc('month', t.date)::date AS m, t.amount_cents
+                   FROM transactions t
+                   WHERE t.user_id = ? AND NOT t.excluded AND t.date >= ? AND t.date < ?
+                     AND NOT EXISTS (SELECT 1 FROM splits s WHERE s.transaction_id = t.id)
+                   UNION ALL
+                   SELECT s.category_id, date_trunc('month', t.date)::date, s.amount_cents
+                   FROM splits s JOIN transactions t ON t.id = s.transaction_id
+                   WHERE t.user_id = ? AND NOT t.excluded AND t.date >= ? AND t.date < ?
+               )
+               SELECT category_id, m, sum(amount_cents) AS total FROM lines GROUP BY category_id, m""",
+            userId, from.atDay(1), month.plusMonths(1).atDay(1),
+            userId, from.atDay(1), month.plusMonths(1).atDay(1),
+        ) { (it.uuidOrNull("category_id") to YearMonth.from(it.date("m"))) to it.getLong("total") }.toMap()
+
+        fun budgetFor(c: Cat, m: YearMonth): Long? =
+            if ((c.id to m) in overrides) overrides[c.id to m] else c.defaultBudget
+        fun spentFor(c: Cat, m: YearMonth): Long = spent[c.id to m] ?: 0
+
+        val lines = cats.mapNotNull { c ->
+            val s = spentFor(c, month)
+            // Archived categories only show up in a month where they still have spending.
+            if (c.archived && s == 0L) return@mapNotNull null
+            val budget = budgetFor(c, month)
+            val start = maxOf(c.created, from)
+            val carry = if (budget == null) 0 else BudgetMath.carryIn(c.rollover, start, month, { budgetFor(c, it) }, { spentFor(c, it) })
+            BudgetLineDto(
+                categoryId = c.id.toString(),
+                categoryName = c.name,
+                budgetCents = budget,
+                carryInCents = carry,
+                spentCents = s,
+                remainingCents = budget?.let { it + carry - s },
+                rollover = c.rollover,
+            )
+        }
+        val uncategorized = spent[null to month] ?: 0
+        BudgetMonthDto(
+            month = month.toString(),
+            lines = lines,
+            totalBudgetCents = lines.sumOf { it.budgetCents ?: 0 },
+            totalSpentCents = lines.sumOf { it.spentCents } + uncategorized,
+            uncategorizedCents = uncategorized,
+        )
+    }
+
+    /** Overrides one category's budget for one month (null = "No budget" that month). */
+    suspend fun setMonthBudget(userId: UUID, categoryId: UUID, month: YearMonth, amountCents: Long?) = db.tx {
+        if (amountCents != null && amountCents < 0) throw badRequest("Budget can't be negative")
+        requireOwned(Owned.CATEGORY, categoryId, userId)
+        update(
+            """INSERT INTO budgets (category_id, month, amount_cents) VALUES (?, ?, ?)
+               ON CONFLICT (category_id, month) DO UPDATE SET amount_cents = excluded.amount_cents""",
+            categoryId, month.atDay(1), amountCents,
+        )
+    }
+
+    /** Drops a month's override so the category's usual monthly budget applies again. */
+    suspend fun clearMonthBudget(userId: UUID, categoryId: UUID, month: YearMonth) = db.tx {
+        requireOwned(Owned.CATEGORY, categoryId, userId)
+        update("DELETE FROM budgets WHERE category_id = ? AND month = ?", categoryId, month.atDay(1))
+    }
+}

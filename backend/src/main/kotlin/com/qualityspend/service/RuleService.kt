@@ -1,0 +1,117 @@
+package com.qualityspend.service
+
+import com.qualityspend.badRequest
+import com.qualityspend.db.Db
+import com.qualityspend.db.Tx
+import com.qualityspend.db.uuid
+import com.qualityspend.db.uuidOrNull
+import com.qualityspend.shared.api.ApplyRuleResult
+import com.qualityspend.shared.api.RuleDto
+import com.qualityspend.shared.api.RuleRequest
+import com.qualityspend.toUuidOr400
+import java.util.UUID
+
+class RuleService(private val db: Db, private val categorizer: Categorizer) {
+
+    suspend fun list(userId: UUID): List<RuleDto> = db.tx { loadRules(userId).map { it.toDto() } }
+
+    suspend fun create(userId: UUID, req: RuleRequest): Pair<RuleDto, ApplyRuleResult?> {
+        val value = RuleEngine.validate(req.field, req.op, req.value)
+        val id = db.tx {
+            val categoryId = req.categoryId?.toUuidOr400("categoryId")?.also { requireOwned(Owned.CATEGORY, it, userId) }
+            val labelIds = requireAllOwned(Owned.LABEL, req.labelIds, userId, "labelIds")
+            if (categoryId == null && labelIds.isEmpty()) throw badRequest("A rule needs a category or at least one label")
+            val id = one(
+                """INSERT INTO rules (user_id, field, op, value, category_id, enabled, position)
+                   VALUES (?, ?, ?, ?, ?, ?, (SELECT coalesce(max(position) + 1, 0) FROM rules WHERE user_id = ?))
+                   RETURNING id""",
+                userId, req.field, req.op, value, categoryId, req.enabled, userId,
+            ) { it.uuid("id") }!!
+            setLabels(id, labelIds)
+            id
+        }
+        val applied = if (req.applyToPast) applyToPast(userId, id) else null
+        return get(userId, id) to applied
+    }
+
+    suspend fun update(userId: UUID, id: UUID, req: RuleRequest): Pair<RuleDto, ApplyRuleResult?> {
+        val value = RuleEngine.validate(req.field, req.op, req.value)
+        db.tx {
+            requireOwned(Owned.RULE, id, userId)
+            val categoryId = req.categoryId?.toUuidOr400("categoryId")?.also { requireOwned(Owned.CATEGORY, it, userId) }
+            val labelIds = requireAllOwned(Owned.LABEL, req.labelIds, userId, "labelIds")
+            if (categoryId == null && labelIds.isEmpty()) throw badRequest("A rule needs a category or at least one label")
+            update(
+                "UPDATE rules SET field = ?, op = ?, value = ?, category_id = ?, enabled = ? WHERE id = ?",
+                req.field, req.op, value, categoryId, req.enabled, id,
+            )
+            setLabels(id, labelIds)
+        }
+        val applied = if (req.applyToPast) applyToPast(userId, id) else null
+        return get(userId, id) to applied
+    }
+
+    suspend fun delete(userId: UUID, id: UUID) = db.tx {
+        requireOwned(Owned.RULE, id, userId)
+        update("DELETE FROM rules WHERE id = ?", id)
+    }
+
+    /** Sets rule order (first match wins). [ids] must list every rule once. */
+    suspend fun reorder(userId: UUID, ids: List<String>) = db.tx {
+        val parsed = requireAllOwned(Owned.RULE, ids, userId, "ids")
+        val total = one("SELECT count(*) AS n FROM rules WHERE user_id = ?", userId) { it.getInt("n") } ?: 0
+        if (parsed.size != total) throw badRequest("ids must list all $total rules once")
+        parsed.forEachIndexed { i, id -> update("UPDATE rules SET position = ? WHERE id = ?", i, id) }
+    }
+
+    /**
+     * "Apply to past transactions": re-runs the whole rule list (so first-match-wins still holds)
+     * over every transaction not categorized by hand, and reports how many this rule matched.
+     */
+    suspend fun applyToPast(userId: UUID, ruleId: UUID): ApplyRuleResult = db.tx {
+        requireOwned(Owned.RULE, ruleId, userId)
+        categorizer.recategorizeAll(this, userId, onlyRuleId = ruleId)
+    }
+
+    private suspend fun get(userId: UUID, id: UUID): RuleDto = db.tx { loadRules(userId).first { it.id == id }.toDto() }
+
+    private fun Tx.setLabels(ruleId: UUID, labelIds: List<UUID>) {
+        update("DELETE FROM rule_labels WHERE rule_id = ?", ruleId)
+        labelIds.forEach { update("INSERT INTO rule_labels (rule_id, label_id) VALUES (?, ?)", ruleId, it) }
+    }
+
+    private fun Rule.toDto() = RuleDto(
+        id = id.toString(),
+        field = field,
+        op = op,
+        value = value,
+        categoryId = categoryId?.toString(),
+        labelIds = labelIds.map(UUID::toString),
+        position = position,
+        enabled = enabled,
+    )
+}
+
+/** All of a user's rules in order, with their labels. */
+internal fun Tx.loadRules(userId: UUID): List<Rule> {
+    val labels = query(
+        "SELECT rl.rule_id, rl.label_id FROM rule_labels rl JOIN rules r ON r.id = rl.rule_id WHERE r.user_id = ?",
+        userId,
+    ) { it.uuid("rule_id") to it.uuid("label_id") }.groupBy({ it.first }, { it.second })
+    return query(
+        "SELECT id, field, op, value, category_id, position, enabled FROM rules WHERE user_id = ? ORDER BY position, created_at",
+        userId,
+    ) {
+        val id = it.uuid("id")
+        Rule(
+            id = id,
+            field = it.getString("field"),
+            op = it.getString("op"),
+            value = it.getString("value"),
+            categoryId = it.uuidOrNull("category_id"),
+            labelIds = labels[id].orEmpty(),
+            position = it.getInt("position"),
+            enabled = it.getBoolean("enabled"),
+        )
+    }
+}

@@ -1,0 +1,442 @@
+package com.qualityspend
+
+import com.qualityspend.plaid.PlaidException
+import com.qualityspend.shared.api.BudgetMonthDto
+import com.qualityspend.shared.api.CategoryDto
+import com.qualityspend.shared.api.DeviceDto
+import com.qualityspend.shared.api.ErrorResponse
+import com.qualityspend.shared.api.ExchangeRequest
+import com.qualityspend.shared.api.ItemDto
+import com.qualityspend.shared.api.LabelDto
+import com.qualityspend.shared.api.LinkTokenRequest
+import com.qualityspend.shared.api.LinkTokenResponse
+import com.qualityspend.shared.api.MeResponse
+import com.qualityspend.shared.api.SplitDto
+import com.qualityspend.shared.api.SplitsRequest
+import com.qualityspend.shared.api.SyncResultDto
+import com.qualityspend.shared.api.TransactionDto
+import com.qualityspend.shared.api.TransactionPage
+import com.qualityspend.shared.api.TransactionUpdate
+import com.qualityspend.support.FakePlaid
+import com.qualityspend.support.apiTest
+import com.qualityspend.support.clientFor
+import com.qualityspend.support.txn
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.delete
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.patch
+import io.ktor.client.request.post
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpStatusCode
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class ApiFlowTest {
+
+    private suspend fun HttpClient.categories(): List<CategoryDto> = get("/v1/categories").body()
+    private suspend fun HttpClient.categoryId(name: String) = categories().first { it.name == name }.id
+    private suspend fun HttpClient.txns(query: String = ""): List<TransactionDto> =
+        get("/v1/transactions$query").body<TransactionPage>().items
+    private suspend fun HttpClient.byMerchant(m: String) = txns().first { it.merchant == m }
+    private suspend fun HttpResponse.error(): ErrorResponse = body()
+
+    /** Signs in, links BCU, and runs one sync containing [plaid]'s queued page. */
+    private suspend fun HttpClient.linkAndSync(): ItemDto {
+        val item: ItemDto = post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub1", institutionName = "BCU")) }.body()
+        post("/v1/items/${item.id}/sync")
+        return item
+    }
+
+    @Test fun `first sign-in creates the account with starter categories`() = apiTest { _ ->
+        val matt = clientFor("matt")
+        val me: MeResponse = matt.get("/v1/me").body()
+        assertEquals("matt@example.dev", me.email)
+        assertEquals(
+            listOf("Groceries", "Dining out", "Gas & transit", "Household", "Kids & school", "Entertainment", "Shopping"),
+            matt.categories().map { it.name },
+        )
+    }
+
+    @Test fun `requests need a sign-in and a device id`() = apiTest { _ ->
+        assertEquals(HttpStatusCode.Unauthorized, client.get("/v1/me").status)
+        val forged = client.get("/v1/me") {
+            header("Authorization", "Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6Im5vcGUifQ.eyJzdWIiOiJ4In0.c2ln")
+            header("X-Device-Id", "matt-phone-0001")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, forged.status)
+        val noDevice = client.get("/v1/me") { header("Authorization", "Bearer dev-matt") }
+        assertEquals(HttpStatusCode.BadRequest, noDevice.status)
+        assertTrue(noDevice.bodyAsText().contains("missing_device"))
+        assertEquals(HttpStatusCode.OK, client.get("/health").status)
+    }
+
+    @Test fun `link once and every device sees the same transactions`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val phone = clientFor("matt", "matt-phone-0001")
+            val web = clientFor("matt", "matt-chrome-0001")
+
+            val link: LinkTokenResponse = phone.post("/v1/plaid/link-token") { setBody(LinkTokenRequest()) }.body()
+            assertTrue(link.linkToken.startsWith("link-sandbox"))
+            assertEquals(listOf("transactions"), plaid.linkRequests.last().products)
+            assertEquals("https://example.test/webhooks/plaid", plaid.linkRequests.last().webhook)
+
+            plaid.page(added = listOf(txn("t1", "Costco", 212.63, primary = "FOOD_AND_DRINK", detailed = "FOOD_AND_DRINK_GROCERIES")))
+            val item = phone.linkAndSync()
+            assertEquals("connected", item.status)
+            assertEquals("4417", item.accounts.single().mask)
+
+            // The website never linked anything, yet sees the same data.
+            val seenOnWeb = web.txns().single()
+            assertEquals("Costco", seenOnWeb.merchant)
+            assertEquals(21263, seenOnWeb.amountCents)
+            assertEquals(web.categoryId("Groceries"), seenOnWeb.categoryId)
+            assertEquals("plaid", seenOnWeb.categorySource)
+            assertTrue(seenOnWeb.needsReview)
+
+            val items: List<ItemDto> = web.get("/v1/items").body()
+            assertFalse(items.single().historyPending)
+        }
+    }
+
+    @Test fun `the access token is stored encrypted`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { s ->
+            clientFor("matt").post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub1")) }
+            val stored = s.db.tx { one("SELECT access_token_enc FROM plaid_items") { it.getBytes(1) } }!!
+            assertFalse(String(stored, Charsets.ISO_8859_1).contains("access-sandbox"))
+        }
+    }
+
+    @Test fun `card payments are excluded and unknown spending is uncategorized`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            plaid.page(
+                added = listOf(
+                    txn("pay", "BCU Payment", -500.0, primary = "LOAN_PAYMENTS", detailed = "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT"),
+                    txn("amz", "Amazon", 34.99, primary = null),
+                ),
+            )
+            matt.linkAndSync()
+            val pay = matt.byMerchant("BCU Payment")
+            assertTrue(pay.excluded)
+            assertFalse(pay.needsReview)
+            val amazon = matt.byMerchant("Amazon")
+            assertNull(amazon.categoryId)
+            assertEquals("none", amazon.categorySource)
+            assertEquals(listOf("Amazon"), matt.txns("?category=uncategorized").map { it.merchant })
+        }
+    }
+
+    @Test fun `rules beat Plaid, and manual choices survive pending to posted`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            val kids: LabelDto = matt.post("/v1/labels") { setBody(buildJsonObject { put("name", "Kids") }) }.body()
+            val kidsSchool = matt.categoryId("Kids & school")
+            matt.post("/v1/rules") {
+                setBody(
+                    buildJsonObject {
+                        put("field", "merchant"); put("op", "is"); put("value", "Wayzata Public Schools")
+                        put("categoryId", kidsSchool)
+                        putJsonArray("labelIds") { add(kids.id) }
+                    },
+                )
+            }.also { assertEquals(HttpStatusCode.Created, it.status) }
+
+            plaid.page(
+                added = listOf(
+                    txn("school", "Wayzata Public Schools", 55.0, primary = "GENERAL_SERVICES", detailed = "GENERAL_SERVICES_OTHER"),
+                    txn("chip-p", "Chipotle", 23.85, primary = "FOOD_AND_DRINK", detailed = "FOOD_AND_DRINK_FAST_FOOD", pending = true),
+                ),
+            )
+            matt.linkAndSync()
+            val school = matt.byMerchant("Wayzata Public Schools")
+            assertEquals(kidsSchool, school.categoryId)
+            assertEquals("rule", school.categorySource)
+            assertEquals(listOf(kids.id), school.labelIds)
+
+            // Matt moves the pending Chipotle charge to Household by hand and marks it reviewed…
+            val chip = matt.byMerchant("Chipotle")
+            assertTrue(chip.pending)
+            val household = matt.categoryId("Household")
+            matt.patch("/v1/transactions/${chip.id}") {
+                setBody(TransactionUpdate(categoryId = household, reviewed = true, note = "team lunch"))
+            }
+
+            // …then it posts: Plaid adds the posted version and removes the pending one.
+            plaid.page(
+                added = listOf(txn("chip", "Chipotle", 23.85, primary = "FOOD_AND_DRINK", detailed = "FOOD_AND_DRINK_FAST_FOOD", pendingId = "chip-p")),
+                removed = listOf("chip-p"),
+            )
+            val item: List<ItemDto> = matt.get("/v1/items").body()
+            val result: SyncResultDto = matt.post("/v1/items/${item.single().id}/sync").body()
+            assertEquals(1, result.added)
+
+            val posted = matt.txns().filter { it.merchant == "Chipotle" }.single()
+            assertFalse(posted.pending)
+            assertEquals(household, posted.categoryId)
+            assertEquals("manual", posted.categorySource)
+            assertFalse(posted.needsReview)
+            assertEquals("team lunch", posted.note)
+        }
+    }
+
+    @Test fun `apply to past recategorizes but never overrides a manual choice`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            plaid.page(
+                added = listOf(
+                    txn("h1", "Holiday Station", 41.07, primary = "GENERAL_MERCHANDISE"),
+                    txn("h2", "Holiday Station", 38.00, primary = "GENERAL_MERCHANDISE", date = "2026-11-10"),
+                ),
+            )
+            matt.linkAndSync()
+            val manual = matt.txns().first { it.amountCents == 3800L }
+            val entertainment = matt.categoryId("Entertainment")
+            matt.patch("/v1/transactions/${manual.id}") { setBody(TransactionUpdate(categoryId = entertainment)) }
+
+            val gas = matt.categoryId("Gas & transit")
+            val created: JsonObject = matt.post("/v1/rules") {
+                setBody(
+                    buildJsonObject {
+                        put("field", "merchant"); put("op", "contains"); put("value", "Holiday")
+                        put("categoryId", gas); put("applyToPast", true)
+                    },
+                )
+            }.body()
+            assertEquals(1, created["applied"]!!.jsonObject["updated"]!!.jsonPrimitive.int)
+
+            val after = matt.txns()
+            assertEquals(gas, after.first { it.amountCents == 4107L }.categoryId)
+            assertEquals(entertainment, after.first { it.amountCents == 3800L }.categoryId)
+        }
+    }
+
+    @Test fun `splits must add up and drive the budget`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            plaid.page(added = listOf(txn("tgt", "Target", 64.19, date = "2026-11-26", primary = "GENERAL_MERCHANDISE")))
+            matt.linkAndSync()
+            val target = matt.byMerchant("Target")
+            val household = matt.categoryId("Household")
+            val kids = matt.categoryId("Kids & school")
+
+            val bad = matt.put("/v1/transactions/${target.id}/splits") {
+                setBody(SplitsRequest(listOf(SplitDto(household, 3820), SplitDto(kids, 2500))))
+            }
+            assertEquals(HttpStatusCode.BadRequest, bad.status)
+            assertEquals("split_mismatch", bad.error().code)
+
+            val ok: TransactionDto = matt.put("/v1/transactions/${target.id}/splits") {
+                setBody(SplitsRequest(listOf(SplitDto(household, 3820), SplitDto(kids, 2599))))
+            }.body()
+            assertEquals(2, ok.splits.size)
+
+            val budget: BudgetMonthDto = matt.get("/v1/budgets/2026-11").body()
+            assertEquals(3820, budget.lines.first { it.categoryName == "Household" }.spentCents)
+            assertEquals(2599, budget.lines.first { it.categoryName == "Kids & school" }.spentCents)
+            assertEquals(0, budget.lines.first { it.categoryName == "Shopping" }.spentCents)
+            assertEquals(6419, budget.totalSpentCents)
+        }
+    }
+
+    @Test fun `budgets show remaining, over budget and rollover`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { s ->
+            val matt = clientFor("matt")
+            val dining = matt.categoryId("Dining out")
+            matt.patch("/v1/categories/$dining") { setBody(buildJsonObject { put("monthlyBudgetCents", 35000) }) }
+            val groceries = matt.categoryId("Groceries")
+            matt.patch("/v1/categories/$groceries") {
+                setBody(buildJsonObject { put("monthlyBudgetCents", 90000); put("rollover", true) })
+            }
+            // Pretend the categories have existed since October so rollover has a month to look back on.
+            s.db.tx { update("UPDATE categories SET created_at = '2026-10-01'") }
+
+            plaid.page(
+                added = listOf(
+                    txn("d1", "Chipotle", 389.40, date = "2026-11-27", primary = "FOOD_AND_DRINK", detailed = "FOOD_AND_DRINK_FAST_FOOD"),
+                    txn("g-oct", "Cub Foods", 850.00, date = "2026-10-15", primary = "FOOD_AND_DRINK", detailed = "FOOD_AND_DRINK_GROCERIES"),
+                    txn("g-nov", "Costco", 742.18, date = "2026-11-25", primary = "FOOD_AND_DRINK", detailed = "FOOD_AND_DRINK_GROCERIES"),
+                ),
+            )
+            matt.linkAndSync()
+
+            val nov: BudgetMonthDto = matt.get("/v1/budgets/2026-11").body()
+            val d = nov.lines.first { it.categoryName == "Dining out" }
+            assertEquals(-3940, d.remainingCents) // over by $39.40
+            val g = nov.lines.first { it.categoryName == "Groceries" }
+            assertEquals(5000, g.carryInCents) // $50 left in October carries in
+            assertEquals(90000 + 5000 - 74218L, g.remainingCents)
+            assertNull(nov.lines.first { it.categoryName == "Shopping" }.budgetCents)
+
+            // A one-month override.
+            val updated: BudgetMonthDto = matt.put("/v1/budgets/2026-11/$dining") { setBody(buildJsonObject { put("amountCents", 40000) }) }.body()
+            assertEquals(1060, updated.lines.first { it.categoryName == "Dining out" }.remainingCents)
+        }
+    }
+
+    @Test fun `create, rename, reorder and merge categories`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            val created = matt.post("/v1/categories") {
+                setBody(buildJsonObject { put("name", "Kids activities"); put("monthlyBudgetCents", 15000) })
+            }
+            assertEquals(HttpStatusCode.Created, created.status)
+            val activities: CategoryDto = created.body()
+            assertEquals(7, activities.position)
+
+            val dup = matt.post("/v1/categories") { setBody(buildJsonObject { put("name", "kids ACTIVITIES") }) }
+            assertEquals(HttpStatusCode.Conflict, dup.status)
+            assertEquals("duplicate_name", dup.error().code)
+            val reserved = matt.post("/v1/categories") { setBody(buildJsonObject { put("name", "Uncategorized") }) }
+            assertEquals(HttpStatusCode.BadRequest, reserved.status)
+
+            plaid.page(added = listOf(txn("amc", "AMC Theatres", 48.0, primary = "ENTERTAINMENT", detailed = "ENTERTAINMENT_TV_AND_MOVIES")))
+            matt.linkAndSync()
+            val entertainment = matt.categoryId("Entertainment")
+            matt.patch("/v1/categories/$entertainment") { setBody(buildJsonObject { put("monthlyBudgetCents", 15000) }) }
+
+            assertEquals(
+                HttpStatusCode.NoContent,
+                matt.post("/v1/categories/$entertainment/merge") { setBody(buildJsonObject { put("intoCategoryId", activities.id) }) }.status,
+            )
+            val after = matt.categories()
+            assertFalse(after.any { it.name == "Entertainment" })
+            assertEquals(30000, after.first { it.name == "Kids activities" }.monthlyBudgetCents)
+            assertEquals(activities.id, matt.byMerchant("AMC Theatres").categoryId)
+
+            // Reorder needs every category exactly once.
+            val ids = after.map { it.id }.reversed()
+            val reorder = matt.post("/v1/categories/reorder") { setBody(buildJsonObject { putJsonArray("ids") { ids.forEach { add(it) } } }) }
+            assertEquals(HttpStatusCode.NoContent, reorder.status)
+            assertEquals(ids, matt.categories().map { it.id })
+
+            // Archive hides it from the default list but keeps it on its transactions.
+            matt.patch("/v1/categories/${activities.id}") { setBody(buildJsonObject { put("archived", true) }) }
+            assertFalse(matt.categories().any { it.id == activities.id })
+            assertEquals(activities.id, matt.byMerchant("AMC Theatres").categoryId)
+        }
+    }
+
+    @Test fun `people can't see each other's data`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            val other = clientFor("someone")
+            plaid.page(added = listOf(txn("t1", "Costco", 212.63)))
+            matt.linkAndSync()
+            val mine = matt.txns().single()
+
+            assertTrue(other.txns().isEmpty())
+            assertEquals(HttpStatusCode.NotFound, other.get("/v1/transactions/${mine.id}").status)
+            assertEquals(HttpStatusCode.NotFound, other.patch("/v1/transactions/${mine.id}") { setBody(TransactionUpdate(reviewed = true)) }.status)
+            val items: List<ItemDto> = matt.get("/v1/items").body()
+            assertEquals(HttpStatusCode.NotFound, other.post("/v1/items/${items.single().id}/sync").status)
+            assertEquals(HttpStatusCode.BadRequest, other.patch("/v1/transactions/${mine.id}x") { setBody(TransactionUpdate()) }.status)
+        }
+    }
+
+    @Test fun `signing out one device leaves the others signed in`() = apiTest { _ ->
+        val phone = clientFor("matt", "matt-phone-0001")
+        val web = clientFor("matt", "matt-chrome-0001")
+        phone.get("/v1/me"); web.get("/v1/me")
+
+        val devices: List<DeviceDto> = web.get("/v1/devices").body()
+        assertEquals(2, devices.size)
+        val phoneDevice = devices.first { !it.current }
+        assertEquals(HttpStatusCode.NoContent, web.delete("/v1/devices/${phoneDevice.id}").status)
+
+        val refused = phone.get("/v1/me")
+        assertEquals(HttpStatusCode.Unauthorized, refused.status)
+        assertEquals("device_signed_out", refused.error().code)
+        assertEquals(HttpStatusCode.OK, web.get("/v1/me").status)
+    }
+
+    @Test fun `needs re-auth from a webhook or a failed sync, fixed from any device`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val phone = clientFor("matt", "matt-phone-0001")
+            val web = clientFor("matt", "matt-chrome-0001")
+            val item = phone.linkAndSync()
+
+            client.post("/webhooks/plaid") {
+                setBody("""{"webhook_type":"ITEM","webhook_code":"ERROR","item_id":"item-pub1","error":{"error_code":"ITEM_LOGIN_REQUIRED"}}""")
+            }.also { assertEquals(HttpStatusCode.OK, it.status) }
+            assertEquals("needs_reauth", web.get("/v1/items").body<List<ItemDto>>().single().status)
+
+            // The website opens Link in update mode with the same item — no new public token needed.
+            web.post("/v1/plaid/link-token") { setBody(LinkTokenRequest(itemId = item.id)) }
+            assertNull(plaid.linkRequests.last().products)
+            assertNotNull(plaid.linkRequests.last().accessToken)
+            val fixed: ItemDto = web.post("/v1/items/${item.id}/reauth-complete").body()
+            assertEquals("connected", fixed.status)
+
+            plaid.syncError = PlaidException(400, "ITEM_ERROR", "ITEM_LOGIN_REQUIRED", "login required")
+            val failed = phone.post("/v1/items/${item.id}/sync")
+            assertEquals(HttpStatusCode.Conflict, failed.status)
+            assertEquals("needs_reauth", failed.error().code)
+        }
+    }
+
+    @Test fun `history-ready webhook and unlinking`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            val item: ItemDto = matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub1")) }.body()
+            assertTrue(item.historyPending)
+            client.post("/webhooks/plaid") {
+                setBody("""{"webhook_type":"TRANSACTIONS","webhook_code":"SYNC_UPDATES_AVAILABLE","item_id":"item-pub1","historical_update_complete":true}""")
+            }
+            assertFalse(matt.get("/v1/items").body<List<ItemDto>>().single().historyPending)
+
+            assertEquals(HttpStatusCode.NoContent, matt.delete("/v1/items/${item.id}").status)
+            assertEquals(listOf("access-sandbox-pub1"), plaid.removedTokens)
+            assertTrue(matt.get("/v1/items").body<List<ItemDto>>().isEmpty())
+        }
+    }
+
+    @Test fun `review queue, bulk actions and paging`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            plaid.page(added = (1..5).map { txn("t$it", "Store $it", it.toDouble(), date = "2026-11-0$it") })
+            matt.linkAndSync()
+
+            val first: TransactionPage = matt.get("/v1/transactions?limit=2").body()
+            assertEquals(listOf("Store 5", "Store 4"), first.items.map { it.merchant })
+            val second: TransactionPage = matt.get("/v1/transactions?limit=2&cursor=${first.nextCursor}").body()
+            assertEquals(listOf("Store 3", "Store 2"), second.items.map { it.merchant })
+
+            val ids = first.items.map { it.id }
+            val shopping = matt.categoryId("Shopping")
+            matt.post("/v1/transactions/bulk") {
+                setBody(buildJsonObject { putJsonArray("ids") { ids.forEach { add(it) } }; put("categoryId", shopping); put("markReviewed", true) })
+            }
+            assertEquals(3, matt.txns("?needsReview=true").size)
+            assertEquals(listOf("Store 3"), matt.txns("?search=store%203").map { it.merchant })
+        }
+    }
+}

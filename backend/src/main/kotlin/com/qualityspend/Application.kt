@@ -1,0 +1,144 @@
+package com.qualityspend
+
+import com.qualityspend.auth.installAuth
+import com.qualityspend.config.AppConfig
+import com.qualityspend.crypto.AesGcmTokenCipher
+import com.qualityspend.crypto.TokenCipher
+import com.qualityspend.db.Db
+import com.qualityspend.plaid.HttpPlaidApi
+import com.qualityspend.plaid.PlaidApi
+import com.qualityspend.plaid.WebhookVerifier
+import com.qualityspend.routes.apiRoutes
+import com.qualityspend.routes.webhookRoutes
+import com.qualityspend.service.BudgetService
+import com.qualityspend.service.Categorizer
+import com.qualityspend.service.CategoryService
+import com.qualityspend.service.InProcessSyncScheduler
+import com.qualityspend.service.ItemService
+import com.qualityspend.service.LabelService
+import com.qualityspend.service.RuleService
+import com.qualityspend.service.SyncScheduler
+import com.qualityspend.service.SyncService
+import com.qualityspend.service.TransactionService
+import com.qualityspend.service.UserService
+import com.qualityspend.shared.api.ErrorResponse
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.serialization.kotlinx.json.json
+import io.ktor.server.application.Application
+import io.ktor.server.application.install
+import io.ktor.server.engine.embeddedServer
+import io.ktor.server.netty.Netty
+import io.ktor.server.plugins.BadRequestException
+import io.ktor.server.plugins.calllogging.CallLogging
+import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.plugins.cors.routing.CORS
+import io.ktor.server.plugins.statuspages.StatusPages
+import io.ktor.server.request.path
+import io.ktor.server.response.respond
+import io.ktor.server.routing.get
+import io.ktor.server.routing.routing
+import kotlinx.serialization.json.Json
+import org.slf4j.LoggerFactory
+import org.slf4j.event.Level
+
+/** Everything the HTTP layer needs. Tests build one with a fake Plaid client. */
+class Services(
+    val db: Db,
+    val plaid: PlaidApi,
+    cipher: TokenCipher,
+    plaidWebhookUrl: String?,
+    val verifyWebhooks: Boolean,
+    val firebaseProjectId: String,
+    val devAuthEnabled: Boolean,
+    val corsOrigins: List<String>,
+    schedulerFactory: (SyncService) -> SyncScheduler = ::InProcessSyncScheduler,
+) {
+    val categorizer = Categorizer()
+    val users = UserService(db)
+    val categories = CategoryService(db)
+    val labels = LabelService(db)
+    val rules = RuleService(db, categorizer)
+    val transactions = TransactionService(db)
+    val budgets = BudgetService(db)
+    val sync = SyncService(db, plaid, cipher, categorizer)
+    val scheduler = schedulerFactory(sync)
+    val items = ItemService(db, plaid, cipher, scheduler, sync, plaidWebhookUrl)
+    val webhookVerifier = WebhookVerifier(plaid)
+}
+
+val apiJson = Json {
+    ignoreUnknownKeys = true
+    explicitNulls = true
+    encodeDefaults = true
+}
+
+fun main() {
+    val config = AppConfig.load()
+    val db = Db.connect(config.databaseUrl, config.databaseUser, config.databasePassword)
+    Db.migrate(db.dataSource)
+
+    val services = Services(
+        db = db,
+        plaid = HttpPlaidApi(config.plaidEnv.baseUrl, config.plaidClientId, config.plaidSecret),
+        cipher = AesGcmTokenCipher(config.tokenEncryptionKey),
+        plaidWebhookUrl = config.plaidWebhookUrl,
+        verifyWebhooks = config.plaidWebhookVerify,
+        firebaseProjectId = config.firebaseProjectId,
+        devAuthEnabled = config.devAuthEnabled,
+        corsOrigins = config.corsOrigins,
+    )
+    val log = LoggerFactory.getLogger("QualitySpend")
+    log.info("Starting on port {} (Plaid {}, dev sign-in {})", config.port, config.plaidEnv, if (config.devAuthEnabled) "ON" else "off")
+    embeddedServer(Netty, port = config.port) { module(services) }.start(wait = true)
+}
+
+fun Application.module(services: Services) {
+    val log = LoggerFactory.getLogger("QualitySpend")
+
+    install(ContentNegotiation) { json(apiJson) }
+    install(CallLogging) {
+        level = Level.INFO
+        // Never log webhook bodies or auth headers; paths only.
+        filter { it.request.path() != "/health" }
+    }
+    if (services.corsOrigins.isNotEmpty()) {
+        install(CORS) {
+            services.corsOrigins.forEach { origin ->
+                val uri = java.net.URI(origin)
+                allowHost(uri.authority, schemes = listOf(uri.scheme))
+            }
+            listOf(HttpMethod.Get, HttpMethod.Post, HttpMethod.Put, HttpMethod.Patch, HttpMethod.Delete).forEach(::allowMethod)
+            allowHeader(HttpHeaders.Authorization)
+            allowHeader(HttpHeaders.ContentType)
+            allowHeader("X-Device-Id")
+            allowHeader("X-Device-Name")
+            allowHeader("X-Device-Platform")
+        }
+    }
+    install(StatusPages) {
+        exception<ApiException> { call, e -> call.respond(e.status, ErrorResponse(e.code, e.message)) }
+        exception<BadRequestException> { call, e ->
+            call.respond(HttpStatusCode.BadRequest, ErrorResponse("bad_request", e.cause?.message ?: e.message ?: "Bad request"))
+        }
+        exception<com.qualityspend.plaid.PlaidException> { call, e ->
+            log.warn("Plaid error on {}: {}", call.request.path(), e.message)
+            call.respond(HttpStatusCode.BadGateway, ErrorResponse("plaid_error", e.errorCode ?: "Plaid request failed"))
+        }
+        exception<Throwable> { call, e ->
+            log.error("Unhandled error on {}", call.request.path(), e)
+            call.respond(HttpStatusCode.InternalServerError, ErrorResponse("internal", "Something went wrong"))
+        }
+    }
+    installAuth(services.firebaseProjectId, services.devAuthEnabled)
+
+    routing {
+        get("/health") {
+            services.db.tx { one("SELECT 1 AS ok") { it.getInt("ok") } }
+            call.respond(mapOf("status" to "ok"))
+        }
+        webhookRoutes(services)
+        apiRoutes(services)
+    }
+}

@@ -1,0 +1,24 @@
+# Local development database.
+#   docker compose up -d db
+# Creates two databases: qualityspend (for the running server) and qualityspend_test (for tests).
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: qualityspend
+      POSTGRES_PASSWORD: qualityspend
+      POSTGRES_DB: qualityspend
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/dev/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qualityspend"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

@@ -1,0 +1,154 @@
+package com.qualityspend.support
+
+import com.qualityspend.Services
+import com.qualityspend.apiJson
+import com.qualityspend.crypto.AesGcmTokenCipher
+import com.qualityspend.db.Db
+import com.qualityspend.module
+import com.qualityspend.plaid.AccountsResponse
+import com.qualityspend.plaid.JwkKey
+import com.qualityspend.plaid.LinkTokenCreate
+import com.qualityspend.plaid.LinkTokenCreated
+import com.qualityspend.plaid.PersonalFinanceCategory
+import com.qualityspend.plaid.PlaidAccount
+import com.qualityspend.plaid.PlaidApi
+import com.qualityspend.plaid.PlaidException
+import com.qualityspend.plaid.PlaidItemInfo
+import com.qualityspend.plaid.PlaidTransaction
+import com.qualityspend.plaid.PublicTokenExchanged
+import com.qualityspend.plaid.RemovedTransaction
+import com.qualityspend.plaid.TransactionsSyncResponse
+import com.qualityspend.service.SyncScheduler
+import io.ktor.client.HttpClient
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.header
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+import io.ktor.serialization.kotlinx.json.json
+import io.ktor.server.testing.ApplicationTestBuilder
+import io.ktor.server.testing.testApplication
+import java.util.UUID
+
+/** One shared test database, wiped and re-migrated before each test. */
+object TestDb {
+    val db: Db by lazy {
+        Db.connect(
+            System.getenv("TEST_DATABASE_URL") ?: "jdbc:postgresql://localhost:5432/qualityspend_test",
+            System.getenv("TEST_DATABASE_USER") ?: "qualityspend",
+            System.getenv("TEST_DATABASE_PASSWORD") ?: "qualityspend",
+            maxPool = 4,
+        )
+    }
+
+    fun reset() = Db.migrate(db.dataSource, clean = true)
+}
+
+/** Plays Plaid's part. Tests queue up /transactions/sync pages and inspect what was asked for. */
+class FakePlaid : PlaidApi {
+    val linkRequests = mutableListOf<LinkTokenCreate>()
+    val syncPages = ArrayDeque<TransactionsSyncResponse>()
+    var syncError: PlaidException? = null
+    val removedTokens = mutableListOf<String>()
+    var accounts = listOf(PlaidAccount("acc-bcu", "BCU Visa Signature", null, "4417", "credit", "credit card"))
+    var webhookKey: JwkKey? = null
+    private var counter = 0
+
+    override suspend fun createLinkToken(req: LinkTokenCreate): LinkTokenCreated {
+        linkRequests += req
+        return LinkTokenCreated("link-sandbox-${++counter}", "2026-11-29T12:00:00Z")
+    }
+
+    override suspend fun exchangePublicToken(publicToken: String) =
+        PublicTokenExchanged(accessToken = "access-sandbox-$publicToken", itemId = "item-$publicToken")
+
+    override suspend fun getAccounts(accessToken: String) =
+        AccountsResponse(accounts, PlaidItemInfo(accessToken.removePrefix("access-sandbox-"), "ins_bcu"))
+
+    override suspend fun syncTransactions(accessToken: String, cursor: String?, count: Int): TransactionsSyncResponse {
+        syncError?.let { throw it }
+        return syncPages.removeFirstOrNull() ?: TransactionsSyncResponse(emptyList(), emptyList(), emptyList(), cursor ?: "c0", false)
+    }
+
+    override suspend fun removeItem(accessToken: String) {
+        removedTokens += accessToken
+    }
+
+    override suspend fun getWebhookVerificationKey(keyId: String): JwkKey = webhookKey ?: error("no key")
+
+    fun page(
+        added: List<PlaidTransaction> = emptyList(),
+        modified: List<PlaidTransaction> = emptyList(),
+        removed: List<String> = emptyList(),
+        cursor: String = "c${++counter}",
+        hasMore: Boolean = false,
+    ) {
+        syncPages += TransactionsSyncResponse(added, modified, removed.map(::RemovedTransaction), cursor, hasMore)
+    }
+}
+
+fun txn(
+    id: String,
+    merchant: String,
+    amount: Double,
+    date: String = "2026-11-20",
+    primary: String? = "GENERAL_MERCHANDISE",
+    detailed: String? = "${primary}_OTHER",
+    pending: Boolean = false,
+    pendingId: String? = null,
+    account: String = "acc-bcu",
+) = PlaidTransaction(
+    transactionId = id,
+    accountId = account,
+    amount = amount,
+    date = date,
+    name = merchant.uppercase(),
+    merchantName = merchant,
+    pending = pending,
+    pendingTransactionId = pendingId,
+    personalFinanceCategory = primary?.let { PersonalFinanceCategory(it, detailed ?: it) },
+)
+
+/** Records scheduled syncs instead of running them, so tests control timing with "Sync now". */
+class RecordingScheduler : SyncScheduler {
+    val scheduled = mutableListOf<UUID>()
+    override fun schedule(itemId: UUID) {
+        scheduled += itemId
+    }
+}
+
+val testKey = ByteArray(32) { it.toByte() }
+
+fun testServices(plaid: FakePlaid, verifyWebhooks: Boolean = false) = Services(
+    db = TestDb.db,
+    plaid = plaid,
+    cipher = AesGcmTokenCipher(testKey),
+    plaidWebhookUrl = "https://example.test/webhooks/plaid",
+    verifyWebhooks = verifyWebhooks,
+    firebaseProjectId = "qualityspend-test",
+    devAuthEnabled = true,
+    corsOrigins = emptyList(),
+    schedulerFactory = { RecordingScheduler() },
+)
+
+/** Runs [block] against the real app with a fake Plaid. */
+fun apiTest(plaid: FakePlaid = FakePlaid(), block: suspend ApplicationTestBuilder.(Services) -> Unit) {
+    TestDb.reset()
+    val services = testServices(plaid)
+    testApplication {
+        application { module(services) }
+        block(services)
+    }
+}
+
+/** A client signed in (via the dev shortcut) as [user] on [device]. */
+fun ApplicationTestBuilder.clientFor(user: String, device: String = "$user-phone-0001"): HttpClient = createClient {
+    install(ContentNegotiation) { json(apiJson) }
+    defaultRequest {
+        header("Authorization", "Bearer dev-$user")
+        header("X-Device-Id", device)
+        header("X-Device-Name", "$user's phone")
+        header("X-Device-Platform", "ios")
+        contentType(ContentType.Application.Json)
+    }
+}

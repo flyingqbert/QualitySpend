@@ -1,0 +1,23 @@
+# Secrets
+.env
+*.env.local
+
+# Gradle / Kotlin
+.gradle/
+build/
+.kotlin/
+local.properties
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Xcode (ios/)
+xcuserdata/
+DerivedData/
+
+# Node (web/)
+node_modules/
+.next/

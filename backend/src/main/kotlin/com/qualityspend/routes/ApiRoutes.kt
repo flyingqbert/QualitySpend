@@ -1,0 +1,194 @@
+package com.qualityspend.routes
+
+import com.qualityspend.Services
+import com.qualityspend.auth.authProviders
+import com.qualityspend.auth.ctx
+import com.qualityspend.auth.userContextPlugin
+import com.qualityspend.badRequest
+import com.qualityspend.service.TransactionFilter
+import com.qualityspend.shared.api.BulkTransactionUpdate
+import com.qualityspend.shared.api.CreateCategoryRequest
+import com.qualityspend.shared.api.CreateLabelRequest
+import com.qualityspend.shared.api.ExchangeRequest
+import com.qualityspend.shared.api.LinkTokenRequest
+import com.qualityspend.shared.api.MeResponse
+import com.qualityspend.shared.api.MergeCategoryRequest
+import com.qualityspend.shared.api.ReorderRequest
+import com.qualityspend.shared.api.RuleRequest
+import com.qualityspend.shared.api.SetBudgetRequest
+import com.qualityspend.shared.api.SplitsRequest
+import com.qualityspend.shared.api.TransactionUpdate
+import com.qualityspend.shared.api.UpdateCategoryRequest
+import com.qualityspend.toUuidOr400
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.auth.authenticate
+import io.ktor.server.request.receive
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.delete
+import io.ktor.server.routing.get
+import io.ktor.server.routing.patch
+import io.ktor.server.routing.post
+import io.ktor.server.routing.put
+import io.ktor.server.routing.route
+import java.time.YearMonth
+import java.time.format.DateTimeParseException
+import java.util.UUID
+
+/** Every app-facing endpoint: signed in, and tied to a known (not signed-out) device. */
+fun Route.apiRoutes(s: Services) {
+    authenticate(*authProviders(s.devAuthEnabled)) {
+        install(userContextPlugin(s.users))
+        route("/v1") {
+            accountRoutes(s)
+            connectionRoutes(s)
+            transactionRoutes(s)
+            categoryRoutes(s)
+            labelRoutes(s)
+            ruleRoutes(s)
+            budgetRoutes(s)
+        }
+    }
+}
+
+private fun Route.accountRoutes(s: Services) {
+    get("/me") {
+        val c = call.ctx
+        call.respond(MeResponse(c.userId.toString(), c.auth.email, c.auth.name, c.deviceId.toString()))
+    }
+    get("/devices") { call.respond(s.users.listDevices(call.ctx.userId, call.ctx.deviceId)) }
+    delete("/devices/{id}") {
+        s.users.revokeDevice(call.ctx.userId, call.idParam())
+        call.respond(HttpStatusCode.NoContent)
+    }
+    post("/devices/sign-out-others") {
+        val n = s.users.revokeOtherDevices(call.ctx.userId, call.ctx.deviceId)
+        call.respond(mapOf("signedOut" to n))
+    }
+}
+
+private fun Route.connectionRoutes(s: Services) {
+    get("/items") { call.respond(s.items.list(call.ctx.userId)) }
+    post("/plaid/link-token") { call.respond(s.items.createLinkToken(call.ctx.userId, call.receive<LinkTokenRequest>())) }
+    post("/plaid/exchange") {
+        call.respond(HttpStatusCode.Created, s.items.exchange(call.ctx.userId, call.receive<ExchangeRequest>()))
+    }
+    post("/items/{id}/sync") { call.respond(s.items.syncNow(call.ctx.userId, call.idParam())) }
+    post("/items/{id}/reauth-complete") { call.respond(s.items.reauthComplete(call.ctx.userId, call.idParam())) }
+    delete("/items/{id}") {
+        s.items.remove(call.ctx.userId, call.idParam())
+        call.respond(HttpStatusCode.NoContent)
+    }
+}
+
+private fun Route.transactionRoutes(s: Services) {
+    get("/transactions") {
+        val q = call.request.queryParameters
+        val filter = TransactionFilter(
+            month = q["month"]?.let(::parseMonth),
+            category = q["category"],
+            accountId = q["accountId"]?.toUuidOr400("accountId"),
+            labelId = q["labelId"]?.toUuidOr400("labelId"),
+            needsReview = q["needsReview"]?.toBooleanStrictOrNull(),
+            pending = q["pending"]?.toBooleanStrictOrNull(),
+            search = q["search"],
+            limit = q["limit"]?.toIntOrNull() ?: 50,
+            cursor = q["cursor"],
+        )
+        call.respond(s.transactions.list(call.ctx.userId, filter))
+    }
+    get("/transactions/{id}") { call.respond(s.transactions.get(call.ctx.userId, call.idParam())) }
+    patch("/transactions/{id}") {
+        call.respond(s.transactions.update(call.ctx.userId, call.idParam(), call.receive<TransactionUpdate>()))
+    }
+    post("/transactions/bulk") {
+        val n = s.transactions.bulkUpdate(call.ctx.userId, call.receive<BulkTransactionUpdate>())
+        call.respond(mapOf("updated" to n))
+    }
+    put("/transactions/{id}/splits") {
+        call.respond(s.transactions.setSplits(call.ctx.userId, call.idParam(), call.receive<SplitsRequest>().splits))
+    }
+}
+
+private fun Route.categoryRoutes(s: Services) {
+    get("/categories") {
+        val includeArchived = call.request.queryParameters["includeArchived"]?.toBooleanStrictOrNull() ?: false
+        call.respond(s.categories.list(call.ctx.userId, includeArchived))
+    }
+    post("/categories") {
+        call.respond(HttpStatusCode.Created, s.categories.create(call.ctx.userId, call.receive<CreateCategoryRequest>()))
+    }
+    patch("/categories/{id}") {
+        call.respond(s.categories.update(call.ctx.userId, call.idParam(), call.receive<UpdateCategoryRequest>()))
+    }
+    post("/categories/reorder") {
+        s.categories.reorder(call.ctx.userId, call.receive<ReorderRequest>().ids)
+        call.respond(HttpStatusCode.NoContent)
+    }
+    post("/categories/{id}/merge") {
+        val into = call.receive<MergeCategoryRequest>().intoCategoryId.toUuidOr400("intoCategoryId")
+        s.categories.merge(call.ctx.userId, call.idParam(), into)
+        call.respond(HttpStatusCode.NoContent)
+    }
+}
+
+private fun Route.labelRoutes(s: Services) {
+    get("/labels") { call.respond(s.labels.list(call.ctx.userId)) }
+    post("/labels") { call.respond(HttpStatusCode.Created, s.labels.create(call.ctx.userId, call.receive<CreateLabelRequest>().name)) }
+    delete("/labels/{id}") {
+        s.labels.delete(call.ctx.userId, call.idParam())
+        call.respond(HttpStatusCode.NoContent)
+    }
+}
+
+private fun Route.ruleRoutes(s: Services) {
+    get("/rules") { call.respond(s.rules.list(call.ctx.userId)) }
+    post("/rules") {
+        val (rule, applied) = s.rules.create(call.ctx.userId, call.receive<RuleRequest>())
+        call.respond(HttpStatusCode.Created, RuleWithResult(rule, applied))
+    }
+    put("/rules/{id}") {
+        val (rule, applied) = s.rules.update(call.ctx.userId, call.idParam(), call.receive<RuleRequest>())
+        call.respond(RuleWithResult(rule, applied))
+    }
+    delete("/rules/{id}") {
+        s.rules.delete(call.ctx.userId, call.idParam())
+        call.respond(HttpStatusCode.NoContent)
+    }
+    post("/rules/reorder") {
+        s.rules.reorder(call.ctx.userId, call.receive<ReorderRequest>().ids)
+        call.respond(HttpStatusCode.NoContent)
+    }
+    post("/rules/{id}/apply") { call.respond(s.rules.applyToPast(call.ctx.userId, call.idParam())) }
+}
+
+private fun Route.budgetRoutes(s: Services) {
+    get("/budgets/{month}") { call.respond(s.budgets.month(call.ctx.userId, parseMonth(call.parameters["month"]!!))) }
+    put("/budgets/{month}/{categoryId}") {
+        val month = parseMonth(call.parameters["month"]!!)
+        val categoryId = call.parameters["categoryId"]!!.toUuidOr400("categoryId")
+        s.budgets.setMonthBudget(call.ctx.userId, categoryId, month, call.receive<SetBudgetRequest>().amountCents)
+        call.respond(s.budgets.month(call.ctx.userId, month))
+    }
+    delete("/budgets/{month}/{categoryId}") {
+        val month = parseMonth(call.parameters["month"]!!)
+        s.budgets.clearMonthBudget(call.ctx.userId, call.parameters["categoryId"]!!.toUuidOr400("categoryId"), month)
+        call.respond(s.budgets.month(call.ctx.userId, month))
+    }
+}
+
+@kotlinx.serialization.Serializable
+private data class RuleWithResult(
+    val rule: com.qualityspend.shared.api.RuleDto,
+    val applied: com.qualityspend.shared.api.ApplyRuleResult?,
+)
+
+private fun ApplicationCall.idParam(): UUID = parameters["id"]!!.toUuidOr400()
+
+private fun parseMonth(s: String): YearMonth =
+    try {
+        YearMonth.parse(s)
+    } catch (e: DateTimeParseException) {
+        throw badRequest("month must look like 2026-11")
+    }

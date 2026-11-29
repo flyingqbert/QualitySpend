@@ -1,0 +1,105 @@
+# QualitySpend
+
+A family budgeting app: native iOS and Android apps plus a website, all signed in to the same account,
+with bank and credit card transactions pulled in through [Plaid](https://plaid.com).
+
+| Folder | What it is | Status |
+|---|---|---|
+| `backend/` | Kotlin + Ktor API, Postgres | First version working |
+| `shared/` | Kotlin Multiplatform code shared by the backend and the mobile apps (API models today) | Started |
+| `android/` | Jetpack Compose app on the shared core | Not started |
+| `ios/` | SwiftUI app on the shared core | Not started |
+| `web/` | Next.js website | Not started |
+
+## How the pieces fit
+
+- People sign in with **Firebase Auth** (Apple, Google or email). Every request carries the Firebase ID
+  token plus an `X-Device-Id`, so one device can be signed out without touching the others.
+- A bank is linked **once per account**, from any device. The app opens Plaid Link, gets a short-lived
+  `public_token`, and hands it to the backend. The backend swaps it for Plaid's `access_token`,
+  **encrypts it and keeps it server-side**, and every device then sees the same transactions.
+  Devices never see the access token.
+- New transactions arrive through `/transactions/sync` with a saved cursor. The sync runs when Plaid's
+  `SYNC_UPDATES_AVAILABLE` webhook fires, when someone taps **Sync now**, and right after linking.
+  Each transaction gets a category from, in order: your own choice, your rules (first match wins),
+  Plaid's category mapped onto yours, or Uncategorized. Card payments, transfers and income are
+  marked *excluded* and stay out of budgets.
+- When a bank needs you to log in again, the connection shows **Needs re-auth**. Any device can fix it
+  by opening Plaid Link in update mode; the access token stays the same.
+
+## Running the backend on your computer
+
+You need **JDK 21** and **Docker Desktop**.
+
+```bash
+# 1. Settings: copy the template, then fill in your Plaid client_id and sandbox secret.
+cp .env.example .env
+openssl rand -base64 32        # paste the output into TOKEN_ENCRYPTION_KEY in .env
+
+# 2. Database
+docker compose up -d db
+
+# 3. Server (http://localhost:8080)
+./gradlew :backend:run
+
+# 4. In another terminal: link a fake Sandbox bank and pull its transactions
+./backend/dev/sandbox-link.sh
+```
+
+Plaid can't send webhooks to `localhost`, so locally new transactions come in with **Sync now**
+(`POST /v1/items/{id}/sync`). To test webhooks, point `PLAID_WEBHOOK_URL` at a tunnel to your machine.
+
+**Signing in locally.** With `APP_ENV=local` and `DEV_AUTH_ENABLED=true`, the server also accepts
+`Authorization: Bearer dev-<any-name>`, which signs you in as that test user. This shortcut is switched
+off whenever `APP_ENV` isn't `local`.
+
+**Tests** run against the `qualityspend_test` database that `docker compose` creates:
+
+```bash
+./gradlew test
+```
+
+## API
+
+All `/v1` endpoints need `Authorization: Bearer <Firebase ID token>` and these headers:
+`X-Device-Id` (a random id the app makes once per install and keeps), `X-Device-Name`
+(e.g. "Matt's iPhone") and `X-Device-Platform` (`ios`, `android` or `web`).
+Money is in integer cents: positive means spent, negative means a refund or payment. Months look like `2026-11`.
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/health` | Server and database are up |
+| GET | `/v1/me` | Who's signed in, on which device |
+| GET | `/v1/devices` | Signed-in devices |
+| DELETE | `/v1/devices/{id}` | Sign one device out |
+| POST | `/v1/devices/sign-out-others` | Sign out every other device |
+| POST | `/v1/plaid/link-token` | Token for opening Plaid Link (`itemId` set = fix a connection) |
+| POST | `/v1/plaid/exchange` | Finish linking with Link's `publicToken` |
+| GET | `/v1/items` | Linked banks, their accounts and status (`connected` / `needs_reauth`) |
+| POST | `/v1/items/{id}/sync` | Sync now |
+| POST | `/v1/items/{id}/reauth-complete` | Call after Plaid Link update mode succeeds |
+| DELETE | `/v1/items/{id}` | Unlink a bank and delete its data |
+| GET | `/v1/transactions` | Filters: `month`, `category` (id or `uncategorized`), `accountId`, `labelId`, `needsReview`, `pending`, `search`, `limit`, `cursor` |
+| GET / PATCH | `/v1/transactions/{id}` | Read; set category, note, labels, reviewed or excluded |
+| POST | `/v1/transactions/bulk` | Set category / add labels / mark reviewed on many |
+| PUT | `/v1/transactions/{id}/splits` | Split across categories (lines must add up; empty list un-splits) |
+| GET / POST | `/v1/categories` | List (`includeArchived=true` for all) / create your own |
+| PATCH | `/v1/categories/{id}` | Rename, set or clear budget, rollover, archive |
+| POST | `/v1/categories/reorder` | Set display order |
+| POST | `/v1/categories/{id}/merge` | Merge into another category |
+| GET / POST / DELETE | `/v1/labels`, `/v1/labels/{id}` | Labels such as "Kids" or "Reimbursable" |
+| GET / POST | `/v1/rules` | List / create (`applyToPast` re-runs rules on old transactions) |
+| PUT / DELETE | `/v1/rules/{id}` | Edit / delete |
+| POST | `/v1/rules/reorder`, `/v1/rules/{id}/apply` | Order (first match wins) / apply to past |
+| GET | `/v1/budgets/{month}` | Budget, carry-in, spent and remaining per category |
+| PUT / DELETE | `/v1/budgets/{month}/{categoryId}` | Override / restore one month's budget |
+| POST | `/webhooks/plaid` | Plaid webhooks (signature-checked) |
+
+Request and response shapes are in
+[`shared/src/commonMain/kotlin/com/qualityspend/shared/api/Dtos.kt`](shared/src/commonMain/kotlin/com/qualityspend/shared/api/Dtos.kt).
+
+## Not built yet
+
+- Moving to Google Cloud: Cloud Run, Cloud SQL, Cloud Tasks for background syncs, Cloud KMS instead of the local encryption key
+- Push notifications (APNs/FCM) for budget alerts
+- The Android, iOS and web apps

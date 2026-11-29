@@ -1,0 +1,139 @@
+package com.qualityspend.plaid
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+
+/**
+ * The handful of Plaid endpoints QualitySpend uses. Only the backend talks to Plaid's API;
+ * the apps only open Plaid Link with a link_token the backend hands them.
+ */
+interface PlaidApi {
+    suspend fun createLinkToken(req: LinkTokenCreate): LinkTokenCreated
+    suspend fun exchangePublicToken(publicToken: String): PublicTokenExchanged
+    suspend fun getAccounts(accessToken: String): AccountsResponse
+    suspend fun syncTransactions(accessToken: String, cursor: String?, count: Int = 500): TransactionsSyncResponse
+    suspend fun removeItem(accessToken: String)
+    suspend fun getWebhookVerificationKey(keyId: String): JwkKey
+}
+
+/** An error response from Plaid, e.g. ITEM_LOGIN_REQUIRED. */
+class PlaidException(
+    val httpStatus: Int,
+    val errorType: String?,
+    val errorCode: String?,
+    message: String,
+) : RuntimeException("Plaid $httpStatus $errorType/$errorCode: $message")
+
+// ---------- requests / responses (field names are Plaid's) ----------
+
+@Serializable
+data class LinkTokenCreate(
+    @SerialName("client_name") val clientName: String = "QualitySpend",
+    val language: String = "en",
+    @SerialName("country_codes") val countryCodes: List<String> = listOf("US"),
+    val user: LinkUser,
+    /** Omitted in update mode (when [accessToken] is set). */
+    val products: List<String>? = listOf("transactions"),
+    val webhook: String? = null,
+    @SerialName("access_token") val accessToken: String? = null,
+    @SerialName("android_package_name") val androidPackageName: String? = null,
+    val transactions: LinkTransactionsOptions? = LinkTransactionsOptions(),
+)
+
+@Serializable
+data class LinkUser(@SerialName("client_user_id") val clientUserId: String)
+
+@Serializable
+data class LinkTransactionsOptions(@SerialName("days_requested") val daysRequested: Int = 730)
+
+@Serializable
+data class LinkTokenCreated(
+    @SerialName("link_token") val linkToken: String,
+    val expiration: String,
+)
+
+@Serializable
+data class PublicTokenExchanged(
+    @SerialName("access_token") val accessToken: String,
+    @SerialName("item_id") val itemId: String,
+)
+
+@Serializable
+data class AccountsResponse(val accounts: List<PlaidAccount>, val item: PlaidItemInfo)
+
+@Serializable
+data class PlaidItemInfo(
+    @SerialName("item_id") val itemId: String,
+    @SerialName("institution_id") val institutionId: String? = null,
+)
+
+@Serializable
+data class PlaidAccount(
+    @SerialName("account_id") val accountId: String,
+    val name: String,
+    @SerialName("official_name") val officialName: String? = null,
+    val mask: String? = null,
+    val type: String,
+    val subtype: String? = null,
+)
+
+@Serializable
+data class TransactionsSyncResponse(
+    val added: List<PlaidTransaction>,
+    val modified: List<PlaidTransaction>,
+    val removed: List<RemovedTransaction>,
+    @SerialName("next_cursor") val nextCursor: String,
+    @SerialName("has_more") val hasMore: Boolean,
+)
+
+@Serializable
+data class RemovedTransaction(@SerialName("transaction_id") val transactionId: String)
+
+@Serializable
+data class PlaidTransaction(
+    @SerialName("transaction_id") val transactionId: String,
+    @SerialName("account_id") val accountId: String,
+    /** Positive = money out (a purchase); negative = money in (refund, payment). */
+    val amount: Double,
+    val date: String,
+    val name: String,
+    @SerialName("merchant_name") val merchantName: String? = null,
+    val pending: Boolean,
+    @SerialName("pending_transaction_id") val pendingTransactionId: String? = null,
+    @SerialName("personal_finance_category") val personalFinanceCategory: PersonalFinanceCategory? = null,
+)
+
+@Serializable
+data class PersonalFinanceCategory(val primary: String, val detailed: String)
+
+@Serializable
+data class JwkKey(
+    val alg: String,
+    val crv: String,
+    val kid: String,
+    val kty: String,
+    val x: String,
+    val y: String,
+    @SerialName("expired_at") val expiredAt: Long? = null,
+)
+
+@Serializable
+internal data class WebhookKeyResponse(val key: JwkKey)
+
+@Serializable
+internal data class PlaidErrorBody(
+    @SerialName("error_type") val errorType: String? = null,
+    @SerialName("error_code") val errorCode: String? = null,
+    @SerialName("error_message") val errorMessage: String? = null,
+)
+
+/** The parts of a Plaid webhook body QualitySpend reacts to. */
+@Serializable
+data class PlaidWebhook(
+    @SerialName("webhook_type") val webhookType: String,
+    @SerialName("webhook_code") val webhookCode: String,
+    @SerialName("item_id") val itemId: String? = null,
+    @SerialName("historical_update_complete") val historicalUpdateComplete: Boolean? = null,
+    val error: JsonObject? = null,
+)
