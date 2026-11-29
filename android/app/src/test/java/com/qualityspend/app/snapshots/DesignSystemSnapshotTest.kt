@@ -2,6 +2,7 @@ package com.qualityspend.app.snapshots
 
 import com.qualityspend.app.ui.designsystem.catalog.CatalogButtons
 import com.qualityspend.app.ui.designsystem.catalog.CatalogChips
+import com.qualityspend.app.ui.designsystem.catalog.CatalogFeedback
 import com.qualityspend.app.ui.designsystem.catalog.CatalogInputs
 import com.qualityspend.app.ui.designsystem.catalog.CatalogProgress
 import com.qualityspend.app.ui.designsystem.catalog.CatalogRows
@@ -26,5 +27,7 @@ class DesignSystemSnapshotTest {
     @Test fun inputs() = both("ds_inputs") { CatalogInputs() }
     @Test fun states() = both("ds_states") { CatalogStates() }
     @Test fun sheet() = both("ds_sheet") { CatalogSheet() }
+    @Test fun feedback() = both("ds_feedback") { CatalogFeedback() }
     @Test fun rowsLargeFont() = paparazzi.snap("ds_rows", Look.LargeFont) { CatalogRows() }
+    @Test fun chipsLargeFont() = paparazzi.snap("ds_chips", Look.LargeFont) { CatalogChips() }
 }

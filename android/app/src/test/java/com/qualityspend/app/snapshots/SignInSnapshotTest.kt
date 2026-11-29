@@ -29,12 +29,22 @@ class SignInSnapshotTest {
     }
 
     @Test fun emailSheet() {
-        paparazzi.snap("signin_email_sheet") { Sheet("Continue with email") { EmailSheetBody(EmailSheetState("matt@example.com"), {}) } }
-        paparazzi.snap("signin_email_sent") { Sheet("Check your email") { EmailSheetBody(EmailSheetState("matt@example.com", sentTo = "matt@example.com"), {}) } }
+        for (look in Look.entries) {
+            paparazzi.snap("signin_email_sheet", look) { Sheet("Continue with email") { EmailSheetBody(EmailSheetState("matt@example.com"), {}) } }
+            paparazzi.snap("signin_email_sent", look) {
+                Sheet("Check your email") {
+                    EmailSheetBody(EmailSheetState("matt@example.com", sentTo = "matt@example.com", resendInSeconds = 24), {})
+                }
+            }
+        }
     }
 
-    @Test fun devSheet() = paparazzi.snap("signin_dev_sheet") {
-        Sheet("Continue as dev user") { DevSheetBody(DevSheetState(serverUrl = "http://10.0.2.2:8080"), busy = false, onAction = {}) }
+    @Test fun devSheet() {
+        for (look in listOf(Look.Light, Look.LargeFont)) {
+            paparazzi.snap("signin_dev_sheet", look) {
+                Sheet("Continue as dev user") { DevSheetBody(DevSheetState(serverUrl = "http://10.0.2.2:8080"), busy = false, onAction = {}) }
+            }
+        }
     }
 
     @androidx.compose.runtime.Composable

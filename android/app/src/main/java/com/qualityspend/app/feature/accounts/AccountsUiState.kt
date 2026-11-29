@@ -55,11 +55,17 @@ data class AccountsUiState(
     val rulesCount: Int? = null,
     val categoriesCount: Int? = null,
     val devices: List<DeviceRowModel> = emptyList(),
-    val devicesExpanded: Boolean = false,
+    /** Explicit expand/collapse; null = automatic (expanded when there are ≤ 3 devices). */
+    val devicesExpandedOverride: Boolean? = null,
     val confirmSignOut: SignOutTarget? = null,
+    /** Any connection needs re-auth: the Accounts tab shows an attention dot. */
+    val needsAttention: Boolean = false,
     /** One-off message for the snackbar; cleared with [AccountsAction.MessageShown]. */
     val message: String? = null,
 )
+
+/** Devices list open: the person's choice, else open for the normal household case (≤ 3 devices). */
+val AccountsUiState.devicesExpanded: Boolean get() = devicesExpandedOverride ?: (devices.size <= 3)
 
 /** Which Plaid Link flow is being prepared: a new account, or update mode for [itemId]. */
 sealed interface LinkTarget {
@@ -125,11 +131,14 @@ fun accountsUiState(
 ): AccountsUiState {
     val list = connections.value
     return local.copy(
-        // Server order (oldest link first), as in the wireframe.
-        connections = list.orEmpty().map { it.toCardModel(now) },
+        // The card that needs action first, then server order (oldest link first).
+        connections = list.orEmpty()
+            .sortedBy { if (it.status == ConnectionStatus.NeedsReauth) 0 else 1 }
+            .map { it.toCardModel(now) },
+        needsAttention = list.orEmpty().any { it.status == ConnectionStatus.NeedsReauth },
         loading = list == null && connections.error == null,
-        error = if (list == null) connections.error?.message else null,
-        staleError = if (list != null) connections.error?.message else null,
+        error = if (list == null) connections.error?.readMessage else null,
+        staleError = if (list != null) connections.error?.readMessage else null,
         rulesCount = rules.value?.size,
         categoriesCount = categories.value?.size,
         // Current device first, then most recently active.

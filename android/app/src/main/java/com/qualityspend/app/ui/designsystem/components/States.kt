@@ -91,6 +91,30 @@ fun SkeletonList(rows: Int = 5, modifier: Modifier = Modifier) {
     }
 }
 
+/** Placeholder shaped like an account card (40dp tile, two lines, status line, button block). */
+@Composable
+fun SkeletonCard(modifier: Modifier = Modifier) {
+    val c = QsTheme.colors
+    QsCard(modifier.semantics { contentDescription = "Loading" }) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(40.dp).clip(QsTheme.shapes.control).background(c.ground))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.width(180.dp).height(14.dp).clip(QsTheme.shapes.pill).background(c.hairline))
+                    Box(Modifier.width(140.dp).height(12.dp).clip(QsTheme.shapes.pill).background(c.ground))
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.width(96.dp).height(12.dp).clip(QsTheme.shapes.pill).background(c.hairline))
+                    Box(Modifier.width(200.dp).height(12.dp).clip(QsTheme.shapes.pill).background(c.ground))
+                }
+                Box(Modifier.width(96.dp).height(48.dp).clip(QsTheme.shapes.control).background(c.ground))
+            }
+        }
+    }
+}
+
 /**
  * Full error state (nothing cached to show): message + "Try again".
  * When cached data exists, keep showing it and use [InlineErrorBanner] instead.

@@ -73,7 +73,7 @@ class AccountsViewModel(
             AccountsAction.LinkAnother -> prepareLink(LinkTarget.NewAccount)
             AccountsAction.PlaidLaunched -> local.update { it.copy(pendingPlaidLink = null) }
             is AccountsAction.PlaidFinished -> onPlaidFinished(action.outcome)
-            AccountsAction.ToggleDevices -> local.update { it.copy(devicesExpanded = !it.devicesExpanded) }
+            AccountsAction.ToggleDevices -> local.update { it.copy(devicesExpandedOverride = !state.value.devicesExpanded) }
             is AccountsAction.RequestSignOut -> local.update { it.copy(confirmSignOut = action.target) }
             AccountsAction.DismissSignOut -> local.update { it.copy(confirmSignOut = null) }
             AccountsAction.ConfirmSignOut -> confirmSignOut()
@@ -160,7 +160,7 @@ class AccountsViewModel(
         }
         is ApiResult.Err -> when (error) {
             is AppError.NeedsReauth -> "Fix the connection to sync again."
-            else -> error.message
+            else -> error.readMessage
         }
     }
 }

@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -49,17 +49,19 @@ private fun StaticChip(
     val shape = QsTheme.shapes.pill
     Row(
         modifier
-            .height(height)
+            // Min height (not fixed) so the label never clips at large font scales.
+            .heightIn(min = height)
             .clip(shape)
             .background(background)
             .then(
                 when (border) {
                     ChipBorder.Solid -> Modifier.border(1.dp, borderColor, shape)
-                    ChipBorder.Dashed -> Modifier.dashedBorder(borderColor, height / 2)
+                    ChipBorder.Dashed -> Modifier.dashedBorder(borderColor, 100.dp) // clamped to a pill
                     ChipBorder.None -> Modifier
                 },
             )
-            .padding(padding),
+            .padding(padding)
+            .padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (leadingDot) 6.dp else 4.dp),
     ) {
@@ -119,6 +121,13 @@ fun ExampleStateChip(modifier: Modifier = Modifier) {
         "Example state", c.surface, c.muted, c.hairline, ChipBorder.Solid, modifier,
         height = 22.dp, padding = PaddingValues(horizontal = 10.dp), style = QsTheme.type.captionStrong,
     )
+}
+
+/** "Suggested" on the rule/bank-suggested option in a picker: neutral, not a selection. */
+@Composable
+fun SuggestedChip(modifier: Modifier = Modifier) {
+    val c = QsTheme.colors
+    StaticChip("Suggested", c.ground, c.muted, c.hairline, ChipBorder.Solid, modifier, height = 22.dp, padding = PaddingValues(horizontal = 8.dp))
 }
 
 /** "Rolls over" next to a budget's category name. */

@@ -9,6 +9,8 @@ import com.qualityspend.app.core.auth.AuthManager
 import com.qualityspend.app.core.auth.SignInFailure
 import com.qualityspend.app.core.auth.SignInMethod
 import com.qualityspend.app.core.settings.AppPreferences
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +36,8 @@ data class EmailSheetState(
     /** Set once the link is sent: the sheet switches to "Check your email". */
     val sentTo: String? = null,
     val error: String? = null,
+    /** Seconds until "Resend link" is enabled again (30s cooldown after each send). */
+    val resendInSeconds: Int = 0,
 ) {
     val canSend: Boolean get() = !sending && EMAIL.matches(address.trim())
 
@@ -49,6 +53,9 @@ sealed interface SignInAction {
     data object OpenEmail : SignInAction
     data class EmailChanged(val value: String) : SignInAction
     data object SendEmailLink : SignInAction
+    data object ResendEmailLink : SignInAction
+    /** Handled by the Route (starts an Activity). */
+    data object OpenEmailApp : SignInAction
     data object DismissEmail : SignInAction
     data object OpenDev : SignInAction
     data class DevNameChanged(val value: String) : SignInAction
@@ -56,6 +63,8 @@ sealed interface SignInAction {
     data object ContinueAsDev : SignInAction
     data object DismissDev : SignInAction
 }
+
+private const val RESEND_COOLDOWN_S = 30
 
 class SignInViewModel(
     private val auth: AuthManager,
@@ -76,10 +85,15 @@ class SignInViewModel(
 
     fun onAction(action: SignInAction) {
         when (action) {
-            SignInAction.OpenEmail -> _state.update { it.copy(email = EmailSheetState(), message = null) }
+            SignInAction.OpenEmail -> {
+                cooldown?.cancel()
+                _state.update { it.copy(email = EmailSheetState(), message = null) }
+            }
             is SignInAction.EmailChanged -> _state.update { s -> s.copy(email = s.email?.copy(address = action.value, error = null)) }
             SignInAction.DismissEmail -> _state.update { it.copy(email = null) }
             SignInAction.SendEmailLink -> sendEmailLink()
+            SignInAction.ResendEmailLink -> resendEmailLink()
+            SignInAction.OpenEmailApp -> Unit
             SignInAction.OpenDev -> viewModelScope.launch {
                 val url = prefs.baseUrlOverride() ?: BuildConfig.API_BASE_URL
                 _state.update { it.copy(dev = DevSheetState(serverUrl = url), message = null) }
@@ -98,6 +112,34 @@ class SignInViewModel(
         }
     }
 
+    private var cooldown: Job? = null
+
+    private fun startCooldown() {
+        cooldown?.cancel()
+        cooldown = viewModelScope.launch {
+            for (left in RESEND_COOLDOWN_S downTo 0) {
+                _state.update { s -> s.copy(email = s.email?.copy(resendInSeconds = left)) }
+                if (left > 0) delay(1_000)
+            }
+        }
+    }
+
+    private fun resendEmailLink() {
+        val email = _state.value.email ?: return
+        val address = email.sentTo ?: return
+        if (email.resendInSeconds > 0 || email.sending) return
+        _state.update { it.copy(email = email.copy(sending = true)) }
+        viewModelScope.launch {
+            val error = try {
+                auth.sendEmailLink(address); null
+            } catch (e: SignInFailure) {
+                e.message
+            }
+            _state.update { s -> s.copy(email = s.email?.copy(sending = false, error = error)) }
+            if (error == null) startCooldown()
+        }
+    }
+
     private fun sendEmailLink() {
         val email = _state.value.email ?: return
         if (!email.canSend) return
@@ -111,6 +153,7 @@ class SignInViewModel(
                 email.copy(sending = false, error = e.message)
             }
             _state.update { it.copy(email = next) }
+            if (next.sentTo != null) startCooldown()
         }
     }
 

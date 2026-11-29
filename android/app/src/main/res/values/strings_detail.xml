@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="detail_title">Transaction</string>
+    <string name="detail_back">Back to transactions</string>
+    <string name="detail_posted">Posted</string>
+    <string name="detail_pending">Pending</string>
+    <string name="detail_category">Category</string>
+    <string name="detail_category_hint_review">Tap a category to file it and go to the next one.</string>
+    <string name="detail_source_plaid">Suggested from bank data</string>
+    <string name="detail_source_rule">Set by a rule</string>
+    <string name="detail_source_none">Not categorized yet</string>
+    <string name="detail_labels">Labels</string>
+    <string name="detail_add_label">Add label</string>
+    <string name="detail_new_label">New label</string>
+    <string name="detail_label_name">Label name</string>
+    <string name="detail_label_placeholder">e.g. Reimbursable</string>
+    <string name="detail_label_create">Add label</string>
+    <string name="detail_split">Split transaction</string>
+    <string name="detail_split_caption">Divide %1$s across categories</string>
+    <string name="detail_split_edit">Edit split</string>
+    <string name="detail_split_heading">Split across categories</string>
+    <string name="detail_note">Note</string>
+    <string name="detail_note_placeholder">Add a note (optional)</string>
+    <string name="detail_rule">Always categorize %1$s as %2$s</string>
+    <string name="detail_rule_pick">Always use the category I pick for %1$s</string>
+    <string name="detail_rule_help">Creates a rule for future purchases. Manage it in Rules.</string>
+    <string name="detail_mark_reviewed">Mark reviewed</string>
+    <plurals name="detail_next">
+        <item quantity="one">Next: %d more to review</item>
+        <item quantity="other">Next: %d more to review</item>
+    </plurals>
+    <string name="detail_last">This is the last one to review</string>
+    <string name="detail_filed">%1$s filed under %2$s.</string>
+    <string name="detail_filed_rule">%1$s filed under %2$s. Rule added.</string>
+    <string name="detail_reviewed">%1$s marked reviewed.</string>
+    <string name="detail_reviewed_rule">%1$s marked reviewed. Rule added.</string>
+    <string name="detail_caught_up">All caught up. Nothing left to review.</string>
+    <string name="detail_new_category_title">New category</string>
+</resources>

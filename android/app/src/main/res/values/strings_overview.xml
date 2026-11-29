@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overview_title">Overview</string>
+    <string name="overview_month_a11y">Month: %1$s. Change month</string>
+    <string name="overview_month_sheet">Show month</string>
+    <string name="overview_spent_in">Spent in %1$s</string>
+    <string name="overview_budget_bar">%1$s budget</string>
+    <string name="overview_budget_state">%1$d%% of budget used, %2$s</string>
+    <plurals name="overview_review_title">
+        <item quantity="one">%d transaction needs review</item>
+        <item quantity="other">%d transactions need review</item>
+    </plurals>
+    <plurals name="overview_review_caption_uncat">
+        <item quantity="one">Confirm categories, including %d uncategorized</item>
+        <item quantity="other">Confirm categories, including %d uncategorized</item>
+    </plurals>
+    <string name="overview_review_caption">Confirm or change each category</string>
+    <string name="overview_review_all">Review all</string>
+    <string name="overview_review_all_a11y">Review all %1$d in Transactions</string>
+    <string name="overview_suggested">Suggested: %1$s · %2$s</string>
+    <string name="overview_uncategorized_row">Uncategorized · %1$s</string>
+    <string name="overview_confirm">Confirm</string>
+    <string name="overview_confirm_a11y">Confirm %1$s as %2$s</string>
+    <string name="overview_choose">Choose</string>
+    <string name="overview_open_a11y">Choose a category</string>
+    <string name="overview_confirmed">%1$s confirmed as %2$s.</string>
+    <string name="overview_caught_up_title">All caught up</string>
+    <string name="overview_caught_up_body">New transactions show up here to confirm.</string>
+    <string name="overview_top_categories">Top categories</string>
+    <string name="overview_see_budgets">See all budgets</string>
+    <string name="overview_sync_section">Bank sync status</string>
+    <string name="overview_manage_connection">Manage %1$s connection</string>
+    <string name="overview_fix">Fix</string>
+    <string name="overview_fix_a11y">Fix connection for %1$s</string>
+    <string name="overview_link_title">Link your bank</string>
+    <string name="overview_link_body">Connect your card once and transactions show up on every device.</string>
+    <string name="overview_link_action">Link a bank account</string>
+</resources>

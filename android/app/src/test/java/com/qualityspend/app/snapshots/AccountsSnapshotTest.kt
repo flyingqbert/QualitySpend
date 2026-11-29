@@ -2,7 +2,9 @@ package com.qualityspend.app.snapshots
 
 import com.qualityspend.app.feature.accounts.AccountsScreen
 import com.qualityspend.app.feature.accounts.AccountsUiState
+import com.qualityspend.app.feature.accounts.accountsUiState
 import com.qualityspend.app.feature.accounts.previewAccountsState
+import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import org.junit.Rule
 import org.junit.Test
@@ -26,9 +28,48 @@ class AccountsSnapshotTest {
         AccountsScreen(s.copy(syncingItemId = s.connections.first().id), {}, {}, {})
     }
 
+    @Test fun empty() {
+        for (look in listOf(Look.Light, Look.Dark)) {
+            paparazzi.snap("accounts_empty", look) {
+                val data = FakeQualitySpendData()
+                AccountsScreen(
+                    accountsUiState(
+                        Loadable(emptyList()), Loadable(data.devices), Loadable(emptyList()), Loadable(data.categories), data.now,
+                    ),
+                    {}, {}, {},
+                )
+            }
+        }
+    }
+
+    @Test fun syncingLargeFont() = paparazzi.snap("accounts_syncing", Look.LargeFont) {
+        val s = previewAccountsState(FakeQualitySpendData(includeReauthExample = false))
+        AccountsScreen(s.copy(syncingItemId = s.connections.first().id), {}, {}, {})
+    }
+
+    /** With the tab bar, as in the app: last card clears the bar; Accounts tab shows the re-auth dot. */
+    @Test fun inShell() = paparazzi.snap("accounts_in_shell") {
+        androidx.compose.foundation.layout.Column {
+            AccountsScreen(previewAccountsState(), {}, {}, {}, androidx.compose.ui.Modifier.weight(1f))
+            com.qualityspend.app.ui.designsystem.components.QsBottomBar(
+                items = com.qualityspend.app.navigation.TopLevelDestination.entries.map {
+                    when (it) {
+                        com.qualityspend.app.navigation.TopLevelDestination.Transactions ->
+                            com.qualityspend.app.ui.designsystem.components.BottomBarItem(it.label, it.icon, 6, "6 need review")
+                        com.qualityspend.app.navigation.TopLevelDestination.Accounts ->
+                            com.qualityspend.app.ui.designsystem.components.BottomBarItem(it.label, it.icon, attention = true)
+                        else -> com.qualityspend.app.ui.designsystem.components.BottomBarItem(it.label, it.icon)
+                    }
+                },
+                selectedIndex = 3,
+                onSelect = {},
+            )
+        }
+    }
+
     @Test fun loading() = paparazzi.snap("accounts_loading") { AccountsScreen(AccountsUiState(loading = true), {}, {}, {}) }
 
     @Test fun error() = paparazzi.snap("accounts_error") {
-        AccountsScreen(AccountsUiState(error = "You're offline. Changes weren't saved."), {}, {}, {})
+        AccountsScreen(AccountsUiState(error = com.qualityspend.shared.core.AppError.Offline.readMessage), {}, {}, {})
     }
 }

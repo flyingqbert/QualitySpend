@@ -101,9 +101,20 @@ data class BudgetRowModel(
 fun BudgetProgressRow(model: BudgetRowModel, modifier: Modifier = Modifier, showRollover: Boolean = true) {
     val c = QsTheme.colors
     val state = if (model.over) "${model.status}, ${model.percent}% of budget" else "${model.percent}% of budget used, ${model.status}"
+    val spoken = buildString {
+        append(model.categoryName).append(", ").append(model.spent).append(" ").append(model.ofBudget)
+        if (model.over) append(", ").append(model.status.replaceFirstChar { it.lowercase() }).append(", ").append(model.percent).append("% of budget")
+        else append(", ").append(model.percent).append("% used, ").append(model.status)
+        if (showRollover && model.rollsOver) append(", rolls over")
+    }
     Column(
         modifier
             .fillMaxWidth()
+            // One TalkBack stop: "Dining out, $389.40 of $350, over by $39.40, 111% of budget".
+            .clearAndSetSemantics {
+                contentDescription = spoken
+                progressBarRangeInfo = ProgressBarRangeInfo(current = model.progress.coerceIn(0f, 1f), range = 0f..1f)
+            }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {

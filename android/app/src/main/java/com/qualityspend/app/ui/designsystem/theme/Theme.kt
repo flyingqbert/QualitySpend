@@ -43,6 +43,9 @@ data class QsSpacing(
     val hairline: Dp = 1.dp,
 )
 
+/** True in previews/screenshot tests: spinners render a still frame instead of animating. */
+val LocalStaticVisuals = staticCompositionLocalOf { false }
+
 val LocalQsShapes = staticCompositionLocalOf { QsShapes() }
 val LocalQsSpacing = staticCompositionLocalOf { QsSpacing() }
 

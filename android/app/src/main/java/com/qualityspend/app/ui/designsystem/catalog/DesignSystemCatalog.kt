@@ -29,6 +29,10 @@ import com.qualityspend.app.ui.designsystem.components.ExampleStateChip
 import com.qualityspend.app.ui.designsystem.components.InlineErrorBanner
 import com.qualityspend.app.ui.designsystem.components.LabelChip
 import com.qualityspend.app.ui.designsystem.components.MoneyText
+import com.qualityspend.app.ui.designsystem.components.QsSnackbarContent
+import com.qualityspend.app.ui.designsystem.components.SkeletonCard
+import com.qualityspend.app.ui.designsystem.components.OptionRow
+import com.qualityspend.app.ui.designsystem.components.LinkBankCard
 import com.qualityspend.app.ui.designsystem.components.NavigationRow
 import com.qualityspend.app.ui.designsystem.components.NeedsReviewChip
 import com.qualityspend.app.ui.designsystem.components.OverByText
@@ -106,7 +110,7 @@ fun CatalogButtons() = CatalogPage("Buttons") {
     QsSecondaryButton("Continue with email", {}, Modifier.fillMaxWidth(), icon = QsIcons.Mail, size = QsButtonSize.Large)
     QsSecondaryButton("Link another account", {}, Modifier.fillMaxWidth(), icon = QsIcons.Plus, emphasis = true)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        QsSecondaryButton("Sync now", {}, size = QsButtonSize.Small, icon = QsIcons.Sync)
+        QsSecondaryButton("Sync now", {}, size = QsButtonSize.Small, icon = QsIcons.Sync, loading = true, loadingText = "Syncing…")
         QsSecondaryButton("Sign out", {}, size = QsButtonSize.Small)
         QsTextButton("Add split line", {}, icon = QsIcons.Plus)
     }
@@ -140,7 +144,7 @@ fun CatalogChips() = CatalogPage("Chips & status") {
         QsAddChip("Add label", {})
     }
     Caption("Money")
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), itemVerticalAlignment = androidx.compose.ui.Alignment.Bottom) {
         MoneyText("$2,219.36", style = QsTheme.type.heroAmount)
         MoneyText("$86.42", muted = true)
         MoneyText("-$12.00")
@@ -194,10 +198,10 @@ fun CatalogProgress() = CatalogPage("Budgets & bars") {
 fun CatalogInputs() = CatalogPage("Inputs") {
     QsSearchField("", {})
     QsSearchField("Costco", {})
-    QsTextField("", {}, label = "Note", placeholder = "Add a note (optional)")
+    QsTextField("", {}, label = "Note (focused)", placeholder = "Add a note (optional)", showFocused = true)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         QsTextField("38.20", {}, label = "Amount", numeric = true, prefix = "$", modifier = Modifier.weight(1f))
-        QsTextField("12.00", {}, label = "Amount", numeric = true, prefix = "$", error = "$2.00 left to assign", modifier = Modifier.weight(1f))
+        QsTextField("12.00", {}, label = "Amount (error)", numeric = true, prefix = "$", error = "$2.00 left to assign", modifier = Modifier.weight(1f))
     }
     QsListCard {
         QsLabeledSwitch("Rollover", checked = true, onCheckedChange = {}, description = "Unused budget carries forward", accessibilityLabel = "Rollover for Groceries", modifier = Modifier.padding(horizontal = 16.dp))
@@ -214,23 +218,33 @@ fun CatalogStates() = CatalogPage("States") {
     SkeletonList(rows = 2)
 }
 
+/**
+ * Pick-one sheet pattern (category picker): tapping a row commits and closes. No Done button.
+ * Selected = check; Suggested = neutral chip, pinned first.
+ */
 @Composable
 fun CatalogSheet() = Column(Modifier.fillMaxSize().background(QsTheme.colors.scrim)) {
     Column(Modifier.weight(1f)) {}
-    QsSheetContent(
-        title = "Category",
-        subtitle = "Chipotle · $23.85",
-        onClose = {},
-        footer = { QsPrimaryButton("Done", {}, Modifier.fillMaxWidth()) },
-    ) {
+    QsSheetContent(title = "Category", subtitle = "Chipotle · $23.85 · tap to choose", onClose = {}) {
         QsListCard {
-            NavigationRow("Dining out", {}, trailing = "Suggested", trailingIcon = QsIcons.Check)
+            OptionRow("Dining out", selected = false, suggested = true, onClick = {})
             QsDivider()
-            NavigationRow("Groceries", {}, showChevron = false)
+            OptionRow("Groceries", selected = false, onClick = {})
             QsDivider()
-            NavigationRow("New category", {}, icon = QsIcons.Plus, showChevron = false)
+            OptionRow("Entertainment", selected = true, onClick = {})
+            QsDivider()
+            OptionRow("New category", selected = false, onClick = {}, icon = QsIcons.Plus)
         }
     }
+}
+
+/** First-run and feedback components. */
+@Composable
+fun CatalogFeedback() = CatalogPage("First run & feedback") {
+    LinkBankCard(onLink = {})
+    LinkBankCard(onLink = {}, preparing = true)
+    SkeletonCard()
+    QsSnackbarContent("Dining out · Chipotle categorized.", actionLabel = "Undo")
 }
 
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P1() = QualitySpendTheme { CatalogButtons() }

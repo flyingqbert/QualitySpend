@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -19,7 +20,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,7 +46,8 @@ import com.qualityspend.app.ui.designsystem.components.QsListCard
 import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
 import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
 import com.qualityspend.app.ui.designsystem.components.QsTopBar
-import com.qualityspend.app.ui.designsystem.components.SkeletonList
+import com.qualityspend.app.ui.designsystem.components.LinkBankCard
+import com.qualityspend.app.ui.designsystem.components.SkeletonCard
 import com.qualityspend.app.ui.designsystem.components.SyncRefreshBox
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
@@ -113,9 +118,14 @@ fun AccountsScreen(
                     .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                val linkingNew = state.preparingLinkFor == LinkTarget.NewAccount
                 when {
-                    state.loading -> SkeletonList(rows = 2)
+                    state.loading -> SkeletonCard()
                     state.error != null -> ErrorState(state.error, onRetry = { onAction(AccountsAction.Retry) })
+                    state.connections.isEmpty() -> {
+                        state.staleError?.let { InlineErrorBanner(it, onRetry = { onAction(AccountsAction.Retry) }) }
+                        LinkBankCard(onLink = { onAction(AccountsAction.LinkAnother) }, preparing = linkingNew)
+                    }
                     else -> {
                         state.staleError?.let { InlineErrorBanner(it, onRetry = { onAction(AccountsAction.Retry) }) }
                         state.connections.forEach { c ->
@@ -129,10 +139,9 @@ fun AccountsScreen(
                         }
                     }
                 }
-                LinkAnotherAccount(
-                    preparing = state.preparingLinkFor == LinkTarget.NewAccount,
-                    onClick = { onAction(AccountsAction.LinkAnother) },
-                )
+                if (state.connections.isNotEmpty()) {
+                    LinkAnotherAccount(preparing = linkingNew, onClick = { onAction(AccountsAction.LinkAnother) })
+                }
                 SettingsCard(state, onAction, onOpenRules, onOpenCategories)
             }
         }
@@ -171,18 +180,36 @@ private fun ConnectionCard(
             if (reauth) {
                 QsPrimaryButton(
                     "Fix connection", onFix, Modifier.fillMaxWidth(), size = QsButtonSize.Medium, loading = fixing,
-                    accessibilityLabel = "Fix connection for ${model.title}",
+                    accessibilityLabel = "Fix connection for ${model.title}", loadingText = "Opening Plaid…",
                 )
             } else {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                // Large font: stack status and a full-width button instead of squeezing the status line.
+                val stacked = LocalDensity.current.fontScale >= 1.3f
+                val status = @Composable { m: Modifier ->
+                    Column(
+                        m.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
                         ConnectionStatusText(ConnectionState.Connected)
-                        Text(model.detail, style = QsTheme.type.caption, color = c.muted)
+                        Text(if (syncing) "Syncing now…" else model.detail, style = QsTheme.type.caption, color = c.muted)
                     }
-                    QsSecondaryButton(
-                        "Sync now", onSync, size = QsButtonSize.Small, icon = QsIcons.Sync, loading = syncing,
-                        accessibilityLabel = model.syncLabel,
-                    )
+                }
+                if (stacked) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        status(Modifier.fillMaxWidth())
+                        QsSecondaryButton(
+                            "Sync now", onSync, Modifier.fillMaxWidth(), icon = QsIcons.Sync, loading = syncing,
+                            accessibilityLabel = model.syncLabel, loadingText = "Syncing…",
+                        )
+                    }
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        status(Modifier.weight(1f))
+                        QsSecondaryButton(
+                            "Sync now", onSync, Modifier.widthIn(min = 124.dp), size = QsButtonSize.Small, icon = QsIcons.Sync,
+                            loading = syncing, accessibilityLabel = model.syncLabel, loadingText = "Syncing…",
+                        )
+                    }
                 }
             }
         }
@@ -194,6 +221,7 @@ private fun LinkAnotherAccount(preparing: Boolean, onClick: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         QsSecondaryButton(
             "Link another account", onClick, Modifier.fillMaxWidth(), icon = QsIcons.Plus, emphasis = true, loading = preparing,
+            loadingText = "Opening Plaid…",
         )
         InfoNote("Linked once for your whole account — your other devices see it automatically.", QsIcons.Devices)
     }
@@ -236,9 +264,8 @@ private fun SettingsCard(
         if (state.devicesExpanded) {
             Column(Modifier.padding(start = 48.dp, end = 8.dp, bottom = 8.dp)) {
                 state.devices.forEachIndexed { i, d ->
-                    DeviceRow(d) {
-                        onAction(AccountsAction.RequestSignOut(if (d.current) SignOutTarget.ThisDevice else SignOutTarget.OtherDevice(d.id, d.name)))
-                    }
+                    // The current device has no button here: "Sign out of this device" is right below.
+                    DeviceRow(d, onSignOut = if (d.current) null else ({ onAction(AccountsAction.RequestSignOut(SignOutTarget.OtherDevice(d.id, d.name))) }))
                     if (i < state.devices.lastIndex) QsDivider()
                 }
             }
@@ -254,32 +281,34 @@ private fun SettingsCard(
 }
 
 @Composable
-private fun DeviceRow(model: DeviceRowModel, onSignOut: () -> Unit) {
+private fun DeviceRow(model: DeviceRowModel, onSignOut: (() -> Unit)?) {
     val c = QsTheme.colors
     Row(
         Modifier.fillMaxWidth().padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+        Column(Modifier.weight(1f).heightIn(min = 48.dp).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.Center) {
             Text(model.name, style = QsTheme.type.label, color = c.ink)
             Text(model.subtitle, style = QsTheme.type.caption, color = c.muted)
         }
-        QsSecondaryButton("Sign out", onSignOut, size = QsButtonSize.Small, accessibilityLabel = "Sign out ${model.name}")
+        if (onSignOut != null) {
+            QsSecondaryButton("Sign out", onSignOut, size = QsButtonSize.Small, accessibilityLabel = "Sign out ${model.name}")
+        }
     }
 }
 
 /** Preview state from the shared fake data (same values the Paparazzi snapshots use). */
 fun previewAccountsState(
     data: FakeQualitySpendData = FakeQualitySpendData(),
-    devicesExpanded: Boolean = false,
+    devicesExpanded: Boolean? = null,
 ): AccountsUiState = accountsUiState(
     connections = com.qualityspend.shared.core.Loadable(data.connections),
     devices = com.qualityspend.shared.core.Loadable(data.devices),
     rules = com.qualityspend.shared.core.Loadable(data.rules),
     categories = com.qualityspend.shared.core.Loadable(data.categories),
     now = data.now,
-    local = AccountsUiState(devicesExpanded = devicesExpanded),
+    local = AccountsUiState(devicesExpandedOverride = devicesExpanded),
 )
 
 @Preview(showBackground = true, widthDp = 390, heightDp = 844)

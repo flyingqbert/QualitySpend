@@ -101,8 +101,8 @@ fun templateUiState(
             )
         },
         loading = items == null && source.error == null,
-        error = if (items == null) source.error?.message else null,
-        staleError = if (items != null) source.error?.message else null,
+        error = if (items == null) source.error?.readMessage else null,
+        staleError = if (items != null) source.error?.readMessage else null,
     )
 }
 
@@ -134,7 +134,7 @@ class TemplateViewModel(
             TemplateAction.Sync -> viewModelScope.launch {
                 local.update { it.copy(syncing = true) }
                 val r = connections.syncAll() // pull-to-refresh = Sync now
-                local.update { it.copy(syncing = false, message = (r as? ApiResult.Err)?.error?.message) }
+                local.update { it.copy(syncing = false, message = (r as? ApiResult.Err)?.error?.readMessage) }
             }
             is TemplateAction.Open -> Unit // navigation is handled by the Route's lambdas
             TemplateAction.MessageShown -> local.update { it.copy(message = null) }

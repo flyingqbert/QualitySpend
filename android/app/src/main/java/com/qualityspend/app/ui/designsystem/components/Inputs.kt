@@ -23,6 +23,15 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,12 +62,14 @@ fun QsSearchField(
 ) {
     val c = QsTheme.colors
     val shape = QsTheme.shapes.control
+    var focused by remember { mutableStateOf(false) }
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
+            .onFocusChanged { focused = it.isFocused }
             .semantics { contentDescription = label },
         singleLine = true,
         textStyle = QsTheme.type.body.copy(color = c.ink),
@@ -70,7 +81,7 @@ fun QsSearchField(
                 Modifier
                     .clip(shape)
                     .background(c.surface)
-                    .border(1.dp, c.hairline, shape)
+                    .border(if (focused) 2.dp else 1.dp, if (focused) c.accent else c.hairline, shape)
                     .heightIn(min = 48.dp)
                     .padding(start = 14.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -92,6 +103,13 @@ fun QsSearchField(
 /**
  * Text input with a visible label above (m-txn-detail "Note", m-split "Amount").
  * [prefix] renders inside the box ("$" for money); [numeric] right-aligns with tabular figures.
+ *
+ * TalkBack announces [label] as the field's name (the visible label itself is hidden from
+ * accessibility so it isn't read twice). Borders: hairline at rest, 2dp accent when focused,
+ * 2dp ink with an error line below when [error] is set (orange is reserved, R1 §1).
+ *
+ * [keyboardType] overrides the default (Decimal when [numeric], else Text); use
+ * `KeyboardType.Email` + [contentType] `ContentType.EmailAddress` + `autoCorrect = false` for email.
  */
 @Composable
 fun QsTextField(
@@ -106,28 +124,45 @@ fun QsTextField(
     error: String? = null,
     imeAction: ImeAction = ImeAction.Done,
     onImeAction: () -> Unit = {},
+    keyboardType: KeyboardType? = null,
+    capitalization: KeyboardCapitalization = KeyboardCapitalization.Sentences,
+    autoCorrect: Boolean = true,
+    /** Autofill hint, e.g. `ContentType.EmailAddress`. */
+    contentType: ContentType? = null,
+    /** Snapshot/preview only: draw the focused border without real focus. */
+    showFocused: Boolean = false,
 ) {
     val c = QsTheme.colors
     val shape = QsTheme.shapes.control
+    var focused by remember { mutableStateOf(false) }
+    val (borderWidth, borderColor) = when {
+        error != null -> 2.dp to c.ink
+        focused || showFocused -> 2.dp to c.accent
+        else -> 1.dp to c.hairline
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (showLabel) FieldLabel(label)
+        if (showLabel) FieldLabel(label, Modifier.clearAndSetSemantics {})
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
+                .onFocusChanged { focused = it.isFocused }
                 .semantics {
-                    if (!showLabel) contentDescription = label
+                    contentDescription = label
                     if (error != null) stateDescription = error
+                    if (contentType != null) this.contentType = contentType
                 },
             singleLine = true,
             textStyle = (if (numeric) QsTheme.type.body.copy(fontFeatureSettings = "tnum", textAlign = TextAlign.End) else QsTheme.type.body)
                 .copy(color = c.ink),
             cursorBrush = SolidColor(c.accent),
             keyboardOptions = KeyboardOptions(
-                keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text,
+                keyboardType = keyboardType ?: if (numeric) KeyboardType.Decimal else KeyboardType.Text,
                 imeAction = imeAction,
+                capitalization = capitalization,
+                autoCorrectEnabled = autoCorrect,
             ),
             keyboardActions = KeyboardActions(onAny = { onImeAction() }),
             decorationBox = { inner ->
@@ -135,7 +170,7 @@ fun QsTextField(
                     Modifier
                         .clip(shape)
                         .background(c.surface)
-                        .border(if (error != null) 2.dp else 1.dp, if (error != null) c.ink else c.hairline, shape)
+                        .border(borderWidth, borderColor, shape)
                         .heightIn(min = 48.dp)
                         .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -238,7 +273,7 @@ fun QsAddChip(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) 
         modifier
             .heightIn(min = 48.dp)
             .clip(QsTheme.shapes.pill)
-            .dashedBorder(c.muted, 24.dp)
+            .dashedBorder(c.muted, 100.dp)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -4,10 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.android.resources.NightMode
+import com.qualityspend.app.ui.designsystem.theme.LocalStaticVisuals
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
 import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
 
@@ -40,7 +42,9 @@ fun Paparazzi.snap(name: String, look: Look = Look.Light, content: @Composable (
     snapshot("${name}_${look.suffix}") {
         QualitySpendTheme(darkTheme = look.dark) {
             // In the app the Scaffold paints the ground color; screens are snapshotted without it.
-            Box(Modifier.fillMaxSize().background(QsTheme.colors.ground)) { content() }
+            CompositionLocalProvider(LocalStaticVisuals provides true) {
+                Box(Modifier.fillMaxSize().background(QsTheme.colors.ground)) { content() }
+            }
         }
     }
 }

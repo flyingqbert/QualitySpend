@@ -19,12 +19,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.qualityspend.app.ui.designsystem.theme.LocalStaticVisuals
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
 
 /** Button sizes. Every size keeps a ≥ 48dp touch target. */
@@ -51,13 +57,21 @@ private fun QsButtonBase(
     icon: ImageVector?,
     text: String,
     accessibilityLabel: String?,
+    loadingText: String? = null,
 ) {
     val alpha = if (enabled) 1f else 0.45f
     Surface(
         onClick = { if (!loading) onClick() },
         modifier = modifier
             .defaultMinSize(minHeight = size.minHeight)
-            .then(if (accessibilityLabel != null) Modifier.semantics { contentDescription = accessibilityLabel } else Modifier),
+            .semantics {
+                if (accessibilityLabel != null) contentDescription = if (loading && loadingText != null) loadingText else accessibilityLabel
+                if (loadingText != null) liveRegion = LiveRegionMode.Polite
+                if (loading) {
+                    stateDescription = "In progress"
+                    disabled()
+                }
+            },
         enabled = enabled,
         shape = QsTheme.shapes.control,
         color = container.copy(alpha = container.alpha * alpha),
@@ -69,7 +83,7 @@ private fun QsButtonBase(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ButtonContent(loading, icon, text, textStyle)
+            ButtonContent(loading, icon, if (loading && loadingText != null) loadingText else text, textStyle)
         }
     }
 }
@@ -77,7 +91,12 @@ private fun QsButtonBase(
 @Composable
 private fun RowScope.ButtonContent(loading: Boolean, icon: ImageVector?, text: String, textStyle: TextStyle) {
     if (loading) {
-        CircularProgressIndicator(Modifier.size(18.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
+        if (LocalInspectionMode.current || LocalStaticVisuals.current) {
+            // Previews/Paparazzi: a determinate frame (the indeterminate one renders as a stray arc).
+            CircularProgressIndicator(progress = { 0.7f }, modifier = Modifier.size(18.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
+        } else {
+            CircularProgressIndicator(Modifier.size(18.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
+        }
     } else if (icon != null) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
     }
@@ -95,11 +114,13 @@ fun QsPrimaryButton(
     loading: Boolean = false,
     size: QsButtonSize = QsButtonSize.Large,
     accessibilityLabel: String? = null,
+    /** Replaces [text] while [loading] ("Syncing…", "Opening Plaid…"); also announced. */
+    loadingText: String? = null,
 ) {
     val c = QsTheme.colors
     QsButtonBase(
         onClick, modifier, enabled, loading, c.accent, c.onAccent, null, size,
-        if (size == QsButtonSize.Large) QsTheme.type.button else QsTheme.type.bodyStrong, icon, text, accessibilityLabel,
+        if (size == QsButtonSize.Large) QsTheme.type.button else QsTheme.type.bodyStrong, icon, text, accessibilityLabel, loadingText,
     )
 }
 
@@ -118,6 +139,8 @@ fun QsSecondaryButton(
     loading: Boolean = false,
     size: QsButtonSize = QsButtonSize.Medium,
     accessibilityLabel: String? = null,
+    /** Replaces [text] while [loading] ("Syncing…", "Opening Plaid…"); also announced. */
+    loadingText: String? = null,
 ) {
     val c = QsTheme.colors
     val style = when (size) {
@@ -127,7 +150,7 @@ fun QsSecondaryButton(
     }
     QsButtonBase(
         onClick, modifier, enabled, loading, c.surface, if (emphasis) c.accent else c.ink,
-        BorderStroke(1.dp, c.hairline), size, style, icon, text, accessibilityLabel,
+        BorderStroke(1.dp, c.hairline), size, style, icon, text, accessibilityLabel, loadingText,
     )
 }
 
@@ -141,11 +164,13 @@ fun QsInkButton(
     enabled: Boolean = true,
     loading: Boolean = false,
     accessibilityLabel: String? = null,
+    /** Replaces [text] while [loading] ("Syncing…", "Opening Plaid…"); also announced. */
+    loadingText: String? = null,
 ) {
     val c = QsTheme.colors
     QsButtonBase(
         onClick, modifier, enabled, loading, c.inverse, c.onInverse, BorderStroke(1.dp, c.inverse),
-        QsButtonSize.Large, QsTheme.type.button, icon, text, accessibilityLabel,
+        QsButtonSize.Large, QsTheme.type.button, icon, text, accessibilityLabel, loadingText,
     )
 }
 

@@ -46,6 +46,9 @@ data class BottomBarItem(
     val badgeCount: Int = 0,
     /** Spoken with the badge: "6 need review". */
     val badgeDescription: String? = null,
+    /** Warning dot (Accounts: a connection needs re-auth). Spoken as [attentionDescription]. */
+    val attention: Boolean = false,
+    val attentionDescription: String? = null,
 )
 
 /**
@@ -77,6 +80,7 @@ fun QsBottomBar(
                 val spoken = buildString {
                     append(item.label)
                     if (item.badgeCount > 0) append(", ").append(item.badgeDescription ?: "${item.badgeCount} new")
+                    if (item.attention) append(", ").append(item.attentionDescription ?: "needs attention")
                 }
                 Column(
                     Modifier
@@ -101,6 +105,20 @@ fun QsBottomBar(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(item.icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+                        }
+                        if (item.attention && item.badgeCount == 0) {
+                            // Warning dot with a surface ring; the tab's spoken label carries the meaning.
+                            Box(
+                                Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = (-10).dp, y = 1.dp)
+                                    .size(12.dp)
+                                    .clip(QsTheme.shapes.pill)
+                                    .background(c.surface)
+                                    .padding(2.dp)
+                                    .clip(QsTheme.shapes.pill)
+                                    .background(c.warning),
+                            )
                         }
                         if (item.badgeCount > 0) {
                             Box(
@@ -142,7 +160,12 @@ fun QsSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun QsSnackbar(data: SnackbarData) {
+private fun QsSnackbar(data: SnackbarData) =
+    QsSnackbarContent(data.visuals.message, data.visuals.actionLabel, onAction = { data.performAction() })
+
+/** The snackbar's look, usable directly (previews / snapshots). */
+@Composable
+fun QsSnackbarContent(message: String, actionLabel: String? = null, onAction: () -> Unit = {}) {
     val c = QsTheme.colors
     Surface(
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { },
@@ -154,10 +177,10 @@ private fun QsSnackbar(data: SnackbarData) {
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp).heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(data.visuals.message, style = QsTheme.type.small, color = c.onInverse, modifier = Modifier.weight(1f).padding(vertical = 12.dp))
-            val action = data.visuals.actionLabel
+            Text(message, style = QsTheme.type.small, color = c.onInverse, modifier = Modifier.weight(1f).padding(vertical = 12.dp))
+            val action = actionLabel
             if (action != null) {
-                Surface(onClick = { data.performAction() }, color = c.inverse, contentColor = c.accentSoft, shape = QsTheme.shapes.control) {
+                Surface(onClick = onAction, color = c.inverse, contentColor = c.accentSoft, shape = QsTheme.shapes.control) {
                     Text(action, style = QsTheme.type.labelStrong, modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp))
                 }
             }

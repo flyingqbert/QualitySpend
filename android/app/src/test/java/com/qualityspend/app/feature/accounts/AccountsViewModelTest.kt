@@ -41,10 +41,13 @@ class AccountsViewModelTest {
         val vm = vm()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         val s = vm.state.value
-        assertEquals(listOf("BCU Visa Signature ••4417", "Checking ••0000"), s.connections.map { it.title })
-        assertEquals("Baxter Credit Union · via Plaid", s.connections[0].subtitle)
-        assertEquals("Last synced 2 min ago · updates arrive automatically", s.connections[0].detail)
-        assertEquals(ConnectionState.NeedsReauth, s.connections[1].state)
+        // Needs re-auth sorts first (design review #11).
+        assertEquals(listOf("Checking ••0000", "BCU Visa Signature ••4417"), s.connections.map { it.title })
+        assertTrue(s.needsAttention)
+        assertTrue(s.devicesExpanded) // ≤ 3 devices: open by default
+        assertEquals("Baxter Credit Union · via Plaid", s.connections[1].subtitle)
+        assertEquals("Last synced 2 min ago · updates arrive automatically", s.connections[1].detail)
+        assertEquals(ConnectionState.NeedsReauth, s.connections[0].state)
         assertEquals(3, s.rulesCount)
         assertEquals(7, s.categoriesCount)
         assertEquals("This device · active now", s.devices.first().subtitle)
@@ -79,7 +82,7 @@ class AccountsViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         backend.failNext = AppError.Offline
         vm.onAction(AccountsAction.SyncAll)
-        assertEquals(AppError.Offline.message, vm.state.value.message)
+        assertEquals(AppError.Offline.readMessage, vm.state.value.message)
         assertEquals(false, vm.state.value.syncingAll)
     }
 

@@ -58,6 +58,7 @@ private fun MainScaffold(snackbar: SnackbarHostState, shell: AppShellViewModel =
     val entry by navController.currentBackStackEntryAsState()
     val backStack by navController.currentBackStack.collectAsStateWithLifecycle()
     val reviewCount by shell.needsReviewCount.collectAsStateWithLifecycle()
+    val reauthCount by shell.needsReauthCount.collectAsStateWithLifecycle()
 
     val destination = entry?.destination
     val showBottomBar = destination != null && routesWithoutBottomBar.none { destination.hasRoute(it) }
@@ -77,10 +78,14 @@ private fun MainScaffold(snackbar: SnackbarHostState, shell: AppShellViewModel =
             if (showBottomBar) {
                 QsBottomBar(
                     items = TopLevelDestination.entries.map { tab ->
-                        if (tab == TopLevelDestination.Transactions) {
-                            BottomBarItem(tab.label, tab.icon, reviewCount, "$reviewCount need review")
-                        } else {
-                            BottomBarItem(tab.label, tab.icon)
+                        when (tab) {
+                            TopLevelDestination.Transactions -> BottomBarItem(tab.label, tab.icon, reviewCount, "$reviewCount need review")
+                            TopLevelDestination.Accounts -> BottomBarItem(
+                                tab.label, tab.icon,
+                                attention = reauthCount > 0,
+                                attentionDescription = if (reauthCount == 1) "1 needs attention" else "$reauthCount need attention",
+                            )
+                            else -> BottomBarItem(tab.label, tab.icon)
                         }
                     },
                     selectedIndex = selectedTab.ordinal,

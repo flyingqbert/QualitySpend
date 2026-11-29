@@ -1,7 +1,9 @@
 package com.qualityspend.app.ui.designsystem.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -21,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
@@ -50,7 +53,8 @@ data class TransactionRowModel(
  * Merchant row from m-transactions: merchant (15/500), then chips (category, Pending, Needs review,
  * Split · 2, labels), amount on the right (tabular; muted when pending), chevron when tappable.
  * The whole row is one TalkBack node ("Chipotle, Dining out, Needs review, $23.85").
- * Use inside a [QsListCard] with [QsDivider]s between rows.
+ * Use inside a [QsListCard] with [QsDivider]s between rows. On real screens pass [onClick] for every
+ * row (even chevron-less ones need to open to recategorize, label or add a note).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -64,7 +68,7 @@ fun TransactionRow(
         modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = "Open", onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = if (model.needsReview) "Categorize" else "Open details", onClick = onClick) else Modifier)
             .semantics(mergeDescendants = true) {}
             .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -130,5 +134,43 @@ fun NavigationRow(
         }
         if (trailing != null) Text(trailing, style = QsTheme.type.caption, color = c.muted)
         if (showChevron) Icon(trailingIcon, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
+    }
+}
+
+/**
+ * One option in a pick-one sheet (category picker). Tapping **commits and dismisses**: no Done
+ * button (categorize stays ≤ 2 taps). [selected] = accent check + "Selected" state; [suggested] =
+ * a neutral "Suggested" chip (the rule/bank pick, shown first), which is not the same as selected.
+ */
+@Composable
+fun OptionRow(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    suggested: Boolean = false,
+    subtitle: String? = null,
+    icon: ImageVector? = null,
+) {
+    val c = QsTheme.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics(mergeDescendants = true) { stateDescription = if (selected) "Selected" else "Not selected" }
+            .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (icon != null) Icon(icon, contentDescription = null, tint = c.accent, modifier = Modifier.size(20.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = if (selected) QsTheme.type.bodyStrong else QsTheme.type.bodyMedium, color = if (icon != null) c.accent else c.ink)
+            if (subtitle != null) Text(subtitle, style = QsTheme.type.caption, color = c.muted)
+        }
+        if (suggested) SuggestedChip()
+        Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+            if (selected) Icon(QsIcons.Check, contentDescription = null, tint = c.accent, modifier = Modifier.size(20.dp))
+        }
     }
 }
