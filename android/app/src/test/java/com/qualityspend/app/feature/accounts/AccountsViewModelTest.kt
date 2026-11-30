@@ -31,6 +31,7 @@ class AccountsViewModelTest {
         rules = backend.rulesRepo,
         categories = backend.categories,
         signOut = { signedOut = true },
+        plaid = com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(Dispatchers.Main)),
         clock = backend.clock,
     )
 

@@ -3,6 +3,7 @@ package com.qualityspend.app.feature.overview
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qualityspend.app.R
+import com.qualityspend.app.core.plaid.PlaidLinkController
 import com.qualityspend.app.feature.common.UiMessage
 import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.app.feature.common.syncMessage
@@ -24,7 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.YearMonth
 
 /** Undo token for a one-tap confirm. */
-data class UndoConfirm(val id: String)
+data class UndoConfirm(val previous: com.qualityspend.shared.model.Transaction)
 
 /**
  * Overview (m-home): `/v1/overview` in one call, the first needs-review rows inline with a one-tap
@@ -36,6 +37,7 @@ class OverviewViewModel(
     private val transactions: TransactionsRepository,
     private val connections: ConnectionsRepository,
     private val categories: CategoriesRepository,
+    private val plaid: PlaidLinkController,
     private val clock: AppClock,
 ) : ViewModel() {
 
@@ -47,7 +49,13 @@ class OverviewViewModel(
         month,
         categories.categories,
         local,
-    ) { o, m, _, l -> overviewUiState(o, m, clock.today(), clock.now(), categories::nameOf, l) }
+        plaid.state,
+    ) { o, m, _, l, p ->
+        overviewUiState(
+            o, m, clock.today(), clock.now(), categories::nameOf,
+            l.copy(linkPreparing = p.preparing, pendingPlaidLink = p.pending, message = l.message ?: p.message?.let(UiMessage::error)),
+        )
+    }
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),
@@ -71,8 +79,19 @@ class OverviewViewModel(
             OverviewAction.OpenMonthPicker -> local.update { it.copy(monthPickerOpen = true) }
             OverviewAction.CloseMonthPicker -> local.update { it.copy(monthPickerOpen = false) }
             is OverviewAction.PickMonth -> pickMonth(action.month)
-            OverviewAction.MessageShown -> local.update { it.copy(message = null) }
-            is OverviewAction.Undo -> (action.token as? UndoConfirm)?.let { undo(it.id) }
+            OverviewAction.LinkBank -> plaid.link()
+            is OverviewAction.FixConnection -> plaid.fix(action.id)
+            OverviewAction.PlaidLaunched -> plaid.launched()
+            is OverviewAction.PlaidFinished -> {
+                plaid.finished(action.outcome)
+                // A successful link/fix changes what Overview shows.
+                refresh()
+            }
+            OverviewAction.MessageShown -> {
+                local.update { it.copy(message = null) }
+                plaid.messageShown()
+            }
+            is OverviewAction.Undo -> (action.token as? UndoConfirm)?.let { undo(it.previous) }
         }
     }
 
@@ -101,16 +120,17 @@ class OverviewViewModel(
         viewModelScope.launch {
             when (val r = transactions.markReviewed(id)) {
                 is ApiResult.Ok -> local.update {
-                    it.copy(message = UiMessage(UiText.res(R.string.overview_confirmed, t.merchant, categories.nameOf(suggested)), undo = UndoConfirm(id)))
+                    it.copy(message = UiMessage(UiText.res(R.string.overview_confirmed, t.merchant, categories.nameOf(suggested)), undo = UndoConfirm(t)))
                 }
                 is ApiResult.Err -> local.update { it.copy(hiddenIds = it.hiddenIds - id, message = UiMessage.writeFailed(r.error)) }
             }
         }
     }
 
-    private fun undo(id: String) {
+    private fun undo(previous: com.qualityspend.shared.model.Transaction) {
+        val id = previous.id
         viewModelScope.launch {
-            val r = transactions.markReviewed(id, reviewed = false)
+            val r = transactions.restore(previous)
             local.update { it.copy(hiddenIds = it.hiddenIds - id, message = (r as? ApiResult.Err)?.let { e -> UiMessage.writeFailed(e.error) }) }
             overview.refresh(month.value)
         }

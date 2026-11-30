@@ -1,13 +1,16 @@
 package com.qualityspend.app.feature.overview
 
 import androidx.compose.runtime.Immutable
+import com.qualityspend.app.core.plaid.LinkTarget
+import com.qualityspend.app.core.plaid.PendingPlaidLink
+import com.qualityspend.app.core.plaid.PlaidLinkOutcome
 import com.qualityspend.app.feature.common.UiMessage
 import com.qualityspend.app.ui.designsystem.components.BudgetRowModel
 import com.qualityspend.app.ui.designsystem.components.ConnectionState
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.display.BudgetStatus
 import com.qualityspend.shared.display.Formatters
-import com.qualityspend.shared.display.connectionSubtitle
+import com.qualityspend.shared.display.connectionSyncDetail
 import com.qualityspend.shared.display.display
 import com.qualityspend.shared.display.summary
 import com.qualityspend.shared.display.topCategories
@@ -86,6 +89,9 @@ data class OverviewUiState(
     val monthOptions: List<Pair<YearMonth, String>> = emptyList(),
     /** Ids confirmed in this session but not yet gone from the server's preview (hidden at once). */
     val hiddenIds: Set<String> = emptySet(),
+    /** Creating a Plaid link token for this target (button shows "Opening Plaid…"). */
+    val linkPreparing: LinkTarget? = null,
+    val pendingPlaidLink: PendingPlaidLink? = null,
     val message: UiMessage? = null,
 ) {
     val noConnections: Boolean get() = summary != null && connections.isEmpty()
@@ -98,6 +104,12 @@ sealed interface OverviewAction {
     data object OpenMonthPicker : OverviewAction
     data object CloseMonthPicker : OverviewAction
     data class PickMonth(val month: YearMonth) : OverviewAction
+    /** Open Plaid Link directly for a first bank (no hop through Accounts). */
+    data object LinkBank : OverviewAction
+    /** Open Plaid Link in update mode for a connection that needs re-auth. */
+    data class FixConnection(val id: String) : OverviewAction
+    data object PlaidLaunched : OverviewAction
+    data class PlaidFinished(val outcome: PlaidLinkOutcome) : OverviewAction
     data object MessageShown : OverviewAction
     data class Undo(val token: Any) : OverviewAction
 }
@@ -161,9 +173,8 @@ fun overviewUiState(
                 id = c.id,
                 title = c.accounts.firstOrNull()?.displayName ?: c.institutionName.orEmpty(),
                 state = if (c.status == ConnectionStatus.NeedsReauth) ConnectionState.NeedsReauth else ConnectionState.Connected,
-                // Shared text ("Connected · synced 2 min ago"); the status chip already says "Connected".
-                detail = if (c.status == ConnectionStatus.NeedsReauth) null
-                else connectionSubtitle(c, now).removePrefix("Connected").removePrefix(" · ").ifEmpty { null },
+                // Shared text ("synced 2 min ago"); the status chip already says "Connected".
+                detail = if (c.status == ConnectionStatus.NeedsReauth) null else connectionSyncDetail(c, now),
             )
         },
     )

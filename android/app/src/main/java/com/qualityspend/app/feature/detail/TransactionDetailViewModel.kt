@@ -121,7 +121,7 @@ class TransactionDetailViewModel(
         val t = txn.value ?: return
         saveNote()
         val rule = local.value.alwaysRule && categoryId != null
-        val undo = UndoReview(t.id, t.categoryId, t.needsReview)
+        val undo = UndoReview(t)
         if (!t.needsReview) {
             if (categoryId == t.categoryId) return
             viewModelScope.launch {
@@ -156,7 +156,7 @@ class TransactionDetailViewModel(
                 is ApiResult.Err -> UiMessage.writeFailed(r.error)
                 is ApiResult.Ok -> UiMessage(
                     UiText.res(if (ruleOk) R.string.detail_reviewed_rule else R.string.detail_reviewed, t.merchant),
-                    undo = UndoReview(t.id, t.categoryId, true),
+                    undo = UndoReview(t),
                 )
             }
             finishWith(msg, lastOne = next == null && r is ApiResult.Ok)
@@ -198,9 +198,10 @@ class TransactionDetailViewModel(
 
     private fun undo(u: UndoReview) {
         viewModelScope.launch {
-            transactions.categorize(u.id, u.categoryId, markReviewed = false)
-            if (u.wasNeedsReview) transactions.markReviewed(u.id, reviewed = false)
-            reopen(u.id)
+            // Puts it back exactly (category, source/suggestion, review flag), so the suggestion and Confirm return.
+            val r = transactions.restore(u.previous)
+            if (r is ApiResult.Err) local.update { it.copy(message = UiMessage.writeFailed(r.error)) }
+            reopen(u.previous.id)
         }
     }
 

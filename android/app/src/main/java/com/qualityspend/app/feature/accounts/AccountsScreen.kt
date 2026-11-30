@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.qualityspend.app.core.plaid.LinkTarget
 import com.qualityspend.app.core.plaid.rememberPlaidLinkLauncher
 import com.qualityspend.app.navigation.LocalSnackbarHostState
 import com.qualityspend.app.ui.designsystem.components.ConnectionState

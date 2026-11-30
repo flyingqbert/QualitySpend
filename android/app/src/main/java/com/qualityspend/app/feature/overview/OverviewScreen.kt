@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +38,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qualityspend.app.R
+import com.qualityspend.app.core.plaid.LinkTarget
+import com.qualityspend.app.core.plaid.rememberPlaidLinkLauncher
 import com.qualityspend.app.feature.categories.CategoryOption
 import com.qualityspend.app.feature.categories.CategoryPickerList
 import com.qualityspend.app.feature.common.FeatureSheet
@@ -58,6 +61,7 @@ import com.qualityspend.app.ui.designsystem.components.QsCard
 import com.qualityspend.app.ui.designsystem.components.QsDivider
 import com.qualityspend.app.ui.designsystem.components.QsIconButton
 import com.qualityspend.app.ui.designsystem.components.QsListCard
+import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
 import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
 import com.qualityspend.app.ui.designsystem.components.QsTextButton
 import com.qualityspend.app.ui.designsystem.components.QsTopBar
@@ -80,6 +84,13 @@ fun OverviewRoute(
     vm: OverviewViewModel = org.koin.compose.viewmodel.koinViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val openPlaid = rememberPlaidLinkLauncher { vm.onAction(OverviewAction.PlaidFinished(it)) }
+    LaunchedEffect(state.pendingPlaidLink) {
+        state.pendingPlaidLink?.let {
+            vm.onAction(OverviewAction.PlaidLaunched)
+            openPlaid(it.linkToken)
+        }
+    }
     MessageEffect(state.message, onShown = { vm.onAction(OverviewAction.MessageShown) }, onUndo = { vm.onAction(OverviewAction.Undo(it)) })
     OverviewScreen(state, vm::onAction, onOpenTransaction, onOpenReviewList, onOpenBudgets, onOpenAccounts)
     if (state.monthPickerOpen) MonthPickerSheet(state, vm::onAction)
@@ -111,13 +122,17 @@ fun OverviewScreen(
                         SkeletonList(rows = 4)
                     }
                     state.error != null -> ErrorState(state.error, onRetry = { onAction(OverviewAction.Retry) })
-                    state.noConnections -> LinkBankCard(onLink = onOpenAccounts)
+                    state.noConnections -> LinkBankCard(onLink = { onAction(OverviewAction.LinkBank) }, preparing = state.linkPreparing == LinkTarget.NewAccount)
                     else -> {
                         state.staleError?.let { InlineErrorBanner(it, onRetry = { onAction(OverviewAction.Retry) }) }
+                        // A paused connection is the most urgent thing here: first, with the fix one tap away.
+                        state.connections.filter { it.state == ConnectionState.NeedsReauth }.forEach { conn ->
+                            ReauthCard(conn, fixing = state.linkPreparing == LinkTarget.Fix(conn.id), onFix = { onAction(OverviewAction.FixConnection(conn.id)) })
+                        }
                         state.summary?.let { SummaryCard(it) }
                         ReviewCard(state, onAction, onOpenTransaction, onOpenReviewList)
                         if (state.topCategories.isNotEmpty()) TopCategoriesCard(state, onOpenBudgets)
-                        if (state.connections.isNotEmpty()) SyncCard(state.connections, onOpenAccounts)
+                        if (state.connections.isNotEmpty()) SyncCard(state.connections, state.linkPreparing, onOpenAccounts) { onAction(OverviewAction.FixConnection(it)) }
                     }
                 }
             }
@@ -319,6 +334,37 @@ private fun ReviewRow(row: ReviewRowModel, onOpen: () -> Unit, onConfirm: () -> 
     }
 }
 
+/** Re-auth surfaced first: warning tile, what's wrong, one tap to Plaid. */
+@Composable
+private fun ReauthCard(conn: SyncRowModel, fixing: Boolean, onFix: () -> Unit) {
+    val c = QsTheme.colors
+    QsCard {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                Modifier.semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                IconTile(size = 40.dp, background = c.warningSoft, border = null) {
+                    Icon(QsIcons.Warning, contentDescription = null, tint = c.warning, modifier = Modifier.size(22.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(R.string.overview_reauth_title, conn.title), style = QsTheme.type.bodyStrong, color = c.ink, modifier = Modifier.semantics { heading() })
+                    Text(stringResource(R.string.overview_reauth_body), style = QsTheme.type.caption, color = c.muted)
+                }
+            }
+            QsPrimaryButton(
+                stringResource(R.string.overview_reauth_action),
+                onFix,
+                Modifier.fillMaxWidth(),
+                loading = fixing,
+                loadingText = stringResource(R.string.overview_opening_plaid),
+                accessibilityLabel = stringResource(R.string.overview_fix_a11y, conn.title),
+            )
+        }
+    }
+}
+
 @Composable
 private fun TopCategoriesCard(state: OverviewUiState, onOpenBudgets: () -> Unit) {
     QsListCard {
@@ -339,7 +385,7 @@ private fun TopCategoriesCard(state: OverviewUiState, onOpenBudgets: () -> Unit)
 }
 
 @Composable
-private fun SyncCard(connections: List<SyncRowModel>, onOpenAccounts: () -> Unit) {
+private fun SyncCard(connections: List<SyncRowModel>, preparing: LinkTarget?, onOpenAccounts: () -> Unit, onFix: (String) -> Unit) {
     val c = QsTheme.colors
     val sectionLabel = stringResource(R.string.overview_sync_section)
     QsListCard(Modifier.semantics { contentDescription = sectionLabel }) {
@@ -357,8 +403,10 @@ private fun SyncCard(connections: List<SyncRowModel>, onOpenAccounts: () -> Unit
                 if (conn.state == ConnectionState.NeedsReauth) {
                     QsSecondaryButton(
                         stringResource(R.string.overview_fix),
-                        onClick = onOpenAccounts,
+                        onClick = { onFix(conn.id) },
                         size = QsButtonSize.Small,
+                        loading = preparing == LinkTarget.Fix(conn.id),
+                        loadingText = stringResource(R.string.overview_opening_plaid),
                         accessibilityLabel = stringResource(R.string.overview_fix_a11y, conn.title),
                     )
                 } else {
