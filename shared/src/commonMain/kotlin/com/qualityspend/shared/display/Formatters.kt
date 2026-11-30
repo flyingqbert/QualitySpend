@@ -28,6 +28,13 @@ object Formatters {
     fun shortDate(d: LocalDate): String = "${monthAbbr(d.month)} ${d.day}"
 
     /** "Fri, Nov 27". */
+    /** "Nov 3 – Nov 18, 2026"; "Dec 20, 2025 – Jan 4, 2026" across years; "Nov 3, 2026" for one day. */
+    fun dateRange(from: LocalDate, to: LocalDate): String = when {
+        from == to -> "${shortDate(from)}, ${from.year}"
+        from.year == to.year -> "${shortDate(from)} – ${shortDate(to)}, ${to.year}"
+        else -> "${shortDate(from)}, ${from.year} – ${shortDate(to)}, ${to.year}"
+    }
+
     fun weekdayDate(d: LocalDate): String = "${weekdayAbbr(d.dayOfWeek)}, ${shortDate(d)}"
 
     /** Transaction list group header: "Today", "Yesterday · Fri, Nov 27", "Tue, Nov 24"; adds the year when it differs. */

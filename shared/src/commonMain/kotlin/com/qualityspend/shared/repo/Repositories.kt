@@ -73,6 +73,9 @@ interface ConnectionsRepository {
 
 data class TransactionFilter(
     val month: YearMonth? = null,
+    /** Inclusive date range (a year, or a custom range); either end may be open. */
+    val from: LocalDate? = null,
+    val to: LocalDate? = null,
     /** A category id, or [Category.UNCATEGORIZED_ID]. */
     val categoryId: String? = null,
     val accountId: String? = null,

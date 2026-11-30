@@ -1,5 +1,6 @@
 package com.qualityspend.app.feature.transactions
 
+import com.qualityspend.shared.display.DateFilter
 import androidx.lifecycle.SavedStateHandle
 import com.qualityspend.app.feature.common.parseMonthArg
 import androidx.lifecycle.ViewModel
@@ -51,7 +52,7 @@ class TransactionsViewModel(
             filters = TxnFilters(
                 view = initialView,
                 categoryId = savedStateHandle.get<String>("categoryId"),
-                month = parseMonthArg(savedStateHandle.get<String>("month")),
+                dates = parseMonthArg(savedStateHandle.get<String>("month"))?.let(DateFilter::InMonth),
             ),
         ),
     )
@@ -91,7 +92,10 @@ class TransactionsViewModel(
                 local.update { it.copy(sheet = null) }
                 setFilters { it.copy(categoryId = action.categoryId) }
             }
-            TransactionsAction.ClearMonth -> setFilters { it.copy(month = null) }
+            is TransactionsAction.PickDates -> {
+                local.update { it.copy(sheet = null) }
+                setFilters { it.copy(dates = action.dates) }
+            }
             is TransactionsAction.PickAccount -> {
                 local.update { it.copy(sheet = null) }
                 setFilters { it.copy(accountId = action.accountId) }

@@ -13,14 +13,15 @@ import com.qualityspend.shared.model.Category
 import com.qualityspend.shared.model.Label
 import com.qualityspend.shared.repo.PagedState
 import com.qualityspend.shared.repo.TransactionFilter
-import com.qualityspend.shared.display.Formatters
+import com.qualityspend.shared.display.DateFilter
+import com.qualityspend.shared.display.withDates
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 
 /** The All / Needs review views (the first two filter chips are one choice). */
 enum class TxnView { All, NeedsReview }
 
-enum class FilterSheet { Category, Account }
+enum class FilterSheet { Category, Account, Date }
 
 /** What the person has chosen; maps 1:1 to a shared [TransactionFilter]. */
 @Immutable
@@ -31,19 +32,18 @@ data class TxnFilters(
     val categoryId: String? = null,
     val accountId: String? = null,
     val search: String = "",
-    /** One month only (opened from a Budgets row); null = all months. */
-    val month: YearMonth? = null,
+    /** A month (also set when opened from a Budgets row), a year or a custom range; null = any time. */
+    val dates: DateFilter? = null,
 ) {
     fun toFilter() = TransactionFilter(
-        month = month,
         categoryId = categoryId,
         accountId = accountId,
         needsReview = if (view == TxnView.NeedsReview) true else null,
         pending = if (pending) true else null,
         search = search.trim().ifEmpty { null },
-    )
+    ).withDates(dates)
 
-    val narrowed: Boolean get() = pending || categoryId != null || accountId != null || search.isNotBlank() || month != null
+    val narrowed: Boolean get() = pending || categoryId != null || accountId != null || search.isNotBlank() || dates != null
 }
 
 @Immutable
@@ -58,8 +58,13 @@ data class TransactionsUiState(
     /** Chip text when a category / account filter is set ("Dining out"), else null. */
     val categoryFilterName: String? = null,
     val accountFilterName: String? = null,
-    /** Chip text when the month filter is set ("November 2026"), else null. */
-    val monthFilterName: String? = null,
+    /** Chip text when a date filter is set ("November 2026", "2026", "Nov 3 – Nov 18, 2026"), else null. */
+    val dateFilterName: String? = null,
+    /** Date sheet: year chips and month rows, newest first. */
+    val yearOptions: List<Int> = emptyList(),
+    val monthOptions: List<YearMonth> = emptyList(),
+    /** Where the custom-range picker opens (this month when no range is set). */
+    val today: LocalDate? = null,
     val groups: List<DayGroupModel> = emptyList(),
     val loading: Boolean = false,
     val loadingMore: Boolean = false,
@@ -85,8 +90,8 @@ sealed interface TransactionsAction {
     data class PickCategory(val categoryId: String?) : TransactionsAction
     data class PickAccount(val accountId: String?) : TransactionsAction
     data object ClearFilters : TransactionsAction
-    /** Drops the month filter (its chip). */
-    data object ClearMonth : TransactionsAction
+    /** Sets the date filter (null = any time) and closes the sheet. */
+    data class PickDates(val dates: DateFilter?) : TransactionsAction
     data class MarkReviewed(val id: String) : TransactionsAction
     data object LoadMore : TransactionsAction
     data object Sync : TransactionsAction
@@ -115,7 +120,10 @@ fun transactionsUiState(
         reviewCount = reviewCount,
         categoryFilterName = f.categoryId?.let { names(it.takeUnless { id -> id == Category.UNCATEGORIZED_ID }) },
         accountFilterName = f.accountId?.let { id -> accounts.firstOrNull { it.id == id }?.displayName },
-        monthFilterName = f.month?.let(Formatters::monthTitle),
+        dateFilterName = f.dates?.label,
+        yearOptions = DateFilter.recentYears(today),
+        monthOptions = DateFilter.recentMonths(today),
+        today = today,
         groups = groupByDay(paged.items, today).map { g ->
             DayGroupModel(g.header, g.items.map { it.toRowModel(names, labelNames::get) })
         },

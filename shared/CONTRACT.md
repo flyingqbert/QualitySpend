@@ -160,7 +160,7 @@ interface ConnectionsRepository {
         // optimistic (rolled back on failure); on success refreshes transactions, review queue, budgets, overview
 }
 
-data class TransactionFilter(month: YearMonth? = null, categoryId: String? = null /*or UNCATEGORIZED_ID*/,
+data class TransactionFilter(month: YearMonth? = null, from: LocalDate? = null, to: LocalDate? = null /*inclusive*/, categoryId: String? = null /*or UNCATEGORIZED_ID*/,
     accountId: String? = null, labelId: String? = null, needsReview: Boolean? = null, pending: Boolean? = null,
     search: String? = null, pageSize: Int = 50)
 

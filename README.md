@@ -80,7 +80,7 @@ Money is in integer cents: positive means spent, negative means a refund or paym
 | POST | `/v1/items/{id}/reauth-complete` | Call after Plaid Link update mode succeeds |
 | DELETE | `/v1/items/{id}` | Unlink a bank and delete its data |
 | PATCH | `/v1/accounts/{id}` | `{"hidden": true}` hides an account from transactions, review, Overview and budgets (it keeps syncing) |
-| GET | `/v1/transactions` | Filters: `month`, `category` (id or `uncategorized`), `accountId`, `labelId`, `needsReview`, `pending`, `search`, `limit`, `cursor` |
+| GET | `/v1/transactions` | Filters: `month`, `from`/`to` (inclusive ISO dates), `category` (id or `uncategorized`), `accountId`, `labelId`, `needsReview`, `pending`, `search`, `limit`, `cursor` |
 | GET / PATCH | `/v1/transactions/{id}` | Read; set category, note, labels, reviewed or excluded |
 | POST | `/v1/transactions/bulk` | Set category / add labels / mark reviewed on many |
 | PUT | `/v1/transactions/{id}/splits` | Split across categories (lines must add up; empty list un-splits) |

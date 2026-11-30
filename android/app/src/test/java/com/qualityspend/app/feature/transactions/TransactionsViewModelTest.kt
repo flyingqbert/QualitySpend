@@ -57,6 +57,30 @@ class TransactionsViewModelTest : VmTest() {
         assertEquals(listOf("Costco"), vm.state.value.groups.flatMap { it.rows }.map { it.merchant })
     }
 
+    @Test fun `date filter picks a year, a month or a range and any time clears it`() = runVm {
+        val vm = vm(); collect(vm.state)
+        val all = vm.state.value.groups.sumOf { it.rows.size }
+        vm.onAction(TransactionsAction.OpenSheet(FilterSheet.Date))
+        assertEquals(FilterSheet.Date, vm.state.value.sheet)
+        assertEquals(2026, vm.state.value.yearOptions.first())
+
+        vm.onAction(TransactionsAction.PickDates(com.qualityspend.shared.display.DateFilter.InYear(2025)))
+        assertEquals(null, vm.state.value.sheet)
+        assertEquals("2025", vm.state.value.dateFilterName)
+        assertTrue(vm.state.value.groups.isEmpty()) // the sample data is all November 2026
+
+        val nov24 = kotlinx.datetime.LocalDate(2026, 11, 24)
+        val nov26 = kotlinx.datetime.LocalDate(2026, 11, 26)
+        vm.onAction(TransactionsAction.PickDates(com.qualityspend.shared.display.DateFilter.range(nov24, nov26)))
+        assertEquals("Nov 24 – Nov 26, 2026", vm.state.value.dateFilterName)
+        val rows = vm.state.value.groups.map { it.header }
+        assertTrue(rows.isNotEmpty() && rows.all { "Nov 24" in it || "Nov 25" in it || "Nov 26" in it }, rows.toString())
+
+        vm.onAction(TransactionsAction.PickDates(null))
+        assertEquals(null, vm.state.value.dateFilterName)
+        assertEquals(all, vm.state.value.groups.sumOf { it.rows.size })
+    }
+
     @Test fun `search matches label names too`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(TransactionsAction.Search("kids"))

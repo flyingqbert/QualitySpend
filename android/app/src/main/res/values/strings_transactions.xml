@@ -24,4 +24,12 @@
     <string name="txns_review_done_title">All caught up</string>
     <string name="txns_review_done_body">Nothing needs review. New transactions show up here.</string>
     <string name="txns_loading_more">Loading more</string>
+    <string name="txns_filter_date">Date</string>
+    <string name="txns_filter_date_sheet">Filter by date</string>
+    <string name="txns_date_any">Any time</string>
+    <string name="txns_date_range">Custom range</string>
+    <string name="txns_date_range_hint">Pick a start and end date</string>
+    <string name="txns_date_range_apply">Show transactions</string>
+    <string name="txns_date_year">Year</string>
+    <string name="txns_date_month">Month</string>
 </resources>

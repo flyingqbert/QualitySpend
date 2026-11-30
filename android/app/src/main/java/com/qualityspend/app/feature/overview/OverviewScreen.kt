@@ -493,7 +493,7 @@ fun RecentTransactionsSheet(
         asSheet = asSheet,
     ) {
         Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when {

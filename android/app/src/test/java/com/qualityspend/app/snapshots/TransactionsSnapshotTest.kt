@@ -56,6 +56,18 @@ class TransactionsSnapshotTest {
         TransactionsScreen(TransactionsUiState(error = AppError.Offline.readMessage), {}, { _, _ -> })
     }
 
+    @Test fun dateFilterSheet() {
+        val s = previewTransactionsState().let { it.copy(filters = it.filters.copy(dates = com.qualityspend.shared.display.DateFilter.InMonth(kotlinx.datetime.YearMonth(2026, 11)))) }
+        for (look in Look.entries) paparazzi.snap("transactions_date_sheet", look) {
+            SheetFrame { FilterSheetContent(s, FilterSheet.Date, {}, asSheet = false) }
+        }
+    }
+
+    @Test fun dateFilterChip() {
+        val s = previewTransactionsState().let { it.copy(filters = it.filters.copy(dates = com.qualityspend.shared.display.DateFilter.range(kotlinx.datetime.LocalDate(2026, 11, 3), kotlinx.datetime.LocalDate(2026, 11, 18))), dateFilterName = "Nov 3 – Nov 18, 2026") }
+        for (look in listOf(Look.Light, Look.LargeFont)) paparazzi.snap("transactions_date_range", look) { TransactionsScreen(s, {}, { _, _ -> }) }
+    }
+
     @Test fun categoryFilterSheet() = paparazzi.snap("transactions_category_sheet") {
         SheetFrame { FilterSheetContent(previewTransactionsState(), FilterSheet.Category, {}, asSheet = false) }
     }

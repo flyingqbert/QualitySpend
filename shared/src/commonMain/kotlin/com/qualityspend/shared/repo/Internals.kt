@@ -61,6 +61,8 @@ internal class TransactionStore {
  */
 internal fun TransactionFilter.matches(t: Transaction, labelName: ((String) -> String?)? = null): Boolean {
     month?.let { if (YearMonth(t.date.year, t.date.month) != it) return false }
+    from?.let { if (t.date < it) return false }
+    to?.let { if (t.date > it) return false }
     categoryId?.let { c ->
         if (c == Category.UNCATEGORIZED_ID) {
             if (!t.isUncategorized) return false

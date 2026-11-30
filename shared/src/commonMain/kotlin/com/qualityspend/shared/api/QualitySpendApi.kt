@@ -38,6 +38,9 @@ val QualitySpendJson = Json {
 /** Query parameters for `GET /v1/transactions`; null fields are left out. */
 data class TransactionQuery(
     val month: String? = null,
+    /** Inclusive ISO dates ("2026-11-03"). */
+    val from: String? = null,
+    val to: String? = null,
     val category: String? = null,
     val accountId: String? = null,
     val labelId: String? = null,
@@ -93,6 +96,8 @@ class QualitySpendApi(
     // ---------- Transactions ----------
     suspend fun transactions(q: TransactionQuery): ApiResult<TransactionPage> = get("/v1/transactions") {
         parameter("month", q.month)
+        parameter("from", q.from)
+        parameter("to", q.to)
         parameter("category", q.category)
         parameter("accountId", q.accountId)
         parameter("labelId", q.labelId)

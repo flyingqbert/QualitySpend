@@ -20,6 +20,9 @@ import java.util.UUID
 
 data class TransactionFilter(
     val month: YearMonth? = null,
+    /** Inclusive date range; either end may be open. */
+    val from: LocalDate? = null,
+    val to: LocalDate? = null,
     /** A category id, or "uncategorized". */
     val category: String? = null,
     val accountId: UUID? = null,
@@ -42,6 +45,8 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
             where.append(" AND t.date >= ? AND t.date < ?")
             params += it.atDay(1); params += it.plusMonths(1).atDay(1)
         }
+        f.from?.let { where.append(" AND t.date >= ?"); params += it }
+        f.to?.let { where.append(" AND t.date <= ?"); params += it }
         when (f.category) {
             null -> {}
             "uncategorized" -> where.append(

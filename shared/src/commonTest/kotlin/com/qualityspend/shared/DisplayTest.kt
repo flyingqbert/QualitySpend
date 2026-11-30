@@ -14,6 +14,7 @@ import com.qualityspend.shared.display.syncedDetail
 import com.qualityspend.shared.display.display
 import com.qualityspend.shared.display.groupByDay
 import com.qualityspend.shared.display.recentByDay
+import com.qualityspend.shared.display.withDates
 import com.qualityspend.shared.display.splitBalance
 import com.qualityspend.shared.display.summary
 import com.qualityspend.shared.display.topCategories
@@ -104,6 +105,29 @@ class DisplayTest {
         assertTrue(recent.isNotEmpty())
         assertTrue(recent.all { it.date >= LocalDate(2026, 11, 26) && it.date <= today })
         assertEquals(groups.filter { it.date >= LocalDate(2026, 11, 26) }.map { it.header }, recent.map { it.header })
+    }
+
+    @Test fun `date filter labels, ranges and the list filter`() {
+        val nov3 = LocalDate(2026, 11, 3)
+        val nov18 = LocalDate(2026, 11, 18)
+        assertEquals("Nov 3 – Nov 18, 2026", com.qualityspend.shared.display.DateFilter.range(nov18, nov3).label) // either order
+        assertEquals("Nov 3, 2026", Formatters.dateRange(nov3, nov3))
+        assertEquals("Dec 20, 2025 – Jan 4, 2026", Formatters.dateRange(LocalDate(2025, 12, 20), LocalDate(2026, 1, 4)))
+        assertEquals("2025", com.qualityspend.shared.display.DateFilter.InYear(2025).label)
+        assertEquals("November 2026", com.qualityspend.shared.display.DateFilter.InMonth(kotlinx.datetime.YearMonth(2026, 11)).label)
+
+        val base = com.qualityspend.shared.repo.TransactionFilter(month = kotlinx.datetime.YearMonth(2026, 10))
+        val year = base.withDates(com.qualityspend.shared.display.DateFilter.InYear(2025))
+        assertEquals(null, year.month)
+        assertEquals(LocalDate(2025, 1, 1), year.from)
+        assertEquals(LocalDate(2025, 12, 31), year.to)
+        assertEquals(com.qualityspend.shared.repo.TransactionFilter(), year.withDates(null))
+
+        val months = com.qualityspend.shared.display.DateFilter.recentMonths(data.today)
+        assertEquals(24, months.size)
+        assertEquals(kotlinx.datetime.YearMonth(2026, 11), months.first())
+        assertEquals(kotlinx.datetime.YearMonth(2024, 12), months.last())
+        assertEquals(listOf(2026, 2025, 2024, 2023, 2022), com.qualityspend.shared.display.DateFilter.recentYears(data.today))
     }
 
     @Test fun `connection card text`() {

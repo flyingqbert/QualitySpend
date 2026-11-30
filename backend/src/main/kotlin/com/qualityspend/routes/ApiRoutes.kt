@@ -98,6 +98,8 @@ private fun Route.transactionRoutes(s: Services) {
         val q = call.request.queryParameters
         val filter = TransactionFilter(
             month = q["month"]?.let(::parseMonth),
+            from = q["from"]?.let { parseDate(it, "from") },
+            to = q["to"]?.let { parseDate(it, "to") },
             category = q["category"],
             accountId = q["accountId"]?.toUuidOr400("accountId"),
             labelId = q["labelId"]?.toUuidOr400("labelId"),
@@ -191,6 +193,13 @@ private fun Route.budgetRoutes(s: Services) {
 }
 
 private fun ApplicationCall.idParam(): UUID = parameters["id"]!!.toUuidOr400()
+
+private fun parseDate(s: String, name: String): java.time.LocalDate =
+    try {
+        java.time.LocalDate.parse(s)
+    } catch (e: DateTimeParseException) {
+        throw badRequest("$name must look like 2026-11-30")
+    }
 
 private fun parseMonth(s: String): YearMonth =
     try {

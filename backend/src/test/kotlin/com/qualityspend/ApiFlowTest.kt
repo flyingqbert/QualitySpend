@@ -480,6 +480,11 @@ class ApiFlowTest {
             matt.patch("/v1/transactions/${matt.byMerchant("Store 2").id}") { setBody(TransactionUpdate(note = "sunscreen for the trip")) }
             assertEquals(listOf("Store 1"), matt.txns("?search=spring").map { it.merchant })
             assertEquals(listOf("Store 2"), matt.txns("?search=SUNSCREEN").map { it.merchant })
+
+            // Inclusive date range; either end can be open.
+            assertEquals(listOf("Store 4", "Store 3", "Store 2"), matt.txns("?from=2026-11-02&to=2026-11-04").map { it.merchant })
+            assertEquals(listOf("Store 5"), matt.txns("?from=2026-11-05").map { it.merchant })
+            assertEquals(HttpStatusCode.BadRequest, matt.get("/v1/transactions?from=nov").status)
         }
     }
 

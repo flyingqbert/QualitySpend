@@ -278,6 +278,8 @@ internal class TransactionsRepositoryImpl(
 
         private fun query(cursor: String?) = TransactionQuery(
             month = filter.month?.toString(),
+            from = filter.from?.toString(),
+            to = filter.to?.toString(),
             category = filter.categoryId,
             accountId = filter.accountId,
             labelId = filter.labelId,
