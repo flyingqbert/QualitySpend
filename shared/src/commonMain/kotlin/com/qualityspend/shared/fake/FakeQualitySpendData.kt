@@ -56,14 +56,17 @@ class FakeQualitySpendData(
     val labels: List<Label> = listOf(kidsLabel, reimbursableLabel)
 
     // ---------- Connections ----------
-    val bcuVisa = Account(ACCOUNT_BCU, "BCU Visa Signature", "4417", "credit", "credit card")
+    val bcuVisa = Account(
+        ACCOUNT_BCU, "BCU Visa Signature", "4417", "credit", "credit card",
+        balance = Money(41_238), available = Money(458_762), creditLimit = Money(500_000),
+    )
     val bcu = Connection(
         id = ITEM_BCU,
         institutionName = "Baxter Credit Union",
         status = ConnectionStatus.Connected,
         lastSyncedAt = now - 2.minutes,
         historyPending = false,
-        accounts = if (includeBcuChecking) listOf(bcuVisa, Account(ACCOUNT_BCU_CHECKING, "BCU Checking", "0921", "depository", "checking")) else listOf(bcuVisa),
+        accounts = if (includeBcuChecking) listOf(bcuVisa, Account(ACCOUNT_BCU_CHECKING, "BCU Checking", "0921", "depository", "checking", balance = Money(325_019), available = Money(325_019))) else listOf(bcuVisa),
     )
     val sampleBank = Connection(
         id = ITEM_SAMPLE,
@@ -71,7 +74,7 @@ class FakeQualitySpendData(
         status = ConnectionStatus.NeedsReauth,
         lastSyncedAt = now - 3.days,
         historyPending = false,
-        accounts = listOf(Account(ACCOUNT_SAMPLE, "Checking", "0000", "depository", "checking")),
+        accounts = listOf(Account(ACCOUNT_SAMPLE, "Checking", "0000", "depository", "checking", balance = Money(218_407), available = Money(213_407))),
     )
     val connections: List<Connection> = if (includeReauthExample) listOf(bcu, sampleBank) else listOf(bcu)
 

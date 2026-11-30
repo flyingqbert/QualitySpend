@@ -76,20 +76,10 @@ class SyncService(
             if (!page.hasMore) break
         }
 
-        // New accounts can show up after linking (e.g. a second card on the same login).
-        val knownAccounts = db.tx { accountIds(item.userId) }
-        if ((added + modified).any { it.accountId !in knownAccounts }) {
-            val accounts = plaid.getAccounts(item.token).accounts
-            db.tx {
-                accounts.forEach { a ->
-                    update(
-                        """INSERT INTO accounts (user_id, item_id, plaid_account_id, name, mask, type, subtype)
-                           VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (plaid_account_id) DO NOTHING""",
-                        item.userId, itemId, a.accountId, a.name, a.mask, a.type, a.subtype,
-                    )
-                }
-            }
-        }
+        // Every sync refreshes balances (Plaid's cached ones; free with Transactions) and picks up
+        // accounts that show up after linking (e.g. a second card on the same login).
+        val accounts = plaid.getAccounts(item.token).accounts
+        db.tx { upsertAccounts(item.userId, itemId, accounts) }
 
         db.tx {
             val accounts = accountIds(item.userId)

@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.padding
 import com.qualityspend.app.feature.accounts.DevResetForm
 import com.qualityspend.app.feature.accounts.DevResetSheet
 import com.qualityspend.app.feature.accounts.AccountsScreen
+import com.qualityspend.app.feature.accounts.AccountsInQualitySpendCard
+import androidx.compose.ui.Modifier
+import com.qualityspend.shared.model.Money
 import com.qualityspend.app.feature.accounts.AccountsUiState
 import com.qualityspend.app.feature.accounts.ManageAccountsSheet
 import com.qualityspend.app.feature.accounts.accountsUiState
@@ -21,6 +24,24 @@ class AccountsSnapshotTest {
     @Test fun accounts() {
         for (look in Look.entries) {
             paparazzi.snap("accounts", look) { AccountsScreen(previewAccountsState(), {}, {}, {}) }
+        }
+    }
+
+    /** Balance rows, one of each kind; every row is the same height at every text size. */
+    @Test fun balances() {
+        val data = FakeQualitySpendData(includeBcuChecking = true)
+        val extra = listOf(
+            data.bcuVisa.copy(id = "over", name = "Travel Visa", mask = "7710", balance = Money(201_200), available = Money(-1_200), creditLimit = Money(200_000)),
+            data.bcuVisa.copy(id = "none", name = "BCU Savings", mask = "3301", type = "depository", subtype = "savings", balance = null, available = null, creditLimit = null),
+        )
+        val state = accountsUiState(
+            Loadable(data.connections.map { if (it.id == data.bcu.id) it.copy(accounts = it.accounts + extra) else it }),
+            Loadable(data.devices), Loadable(data.rules), Loadable(data.categories), data.now,
+        )
+        for (look in Look.entries) {
+            paparazzi.snap("accounts_balances", look) {
+                AccountsInQualitySpendCard(state, onManage = {}, modifier = Modifier.padding(16.dp))
+            }
         }
     }
 

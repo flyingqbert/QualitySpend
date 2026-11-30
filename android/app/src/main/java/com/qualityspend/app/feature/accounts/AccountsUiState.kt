@@ -5,7 +5,10 @@ import com.qualityspend.app.core.plaid.LinkTarget
 import com.qualityspend.app.core.plaid.PendingPlaidLink
 import com.qualityspend.app.ui.designsystem.components.ConnectionState
 import com.qualityspend.shared.core.Loadable
+import com.qualityspend.shared.display.AccountBalanceDisplay
 import com.qualityspend.shared.display.Formatters
+import com.qualityspend.shared.display.balanceDisplay
+import com.qualityspend.shared.display.typeLabel
 import com.qualityspend.shared.display.deviceSubtitle
 import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.Category
@@ -85,8 +88,8 @@ data class AccountsUiState(
     /** "Accounts in QualitySpend" card: accounts shown in QualitySpend, across every connection. */
     val activeAccountCount: Int = 0,
     val totalAccountCount: Int = 0,
-    /** Shown accounts' names, in card order: "BCU Visa Signature ••4417". */
-    val activeAccountNames: List<String> = emptyList(),
+    /** Shown accounts with their balances, in card order. */
+    val activeAccounts: List<AccountBalanceDisplay> = emptyList(),
     /** The Manage Plaid accounts bottom sheet is open. */
     val manageAccountsOpen: Boolean = false,
     /** Debug builds: the "Remove all transactions" sheet; null = closed. */
@@ -100,15 +103,6 @@ data class DevResetForm(val removeRules: Boolean = false, val removeLabels: Bool
 /** "4 of 9 accounts active" */
 val AccountsUiState.activeAccountsSummary: String
     get() = "$activeAccountCount of $totalAccountCount ${if (totalAccountCount == 1) "account" else "accounts"} active"
-
-/** "BCU Visa Signature ••4417 · Checking ••0000 · Savings ••1200 and 2 more"; null when none are active. */
-val AccountsUiState.activeAccountsPreview: String?
-    get() {
-        if (activeAccountNames.isEmpty()) return null
-        val shown = activeAccountNames.take(3).joinToString(" · ")
-        val more = activeAccountNames.size - 3
-        return if (more > 0) "$shown and $more more" else shown
-    }
 
 /** TalkBack name of the card's button: "Manage Plaid accounts, 4 of 9 active". */
 val AccountsUiState.manageAccountsLabel: String
@@ -143,15 +137,12 @@ sealed interface AccountsAction {
     data object ConfirmDevReset : AccountsAction
 }
 
-/** "Credit card", "Checking": Plaid's subtype (or type), sentence case. */
-private fun Account.typeLabel(): String = (subtype ?: type).replaceFirstChar { it.uppercase() }
-
 fun Account.toRowModel(shownCount: Int): AccountRowModel {
     val locked = !hidden && shownCount <= 1
     return AccountRowModel(
         id = id,
         title = displayName,
-        typeLabel = typeLabel(),
+        typeLabel = typeLabel,
         shown = !hidden,
         canToggle = !locked,
         accessibilityLabel = "Show $displayName in QualitySpend",
@@ -211,15 +202,14 @@ fun accountsUiState(
     val list = connections.value
     val shownCount = list.orEmpty().shownAccountCount()
     // The card that needs action first, then server order (oldest link first).
-    val cards = list.orEmpty()
-        .sortedBy { if (it.status == ConnectionStatus.NeedsReauth) 0 else 1 }
-        .map { it.toCardModel(now, shownCount) }
+    val sorted = list.orEmpty().sortedBy { if (it.status == ConnectionStatus.NeedsReauth) 0 else 1 }
+    val cards = sorted.map { it.toCardModel(now, shownCount) }
     val rows = cards.flatMap { it.accounts }
     return local.copy(
         connections = cards,
         activeAccountCount = shownCount,
         totalAccountCount = rows.size,
-        activeAccountNames = rows.filter { it.shown }.map { it.title },
+        activeAccounts = sorted.flatMap { it.accounts }.filter { !it.hidden }.map { it.balanceDisplay() },
         manageAccountsOpen = local.manageAccountsOpen && cards.isNotEmpty(),
         needsAttention = list.orEmpty().any { it.status == ConnectionStatus.NeedsReauth },
         loading = list == null && connections.error == null,

@@ -1,6 +1,8 @@
 package com.qualityspend.shared
 
 import com.qualityspend.shared.display.BudgetStatus
+import com.qualityspend.shared.display.balanceDisplay
+import com.qualityspend.shared.display.typeLabel
 import com.qualityspend.shared.display.Formatters
 import com.qualityspend.shared.display.deviceSubtitle
 import com.qualityspend.shared.display.connectionSubtitle
@@ -199,5 +201,40 @@ class BudgetInputTest {
         )
         kotlin.test.assertEquals(com.qualityspend.shared.model.BudgetInput.Invalid, com.qualityspend.shared.model.BudgetInput.parse("abc"))
         kotlin.test.assertEquals(com.qualityspend.shared.model.BudgetInput.Invalid, com.qualityspend.shared.model.BudgetInput.parse("-5"))
+    }
+
+    @Test fun accountBalances() {
+        fun acct(type: String, sub: String?, bal: Long?, avail: Long? = null, limit: Long? = null) =
+            com.qualityspend.shared.model.Account("a", "Card", "4417", type, sub, false, bal?.let(::Money), avail?.let(::Money), limit?.let(::Money))
+        val card = acct("credit", "credit card", 41_238, 458_762, 500_000).balanceDisplay()
+        kotlin.test.assertEquals("$412.38", card.balanceText)
+        kotlin.test.assertEquals("$4,587.62 available of $5,000.00", card.detailText)
+        kotlin.test.assertEquals(0.0824f, card.creditUsed!!, 0.0001f)
+        kotlin.test.assertEquals("Card ••4417, credit card, $412.38 owed, $4,587.62 available of $5,000.00", card.accessibilityLabel)
+        // No "available" from the bank: limit minus balance.
+        kotlin.test.assertEquals("$1,500.00 available of $2,000.00", acct("credit", null, 50_000, limit = 200_000).balanceDisplay().detailText)
+        val over = acct("credit", "credit card", 201_200, -1_200, 200_000).balanceDisplay()
+        kotlin.test.assertEquals("Over limit by $12.00", over.detailText)
+        assertTrue(over.overLimit)
+        kotlin.test.assertEquals(1f, over.creditUsed)
+        // Credit with neither limit nor available: balance only, no bar.
+        val bare = acct("credit", "credit card", 10_000).balanceDisplay()
+        kotlin.test.assertNull(bare.detailText); kotlin.test.assertNull(bare.creditUsed)
+        val checking = acct("depository", "checking", 218_407, 213_407).balanceDisplay()
+        kotlin.test.assertEquals("Checking", checking.typeLabel)
+        kotlin.test.assertEquals("$2,134.07 available", checking.detailText)
+        kotlin.test.assertNull(checking.creditUsed)
+        kotlin.test.assertNull(acct("depository", "savings", 5_000, 5_000).balanceDisplay().detailText)
+        // A HELOC is a loan with a limit: a credit line. A plain loan is just owed.
+        kotlin.test.assertEquals("$47,647.50 available of $61,148.00", acct("loan", "home equity", 1_350_050, 4_764_750, 6_114_800).balanceDisplay().detailText)
+        val mortgage = acct("loan", "mortgage", 5_630_206).balanceDisplay()
+        kotlin.test.assertNull(mortgage.creditUsed)
+        kotlin.test.assertEquals("Card ••4417, mortgage, $56,302.06 owed", mortgage.accessibilityLabel)
+        kotlin.test.assertEquals(listOf("HSA", "401(k)", "Student loan", "Mortgage", "Home equity", "Money market"),
+            listOf("depository" to "hsa", "investment" to "401k", "loan" to "student", "loan" to "mortgage", "loan" to "home equity", "depository" to "money market")
+                .map { (t, st) -> acct(t, st, 1).typeLabel })
+        val none = acct("depository", "checking", null).balanceDisplay()
+        kotlin.test.assertNull(none.balanceText)
+        kotlin.test.assertEquals("Balance not reported yet", none.detailText)
     }
 }

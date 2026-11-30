@@ -117,7 +117,9 @@ class AccountsViewModelTest {
         val s = vm.state.value
         assertTrue(s.manageAccountsOpen)
         assertEquals("2 of 3 accounts active", s.activeAccountsSummary)
-        assertEquals("Checking ••0000 · BCU Visa Signature ••4417", s.activeAccountsPreview)
+        // Balance rows: shown accounts only, in card order.
+        assertEquals(listOf("Checking ••0000", "BCU Visa Signature ••4417"), s.activeAccounts.map { it.title })
+        assertEquals("$4,587.62 available of $5,000.00", s.activeAccounts.last().detailText)
         assertEquals("Manage Plaid accounts, 2 of 3 active", s.manageAccountsLabel)
 
         // Done (or close / swipe down) closes it; the change sticks.
@@ -146,9 +148,8 @@ class AccountsViewModelTest {
         assertTrue(backend.labelsRepo.labels.value.value.orEmpty().isNotEmpty()) // labels kept
     }
 
-    @Test fun `active accounts preview lists three then and N more`() {
-        val s = AccountsUiState(activeAccountCount = 5, totalAccountCount = 9, activeAccountNames = listOf("A ••1", "B ••2", "C ••3", "D ••4", "E ••5"))
-        assertEquals("A ••1 · B ••2 · C ••3 and 2 more", s.activeAccountsPreview)
+    @Test fun `active accounts summary`() {
+        val s = AccountsUiState(activeAccountCount = 5, totalAccountCount = 9)
         assertEquals("5 of 9 accounts active", s.activeAccountsSummary)
         assertEquals("1 of 1 account active", AccountsUiState(activeAccountCount = 1, totalAccountCount = 1).activeAccountsSummary)
     }

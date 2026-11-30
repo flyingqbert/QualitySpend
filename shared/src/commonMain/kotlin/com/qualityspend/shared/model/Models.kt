@@ -131,7 +131,18 @@ data class Account(
     val subtype: String?,
     /** "Show in QualitySpend" is off: still syncs, but its transactions are left out everywhere. */
     val hidden: Boolean = false,
+    /** Plaid's balance (refreshed on every sync); null when the bank doesn't report one. Credit: amount owed. */
+    val balance: Money? = null,
+    /** Credit: credit left. Depository: balance minus pending. */
+    val available: Money? = null,
+    /** Credit only. */
+    val creditLimit: Money? = null,
 ) {
+    /** A card or a credit line (e.g. a HELOC, which Plaid types as a loan with a limit): show what's left. */
+    val isCreditLine: Boolean get() = type == "credit" || (type == "loan" && creditLimit != null)
+    /** The balance is money owed (cards and loans). */
+    val balanceIsOwed: Boolean get() = type == "credit" || type == "loan"
+
     /** "BCU Visa Signature ••4417". */
     val displayName: String get() = if (mask.isNullOrEmpty()) name else "$name ••$mask"
 }

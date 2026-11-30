@@ -76,6 +76,15 @@ data class PlaidAccount(
     val mask: String? = null,
     val type: String,
     val subtype: String? = null,
+    val balances: PlaidBalances? = null,
+)
+
+/** Dollars as Plaid sends them. Credit: current = owed, available = credit left, limit = the credit limit. */
+@Serializable
+data class PlaidBalances(
+    val current: Double? = null,
+    val available: Double? = null,
+    val limit: Double? = null,
 )
 
 @Serializable

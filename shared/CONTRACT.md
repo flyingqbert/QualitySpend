@@ -104,7 +104,10 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   StartsWith, GreaterThan, LessThan*/, value, categoryId, labelIds, position, enabled)`;
   `RuleDraft(field, op, value, categoryId, labelIds, enabled)`; `rule.conditionText()` → `Merchant contains “Holiday”`.
 - `Connection(id, institutionName, status: ConnectionStatus /*Connected, NeedsReauth*/, lastSyncedAt, historyPending,
-  accounts: List<Account(id, name, mask, type, subtype, hidden)>)`; `account.displayName` → `BCU Visa Signature ••4417`.
+  accounts: List<Account(id, name, mask, type, subtype, hidden, balance, available, creditLimit)>)`; `account.displayName` → `BCU Visa Signature ••4417`.
+  Balances are Plaid's cached ones, refreshed on every sync (null when the bank doesn't report them; credit `balance` =
+  amount owed). Show them with `account.balanceDisplay()` (amount, "$4,587.62 available of $5,000.00" / "Over limit by …",
+  credit-used fraction, TalkBack label) and `account.typeLabel`.
   `hidden` = "Show in QualitySpend" is off (stored on the server, `PATCH /v1/accounts/{id}`). A hidden account keeps
   syncing, but the server leaves its transactions out of the transaction list, review queue, Overview, budgets and
   rule "apply to past". Filters (e.g. the Account filter) should only offer accounts where `!hidden`.

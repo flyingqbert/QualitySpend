@@ -4,6 +4,20 @@ import com.qualityspend.app.ui.designsystem.components.HelperText
 import com.qualityspend.app.ui.designsystem.components.SectionHeader
 import com.qualityspend.app.BuildConfig
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import com.qualityspend.app.ui.designsystem.components.BudgetProgressBar
+import com.qualityspend.app.ui.designsystem.components.STACK_AT_FONT_SCALE
+import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
+import com.qualityspend.shared.display.AccountBalanceDisplay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -230,20 +244,96 @@ private fun ConnectionCard(
     }
 }
 
-/** "Accounts in QualitySpend": which Plaid accounts are active, collapsed to a summary + one button. */
+/** "Accounts in QualitySpend": a summary, one balance row per active account, and the Manage button. */
 @Composable
-private fun AccountsInQualitySpendCard(state: AccountsUiState, onManage: () -> Unit) {
+internal fun AccountsInQualitySpendCard(state: AccountsUiState, onManage: () -> Unit, modifier: Modifier = Modifier) {
     val c = QsTheme.colors
-    QsCard {
+    QsCard(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("Accounts in QualitySpend", style = QsTheme.type.bodyStrong, color = c.ink, modifier = Modifier.semantics { heading() })
                 Text(state.activeAccountsSummary, style = QsTheme.type.label, color = c.ink)
-                state.activeAccountsPreview?.let { Text(it, style = QsTheme.type.caption, color = c.muted) }
+            }
+            if (state.activeAccounts.isNotEmpty()) {
+                Column {
+                    state.activeAccounts.forEach { a ->
+                        QsDivider()
+                        AccountBalanceRow(a)
+                    }
+                    QsDivider()
+                }
             }
             QsSecondaryButton(
                 "Manage Plaid accounts", onManage, Modifier.fillMaxWidth(), accessibilityLabel = state.manageAccountsLabel,
             )
+        }
+    }
+}
+
+/**
+ * One active account: name and balance, a credit-used bar for cards with a limit, then type and what's
+ * available. Every row is the same height at every text size: an invisible stand-in with all the lines
+ * (as a card has) sets the height, the visible lines are centred on it, and each line is a single line.
+ */
+@Composable
+private fun AccountBalanceRow(model: AccountBalanceDisplay) {
+    val c = QsTheme.colors
+    val stacked = LocalDensity.current.fontScale >= STACK_AT_FONT_SCALE
+    val amountStyle = QsTheme.type.bodyMedium.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = TabularNumbers)
+    val one = @Composable { text: String, style: TextStyle, color: Color, m: Modifier ->
+        Text(text, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = m)
+    }
+    val detailColor = if (model.overLimit) c.warning else c.muted
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics { contentDescription = model.accessibilityLabel }
+            .padding(vertical = 12.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        // Height stand-in: the tallest row (title, amount, bar, type, detail).
+        Column(Modifier.alpha(0f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (stacked) {
+                one("A", QsTheme.type.bodyMedium, c.ink, Modifier)
+                one("A", amountStyle, c.ink, Modifier)
+                Box(Modifier.height(6.dp))
+                one("A", QsTheme.type.caption, c.ink, Modifier)
+                one("A", QsTheme.type.caption, c.ink, Modifier)
+            } else {
+                Row { one("A", QsTheme.type.bodyMedium, c.ink, Modifier); one("A", amountStyle, c.ink, Modifier) }
+                Box(Modifier.height(6.dp))
+                one("A", QsTheme.type.caption, c.ink, Modifier)
+            }
+        }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val amount = model.balanceText ?: "No balance"
+            val amountColor = if (model.balanceText == null) c.muted else c.ink
+            if (stacked) {
+                one(model.title, QsTheme.type.bodyMedium, c.ink, Modifier)
+                one(amount, amountStyle, amountColor, Modifier)
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    one(model.title, QsTheme.type.bodyMedium, c.ink, Modifier.weight(1f))
+                    one(amount, amountStyle, amountColor, Modifier)
+                }
+            }
+            model.creditUsed?.let { used ->
+                BudgetProgressBar(
+                    progress = used, over = model.overLimit, label = "${model.title} credit used",
+                    stateDescription = model.detailText ?: "",
+                )
+            }
+            if (stacked) {
+                one(model.typeLabel, QsTheme.type.caption, c.muted, Modifier)
+                model.detailText?.let { one(it, QsTheme.type.caption, detailColor, Modifier) }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    one(model.typeLabel, QsTheme.type.caption, c.muted, Modifier.weight(1f))
+                    model.detailText?.let {
+                        one(it, QsTheme.type.caption.copy(fontFeatureSettings = TabularNumbers), detailColor, Modifier)
+                    }
+                }
+            }
         }
     }
 }

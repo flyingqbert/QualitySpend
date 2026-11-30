@@ -38,14 +38,9 @@ class ItemService(
 
     suspend fun list(userId: UUID): List<ItemDto> = db.tx {
         val accounts = query(
-            "SELECT id, item_id, name, mask, type, subtype, hidden FROM accounts WHERE user_id = ? ORDER BY name",
+            "SELECT item_id, $ACCOUNT_COLUMNS FROM accounts WHERE user_id = ? ORDER BY name",
             userId,
-        ) {
-            it.uuid("item_id") to AccountDto(
-                it.uuid("id").toString(), it.getString("name"), it.getString("mask"), it.getString("type"),
-                it.getString("subtype"), it.getBoolean("hidden"),
-            )
-        }
+        ) { it.uuid("item_id") to it.accountDto() }
             .groupBy({ it.first }, { it.second })
         query(
             """SELECT id, institution_name, status, last_synced_at, history_ready FROM plaid_items
@@ -71,12 +66,7 @@ class ItemService(
     suspend fun setAccountHidden(userId: UUID, accountId: UUID, hidden: Boolean): AccountDto = db.tx {
         requireOwned(Owned.ACCOUNT, accountId, userId)
         update("UPDATE accounts SET hidden = ? WHERE id = ?", hidden, accountId)
-        one("SELECT id, name, mask, type, subtype, hidden FROM accounts WHERE id = ?", accountId) {
-            AccountDto(
-                it.uuid("id").toString(), it.getString("name"), it.getString("mask"), it.getString("type"),
-                it.getString("subtype"), it.getBoolean("hidden"),
-            )
-        }!!
+        one("SELECT $ACCOUNT_COLUMNS FROM accounts WHERE id = ?", accountId) { it.accountDto() }!!
     }
 
     /** A short-lived token the app uses to open Plaid Link — or, with an itemId, to fix a connection (update mode). */
@@ -115,13 +105,7 @@ class ItemService(
                 userId, exchanged.itemId, cipher.encrypt(exchanged.accessToken),
                 req.institutionId ?: accounts.item.institutionId, req.institutionName,
             ) { it.uuid("id") }!!
-            accounts.accounts.forEach { a ->
-                update(
-                    """INSERT INTO accounts (user_id, item_id, plaid_account_id, name, mask, type, subtype)
-                       VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (plaid_account_id) DO NOTHING""",
-                    userId, id, a.accountId, a.name, a.mask, a.type, a.subtype,
-                )
-            }
+            upsertAccounts(userId, id, accounts.accounts)
             id
         }
         // The first sync often comes back empty while Plaid loads history; the

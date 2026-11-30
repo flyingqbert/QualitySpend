@@ -3,6 +3,7 @@ package com.qualityspend
 import com.qualityspend.shared.api.DevResetRequest
 import com.qualityspend.shared.api.DevResetResult
 import com.qualityspend.plaid.PlaidAccount
+import com.qualityspend.plaid.PlaidBalances
 import com.qualityspend.plaid.PlaidException
 import com.qualityspend.shared.api.AccountDto
 import com.qualityspend.shared.api.AccountUpdate
@@ -517,6 +518,37 @@ class ApiFlowTest {
 
             val bad = matt.get("/v1/overview?month=nov")
             assertEquals(HttpStatusCode.BadRequest, bad.status)
+        }
+    }
+
+    @Test fun `account balances come from Plaid and refresh on every sync`() {
+        val plaid = FakePlaid()
+        plaid.accounts = listOf(
+            PlaidAccount("acc-bcu", "BCU Visa Signature", null, "4417", "credit", "credit card", PlaidBalances(412.38, 4587.62, 5000.0)),
+            PlaidAccount("acc-chk", "BCU Checking", null, "0921", "depository", "checking", PlaidBalances(2184.07, 2134.07, null)),
+        )
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            matt.linkAndSync()
+            suspend fun accounts() = matt.get("/v1/items").body<List<ItemDto>>().single().accounts.associateBy { it.name }
+            val card = accounts().getValue("BCU Visa Signature")
+            assertEquals(41238L, card.balanceCents)
+            assertEquals(458762L, card.availableCents)
+            assertEquals(500000L, card.creditLimitCents)
+            assertTrue(card.balanceUpdatedAt != null)
+            assertEquals(218407L, accounts().getValue("BCU Checking").balanceCents)
+            assertEquals(null, accounts().getValue("BCU Checking").creditLimitCents)
+
+            // A sync with no new transactions still refreshes balances, and keeps "Show in QualitySpend".
+            matt.patch("/v1/accounts/${card.id}") { setBody(AccountUpdate(hidden = true)) }
+            plaid.accounts = plaid.accounts.map {
+                if (it.accountId == "acc-bcu") it.copy(balances = PlaidBalances(500.0, null, 5000.0)) else it
+            }
+            matt.post("/v1/items/${matt.get("/v1/items").body<List<ItemDto>>().single().id}/sync")
+            val after = accounts().getValue("BCU Visa Signature")
+            assertEquals(50000L, after.balanceCents)
+            assertEquals(null, after.availableCents)
+            assertTrue(after.hidden)
         }
     }
 

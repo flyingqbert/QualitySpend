@@ -62,6 +62,14 @@ data class AccountDto(
     val subtype: String?,
     /** Off in "Show in QualitySpend": still syncs, but its transactions are left out everywhere. */
     val hidden: Boolean = false,
+    /** Plaid's balances in cents, refreshed on every sync; null when the bank doesn't report one. Credit: amount owed. */
+    val balanceCents: Long? = null,
+    /** Credit: credit left. Depository: balance minus pending. */
+    val availableCents: Long? = null,
+    /** Credit only. */
+    val creditLimitCents: Long? = null,
+    /** ISO-8601 instant the balances were fetched. */
+    val balanceUpdatedAt: String? = null,
 )
 
 /** PATCH /v1/accounts/{id} */
