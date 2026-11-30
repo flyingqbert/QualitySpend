@@ -1,6 +1,7 @@
 package com.qualityspend.app.feature.transactions
 
 import androidx.lifecycle.SavedStateHandle
+import com.qualityspend.app.feature.common.parseMonthArg
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qualityspend.app.R
@@ -44,7 +45,16 @@ class TransactionsViewModel(
 ) : ViewModel() {
 
     private val initialView = if (savedStateHandle.get<Boolean>("needsReview") == true) TxnView.NeedsReview else TxnView.All
-    private val local = MutableStateFlow(TransactionsUiState(filters = TxnFilters(view = initialView)))
+    // A Budgets row opens one category's month.
+    private val local = MutableStateFlow(
+        TransactionsUiState(
+            filters = TxnFilters(
+                view = initialView,
+                categoryId = savedStateHandle.get<String>("categoryId"),
+                month = parseMonthArg(savedStateHandle.get<String>("month")),
+            ),
+        ),
+    )
     private var searchJob: Job? = null
 
     private val pager: StateFlow<TransactionPager> = local.map { it.filters.toFilter() }
@@ -81,6 +91,7 @@ class TransactionsViewModel(
                 local.update { it.copy(sheet = null) }
                 setFilters { it.copy(categoryId = action.categoryId) }
             }
+            TransactionsAction.ClearMonth -> setFilters { it.copy(month = null) }
             is TransactionsAction.PickAccount -> {
                 local.update { it.copy(sheet = null) }
                 setFilters { it.copy(accountId = action.accountId) }

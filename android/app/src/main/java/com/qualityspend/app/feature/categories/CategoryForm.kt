@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -26,8 +27,10 @@ import com.qualityspend.app.ui.designsystem.components.FieldLabel
 import com.qualityspend.app.ui.designsystem.components.QsCard
 import com.qualityspend.app.ui.designsystem.components.QsDivider
 import com.qualityspend.app.ui.designsystem.components.QsLabeledSwitch
+import com.qualityspend.app.ui.designsystem.components.QsTextButton
 import com.qualityspend.app.ui.designsystem.components.QsTextField
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
+import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.model.BudgetInput
 import com.qualityspend.shared.model.Category
 import com.qualityspend.shared.model.Money
@@ -43,7 +46,12 @@ data class CategoryForm(
     val budgetError: UiText? = null,
     /** Server error (e.g. duplicate name) shown under the name. */
     val saving: Boolean = false,
+    /** The category the name duplicates: offered as "Use Groceries" under the name error. */
+    val existing: ExistingCategory? = null,
 ) {
+    /** The primary button stays disabled while the name error stands (fix the name or use the existing one). */
+    val canSubmit: Boolean get() = nameError == null
+
     companion object {
         fun from(c: Category) = CategoryForm(
             name = c.name,
@@ -52,6 +60,21 @@ data class CategoryForm(
             rollover = c.rollover,
         )
     }
+}
+
+/** An existing category the typed name collides with. */
+@Immutable
+data class ExistingCategory(val id: String, val name: String)
+
+/**
+ * The form after a failed save: name errors go under the Name field, and a duplicate name also
+ * points at the active category it matches (from [all]) so the person can use that one instead.
+ */
+fun CategoryForm.afterSaveError(error: AppError, all: List<Category>): CategoryForm {
+    val existing = if (error is AppError.DuplicateName) {
+        all.firstOrNull { !it.archived && it.name.equals(name.trim(), ignoreCase = true) }?.let { ExistingCategory(it.id, it.name) }
+    } else null
+    return copy(saving = false, nameError = error.nameErrorOrNull(), existing = existing)
 }
 
 /** What a valid form saves. */
@@ -79,18 +102,31 @@ fun CategoryFormFields(
     onChange: (CategoryForm) -> Unit,
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Shown as "Use <name>" under a duplicate-name error; null hides it. */
+    onUseExisting: ((ExistingCategory) -> Unit)? = null,
 ) {
     // "No budget" is selected whenever it's chosen or the amount is blank (a blank amount means track only).
     val trackOnly = form.noBudget || form.budgetText.isBlank()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column {
         QsTextField(
             value = form.name,
-            onValueChange = { onChange(form.copy(name = it, nameError = null)) },
+            onValueChange = { onChange(form.copy(name = it, nameError = null, existing = null)) },
             label = stringResource(R.string.categories_name),
             placeholder = stringResource(R.string.categories_name_placeholder),
             error = form.nameError?.asString(),
             imeAction = ImeAction.Next,
         )
+        val existing = form.existing
+        if (existing != null && form.nameError != null && onUseExisting != null) {
+            // Text lines up with the field's edge (the button's own 12dp padding is pulled back).
+            QsTextButton(
+                stringResource(R.string.categories_use_existing, existing.name),
+                onClick = { onUseExisting(existing) },
+                modifier = Modifier.offset(x = (-12).dp),
+            )
+        }
+    }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             FieldLabel(stringResource(R.string.categories_budget_heading))
             QsCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {

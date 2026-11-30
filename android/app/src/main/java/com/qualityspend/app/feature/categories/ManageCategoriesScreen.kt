@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,9 +55,15 @@ import com.qualityspend.shared.fake.FakeQualitySpendData
 fun ManageCategoriesRoute(
     onBack: () -> Unit,
     onNewCategory: () -> Unit,
+    openCategoryId: String? = null,
+    onCategoryOpened: () -> Unit = {},
     vm: ManageCategoriesViewModel = org.koin.compose.viewmodel.koinViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    // Back from New category's "Use Groceries": open that category's editor.
+    LaunchedEffect(openCategoryId) {
+        openCategoryId?.let { vm.onAction(ManageCategoriesAction.Edit(it)); onCategoryOpened() }
+    }
     MessageEffect(
         state.message,
         onShown = { vm.onAction(ManageCategoriesAction.MessageShown) },

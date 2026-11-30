@@ -22,7 +22,9 @@
     <string name="categories_rollover_hint">Unused budget carries forward; overspend reduces next month.</string>
     <string name="categories_rollover_for">Rollover for %1$s</string>
     <string name="categories_create">Create category</string>
-    <string name="categories_create_and_assign">Create and categorize %1$s</string>
+    <string name="categories_create_and_assign">Create and file</string>
+    <string name="categories_use_existing">Use %1$s</string>
+    <string name="categories_used_existing">%1$s filed under %2$s.</string>
     <string name="categories_error_name">Give the category a name.</string>
     <string name="categories_error_amount">Enter an amount like 250 or 49.99.</string>
     <string name="categories_created">Created %1$s.</string>

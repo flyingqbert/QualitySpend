@@ -304,6 +304,15 @@ fun qsSwitchColors() = QsTheme.colors.let { c ->
         uncheckedTrackColor = c.surface,
         uncheckedBorderColor = c.muted,
         uncheckedIconColor = c.surface,
+        // Disabled (e.g. rollover on a no-budget row): the unchecked look, faded like disabled buttons.
+        disabledUncheckedThumbColor = c.muted.copy(alpha = 0.45f),
+        disabledUncheckedTrackColor = c.surface,
+        disabledUncheckedBorderColor = c.hairline,
+        disabledUncheckedIconColor = c.surface,
+        disabledCheckedThumbColor = c.onAccent,
+        disabledCheckedTrackColor = c.accent.copy(alpha = 0.45f),
+        disabledCheckedBorderColor = c.accent.copy(alpha = 0.0f),
+        disabledCheckedIconColor = c.accent.copy(alpha = 0.45f),
     )
 }
 

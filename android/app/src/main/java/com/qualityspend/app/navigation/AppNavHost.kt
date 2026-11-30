@@ -1,6 +1,8 @@
 package com.qualityspend.app.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -47,6 +49,10 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
                 onEditBudgets = { month -> navController.navigate(BudgetEditRoute(month.toArg())) },
                 onReviewUncategorized = { navController.navigateToTab(TransactionsRoute(needsReview = true), restore = false) },
                 onManageCategories = { navController.navigate(ManageCategoriesRoute) },
+                // Arguments must win over the tab's saved filters, like the review card.
+                onOpenCategory = { id, month ->
+                    navController.navigateToTab(TransactionsRoute(categoryId = id, month = month.toArg()), restore = false)
+                },
             )
         }
         composable<AccountsRoute> {
@@ -66,15 +72,29 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
         composable<SplitRoute> { SplitScreenRoute(onBack = { navController.popBackStack() }) }
         composable<BudgetEditRoute> { BudgetEditScreenRoute(onBack = { navController.popBackStack() }) }
         composable<RulesRoute> { RulesScreenRoute(onBack = { navController.popBackStack() }) }
-        composable<ManageCategoriesRoute> {
+        composable<ManageCategoriesRoute> { entry ->
+            // Set by New category's "Use Groceries": open that category's editor on return.
+            val openCategoryId by entry.savedStateHandle.getStateFlow<String?>(OPEN_CATEGORY_KEY, null).collectAsState()
             ManageCategoriesScreenRoute(
                 onBack = { navController.popBackStack() },
                 onNewCategory = { navController.navigate(NewCategoryRoute()) },
+                openCategoryId = openCategoryId,
+                onCategoryOpened = { entry.savedStateHandle[OPEN_CATEGORY_KEY] = null },
             )
         }
-        composable<NewCategoryRoute> { NewCategoryScreenRoute(onBack = { navController.popBackStack() }) }
+        composable<NewCategoryRoute> {
+            NewCategoryScreenRoute(
+                onBack = { navController.popBackStack() },
+                onOpenExisting = { id ->
+                    navController.previousBackStackEntry?.savedStateHandle?.set(OPEN_CATEGORY_KEY, id)
+                    navController.popBackStack()
+                },
+            )
+        }
     }
 }
+
+private const val OPEN_CATEGORY_KEY = "openCategoryId"
 
 /**
  * Switch tabs the standard way: one back stack per tab, saved and restored, and re-selecting a

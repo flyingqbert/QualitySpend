@@ -6,6 +6,7 @@ import com.qualityspend.app.feature.categories.EditCategoryState
 import com.qualityspend.app.feature.categories.ManageCategoriesScreen
 import com.qualityspend.app.feature.categories.MergePickerSheet
 import com.qualityspend.app.feature.categories.MergePickerState
+import com.qualityspend.app.feature.categories.ExistingCategory
 import com.qualityspend.app.feature.categories.NewCategoryScreen
 import com.qualityspend.app.feature.categories.NewCategoryUiState
 import com.qualityspend.app.feature.categories.categoryOptions
@@ -49,7 +50,12 @@ class CategoriesSnapshotTest {
 
     @Test fun newCategoryTrackOnlyWithError() = paparazzi.snap("category_new_track_only") {
         NewCategoryScreen(
-            NewCategoryUiState(CategoryForm(name = "Groceries", noBudget = true, nameError = UiText.Plain("You already have a category called Groceries.")), assignToMerchant = "Amazon"),
+            NewCategoryUiState(CategoryForm(
+                name = "Groceries",
+                noBudget = true,
+                nameError = UiText.Plain("You already have a category called Groceries."),
+                existing = data.categories.first { it.name == "Groceries" }.let { ExistingCategory(it.id, it.name) },
+            ), assignToMerchant = "Amazon"),
             {}, {},
         )
     }

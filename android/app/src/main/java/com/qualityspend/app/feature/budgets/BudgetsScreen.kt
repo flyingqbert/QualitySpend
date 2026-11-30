@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -17,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -57,11 +59,15 @@ fun BudgetsRoute(
     onEditBudgets: (YearMonth) -> Unit,
     onReviewUncategorized: () -> Unit,
     onManageCategories: () -> Unit,
+    onOpenCategory: (categoryId: String, month: YearMonth) -> Unit,
     vm: BudgetsViewModel = org.koin.compose.viewmodel.koinViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     MessageEffect(state.message, onShown = { vm.onAction(BudgetsAction.MessageShown) })
-    BudgetsScreen(state, vm::onAction, { onEditBudgets(vm.currentMonth()) }, onReviewUncategorized, onManageCategories)
+    BudgetsScreen(
+        state, vm::onAction, { onEditBudgets(vm.currentMonth()) }, onReviewUncategorized, onManageCategories,
+        onOpenCategory = { id -> onOpenCategory(id, vm.currentMonth()) },
+    )
 }
 
 /** m-budgets. Stateless. */
@@ -73,6 +79,8 @@ fun BudgetsScreen(
     onReviewUncategorized: () -> Unit,
     onManageCategories: () -> Unit,
     modifier: Modifier = Modifier,
+    /** A category row: that category's transactions for the shown month. */
+    onOpenCategory: (categoryId: String) -> Unit = {},
 ) {
     Column(modifier.fillMaxSize()) {
         QsTopBar(stringResource(R.string.budgets_title)) {
@@ -100,7 +108,7 @@ fun BudgetsScreen(
                                 onAction = onEditBudgets,
                             )
                         } else {
-                            CategoryBudgets(state)
+                            CategoryBudgets(state, onOpenCategory)
                         }
                         QsListCard {
                             NavigationRow(stringResource(R.string.budgets_manage_categories), onManageCategories, icon = QsIcons.Categories)
@@ -180,17 +188,31 @@ private fun UncategorizedCard(amount: String, caption: String, onReview: () -> U
 }
 
 @Composable
-private fun CategoryBudgets(state: BudgetsUiState) {
+private fun CategoryBudgets(state: BudgetsUiState, onOpenCategory: (String) -> Unit) {
     val c = QsTheme.colors
     val listLabel = stringResource(R.string.budgets_category_list)
     QsListCard(Modifier.semantics { contentDescription = listLabel }) {
         state.rows.forEachIndexed { i, row ->
-            BudgetProgressRow(row)
+            val id = row.categoryId
+            BudgetProgressRow(
+                row,
+                onClick = id?.let { { onOpenCategory(it) } },
+                onClickLabel = stringResource(R.string.budgets_show_transactions, row.categoryName),
+            )
             if (i < state.rows.lastIndex || state.trackOnly.isNotEmpty()) QsDivider()
         }
         state.trackOnly.forEachIndexed { i, row ->
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 10.dp).semantics(mergeDescendants = true) {},
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .clickable(
+                        onClickLabel = stringResource(R.string.budgets_show_transactions, row.name),
+                        role = Role.Button,
+                        onClick = { onOpenCategory(row.categoryId) },
+                    )
+                    .padding(start = 16.dp, end = 6.dp, top = 10.dp, bottom = 10.dp)
+                    .semantics(mergeDescendants = true) {},
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
@@ -198,6 +220,7 @@ private fun CategoryBudgets(state: BudgetsUiState) {
                     Text(stringResource(R.string.budgets_track_only), style = QsTheme.type.caption, color = c.muted)
                 }
                 MoneyText(row.spent)
+                Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.padding(start = 2.dp).size(16.dp))
             }
             if (i < state.trackOnly.lastIndex) QsDivider()
         }

@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.qualityspend.app.R
 import com.qualityspend.app.feature.categories.CategoryForm
 import com.qualityspend.app.feature.categories.messageUnlessName
-import com.qualityspend.app.feature.categories.nameErrorOrNull
+import com.qualityspend.app.feature.categories.afterSaveError
 import com.qualityspend.app.feature.categories.validate
 import com.qualityspend.app.feature.common.UiMessage
 import com.qualityspend.app.feature.common.UiText
@@ -101,7 +101,7 @@ class TransactionDetailViewModel(
     fun onAction(action: TransactionDetailAction) {
         when (action) {
             is TransactionDetailAction.PickCategory -> {
-                local.update { it.copy(categoryPickerOpen = false) }
+                local.update { it.copy(categoryPickerOpen = false, newCategory = null) }
                 pick(action.categoryId)
             }
             TransactionDetailAction.OpenCategoryPicker -> local.update { it.copy(categoryPickerOpen = true) }
@@ -277,7 +277,7 @@ class TransactionDetailViewModel(
         viewModelScope.launch {
             when (val r = categories.create(input.name, input.monthlyBudget, input.rollover)) {
                 is ApiResult.Err -> local.update {
-                    it.copy(newCategory = it.newCategory?.copy(saving = false, nameError = r.error.nameErrorOrNull()), message = r.error.messageUnlessName())
+                    it.copy(newCategory = it.newCategory?.afterSaveError(r.error, categories.allCategories.value.value.orEmpty()), message = r.error.messageUnlessName())
                 }
                 is ApiResult.Ok -> {
                     local.update { it.copy(newCategory = null) }

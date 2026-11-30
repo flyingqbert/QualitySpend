@@ -268,15 +268,22 @@ fun NewCategorySheet(state: TransactionDetailUiState, onAction: (TransactionDeta
         asSheet = asSheet,
         footer = {
             QsPrimaryButton(
-                stringResource(R.string.categories_create_and_assign, state.merchant),
+                stringResource(R.string.categories_create_and_assign),
                 onClick = { onAction(TransactionDetailAction.SaveNewCategory) },
                 loading = form.saving,
+                enabled = form.canSubmit,
                 modifier = Modifier.fillMaxWidth(),
             )
         },
     ) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            CategoryFormFields(form, onChange = { onAction(TransactionDetailAction.EditNewCategory(it)) }, onSubmit = { onAction(TransactionDetailAction.SaveNewCategory) })
+            CategoryFormFields(
+                form,
+                onChange = { onAction(TransactionDetailAction.EditNewCategory(it)) },
+                onSubmit = { onAction(TransactionDetailAction.SaveNewCategory) },
+                // "Use Groceries": file this transaction under the existing category instead.
+                onUseExisting = { onAction(TransactionDetailAction.PickCategory(it.id)) },
+            )
         }
     }
 }

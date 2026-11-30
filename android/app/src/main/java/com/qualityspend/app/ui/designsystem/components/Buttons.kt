@@ -58,8 +58,9 @@ private fun QsButtonBase(
     text: String,
     accessibilityLabel: String?,
     loadingText: String? = null,
+    disabledAlpha: Float = 0.45f,
 ) {
-    val alpha = if (enabled) 1f else 0.45f
+    val alpha = if (enabled) 1f else disabledAlpha
     Surface(
         onClick = { if (!loading) onClick() },
         modifier = modifier
@@ -184,11 +185,18 @@ fun QsTextButton(
     muted: Boolean = false,
     enabled: Boolean = true,
     accessibilityLabel: String? = null,
+    /**
+     * While disabled, show muted text at full opacity instead of faded accent: for labels that
+     * carry information while waiting ("Resend in 0:24").
+     */
+    mutedWhenDisabled: Boolean = false,
 ) {
     val c = QsTheme.colors
+    val quiet = !enabled && mutedWhenDisabled
     QsButtonBase(
-        onClick, modifier, enabled, false, Color.Transparent, if (muted) c.muted else c.accent, null,
+        onClick, modifier, enabled, false, Color.Transparent, if (muted || quiet) c.muted else c.accent, null,
         QsButtonSize.Small, if (muted) QsTheme.type.label else QsTheme.type.bodyStrong, icon, text, accessibilityLabel,
+        disabledAlpha = if (mutedWhenDisabled) 1f else 0.45f,
     )
 }
 

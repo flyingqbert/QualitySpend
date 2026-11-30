@@ -153,6 +153,10 @@ private fun FilterChips(state: TransactionsUiState, onAction: (TransactionsActio
                 .height(32.dp)
                 .background(QsTheme.colors.hairline),
         )
+        // Set only when opened from a Budgets row; tapping it shows every month again.
+        state.monthFilterName?.let { month ->
+            QsFilterChip(month, selected = true, onClick = { onAction(TransactionsAction.ClearMonth) }, role = Role.Checkbox)
+        }
         QsFilterChip(stringResource(R.string.txns_filter_pending), state.filters.pending, { onAction(TransactionsAction.TogglePending) }, icon = QsIcons.Clock, role = Role.Checkbox)
         QsFilterChip(
             state.categoryFilterName ?: stringResource(R.string.txns_filter_category),

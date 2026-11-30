@@ -97,7 +97,7 @@ fun budgetsUiState(
         uncategorizedCaption = uncategorizedCaption(uncategorizedCount ?: 0),
         rows = b.budgetedLines.map { line ->
             val d = line.display()
-            BudgetRowModel(d.name, d.spentText, d.ofText.orEmpty(), d.statusText, d.status == BudgetStatus.Over, d.progress, d.percent ?: 0, d.rollover)
+            BudgetRowModel(d.name, d.spentText, d.ofText.orEmpty(), d.statusText, d.status == BudgetStatus.Over, d.progress, d.percent ?: 0, d.rollover, categoryId = line.categoryId)
         },
         trackOnly = b.lines.filter { it.budget == null }.map { TrackOnlyRow(it.categoryId, it.categoryName, it.spent.format()) },
     )

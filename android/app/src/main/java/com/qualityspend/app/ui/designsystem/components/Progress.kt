@@ -1,6 +1,7 @@
 package com.qualityspend.app.ui.designsystem.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +13,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -21,6 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -33,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
 import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
 
@@ -95,16 +102,26 @@ data class BudgetRowModel(
     /** Uncapped percent, e.g. 111. */
     val percent: Int,
     val rollsOver: Boolean = false,
+    /** Set where the row opens that category's transactions (Budgets). */
+    val categoryId: String? = null,
 )
 
 /**
  * One category row from m-home / m-budgets: name (+ "Rolls over"), "$742.18 of $900",
  * bar, and "$157.82 left" / "Over by $39.40". Use inside a [QsListCard].
+ * With [onClick] the whole row is one button with a trailing chevron (Budgets → that category's transactions).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun BudgetProgressRow(model: BudgetRowModel, modifier: Modifier = Modifier, showRollover: Boolean = true) {
+fun BudgetProgressRow(
+    model: BudgetRowModel,
+    modifier: Modifier = Modifier,
+    showRollover: Boolean = true,
+    onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
+) {
     val c = QsTheme.colors
+    val click = onClick
     val state = if (model.over) "${model.status}, ${model.percent}% of budget" else "${model.percent}% of budget used, ${model.status}"
     val spoken = buildString {
         append(model.categoryName).append(", ").append(model.spent).append(" ").append(model.ofBudget)
@@ -112,17 +129,23 @@ fun BudgetProgressRow(model: BudgetRowModel, modifier: Modifier = Modifier, show
         else append(", ").append(model.percent).append("% used, ").append(model.status)
         if (showRollover && model.rollsOver) append(", rolls over")
     }
-    Column(
+    Row(
         modifier
             .fillMaxWidth()
+            .then(if (click != null) Modifier.clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = click) else Modifier)
             // One TalkBack stop: "Dining out, $389.40 of $350, over by $39.40, 111% of budget".
             .clearAndSetSemantics {
                 contentDescription = spoken
                 progressBarRangeInfo = ProgressBarRangeInfo(current = model.progress.coerceIn(0f, 1f), range = 0f..1f)
+                if (click != null) {
+                    role = Role.Button
+                    onClick(label = onClickLabel) { click(); true }
+                }
             }
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(start = 16.dp, end = if (click != null) 6.dp else 16.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val amounts = buildAnnotatedString {
             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = c.ink)) { append(model.spent) }
             withStyle(SpanStyle(color = c.muted)) { append(" ${model.ofBudget}") }
@@ -163,5 +186,9 @@ fun BudgetProgressRow(model: BudgetRowModel, modifier: Modifier = Modifier, show
                 Box(Modifier.widthIn(min = 122.dp), contentAlignment = Alignment.CenterEnd) { status() }
             }
         }
+    }
+    if (click != null) {
+        Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.padding(start = 2.dp).size(16.dp))
+    }
     }
 }

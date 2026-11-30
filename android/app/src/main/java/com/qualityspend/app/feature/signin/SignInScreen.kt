@@ -240,6 +240,8 @@ fun EmailSheetBody(state: EmailSheetState, onAction: (SignInAction) -> Unit) {
                 if (wait > 0) "Resend in 0:${wait.toString().padStart(2, '0')}" else if (state.sending) "Sending…" else "Resend link",
                 { onAction(SignInAction.ResendEmailLink) },
                 enabled = wait == 0 && !state.sending,
+                // The countdown is information: readable muted text while waiting, accent once it can be tapped.
+                mutedWhenDisabled = true,
             )
             QsTextButton("Use a different email", { onAction(SignInAction.OpenEmail) }, muted = true)
         }

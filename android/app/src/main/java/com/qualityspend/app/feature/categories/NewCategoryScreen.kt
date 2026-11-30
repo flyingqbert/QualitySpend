@@ -44,16 +44,20 @@ import kotlinx.coroutines.launch
 @Immutable
 data class NewCategoryUiState(
     val form: CategoryForm = CategoryForm(),
-    /** Merchant of the transaction the new category will be assigned to ("Create and categorize Amazon"). */
+    /** Merchant of the transaction the new category will be assigned to (the button then reads "Create and file"). */
     val assignToMerchant: String? = null,
     /** Saved: the Route pops back. */
     val done: Boolean = false,
+    /** "Use Groceries" from Manage (no transaction to file): the Route goes back and opens this category. */
+    val openExistingId: String? = null,
     val message: UiMessage? = null,
 )
 
 sealed interface NewCategoryAction {
     data class Edit(val form: CategoryForm) : NewCategoryAction
     data object Save : NewCategoryAction
+    /** "Use Groceries" under a duplicate-name error. */
+    data class UseExisting(val category: ExistingCategory) : NewCategoryAction
     data object MessageShown : NewCategoryAction
 }
 
@@ -82,6 +86,7 @@ class NewCategoryViewModel(
         when (action) {
             is NewCategoryAction.Edit -> _state.update { it.copy(form = action.form) }
             NewCategoryAction.Save -> save()
+            is NewCategoryAction.UseExisting -> useExisting(action.category)
             NewCategoryAction.MessageShown -> _state.update { it.copy(message = null) }
         }
     }
@@ -95,7 +100,9 @@ class NewCategoryViewModel(
         _state.update { it.copy(form = it.form.copy(saving = true)) }
         viewModelScope.launch {
             when (val r = categories.create(input.name, input.monthlyBudget, input.rollover)) {
-                is ApiResult.Err -> _state.update { it.copy(form = it.form.copy(saving = false, nameError = r.error.nameErrorOrNull()), message = r.error.messageUnlessName()) }
+                is ApiResult.Err -> _state.update {
+                    it.copy(form = it.form.afterSaveError(r.error, categories.allCategories.value.value.orEmpty()), message = r.error.messageUnlessName())
+                }
                 is ApiResult.Ok -> {
                     val merchant = s.assignToMerchant
                     val msg = if (assignTo != null) {
@@ -108,6 +115,23 @@ class NewCategoryViewModel(
             }
         }
     }
+
+    /** Files the transaction under the existing category (categorizing), or opens that category (from Manage). */
+    private fun useExisting(existing: ExistingCategory) {
+        val s = _state.value
+        if (s.form.saving) return
+        if (assignTo == null) {
+            _state.update { it.copy(openExistingId = existing.id) }
+            return
+        }
+        _state.update { it.copy(form = it.form.copy(saving = true)) }
+        viewModelScope.launch {
+            val a = transactions.categorize(assignTo, existing.id)
+            val msg = if (a is ApiResult.Err) UiMessage.writeFailed(a.error)
+            else UiMessage(UiText.res(R.string.categories_used_existing, s.assignToMerchant.orEmpty(), existing.name))
+            _state.update { it.copy(form = it.form.copy(saving = false), done = a is ApiResult.Ok, message = msg) }
+        }
+    }
 }
 
 /** Duplicate/invalid names belong under the Name field; everything else is a snackbar. */
@@ -117,10 +141,15 @@ internal fun AppError.nameErrorOrNull(): UiText? =
 internal fun AppError.messageUnlessName(): UiMessage? = if (nameErrorOrNull() == null) UiMessage.writeFailed(this) else null
 
 @Composable
-fun NewCategoryRoute(onBack: () -> Unit, vm: NewCategoryViewModel = org.koin.compose.viewmodel.koinViewModel()) {
+fun NewCategoryRoute(
+    onBack: () -> Unit,
+    onOpenExisting: (categoryId: String) -> Unit = { onBack() },
+    vm: NewCategoryViewModel = org.koin.compose.viewmodel.koinViewModel(),
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     MessageEffect(state.message, onShown = { vm.onAction(NewCategoryAction.MessageShown) })
     LaunchedEffect(state.done) { if (state.done) onBack() }
+    LaunchedEffect(state.openExistingId) { state.openExistingId?.let(onOpenExisting) }
     NewCategoryScreen(state, vm::onAction, onBack)
 }
 
@@ -133,6 +162,7 @@ fun NewCategoryScreen(state: NewCategoryUiState, onAction: (NewCategoryAction) -
             form = state.form,
             onChange = { onAction(NewCategoryAction.Edit(it)) },
             onSubmit = { onAction(NewCategoryAction.Save) },
+            onUseExisting = { onAction(NewCategoryAction.UseExisting(it)) },
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
@@ -142,10 +172,11 @@ fun NewCategoryScreen(state: NewCategoryUiState, onAction: (NewCategoryAction) -
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 QsSecondaryButton(stringResource(R.string.common_cancel), onBack, modifier = Modifier.weight(1f))
                 QsPrimaryButton(
-                    text = state.assignToMerchant?.let { stringResource(R.string.categories_create_and_assign, it) }
-                        ?: stringResource(R.string.categories_create),
+                    // Short enough not to wrap beside Cancel (the merchant is in the success message).
+                    text = stringResource(if (state.assignToMerchant != null) R.string.categories_create_and_assign else R.string.categories_create),
                     onClick = { onAction(NewCategoryAction.Save) },
                     loading = state.form.saving,
+                    enabled = state.form.canSubmit,
                     modifier = Modifier.weight(2f),
                 )
             }

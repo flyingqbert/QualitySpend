@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -245,6 +246,10 @@ fun BudgetEditScreen(state: BudgetEditUiState, onAction: (BudgetEditAction) -> U
 @Composable
 private fun BudgetEditRowView(row: BudgetEditRow, isLast: Boolean, stacked: Boolean, onAction: (BudgetEditAction) -> Unit) {
     val rolloverLabel = stringResource(R.string.categories_rollover_for, row.name)
+    val rolloverUnavailable = stringResource(R.string.budget_edit_rollover_unavailable)
+    // No budget (track only): nothing to roll over, so the switch is off and disabled.
+    val hasBudget = row.amountText.isNotBlank()
+    val rolloverOn = row.rollover && hasBudget
     val name = @Composable { m: Modifier -> Text(row.name, style = QsTheme.type.bodyMedium, color = QsTheme.colors.ink, modifier = m.clearAndSetSemantics { }) }
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)) {
         if (stacked) name(Modifier.padding(top = 4.dp, bottom = 4.dp))
@@ -269,12 +274,15 @@ private fun BudgetEditRowView(row: BudgetEditRow, isLast: Boolean, stacked: Bool
             Modifier
                 .width(72.dp)
                 .heightIn(min = 48.dp)
-                .toggleable(value = row.rollover, role = Role.Switch, onValueChange = { onAction(BudgetEditAction.Rollover(row.id, it)) })
-                .semantics { contentDescription = rolloverLabel },
+                .toggleable(value = rolloverOn, enabled = hasBudget, role = Role.Switch, onValueChange = { onAction(BudgetEditAction.Rollover(row.id, it)) })
+                .semantics {
+                    contentDescription = rolloverLabel
+                    if (!hasBudget) stateDescription = rolloverUnavailable
+                },
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Switch(checked = row.rollover, onCheckedChange = null, colors = qsSwitchColors())
+            Switch(checked = rolloverOn, onCheckedChange = null, enabled = hasBudget, colors = qsSwitchColors())
         }
     }
     }

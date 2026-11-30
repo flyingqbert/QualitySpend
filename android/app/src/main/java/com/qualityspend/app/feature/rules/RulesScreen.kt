@@ -1,5 +1,6 @@
 package com.qualityspend.app.feature.rules
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.mutableStateOf
@@ -140,6 +141,7 @@ private fun RuleRow(rule: RuleRowModel, reordering: Boolean, onAction: (RulesAct
     val c = QsTheme.colors
     val target = rule.categoryName ?: rule.labels.joinToString().ifEmpty { stringResource(R.string.rules_no_category) }
     val name = stringResource(R.string.rules_enabled_a11y, rule.number, rule.condition, target)
+    val editLabel = stringResource(R.string.rules_edit_a11y, rule.number)
     val up = stringResource(R.string.common_move_up_named, name)
     val down = stringResource(R.string.common_move_down_named, name)
     val moves = buildList {
@@ -152,7 +154,15 @@ private fun RuleRow(rule: RuleRowModel, reordering: Boolean, onAction: (RulesAct
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text("${rule.number}", style = QsTheme.type.captionStrong, color = c.muted, modifier = Modifier.width(16.dp).clearAndSetSemantics { })
-        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { customActions = moves }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // The rule's text opens the editor (like Manage categories rows); the switch stays its own target.
+        Column(
+            Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp)
+                .then(if (!reordering) Modifier.clickable(role = Role.Button, onClickLabel = editLabel) { onAction(RulesAction.Edit(rule.id)) } else Modifier)
+                .semantics(mergeDescendants = true) { customActions = moves },
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        ) {
             Text(rule.condition, style = QsTheme.type.bodyMedium, color = if (rule.enabled) c.ink else c.muted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 Icon(QsIcons.ArrowRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(16.dp))
@@ -174,7 +184,7 @@ private fun RuleRow(rule: RuleRowModel, reordering: Boolean, onAction: (RulesAct
             ) {
                 Switch(checked = rule.enabled, onCheckedChange = null, colors = qsSwitchColors())
             }
-            QsIconButton(QsIcons.Edit, stringResource(R.string.rules_edit_a11y, rule.number), { onAction(RulesAction.Edit(rule.id)) }, tint = c.muted)
+            QsIconButton(QsIcons.Edit, editLabel, { onAction(RulesAction.Edit(rule.id)) }, tint = c.muted)
         }
     }
 }

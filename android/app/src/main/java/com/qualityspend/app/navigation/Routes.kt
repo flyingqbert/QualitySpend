@@ -13,8 +13,11 @@ import kotlin.reflect.KClass
 
 // ---- Tabs ----
 @Serializable data object OverviewRoute
-/** [needsReview] opens the list on the "Needs review" filter (Overview's review card). */
-@Serializable data class TransactionsRoute(val needsReview: Boolean = false)
+/**
+ * [needsReview] opens the list on the "Needs review" filter (Overview's review card).
+ * [categoryId] + [month] ("YYYY-MM") open it filtered to one category's month (a Budgets row).
+ */
+@Serializable data class TransactionsRoute(val needsReview: Boolean = false, val categoryId: String? = null, val month: String? = null)
 @Serializable data object BudgetsRoute
 @Serializable data object AccountsRoute
 
