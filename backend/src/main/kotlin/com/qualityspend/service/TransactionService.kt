@@ -61,8 +61,13 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
         f.needsReview?.let { where.append(" AND t.needs_review = ?"); params += it }
         f.pending?.let { where.append(" AND t.pending = ?"); params += it }
         f.search?.trim()?.takeIf { it.isNotEmpty() }?.let {
-            where.append(" AND t.merchant ILIKE ?")
-            params += "%" + it.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+            // Merchant, note or any label name ("Spring Break"), as the search field promises.
+            where.append(
+                """ AND (t.merchant ILIKE ? OR t.note ILIKE ? OR EXISTS (SELECT 1 FROM transaction_labels tl JOIN labels l ON l.id = tl.label_id
+                   WHERE tl.transaction_id = t.id AND l.name ILIKE ?))""",
+            )
+            val pattern = "%" + it.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+            repeat(3) { params += pattern }
         }
         f.cursor?.let {
             val (date, id) = decodeCursor(it)

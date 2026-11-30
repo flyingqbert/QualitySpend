@@ -54,8 +54,12 @@ internal class TransactionStore {
     fun clear() { cache.value = emptyMap(); markStale() }
 }
 
-/** Whether [t] still belongs in a list with this filter, so optimistic edits move rows in and out. */
-internal fun TransactionFilter.matches(t: Transaction): Boolean {
+/**
+ * Whether [t] still belongs in a list with this filter, so optimistic edits move rows in and out.
+ * [labelName] resolves label ids so search matches label names too; null = don't re-check the
+ * search here (server-paged lists: the server already searched merchant, note and label names).
+ */
+internal fun TransactionFilter.matches(t: Transaction, labelName: ((String) -> String?)? = null): Boolean {
     month?.let { if (YearMonth(t.date.year, t.date.month) != it) return false }
     categoryId?.let { c ->
         if (c == Category.UNCATEGORIZED_ID) {
@@ -68,7 +72,12 @@ internal fun TransactionFilter.matches(t: Transaction): Boolean {
     labelId?.let { if (it !in t.labelIds) return false }
     needsReview?.let { if (t.needsReview != it) return false }
     pending?.let { if (t.pending != it) return false }
-    search?.trim()?.takeIf { it.isNotEmpty() }?.let { if (!t.merchant.contains(it, ignoreCase = true)) return false }
+    if (labelName != null) {
+        search?.trim()?.takeIf { it.isNotEmpty() }?.let { q ->
+            val hit = t.merchant.contains(q, ignoreCase = true) || t.note?.contains(q, ignoreCase = true) == true || t.labelIds.any { id -> labelName(id)?.contains(q, ignoreCase = true) == true }
+            if (!hit) return false
+        }
+    }
     return true
 }
 

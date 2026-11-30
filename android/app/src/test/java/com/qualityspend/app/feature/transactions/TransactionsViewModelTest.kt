@@ -57,6 +57,14 @@ class TransactionsViewModelTest : VmTest() {
         assertEquals(listOf("Costco"), vm.state.value.groups.flatMap { it.rows }.map { it.merchant })
     }
 
+    @Test fun `search matches label names too`() = runVm {
+        val vm = vm(); collect(vm.state)
+        vm.onAction(TransactionsAction.Search("kids"))
+        advanceTimeBy(TransactionsViewModel.SEARCH_DEBOUNCE_MS + 1)
+        val merchants = vm.state.value.groups.flatMap { it.rows }.map { it.merchant }
+        kotlin.test.assertTrue("Target" in merchants && "Wayzata Public Schools" in merchants, merchants.toString())
+    }
+
     @Test fun `pending and category filters combine and clear`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(TransactionsAction.TogglePending)

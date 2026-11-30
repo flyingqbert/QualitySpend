@@ -204,7 +204,7 @@ private class FakeConnectionsRepository(private val b: FakeBackend) : Connection
 private class FakePager(private val b: FakeBackend, override val filter: TransactionFilter) : TransactionPager {
     private val flow = MutableStateFlow(compute())
     override val state: StateFlow<PagedState> = flow.asStateFlow()
-    private fun compute() = PagedState(items = b.visibleTxns().filter { filter.matches(it) }, endReached = true, loaded = true)
+    private fun compute() = PagedState(items = b.visibleTxns().filter { t -> filter.matches(t) { id -> b.labels.value.firstOrNull { it.id == id }?.name } }, endReached = true, loaded = true)
     fun publish() { flow.value = compute() }
     override suspend fun refresh() = publish()
     override suspend fun loadMore() {}

@@ -472,6 +472,14 @@ class ApiFlowTest {
             }
             assertEquals(3, matt.txns("?needsReview=true").size)
             assertEquals(listOf("Store 3"), matt.txns("?search=store%203").map { it.merchant })
+
+            // Search also matches label names and notes (what the search field says).
+            val springBreak: LabelDto = matt.post("/v1/labels") { setBody(buildJsonObject { put("name", "Spring Break") }) }.body()
+            val store1 = matt.byMerchant("Store 1")
+            matt.patch("/v1/transactions/${store1.id}") { setBody(TransactionUpdate(labelIds = listOf(springBreak.id))) }
+            matt.patch("/v1/transactions/${matt.byMerchant("Store 2").id}") { setBody(TransactionUpdate(note = "sunscreen for the trip")) }
+            assertEquals(listOf("Store 1"), matt.txns("?search=spring").map { it.merchant })
+            assertEquals(listOf("Store 2"), matt.txns("?search=SUNSCREEN").map { it.merchant })
         }
     }
 

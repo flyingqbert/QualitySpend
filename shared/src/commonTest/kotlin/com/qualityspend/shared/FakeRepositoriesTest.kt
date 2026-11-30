@@ -6,6 +6,7 @@ import com.qualityspend.shared.fake.FakeBackend
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import com.qualityspend.shared.fake.fakeSharedModule
 import com.qualityspend.shared.repo.OverviewRepository
+import com.qualityspend.shared.repo.matches
 import com.qualityspend.shared.repo.TransactionsRepository
 import kotlinx.coroutines.test.runTest
 import org.koin.core.context.startKoin
@@ -17,6 +18,18 @@ import kotlin.test.assertTrue
 import com.qualityspend.shared.model.Money
 
 class FakeRepositoriesTest {
+
+    @Test fun `search matches merchant, note and label names, and server lists trust the server`() {
+        val t = FakeQualitySpendData().wayzataSchools.copy(note = "field trip")
+        val names = mapOf(FakeQualitySpendData.LABEL_KIDS to "Kids")
+        fun hit(q: String) = com.qualityspend.shared.repo.TransactionFilter(search = q).matches(t) { names[it] }
+        assertTrue(hit("wayzata"))
+        assertTrue(hit("KIDS"))
+        assertTrue(hit("trip"))
+        kotlin.test.assertFalse(hit("costco"))
+        // Server-paged lists (no lookup) keep whatever the server's search returned.
+        assertTrue(com.qualityspend.shared.repo.TransactionFilter(search = "spring break").matches(t))
+    }
 
     @Test fun `fake review flow advances and the overview follows`() = runTest {
         val b = FakeBackend()
