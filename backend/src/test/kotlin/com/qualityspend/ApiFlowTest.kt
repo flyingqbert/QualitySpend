@@ -1,5 +1,7 @@
 package com.qualityspend
 
+import com.qualityspend.shared.api.DevResetRequest
+import com.qualityspend.shared.api.DevResetResult
 import com.qualityspend.plaid.PlaidAccount
 import com.qualityspend.plaid.PlaidException
 import com.qualityspend.shared.api.AccountDto
@@ -565,6 +567,37 @@ class ApiFlowTest {
             assertEquals(3, o2.needsReviewCount)
             assertEquals(2, o2.uncategorizedCount)
             assertEquals(2385 + 3499 + 1200L, matt.get("/v1/budgets/2026-11").body<BudgetMonthDto>().totalSpentCents)
+        }
+    }
+
+    @Test fun `dev reset deletes transactions, optionally rules, and syncs from the beginning`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            val history = listOf(
+                txn("s1", "Starbucks", 5.25, primary = "FOOD_AND_DRINK"),
+                txn("h1", "Holiday Station", 41.07, primary = "GENERAL_MERCHANDISE"),
+            )
+            plaid.page(added = history)
+            matt.linkAndSync()
+            val trip: LabelDto = matt.post("/v1/labels") { setBody(buildJsonObject { put("name", "Trip") }) }.body()
+            matt.patch("/v1/transactions/${matt.byMerchant("Starbucks").id}") { setBody(TransactionUpdate(labelIds = listOf(trip.id), note = "x")) }
+            matt.post("/v1/rules") {
+                setBody(buildJsonObject { put("field", "merchant"); put("op", "is"); put("value", "Starbucks"); put("categoryId", matt.categoryId("Dining out")) })
+            }
+
+            plaid.page(added = history) // Plaid sends the whole history again for a null cursor
+            plaid.syncCursors.clear()
+            val result: DevResetResult = matt.post("/v1/dev/reset") { setBody(DevResetRequest(removeRules = true, removeLabels = false)) }.body()
+            assertEquals(DevResetResult(removed = 2, added = 2), result)
+            assertEquals(listOf<String?>(null), plaid.syncCursors.take(1))
+
+            val starbucks = matt.byMerchant("Starbucks")
+            assertTrue(starbucks.labelIds.isEmpty()) // labels came off with the old rows
+            assertEquals(null, starbucks.note)
+            assertTrue(starbucks.needsReview)
+            assertTrue(matt.get("/v1/rules").body<List<JsonObject>>().isEmpty())
+            assertEquals(listOf("Trip"), matt.get("/v1/labels").body<List<LabelDto>>().map { it.name }) // kept
         }
     }
 

@@ -69,7 +69,15 @@ interface ConnectionsRepository {
      * transactions, review queue, budgets and overview refresh, since hidden accounts are left out of all of them.
      */
     suspend fun setAccountHidden(accountId: String, hidden: Boolean): ApiResult<Account>
+    /**
+     * DEBUG BUILDS + LOCAL BACKEND ONLY: deletes every transaction (optionally every rule and label) and
+     * syncs each bank from the beginning. On success every transaction list and derived screen reloads.
+     */
+    suspend fun devResetAndResync(removeRules: Boolean, removeLabels: Boolean): ApiResult<DevResetOutcome>
 }
+
+/** What a debug reset did: transactions deleted, transactions synced back, banks that failed to sync. */
+data class DevResetOutcome(val removed: Int, val added: Int, val failedConnections: Int)
 
 data class TransactionFilter(
     val month: YearMonth? = null,

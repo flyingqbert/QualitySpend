@@ -54,6 +54,7 @@ class AccountsViewModel(
             confirmSignOut = l.confirmSignOut,
             // Nothing to manage once every connection is gone.
             manageAccountsOpen = l.manageAccountsOpen && base.connections.isNotEmpty(),
+            devReset = l.devReset,
             message = l.message ?: p.message,
         )
     }.stateIn(
@@ -91,9 +92,36 @@ class AccountsViewModel(
             AccountsAction.OpenManageAccounts -> local.update { it.copy(manageAccountsOpen = true) }
             AccountsAction.CloseManageAccounts -> local.update { it.copy(manageAccountsOpen = false) }
             is AccountsAction.SetAccountShown -> setAccountShown(action.accountId, action.shown)
+            AccountsAction.OpenDevReset -> local.update { it.copy(devReset = DevResetForm()) }
+            AccountsAction.CloseDevReset -> local.update { if (it.devReset?.running == true) it else it.copy(devReset = null) }
+            is AccountsAction.EditDevReset -> local.update { if (it.devReset?.running == true) it else it.copy(devReset = action.form) }
+            AccountsAction.ConfirmDevReset -> devReset()
             AccountsAction.MessageShown -> {
                 local.update { it.copy(message = null) }
                 plaid.messageShown()
+            }
+        }
+    }
+
+    /** Debug builds only (the local backend 404s it anywhere else). */
+    private fun devReset() {
+        val form = local.value.devReset ?: return
+        if (form.running) return
+        local.update { it.copy(devReset = form.copy(running = true)) }
+        viewModelScope.launch {
+            val r = connections.devResetAndResync(form.removeRules, form.removeLabels)
+            if (r is ApiResult.Ok && form.removeRules) rules.refresh()
+            local.update {
+                when (r) {
+                    is ApiResult.Err -> it.copy(devReset = form, message = r.error.message)
+                    is ApiResult.Ok -> it.copy(
+                        devReset = null,
+                        message = buildString {
+                            append("Removed ${r.value.removed} transactions, synced ${r.value.added}.")
+                            if (r.value.failedConnections > 0) append(" ${r.value.failedConnections} bank couldn’t sync.")
+                        },
+                    )
+                }
             }
         }
     }

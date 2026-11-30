@@ -1,5 +1,8 @@
 package com.qualityspend.app.feature.accounts
 
+import com.qualityspend.app.ui.designsystem.components.HelperText
+import com.qualityspend.app.ui.designsystem.components.SectionHeader
+import com.qualityspend.app.BuildConfig
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -82,9 +85,10 @@ fun AccountsRoute(
             snackbar.showSnackbar(it)
         }
     }
-    AccountsScreen(state, vm::onAction, onOpenRules, onOpenCategories)
+    AccountsScreen(state, vm::onAction, onOpenRules, onOpenCategories, devTools = BuildConfig.DEV_AUTH_ENABLED)
 
     if (state.manageAccountsOpen) ManageAccountsSheet(state, vm::onAction)
+    state.devReset?.let { DevResetSheet(it, vm::onAction) }
 
     when (val target = state.confirmSignOut) {
         SignOutTarget.ThisDevice -> QsConfirmDialog(
@@ -113,6 +117,8 @@ fun AccountsScreen(
     onOpenRules: () -> Unit,
     onOpenCategories: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Debug builds (local backend): show "Remove all transactions" at the bottom. */
+    devTools: Boolean = false,
 ) {
     Column(modifier.fillMaxSize()) {
         QsTopBar("Accounts")
@@ -150,6 +156,7 @@ fun AccountsScreen(
                     LinkAnotherAccount(preparing = linkingNew, onClick = { onAction(AccountsAction.LinkAnother) })
                 }
                 SettingsCard(state, onAction, onOpenRules, onOpenCategories)
+                if (devTools) DevToolsSection(onOpen = { onAction(AccountsAction.OpenDevReset) })
             }
         }
     }
@@ -287,6 +294,70 @@ fun ManageAccountsSheet(state: AccountsUiState, onAction: (AccountsAction) -> Un
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Debug builds only: start over from a clean sync. */
+@Composable
+internal fun DevToolsSection(onOpen: () -> Unit) {
+    Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SectionHeader("Debug build")
+        QsSecondaryButton("Remove all transactions…", onOpen, Modifier.fillMaxWidth(), icon = QsIcons.Trash)
+        HelperText("Deletes them here and syncs your banks again from the start. Local backend only.")
+    }
+}
+
+/**
+ * Debug builds only: delete every transaction (optionally every rule and label) and re-sync.
+ * [asSheet] = false renders the inside inline for snapshots.
+ */
+@Composable
+fun DevResetSheet(form: DevResetForm, onAction: (AccountsAction) -> Unit, asSheet: Boolean = true) {
+    val c = QsTheme.colors
+    QsBottomSheet(
+        title = "Remove all transactions",
+        onDismiss = { onAction(AccountsAction.CloseDevReset) },
+        subtitle = "Debug build · local backend only",
+        inline = !asSheet,
+        footer = {
+            QsPrimaryButton(
+                "Remove and re-sync",
+                { onAction(AccountsAction.ConfirmDevReset) },
+                Modifier.fillMaxWidth(),
+                icon = QsIcons.Trash,
+                loading = form.running,
+                loadingText = "Removing and re-syncing…",
+                size = QsButtonSize.Medium,
+            )
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                "Every transaction is deleted with its category, labels, note and splits. Then each bank syncs from " +
+                    "the start, so rules and Plaid categorize them fresh. Bank connections, categories and budgets stay.",
+                style = QsTheme.type.small,
+                color = c.ink,
+            )
+            QsListCard {
+                QsLabeledSwitch(
+                    label = "Also remove all rules",
+                    checked = form.removeRules,
+                    onCheckedChange = { onAction(AccountsAction.EditDevReset(form.copy(removeRules = it))) },
+                    description = "Every re-synced purchase lands in Needs review",
+                    enabled = !form.running,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                )
+                QsDivider()
+                QsLabeledSwitch(
+                    label = "Also remove all labels",
+                    checked = form.removeLabels,
+                    onCheckedChange = { onAction(AccountsAction.EditDevReset(form.copy(removeLabels = it))) },
+                    description = "Deletes the labels themselves, not just their use",
+                    enabled = !form.running,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                )
             }
         }
     }

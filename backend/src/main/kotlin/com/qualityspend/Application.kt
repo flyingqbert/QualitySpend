@@ -13,6 +13,7 @@ import com.qualityspend.routes.webhookRoutes
 import com.qualityspend.service.BudgetService
 import com.qualityspend.service.Categorizer
 import com.qualityspend.service.CategoryService
+import com.qualityspend.service.DevService
 import com.qualityspend.service.InProcessSyncScheduler
 import com.qualityspend.service.ItemService
 import com.qualityspend.service.LabelService
@@ -67,6 +68,7 @@ class Services(
     val scheduler = schedulerFactory(sync)
     val items = ItemService(db, plaid, cipher, scheduler, sync, plaidWebhookUrl)
     val overview = OverviewService(db, budgets, transactions, items)
+    val dev = DevService(db, sync)
     val webhookVerifier = WebhookVerifier(plaid)
 }
 

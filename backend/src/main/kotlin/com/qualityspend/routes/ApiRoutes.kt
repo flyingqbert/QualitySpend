@@ -16,6 +16,7 @@ import com.qualityspend.shared.api.LinkTokenRequest
 import com.qualityspend.shared.api.MeResponse
 import com.qualityspend.shared.api.MergeCategoryRequest
 import com.qualityspend.shared.api.ReorderRequest
+import com.qualityspend.shared.api.DevResetRequest
 import com.qualityspend.shared.api.RuleRequest
 import com.qualityspend.shared.api.RuleWithResult
 import com.qualityspend.shared.api.SetBudgetRequest
@@ -52,6 +53,10 @@ fun Route.apiRoutes(s: Services) {
             labelRoutes(s)
             ruleRoutes(s)
             budgetRoutes(s)
+            // LOCAL ONLY: dev sign-in is never on unless APP_ENV=local, so elsewhere this is a 404.
+            if (s.devAuthEnabled) {
+                post("/dev/reset") { call.respond(s.dev.resetAndResync(call.ctx.userId, call.receive<DevResetRequest>())) }
+            }
             get("/overview") {
                 val month = call.request.queryParameters["month"]?.let(::parseMonth) ?: YearMonth.now()
                 call.respond(s.overview.month(call.ctx.userId, month))

@@ -89,7 +89,13 @@ data class AccountsUiState(
     val activeAccountNames: List<String> = emptyList(),
     /** The Manage Plaid accounts bottom sheet is open. */
     val manageAccountsOpen: Boolean = false,
+    /** Debug builds: the "Remove all transactions" sheet; null = closed. */
+    val devReset: DevResetForm? = null,
 )
+
+/** Debug-only reset sheet: what else to remove, and whether the reset is running. */
+@Immutable
+data class DevResetForm(val removeRules: Boolean = false, val removeLabels: Boolean = false, val running: Boolean = false)
 
 /** "4 of 9 accounts active" */
 val AccountsUiState.activeAccountsSummary: String
@@ -130,6 +136,11 @@ sealed interface AccountsAction {
     /** An account's switch in the Manage Plaid accounts sheet. */
     data class SetAccountShown(val accountId: String, val shown: Boolean) : AccountsAction
     data object Retry : AccountsAction
+    /** Debug builds: "Remove all transactions" and its sheet. */
+    data object OpenDevReset : AccountsAction
+    data object CloseDevReset : AccountsAction
+    data class EditDevReset(val form: DevResetForm) : AccountsAction
+    data object ConfirmDevReset : AccountsAction
 }
 
 /** "Credit card", "Checking": Plaid's subtype (or type), sentence case. */

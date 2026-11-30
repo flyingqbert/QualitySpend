@@ -65,7 +65,11 @@ class FakePlaid : PlaidApi {
     override suspend fun getAccounts(accessToken: String) =
         AccountsResponse(accounts, PlaidItemInfo(accessToken.removePrefix("access-sandbox-"), "ins_bcu"))
 
+    /** The cursor each sync call sent (null = from the beginning). */
+    val syncCursors = mutableListOf<String?>()
+
     override suspend fun syncTransactions(accessToken: String, cursor: String?, count: Int): TransactionsSyncResponse {
+        syncCursors += cursor
         syncError?.let { throw it }
         return syncPages.removeFirstOrNull() ?: TransactionsSyncResponse(emptyList(), emptyList(), emptyList(), cursor ?: "c0", false)
     }

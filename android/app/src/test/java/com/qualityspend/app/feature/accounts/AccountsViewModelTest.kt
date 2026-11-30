@@ -1,5 +1,6 @@
 package com.qualityspend.app.feature.accounts
 
+import kotlin.test.assertNotNull
 import com.qualityspend.app.core.plaid.PlaidLinkOutcome
 import com.qualityspend.app.ui.designsystem.components.ConnectionState
 import com.qualityspend.shared.core.AppError
@@ -123,6 +124,26 @@ class AccountsViewModelTest {
         vm.onAction(AccountsAction.CloseManageAccounts)
         assertFalse(vm.state.value.manageAccountsOpen)
         assertFalse(rows(vm).first { it.id == chk }.shown)
+    }
+
+    @Test fun `debug reset removes rules when asked, reports counts, and keeps the sheet on failure`() = runTest {
+        val vm = vm()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        vm.onAction(AccountsAction.OpenDevReset)
+        assertEquals(DevResetForm(), vm.state.value.devReset)
+
+        backend.failNext = com.qualityspend.shared.core.AppError.Offline
+        vm.onAction(AccountsAction.ConfirmDevReset)
+        assertEquals(DevResetForm(), vm.state.value.devReset) // still open, not running
+        assertNotNull(vm.state.value.message)
+        vm.onAction(AccountsAction.MessageShown)
+
+        vm.onAction(AccountsAction.EditDevReset(DevResetForm(removeRules = true)))
+        vm.onAction(AccountsAction.ConfirmDevReset)
+        assertNull(vm.state.value.devReset)
+        assertEquals(0, vm.state.value.rulesCount)
+        assertTrue(vm.state.value.message!!.startsWith("Removed "))
+        assertTrue(backend.labelsRepo.labels.value.value.orEmpty().isNotEmpty()) // labels kept
     }
 
     @Test fun `active accounts preview lists three then and N more`() {

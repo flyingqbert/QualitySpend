@@ -1,5 +1,9 @@
 package com.qualityspend.app.snapshots
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import com.qualityspend.app.feature.accounts.DevResetForm
+import com.qualityspend.app.feature.accounts.DevResetSheet
 import com.qualityspend.app.feature.accounts.AccountsScreen
 import com.qualityspend.app.feature.accounts.AccountsUiState
 import com.qualityspend.app.feature.accounts.ManageAccountsSheet
@@ -80,6 +84,20 @@ class AccountsSnapshotTest {
         )
         for (look in listOf(Look.Light, Look.LargeFont)) {
             paparazzi.snap("manage_accounts_sheet", look) { SheetFrame { ManageAccountsSheet(state, {}, asSheet = false) } }
+        }
+    }
+
+    /** Debug builds: "Remove all transactions" at the bottom, and its sheet. */
+    @Test fun devTools() {
+        for (look in listOf(Look.Light, Look.LargeFont)) {
+            paparazzi.snap("accounts_dev_tools", look) {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
+                    com.qualityspend.app.feature.accounts.DevToolsSection {}
+                }
+            }
+        }
+        for (look in Look.entries) {
+            paparazzi.snap("dev_reset_sheet", look) { SheetFrame { DevResetSheet(DevResetForm(removeRules = true), {}, asSheet = false) } }
         }
     }
 

@@ -94,6 +94,8 @@ class QualitySpendApi(
         send(HttpMethod.Patch, "/v1/accounts/${id.p}", update)
 
     // ---------- Transactions ----------
+    /** LOCAL ONLY: 404 on any server that isn't running with APP_ENV=local. */
+    suspend fun devReset(req: DevResetRequest): ApiResult<DevResetResult> = send(HttpMethod.Post, "/v1/dev/reset", req)
     suspend fun transactions(q: TransactionQuery): ApiResult<TransactionPage> = get("/v1/transactions") {
         parameter("month", q.month)
         parameter("from", q.from)

@@ -30,6 +30,7 @@ import com.qualityspend.shared.repo.AppClock
 import com.qualityspend.shared.repo.BudgetsRepository
 import com.qualityspend.shared.repo.CategoriesRepository
 import com.qualityspend.shared.repo.ConnectionsRepository
+import com.qualityspend.shared.repo.DevResetOutcome
 import com.qualityspend.shared.repo.LabelsRepository
 import com.qualityspend.shared.repo.OverviewRepository
 import com.qualityspend.shared.repo.PagedState
@@ -190,6 +191,14 @@ private class FakeConnectionsRepository(private val b: FakeBackend) : Connection
         b.connections.update { l -> l.filterNot { it.id == itemId } }
         publish()
         return ok(Unit)
+    }
+    override suspend fun devResetAndResync(removeRules: Boolean, removeLabels: Boolean): ApiResult<DevResetOutcome> {
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        // The fake "re-syncs" the same sample rows; only rules and labels actually go.
+        if (removeRules) b.rules.value = emptyList()
+        if (removeLabels) b.labels.value = emptyList()
+        val n = b.visibleTxns().size
+        return ok(DevResetOutcome(removed = n, added = n, failedConnections = 0))
     }
     override suspend fun setAccountHidden(accountId: String, hidden: Boolean): ApiResult<Account> {
         b.takeFailure()?.let { return ApiResult.Err(it) }

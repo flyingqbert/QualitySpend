@@ -1,5 +1,6 @@
 package com.qualityspend.shared.repo
 
+import com.qualityspend.shared.api.DevResetRequest
 import com.qualityspend.shared.api.AccountUpdate
 import com.qualityspend.shared.api.ExchangeRequest
 import com.qualityspend.shared.api.LinkTokenRequest
@@ -187,6 +188,18 @@ internal class ConnectionsRepositoryImpl(
     private fun setAccount(id: String, f: (Account) -> Account) = _connections.update { l ->
         l.copy(value = l.value?.map { c -> c.copy(accounts = c.accounts.map { if (it.id == id) f(it) else it }) })
     }
+
+    override suspend fun devResetAndResync(removeRules: Boolean, removeLabels: Boolean): ApiResult<DevResetOutcome> =
+        api.devReset(DevResetRequest(removeRules, removeLabels))
+            .map { DevResetOutcome(it.removed, it.added, it.failedConnections) }
+            .also { r ->
+                if (r is ApiResult.Ok) {
+                    // Every cached row is gone on the server: drop them all, then let lists and budgets reload.
+                    store.clear()
+                    coordinator.dataChanged()
+                    refresh()
+                }
+            }
 
     private fun dataArrived() {
         store.markStale()

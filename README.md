@@ -81,6 +81,7 @@ Money is in integer cents: positive means spent, negative means a refund or paym
 | DELETE | `/v1/items/{id}` | Unlink a bank and delete its data |
 | PATCH | `/v1/accounts/{id}` | `{"hidden": true}` hides an account from transactions, review, Overview and budgets (it keeps syncing) |
 | GET | `/v1/transactions` | Filters: `month`, `from`/`to` (inclusive ISO dates), `category` (id or `uncategorized`), `accountId`, `labelId`, `needsReview`, `pending`, `search`, `limit`, `cursor` |
+| POST | `/v1/dev/reset` | **Local only** (dev sign-in on): delete your transactions (`removeRules`, `removeLabels` optional), clear sync cursors and re-sync |
 | GET / PATCH | `/v1/transactions/{id}` | Read; set category, note, labels, reviewed or excluded |
 | POST | `/v1/transactions/bulk` | Set category / add labels / mark reviewed on many |
 | PUT | `/v1/transactions/{id}/splits` | Split across categories (lines must add up; empty list un-splits) |

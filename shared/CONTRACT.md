@@ -157,6 +157,8 @@ interface ConnectionsRepository {
     suspend fun reauthComplete(itemId: String): ApiResult<Connection>
     suspend fun remove(itemId: String): ApiResult<Unit>
     suspend fun setAccountHidden(accountId: String, hidden: Boolean): ApiResult<Account>
+    suspend fun devResetAndResync(removeRules: Boolean, removeLabels: Boolean): ApiResult<DevResetOutcome>
+        // DEBUG + LOCAL BACKEND ONLY (POST /v1/dev/reset): delete transactions (opt. rules, labels), re-sync from scratch
         // optimistic (rolled back on failure); on success refreshes transactions, review queue, budgets, overview
 }
 

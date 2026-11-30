@@ -83,6 +83,13 @@ data class ItemDto(
 @Serializable
 data class SyncResultDto(val added: Int, val modified: Int, val removed: Int)
 
+/** LOCAL ONLY (`POST /v1/dev/reset`): delete transactions (optionally rules and labels) and sync again. */
+@Serializable
+data class DevResetRequest(val removeRules: Boolean = false, val removeLabels: Boolean = false)
+
+@Serializable
+data class DevResetResult(val removed: Int, val added: Int, val failedConnections: Int = 0)
+
 // ---------- Transactions ----------
 
 @Serializable
