@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -28,7 +30,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -58,6 +62,7 @@ import com.qualityspend.app.ui.designsystem.components.QsListCard
 import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
 import com.qualityspend.app.ui.designsystem.components.QsTextButton
 import com.qualityspend.app.ui.designsystem.components.QsTextField
+import com.qualityspend.app.ui.designsystem.components.STACK_AT_FONT_SCALE
 import com.qualityspend.app.ui.designsystem.components.QsToggleChip
 import com.qualityspend.app.ui.designsystem.components.QsTopBar
 import com.qualityspend.app.ui.designsystem.components.SkeletonList
@@ -149,13 +154,11 @@ private fun SplitLineRow(index: Int, line: SplitLineModel, onAction: (SplitActio
     val c = QsTheme.colors
     val catLabel = stringResource(R.string.split_category_n, line.number)
     val chosen = line.categoryName ?: stringResource(R.string.split_choose_category)
-    Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
-        // Top: at large text both labels start on one line, so "Amount" lines up with "Category 1".
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val amountLabel = stringResource(R.string.split_amount)
+    val amountError = if (line.amountError) stringResource(R.string.split_error_amount) else null
+    val removeLabel = stringResource(R.string.split_remove_line, line.number, chosen)
+    val categoryField: @Composable (Modifier) -> Unit = { m ->
+        Column(m, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             FieldLabel(catLabel)
             val errorText = if (line.categoryError) stringResource(R.string.split_line_category_error) else null
             Surface(
@@ -174,18 +177,53 @@ private fun SplitLineRow(index: Int, line: SplitLineModel, onAction: (SplitActio
                 }
             }
         }
-        QsTextField(
-            value = line.amountText,
-            onValueChange = { onAction(SplitAction.Amount(index, it)) },
-            label = stringResource(R.string.split_amount),
-            prefix = "$",
-            numeric = true,
-            error = if (line.amountError) stringResource(R.string.split_error_amount) else null,
-            modifier = Modifier.width(104.dp),
-        )
-        // Always there, as in the wireframe. Removing one of the last two lines removes the split.
-        Box(Modifier.padding(top = 22.dp)) {
-            QsIconButton(QsIcons.Trash, stringResource(R.string.split_remove_line, line.number, chosen), { onAction(SplitAction.RemoveLine(index)) }, tint = c.muted)
+    }
+    // Always there, as in the wireframe. Removing one of the last two lines removes the split.
+    val trash: @Composable () -> Unit = {
+        QsIconButton(QsIcons.Trash, removeLabel, { onAction(SplitAction.RemoveLine(index)) }, tint = c.muted)
+    }
+    if (LocalDensity.current.fontScale >= STACK_AT_FONT_SCALE) {
+        // Large text: category full width, then amount (full remaining width) + trash centred on the field.
+        Column(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            categoryField(Modifier.fillMaxWidth().padding(end = 8.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FieldLabel(amountLabel, Modifier.clearAndSetSemantics {})
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QsTextField(
+                        value = line.amountText,
+                        onValueChange = { onAction(SplitAction.Amount(index, it)) },
+                        label = amountLabel,
+                        prefix = "$",
+                        numeric = true,
+                        showLabel = false,
+                        error = amountError,
+                        modifier = Modifier.weight(1f),
+                    )
+                    trash()
+                }
+            }
+        }
+    } else {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            categoryField(Modifier.weight(1f))
+            QsTextField(
+                value = line.amountText,
+                onValueChange = { onAction(SplitAction.Amount(index, it)) },
+                label = amountLabel,
+                prefix = "$",
+                numeric = true,
+                error = amountError,
+                // At least 104dp, wider when the amount needs it (the field would otherwise fill the row).
+                modifier = Modifier.widthIn(min = 104.dp).width(IntrinsicSize.Max),
+            )
+            Box(Modifier.padding(top = 22.dp)) { trash() }
         }
     }
 }

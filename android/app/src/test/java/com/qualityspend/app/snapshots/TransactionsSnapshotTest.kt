@@ -26,7 +26,8 @@ class TransactionsSnapshotTest {
     }
 
     @Test fun reviewDone() = paparazzi.snap("transactions_review_done") {
-        TransactionsScreen(previewTransactionsState(TxnView.NeedsReview, items = emptyList()), {}, { _, _ -> })
+        // Everything reviewed: the review list is empty, so the chip reads "Needs review" with no count.
+        TransactionsScreen(previewTransactionsState(TxnView.NeedsReview, items = emptyList()).copy(reviewCount = 0), {}, { _, _ -> })
     }
 
     @Test fun noMatches() = paparazzi.snap("transactions_no_matches") {

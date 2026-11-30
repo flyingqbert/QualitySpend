@@ -73,6 +73,7 @@ fun TransactionDetailRoute(
     // Queue empty: go back (the last confirmation is already in the app-wide snackbar).
     LaunchedEffect(state.finished) { if (state.finished) onBack() }
     TransactionDetailScreen(state, vm::onAction, onBack, onOpenSplit)
+    if (state.categoryPickerOpen) AllCategoriesSheet(state, vm::onAction)
     state.newCategory?.let { NewCategorySheet(state, vm::onAction) }
     state.newLabel?.let { NewLabelSheet(it, vm::onAction) }
 }
@@ -160,6 +161,7 @@ private fun DetailBody(state: TransactionDetailUiState, onAction: (TransactionDe
                 options = state.categoryOptions,
                 onPick = { onAction(TransactionDetailAction.PickCategory(it.id)) },
                 onNewCategory = { onAction(TransactionDetailAction.OpenNewCategory) },
+                onMoreCategories = if (state.hasMoreCategories) ({ onAction(TransactionDetailAction.OpenCategoryPicker) }) else null,
             )
         }
         state.overBudgetNote?.let { OverByText(it, style = QsTheme.type.caption) }
@@ -239,6 +241,24 @@ private fun RuleCheckbox(text: UiText, checked: Boolean, onChange: (Boolean) -> 
     }
 }
 
+/** "More categories…": every category; a tap files it (and advances when reviewing), like the inline list. */
+@Composable
+fun AllCategoriesSheet(state: TransactionDetailUiState, onAction: (TransactionDetailAction) -> Unit, asSheet: Boolean = true) {
+    FeatureSheet(
+        title = stringResource(R.string.detail_all_categories_title),
+        onDismiss = { onAction(TransactionDetailAction.DismissCategoryPicker) },
+        asSheet = asSheet,
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            CategoryPickerList(
+                options = state.allCategoryOptions,
+                onPick = { onAction(TransactionDetailAction.PickCategory(it.id)) },
+                onNewCategory = { onAction(TransactionDetailAction.OpenNewCategory) },
+            )
+        }
+    }
+}
+
 @Composable
 fun NewCategorySheet(state: TransactionDetailUiState, onAction: (TransactionDetailAction) -> Unit, asSheet: Boolean = true) {
     val form = state.newCategory ?: return
@@ -297,7 +317,7 @@ fun previewDetailState(
     val t = data.transactions.first { it.id == id }
     return transactionDetailUiState(
         t, data.categories, data.labels, data.transactions.count { it.needsReview },
-        data.connections.flatMap { it.accounts }, data.budget, local,
+        data.connections.flatMap { it.accounts }, data.budget, local, categoryUsage(data.transactions),
     )
 }
 

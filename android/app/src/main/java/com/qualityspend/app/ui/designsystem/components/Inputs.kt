@@ -43,6 +43,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -206,6 +208,8 @@ fun QsFilterChip(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     dropdown: Boolean = false,
+    /** `Role.Checkbox` for filters that narrow a list (announced as checked / not checked); default is a view tab. */
+    role: Role? = null,
 ) {
     val c = QsTheme.colors
     Surface(
@@ -213,8 +217,12 @@ fun QsFilterChip(
         modifier = modifier
             .heightIn(min = 48.dp)
             .semantics {
-                this.selected = selected
-                role = if (dropdown) Role.DropdownList else Role.Tab
+                if (role == Role.Checkbox) {
+                    toggleableState = ToggleableState(selected)
+                } else {
+                    this.selected = selected
+                }
+                this.role = role ?: if (dropdown) Role.DropdownList else Role.Tab
             },
         shape = QsTheme.shapes.pill,
         color = if (selected) c.accent else c.surface,

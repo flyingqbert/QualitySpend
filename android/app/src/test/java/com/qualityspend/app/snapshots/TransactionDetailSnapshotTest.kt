@@ -1,6 +1,7 @@
 package com.qualityspend.app.snapshots
 
 import com.qualityspend.app.feature.categories.CategoryForm
+import com.qualityspend.app.feature.detail.AllCategoriesSheet
 import com.qualityspend.app.feature.detail.DetailLocal
 import com.qualityspend.app.feature.detail.NewCategorySheet
 import com.qualityspend.app.feature.detail.NewLabelSheet
@@ -35,6 +36,10 @@ class TransactionDetailSnapshotTest {
                 SheetFrame { NewCategorySheet(previewDetailState("txn-amazon", local = DetailLocal(newCategory = CategoryForm(name = "Online", budgetText = "100"))), {}, asSheet = false) }
             }
         }
+    }
+
+    @Test fun allCategoriesSheet() = paparazzi.snap("detail_all_categories") {
+        SheetFrame { AllCategoriesSheet(previewDetailState("txn-amazon"), {}, asSheet = false) }
     }
 
     @Test fun newLabelSheet() = paparazzi.snap("detail_new_label") { SheetFrame { NewLabelSheet("Date night", {}, asSheet = false) } }

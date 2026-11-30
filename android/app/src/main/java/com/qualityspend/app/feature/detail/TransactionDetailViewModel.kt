@@ -19,6 +19,7 @@ import com.qualityspend.shared.repo.CategoriesRepository
 import com.qualityspend.shared.repo.ConnectionsRepository
 import com.qualityspend.shared.repo.LabelsRepository
 import com.qualityspend.shared.repo.RulesRepository
+import com.qualityspend.shared.repo.TransactionFilter
 import com.qualityspend.shared.repo.TransactionsRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -67,13 +68,18 @@ class TransactionDetailViewModel(
         .distinctUntilChanged()
         .flatMapLatest { m -> if (m == null) flowOf(Loadable<BudgetMonth>()) else budgets.month(m) }
 
+    /** Recent transactions, to rank the inline categories by how often they're used. */
+    private val recent = transactions.pager(TransactionFilter(pageSize = 100)).also { p -> viewModelScope.launch { p.refresh() } }
+    private val usage = recent.state.map { categoryUsage(it.items) }.distinctUntilChanged()
+
     val state: StateFlow<TransactionDetailUiState> = combine(
         combine(txn, categories.categories, labels.labels, transactions.reviewQueue) { t, c, l, q -> Quad(t, c.value.orEmpty(), l.value.orEmpty(), q.count) },
         connections.connections,
         budgetMonth,
         local,
-    ) { q, conns, budget, l ->
-        transactionDetailUiState(q.t, q.categories, q.labels, q.queueCount, conns.value.orEmpty().flatMap { it.accounts }, budget.value, l)
+        usage,
+    ) { q, conns, budget, l, u ->
+        transactionDetailUiState(q.t, q.categories, q.labels, q.queueCount, conns.value.orEmpty().flatMap { it.accounts }, budget.value, l, u)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TransactionDetailUiState(loading = true))
 
     private data class Quad(val t: Transaction?, val categories: List<com.qualityspend.shared.model.Category>, val labels: List<com.qualityspend.shared.model.Label>, val queueCount: Int)
@@ -94,7 +100,12 @@ class TransactionDetailViewModel(
 
     fun onAction(action: TransactionDetailAction) {
         when (action) {
-            is TransactionDetailAction.PickCategory -> pick(action.categoryId)
+            is TransactionDetailAction.PickCategory -> {
+                local.update { it.copy(categoryPickerOpen = false) }
+                pick(action.categoryId)
+            }
+            TransactionDetailAction.OpenCategoryPicker -> local.update { it.copy(categoryPickerOpen = true) }
+            TransactionDetailAction.DismissCategoryPicker -> local.update { it.copy(categoryPickerOpen = false) }
             TransactionDetailAction.MarkReviewed -> markReviewed()
             is TransactionDetailAction.ToggleLabel -> toggleLabel(action.id)
             TransactionDetailAction.OpenNewLabel -> local.update { it.copy(newLabel = "") }
@@ -105,7 +116,7 @@ class TransactionDetailViewModel(
             TransactionDetailAction.SaveNote -> saveNote()
             is TransactionDetailAction.SetAlwaysRule -> local.update { it.copy(alwaysRule = action.on) }
             // Track-only by default here: name + one tap files it; a budget is one more tap (radio) away.
-            TransactionDetailAction.OpenNewCategory -> local.update { it.copy(newCategory = CategoryForm(noBudget = true)) }
+            TransactionDetailAction.OpenNewCategory -> local.update { it.copy(categoryPickerOpen = false, newCategory = CategoryForm(noBudget = true)) }
             is TransactionDetailAction.EditNewCategory -> local.update { it.copy(newCategory = action.form) }
             TransactionDetailAction.SaveNewCategory -> saveNewCategory()
             TransactionDetailAction.DismissNewCategory -> local.update { it.copy(newCategory = null) }
@@ -187,7 +198,7 @@ class TransactionDetailViewModel(
     /** Shows [next] in place (auto-advance). Resets per-item state. */
     private fun advanceTo(next: Transaction) {
         noteJob?.cancel()
-        local.update { it.copy(noteDraft = null, alwaysRule = false, newCategory = null, newLabel = null) }
+        local.update { it.copy(noteDraft = null, alwaysRule = false, newCategory = null, newLabel = null, categoryPickerOpen = false) }
         currentId.value = next.id
     }
 

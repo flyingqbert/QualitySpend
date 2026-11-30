@@ -3,6 +3,7 @@
     <!-- Picker -->
     <string name="categories_picker_title">Choose a category</string>
     <string name="categories_new">New category</string>
+    <string name="categories_more">More categories…</string>
     <string name="categories_suggested">Suggested</string>
     <string name="categories_suggested_named">%1$s, suggested</string>
     <string name="categories_any">Any category</string>

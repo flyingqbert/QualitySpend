@@ -28,7 +28,12 @@ data class TransactionDetailUiState(
     val meta: String = "",
     val pending: Boolean = false,
     val needsReview: Boolean = false,
+    /** Inline list: the suggested category plus the 5 most-used (and the current one), so Labels stays on screen. */
     val categoryOptions: List<CategoryOption> = emptyList(),
+    /** Every category, for the "More categories…" sheet. */
+    val allCategoryOptions: List<CategoryOption> = emptyList(),
+    /** The full category picker sheet is open. */
+    val categoryPickerOpen: Boolean = false,
     /** "Suggested from bank data" / "Set by a rule" / "Not categorized yet". */
     val categorySource: UiText? = null,
     /** "Dining out is over by $39.40 this month". */
@@ -52,6 +57,8 @@ data class TransactionDetailUiState(
     val message: UiMessage? = null,
 ) {
     val isSplit: Boolean get() = splitLines.isNotEmpty()
+    /** Some categories aren't in the inline list: show "More categories…". */
+    val hasMoreCategories: Boolean get() = allCategoryOptions.size > categoryOptions.size
 }
 
 sealed interface TransactionDetailAction {
@@ -66,6 +73,8 @@ sealed interface TransactionDetailAction {
     data object SaveNote : TransactionDetailAction
     data class SetAlwaysRule(val on: Boolean) : TransactionDetailAction
     data object OpenNewCategory : TransactionDetailAction
+    data object OpenCategoryPicker : TransactionDetailAction
+    data object DismissCategoryPicker : TransactionDetailAction
     data class EditNewCategory(val form: CategoryForm) : TransactionDetailAction
     data object SaveNewCategory : TransactionDetailAction
     data object DismissNewCategory : TransactionDetailAction
@@ -83,6 +92,7 @@ data class DetailLocal(
     val alwaysRule: Boolean = false,
     val newCategory: CategoryForm? = null,
     val newLabel: String? = null,
+    val categoryPickerOpen: Boolean = false,
     val finished: Boolean = false,
     val loadError: String? = null,
     val message: UiMessage? = null,
@@ -97,18 +107,22 @@ fun transactionDetailUiState(
     accounts: List<Account>,
     budget: BudgetMonth?,
     local: DetailLocal = DetailLocal(),
+    /** Category id → how many recent transactions are filed there (see [categoryUsage]). */
+    usage: Map<String, Int> = emptyMap(),
 ): TransactionDetailUiState {
     val base = TransactionDetailUiState(
         loading = t == null && local.loadError == null && !local.finished,
         error = if (t == null) local.loadError else null,
         newCategory = local.newCategory,
         newLabel = local.newLabel,
+        categoryPickerOpen = local.categoryPickerOpen,
         finished = local.finished,
         message = local.message,
     )
     t ?: return base
     val names = categories.associate { it.id to it.name }
     val categoryName = names[t.categoryId]
+    val allOptions = categoryOptions(categories, selectedId = t.categoryId, suggestedId = t.suggestedCategoryId)
     val account = accounts.firstOrNull { it.id == t.accountId }?.displayName
     return base.copy(
         id = t.id,
@@ -117,7 +131,8 @@ fun transactionDetailUiState(
         meta = listOfNotNull(Formatters.weekdayDate(t.date), account).joinToString(" · "),
         pending = t.pending,
         needsReview = t.needsReview,
-        categoryOptions = categoryOptions(categories, selectedId = t.categoryId, suggestedId = t.suggestedCategoryId),
+        categoryOptions = allOptions.capInline(usage, categories),
+        allCategoryOptions = allOptions,
         categorySource = when (t.categorySource) {
             CategorySource.Plaid -> UiText.res(R.string.detail_source_plaid)
             CategorySource.Rule -> UiText.res(R.string.detail_source_rule)
@@ -137,3 +152,27 @@ fun transactionDetailUiState(
         remainingAfter = if (t.needsReview) (queueCount - 1).coerceAtLeast(0) else 0,
     )
 }
+
+/** How many inline categories besides the suggested one. */
+const val INLINE_MOST_USED = 5
+
+/**
+ * The inline list: the suggested category, the [INLINE_MOST_USED] most-used others, and the current
+ * category if it isn't one of those. Kept in the picker's order (suggested first, then the person's).
+ */
+private fun List<CategoryOption>.capInline(usage: Map<String, Int>, categories: List<Category>): List<CategoryOption> {
+    val position = categories.associate { it.id to it.position }
+    val mostUsed = filterNot { it.suggested }
+        .sortedWith(compareByDescending<CategoryOption> { usage[it.id] ?: 0 }.thenBy { position[it.id] ?: Int.MAX_VALUE })
+        .take(INLINE_MOST_USED)
+        .map { it.id }
+        .toSet()
+    return filter { it.suggested || it.selected || it.id in mostUsed }
+}
+
+/** Category id → number of transactions (or split lines) filed there. */
+fun categoryUsage(transactions: List<Transaction>): Map<String, Int> =
+    transactions.flatMap { t -> if (t.isSplit) t.splits.map { it.categoryId } else listOf(t.categoryId) }
+        .filterNotNull()
+        .groupingBy { it }
+        .eachCount()

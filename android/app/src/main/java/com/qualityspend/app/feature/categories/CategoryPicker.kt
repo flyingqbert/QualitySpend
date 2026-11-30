@@ -54,11 +54,17 @@ fun CategoryPickerList(
     onPick: (CategoryOption) -> Unit,
     modifier: Modifier = Modifier,
     onNewCategory: (() -> Unit)? = null,
+    /** A capped inline list: a "More categories…" row (before "+ New category") opens the full picker. */
+    onMoreCategories: (() -> Unit)? = null,
 ) {
     QsListCard(modifier.selectableGroup()) {
         options.forEachIndexed { i, o ->
             OptionRow(title = o.name, selected = o.selected, onClick = { onPick(o) }, suggested = o.suggested, modifier = Modifier.heightIn(min = 52.dp))
-            if (i < options.lastIndex || onNewCategory != null) QsDivider()
+            if (i < options.lastIndex || onNewCategory != null || onMoreCategories != null) QsDivider()
+        }
+        if (onMoreCategories != null) {
+            NavigationRow(title = stringResource(R.string.categories_more), onClick = onMoreCategories)
+            if (onNewCategory != null) QsDivider()
         }
         if (onNewCategory != null) {
             NavigationRow(

@@ -36,4 +36,5 @@
     <string name="detail_reviewed_rule">%1$s marked reviewed. Rule added.</string>
     <string name="detail_caught_up">All caught up. Nothing left to review.</string>
     <string name="detail_new_category_title">New category</string>
+    <string name="detail_all_categories_title">All categories</string>
 </resources>

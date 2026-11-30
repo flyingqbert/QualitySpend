@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -31,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -134,24 +137,36 @@ private fun FilterChips(state: TransactionsUiState, onAction: (TransactionsActio
             .semantics { contentDescription = label },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        // View switch (one choice) …
         QsFilterChip(stringResource(R.string.txns_filter_all), state.filters.view == TxnView.All, { onAction(TransactionsAction.SetView(TxnView.All)) })
         QsFilterChip(
             if (state.reviewCount > 0) stringResource(R.string.txns_filter_review, state.reviewCount) else stringResource(R.string.txns_filter_review_zero),
             state.filters.view == TxnView.NeedsReview,
             { onAction(TransactionsAction.SetView(TxnView.NeedsReview)) },
         )
-        QsFilterChip(stringResource(R.string.txns_filter_pending), state.filters.pending, { onAction(TransactionsAction.TogglePending) }, icon = QsIcons.Clock)
+        // … then a hairline, then the filters (each on/off), so the two groups don't read as one set.
+        Box(
+            // The Row's 8dp spacing puts an 8dp gap either side of the 1dp hairline.
+            Modifier
+                .align(Alignment.CenterVertically)
+                .width(1.dp)
+                .height(32.dp)
+                .background(QsTheme.colors.hairline),
+        )
+        QsFilterChip(stringResource(R.string.txns_filter_pending), state.filters.pending, { onAction(TransactionsAction.TogglePending) }, icon = QsIcons.Clock, role = Role.Checkbox)
         QsFilterChip(
             state.categoryFilterName ?: stringResource(R.string.txns_filter_category),
             state.filters.categoryId != null,
             { onAction(TransactionsAction.OpenSheet(FilterSheet.Category)) },
             dropdown = true,
+            role = Role.Checkbox,
         )
         QsFilterChip(
             state.accountFilterName ?: stringResource(R.string.txns_filter_account),
             state.filters.accountId != null,
             { onAction(TransactionsAction.OpenSheet(FilterSheet.Account)) },
             dropdown = true,
+            role = Role.Checkbox,
         )
     }
 }
