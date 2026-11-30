@@ -149,8 +149,8 @@ fun OverviewScreen(
                             ReauthCard(conn, fixing = state.linkPreparing == LinkTarget.Fix(conn.id), onFix = { onAction(OverviewAction.FixConnection(conn.id)) })
                         }
                         state.summary?.let { SummaryCard(it, onOpenRecent = if (state.isCurrentMonth) ({ onAction(OverviewAction.OpenRecent) }) else null) }
-                        ReviewCard(state, onAction, onOpenTransaction, onOpenReviewList)
                         TopCategoriesCard(state, onOpenBudgets, onOpenCategory)
+                        ReviewCard(state, onAction, onOpenTransaction, onOpenReviewList)
                         if (state.connections.isNotEmpty()) SyncCard(state.connections, state.linkPreparing, onOpenAccounts) { onAction(OverviewAction.FixConnection(it)) }
                     }
                 }
