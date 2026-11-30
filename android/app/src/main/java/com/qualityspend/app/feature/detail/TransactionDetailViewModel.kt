@@ -40,9 +40,9 @@ import kotlinx.datetime.YearMonth
 
 /**
  * Transaction detail / categorize (m-txn-detail). The review flow:
- * - tapping a category files it (and marks it reviewed) in one tap, then **auto-advances** to the
+ * - tapping a category files it and stays on the item (it is NOT marked reviewed);
+ * - "Mark reviewed" keeps the current (picked or suggested) category, then **auto-advances** to the
  *   next needs-review item in place (no navigation), so back still returns to where you came from;
- * - "Mark reviewed" keeps the current (suggested) category, then advances the same way;
  * - "Always categorize X as Y" rides along with either action (creates a merchant rule);
  * - every step is optimistic and offers Undo, which reopens that transaction.
  */
@@ -132,23 +132,13 @@ class TransactionDetailViewModel(
         val t = txn.value ?: return
         saveNote()
         val rule = local.value.alwaysRule && categoryId != null
-        val undo = UndoReview(t)
-        if (!t.needsReview) {
-            if (categoryId == t.categoryId) return
-            viewModelScope.launch {
-                val r = transactions.categorize(t.id, categoryId, markReviewed = false)
-                val ruleOk = if (rule && r is ApiResult.Ok) rules.alwaysCategorize(t.merchant, categoryId!!) is ApiResult.Ok else false
-                local.update { it.copy(alwaysRule = false, message = r.resultMessage(t, categoryId, ruleOk, undo)) }
-            }
-            return
-        }
-        val next = transactions.nextToReview(t.id)
-        if (next != null) advanceTo(next)
+        if (categoryId == t.categoryId) return
+        // Files it and stays on this item; a needs-review item is only reviewed (and the queue advanced)
+        // by "Mark reviewed".
         viewModelScope.launch {
-            val r = transactions.categorize(t.id, categoryId, markReviewed = true)
-            if (r is ApiResult.Err) reopen(t.id)
+            val r = transactions.categorize(t.id, categoryId, markReviewed = false)
             val ruleOk = if (rule && r is ApiResult.Ok) rules.alwaysCategorize(t.merchant, categoryId!!) is ApiResult.Ok else false
-            finishWith(r.resultMessage(t, categoryId, ruleOk, undo), lastOne = next == null && r is ApiResult.Ok)
+            local.update { it.copy(alwaysRule = false, message = r.resultMessage(t, categoryId, ruleOk, UndoReview(t))) }
         }
     }
 

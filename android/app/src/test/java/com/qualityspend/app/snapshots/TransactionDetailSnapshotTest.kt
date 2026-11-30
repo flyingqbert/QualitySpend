@@ -12,7 +12,7 @@ import com.qualityspend.shared.core.AppError
 import org.junit.Rule
 import org.junit.Test
 
-/** m-txn-detail: categorize in one tap, auto-advance, "Always categorize", labels, split, note. */
+/** m-txn-detail: tap a category to file it, Mark reviewed auto-advances, "Always categorize", labels, split, note. */
 class TransactionDetailSnapshotTest {
     @get:Rule val paparazzi = phonePaparazzi()
 

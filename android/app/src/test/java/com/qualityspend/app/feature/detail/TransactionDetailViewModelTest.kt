@@ -45,16 +45,24 @@ class TransactionDetailViewModelTest : VmTest() {
         assertEquals(5, s.remainingAfter)
     }
 
-    @Test fun `tapping a category files it and auto-advances to the next one`() = runVm {
+    @Test fun `tapping a category files it and stays until mark reviewed`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(TransactionDetailAction.PickCategory(CAT_GROCERIES))
-        val s = vm.state.value
+        var s = vm.state.value
+        assertEquals("Chipotle", s.merchant) // no auto-advance
+        assertTrue(s.needsReview)
+        assertEquals(5, s.remainingAfter)
+        assertEquals(UiText.res(R.string.detail_filed, "Chipotle", "Groceries"), s.message?.text)
+        assertEquals(CAT_GROCERIES, txn("txn-chipotle").categoryId)
+        assertTrue(txn("txn-chipotle").needsReview)
+
+        vm.onAction(TransactionDetailAction.MessageShown)
+        vm.onAction(TransactionDetailAction.MarkReviewed)
+        s = vm.state.value
         assertEquals("Amazon", s.merchant) // next in the queue, same screen
         assertEquals(4, s.remainingAfter)
-        assertEquals(UiText.res(R.string.detail_filed, "Chipotle", "Groceries"), s.message?.text)
-        val chipotle = txn("txn-chipotle")
-        assertEquals(CAT_GROCERIES, chipotle.categoryId)
-        assertFalse(chipotle.needsReview)
+        assertEquals(CAT_GROCERIES, txn("txn-chipotle").categoryId)
+        assertFalse(txn("txn-chipotle").needsReview)
     }
 
     @Test fun `mark reviewed keeps the suggestion and can add a rule`() = runVm {
@@ -105,7 +113,7 @@ class TransactionDetailViewModelTest : VmTest() {
         assertEquals(UiText.Plain(AppError.Offline.writeMessage), vm.state.value.message?.text)
     }
 
-    @Test fun `new category while categorizing creates it, files the transaction and advances`() = runVm {
+    @Test fun `new category while categorizing creates it and files the transaction without advancing`() = runVm {
         val vm = vm("txn-amazon"); collect(vm.state)
         vm.onAction(TransactionDetailAction.OpenNewCategory)
         vm.onAction(TransactionDetailAction.EditNewCategory(CategoryForm(name = "Gifts", noBudget = true)))
@@ -115,7 +123,8 @@ class TransactionDetailViewModelTest : VmTest() {
         assertEquals(null, gifts.monthlyBudget)
         assertEquals(gifts.id, txn("txn-amazon").categoryId)
         assertEquals(UiText.res(R.string.detail_filed, "Amazon", "Gifts"), vm.state.value.message?.text)
-        assertTrue(vm.state.value.merchant != "Amazon")
+        assertEquals("Amazon", vm.state.value.merchant)
+        assertTrue(txn("txn-amazon").needsReview)
     }
 
     @Test fun `duplicate new category name shows under the field`() = runVm {

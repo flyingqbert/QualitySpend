@@ -22,7 +22,7 @@ import kotlin.reflect.KClass
 @Serializable data object AccountsRoute
 
 // ---- Pushed screens ----
-/** [fromReview] = opened from the review queue: "Mark reviewed" / categorize auto-advances. */
+/** [fromReview] = opened from the review queue: "Mark reviewed" auto-advances. */
 @Serializable data class TransactionDetailRoute(val id: String, val fromReview: Boolean = false)
 @Serializable data class SplitRoute(val transactionId: String)
 /** [month] is "YYYY-MM". */

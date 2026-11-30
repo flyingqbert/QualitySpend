@@ -54,8 +54,8 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
   filtered in one place: `backend/.../service/Visibility.kt` (`VISIBLE_TRANSACTIONS`); use it in new reads.
 - A category picked by hand (`category_source = manual`) is never overwritten by rules or syncs.
 - Errors: `AppError.readMessage` for failed loads/refreshes/syncs, `.message` for failed saves.
-- Repositories update optimistically and roll back on failure; categorizing a needs-review item marks it
-  reviewed and auto-advances to the next one.
+- Repositories update optimistically and roll back on failure. On the detail screen, tapping a category only
+  files it; "Mark reviewed" marks it reviewed and auto-advances to the next one.
 - Money is integer cents everywhere (positive = spent). Card payments/transfers/income are `excluded`.
 
 ## Design rules (bar: 9.5/10 from a UI/UX review; current score 9.5)
@@ -69,7 +69,7 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
 - Never color alone for state; touch targets ≥ 48dp; TalkBack labels on icon buttons and one-stop rows.
 - Every screen has Paparazzi snapshots in light, dark and 150% font; layouts must not clip at 1.5×
   (use `STACK_AT_FONT_SCALE` to stack rows).
-- Fewest taps: categorize = open row + tap category (auto-advance); a suggestion confirms in 1 tap; tapping a
+- Fewest taps: categorize = open row + tap category + Mark reviewed (auto-advance); a suggestion confirms in 1 tap; tapping a
   category saves (no Done buttons); prefer bottom sheets over extra screens.
 - The approved wireframes are on the design canvas: https://claude.ai/artifact/8nvmekNWtyFdGQ8o4Sr8bB
 
