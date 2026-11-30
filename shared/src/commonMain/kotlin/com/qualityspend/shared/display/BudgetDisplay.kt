@@ -119,9 +119,15 @@ fun BudgetMonth.summary(today: LocalDate): BudgetMonthSummary {
     )
 }
 
-/** Overview's "Top categories": budgeted lines by amount spent, most first. */
+/**
+ * Overview's "Top categories": every category with spending this month, budgeted or not, most first.
+ * Rows without a budget show just the amount spent.
+ */
 fun BudgetMonth.topCategories(n: Int = 4): List<BudgetLine> =
-    budgetedLines.sortedByDescending { it.spent.cents }.take(n)
+    lines.filter { it.spent.cents > 0 }.sortedByDescending { it.spent.cents }.take(n)
+
+/** True when at least one category has a monthly budget, so budget totals and bars mean something. */
+val BudgetMonth.hasBudgets: Boolean get() = totalBudget.cents > 0
 
 /** The Uncategorized row on Budgets: "$34.99", "Not in any budget · 1 transaction". */
 fun uncategorizedCaption(count: Int): String = "Not in any budget · ${Formatters.count(count, "transaction")}"

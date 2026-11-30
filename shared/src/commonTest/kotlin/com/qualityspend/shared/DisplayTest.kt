@@ -16,6 +16,9 @@ import com.qualityspend.shared.display.groupByDay
 import com.qualityspend.shared.display.splitBalance
 import com.qualityspend.shared.display.summary
 import com.qualityspend.shared.display.topCategories
+import com.qualityspend.shared.display.hasBudgets
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import com.qualityspend.shared.model.Money
 import kotlinx.datetime.LocalDate
@@ -66,6 +69,15 @@ class DisplayTest {
         assertEquals("total, incl. $34.99 uncategorized", s.totalCaption)
         assertEquals("3 of 7 roll over.", s.rolloverText)
         assertEquals(listOf("Groceries", "Dining out", "Shopping", "Kids & school"), data.budget.topCategories().map { it.categoryName })
+
+        // Without any budgets, top categories still show (by amount spent), and hasBudgets is false.
+        val noBudgets = data.budget.copy(
+            lines = data.budget.lines.map { it.copy(budget = null, remaining = null) },
+            totalBudget = Money(0),
+        )
+        assertEquals(listOf("Groceries", "Dining out", "Shopping", "Kids & school"), noBudgets.topCategories().map { it.categoryName })
+        assertTrue(data.budget.hasBudgets)
+        assertFalse(noBudgets.hasBudgets)
     }
 
     @Test fun `day headers and relative times`() {

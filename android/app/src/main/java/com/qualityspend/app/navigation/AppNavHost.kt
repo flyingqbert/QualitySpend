@@ -36,6 +36,10 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
                 onOpenReviewList = { navController.navigateToTab(TransactionsRoute(needsReview = true), restore = false) },
                 onOpenBudgets = { navController.navigateToTab(BudgetsRoute) },
                 onOpenAccounts = { navController.navigateToTab(AccountsRoute) },
+                // Same as Budgets: arguments must win over the Transactions tab's saved filters.
+                onOpenCategory = { id, month ->
+                    navController.navigateToTab(TransactionsRoute(categoryId = id, month = month.toArg()), restore = false)
+                },
             )
         }
         composable<TransactionsRoute> { entry ->

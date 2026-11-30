@@ -74,6 +74,7 @@ import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
 import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.fake.FakeBackend
+import kotlinx.datetime.YearMonth
 import com.qualityspend.shared.fake.FakeQualitySpendData
 
 @Composable
@@ -82,6 +83,7 @@ fun OverviewRoute(
     onOpenReviewList: () -> Unit,
     onOpenBudgets: () -> Unit,
     onOpenAccounts: () -> Unit,
+    onOpenCategory: (categoryId: String, month: YearMonth) -> Unit = { _, _ -> },
     vm: OverviewViewModel = org.koin.compose.viewmodel.koinViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -93,7 +95,7 @@ fun OverviewRoute(
         }
     }
     MessageEffect(state.message, onShown = { vm.onAction(OverviewAction.MessageShown) }, onUndo = { vm.onAction(OverviewAction.Undo(it)) })
-    OverviewScreen(state, vm::onAction, onOpenTransaction, onOpenReviewList, onOpenBudgets, onOpenAccounts)
+    OverviewScreen(state, vm::onAction, onOpenTransaction, onOpenReviewList, onOpenBudgets, onOpenAccounts, onOpenCategory)
     if (state.monthPickerOpen) MonthPickerSheet(state, vm::onAction)
 }
 
@@ -106,6 +108,7 @@ fun OverviewScreen(
     onOpenReviewList: () -> Unit,
     onOpenBudgets: () -> Unit,
     onOpenAccounts: () -> Unit,
+    onOpenCategory: (categoryId: String, month: YearMonth) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
@@ -132,7 +135,7 @@ fun OverviewScreen(
                         }
                         state.summary?.let { SummaryCard(it) }
                         ReviewCard(state, onAction, onOpenTransaction, onOpenReviewList)
-                        if (state.topCategories.isNotEmpty()) TopCategoriesCard(state, onOpenBudgets)
+                        TopCategoriesCard(state, onOpenBudgets, onOpenCategory)
                         if (state.connections.isNotEmpty()) SyncCard(state.connections, state.linkPreparing, onOpenAccounts) { onAction(OverviewAction.FixConnection(it)) }
                     }
                 }
@@ -178,6 +181,8 @@ private fun SummaryCard(s: MonthSummaryModel) {
                 MoneyText(s.totalSpent, style = QsTheme.type.heroAmount)
                 Text(s.totalCaption, style = QsTheme.type.caption, color = c.muted)
             }
+            // With no budgets set, the card is just the total: no bar, no "of $X" line.
+            if (!s.hasBudget) return@Column
             BudgetProgressBar(
                 progress = s.progress,
                 over = s.over,
@@ -364,7 +369,11 @@ private fun ReauthCard(conn: SyncRowModel, fixing: Boolean, onFix: () -> Unit) {
 }
 
 @Composable
-private fun TopCategoriesCard(state: OverviewUiState, onOpenBudgets: () -> Unit) {
+private fun TopCategoriesCard(
+    state: OverviewUiState,
+    onOpenBudgets: () -> Unit,
+    onOpenCategory: (categoryId: String, month: YearMonth) -> Unit,
+) {
     QsListCard {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -375,8 +384,23 @@ private fun TopCategoriesCard(state: OverviewUiState, onOpenBudgets: () -> Unit)
             )
             QsTextButton(stringResource(R.string.overview_see_budgets), onOpenBudgets)
         }
+        if (state.topCategories.isEmpty()) {
+            Text(
+                stringResource(R.string.overview_top_categories_empty),
+                style = QsTheme.type.small,
+                color = QsTheme.colors.muted,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+            )
+        }
         state.topCategories.forEachIndexed { i, model ->
-            BudgetProgressRow(model, showRollover = false)
+            val id = model.categoryId
+            val month = state.month
+            BudgetProgressRow(
+                model,
+                showRollover = false,
+                onClick = if (id != null && month != null) ({ onOpenCategory(id, month) }) else null,
+                onClickLabel = stringResource(R.string.overview_open_category, model.categoryName),
+            )
             if (i < state.topCategories.lastIndex) QsDivider()
         }
     }

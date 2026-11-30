@@ -12,6 +12,7 @@ import com.qualityspend.shared.display.BudgetStatus
 import com.qualityspend.shared.display.Formatters
 import com.qualityspend.shared.display.connectionSyncDetail
 import com.qualityspend.shared.display.display
+import com.qualityspend.shared.display.hasBudgets
 import com.qualityspend.shared.display.summary
 import com.qualityspend.shared.display.topCategories
 import com.qualityspend.shared.model.ConnectionStatus
@@ -42,6 +43,8 @@ data class MonthSummaryModel(
     val over: Boolean,
     val progress: Float,
     val percent: Int,
+    /** False when no category has a budget: the card shows only the total spent (no bar or budget line). */
+    val hasBudget: Boolean = true,
 )
 
 /** One inline needs-review row on Overview. */
@@ -151,6 +154,7 @@ fun overviewUiState(
             over = s.over,
             progress = s.progress,
             percent = s.percent,
+            hasBudget = o.budget.hasBudgets,
         ),
         reviewCount = (o.needsReviewCount - local.hiddenIds.count { id -> o.reviewPreview.any { it.id == id } }).coerceAtLeast(0),
         uncategorizedCount = o.uncategorizedCount,
@@ -166,6 +170,8 @@ fun overviewUiState(
                 progress = d.progress,
                 percent = d.percent ?: 0,
                 rollsOver = d.rollover,
+                categoryId = line.categoryId,
+                hasBudget = line.budget != null,
             )
         },
         connections = o.connections.map { c ->

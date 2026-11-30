@@ -25,6 +25,18 @@ class OverviewSnapshotTest {
         OverviewScreen(previewOverviewState().copy(reviewCount = 0, reviewRows = emptyList()), {}, {}, {}, {}, {})
     }
 
+    /** No budgets set: the summary is just the total, and Top categories show amounts only (no bars). */
+    @Test fun noBudgets() {
+        val base = previewOverviewState()
+        val state = base.copy(
+            reviewCount = 0,
+            reviewRows = emptyList(),
+            summary = base.summary?.copy(hasBudget = false),
+            topCategories = base.topCategories.map { it.copy(hasBudget = false) },
+        )
+        for (look in listOf(Look.Light, Look.LargeFont)) paparazzi.snap("overview_no_budgets", look) { OverviewScreen(state, {}, {}, {}, {}, {}) }
+    }
+
     @Test fun noBank() = paparazzi.snap("overview_link_bank") {
         OverviewScreen(previewOverviewState().copy(connections = emptyList()), {}, {}, {}, {}, {})
     }

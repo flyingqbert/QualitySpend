@@ -2,6 +2,7 @@ package com.qualityspend.app.ui.designsystem.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -102,8 +103,10 @@ data class BudgetRowModel(
     /** Uncapped percent, e.g. 111. */
     val percent: Int,
     val rollsOver: Boolean = false,
-    /** Set where the row opens that category's transactions (Budgets). */
+    /** Set where the row opens that category's transactions (Budgets, Overview). */
     val categoryId: String? = null,
+    /** False for a category with no budget: the row shows only the name and amount spent (no bar). */
+    val hasBudget: Boolean = true,
 )
 
 /**
@@ -122,6 +125,10 @@ fun BudgetProgressRow(
 ) {
     val c = QsTheme.colors
     val click = onClick
+    if (!model.hasBudget) {
+        SpentOnlyRow(model, modifier, onClick, onClickLabel)
+        return
+    }
     val state = if (model.over) "${model.status}, ${model.percent}% of budget" else "${model.percent}% of budget used, ${model.status}"
     val spoken = buildString {
         append(model.categoryName).append(", ").append(model.spent).append(" ").append(model.ofBudget)
@@ -190,5 +197,38 @@ fun BudgetProgressRow(
     if (click != null) {
         Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.padding(start = 2.dp).size(16.dp))
     }
+    }
+}
+
+/** A category with no budget: just the name and the amount spent ("Shopping · $289.14"), no bar. */
+@Composable
+private fun SpentOnlyRow(model: BudgetRowModel, modifier: Modifier, onClick: (() -> Unit)?, onClickLabel: String?) {
+    val c = QsTheme.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .then(if (onClick != null) Modifier.clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick) else Modifier)
+            .clearAndSetSemantics {
+                contentDescription = "${model.categoryName}, ${model.spent} spent"
+                if (onClick != null) {
+                    role = Role.Button
+                    onClick(label = onClickLabel) { onClick(); true }
+                }
+            }
+            .padding(start = 16.dp, end = if (onClick != null) 6.dp else 16.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(model.categoryName, style = QsTheme.type.bodyMedium, color = c.ink, modifier = Modifier.weight(1f))
+        Text(
+            model.spent,
+            style = QsTheme.type.bodyMedium.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = TabularNumbers),
+            color = c.ink,
+            maxLines = 1,
+        )
+        if (onClick != null) {
+            Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.padding(start = 2.dp).size(16.dp))
+        }
     }
 }
