@@ -2,11 +2,18 @@
 <resources>
     <string name="rules_title">Rules</string>
     <string name="rules_back">Back to accounts</string>
-    <string name="rules_intro">Rules run on the server for every new transaction, so they apply on all your devices. Top to bottom; the first match wins.</string>
+    <string name="rules_intro">Rules run on the server for every new transaction, so they apply on all your devices. Top to bottom; the first match wins. Transactions a rule files skip review.</string>
     <string name="rules_list">Rules, in the order they run</string>
     <string name="rules_enabled_a11y">Rule %1$d: %2$s to %3$s</string>
     <string name="rules_edit_a11y">Edit rule %1$d</string>
     <string name="rules_add">Add rule</string>
+    <string name="rules_run_all">Run all rules</string>
+    <string name="rules_running">Running rules…</string>
+    <string name="rules_run_all_help">Re-files every transaction you haven’t categorized by hand.</string>
+    <plurals name="rules_ran">
+        <item quantity="one">Rules ran. %d transaction updated.</item>
+        <item quantity="other">Rules ran. %d transactions updated.</item>
+    </plurals>
     <string name="rules_footer">Checking “Always categorize” on a transaction adds a rule here too.</string>
     <string name="rules_empty_title">No rules yet</string>
     <string name="rules_empty_body">Rules file new purchases for you, like “Merchant contains Costco → Groceries”.</string>

@@ -81,6 +81,13 @@ fun groupByDay(transactions: List<Transaction>, today: LocalDate): List<DayGroup
         .sortedByDescending { it.first }
         .map { (d, items) -> DayGroup(d, Formatters.dayHeader(d, today), items) }
 
+/** Overview's "Recent transactions": today and the [RECENT_DAYS] days before it. */
+const val RECENT_DAYS = 2
+
+/** Newest-first transactions from the last [days] days (and today), grouped by day. */
+fun recentByDay(transactions: List<Transaction>, today: LocalDate, days: Int = RECENT_DAYS): List<DayGroup> =
+    groupByDay(transactions.filter { it.date >= today.minus(DatePeriod(days = days)) && it.date <= today }, today)
+
 /** Signed-in devices row subtitle: "This device · active now", "iOS · active 3 hours ago", "Web · active now". */
 fun deviceSubtitle(device: com.qualityspend.shared.model.Device, now: Instant): String {
     if (device.current) return "This device · active now"

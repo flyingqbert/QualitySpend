@@ -53,6 +53,7 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
 - Every user-owned query checks ownership (404, not 403, for other people's rows). Hidden accounts are
   filtered in one place: `backend/.../service/Visibility.kt` (`VISIBLE_TRANSACTIONS`); use it in new reads.
 - A category picked by hand (`category_source = manual`) is never overwritten by rules or syncs.
+- A transaction a rule categorizes (sync, apply-to-past, Run all rules) skips Needs review.
 - Errors: `AppError.readMessage` for failed loads/refreshes/syncs, `.message` for failed saves.
 - Repositories update optimistically and roll back on failure. On the detail screen, tapping a category only
   files it; "Mark reviewed" marks it reviewed and auto-advances to the next one.

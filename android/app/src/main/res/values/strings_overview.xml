@@ -4,6 +4,11 @@
     <string name="overview_month_a11y">Month: %1$s. Change month</string>
     <string name="overview_month_sheet">Show month</string>
     <string name="overview_spent_in">Spent in %1$s</string>
+    <string name="overview_recent">Recent transactions</string>
+    <string name="overview_recent_title">Recent transactions</string>
+    <string name="overview_recent_subtitle">Today and the 2 days before</string>
+    <string name="overview_recent_empty_title">Nothing recent</string>
+    <string name="overview_recent_empty_body">No purchases in the last 2 days. Pull down on Overview to sync.</string>
     <string name="overview_budget_bar">%1$s budget</string>
     <string name="overview_budget_state">%1$d%% of budget used, %2$s</string>
     <plurals name="overview_review_title">

@@ -42,7 +42,7 @@ class Categorizer {
             userId,
         ) { it.getString("default_key") to it.uuid("id") }.toMap()
 
-    private data class Row(val id: UUID, val facts: RuleFacts, val categoryId: UUID?, val source: String, val ruleId: UUID?)
+    private data class Row(val id: UUID, val facts: RuleFacts, val categoryId: UUID?, val source: String, val ruleId: UUID?, val needsReview: Boolean)
 
     /**
      * Forgets a hand-picked category on one transaction and decides again from rules and Plaid's
@@ -60,7 +60,7 @@ class Categorizer {
     private fun rows(tx: Tx, userId: UUID, where: String, vararg params: Any?, visibleOnly: Boolean = false): List<Row> =
         tx.query(
             """SELECT t.id, t.merchant, t.amount_cents, t.plaid_category_primary, t.plaid_category_detailed,
-                      t.category_id, t.category_source, t.rule_id, a.name AS account_name, a.mask
+                      t.category_id, t.category_source, t.rule_id, t.needs_review, a.name AS account_name, a.mask
                FROM ${if (visibleOnly) VISIBLE_TRANSACTIONS else "transactions"} t JOIN accounts a ON a.id = t.account_id
                WHERE t.user_id = ? AND $where""",
             userId, *params,
@@ -78,10 +78,15 @@ class Categorizer {
                 categoryId = it.uuidOrNull("category_id"),
                 source = it.getString("category_source"),
                 ruleId = it.uuidOrNull("rule_id"),
+                needsReview = it.getBoolean("needs_review"),
             )
         }
 
-    /** Re-runs categorization over every transaction not categorized by hand (hidden accounts are left alone). */
+    /**
+     * Re-runs categorization over every transaction not categorized by hand (hidden accounts are left alone).
+     * A transaction a rule files is trusted, so it leaves Needs review. [matched] counts rows filed or
+     * labeled by [onlyRuleId], or by any rule when it's null ("Run all rules").
+     */
     fun recategorizeAll(tx: Tx, userId: UUID, onlyRuleId: UUID? = null): ApplyRuleResult {
         val rules = tx.loadRules(userId)
         val starters = starterIds(tx, userId)
@@ -91,8 +96,12 @@ class Categorizer {
         var updated = 0
         for (row in rows) {
             val d = decide(rules, row.facts, starters)
-            if (onlyRuleId != null && d.ruleId == onlyRuleId) matched++
+            if (if (onlyRuleId != null) d.ruleId == onlyRuleId else d.ruleId != null) matched++
             var changed = false
+            if (d.source == "rule" && row.needsReview) {
+                tx.update("UPDATE transactions SET needs_review = false, reviewed_at = now(), updated_at = now() WHERE id = ?", row.id)
+                changed = true
+            }
             if (d.categoryId != row.categoryId || d.source != row.source || d.ruleId != row.ruleId) {
                 tx.update(
                     "UPDATE transactions SET category_id = ?, category_source = ?, rule_id = ?, updated_at = now() WHERE id = ?",

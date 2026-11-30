@@ -1,5 +1,9 @@
 package com.qualityspend.app.feature.overview
 
+import com.qualityspend.shared.repo.PagedState
+import com.qualityspend.shared.display.recentByDay
+import com.qualityspend.app.ui.designsystem.components.TransactionRowModel
+import com.qualityspend.app.feature.common.toRowModel
 import androidx.compose.runtime.Immutable
 import com.qualityspend.app.core.plaid.LinkTarget
 import com.qualityspend.app.core.plaid.PendingPlaidLink
@@ -70,6 +74,30 @@ data class SyncRowModel(
     val detail: String?,
 )
 
+/** One day in the "Recent transactions" sheet. */
+@Immutable
+data class RecentDayModel(val header: String, val rows: List<TransactionRowModel>)
+
+/** The "Recent transactions" sheet (last [com.qualityspend.shared.display.RECENT_DAYS] days); null = closed. */
+@Immutable
+data class RecentSheetState(
+    val days: List<RecentDayModel> = emptyList(),
+    val loading: Boolean = false,
+    val error: String? = null,
+)
+
+/** Pure mapper: newest-first transactions → the recent sheet. */
+fun recentSheetState(
+    page: PagedState,
+    today: LocalDate,
+    categoryName: (String?) -> String,
+    labelName: (String) -> String?,
+): RecentSheetState = RecentSheetState(
+    days = recentByDay(page.items, today).map { g -> RecentDayModel(g.header, g.items.map { it.toRowModel(categoryName, labelName) }) },
+    loading = !page.loaded && page.error == null,
+    error = if (!page.loaded) page.error?.readMessage else null,
+)
+
 @Immutable
 data class OverviewUiState(
     val month: YearMonth? = null,
@@ -77,6 +105,9 @@ data class OverviewUiState(
     val monthLabel: String = "",
     /** "November 2026" (TalkBack) */
     val monthTitle: String = "",
+    /** Viewing the current month: the Spent card offers "Recent transactions". */
+    val isCurrentMonth: Boolean = false,
+    val recentOpen: Boolean = false,
     val summary: MonthSummaryModel? = null,
     val reviewCount: Int = 0,
     val uncategorizedCount: Int = 0,
@@ -115,6 +146,8 @@ sealed interface OverviewAction {
     data class PlaidFinished(val outcome: PlaidLinkOutcome) : OverviewAction
     data object MessageShown : OverviewAction
     data class Undo(val token: Any) : OverviewAction
+    data object OpenRecent : OverviewAction
+    data object CloseRecent : OverviewAction
 }
 
 /** How many review rows Overview shows inline. */
@@ -134,6 +167,7 @@ fun overviewUiState(
         month = month,
         monthLabel = Formatters.monthShort(month),
         monthTitle = Formatters.monthTitle(month),
+        isCurrentMonth = month == YearMonth(today.year, today.month),
         monthOptions = (0 until 12).runningFold(YearMonth(today.year, today.month)) { m, _ -> m.minusMonth() }
             .take(12).map { it to Formatters.monthTitle(it) },
         loading = o == null && source.error == null,

@@ -1,6 +1,8 @@
 package com.qualityspend.app.snapshots
 
 import com.qualityspend.app.feature.overview.MonthPickerSheet
+import com.qualityspend.app.feature.overview.RecentTransactionsSheet
+import com.qualityspend.app.feature.overview.previewRecentState
 import com.qualityspend.app.feature.overview.OverviewScreen
 import com.qualityspend.app.feature.overview.OverviewUiState
 import com.qualityspend.app.feature.overview.previewOverviewState
@@ -62,5 +64,11 @@ class OverviewSnapshotTest {
 
     @Test fun monthPicker() = paparazzi.snap("overview_month_sheet") {
         SheetFrame { MonthPickerSheet(previewOverviewState(), {}, asSheet = false) }
+    }
+
+    @Test fun recentSheet() {
+        for (look in Look.entries) paparazzi.snap("overview_recent_sheet", look) {
+            SheetFrame { RecentTransactionsSheet(previewRecentState(), {}, {}, {}, asSheet = false) }
+        }
     }
 }

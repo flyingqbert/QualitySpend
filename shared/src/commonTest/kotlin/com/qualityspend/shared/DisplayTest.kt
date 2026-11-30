@@ -13,6 +13,7 @@ import com.qualityspend.shared.display.connectionTitle
 import com.qualityspend.shared.display.syncedDetail
 import com.qualityspend.shared.display.display
 import com.qualityspend.shared.display.groupByDay
+import com.qualityspend.shared.display.recentByDay
 import com.qualityspend.shared.display.splitBalance
 import com.qualityspend.shared.display.summary
 import com.qualityspend.shared.display.topCategories
@@ -97,6 +98,12 @@ class DisplayTest {
         val groups = groupByDay(data.briefTransactions, today)
         assertEquals(7, groups.size)
         assertEquals(listOf("Holiday Station", "Chipotle"), groups[1].items.map { it.merchant })
+
+        // Recent = today and the 2 days before (Nov 26–28).
+        val recent = recentByDay(data.briefTransactions, today)
+        assertTrue(recent.isNotEmpty())
+        assertTrue(recent.all { it.date >= LocalDate(2026, 11, 26) && it.date <= today })
+        assertEquals(groups.filter { it.date >= LocalDate(2026, 11, 26) }.map { it.header }, recent.map { it.header })
     }
 
     @Test fun `connection card text`() {

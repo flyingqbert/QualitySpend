@@ -91,7 +91,7 @@ Money is in integer cents: positive means spent, negative means a refund or paym
 | GET / POST / DELETE | `/v1/labels`, `/v1/labels/{id}` | Labels such as "Kids" or "Reimbursable" |
 | GET / POST | `/v1/rules` | List / create (`applyToPast` re-runs rules on old transactions) |
 | PUT / DELETE | `/v1/rules/{id}` | Edit / delete |
-| POST | `/v1/rules/reorder`, `/v1/rules/{id}/apply` | Order (first match wins) / apply to past |
+| POST | `/v1/rules/reorder`, `/v1/rules/{id}/apply`, `/v1/rules/apply` | Order (first match wins) / apply one rule to past / run all rules (rule-filed transactions skip review) |
 | GET | `/v1/budgets/{month}` | Budget, carry-in, spent and remaining per category |
 | GET | `/v1/overview?month=` | The app's Overview in one call: the month's budgets, needs-review count and first 5 rows, uncategorized count, connections |
 | PUT / DELETE | `/v1/budgets/{month}/{categoryId}` | Override / restore one month's budget |

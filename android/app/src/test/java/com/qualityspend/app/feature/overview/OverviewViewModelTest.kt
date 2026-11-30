@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 
 class OverviewViewModelTest : VmTest() {
     private val backend = FakeBackend()
-    private fun vm() = OverviewViewModel(backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), backend.clock)
+    private fun vm() = OverviewViewModel(backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, backend.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), backend.clock)
 
     @Test fun `maps the November sample like m-home`() = runVm {
         val vm = vm(); collect(vm.state)
@@ -72,6 +72,22 @@ class OverviewViewModelTest : VmTest() {
         assertEquals(UiText.Plain(AppError.Offline.readMessage), vm.state.value.message?.text)
     }
 
+    @Test fun `recent transactions sheet shows the last 2 days, current month only`() = runVm {
+        val vm = vm(); collect(vm.state); collect(vm.recent)
+        assertTrue(vm.state.value.isCurrentMonth)
+        assertNull(vm.recent.value)
+        vm.onAction(OverviewAction.OpenRecent)
+        val sheet = assertNotNull(vm.recent.value)
+        assertTrue(sheet.days.isNotEmpty())
+        assertTrue(sheet.days.first().header.startsWith("Today"))
+        assertTrue(sheet.days.size <= 3)
+        vm.onAction(OverviewAction.CloseRecent)
+        assertNull(vm.recent.value)
+
+        vm.onAction(OverviewAction.PickMonth(vm.state.value.monthOptions[1].first))
+        kotlin.test.assertFalse(vm.state.value.isCurrentMonth)
+    }
+
     @Test fun `month picker switches months`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(OverviewAction.OpenMonthPicker)
@@ -86,7 +102,7 @@ class OverviewViewModelTest : VmTest() {
         val data = FakeQualitySpendData(includeReauthExample = false)
         val b = FakeBackend(data)
         b.connectionsRepo.remove(FakeQualitySpendData.ITEM_BCU)
-        val vm = OverviewViewModel(b.overview, b.transactions, b.connectionsRepo, b.categories, com.qualityspend.app.core.plaid.PlaidLinkController(b.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), b.clock); collect(vm.state)
+        val vm = OverviewViewModel(b.overview, b.transactions, b.connectionsRepo, b.categories, b.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(b.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), b.clock); collect(vm.state)
         b.overview.refresh(data.month)
         assertTrue(vm.state.value.noConnections)
     }

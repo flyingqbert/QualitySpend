@@ -128,6 +128,15 @@ fun RulesScreen(state: RulesUiState, onAction: (RulesAction) -> Unit, onBack: ()
                         }
                     }
                     QsSecondaryButton(stringResource(R.string.rules_add), { onAction(RulesAction.Add) }, icon = QsIcons.Plus, emphasis = true, modifier = Modifier.fillMaxWidth())
+                    QsSecondaryButton(
+                        stringResource(R.string.rules_run_all),
+                        { onAction(RulesAction.RunAll) },
+                        icon = QsIcons.Sync,
+                        loading = state.runningAll,
+                        loadingText = stringResource(R.string.rules_running),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    HelperText(stringResource(R.string.rules_run_all_help))
                     HelperText(stringResource(R.string.rules_footer))
                 }
             }

@@ -397,6 +397,7 @@ private class FakeRulesRepository(private val b: FakeBackend) : RulesRepository 
         return ok(Unit)
     }
     override suspend fun applyToPast(id: String) = ok(ApplyResult(0, 0))
+    override suspend fun applyAll(): ApiResult<ApplyResult> = b.takeFailure()?.let { ApiResult.Err(it) } ?: ok(ApplyResult(0, 0))
     override suspend fun alwaysCategorize(merchant: String, categoryId: String) =
         create(RuleDraft(RuleField.Merchant, RuleOp.Is, merchant.trim(), categoryId), applyToPast = true)
 }

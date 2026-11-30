@@ -1,5 +1,7 @@
 package com.qualityspend.app.feature.overview
 
+import com.qualityspend.app.ui.designsystem.components.TransactionRow
+import com.qualityspend.app.ui.designsystem.components.SectionHeader
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -97,6 +100,18 @@ fun OverviewRoute(
     MessageEffect(state.message, onShown = { vm.onAction(OverviewAction.MessageShown) }, onUndo = { vm.onAction(OverviewAction.Undo(it)) })
     OverviewScreen(state, vm::onAction, onOpenTransaction, onOpenReviewList, onOpenBudgets, onOpenAccounts, onOpenCategory)
     if (state.monthPickerOpen) MonthPickerSheet(state, vm::onAction)
+    val recent by vm.recent.collectAsStateWithLifecycle()
+    recent?.let { sheet ->
+        RecentTransactionsSheet(
+            sheet,
+            onDismiss = { vm.onAction(OverviewAction.CloseRecent) },
+            onOpen = { id ->
+                vm.onAction(OverviewAction.CloseRecent)
+                onOpenTransaction(id)
+            },
+            onRetry = { vm.onAction(OverviewAction.OpenRecent) },
+        )
+    }
 }
 
 /** m-home. Stateless; previews and Paparazzi render this. */
@@ -133,7 +148,7 @@ fun OverviewScreen(
                         state.connections.filter { it.state == ConnectionState.NeedsReauth }.forEach { conn ->
                             ReauthCard(conn, fixing = state.linkPreparing == LinkTarget.Fix(conn.id), onFix = { onAction(OverviewAction.FixConnection(conn.id)) })
                         }
-                        state.summary?.let { SummaryCard(it) }
+                        state.summary?.let { SummaryCard(it, onOpenRecent = if (state.isCurrentMonth) ({ onAction(OverviewAction.OpenRecent) }) else null) }
                         ReviewCard(state, onAction, onOpenTransaction, onOpenReviewList)
                         TopCategoriesCard(state, onOpenBudgets, onOpenCategory)
                         if (state.connections.isNotEmpty()) SyncCard(state.connections, state.linkPreparing, onOpenAccounts) { onAction(OverviewAction.FixConnection(it)) }
@@ -164,7 +179,7 @@ private fun MonthButton(label: String, title: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SummaryCard(s: MonthSummaryModel) {
+private fun SummaryCard(s: MonthSummaryModel, onOpenRecent: (() -> Unit)?) {
     val c = QsTheme.colors
     QsCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -182,25 +197,30 @@ private fun SummaryCard(s: MonthSummaryModel) {
                 Text(s.totalCaption, style = QsTheme.type.caption, color = c.muted)
             }
             // With no budgets set, the card is just the total: no bar, no "of $X" line.
-            if (!s.hasBudget) return@Column
-            BudgetProgressBar(
-                progress = s.progress,
-                over = s.over,
-                label = stringResource(R.string.overview_budget_bar, s.monthName),
-                stateDescription = stringResource(R.string.overview_budget_state, s.percent, s.left),
-                height = 10.dp,
-            )
-            Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    buildAnnotatedString {
-                        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = c.ink)) { append(s.budgetSpent) }
-                        withStyle(SpanStyle(color = c.muted)) { append(" ${s.budgetOf}") }
-                    },
-                    style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers),
-                    modifier = Modifier.weight(1f),
+            if (s.hasBudget) {
+                BudgetProgressBar(
+                    progress = s.progress,
+                    over = s.over,
+                    label = stringResource(R.string.overview_budget_bar, s.monthName),
+                    stateDescription = stringResource(R.string.overview_budget_state, s.percent, s.left),
+                    height = 10.dp,
                 )
-                if (s.over) OverByText(s.left, style = QsTheme.type.small)
-                else Text(s.left, style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers), color = c.muted, maxLines = 1)
+                Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        buildAnnotatedString {
+                            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = c.ink)) { append(s.budgetSpent) }
+                            withStyle(SpanStyle(color = c.muted)) { append(" ${s.budgetOf}") }
+                        },
+                        style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers),
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (s.over) OverByText(s.left, style = QsTheme.type.small)
+                    else Text(s.left, style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers), color = c.muted, maxLines = 1)
+                }
+            }
+            onOpenRecent?.let {
+                // Pulled left by the button's own 12dp padding so the icon lines up with the card's text.
+                QsTextButton(stringResource(R.string.overview_recent), it, icon = QsIcons.Clock, modifier = Modifier.offset(x = (-12).dp))
             }
         }
     }
@@ -457,12 +477,62 @@ fun MonthPickerSheet(state: OverviewUiState, onAction: (OverviewAction) -> Unit,
     }
 }
 
+/** "Recent transactions" (last 2 days) from the Spent card; rows open the transaction. */
+@Composable
+fun RecentTransactionsSheet(
+    state: RecentSheetState,
+    onDismiss: () -> Unit,
+    onOpen: (String) -> Unit,
+    onRetry: () -> Unit,
+    asSheet: Boolean = true,
+) {
+    FeatureSheet(
+        title = stringResource(R.string.overview_recent_title),
+        subtitle = stringResource(R.string.overview_recent_subtitle),
+        onDismiss = onDismiss,
+        asSheet = asSheet,
+    ) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            when {
+                state.loading -> SkeletonList(rows = 4)
+                state.error != null -> ErrorState(state.error, onRetry = onRetry)
+                state.days.isEmpty() -> EmptyState(
+                    title = stringResource(R.string.overview_recent_empty_title),
+                    body = stringResource(R.string.overview_recent_empty_body),
+                    icon = QsIcons.Clock,
+                )
+                else -> state.days.forEach { day ->
+                    SectionHeader(day.header)
+                    QsListCard {
+                        day.rows.forEachIndexed { i, row ->
+                            TransactionRow(row, onClick = { onOpen(row.id) })
+                            if (i < day.rows.lastIndex) QsDivider()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** State from the shared fake data, for previews and Paparazzi. */
 fun previewOverviewState(data: FakeQualitySpendData = FakeQualitySpendData(includeReauthExample = false)): OverviewUiState {
     val backend = FakeBackend(data)
     return overviewUiState(
         Loadable(backend.overview.overview(data.month).value.value),
         data.month, data.today, data.now, backend.categories::nameOf,
+    )
+}
+
+/** Recent sheet from the shared fake data, for Paparazzi. */
+fun previewRecentState(data: FakeQualitySpendData = FakeQualitySpendData(includeReauthExample = false)): RecentSheetState {
+    val backend = FakeBackend(data)
+    return recentSheetState(
+        com.qualityspend.shared.repo.PagedState(items = data.briefTransactions, loaded = true),
+        data.today, backend.categories::nameOf, backend.labelsRepo::nameOf,
     )
 }
 

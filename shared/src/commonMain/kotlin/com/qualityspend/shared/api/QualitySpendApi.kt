@@ -130,6 +130,7 @@ class QualitySpendApi(
     suspend fun updateRule(id: String, req: RuleRequest): ApiResult<RuleWithResult> = send(HttpMethod.Put, "/v1/rules/${id.p}", req)
     suspend fun deleteRule(id: String): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/rules/${id.p}")
     suspend fun reorderRules(ids: List<String>): ApiResult<Unit> = send(HttpMethod.Post, "/v1/rules/reorder", ReorderRequest(ids))
+    suspend fun applyAllRules(): ApiResult<ApplyRuleResult> = send(HttpMethod.Post, "/v1/rules/apply")
     suspend fun applyRule(id: String): ApiResult<ApplyRuleResult> = send(HttpMethod.Post, "/v1/rules/${id.p}/apply")
 
     // ---------- Budgets & overview ----------

@@ -171,6 +171,7 @@ private fun Route.ruleRoutes(s: Services) {
         s.rules.reorder(call.ctx.userId, call.receive<ReorderRequest>().ids)
         call.respond(HttpStatusCode.NoContent)
     }
+    post("/rules/apply") { call.respond(s.rules.applyAll(call.ctx.userId)) }
     post("/rules/{id}/apply") { call.respond(s.rules.applyToPast(call.ctx.userId, call.idParam())) }
 }
 

@@ -160,9 +160,11 @@ class SyncService(
         val source = decision?.source ?: prior!!.source
         val ruleId = decision?.ruleId ?: prior?.ruleId
         val amountChanged = prior != null && prior.amount != amount
+        // A rule that sets the category is trusted: no review needed (a changed amount still asks).
+        val ruleFiled = decision?.source == "rule"
         val needsReview = when {
-            prior != null -> prior.needsReview || amountChanged
-            else -> !excluded
+            prior != null -> (prior.needsReview && !ruleFiled) || amountChanged
+            else -> !excluded && !ruleFiled
         }
 
         val newId = one(
@@ -211,6 +213,9 @@ class SyncService(
                 "UPDATE transactions SET category_id = ?, category_source = ?, rule_id = ? WHERE id = ?",
                 d.categoryId, d.source, d.ruleId, existing.id,
             )
+            if (d.source == "rule") {
+                update("UPDATE transactions SET needs_review = false, reviewed_at = coalesce(reviewed_at, now()) WHERE id = ? AND needs_review", existing.id)
+            }
             d.labelIds.forEach {
                 update("INSERT INTO transaction_labels (transaction_id, label_id) VALUES (?, ?) ON CONFLICT DO NOTHING", existing.id, it)
             }

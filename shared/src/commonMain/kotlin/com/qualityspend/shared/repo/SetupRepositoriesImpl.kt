@@ -238,6 +238,9 @@ internal class RulesRepositoryImpl(
     override suspend fun applyToPast(id: String): ApiResult<ApplyResult> =
         api.applyRule(id).map { it.toDomain() }.also { r -> if (r is ApiResult.Ok) pastChanged() }
 
+    override suspend fun applyAll(): ApiResult<ApplyResult> =
+        api.applyAllRules().map { it.toDomain() }.also { r -> if (r is ApiResult.Ok) pastChanged() }
+
     override suspend fun alwaysCategorize(merchant: String, categoryId: String): ApiResult<RuleSaved> =
         create(RuleDraft(RuleField.Merchant, RuleOp.Is, merchant.trim(), categoryId), applyToPast = true)
 

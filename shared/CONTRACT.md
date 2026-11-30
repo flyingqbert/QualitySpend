@@ -222,6 +222,7 @@ interface RulesRepository {
     suspend fun delete(id: String): ApiResult<Unit>
     suspend fun reorder(ids: List<String>): ApiResult<Unit>
     suspend fun applyToPast(id: String): ApiResult<ApplyResult>   // ApplyResult(matched, updated)
+    suspend fun applyAll(): ApiResult<ApplyResult>                // "Run all rules"; rule-filed rows leave Needs review
     /** "Always categorize Chipotle as Dining out": merchant-is rule, applied to past. */
     suspend fun alwaysCategorize(merchant: String, categoryId: String): ApiResult<RuleSaved>
 }

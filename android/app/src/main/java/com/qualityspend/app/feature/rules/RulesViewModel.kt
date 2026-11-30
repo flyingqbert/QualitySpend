@@ -84,6 +84,7 @@ data class RulesUiState(
     val error: String? = null,
     val staleError: String? = null,
     val reordering: Boolean = false,
+    val runningAll: Boolean = false,
     val editor: RuleEditorModel? = null,
     val message: UiMessage? = null,
 )
@@ -102,6 +103,7 @@ sealed interface RulesAction {
     data object ConfirmDelete : RulesAction
     data object CancelDelete : RulesAction
     data object MessageShown : RulesAction
+    data object RunAll : RulesAction
 }
 
 /** Pure mapper. */
@@ -190,6 +192,7 @@ class RulesViewModel(
             RulesAction.CancelDelete -> editor.update { it?.copy(confirmDelete = false) }
             RulesAction.ConfirmDelete -> delete()
             RulesAction.MessageShown -> local.update { it.copy(message = null) }
+            RulesAction.RunAll -> runAll()
         }
     }
 
@@ -258,6 +261,23 @@ class RulesViewModel(
                         it.copy(message = UiMessage(if (applied != null) UiText.Plural(R.plurals.rule_saved_applied, applied.updated) else UiText.res(R.string.rule_saved)))
                     }
                 }
+            }
+        }
+    }
+
+    private fun runAll() {
+        if (local.value.runningAll) return
+        local.update { it.copy(runningAll = true) }
+        viewModelScope.launch {
+            val r = rulesRepo.applyAll()
+            local.update {
+                it.copy(
+                    runningAll = false,
+                    message = when (r) {
+                        is ApiResult.Err -> UiMessage.writeFailed(r.error)
+                        is ApiResult.Ok -> UiMessage(UiText.Plural(R.plurals.rules_ran, r.value.updated))
+                    },
+                )
             }
         }
     }

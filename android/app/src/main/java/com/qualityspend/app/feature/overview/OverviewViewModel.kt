@@ -1,5 +1,10 @@
 package com.qualityspend.app.feature.overview
 
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import com.qualityspend.shared.repo.TransactionFilter
+import com.qualityspend.shared.repo.LabelsRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qualityspend.app.R
@@ -37,6 +42,7 @@ class OverviewViewModel(
     private val transactions: TransactionsRepository,
     private val connections: ConnectionsRepository,
     private val categories: CategoriesRepository,
+    private val labels: LabelsRepository,
     private val plaid: PlaidLinkController,
     private val clock: AppClock,
 ) : ViewModel() {
@@ -61,6 +67,18 @@ class OverviewViewModel(
             SharingStarted.WhileSubscribed(5_000),
             overviewUiState(overview.overview(month.value).value, month.value, clock.today(), clock.now(), categories::nameOf),
         )
+
+    /** Newest first; the sheet keeps the last few days. Created on first open. */
+    private val recentPager by lazy { transactions.pager(TransactionFilter(pageSize = 50)) }
+
+    val recent: StateFlow<RecentSheetState?> = local.map { it.recentOpen }.distinctUntilChanged()
+        .flatMapLatest { open ->
+            if (!open) flowOf(null)
+            else combine(recentPager.state, categories.categories, labels.labels) { p, _, _ ->
+                recentSheetState(p, clock.today(), categories::nameOf, labels::nameOf)
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
         refresh()
@@ -92,6 +110,12 @@ class OverviewViewModel(
                 plaid.messageShown()
             }
             is OverviewAction.Undo -> (action.token as? UndoConfirm)?.let { undo(it.previous) }
+            OverviewAction.OpenRecent -> {
+                local.update { it.copy(recentOpen = true) }
+                viewModelScope.launch { recentPager.refresh() }
+                viewModelScope.launch { labels.refresh() }
+            }
+            OverviewAction.CloseRecent -> local.update { it.copy(recentOpen = false) }
         }
     }
 

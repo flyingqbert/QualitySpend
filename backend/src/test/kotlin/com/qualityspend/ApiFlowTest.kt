@@ -177,6 +177,8 @@ class ApiFlowTest {
             assertEquals(kidsSchool, school.categoryId)
             assertEquals("rule", school.categorySource)
             assertEquals(listOf(kids.id), school.labelIds)
+            assertFalse(school.needsReview) // a rule filed it: no review needed
+            assertTrue(matt.byMerchant("Chipotle").needsReview) // Plaid's guess still asks
 
             // Matt moves the pending Chipotle charge to Household by hand and marks it reviewed…
             val chip = matt.byMerchant("Chipotle")
@@ -233,6 +235,35 @@ class ApiFlowTest {
             val after = matt.txns()
             assertEquals(gas, after.first { it.amountCents == 4107L }.categoryId)
             assertEquals(entertainment, after.first { it.amountCents == 3800L }.categoryId)
+            assertFalse(after.first { it.amountCents == 4107L }.needsReview) // filed by the rule, so reviewed
+            assertTrue(after.first { it.amountCents == 3800L }.needsReview) // hand-picked, not yet reviewed
+        }
+    }
+
+    @Test fun `run all rules files matching transactions and clears their review`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            plaid.page(
+                added = listOf(
+                    txn("h1", "Holiday Station", 41.07, primary = "GENERAL_MERCHANDISE"),
+                    txn("c1", "Chipotle", 12.50, primary = "FOOD_AND_DRINK", detailed = "FOOD_AND_DRINK_FAST_FOOD"),
+                ),
+            )
+            matt.linkAndSync()
+            val gas = matt.categoryId("Gas & transit")
+            matt.post("/v1/rules") {
+                setBody(buildJsonObject { put("field", "merchant"); put("op", "contains"); put("value", "Holiday"); put("categoryId", gas) })
+            }
+            assertTrue(matt.byMerchant("Holiday Station").needsReview) // not applied yet
+
+            val result: JsonObject = matt.post("/v1/rules/apply").body()
+            assertEquals(1, result["matched"]!!.jsonPrimitive.int)
+            assertEquals(1, result["updated"]!!.jsonPrimitive.int)
+            val holiday = matt.byMerchant("Holiday Station")
+            assertEquals(gas, holiday.categoryId)
+            assertFalse(holiday.needsReview)
+            assertTrue(matt.byMerchant("Chipotle").needsReview)
         }
     }
 

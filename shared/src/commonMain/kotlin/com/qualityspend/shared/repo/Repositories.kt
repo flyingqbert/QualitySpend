@@ -172,6 +172,8 @@ interface RulesRepository {
     suspend fun delete(id: String): ApiResult<Unit>
     suspend fun reorder(ids: List<String>): ApiResult<Unit>
     suspend fun applyToPast(id: String): ApiResult<ApplyResult>
+    /** "Run all rules" over every transaction not categorized by hand; rule-filed ones leave Needs review. */
+    suspend fun applyAll(): ApiResult<ApplyResult>
     /** "Always categorize Chipotle as Dining out": a merchant-is rule, applied to past transactions. */
     suspend fun alwaysCategorize(merchant: String, categoryId: String): ApiResult<RuleSaved>
 }

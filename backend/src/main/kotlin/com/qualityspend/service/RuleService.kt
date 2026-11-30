@@ -73,6 +73,9 @@ class RuleService(private val db: Db, private val categorizer: Categorizer) {
         categorizer.recategorizeAll(this, userId, onlyRuleId = ruleId)
     }
 
+    /** "Run all rules": re-runs the whole rule list over every transaction not categorized by hand. */
+    suspend fun applyAll(userId: UUID): ApplyRuleResult = db.tx { categorizer.recategorizeAll(this, userId) }
+
     private suspend fun get(userId: UUID, id: UUID): RuleDto = db.tx { loadRules(userId).first { it.id == id }.toDto() }
 
     private fun Tx.setLabels(ruleId: UUID, labelIds: List<UUID>) {
