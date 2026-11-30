@@ -1,5 +1,6 @@
 package com.qualityspend.shared.repo
 
+import com.qualityspend.shared.api.AccountUpdate
 import com.qualityspend.shared.api.ExchangeRequest
 import com.qualityspend.shared.api.LinkTokenRequest
 import com.qualityspend.shared.api.QualitySpendApi
@@ -7,6 +8,7 @@ import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.core.map
+import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.Connection
 import com.qualityspend.shared.model.ConnectionStatus
 import com.qualityspend.shared.model.Device
@@ -166,6 +168,24 @@ internal class ConnectionsRepositoryImpl(
                 is ApiResult.Err -> if (before != null) _connections.update { it.copy(value = before) }
             }
         }
+    }
+
+    override suspend fun setAccountHidden(accountId: String, hidden: Boolean): ApiResult<Account> {
+        val before = _connections.value.value
+        setAccount(accountId) { it.copy(hidden = hidden) }
+        return api.updateAccount(accountId, AccountUpdate(hidden)).map { it.toDomain() }.also { r ->
+            when (r) {
+                is ApiResult.Ok -> {
+                    setAccount(accountId) { r.value }
+                    dataArrived()
+                }
+                is ApiResult.Err -> if (before != null) _connections.update { it.copy(value = before) }
+            }
+        }
+    }
+
+    private fun setAccount(id: String, f: (Account) -> Account) = _connections.update { l ->
+        l.copy(value = l.value?.map { c -> c.copy(accounts = c.accounts.map { if (it.id == id) f(it) else it }) })
     }
 
     private fun dataArrived() {

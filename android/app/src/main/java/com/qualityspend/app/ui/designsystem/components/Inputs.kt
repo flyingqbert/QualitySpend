@@ -331,12 +331,15 @@ fun QsLabeledSwitch(
     accessibilityLabel: String? = null,
     showLabel: Boolean = true,
     enabled: Boolean = true,
+    /** Replaces TalkBack's "on"/"off", e.g. to say why a disabled switch can't change. */
+    stateDescription: String? = null,
 ) {
     Row(
         modifier
             .heightIn(min = 48.dp)
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
-            .then(if (accessibilityLabel != null) Modifier.semantics { contentDescription = accessibilityLabel } else Modifier),
+            .then(if (accessibilityLabel != null) Modifier.semantics { contentDescription = accessibilityLabel } else Modifier)
+            .then(if (stateDescription != null) Modifier.semantics { this.stateDescription = stateDescription } else Modifier),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

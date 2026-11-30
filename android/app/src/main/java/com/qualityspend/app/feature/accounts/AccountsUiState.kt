@@ -7,6 +7,7 @@ import com.qualityspend.app.ui.designsystem.components.ConnectionState
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.display.Formatters
 import com.qualityspend.shared.display.deviceSubtitle
+import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.Category
 import com.qualityspend.shared.model.Connection
 import com.qualityspend.shared.model.ConnectionStatus
@@ -26,6 +27,25 @@ data class ConnectionCardModel(
     val detail: String,
     /** Accessible name of "Sync now": "Sync now: check BCU Visa Signature ••4417 for new transactions". */
     val syncLabel: String,
+    /** One "Show in QualitySpend" row per account, even when there's only one. */
+    val accounts: List<AccountRowModel> = emptyList(),
+)
+
+/** A "Show in QualitySpend" switch row for one account. */
+@Immutable
+data class AccountRowModel(
+    val id: String,
+    /** "BCU Visa Signature ••4417" */
+    val title: String,
+    /** "Credit card" */
+    val typeLabel: String,
+    val shown: Boolean,
+    /** False for the last shown account: at least one has to stay in QualitySpend. */
+    val canToggle: Boolean,
+    /** TalkBack name: "Show BCU Visa Signature ••4417 in QualitySpend" (the switch adds "on"/"off"). */
+    val accessibilityLabel: String,
+    /** Replaces "on" for the locked last account, saying why it can't be turned off. */
+    val stateDescription: String?,
 )
 
 @Immutable
@@ -77,11 +97,33 @@ sealed interface AccountsAction {
     data object ConfirmSignOut : AccountsAction
     data object DismissSignOut : AccountsAction
     data object MessageShown : AccountsAction
+    /** "Show in QualitySpend" switch. */
+    data class SetAccountShown(val accountId: String, val shown: Boolean) : AccountsAction
     data object Retry : AccountsAction
 }
 
+/** "Credit card", "Checking": Plaid's subtype (or type), sentence case. */
+private fun Account.typeLabel(): String = (subtype ?: type).replaceFirstChar { it.uppercase() }
+
+fun Account.toRowModel(shownCount: Int): AccountRowModel {
+    val locked = !hidden && shownCount <= 1
+    return AccountRowModel(
+        id = id,
+        title = displayName,
+        typeLabel = typeLabel(),
+        shown = !hidden,
+        canToggle = !locked,
+        accessibilityLabel = "Show $displayName in QualitySpend",
+        stateDescription = if (locked) "On. Can't turn off: at least one account must stay in QualitySpend" else null,
+    )
+}
+
+/** How many accounts across every connection are shown in QualitySpend. */
+fun List<Connection>.shownAccountCount(): Int = sumOf { c -> c.accounts.count { !it.hidden } }
+
 /** Pure mapping from repository state to UI models; shared by the ViewModel, previews and snapshot tests. */
-fun Connection.toCardModel(now: Instant): ConnectionCardModel {
+fun Connection.toCardModel(now: Instant, shownCount: Int = accounts.count { !it.hidden }): ConnectionCardModel {
+    val rows = accounts.map { it.toRowModel(shownCount) }
     val account = accounts.firstOrNull()
     val title = account?.displayName ?: institutionName ?: "Bank account"
     val institution = institutionName ?: "Bank"
@@ -98,6 +140,7 @@ fun Connection.toCardModel(now: Instant): ConnectionCardModel {
                 else -> "Updates arrive automatically"
             },
             syncLabel = "Sync now: check $title for new transactions",
+            accounts = rows,
         )
         ConnectionStatus.NeedsReauth -> ConnectionCardModel(
             id = id,
@@ -106,6 +149,7 @@ fun Connection.toCardModel(now: Instant): ConnectionCardModel {
             state = ConnectionState.NeedsReauth,
             detail = "Syncing is paused. Fix opens Plaid to sign in again; every device resumes.",
             syncLabel = "Sync now: check $title for new transactions",
+            accounts = rows,
         )
     }
 }
@@ -122,11 +166,12 @@ fun accountsUiState(
     local: AccountsUiState = AccountsUiState(),
 ): AccountsUiState {
     val list = connections.value
+    val shownCount = list.orEmpty().shownAccountCount()
     return local.copy(
         // The card that needs action first, then server order (oldest link first).
         connections = list.orEmpty()
             .sortedBy { if (it.status == ConnectionStatus.NeedsReauth) 0 else 1 }
-            .map { it.toCardModel(now) },
+            .map { it.toCardModel(now, shownCount) },
         needsAttention = list.orEmpty().any { it.status == ConnectionStatus.NeedsReauth },
         loading = list == null && connections.error == null,
         error = if (list == null) connections.error?.readMessage else null,

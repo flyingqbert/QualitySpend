@@ -60,7 +60,13 @@ data class AccountDto(
     val mask: String?,
     val type: String,
     val subtype: String?,
+    /** Off in "Show in QualitySpend": still syncs, but its transactions are left out everywhere. */
+    val hidden: Boolean = false,
 )
+
+/** PATCH /v1/accounts/{id} */
+@Serializable
+data class AccountUpdate(val hidden: Boolean)
 
 @Serializable
 data class ItemDto(

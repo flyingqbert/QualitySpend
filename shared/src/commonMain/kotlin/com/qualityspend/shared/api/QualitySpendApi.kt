@@ -87,6 +87,8 @@ class QualitySpendApi(
     suspend fun syncItem(id: String): ApiResult<SyncResultDto> = send(HttpMethod.Post, "/v1/items/${id.p}/sync", itemId = id)
     suspend fun reauthComplete(id: String): ApiResult<ItemDto> = send(HttpMethod.Post, "/v1/items/${id.p}/reauth-complete", itemId = id)
     suspend fun removeItem(id: String): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/items/${id.p}")
+    suspend fun updateAccount(id: String, update: AccountUpdate): ApiResult<AccountDto> =
+        send(HttpMethod.Patch, "/v1/accounts/${id.p}", update)
 
     // ---------- Transactions ----------
     suspend fun transactions(q: TransactionQuery): ApiResult<TransactionPage> = get("/v1/transactions") {

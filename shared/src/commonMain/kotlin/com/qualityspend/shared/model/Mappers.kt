@@ -61,7 +61,7 @@ internal fun RuleDraft.toRequest(applyToPast: Boolean) =
 internal fun ApplyRuleResult.toDomain() = ApplyResult(matched, updated)
 internal fun RuleWithResult.toDomain() = RuleSaved(rule.toDomain(), applied?.toDomain())
 
-internal fun AccountDto.toDomain() = Account(id, name, mask, type, subtype)
+internal fun AccountDto.toDomain() = Account(id, name, mask, type, subtype, hidden)
 internal fun ItemDto.toDomain() = Connection(
     id = id,
     institutionName = institutionName,

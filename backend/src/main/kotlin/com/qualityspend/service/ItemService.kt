@@ -38,9 +38,14 @@ class ItemService(
 
     suspend fun list(userId: UUID): List<ItemDto> = db.tx {
         val accounts = query(
-            "SELECT id, item_id, name, mask, type, subtype FROM accounts WHERE user_id = ? ORDER BY name",
+            "SELECT id, item_id, name, mask, type, subtype, hidden FROM accounts WHERE user_id = ? ORDER BY name",
             userId,
-        ) { it.uuid("item_id") to AccountDto(it.uuid("id").toString(), it.getString("name"), it.getString("mask"), it.getString("type"), it.getString("subtype")) }
+        ) {
+            it.uuid("item_id") to AccountDto(
+                it.uuid("id").toString(), it.getString("name"), it.getString("mask"), it.getString("type"),
+                it.getString("subtype"), it.getBoolean("hidden"),
+            )
+        }
             .groupBy({ it.first }, { it.second })
         query(
             """SELECT id, institution_name, status, last_synced_at, history_ready FROM plaid_items
@@ -57,6 +62,21 @@ class ItemService(
                 accounts = accounts[id].orEmpty(),
             )
         }
+    }
+
+    /**
+     * "Show in QualitySpend" for one account. Hidden accounts keep syncing; their transactions are
+     * left out of every list and total (see VISIBLE_TRANSACTIONS). 404s for someone else's account.
+     */
+    suspend fun setAccountHidden(userId: UUID, accountId: UUID, hidden: Boolean): AccountDto = db.tx {
+        requireOwned(Owned.ACCOUNT, accountId, userId)
+        update("UPDATE accounts SET hidden = ? WHERE id = ?", hidden, accountId)
+        one("SELECT id, name, mask, type, subtype, hidden FROM accounts WHERE id = ?", accountId) {
+            AccountDto(
+                it.uuid("id").toString(), it.getString("name"), it.getString("mask"), it.getString("type"),
+                it.getString("subtype"), it.getBoolean("hidden"),
+            )
+        }!!
     }
 
     /** A short-lived token the app uses to open Plaid Link — or, with an itemId, to fix a connection (update mode). */

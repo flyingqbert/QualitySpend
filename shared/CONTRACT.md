@@ -104,7 +104,10 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   StartsWith, GreaterThan, LessThan*/, value, categoryId, labelIds, position, enabled)`;
   `RuleDraft(field, op, value, categoryId, labelIds, enabled)`; `rule.conditionText()` → `Merchant contains “Holiday”`.
 - `Connection(id, institutionName, status: ConnectionStatus /*Connected, NeedsReauth*/, lastSyncedAt, historyPending,
-  accounts: List<Account(id, name, mask, type, subtype)>)`; `account.displayName` → `BCU Visa Signature ••4417`.
+  accounts: List<Account(id, name, mask, type, subtype, hidden)>)`; `account.displayName` → `BCU Visa Signature ••4417`.
+  `hidden` = "Show in QualitySpend" is off (stored on the server, `PATCH /v1/accounts/{id}`). A hidden account keeps
+  syncing, but the server leaves its transactions out of the transaction list, review queue, Overview, budgets and
+  rule "apply to past". Filters (e.g. the Account filter) should only offer accounts where `!hidden`.
 - `Me(userId, email, displayName, deviceId)`, `Device(id, displayName, platform, lastActiveAt, current)`.
 - `BudgetMonth(month, lines: List<BudgetLine>, totalBudget, spentInBudgeted, totalSpent, uncategorized)`;
   `BudgetLine(categoryId, categoryName, budget: Money?, carryIn, spent, remaining: Money?, rollover)`.
@@ -153,6 +156,8 @@ interface ConnectionsRepository {
     suspend fun syncAll(): ApiResult<SyncResult>                // pull-to-refresh = "Sync now" for every connected item
     suspend fun reauthComplete(itemId: String): ApiResult<Connection>
     suspend fun remove(itemId: String): ApiResult<Unit>
+    suspend fun setAccountHidden(accountId: String, hidden: Boolean): ApiResult<Account>
+        // optimistic (rolled back on failure); on success refreshes transactions, review queue, budgets, overview
 }
 
 data class TransactionFilter(month: YearMonth? = null, categoryId: String? = null /*or UNCATEGORIZED_ID*/,

@@ -3,6 +3,7 @@ package com.qualityspend.shared.repo
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.Loadable
+import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.ApplyResult
 import com.qualityspend.shared.model.BudgetMonth
 import com.qualityspend.shared.model.Category
@@ -63,6 +64,11 @@ interface ConnectionsRepository {
     suspend fun syncAll(): ApiResult<SyncResult>
     suspend fun reauthComplete(itemId: String): ApiResult<Connection>
     suspend fun remove(itemId: String): ApiResult<Unit>
+    /**
+     * "Show in QualitySpend" for one account. Optimistic (rolled back on failure); on success the
+     * transactions, review queue, budgets and overview refresh, since hidden accounts are left out of all of them.
+     */
+    suspend fun setAccountHidden(accountId: String, hidden: Boolean): ApiResult<Account>
 }
 
 data class TransactionFilter(

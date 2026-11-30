@@ -67,6 +67,20 @@ class AccountsSnapshotTest {
         }
     }
 
+    /** "Show in QualitySpend": BCU Visa shown, BCU Checking hidden, on one connection. */
+    @Test fun hiddenAccount() {
+        val data = FakeQualitySpendData(includeReauthExample = false, includeBcuChecking = true)
+        val bcu = data.bcu.copy(
+            accounts = data.bcu.accounts.map { if (it.id == FakeQualitySpendData.ACCOUNT_BCU_CHECKING) it.copy(hidden = true) else it },
+        )
+        val state = accountsUiState(
+            Loadable(listOf(bcu)), Loadable(data.devices), Loadable(data.rules), Loadable(data.categories), data.now,
+        )
+        for (look in listOf(Look.Light, Look.LargeFont)) {
+            paparazzi.snap("accounts_hidden_account", look) { AccountsScreen(state, {}, {}, {}) }
+        }
+    }
+
     @Test fun loading() = paparazzi.snap("accounts_loading") { AccountsScreen(AccountsUiState(loading = true), {}, {}, {}) }
 
     @Test fun error() = paparazzi.snap("accounts_error") {

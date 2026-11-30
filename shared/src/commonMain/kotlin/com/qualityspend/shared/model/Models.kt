@@ -123,7 +123,15 @@ data class RuleSaved(val rule: Rule, val applied: ApplyResult?)
 
 enum class ConnectionStatus { Connected, NeedsReauth }
 
-data class Account(val id: String, val name: String, val mask: String?, val type: String, val subtype: String?) {
+data class Account(
+    val id: String,
+    val name: String,
+    val mask: String?,
+    val type: String,
+    val subtype: String?,
+    /** "Show in QualitySpend" is off: still syncs, but its transactions are left out everywhere. */
+    val hidden: Boolean = false,
+) {
     /** "BCU Visa Signature ••4417". */
     val displayName: String get() = if (mask.isNullOrEmpty()) name else "$name ••$mask"
 }

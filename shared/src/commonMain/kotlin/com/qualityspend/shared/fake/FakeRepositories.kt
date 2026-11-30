@@ -4,6 +4,7 @@ import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.display.splitBalance
+import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.ApplyResult
 import com.qualityspend.shared.model.BudgetLine
 import com.qualityspend.shared.model.BudgetMonth
@@ -103,6 +104,12 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
     internal fun onTxnsChanged(l: () -> Unit) { txnListeners += l }
     internal fun txnsChanged() = txnListeners.toList().forEach { it() }
 
+    /** Like the server: transactions on hidden accounts are left out of lists and the review queue. */
+    internal fun visibleTxns(): List<Transaction> {
+        val hidden = connections.value.flatMap { c -> c.accounts.filter { it.hidden }.map { it.id } }.toSet()
+        return txns.value.filterNot { it.accountId in hidden }
+    }
+
     internal fun newId(prefix: String) = "$prefix-new-${nextId++}"
 
     /** Returns the queued failure (once), or null to go ahead. */
@@ -184,12 +191,20 @@ private class FakeConnectionsRepository(private val b: FakeBackend) : Connection
         publish()
         return ok(Unit)
     }
+    override suspend fun setAccountHidden(accountId: String, hidden: Boolean): ApiResult<Account> {
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        if (b.connections.value.none { c -> c.accounts.any { it.id == accountId } }) return ApiResult.Err(AppError.NotFound())
+        b.connections.update { l -> l.map { c -> c.copy(accounts = c.accounts.map { if (it.id == accountId) it.copy(hidden = hidden) else it }) } }
+        publish()
+        b.txnsChanged()
+        return ok(b.connections.value.flatMap { it.accounts }.first { it.id == accountId })
+    }
 }
 
 private class FakePager(private val b: FakeBackend, override val filter: TransactionFilter) : TransactionPager {
     private val flow = MutableStateFlow(compute())
     override val state: StateFlow<PagedState> = flow.asStateFlow()
-    private fun compute() = PagedState(items = b.txns.value.filter { filter.matches(it) }, endReached = true, loaded = true)
+    private fun compute() = PagedState(items = b.visibleTxns().filter { filter.matches(it) }, endReached = true, loaded = true)
     fun publish() { flow.value = compute() }
     override suspend fun refresh() = publish()
     override suspend fun loadMore() {}
@@ -420,12 +435,12 @@ private class FakeOverviewRepository(private val b: FakeBackend) : OverviewRepos
     }
 
     private fun compute(m: YearMonth): Overview {
-        val review = b.txns.value.filter { it.needsReview }
+        val review = b.visibleTxns().filter { it.needsReview }
         return Overview(
             month = m,
             budget = b.budgetFor(m),
             needsReviewCount = review.size,
-            uncategorizedCount = b.txns.value.count { YearMonth(it.date.year, it.date.month) == m && it.isUncategorized },
+            uncategorizedCount = b.visibleTxns().count { YearMonth(it.date.year, it.date.month) == m && it.isUncategorized },
             reviewPreview = review.take(5),
             connections = b.connections.value,
         )

@@ -17,6 +17,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -25,7 +26,7 @@ class AccountsViewModelTest {
     private val backend = FakeBackend()
     private var signedOut = false
 
-    private fun vm() = AccountsViewModel(
+    private fun vm(backend: FakeBackend = this.backend) = AccountsViewModel(
         connections = backend.connectionsRepo,
         session = backend.session,
         rules = backend.rulesRepo,
@@ -95,5 +96,45 @@ class AccountsViewModelTest {
         assertTrue(!signedOut)
         vm.onAction(AccountsAction.ConfirmSignOut)
         assertTrue(signedOut)
+    }
+
+    private fun rows(vm: AccountsViewModel) = vm.state.value.connections.flatMap { it.accounts }
+
+    @Test fun `show in QualitySpend toggles optimistically, rolls back on failure, and keeps one account shown`() = runTest {
+        // One BCU login with two accounts (all shown by default), no other connections.
+        val backend = FakeBackend(FakeQualitySpendData(includeReauthExample = false, includeBcuChecking = true))
+        val vm = vm(backend)
+        val visa = backend.data.bcuVisa
+        val chk = FakeQualitySpendData.ACCOUNT_BCU_CHECKING
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        val before = rows(vm)
+        assertEquals(listOf("BCU Visa Signature ••4417", "BCU Checking ••0921"), before.map { it.title })
+        assertEquals("Show BCU Visa Signature ••4417 in QualitySpend", before[0].accessibilityLabel)
+        assertEquals("Credit card", before[0].typeLabel)
+        assertTrue(before.all { it.shown && it.canToggle && it.stateDescription == null })
+
+        // Hide checking: the visa is now the last one shown, so its switch locks and says why.
+        vm.onAction(AccountsAction.SetAccountShown(chk, false))
+        val hidden = rows(vm)
+        assertFalse(hidden.first { it.id == chk }.shown)
+        assertTrue(hidden.first { it.id == chk }.canToggle)
+        val lastShown = hidden.first { it.id == visa.id }
+        assertFalse(lastShown.canToggle)
+        assertEquals("On. Can't turn off: at least one account must stay in QualitySpend", lastShown.stateDescription)
+
+        // Trying to hide the last one anyway does nothing.
+        vm.onAction(AccountsAction.SetAccountShown(visa.id, false))
+        assertTrue(rows(vm).first { it.id == visa.id }.shown)
+
+        // A failed change rolls back and says so.
+        backend.failNext = AppError.Offline
+        vm.onAction(AccountsAction.SetAccountShown(chk, true))
+        val s = vm.state.first { it.message != null }
+        assertFalse(rows(vm).first { it.id == chk }.shown)
+        assertEquals(AppError.Offline.readMessage, s.message)
+
+        // Turn it back on.
+        vm.onAction(AccountsAction.SetAccountShown(chk, true))
+        assertTrue(rows(vm).all { it.shown && it.canToggle })
     }
 }

@@ -43,6 +43,7 @@ import com.qualityspend.app.ui.designsystem.components.QsButtonSize
 import com.qualityspend.app.ui.designsystem.components.QsCard
 import com.qualityspend.app.ui.designsystem.components.QsConfirmDialog
 import com.qualityspend.app.ui.designsystem.components.QsDivider
+import com.qualityspend.app.ui.designsystem.components.QsLabeledSwitch
 import com.qualityspend.app.ui.designsystem.components.QsListCard
 import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
 import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
@@ -136,8 +137,15 @@ fun AccountsScreen(
                                 fixing = state.preparingLinkFor == LinkTarget.Fix(c.id),
                                 onSync = { onAction(AccountsAction.SyncNow(c.id)) },
                                 onFix = { onAction(AccountsAction.FixConnection(c.id)) },
+                                onSetShown = { id, shown -> onAction(AccountsAction.SetAccountShown(id, shown)) },
                             )
                         }
+                        Text(
+                            "Hidden accounts keep syncing but are left out of transactions and budgets.",
+                            style = QsTheme.type.caption,
+                            color = QsTheme.colors.muted,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
                     }
                 }
                 if (state.connections.isNotEmpty()) {
@@ -156,6 +164,7 @@ private fun ConnectionCard(
     fixing: Boolean,
     onSync: () -> Unit,
     onFix: () -> Unit,
+    onSetShown: (accountId: String, shown: Boolean) -> Unit,
 ) {
     val c = QsTheme.colors
     val reauth = model.state == ConnectionState.NeedsReauth
@@ -213,6 +222,33 @@ private fun ConnectionCard(
                     }
                 }
             }
+            if (model.accounts.isNotEmpty()) AccountSwitches(model.accounts, onSetShown)
+        }
+    }
+}
+
+/** "Show in QualitySpend": one switch per account on this connection. */
+@Composable
+private fun AccountSwitches(rows: List<AccountRowModel>, onSetShown: (accountId: String, shown: Boolean) -> Unit) {
+    Column {
+        QsDivider()
+        Text(
+            "Show in QualitySpend",
+            style = QsTheme.type.label,
+            color = QsTheme.colors.muted,
+            modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+        )
+        rows.forEach { a ->
+            QsLabeledSwitch(
+                label = a.title,
+                description = a.typeLabel,
+                checked = a.shown,
+                onCheckedChange = { onSetShown(a.id, it) },
+                enabled = a.canToggle,
+                accessibilityLabel = a.accessibilityLabel,
+                stateDescription = a.stateDescription,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

@@ -6,6 +6,7 @@ import com.qualityspend.auth.ctx
 import com.qualityspend.auth.userContextPlugin
 import com.qualityspend.badRequest
 import com.qualityspend.service.TransactionFilter
+import com.qualityspend.shared.api.AccountUpdate
 import com.qualityspend.shared.api.BulkTransactionUpdate
 import com.qualityspend.shared.api.BulkUpdateResponse
 import com.qualityspend.shared.api.CreateCategoryRequest
@@ -80,6 +81,9 @@ private fun Route.connectionRoutes(s: Services) {
     post("/plaid/link-token") { call.respond(s.items.createLinkToken(call.ctx.userId, call.receive<LinkTokenRequest>())) }
     post("/plaid/exchange") {
         call.respond(HttpStatusCode.Created, s.items.exchange(call.ctx.userId, call.receive<ExchangeRequest>()))
+    }
+    patch("/accounts/{id}") {
+        call.respond(s.items.setAccountHidden(call.ctx.userId, call.idParam(), call.receive<AccountUpdate>().hidden))
     }
     post("/items/{id}/sync") { call.respond(s.items.syncNow(call.ctx.userId, call.idParam())) }
     post("/items/{id}/reauth-complete") { call.respond(s.items.reauthComplete(call.ctx.userId, call.idParam())) }

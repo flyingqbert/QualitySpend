@@ -17,7 +17,7 @@ class BudgetService(private val db: Db) {
     /**
      * The Budgets screen for one month: each category's budget, carry-in from rollover, spending
      * (split transactions count by their split lines) and what's left. Excluded transactions
-     * (card payments, transfers, income) never count.
+     * (card payments, transfers, income) and hidden accounts never count.
      */
     suspend fun month(userId: UUID, month: YearMonth): BudgetMonthDto = db.tx {
         data class Cat(val id: UUID, val name: String, val defaultBudget: Long?, val rollover: Boolean, val archived: Boolean, val created: YearMonth)
@@ -49,12 +49,12 @@ class BudgetService(private val db: Db) {
         val spent = query(
             """WITH lines AS (
                    SELECT t.category_id, date_trunc('month', t.date)::date AS m, t.amount_cents
-                   FROM transactions t
+                   FROM $VISIBLE_TRANSACTIONS t
                    WHERE t.user_id = ? AND NOT t.excluded AND t.date >= ? AND t.date < ?
                      AND NOT EXISTS (SELECT 1 FROM splits s WHERE s.transaction_id = t.id)
                    UNION ALL
                    SELECT s.category_id, date_trunc('month', t.date)::date, s.amount_cents
-                   FROM splits s JOIN transactions t ON t.id = s.transaction_id
+                   FROM splits s JOIN $VISIBLE_TRANSACTIONS t ON t.id = s.transaction_id
                    WHERE t.user_id = ? AND NOT t.excluded AND t.date >= ? AND t.date < ?
                )
                SELECT category_id, m, sum(amount_cents) AS total FROM lines GROUP BY category_id, m""",

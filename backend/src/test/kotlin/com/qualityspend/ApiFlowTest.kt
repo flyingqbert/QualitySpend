@@ -1,6 +1,9 @@
 package com.qualityspend
 
+import com.qualityspend.plaid.PlaidAccount
 import com.qualityspend.plaid.PlaidException
+import com.qualityspend.shared.api.AccountDto
+import com.qualityspend.shared.api.AccountUpdate
 import com.qualityspend.shared.api.BudgetMonthDto
 import com.qualityspend.shared.api.CategoryDto
 import com.qualityspend.shared.api.DeviceDto
@@ -468,6 +471,56 @@ class ApiFlowTest {
 
             val bad = matt.get("/v1/overview?month=nov")
             assertEquals(HttpStatusCode.BadRequest, bad.status)
+        }
+    }
+
+    @Test fun `a hidden account keeps syncing but is left out of transactions, overview and budgets`() {
+        val plaid = FakePlaid()
+        plaid.accounts = plaid.accounts + PlaidAccount("acc-chk", "BCU Checking", null, "0921", "depository", "checking")
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            val other = clientFor("someone")
+            plaid.page(
+                added = listOf(
+                    txn("chip", "Chipotle", 23.85, date = "2026-11-27", primary = "FOOD_AND_DRINK", detailed = "FOOD_AND_DRINK_FAST_FOOD"),
+                    txn("amz", "Amazon", 34.99, date = "2026-11-24", primary = null, account = "acc-chk"),
+                ),
+            )
+            matt.linkAndSync()
+            val checking = matt.get("/v1/items").body<List<ItemDto>>().single().accounts.first { it.name == "BCU Checking" }
+            assertFalse(checking.hidden)
+            assertEquals(listOf("Chipotle", "Amazon"), matt.txns().map { it.merchant })
+
+            val hidden: AccountDto = matt.patch("/v1/accounts/${checking.id}") { setBody(AccountUpdate(hidden = true)) }.body()
+            assertTrue(hidden.hidden)
+            assertTrue(matt.get("/v1/items").body<List<ItemDto>>().single().accounts.first { it.id == checking.id }.hidden)
+            assertEquals(listOf("Chipotle"), matt.txns().map { it.merchant })
+            assertTrue(matt.txns("?accountId=${checking.id}").isEmpty())
+            assertTrue(matt.txns("?category=uncategorized").isEmpty())
+            val o: OverviewDto = matt.get("/v1/overview?month=2026-11").body()
+            assertEquals(1, o.needsReviewCount)
+            assertEquals(0, o.uncategorizedCount)
+            assertEquals(listOf("Chipotle"), o.reviewPreview.map { it.merchant })
+            assertEquals(0, o.budget.uncategorizedCents)
+            assertEquals(2385L, o.budget.totalSpentCents)
+            val b: BudgetMonthDto = matt.get("/v1/budgets/2026-11").body()
+            assertEquals(2385L, b.totalSpentCents)
+
+            // Still syncing while hidden.
+            plaid.page(added = listOf(txn("tgt", "Target", 12.0, date = "2026-11-28", primary = null, account = "acc-chk")))
+            matt.post("/v1/items/${o.items.single().id}/sync")
+            assertEquals(listOf("Chipotle"), matt.txns().map { it.merchant })
+
+            // Someone else's account looks missing, and changes nothing.
+            assertEquals(HttpStatusCode.NotFound, other.patch("/v1/accounts/${checking.id}") { setBody(AccountUpdate(hidden = false)) }.status)
+            assertEquals(listOf("Chipotle"), matt.txns().map { it.merchant })
+
+            matt.patch("/v1/accounts/${checking.id}") { setBody(AccountUpdate(hidden = false)) }
+            assertEquals(listOf("Target", "Chipotle", "Amazon"), matt.txns().map { it.merchant })
+            val o2: OverviewDto = matt.get("/v1/overview?month=2026-11").body()
+            assertEquals(3, o2.needsReviewCount)
+            assertEquals(2, o2.uncategorizedCount)
+            assertEquals(2385 + 3499 + 1200L, matt.get("/v1/budgets/2026-11").body<BudgetMonthDto>().totalSpentCents)
         }
     }
 

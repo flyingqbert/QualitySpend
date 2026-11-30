@@ -57,11 +57,11 @@ class Categorizer {
         )
     }
 
-    private fun rows(tx: Tx, userId: UUID, where: String, vararg params: Any?): List<Row> =
+    private fun rows(tx: Tx, userId: UUID, where: String, vararg params: Any?, visibleOnly: Boolean = false): List<Row> =
         tx.query(
             """SELECT t.id, t.merchant, t.amount_cents, t.plaid_category_primary, t.plaid_category_detailed,
                       t.category_id, t.category_source, t.rule_id, a.name AS account_name, a.mask
-               FROM transactions t JOIN accounts a ON a.id = t.account_id
+               FROM ${if (visibleOnly) VISIBLE_TRANSACTIONS else "transactions"} t JOIN accounts a ON a.id = t.account_id
                WHERE t.user_id = ? AND $where""",
             userId, *params,
         ) {
@@ -81,11 +81,11 @@ class Categorizer {
             )
         }
 
-    /** Re-runs categorization over every transaction not categorized by hand. */
+    /** Re-runs categorization over every transaction not categorized by hand (hidden accounts are left alone). */
     fun recategorizeAll(tx: Tx, userId: UUID, onlyRuleId: UUID? = null): ApplyRuleResult {
         val rules = tx.loadRules(userId)
         val starters = starterIds(tx, userId)
-        val rows = rows(tx, userId, "t.category_source <> 'manual'")
+        val rows = rows(tx, userId, "t.category_source <> 'manual'", visibleOnly = true)
 
         var matched = 0
         var updated = 0

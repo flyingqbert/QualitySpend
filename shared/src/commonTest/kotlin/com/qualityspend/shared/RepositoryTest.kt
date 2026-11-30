@@ -1,6 +1,9 @@
 package com.qualityspend.shared
 
+import com.qualityspend.shared.api.AccountDto
+import com.qualityspend.shared.api.AccountUpdate
 import com.qualityspend.shared.api.BudgetMonthDto
+import com.qualityspend.shared.api.ItemDto
 import com.qualityspend.shared.api.OverviewDto
 import com.qualityspend.shared.api.TransactionPage
 import com.qualityspend.shared.api.TransactionUpdate
@@ -10,6 +13,7 @@ import com.qualityspend.shared.api.QualitySpendJson
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.Split
 import com.qualityspend.shared.repo.CacheCoordinator
+import com.qualityspend.shared.repo.ConnectionsRepositoryImpl
 import com.qualityspend.shared.repo.OverviewRepositoryImpl
 import com.qualityspend.shared.repo.TransactionFilter
 import com.qualityspend.shared.repo.TransactionStore
@@ -31,6 +35,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -49,6 +54,7 @@ class RepositoryTest {
         val coordinator = CacheCoordinator()
         val txns = TransactionsRepositoryImpl(api, store, coordinator, scope)
         val overview = OverviewRepositoryImpl(api, store, coordinator, scope)
+        val connections = ConnectionsRepositoryImpl(api, store, coordinator)
     }
 
     private fun test(block: suspend TestScope.(Env) -> Unit) = runTest(UnconfinedTestDispatcher()) {
@@ -65,6 +71,62 @@ class RepositoryTest {
                 ok(json(TransactionPage(emptyList(), null)))
             }
         }
+    }
+
+    private fun Env.serveTwoAccounts() {
+        server.on("GET /v1/items") {
+            ok(json(listOf(ItemDto(
+                "item-bcu", "BCU", "connected", null, false,
+                listOf(AccountDto("acc-visa", "BCU Visa Signature", "4417", "credit", "credit card"), AccountDto("acc-chk", "Checking", "0921", "depository", "checking")),
+            ))))
+        }
+    }
+
+    private fun Env.hidden(accountId: String) =
+        connections.connections.value.value!!.flatMap { it.accounts }.first { it.id == accountId }.hidden
+
+    @Test fun `hiding an account is instant, then refreshes everything that counts transactions`() = test { env ->
+        env.serveTwoAccounts()
+        val gate = CompletableDeferred<Unit>()
+        env.server.on("PATCH /v1/accounts/acc-chk") {
+            gate.await()
+            ok(json(AccountDto("acc-chk", "Checking", "0921", "depository", "checking", hidden = true)))
+        }
+        var changed = 0
+        env.coordinator.onDataChanged { changed++ }
+        env.connections.refresh()
+        assertFalse(env.hidden("acc-chk"))
+        val staleBefore = env.store.staleTicks.value
+
+        val call = async { env.connections.setAccountHidden("acc-chk", true) }
+        env.connections.connections.await { l -> l.value!!.single().accounts.first { it.id == "acc-chk" }.hidden }
+        assertEquals(0, changed)
+        gate.complete(Unit)
+        val r = call.await()
+        assertTrue((r as ApiResult.Ok).value.hidden)
+        assertEquals(AccountUpdate(hidden = true), QualitySpendJson.decodeFromString(AccountUpdate.serializer(), env.server.bodyOf(env.server.requests.last())))
+        assertEquals(1, changed) // budgets and overview refresh
+        assertTrue(env.store.staleTicks.value > staleBefore) // transaction lists and the review queue refresh
+        assertTrue(env.hidden("acc-chk"))
+        assertFalse(env.hidden("acc-visa"))
+    }
+
+    @Test fun `a failed hide rolls back`() = test { env ->
+        env.serveTwoAccounts()
+        val gate = CompletableDeferred<Unit>()
+        env.server.on("PATCH /v1/accounts/acc-chk") {
+            gate.await()
+            error(HttpStatusCode.NotFound, "not_found", "Account not found")
+        }
+        var changed = 0
+        env.coordinator.onDataChanged { changed++ }
+        env.connections.refresh()
+        val call = async { env.connections.setAccountHidden("acc-chk", true) }
+        env.connections.connections.await { l -> l.value!!.single().accounts.first { it.id == "acc-chk" }.hidden }
+        gate.complete(Unit)
+        assertIs<ApiResult.Err>(call.await())
+        env.connections.connections.await { l -> l.value!!.single().accounts.none { it.hidden } }
+        assertEquals(0, changed)
     }
 
     @Test fun `paging appends pages and stops at the end`() = test { env ->

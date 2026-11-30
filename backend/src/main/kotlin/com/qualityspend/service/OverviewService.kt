@@ -19,11 +19,11 @@ class OverviewService(
     suspend fun month(userId: UUID, month: YearMonth): OverviewDto {
         val (needsReview, uncategorized) = db.tx {
             val review = one(
-                "SELECT count(*) FROM transactions WHERE user_id = ? AND needs_review",
+                "SELECT count(*) FROM $VISIBLE_TRANSACTIONS t WHERE t.user_id = ? AND t.needs_review",
                 userId,
             ) { it.getInt(1) }!!
             val uncat = one(
-                """SELECT count(*) FROM transactions t
+                """SELECT count(*) FROM $VISIBLE_TRANSACTIONS t
                    WHERE t.user_id = ? AND t.category_id IS NULL AND NOT t.excluded AND t.date >= ? AND t.date < ?
                      AND NOT EXISTS (SELECT 1 FROM splits s WHERE s.transaction_id = t.id)""",
                 userId, month.atDay(1), month.plusMonths(1).atDay(1),

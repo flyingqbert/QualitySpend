@@ -73,7 +73,7 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
         params += limit + 1
 
         val rows = query(
-            "SELECT t.* FROM transactions t WHERE $where ORDER BY t.date DESC, t.id DESC LIMIT ?",
+            "SELECT t.* FROM $VISIBLE_TRANSACTIONS t WHERE $where ORDER BY t.date DESC, t.id DESC LIMIT ?",
             *params.toTypedArray(),
         ) { it.toRow() }
 

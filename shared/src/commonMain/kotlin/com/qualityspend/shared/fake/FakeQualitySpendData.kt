@@ -32,6 +32,8 @@ import kotlin.time.Instant
 class FakeQualitySpendData(
     /** The "Checking ••0000 · Sample bank" connection that needs re-auth (the wireframes' example state). */
     val includeReauthExample: Boolean = true,
+    /** Adds "BCU Checking ••0921" to the BCU connection (one login, two accounts), for "Show in QualitySpend". */
+    val includeBcuChecking: Boolean = false,
 ) {
     val today: LocalDate = LocalDate(2026, 11, 28)
     /** 3:00 pm in Minneapolis. */
@@ -61,7 +63,7 @@ class FakeQualitySpendData(
         status = ConnectionStatus.Connected,
         lastSyncedAt = now - 2.minutes,
         historyPending = false,
-        accounts = listOf(bcuVisa),
+        accounts = if (includeBcuChecking) listOf(bcuVisa, Account(ACCOUNT_BCU_CHECKING, "BCU Checking", "0921", "depository", "checking")) else listOf(bcuVisa),
     )
     val sampleBank = Connection(
         id = ITEM_SAMPLE,
@@ -156,6 +158,7 @@ class FakeQualitySpendData(
         const val ITEM_SAMPLE = "item-sample"
         const val ACCOUNT_BCU = "acc-bcu-4417"
         const val ACCOUNT_SAMPLE = "acc-sample-0000"
+        const val ACCOUNT_BCU_CHECKING = "acc-bcu-checking-0921"
         const val RULE_HOLIDAY = "rule-holiday"
         const val RULE_SCHOOLS = "rule-schools"
         const val RULE_COSTCO = "rule-costco"
