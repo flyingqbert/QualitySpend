@@ -1,0 +1,87 @@
+# QualitySpend: notes for Claude Code
+
+Matt's family budgeting app: native Android (Compose) and iOS (SwiftUI, not started) apps plus a website
+(Next.js, not started), all on one backend. Purchases come from his BCU Visa through Plaid; he triages,
+categorizes, labels and splits them, sets monthly budgets, and writes rules. **Mobile is the quick-review
+surface: fewest taps wins.** Matt is a mobile tech lead (native Android/iOS), so talk to him as an engineer.
+
+## Repo layout (one Gradle build at the repo root; open the ROOT folder in Android Studio)
+| Folder | What | Docs |
+|---|---|---|
+| `backend/` | Kotlin + Ktor 3 API, Postgres 16, Flyway migrations (`src/main/resources/db/migration`) | `README.md` (API table) |
+| `shared/` | Kotlin Multiplatform core: API client, repositories, display/formatting, fake data | `shared/CONTRACT.md` |
+| `android/app` | Jetpack Compose app (`com.qualityspend.app`) | `android/ARCHITECTURE.md` |
+| `ios/`, `web/` | not started | |
+
+Read `android/ARCHITECTURE.md` before UI work and `shared/CONTRACT.md` before touching data flow.
+Anything iOS would otherwise duplicate (formatting, budget math, review logic) belongs in `shared/`.
+
+## Local setup (Matt's Mac)
+- JDK 21 (Homebrew `openjdk@21`, `JAVA_HOME` set in `~/.zshrc`). Java 8 is also installed; don't use it.
+- Postgres 16 via Homebrew (`brew services start postgresql@16`), not Docker. Databases: `qualityspend` and
+  `qualityspend_test`, user/password `qualityspend`/`qualityspend`.
+- `.env` in the repo root (git-ignored; template `.env.example`): Plaid Sandbox keys, `PLAID_ENV=sandbox`,
+  `TOKEN_ENCRYPTION_KEY`, `APP_ENV=local`, `DEV_AUTH_ENABLED=true`. Never print or commit its values.
+- Plaid dashboard: Android package `com.qualityspend.app` is registered (required for link tokens).
+- Firebase project id `qualityspend`; `android/app/google-services.json` is not added yet, so the app's debug
+  build signs in with **Continue as dev user** (`Authorization: Bearer dev-<name>`).
+- The emulator reaches the backend at `http://10.0.2.2:8080` (`BuildConfig.API_BASE_URL`).
+
+## Commands (run from the repo root)
+```bash
+./gradlew :backend:run                         # API on :8080; reads .env; runs migrations on start
+./backend/dev/sandbox-link.sh                  # link a Plaid Sandbox bank + sync, no app needed
+./backend/dev/reset-categories.sh              # LOCAL ONLY: every purchase back to Uncategorized + Needs review
+
+./gradlew :shared:jvmTest :shared:testDebugUnitTest :backend:test     # shared + backend tests
+./gradlew :android:app:assembleDebug :android:app:testDebugUnitTest   # app build + unit/snapshot tests
+./gradlew :android:app:recordPaparazziDebug --tests 'com.qualityspend.app.snapshots.<Class>'  # re-record one screen
+./gradlew :android:app:verifyPaparazziDebug                           # all snapshots must match
+```
+Backend tests use the `qualityspend_test` database. Snapshots live in `android/app/src/test/snapshots/images/`;
+open the re-recorded `_light` / `_font150` PNGs and look at them before calling UI work done.
+Restart the backend after pulling backend changes (new migrations apply on start).
+
+## Versions are pinned on purpose: don't upgrade without asking
+AGP 8.13.2 on Gradle 8.14.3, compileSdk/targetSdk 36, minSdk 26, Kotlin 2.4.21. Newer AndroidX/Compose and
+OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with `strictly` in both
+`shared` and the app. Decline Android Studio's AGP upgrade prompt. Details: `android/ARCHITECTURE.md` › Versions.
+
+## Rules that matter
+- **Plaid access tokens never leave the server**; they're encrypted at rest and stored per user account, so
+  linking a bank once shows it on every device. Apps only ever see our JWT.
+- Every user-owned query checks ownership (404, not 403, for other people's rows). Hidden accounts are
+  filtered in one place: `backend/.../service/Visibility.kt` (`VISIBLE_TRANSACTIONS`); use it in new reads.
+- A category picked by hand (`category_source = manual`) is never overwritten by rules or syncs.
+- Errors: `AppError.readMessage` for failed loads/refreshes/syncs, `.message` for failed saves.
+- Repositories update optimistically and roll back on failure; categorizing a needs-review item marks it
+  reviewed and auto-advances to the next one.
+- Money is integer cents everywhere (positive = spent). Card payments/transfers/income are `excluded`.
+
+## Design rules (bar: 9.5/10 from a UI/UX review; current score 9.5)
+- Visual language: Space Grotesk 600 headings, Inter body (bundled fonts). Ground `#F6F6F3`, surface
+  `#FFFFFF`, ink `#17181A`, muted `#55575C`, hairline `#DADBD6`, accent `#2153C4`, accent-soft `#E6ECFA`,
+  warning `#A9480A`/`#FBEBDD` **only** for over budget and needs re-auth. 1px hairlines, radii 12/8/pill,
+  no gradients, no emoji, no heavy shadows. Light and dark themes (≥ 4.5:1 contrast).
+- Use the design system in `ui/designsystem/` (rows, chips, `BudgetProgressRow`, `OptionRow`, sheets, buttons
+  with `loadingText`); don't hand-roll look-alikes. Status chips: Needs review = accent-soft + dot;
+  Pending = dashed border + clock; Split / labels = neutral.
+- Never color alone for state; touch targets ≥ 48dp; TalkBack labels on icon buttons and one-stop rows.
+- Every screen has Paparazzi snapshots in light, dark and 150% font; layouts must not clip at 1.5×
+  (use `STACK_AT_FONT_SCALE` to stack rows).
+- Fewest taps: categorize = open row + tap category (auto-advance); a suggestion confirms in 1 tap; tapping a
+  category saves (no Done buttons); prefer bottom sheets over extra screens.
+- The approved wireframes are on the design canvas: https://claude.ai/artifact/8nvmekNWtyFdGQ8o4Sr8bB
+
+## Working with Matt
+- Commit straight to `main` (small, descriptive commits) and push, but only after the relevant tests and
+  `verifyPaparazziDebug` pass. Don't commit `.env`, `local.properties` or `google-services.json`.
+- He prefers concise updates and keeping token use low: read only the files a change touches.
+
+## Open items
+- Real sign-in: register the Android app in Firebase (`com.qualityspend.app`), add `google-services.json`.
+- Official Apple/Google sign-in logos (from their brand kits; never redraw them) and Terms/Privacy URLs.
+- Design polish not yet done: Overview loading skeleton and review-card icon; empty "Signed-in devices" row.
+- Not started: iOS app (SwiftUI on `shared`; add SKIE for Swift-friendly Flows/sealed types), web app,
+  Google Cloud deployment (Cloud Run, Cloud SQL, Cloud Tasks, KMS), push notifications.
+- Plaid production (real BCU card) uses the free Trial plan; switching to paid Production ends Trial.
