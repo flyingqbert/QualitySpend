@@ -42,6 +42,11 @@ Backend tests use the `qualityspend_test` database. Snapshots live in `android/a
 open the re-recorded `_light` / `_font150` PNGs and look at them before calling UI work done.
 Restart the backend after pulling backend changes (new migrations apply on start).
 
+**Emulator auto-deploy:** a Stop hook (`.claude/settings.json`) runs `android/dev/deploy-emulator.sh` after each
+Claude turn: if `android/` or `shared/` changed and an emulator is attached, it installs the debug build and
+relaunches the app (log: `android/app/build/emulator-deploy.log`; `--force` to redeploy by hand). After UI work,
+also check the real screen: `adb exec-out screencap -p > <scratchpad>/emu.png` and look at it.
+
 ## Versions are pinned on purpose: don't upgrade without asking
 AGP 8.13.2 on Gradle 8.14.3, compileSdk/targetSdk 36, minSdk 26, Kotlin 2.4.21. Newer AndroidX/Compose and
 OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with `strictly` in both
