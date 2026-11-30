@@ -128,7 +128,7 @@ fun splitUiState(t: Transaction?, categories: List<Category>, labels: List<Label
         amount = t.amount.format(),
         meta = listOfNotNull(Formatters.weekdayDate(t.date), accounts.firstOrNull { it.id == t.accountId }?.displayName).joinToString(" · "),
         lines = draft.lines.mapIndexed { i, l ->
-            SplitLineModel(l.key, i + 1, l.categoryId?.let { names[it] }, l.amountText, l.categoryError, l.amountError, removable = draft.lines.size > 2)
+            SplitLineModel(l.key, i + 1, l.categoryId?.let { names[it] }, l.amountText, l.categoryError, l.amountError, removable = true)
         },
         balanceText = bal.text,
         balance = when {
@@ -147,6 +147,11 @@ fun splitUiState(t: Transaction?, categories: List<Category>, labels: List<Label
         message = draft.message,
     )
 }
+
+/** Undo for removing a split; runs on its own because the screen (and this ViewModel) is gone by then. */
+class UndoSplitRemoval(val restore: () -> Unit)
+
+private val UndoScope = kotlinx.coroutines.MainScope()
 
 /** Split (m-split): Target $64.19 → Household $38.20 / Kids & school $25.99, live balance, SplitMismatch. */
 class SplitViewModel(
@@ -191,9 +196,7 @@ class SplitViewModel(
             }
             SplitAction.ClosePicker -> draft.update { it.copy(pickerFor = null) }
             is SplitAction.Amount -> editAmount(action.index, action.text)
-            is SplitAction.RemoveLine -> draft.update { d ->
-                if (d.lines.size <= 2) d else rebalance(d.copy(lines = d.lines.filterIndexed { i, _ -> i != action.index }, error = null))
-            }
+            is SplitAction.RemoveLine -> removeLine(action.index)
             SplitAction.AddLine -> addLine()
             is SplitAction.ToggleLabel -> toggleLabel(action.id)
             SplitAction.Save -> save()
@@ -270,11 +273,28 @@ class SplitViewModel(
         }
     }
 
+    /** Removing one of the last two lines leaves nothing to split: same as "Remove split" (or just closes a new, unsaved split). */
+    private fun removeLine(index: Int) {
+        val d = draft.value
+        if (d.lines.size > 2) {
+            draft.update { it.copy(lines = it.lines.filterIndexed { i, _ -> i != index }, error = null).let(::rebalance) }
+        } else if (txn.value?.isSplit == true) {
+            removeSplit()
+        } else {
+            draft.update { it.copy(done = true) }
+        }
+    }
+
     private fun removeSplit() {
+        val previous = txn.value
         draft.update { it.copy(saving = true) }
         viewModelScope.launch {
             when (val r = transactions.setSplits(id, emptyList())) {
-                is ApiResult.Ok -> draft.update { it.copy(saving = false, done = true, message = UiMessage(UiText.res(R.string.split_removed))) }
+                is ApiResult.Ok -> draft.update {
+                    // The screen closes with this message, so Undo can't go through this ViewModel: the token restores by itself.
+                    val undo = previous?.let { p -> UndoSplitRemoval { UndoScope.launch { transactions.restore(p) } } }
+                    it.copy(saving = false, done = true, message = UiMessage(UiText.res(R.string.split_removed), undo = undo))
+                }
                 is ApiResult.Err -> draft.update { it.copy(saving = false, message = UiMessage.writeFailed(r.error)) }
             }
         }

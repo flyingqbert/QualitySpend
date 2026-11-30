@@ -145,3 +145,16 @@ class DisplayTest {
         assertEquals(listOf(FakeQualitySpendData.LABEL_KIDS), target.labelIds)
     }
 }
+
+class BudgetInputTest {
+    @kotlin.test.Test fun `blank is no budget, amounts parse, junk and negatives are invalid`() {
+        kotlin.test.assertEquals(com.qualityspend.shared.model.BudgetInput.NoBudget, com.qualityspend.shared.model.BudgetInput.parse(""))
+        kotlin.test.assertEquals(com.qualityspend.shared.model.BudgetInput.NoBudget, com.qualityspend.shared.model.BudgetInput.parse("  "))
+        kotlin.test.assertEquals(
+            com.qualityspend.shared.model.BudgetInput.Amount(com.qualityspend.shared.model.Money.dollars(1200)),
+            com.qualityspend.shared.model.BudgetInput.parse("$1,200"),
+        )
+        kotlin.test.assertEquals(com.qualityspend.shared.model.BudgetInput.Invalid, com.qualityspend.shared.model.BudgetInput.parse("abc"))
+        kotlin.test.assertEquals(com.qualityspend.shared.model.BudgetInput.Invalid, com.qualityspend.shared.model.BudgetInput.parse("-5"))
+    }
+}

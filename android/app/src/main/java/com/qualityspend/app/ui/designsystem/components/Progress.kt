@@ -4,7 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +19,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -97,6 +101,7 @@ data class BudgetRowModel(
  * One category row from m-home / m-budgets: name (+ "Rolls over"), "$742.18 of $900",
  * bar, and "$157.82 left" / "Over by $39.40". Use inside a [QsListCard].
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BudgetProgressRow(model: BudgetRowModel, modifier: Modifier = Modifier, showRollover: Boolean = true) {
     val c = QsTheme.colors
@@ -118,34 +123,44 @@ fun BudgetProgressRow(model: BudgetRowModel, modifier: Modifier = Modifier, show
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(model.categoryName, style = QsTheme.type.bodyMedium, color = c.ink, maxLines = 1)
-                if (showRollover && model.rollsOver) RollsOverChip()
-            }
-            Text(
-                buildAnnotatedString {
-                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = c.ink)) { append(model.spent) }
-                    withStyle(SpanStyle(color = c.muted)) { append(" ${model.ofBudget}") }
-                },
-                style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers),
-                maxLines = 1,
-            )
+        val amounts = buildAnnotatedString {
+            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = c.ink)) { append(model.spent) }
+            withStyle(SpanStyle(color = c.muted)) { append(" ${model.ofBudget}") }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        val amountStyle = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers)
+        val bar = @Composable { m: Modifier ->
             BudgetProgressBar(
                 progress = model.progress,
                 over = model.over,
                 label = "${model.categoryName} budget",
                 stateDescription = state,
-                modifier = Modifier.weight(1f),
+                modifier = m,
             )
-            Box(Modifier.widthIn(min = 122.dp), contentAlignment = Alignment.CenterEnd) {
-                if (model.over) {
-                    OverByText(model.status)
-                } else {
-                    Text(model.status, style = QsTheme.type.caption, color = c.muted, textAlign = TextAlign.End, maxLines = 1)
+        }
+        val status = @Composable {
+            if (model.over) OverByText(model.status)
+            else Text(model.status, style = QsTheme.type.caption, color = c.muted, textAlign = TextAlign.End)
+        }
+        if (LocalDensity.current.fontScale >= STACK_AT_FONT_SCALE) {
+            // Large text: name + chip wrap freely, then the amounts, then the bar, then the status. Nothing truncates.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                Text(model.categoryName, style = QsTheme.type.bodyMedium, color = c.ink)
+                if (showRollover && model.rollsOver) RollsOverChip(Modifier.wrapContentWidth())
+            }
+            Text(amounts, style = amountStyle)
+            bar(Modifier)
+            status()
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(model.categoryName, style = QsTheme.type.bodyMedium, color = c.ink, maxLines = 1)
+                    if (showRollover && model.rollsOver) RollsOverChip(Modifier.wrapContentWidth())
                 }
+                Text(amounts, style = amountStyle, maxLines = 1)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                bar(Modifier.weight(1f))
+                Box(Modifier.widthIn(min = 122.dp), contentAlignment = Alignment.CenterEnd) { status() }
             }
         }
     }

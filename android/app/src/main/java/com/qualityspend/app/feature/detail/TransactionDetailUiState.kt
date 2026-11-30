@@ -75,7 +75,7 @@ sealed interface TransactionDetailAction {
 }
 
 /** Undo for categorize / mark reviewed: puts the transaction back as it was and reopens it. */
-data class UndoReview(val id: String, val categoryId: String?, val wasNeedsReview: Boolean)
+data class UndoReview(val previous: Transaction)
 
 /** Screen-local bits the mapper needs besides repository data. */
 data class DetailLocal(

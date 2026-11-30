@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 
 class OverviewViewModelTest : VmTest() {
     private val backend = FakeBackend()
-    private fun vm() = OverviewViewModel(backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, backend.clock)
+    private fun vm() = OverviewViewModel(backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), backend.clock)
 
     @Test fun `maps the November sample like m-home`() = runVm {
         val vm = vm(); collect(vm.state)
@@ -53,6 +53,7 @@ class OverviewViewModelTest : VmTest() {
         vm.onAction(OverviewAction.Undo(assertNotNull(msg.undo)))
         assertEquals(6, vm.state.value.reviewCount)
         assertEquals("Chipotle", vm.state.value.reviewRows.first().merchant)
+        assertEquals("Dining out", vm.state.value.reviewRows.first().suggestedName) // the suggestion is back, not a manual pick
     }
 
     @Test fun `confirm failure rolls back and says changes were not saved`() = runVm {
@@ -85,7 +86,7 @@ class OverviewViewModelTest : VmTest() {
         val data = FakeQualitySpendData(includeReauthExample = false)
         val b = FakeBackend(data)
         b.connectionsRepo.remove(FakeQualitySpendData.ITEM_BCU)
-        val vm = OverviewViewModel(b.overview, b.transactions, b.connectionsRepo, b.categories, b.clock); collect(vm.state)
+        val vm = OverviewViewModel(b.overview, b.transactions, b.connectionsRepo, b.categories, com.qualityspend.app.core.plaid.PlaidLinkController(b.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), b.clock); collect(vm.state)
         b.overview.refresh(data.month)
         assertTrue(vm.state.value.noConnections)
     }

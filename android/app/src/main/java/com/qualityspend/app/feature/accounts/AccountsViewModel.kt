@@ -2,9 +2,8 @@ package com.qualityspend.app.feature.accounts
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.qualityspend.app.BuildConfig
 import com.qualityspend.app.core.auth.SignOutThisDevice
-import com.qualityspend.app.core.plaid.PlaidLinkOutcome
+import com.qualityspend.app.core.plaid.PlaidLinkController
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.repo.AppClock
@@ -34,17 +33,27 @@ class AccountsViewModel(
     private val rules: RulesRepository,
     private val categories: CategoriesRepository,
     private val signOut: SignOutThisDevice,
+    private val plaid: PlaidLinkController,
     private val clock: AppClock,
 ) : ViewModel() {
 
     private val local = MutableStateFlow(AccountsUiState())
-    /** Which flow the Plaid Link that's open right now belongs to. */
-    private var linkInFlight: LinkTarget? = null
 
-    val state: StateFlow<AccountsUiState> = combine(
-        connections.connections, session.devices, rules.rules, categories.categories, local,
-    ) { conns, devices, ruleList, cats, l ->
-        accountsUiState(conns, devices, ruleList, cats, clock.now(), l)
+    private val sources = combine(connections.connections, session.devices, rules.rules, categories.categories) { conns, devices, ruleList, cats ->
+        accountsUiState(conns, devices, ruleList, cats, clock.now())
+    }
+
+    val state: StateFlow<AccountsUiState> = combine(sources, local, plaid.state) { base, l, p ->
+        // `local` carries only screen-local bits; the mapped lists come from the repositories.
+        base.copy(
+            syncingAll = l.syncingAll,
+            syncingItemId = l.syncingItemId,
+            preparingLinkFor = p.preparing,
+            pendingPlaidLink = p.pending,
+            devicesExpandedOverride = l.devicesExpandedOverride,
+            confirmSignOut = l.confirmSignOut,
+            message = l.message ?: p.message,
+        )
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
@@ -69,15 +78,18 @@ class AccountsViewModel(
             AccountsAction.Retry -> load()
             AccountsAction.SyncAll -> syncAll()
             is AccountsAction.SyncNow -> syncNow(action.itemId)
-            is AccountsAction.FixConnection -> prepareLink(LinkTarget.Fix(action.itemId))
-            AccountsAction.LinkAnother -> prepareLink(LinkTarget.NewAccount)
-            AccountsAction.PlaidLaunched -> local.update { it.copy(pendingPlaidLink = null) }
-            is AccountsAction.PlaidFinished -> onPlaidFinished(action.outcome)
+            is AccountsAction.FixConnection -> plaid.fix(action.itemId)
+            AccountsAction.LinkAnother -> plaid.link()
+            AccountsAction.PlaidLaunched -> plaid.launched()
+            is AccountsAction.PlaidFinished -> plaid.finished(action.outcome)
             AccountsAction.ToggleDevices -> local.update { it.copy(devicesExpandedOverride = !state.value.devicesExpanded) }
             is AccountsAction.RequestSignOut -> local.update { it.copy(confirmSignOut = action.target) }
             AccountsAction.DismissSignOut -> local.update { it.copy(confirmSignOut = null) }
             AccountsAction.ConfirmSignOut -> confirmSignOut()
-            AccountsAction.MessageShown -> local.update { it.copy(message = null) }
+            AccountsAction.MessageShown -> {
+                local.update { it.copy(message = null) }
+                plaid.messageShown()
+            }
         }
     }
 
@@ -97,42 +109,6 @@ class AccountsViewModel(
         viewModelScope.launch {
             val result = connections.syncNow(itemId)
             local.update { it.copy(syncingItemId = null, message = result.syncMessage()) }
-        }
-    }
-
-    private fun prepareLink(target: LinkTarget) {
-        if (local.value.preparingLinkFor != null || linkInFlight != null) return
-        local.update { it.copy(preparingLinkFor = target) }
-        viewModelScope.launch {
-            val fixId = (target as? LinkTarget.Fix)?.itemId
-            when (val r = connections.createLinkToken(fixItemId = fixId, androidPackageName = BuildConfig.APPLICATION_ID)) {
-                is ApiResult.Ok -> {
-                    linkInFlight = target
-                    local.update { it.copy(preparingLinkFor = null, pendingPlaidLink = PendingPlaidLink(r.value, fixId)) }
-                }
-                is ApiResult.Err -> local.update { it.copy(preparingLinkFor = null, message = r.error.message) }
-            }
-        }
-    }
-
-    private fun onPlaidFinished(outcome: PlaidLinkOutcome) {
-        val target = linkInFlight
-        linkInFlight = null
-        when (outcome) {
-            is PlaidLinkOutcome.Exited -> outcome.errorMessage?.let { msg -> local.update { it.copy(message = msg) } }
-            is PlaidLinkOutcome.Success -> viewModelScope.launch {
-                val message = when (target) {
-                    is LinkTarget.Fix -> when (val r = connections.reauthComplete(target.itemId)) {
-                        is ApiResult.Ok -> "Connection fixed. Syncing resumes on every device."
-                        is ApiResult.Err -> r.error.message
-                    }
-                    else -> when (val r = connections.exchange(outcome.publicToken, outcome.institutionId, outcome.institutionName)) {
-                        is ApiResult.Ok -> "Linked ${outcome.institutionName ?: "your bank"}. Transactions appear here and on your other devices within a few minutes."
-                        is ApiResult.Err -> r.error.message
-                    }
-                }
-                local.update { it.copy(message = message) }
-            }
         }
     }
 

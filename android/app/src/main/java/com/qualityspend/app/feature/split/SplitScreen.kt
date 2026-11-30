@@ -1,6 +1,10 @@
 package com.qualityspend.app.feature.split
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -66,7 +70,7 @@ import com.qualityspend.shared.fake.FakeQualitySpendData
 @Composable
 fun SplitRoute(onBack: () -> Unit, onAddLabel: (() -> Unit)? = null, vm: SplitViewModel = org.koin.compose.viewmodel.koinViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
-    MessageEffect(state.message, onShown = { vm.onAction(SplitAction.MessageShown) })
+    MessageEffect(state.message, onShown = { vm.onAction(SplitAction.MessageShown) }, onUndo = { (it as? UndoSplitRemoval)?.restore?.invoke() })
     LaunchedEffect(state.done) { if (state.done) onBack() }
     SplitScreen(state, vm::onAction, onBack, onAddLabel)
     if (state.pickerFor != null) SplitCategorySheet(state, vm::onAction)
@@ -116,7 +120,7 @@ private fun SplitBody(state: SplitUiState, onAction: (SplitAction) -> Unit, onAd
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.split_heading), style = QsTheme.type.cardTitle, color = c.ink, modifier = Modifier.semantics { heading() })
+        FieldLabel(stringResource(R.string.split_heading), Modifier.semantics { heading() })
         QsListCard {
             state.lines.forEachIndexed { i, line ->
                 SplitLineRow(i, line, onAction)
@@ -146,8 +150,9 @@ private fun SplitLineRow(index: Int, line: SplitLineModel, onAction: (SplitActio
     val catLabel = stringResource(R.string.split_category_n, line.number)
     val chosen = line.categoryName ?: stringResource(R.string.split_choose_category)
     Row(
-        Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
-        verticalAlignment = Alignment.Bottom,
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+        // Top: at large text both labels start on one line, so "Amount" lines up with "Category 1".
+        verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -176,9 +181,10 @@ private fun SplitLineRow(index: Int, line: SplitLineModel, onAction: (SplitActio
             prefix = "$",
             numeric = true,
             error = if (line.amountError) stringResource(R.string.split_error_amount) else null,
-            modifier = Modifier.width(116.dp),
+            modifier = Modifier.width(104.dp),
         )
-        if (line.removable) {
+        // Always there, as in the wireframe. Removing one of the last two lines removes the split.
+        Box(Modifier.padding(top = 22.dp)) {
             QsIconButton(QsIcons.Trash, stringResource(R.string.split_remove_line, line.number, chosen), { onAction(SplitAction.RemoveLine(index)) }, tint = c.muted)
         }
     }
@@ -187,20 +193,37 @@ private fun SplitLineRow(index: Int, line: SplitLineModel, onAction: (SplitActio
 @Composable
 private fun BalanceRow(state: SplitUiState) {
     val c = QsTheme.colors
+    // A line without a category can't be "fully allocated": say what's missing instead of a success tick.
+    val firstUncategorized = state.lines.firstOrNull { it.categoryName == null }
+    val missingCategory = firstUncategorized != null && state.balance == BalanceKind.Allocated
     // Never color alone: icon + words. Orange is reserved (R1 §1), so "over" is ink + warning icon.
-    val (icon, color) = when (state.balance) {
-        BalanceKind.Allocated -> QsIcons.CheckCircle to c.success
-        BalanceKind.Remaining -> QsIcons.Clock to c.muted
-        BalanceKind.Over -> QsIcons.Warning to c.ink
+    val (icon, color) = when {
+        missingCategory -> QsIcons.Clock to c.ink
+        state.balance == BalanceKind.Allocated -> QsIcons.CheckCircle to c.success
+        state.balance == BalanceKind.Remaining -> QsIcons.Clock to c.muted
+        else -> QsIcons.Warning to c.ink
     }
+    val text = when {
+        missingCategory -> stringResource(R.string.split_balance_choose_category, firstUncategorized!!.number)
+        state.balance == BalanceKind.Over -> stringResource(R.string.split_balance_over, state.balanceText, state.allocated)
+        else -> state.balanceText
+    }
+    // The category error is already said by the status line; the over error is folded into it.
+    val extraError = state.error?.takeUnless { missingCategory || state.balance == BalanceKind.Over }
+    val box = RoundedCornerShape(8.dp)
     Column(
-        Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }.padding(horizontal = 4.dp),
+        Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+            .background(c.surface, box)
+            .border(1.dp, c.hairline, box)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-                Text(state.balanceText, style = QsTheme.type.labelStrong, color = color)
+                Text(text, style = QsTheme.type.labelStrong, color = color)
             }
             Text(
                 buildAnnotatedString {
@@ -211,7 +234,7 @@ private fun BalanceRow(state: SplitUiState) {
                 style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers),
             )
         }
-        state.error?.let { err ->
+        extraError?.let { err ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(QsIcons.Warning, contentDescription = null, tint = c.ink, modifier = Modifier.size(16.dp))
                 Text(err.asString(), style = QsTheme.type.captionMedium, color = c.ink)

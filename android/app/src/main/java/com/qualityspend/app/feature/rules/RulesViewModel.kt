@@ -122,9 +122,7 @@ fun rulesUiState(
             RuleRowModel(
                 id = r.id,
                 number = i + 1,
-                condition = if (r.field == RuleField.Account) {
-                    "${r.field.label} ${r.op.label} “${accounts.firstOrNull { it.id == r.value }?.displayName ?: r.value}”"
-                } else r.conditionText(),
+                condition = r.conditionText(accounts),
                 categoryName = r.categoryId?.let { names[it] },
                 labels = r.labelIds.mapNotNull { labelNames[it] },
                 enabled = r.enabled,

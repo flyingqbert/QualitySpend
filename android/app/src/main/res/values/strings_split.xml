@@ -10,6 +10,8 @@
     <string name="split_remove_line">Remove line %1$d, %2$s</string>
     <string name="split_add_line">Add split line</string>
     <string name="split_remove_split">Remove split</string>
+    <string name="split_balance_choose_category">Choose a category for line %1$d</string>
+    <string name="split_balance_over">%1$s · lines add up to %2$s</string>
     <string name="split_of_total">%1$s of %2$s</string>
     <string name="split_save">Save split</string>
     <string name="split_saved">Split saved: %1$s.</string>

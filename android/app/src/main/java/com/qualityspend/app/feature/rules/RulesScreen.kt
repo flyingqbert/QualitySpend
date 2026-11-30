@@ -1,5 +1,10 @@
 package com.qualityspend.app.feature.rules
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -180,17 +185,30 @@ private fun RuleRow(rule: RuleRowModel, reordering: Boolean, onAction: (RulesAct
 fun RuleEditorSheet(model: RuleEditorModel, onAction: (RulesAction) -> Unit, asSheet: Boolean = true) {
     val e = model.editor
     val change = { ne: com.qualityspend.app.feature.rules.RuleEditor -> onAction(RulesAction.EditorChange(ne)) }
+    // The category list is its own step inside the sheet, so the editor stays one screen tall however many categories exist.
+    var pickingCategory by remember { mutableStateOf(false) }
     FeatureSheet(
         title = stringResource(if (e.ruleId == null) R.string.rule_new_title else R.string.rule_edit_title),
         onDismiss = { onAction(RulesAction.Dismiss) },
         asSheet = asSheet,
-        footer = {
+        footer = if (pickingCategory) null else ({
             QsPrimaryButton(stringResource(R.string.rule_save), { onAction(RulesAction.Save) }, loading = e.saving, modifier = Modifier.fillMaxWidth())
             if (e.ruleId != null) {
                 QsTextButton(stringResource(R.string.rule_delete), { onAction(RulesAction.RequestDelete) }, icon = QsIcons.Trash, muted = true, modifier = Modifier.fillMaxWidth())
             }
-        },
+        }),
     ) {
+        if (pickingCategory) {
+            val none = CategoryOption(null, stringResource(R.string.rules_no_category), selected = e.categoryId == null, uncategorized = true)
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    QsIconButton(QsIcons.ChevronLeft, stringResource(R.string.rule_pick_back), { pickingCategory = false })
+                    Text(stringResource(R.string.rule_pick_category), style = QsTheme.type.cardTitle, color = QsTheme.colors.ink, modifier = Modifier.semantics { heading() })
+                }
+                CategoryPickerList(model.categoryOptions + none, onPick = { o -> change(e.copy(categoryId = o.id)); pickingCategory = false })
+            }
+            return@FeatureSheet
+        }
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(stringResource(R.string.rule_when), style = QsTheme.type.cardTitle, color = QsTheme.colors.ink, modifier = Modifier.semantics { heading() })
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -229,8 +247,20 @@ fun RuleEditorSheet(model: RuleEditorModel, onAction: (RulesAction) -> Unit, asS
             Text(stringResource(R.string.rule_then), style = QsTheme.type.cardTitle, color = QsTheme.colors.ink, modifier = Modifier.semantics { heading() })
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 FieldLabel(stringResource(R.string.rule_category))
-                val none = CategoryOption(null, stringResource(R.string.rules_no_category), selected = e.categoryId == null, uncategorized = true)
-                CategoryPickerList(model.categoryOptions + none, onPick = { o -> change(e.copy(categoryId = o.id)) })
+                val chosen = model.categoryOptions.firstOrNull { it.selected }?.name ?: stringResource(R.string.rules_no_category)
+                val categoryLabel = stringResource(R.string.rule_category)
+                Surface(
+                    onClick = { pickingCategory = true },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = "$categoryLabel, $chosen" },
+                    shape = QsTheme.shapes.control,
+                    color = QsTheme.colors.surface,
+                    border = BorderStroke(1.dp, QsTheme.colors.hairline),
+                ) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(chosen, style = QsTheme.type.body, color = QsTheme.colors.ink, modifier = Modifier.weight(1f))
+                        Icon(QsIcons.ChevronDown, contentDescription = null, tint = QsTheme.colors.muted, modifier = Modifier.size(16.dp))
+                    }
+                }
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 FieldLabel(stringResource(R.string.rule_labels))

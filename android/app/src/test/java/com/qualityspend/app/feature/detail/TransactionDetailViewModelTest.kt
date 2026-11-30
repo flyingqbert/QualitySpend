@@ -82,6 +82,7 @@ class TransactionDetailViewModelTest : VmTest() {
         assertEquals("Chipotle", s.merchant)
         assertTrue(s.needsReview)
         assertEquals(CAT_DINING, txn("txn-chipotle").categoryId)
+        assertEquals(com.qualityspend.shared.model.CategorySource.Plaid, txn("txn-chipotle").categorySource) // restored exactly
         assertEquals(6, backend.transactions.reviewQueue.value.count)
     }
 

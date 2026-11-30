@@ -1,6 +1,8 @@
 package com.qualityspend.app.feature.accounts
 
 import androidx.compose.runtime.Immutable
+import com.qualityspend.app.core.plaid.LinkTarget
+import com.qualityspend.app.core.plaid.PendingPlaidLink
 import com.qualityspend.app.ui.designsystem.components.ConnectionState
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.display.Formatters
@@ -28,10 +30,6 @@ data class ConnectionCardModel(
 
 @Immutable
 data class DeviceRowModel(val id: String, val name: String, val subtitle: String, val current: Boolean)
-
-/** A link token is ready: the screen opens Plaid Link with it once, then reports back. */
-@Immutable
-data class PendingPlaidLink(val linkToken: String, val fixItemId: String?)
 
 sealed interface SignOutTarget {
     data object ThisDevice : SignOutTarget
@@ -66,12 +64,6 @@ data class AccountsUiState(
 
 /** Devices list open: the person's choice, else open for the normal household case (≤ 3 devices). */
 val AccountsUiState.devicesExpanded: Boolean get() = devicesExpandedOverride ?: (devices.size <= 3)
-
-/** Which Plaid Link flow is being prepared: a new account, or update mode for [itemId]. */
-sealed interface LinkTarget {
-    data object NewAccount : LinkTarget
-    data class Fix(val itemId: String) : LinkTarget
-}
 
 sealed interface AccountsAction {
     data object SyncAll : AccountsAction

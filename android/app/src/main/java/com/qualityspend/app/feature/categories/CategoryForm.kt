@@ -28,6 +28,7 @@ import com.qualityspend.app.ui.designsystem.components.QsDivider
 import com.qualityspend.app.ui.designsystem.components.QsLabeledSwitch
 import com.qualityspend.app.ui.designsystem.components.QsTextField
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
+import com.qualityspend.shared.model.BudgetInput
 import com.qualityspend.shared.model.Category
 import com.qualityspend.shared.model.Money
 
@@ -59,11 +60,13 @@ data class CategoryInput(val name: String, val monthlyBudget: Money?, val rollov
 /** Checks the form; returns the input, or the form with its field errors set. */
 fun CategoryForm.validate(): Pair<CategoryForm, CategoryInput?> {
     val nameErr = if (name.isBlank()) UiText.res(R.string.categories_error_name) else null
-    val budget = if (noBudget) null else Money.parse(budgetText)?.takeIf { !it.isNegative }
-    val budgetErr = if (!noBudget && budget == null) UiText.res(R.string.categories_error_amount) else null
+    // A blank amount is "No budget (track only)", never an error (same rule as Edit budgets; shared BudgetInput).
+    val parsed = if (noBudget) BudgetInput.NoBudget else BudgetInput.parse(budgetText)
+    val budget = parsed.moneyOrNull
+    val budgetErr = if (parsed == BudgetInput.Invalid) UiText.res(R.string.categories_error_amount) else null
     val checked = copy(nameError = nameErr, budgetError = budgetErr)
     if (nameErr != null || budgetErr != null) return checked to null
-    return checked to CategoryInput(name.trim(), budget, rollover = rollover && !noBudget)
+    return checked to CategoryInput(name.trim(), budget, rollover = rollover && budget != null)
 }
 
 /**
@@ -77,6 +80,8 @@ fun CategoryFormFields(
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // "No budget" is selected whenever it's chosen or the amount is blank (a blank amount means track only).
+    val trackOnly = form.noBudget || form.budgetText.isBlank()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         QsTextField(
             value = form.name,
@@ -93,34 +98,33 @@ fun CategoryFormFields(
                     BudgetChoice(
                         title = stringResource(R.string.categories_budget_amount),
                         hint = stringResource(R.string.categories_budget_amount_hint),
-                        selected = !form.noBudget,
+                        selected = !trackOnly,
                         onSelect = { onChange(form.copy(noBudget = false)) },
                     )
-                    if (!form.noBudget) {
-                        QsTextField(
-                            value = form.budgetText,
-                            onValueChange = { onChange(form.copy(budgetText = it, budgetError = null)) },
-                            label = stringResource(R.string.categories_budget_amount),
-                            showLabel = false,
-                            prefix = "$",
-                            numeric = true,
-                            placeholder = "0.00",
-                            error = form.budgetError?.asString(),
-                            onImeAction = onSubmit,
-                            modifier = Modifier.padding(start = 56.dp, end = 16.dp, bottom = 12.dp),
-                        )
-                    }
+                    QsTextField(
+                        value = form.budgetText,
+                        // Typing an amount picks "Monthly budget"; clearing it falls back to "No budget".
+                        onValueChange = { onChange(form.copy(budgetText = it, noBudget = false, budgetError = null)) },
+                        label = stringResource(R.string.categories_budget_amount),
+                        showLabel = false,
+                        prefix = "$",
+                        numeric = true,
+                        placeholder = stringResource(R.string.categories_budget_placeholder),
+                        error = form.budgetError?.asString(),
+                        onImeAction = onSubmit,
+                        modifier = Modifier.padding(start = 56.dp, end = 16.dp, bottom = 12.dp),
+                    )
                     QsDivider()
                     BudgetChoice(
                         title = stringResource(R.string.categories_no_budget),
                         hint = stringResource(R.string.categories_no_budget_hint),
-                        selected = form.noBudget,
-                        onSelect = { onChange(form.copy(noBudget = true, budgetError = null)) },
+                        selected = trackOnly,
+                        onSelect = { onChange(form.copy(noBudget = true, budgetText = "", budgetError = null)) },
                     )
                 }
             }
         }
-        if (!form.noBudget) {
+        if (!trackOnly) {
             QsLabeledSwitch(
                 label = stringResource(R.string.categories_rollover),
                 description = stringResource(R.string.categories_rollover_hint),

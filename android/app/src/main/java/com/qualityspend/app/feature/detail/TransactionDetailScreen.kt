@@ -154,6 +154,8 @@ private fun DetailBody(state: TransactionDetailUiState, onAction: (TransactionDe
             SplitSummary(state, onOpenSplit)
         } else {
             if (state.needsReview) Text(stringResource(R.string.detail_category_hint_review), style = QsTheme.type.caption, color = c.muted)
+            // Above the list: tapping a category files it and moves on, so this has to be set first.
+            state.ruleText?.let { RuleCheckbox(it, state.alwaysRule) { on -> onAction(TransactionDetailAction.SetAlwaysRule(on)) } }
             CategoryPickerList(
                 options = state.categoryOptions,
                 onPick = { onAction(TransactionDetailAction.PickCategory(it.id)) },
@@ -161,8 +163,6 @@ private fun DetailBody(state: TransactionDetailUiState, onAction: (TransactionDe
             )
         }
         state.overBudgetNote?.let { OverByText(it, style = QsTheme.type.caption) }
-        // "Always categorize" sits right under the picker so it's set before the tap that files.
-        state.ruleText?.let { RuleCheckbox(it, state.alwaysRule) { on -> onAction(TransactionDetailAction.SetAlwaysRule(on)) } }
     }
 
     // Labels

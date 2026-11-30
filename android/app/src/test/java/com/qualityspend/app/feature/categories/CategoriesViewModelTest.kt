@@ -36,6 +36,10 @@ class CategoriesViewModelTest : VmTest() {
         assertEquals(UiText.res(R.string.categories_error_amount), f.budgetError)
         val (_, ok) = CategoryForm(name = "Pets", noBudget = true, rollover = true).validate()
         assertEquals(CategoryInput("Pets", null, rollover = false), ok)
+        // A blank amount is track-only, not an error.
+        val (blank, input2) = CategoryForm(name = "Gifts", budgetText = "  ", rollover = true).validate()
+        assertNull(blank.budgetError)
+        assertEquals(CategoryInput("Gifts", null, rollover = false), input2)
     }
 
     @Test fun `manage maps captions`() = runVm {

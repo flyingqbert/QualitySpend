@@ -33,6 +33,10 @@
     <string name="overview_manage_connection">Manage %1$s connection</string>
     <string name="overview_fix">Fix</string>
     <string name="overview_fix_a11y">Fix connection for %1$s</string>
+    <string name="overview_reauth_title">%1$s needs re-auth</string>
+    <string name="overview_reauth_body">Syncing is paused</string>
+    <string name="overview_reauth_action">Fix connection</string>
+    <string name="overview_opening_plaid">Opening Plaid…</string>
     <string name="overview_link_title">Link your bank</string>
     <string name="overview_link_body">Connect your card once and transactions show up on every device.</string>
     <string name="overview_link_action">Link a bank account</string>

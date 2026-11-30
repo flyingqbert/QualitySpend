@@ -6,6 +6,7 @@ import com.qualityspend.app.core.auth.FirebaseAuthGateway
 import com.qualityspend.app.core.auth.SessionController
 import com.qualityspend.app.core.auth.SignOutThisDevice
 import com.qualityspend.app.core.device.DeviceNames
+import com.qualityspend.app.core.plaid.PlaidLinkController
 import com.qualityspend.app.core.settings.AppPreferences
 import com.qualityspend.app.feature.accounts.AccountsViewModel
 import com.qualityspend.app.feature.budgets.BudgetEditViewModel
@@ -47,6 +48,7 @@ val appModule = module {
     single<AuthProvider> { get<AuthManager>() }
     single { SessionController(get(), get(), get(AppScope)) }
     single<SignOutThisDevice> { get<SessionController>() }
+    single { PlaidLinkController(get(), get(AppScope)) }
 
     // Both read DataStore once, the first time the API client is built (after sign-in, off the
     // first frame). The device id must be stable before any request goes out, hence blocking.

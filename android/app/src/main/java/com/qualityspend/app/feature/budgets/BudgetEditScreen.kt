@@ -51,6 +51,7 @@ import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
 import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
 import com.qualityspend.app.ui.designsystem.components.QsTextField
 import com.qualityspend.app.ui.designsystem.components.QsTopBar
+import com.qualityspend.app.ui.designsystem.components.STACK_AT_FONT_SCALE
 import com.qualityspend.app.ui.designsystem.components.SkeletonList
 import com.qualityspend.app.ui.designsystem.components.qsSwitchColors
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
@@ -240,8 +241,6 @@ fun BudgetEditScreen(state: BudgetEditUiState, onAction: (BudgetEditAction) -> U
         }
     }
 }
-
-private const val STACK_AT_FONT_SCALE = 1.3f
 
 @Composable
 private fun BudgetEditRowView(row: BudgetEditRow, isLast: Boolean, stacked: Boolean, onAction: (BudgetEditAction) -> Unit) {

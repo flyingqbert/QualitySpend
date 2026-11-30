@@ -13,6 +13,7 @@
     <string name="categories_name_placeholder">e.g. Pets</string>
     <string name="categories_budget_heading">Monthly budget</string>
     <string name="categories_budget_amount">Monthly budget</string>
+    <string name="categories_budget_placeholder">No budget</string>
     <string name="categories_budget_amount_hint">Counts toward your monthly total</string>
     <string name="categories_no_budget">No budget (track only)</string>
     <string name="categories_no_budget_hint">Spending shows up, but not in your total</string>
