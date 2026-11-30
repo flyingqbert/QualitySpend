@@ -37,6 +37,17 @@ class OverviewSnapshotTest {
         for (look in listOf(Look.Light, Look.LargeFont)) paparazzi.snap("overview_no_budgets", look) { OverviewScreen(state, {}, {}, {}, {}, {}) }
     }
 
+    /** Budgeted and no-budget categories together: every Top categories row is the same height. */
+    @Test fun mixedBudgets() {
+        val base = previewOverviewState()
+        val state = base.copy(
+            reviewCount = 0,
+            reviewRows = emptyList(),
+            topCategories = base.topCategories.mapIndexed { i, m -> if (i % 2 == 1) m.copy(hasBudget = false) else m },
+        )
+        for (look in listOf(Look.Light, Look.LargeFont)) paparazzi.snap("overview_mixed_budgets", look) { OverviewScreen(state, {}, {}, {}, {}, {}) }
+    }
+
     @Test fun noBank() = paparazzi.snap("overview_link_bank") {
         OverviewScreen(previewOverviewState().copy(connections = emptyList()), {}, {}, {}, {}, {})
     }

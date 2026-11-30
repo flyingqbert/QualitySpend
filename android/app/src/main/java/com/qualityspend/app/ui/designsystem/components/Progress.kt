@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -200,14 +201,17 @@ fun BudgetProgressRow(
     }
 }
 
-/** A category with no budget: just the name and the amount spent ("Shopping · $289.14"), no bar. */
+/**
+ * A category with no budget: just the name and the amount spent ("Shopping · $289.14"), no bar.
+ * It is exactly as tall as a budgeted [BudgetProgressRow] at every text size: an invisible stand-in
+ * with the same lines (name, amount, bar, status) sets the height, and the visible row is centred on it.
+ */
 @Composable
 private fun SpentOnlyRow(model: BudgetRowModel, modifier: Modifier, onClick: (() -> Unit)?, onClickLabel: String?) {
     val c = QsTheme.colors
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
             .then(if (onClick != null) Modifier.clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick) else Modifier)
             .clearAndSetSemantics {
                 contentDescription = "${model.categoryName}, ${model.spent} spent"
@@ -216,19 +220,42 @@ private fun SpentOnlyRow(model: BudgetRowModel, modifier: Modifier, onClick: (()
                     onClick(label = onClickLabel) { onClick(); true }
                 }
             }
-            .padding(start = 16.dp, end = if (onClick != null) 6.dp else 16.dp, top = 12.dp, bottom = 12.dp),
+            // Same padding as a budgeted row.
+            .padding(start = 16.dp, end = if (onClick != null) 6.dp else 16.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(model.categoryName, style = QsTheme.type.bodyMedium, color = c.ink, modifier = Modifier.weight(1f))
-        Text(
-            model.spent,
-            style = QsTheme.type.bodyMedium.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = TabularNumbers),
-            color = c.ink,
-            maxLines = 1,
-        )
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            BudgetRowHeightStandIn()
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(model.categoryName, style = QsTheme.type.bodyMedium, color = c.ink, modifier = Modifier.weight(1f))
+                Text(
+                    model.spent,
+                    style = QsTheme.type.bodyMedium.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = TabularNumbers),
+                    color = c.ink,
+                    maxLines = 1,
+                )
+            }
+        }
         if (onClick != null) {
             Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.padding(start = 2.dp).size(16.dp))
+        }
+    }
+}
+
+/** Invisible copy of a budgeted row's lines, used only for its height. Keep in step with [BudgetProgressRow]. */
+@Composable
+private fun BudgetRowHeightStandIn() {
+    val amountStyle = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers)
+    Column(Modifier.alpha(0f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (LocalDensity.current.fontScale >= STACK_AT_FONT_SCALE) {
+            // Large text: name, amounts, bar and status each on their own line.
+            Text("A", style = QsTheme.type.bodyMedium, maxLines = 1)
+            Text("A", style = amountStyle, maxLines = 1)
+            Box(Modifier.height(6.dp))
+            Text("A", style = QsTheme.type.caption, maxLines = 1)
+        } else {
+            Row { Text("A", style = QsTheme.type.bodyMedium, maxLines = 1); Text("A", style = amountStyle, maxLines = 1) }
+            Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.height(6.dp)); Text("A", style = QsTheme.type.caption, maxLines = 1) }
         }
     }
 }
