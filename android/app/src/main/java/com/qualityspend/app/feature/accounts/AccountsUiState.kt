@@ -22,16 +22,18 @@ data class ConnectionCardModel(
     val title: String,
     /** "Baxter Credit Union · via Plaid" */
     val subtitle: String,
+    /** Group heading in the Manage Plaid accounts sheet: "Baxter Credit Union". */
+    val name: String = title,
     val state: ConnectionState,
     /** Connected: "Last synced 2 min ago · updates arrive automatically". Needs re-auth: what Fix does. */
     val detail: String,
     /** Accessible name of "Sync now": "Sync now: check BCU Visa Signature ••4417 for new transactions". */
     val syncLabel: String,
-    /** One "Show in QualitySpend" row per account, even when there's only one. */
+    /** One switch row per account for the Manage Plaid accounts sheet, even when there's only one. */
     val accounts: List<AccountRowModel> = emptyList(),
 )
 
-/** A "Show in QualitySpend" switch row for one account. */
+/** A switch row for one account in the Manage Plaid accounts sheet. */
 @Immutable
 data class AccountRowModel(
     val id: String,
@@ -80,7 +82,31 @@ data class AccountsUiState(
     val needsAttention: Boolean = false,
     /** One-off message for the snackbar; cleared with [AccountsAction.MessageShown]. */
     val message: String? = null,
+    /** "Accounts in QualitySpend" card: accounts shown in QualitySpend, across every connection. */
+    val activeAccountCount: Int = 0,
+    val totalAccountCount: Int = 0,
+    /** Shown accounts' names, in card order: "BCU Visa Signature ••4417". */
+    val activeAccountNames: List<String> = emptyList(),
+    /** The Manage Plaid accounts bottom sheet is open. */
+    val manageAccountsOpen: Boolean = false,
 )
+
+/** "4 of 9 accounts active" */
+val AccountsUiState.activeAccountsSummary: String
+    get() = "$activeAccountCount of $totalAccountCount ${if (totalAccountCount == 1) "account" else "accounts"} active"
+
+/** "BCU Visa Signature ••4417 · Checking ••0000 · Savings ••1200 and 2 more"; null when none are active. */
+val AccountsUiState.activeAccountsPreview: String?
+    get() {
+        if (activeAccountNames.isEmpty()) return null
+        val shown = activeAccountNames.take(3).joinToString(" · ")
+        val more = activeAccountNames.size - 3
+        return if (more > 0) "$shown and $more more" else shown
+    }
+
+/** TalkBack name of the card's button: "Manage Plaid accounts, 4 of 9 active". */
+val AccountsUiState.manageAccountsLabel: String
+    get() = "Manage Plaid accounts, $activeAccountCount of $totalAccountCount active"
 
 /** Devices list open: the person's choice, else open for the normal household case (≤ 3 devices). */
 val AccountsUiState.devicesExpanded: Boolean get() = devicesExpandedOverride ?: (devices.size <= 3)
@@ -97,7 +123,11 @@ sealed interface AccountsAction {
     data object ConfirmSignOut : AccountsAction
     data object DismissSignOut : AccountsAction
     data object MessageShown : AccountsAction
-    /** "Show in QualitySpend" switch. */
+    /** Opens the Manage Plaid accounts sheet. */
+    data object OpenManageAccounts : AccountsAction
+    /** Done, close or swipe-down on the sheet. */
+    data object CloseManageAccounts : AccountsAction
+    /** An account's switch in the Manage Plaid accounts sheet. */
     data class SetAccountShown(val accountId: String, val shown: Boolean) : AccountsAction
     data object Retry : AccountsAction
 }
@@ -133,6 +163,7 @@ fun Connection.toCardModel(now: Instant, shownCount: Int = accounts.count { !it.
             id = id,
             title = title,
             subtitle = "$institution · via Plaid$more",
+            name = institution,
             state = ConnectionState.Connected,
             detail = when {
                 historyPending -> "Syncing your history. This can take a few minutes."
@@ -146,6 +177,7 @@ fun Connection.toCardModel(now: Instant, shownCount: Int = accounts.count { !it.
             id = id,
             title = title,
             subtitle = "$institution · via Plaid$more",
+            name = institution,
             state = ConnectionState.NeedsReauth,
             detail = "Syncing is paused. Fix opens Plaid to sign in again; every device resumes.",
             syncLabel = "Sync now: check $title for new transactions",
@@ -167,11 +199,17 @@ fun accountsUiState(
 ): AccountsUiState {
     val list = connections.value
     val shownCount = list.orEmpty().shownAccountCount()
+    // The card that needs action first, then server order (oldest link first).
+    val cards = list.orEmpty()
+        .sortedBy { if (it.status == ConnectionStatus.NeedsReauth) 0 else 1 }
+        .map { it.toCardModel(now, shownCount) }
+    val rows = cards.flatMap { it.accounts }
     return local.copy(
-        // The card that needs action first, then server order (oldest link first).
-        connections = list.orEmpty()
-            .sortedBy { if (it.status == ConnectionStatus.NeedsReauth) 0 else 1 }
-            .map { it.toCardModel(now, shownCount) },
+        connections = cards,
+        activeAccountCount = shownCount,
+        totalAccountCount = rows.size,
+        activeAccountNames = rows.filter { it.shown }.map { it.title },
+        manageAccountsOpen = local.manageAccountsOpen && cards.isNotEmpty(),
         needsAttention = list.orEmpty().any { it.status == ConnectionStatus.NeedsReauth },
         loading = list == null && connections.error == null,
         error = if (list == null) connections.error?.readMessage else null,

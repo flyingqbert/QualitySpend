@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.rotate
 import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -33,6 +34,7 @@ import com.qualityspend.app.core.plaid.LinkTarget
 import com.qualityspend.app.core.plaid.rememberPlaidLinkLauncher
 import com.qualityspend.app.navigation.LocalSnackbarHostState
 import com.qualityspend.app.ui.designsystem.components.ConnectionState
+import com.qualityspend.app.ui.designsystem.components.QsBottomSheet
 import com.qualityspend.app.ui.designsystem.components.ConnectionStatusText
 import com.qualityspend.app.ui.designsystem.components.ErrorState
 import com.qualityspend.app.ui.designsystem.components.IconTile
@@ -81,6 +83,8 @@ fun AccountsRoute(
         }
     }
     AccountsScreen(state, vm::onAction, onOpenRules, onOpenCategories)
+
+    if (state.manageAccountsOpen) ManageAccountsSheet(state, vm::onAction)
 
     when (val target = state.confirmSignOut) {
         SignOutTarget.ThisDevice -> QsConfirmDialog(
@@ -137,15 +141,9 @@ fun AccountsScreen(
                                 fixing = state.preparingLinkFor == LinkTarget.Fix(c.id),
                                 onSync = { onAction(AccountsAction.SyncNow(c.id)) },
                                 onFix = { onAction(AccountsAction.FixConnection(c.id)) },
-                                onSetShown = { id, shown -> onAction(AccountsAction.SetAccountShown(id, shown)) },
                             )
                         }
-                        Text(
-                            "Hidden accounts keep syncing but are left out of transactions and budgets.",
-                            style = QsTheme.type.caption,
-                            color = QsTheme.colors.muted,
-                            modifier = Modifier.padding(horizontal = 4.dp),
-                        )
+                        AccountsInQualitySpendCard(state, onManage = { onAction(AccountsAction.OpenManageAccounts) })
                     }
                 }
                 if (state.connections.isNotEmpty()) {
@@ -164,7 +162,6 @@ private fun ConnectionCard(
     fixing: Boolean,
     onSync: () -> Unit,
     onFix: () -> Unit,
-    onSetShown: (accountId: String, shown: Boolean) -> Unit,
 ) {
     val c = QsTheme.colors
     val reauth = model.state == ConnectionState.NeedsReauth
@@ -222,33 +219,75 @@ private fun ConnectionCard(
                     }
                 }
             }
-            if (model.accounts.isNotEmpty()) AccountSwitches(model.accounts, onSetShown)
         }
     }
 }
 
-/** "Show in QualitySpend": one switch per account on this connection. */
+/** "Accounts in QualitySpend": which Plaid accounts are active, collapsed to a summary + one button. */
 @Composable
-private fun AccountSwitches(rows: List<AccountRowModel>, onSetShown: (accountId: String, shown: Boolean) -> Unit) {
-    Column {
-        QsDivider()
-        Text(
-            "Show in QualitySpend",
-            style = QsTheme.type.label,
-            color = QsTheme.colors.muted,
-            modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
-        )
-        rows.forEach { a ->
-            QsLabeledSwitch(
-                label = a.title,
-                description = a.typeLabel,
-                checked = a.shown,
-                onCheckedChange = { onSetShown(a.id, it) },
-                enabled = a.canToggle,
-                accessibilityLabel = a.accessibilityLabel,
-                stateDescription = a.stateDescription,
-                modifier = Modifier.fillMaxWidth(),
+private fun AccountsInQualitySpendCard(state: AccountsUiState, onManage: () -> Unit) {
+    val c = QsTheme.colors
+    QsCard {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Accounts in QualitySpend", style = QsTheme.type.bodyStrong, color = c.ink, modifier = Modifier.semantics { heading() })
+                Text(state.activeAccountsSummary, style = QsTheme.type.label, color = c.ink)
+                state.activeAccountsPreview?.let { Text(it, style = QsTheme.type.caption, color = c.muted) }
+            }
+            QsSecondaryButton(
+                "Manage Plaid accounts", onManage, Modifier.fillMaxWidth(), accessibilityLabel = state.manageAccountsLabel,
             )
+        }
+    }
+}
+
+/**
+ * Manage Plaid accounts: every account, grouped by connection, with a switch each. Changes apply
+ * right away (optimistic in the repository). [asSheet] = false renders the inside inline for snapshots.
+ */
+@Composable
+fun ManageAccountsSheet(state: AccountsUiState, onAction: (AccountsAction) -> Unit, asSheet: Boolean = true) {
+    val c = QsTheme.colors
+    val close = { onAction(AccountsAction.CloseManageAccounts) }
+    QsBottomSheet(
+        title = "Manage Plaid accounts",
+        onDismiss = close,
+        subtitle = state.activeAccountsSummary,
+        inline = !asSheet,
+        footer = {
+            Text(
+                "Hidden accounts keep syncing but are left out of transactions and budgets.",
+                style = QsTheme.type.caption,
+                color = c.muted,
+            )
+            QsPrimaryButton("Done", close, Modifier.fillMaxWidth().padding(top = 6.dp), size = QsButtonSize.Medium)
+        },
+    ) {
+        // Tall lists scroll inside the sheet; the footer stays pinned.
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            state.connections.filter { it.accounts.isNotEmpty() }.forEach { conn ->
+                Column {
+                    Text(
+                        conn.name,
+                        style = QsTheme.type.label,
+                        color = c.muted,
+                        modifier = Modifier.padding(bottom = 2.dp).semantics { heading() },
+                    )
+                    conn.accounts.forEachIndexed { i, a ->
+                        if (i > 0) QsDivider()
+                        QsLabeledSwitch(
+                            label = a.title,
+                            description = a.typeLabel,
+                            checked = a.shown,
+                            onCheckedChange = { onAction(AccountsAction.SetAccountShown(a.id, it)) },
+                            enabled = a.canToggle,
+                            accessibilityLabel = a.accessibilityLabel,
+                            stateDescription = a.stateDescription,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
         }
     }
 }

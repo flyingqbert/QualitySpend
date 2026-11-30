@@ -100,6 +100,38 @@ class AccountsViewModelTest {
 
     private fun rows(vm: AccountsViewModel) = vm.state.value.connections.flatMap { it.accounts }
 
+    @Test fun `manage Plaid accounts opens and closes the sheet and summarises active accounts`() = runTest {
+        val backend = FakeBackend(FakeQualitySpendData(includeBcuChecking = true))
+        val vm = vm(backend)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        val chk = FakeQualitySpendData.ACCOUNT_BCU_CHECKING
+        assertFalse(vm.state.value.manageAccountsOpen)
+        assertEquals("3 of 3 accounts active", vm.state.value.activeAccountsSummary)
+
+        // One tap opens the sheet; one more changes an account, and the sheet stays open.
+        vm.onAction(AccountsAction.OpenManageAccounts)
+        assertTrue(vm.state.value.manageAccountsOpen)
+        assertEquals(listOf("Sample bank", "Baxter Credit Union"), vm.state.value.connections.map { it.name })
+        vm.onAction(AccountsAction.SetAccountShown(chk, false))
+        val s = vm.state.value
+        assertTrue(s.manageAccountsOpen)
+        assertEquals("2 of 3 accounts active", s.activeAccountsSummary)
+        assertEquals("Checking ••0000 · BCU Visa Signature ••4417", s.activeAccountsPreview)
+        assertEquals("Manage Plaid accounts, 2 of 3 active", s.manageAccountsLabel)
+
+        // Done (or close / swipe down) closes it; the change sticks.
+        vm.onAction(AccountsAction.CloseManageAccounts)
+        assertFalse(vm.state.value.manageAccountsOpen)
+        assertFalse(rows(vm).first { it.id == chk }.shown)
+    }
+
+    @Test fun `active accounts preview lists three then and N more`() {
+        val s = AccountsUiState(activeAccountCount = 5, totalAccountCount = 9, activeAccountNames = listOf("A ••1", "B ••2", "C ••3", "D ••4", "E ••5"))
+        assertEquals("A ••1 · B ••2 · C ••3 and 2 more", s.activeAccountsPreview)
+        assertEquals("5 of 9 accounts active", s.activeAccountsSummary)
+        assertEquals("1 of 1 account active", AccountsUiState(activeAccountCount = 1, totalAccountCount = 1).activeAccountsSummary)
+    }
+
     @Test fun `show in QualitySpend toggles optimistically, rolls back on failure, and keeps one account shown`() = runTest {
         // One BCU login with two accounts (all shown by default), no other connections.
         val backend = FakeBackend(FakeQualitySpendData(includeReauthExample = false, includeBcuChecking = true))

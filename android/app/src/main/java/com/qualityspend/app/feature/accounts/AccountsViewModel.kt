@@ -52,6 +52,8 @@ class AccountsViewModel(
             pendingPlaidLink = p.pending,
             devicesExpandedOverride = l.devicesExpandedOverride,
             confirmSignOut = l.confirmSignOut,
+            // Nothing to manage once every connection is gone.
+            manageAccountsOpen = l.manageAccountsOpen && base.connections.isNotEmpty(),
             message = l.message ?: p.message,
         )
     }.stateIn(
@@ -86,6 +88,8 @@ class AccountsViewModel(
             is AccountsAction.RequestSignOut -> local.update { it.copy(confirmSignOut = action.target) }
             AccountsAction.DismissSignOut -> local.update { it.copy(confirmSignOut = null) }
             AccountsAction.ConfirmSignOut -> confirmSignOut()
+            AccountsAction.OpenManageAccounts -> local.update { it.copy(manageAccountsOpen = true) }
+            AccountsAction.CloseManageAccounts -> local.update { it.copy(manageAccountsOpen = false) }
             is AccountsAction.SetAccountShown -> setAccountShown(action.accountId, action.shown)
             AccountsAction.MessageShown -> {
                 local.update { it.copy(message = null) }

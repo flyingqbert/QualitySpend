@@ -2,6 +2,7 @@ package com.qualityspend.app.snapshots
 
 import com.qualityspend.app.feature.accounts.AccountsScreen
 import com.qualityspend.app.feature.accounts.AccountsUiState
+import com.qualityspend.app.feature.accounts.ManageAccountsSheet
 import com.qualityspend.app.feature.accounts.accountsUiState
 import com.qualityspend.app.feature.accounts.previewAccountsState
 import com.qualityspend.shared.core.Loadable
@@ -67,17 +68,18 @@ class AccountsSnapshotTest {
         }
     }
 
-    /** "Show in QualitySpend": BCU Visa shown, BCU Checking hidden, on one connection. */
-    @Test fun hiddenAccount() {
-        val data = FakeQualitySpendData(includeReauthExample = false, includeBcuChecking = true)
+    /** Manage Plaid accounts sheet: two connections, BCU Checking hidden. */
+    @Test fun manageAccountsSheet() {
+        val data = FakeQualitySpendData(includeBcuChecking = true)
         val bcu = data.bcu.copy(
             accounts = data.bcu.accounts.map { if (it.id == FakeQualitySpendData.ACCOUNT_BCU_CHECKING) it.copy(hidden = true) else it },
         )
         val state = accountsUiState(
-            Loadable(listOf(bcu)), Loadable(data.devices), Loadable(data.rules), Loadable(data.categories), data.now,
+            Loadable(listOf(bcu, data.sampleBank)), Loadable(data.devices), Loadable(data.rules), Loadable(data.categories), data.now,
+            local = AccountsUiState(manageAccountsOpen = true),
         )
         for (look in listOf(Look.Light, Look.LargeFont)) {
-            paparazzi.snap("accounts_hidden_account", look) { AccountsScreen(state, {}, {}, {}) }
+            paparazzi.snap("manage_accounts_sheet", look) { SheetFrame { ManageAccountsSheet(state, {}, asSheet = false) } }
         }
     }
 
