@@ -22,6 +22,7 @@ fun Transaction.toRowModel(categoryName: (String?) -> String, labelName: (String
         splitCategories = if (isSplit) splits.joinToString(" · ") { categoryName(it.categoryId) } else null,
         splitCount = splits.size,
         labels = labelIds.mapNotNull(labelName),
+        note = note,
     )
 
 /** Name lookup from a category list (falls back to "Uncategorized", like `CategoriesRepository.nameOf`). */

@@ -19,6 +19,21 @@ class TransactionsSnapshotTest {
         for (look in Look.entries) paparazzi.snap("transactions", look) { TransactionsScreen(previewTransactionsState(), {}, { _, _ -> }) }
     }
 
+    @Test fun notes() {
+        // A short note, and one long enough to ellipsize on one line.
+        val data = com.qualityspend.shared.fake.FakeQualitySpendData()
+        val items = data.transactions.map {
+            when (it.merchant) {
+                "Chipotle" -> it.copy(note = "Lunch with Sam")
+                "Target" -> it.copy(note = "Spring break supplies: sunscreen, beach towels, snacks for the drive and a cooler")
+                else -> it
+            }
+        }
+        for (look in listOf(Look.Light, Look.Dark, Look.LargeFont)) {
+            paparazzi.snap("transactions_notes", look) { TransactionsScreen(previewTransactionsState(items = items), {}, { _, _ -> }) }
+        }
+    }
+
     @Test fun needsReview() {
         for (look in listOf(Look.Light, Look.Dark)) {
             paparazzi.snap("transactions_review", look) { TransactionsScreen(previewTransactionsState(TxnView.NeedsReview), {}, { _, _ -> }) }

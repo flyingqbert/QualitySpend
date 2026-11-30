@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
@@ -50,6 +51,8 @@ data class TransactionRowModel(
     val splitCategories: String? = null,
     val splitCount: Int = 0,
     val labels: List<String> = emptyList(),
+    /** The transaction's note: one muted line under the chips, ellipsized. */
+    val note: String? = null,
 )
 
 /**
@@ -93,6 +96,16 @@ fun TransactionRow(
                 if (model.pending) PendingChip()
                 if (model.needsReview) NeedsReviewChip()
                 model.labels.forEach { LabelChip(it) }
+            }
+            model.note?.takeIf { it.isNotBlank() }?.let { note ->
+                Text(
+                    // One line: a multi-line note shows its first line(s) joined, then "…".
+                    note.lines().filter { it.isNotBlank() }.joinToString(" ").trim(),
+                    style = QsTheme.type.caption,
+                    color = c.muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         MoneyText(model.amount, muted = model.pending)
