@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rules_title">Rules</string>
+    <string name="rules_back">Back to accounts</string>
+    <string name="rules_intro">Rules run on the server for every new transaction, so they apply on all your devices. Top to bottom; the first match wins.</string>
+    <string name="rules_list">Rules, in the order they run</string>
+    <string name="rules_enabled_a11y">Rule %1$d: %2$s to %3$s</string>
+    <string name="rules_edit_a11y">Edit rule %1$d</string>
+    <string name="rules_add">Add rule</string>
+    <string name="rules_footer">Checking “Always categorize” on a transaction adds a rule here too.</string>
+    <string name="rules_empty_title">No rules yet</string>
+    <string name="rules_empty_body">Rules file new purchases for you, like “Merchant contains Costco → Groceries”.</string>
+    <string name="rules_no_category">No category</string>
+    <string name="rules_enabled_msg">Rule turned on.</string>
+    <string name="rules_disabled_msg">Rule turned off.</string>
+
+    <string name="rule_new_title">New rule</string>
+    <string name="rule_edit_title">Edit rule</string>
+    <string name="rule_when">When</string>
+    <string name="rule_field">Field</string>
+    <string name="rule_operator">Condition</string>
+    <string name="rule_value">Value</string>
+    <string name="rule_value_text_placeholder">e.g. Costco</string>
+    <string name="rule_value_amount_placeholder">0.00</string>
+    <string name="rule_value_account">Account</string>
+    <string name="rule_then">Then</string>
+    <string name="rule_category">Categorize as</string>
+    <string name="rule_labels">Add labels</string>
+    <string name="rule_enabled">Rule is on</string>
+    <string name="rule_apply_past">Apply to past transactions</string>
+    <string name="rule_apply_past_hint">Also re-file matching transactions you already have.</string>
+    <string name="rule_save">Save rule</string>
+    <string name="rule_delete">Delete rule</string>
+    <string name="rule_delete_confirm_title">Delete this rule?</string>
+    <string name="rule_delete_confirm_body">%1$s will stop being filed automatically. Transactions it already filed keep their category.</string>
+    <string name="rule_deleted">Rule deleted.</string>
+    <string name="rule_saved">Rule saved.</string>
+    <plurals name="rule_saved_applied">
+        <item quantity="one">Rule saved. %d past transaction updated.</item>
+        <item quantity="other">Rule saved. %d past transactions updated.</item>
+    </plurals>
+    <string name="rule_error_value">Enter what to match.</string>
+    <string name="rule_error_amount">Enter an amount like 50 or 49.99.</string>
+    <string name="rule_error_then">Choose a category or at least one label.</string>
+</resources>

@@ -1,0 +1,124 @@
+package com.qualityspend.app.feature.transactions
+
+import androidx.compose.runtime.Immutable
+import com.qualityspend.app.feature.categories.CategoryOption
+import com.qualityspend.app.feature.categories.categoryOptions
+import com.qualityspend.app.feature.common.UiMessage
+import com.qualityspend.app.feature.common.nameLookup
+import com.qualityspend.app.feature.common.toRowModel
+import com.qualityspend.app.ui.designsystem.components.TransactionRowModel
+import com.qualityspend.shared.display.groupByDay
+import com.qualityspend.shared.model.Account
+import com.qualityspend.shared.model.Category
+import com.qualityspend.shared.model.Label
+import com.qualityspend.shared.repo.PagedState
+import com.qualityspend.shared.repo.TransactionFilter
+import kotlinx.datetime.LocalDate
+
+/** The All / Needs review views (the first two filter chips are one choice). */
+enum class TxnView { All, NeedsReview }
+
+enum class FilterSheet { Category, Account }
+
+/** What the person has chosen; maps 1:1 to a shared [TransactionFilter]. */
+@Immutable
+data class TxnFilters(
+    val view: TxnView = TxnView.All,
+    val pending: Boolean = false,
+    /** A category id or [Category.UNCATEGORIZED_ID]. */
+    val categoryId: String? = null,
+    val accountId: String? = null,
+    val search: String = "",
+) {
+    fun toFilter() = TransactionFilter(
+        categoryId = categoryId,
+        accountId = accountId,
+        needsReview = if (view == TxnView.NeedsReview) true else null,
+        pending = if (pending) true else null,
+        search = search.trim().ifEmpty { null },
+    )
+
+    val narrowed: Boolean get() = pending || categoryId != null || accountId != null || search.isNotBlank()
+}
+
+@Immutable
+data class DayGroupModel(val header: String, val rows: List<TransactionRowModel>)
+
+@Immutable
+data class TransactionsUiState(
+    val filters: TxnFilters = TxnFilters(),
+    /** Text in the search box (filters apply it after a short pause). */
+    val searchText: String = "",
+    val reviewCount: Int = 0,
+    /** Chip text when a category / account filter is set ("Dining out"), else null. */
+    val categoryFilterName: String? = null,
+    val accountFilterName: String? = null,
+    val groups: List<DayGroupModel> = emptyList(),
+    val loading: Boolean = false,
+    val loadingMore: Boolean = false,
+    val endReached: Boolean = true,
+    val error: String? = null,
+    val staleError: String? = null,
+    val syncing: Boolean = false,
+    val sheet: FilterSheet? = null,
+    val categoryOptions: List<CategoryOption> = emptyList(),
+    /** (account id or null for "Any", name, selected) */
+    val accountOptions: List<CategoryOption> = emptyList(),
+    val message: UiMessage? = null,
+) {
+    val isEmpty: Boolean get() = !loading && error == null && groups.isEmpty()
+}
+
+sealed interface TransactionsAction {
+    data class Search(val text: String) : TransactionsAction
+    data class SetView(val view: TxnView) : TransactionsAction
+    data object TogglePending : TransactionsAction
+    data class OpenSheet(val sheet: FilterSheet) : TransactionsAction
+    data object CloseSheet : TransactionsAction
+    data class PickCategory(val categoryId: String?) : TransactionsAction
+    data class PickAccount(val accountId: String?) : TransactionsAction
+    data object ClearFilters : TransactionsAction
+    data class MarkReviewed(val id: String) : TransactionsAction
+    data object LoadMore : TransactionsAction
+    data object Sync : TransactionsAction
+    data object Retry : TransactionsAction
+    data object MessageShown : TransactionsAction
+    data class Undo(val token: Any) : TransactionsAction
+}
+
+data class UndoMarkReviewed(val id: String)
+
+/** Pure mapper. */
+fun transactionsUiState(
+    paged: PagedState,
+    categories: List<Category>,
+    labels: List<Label>,
+    accounts: List<Account>,
+    reviewCount: Int,
+    today: LocalDate,
+    local: TransactionsUiState = TransactionsUiState(),
+): TransactionsUiState {
+    val f = local.filters
+    val names = categories.nameLookup()
+    val labelNames = labels.associate { it.id to it.name }
+    val anyCategory = CategoryOption(null, "", selected = f.categoryId == null)
+    return local.copy(
+        reviewCount = reviewCount,
+        categoryFilterName = f.categoryId?.let { names(it.takeUnless { id -> id == Category.UNCATEGORIZED_ID }) },
+        accountFilterName = f.accountId?.let { id -> accounts.firstOrNull { it.id == id }?.displayName },
+        groups = groupByDay(paged.items, today).map { g ->
+            DayGroupModel(g.header, g.items.map { it.toRowModel(names, labelNames::get) })
+        },
+        loading = !paged.loaded && paged.error == null,
+        loadingMore = paged.loadingMore,
+        endReached = paged.endReached,
+        error = if (!paged.loaded && paged.items.isEmpty()) paged.error?.readMessage else null,
+        staleError = if (paged.loaded || paged.items.isNotEmpty()) paged.error?.readMessage else null,
+        // "Any category" first (its name is filled in by the screen), then categories, then Uncategorized.
+        categoryOptions = listOf(anyCategory) + categoryOptions(categories, selectedId = f.categoryId)
+            .map { it.copy(selected = it.id == f.categoryId) } +
+            CategoryOption(Category.UNCATEGORIZED_ID, Category.UNCATEGORIZED_NAME, selected = f.categoryId == Category.UNCATEGORIZED_ID, uncategorized = true),
+        accountOptions = listOf(CategoryOption(null, "", selected = f.accountId == null)) +
+            accounts.map { CategoryOption(it.id, it.displayName, selected = it.id == f.accountId) },
+    )
+}

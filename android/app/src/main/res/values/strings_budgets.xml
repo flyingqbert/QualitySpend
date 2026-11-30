@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="budgets_title">Budgets</string>
+    <string name="budgets_edit">Edit budgets</string>
+    <string name="budgets_prev">Previous month, %1$s</string>
+    <string name="budgets_next">Next month, %1$s</string>
+    <string name="budgets_rollover_note">Unused budget carries forward; overspend reduces next month.</string>
+    <string name="budgets_uncategorized">Uncategorized</string>
+    <string name="budgets_review">Review</string>
+    <string name="budgets_review_a11y">Review %1$s uncategorized</string>
+    <string name="budgets_category_list">Category budgets</string>
+    <string name="budgets_track_only">Track only · no budget</string>
+    <string name="budgets_manage_categories">Manage categories</string>
+    <string name="budgets_empty_title">No budgets yet</string>
+    <string name="budgets_empty_body">Give a category a monthly amount to track it here.</string>
+
+    <string name="budget_edit_title">Edit budgets</string>
+    <string name="budget_edit_cancel">Cancel and go back to budgets</string>
+    <string name="budget_edit_intro">Monthly amounts for %1$s onward. Leave an amount empty for no budget (track only). Rollover: unused budget carries forward; overspend reduces next month.</string>
+    <string name="budget_edit_col_category">Category</string>
+    <string name="budget_edit_col_budget">Monthly budget</string>
+    <string name="budget_edit_col_rollover">Rollover</string>
+    <string name="budget_edit_amount_for">Monthly budget for %1$s</string>
+    <string name="budget_edit_no_budget">No budget</string>
+    <string name="budget_edit_total">Total</string>
+    <string name="budget_edit_rollover_count">%1$d of %2$d</string>
+    <string name="budget_edit_save">Save budgets</string>
+    <string name="budget_edit_saved">Budgets saved.</string>
+    <string name="budget_edit_invalid">Fix the highlighted amounts.</string>
+</resources>

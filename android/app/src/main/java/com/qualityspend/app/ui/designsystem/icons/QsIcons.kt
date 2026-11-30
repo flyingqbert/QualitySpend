@@ -28,6 +28,7 @@ object QsIcons {
     val ChevronRight = icon("ChevronRight", "m9 6 6 6-6 6")
     val ChevronLeft = icon("ChevronLeft", "m15 6-6 6 6 6")
     val ChevronDown = icon("ChevronDown", "m6 9 6 6 6-6")
+    val ChevronUp = icon("ChevronUp", "m6 15 6-6 6 6")
     val ArrowRight = icon("ArrowRight", "M5 12h14M13 6l6 6-6 6")
 
     // Status
@@ -52,6 +53,10 @@ object QsIcons {
     /** Categories (Manage categories row): stacked chips. */
     val Categories = icon("Categories", rect(3f, 4f, 18f, 6f, 3f), rect(3f, 14f, 12f, 6f, 3f))
     val Offline = icon("Offline", "M3 3l18 18", "M8.5 16.5a5 5 0 0 1 7 0", "M5 12.9a10 10 0 0 1 4.2-2.4M19 12.9a10 10 0 0 0-2.4-1.6", "M12 20h.01")
+    val Archive = icon("Archive", "M3.5 4.5h17v4h-17z", "M5 8.5V19.5h14V8.5", "M10 12.5h4")
+    val Merge = icon("Merge", "M6 4v4.5a5 5 0 0 0 5 5h7", "M6 20v-5", "m15 10.5 3 3-3 3")
+    val Note = icon("Note", "M5 4h14v16H5z", "M8.5 9h7M8.5 13h7M8.5 17h4")
+    val ArrowLeftRight = icon("ArrowLeftRight", "M4 8h16M16 4l4 4-4 4", "M20 16H4M8 12l-4 4 4 4")
     val Bank = icon("Bank", "M3 10h18L12 4z", "M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18")
 }
 

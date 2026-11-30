@@ -42,18 +42,28 @@ class Categorizer {
             userId,
         ) { it.getString("default_key") to it.uuid("id") }.toMap()
 
-    /** Re-runs categorization over every transaction not categorized by hand. */
-    fun recategorizeAll(tx: Tx, userId: UUID, onlyRuleId: UUID? = null): ApplyRuleResult {
-        val rules = tx.loadRules(userId)
-        val starters = starterIds(tx, userId)
-        data class Row(val id: UUID, val facts: RuleFacts, val categoryId: UUID?, val source: String, val ruleId: UUID?)
+    private data class Row(val id: UUID, val facts: RuleFacts, val categoryId: UUID?, val source: String, val ruleId: UUID?)
 
-        val rows = tx.query(
+    /**
+     * Forgets a hand-picked category on one transaction and decides again from rules and Plaid's
+     * category ("Undo" after categorizing). Labels are left alone.
+     */
+    fun recategorizeOne(tx: Tx, userId: UUID, transactionId: UUID) {
+        val row = rows(tx, userId, "t.id = ?", transactionId).singleOrNull() ?: return
+        val d = decide(tx.loadRules(userId), row.facts, starterIds(tx, userId))
+        tx.update(
+            "UPDATE transactions SET category_id = ?, category_source = ?, rule_id = ?, updated_at = now() WHERE id = ?",
+            d.categoryId, d.source, d.ruleId, row.id,
+        )
+    }
+
+    private fun rows(tx: Tx, userId: UUID, where: String, vararg params: Any?): List<Row> =
+        tx.query(
             """SELECT t.id, t.merchant, t.amount_cents, t.plaid_category_primary, t.plaid_category_detailed,
                       t.category_id, t.category_source, t.rule_id, a.name AS account_name, a.mask
                FROM transactions t JOIN accounts a ON a.id = t.account_id
-               WHERE t.user_id = ? AND t.category_source <> 'manual'""",
-            userId,
+               WHERE t.user_id = ? AND $where""",
+            userId, *params,
         ) {
             Row(
                 id = it.uuid("id"),
@@ -70,6 +80,12 @@ class Categorizer {
                 ruleId = it.uuidOrNull("rule_id"),
             )
         }
+
+    /** Re-runs categorization over every transaction not categorized by hand. */
+    fun recategorizeAll(tx: Tx, userId: UUID, onlyRuleId: UUID? = null): ApplyRuleResult {
+        val rules = tx.loadRules(userId)
+        val starters = starterIds(tx, userId)
+        val rows = rows(tx, userId, "t.category_source <> 'manual'")
 
         var matched = 0
         var updated = 0

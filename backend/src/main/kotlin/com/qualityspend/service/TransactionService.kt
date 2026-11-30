@@ -31,7 +31,7 @@ data class TransactionFilter(
     val cursor: String? = null,
 )
 
-class TransactionService(private val db: Db) {
+class TransactionService(private val db: Db, private val categorizer: Categorizer = Categorizer()) {
 
     /** Newest first, paged with an opaque cursor so pages stay stable while new transactions arrive. */
     suspend fun list(userId: UUID, f: TransactionFilter): TransactionPage = db.tx {
@@ -99,6 +99,7 @@ class TransactionService(private val db: Db) {
                     requireOwned(Owned.CATEGORY, c, userId)
                     setManualCategory(id, c)
                 }
+                req.autoCategory -> categorizer.recategorizeOne(this, userId, id)
             }
             req.note?.let {
                 if (it.length > 500) throw badRequest("Note is too long (500 characters max)")

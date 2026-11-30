@@ -90,12 +90,20 @@ fun deviceSubtitle(device: com.qualityspend.shared.model.Device, now: Instant): 
     return "$platform · $active"
 }
 
-/** Connection row: "Connected · synced 2 min ago", "Needs re-auth", "Syncing history…". */
-fun connectionSubtitle(c: com.qualityspend.shared.model.Connection, now: Instant): String = when {
-    c.status == com.qualityspend.shared.model.ConnectionStatus.NeedsReauth -> "Needs re-auth"
-    c.historyPending -> "Connected · syncing history…"
-    c.lastSyncedAt != null -> "Connected · synced " + Formatters.ago(c.lastSyncedAt, now)
-    else -> "Connected"
+/** Connection row: "Connected · synced 2 min ago", "Needs re-auth", "Connected · syncing history…". */
+fun connectionSubtitle(c: com.qualityspend.shared.model.Connection, now: Instant): String =
+    if (c.status == com.qualityspend.shared.model.ConnectionStatus.NeedsReauth) "Needs re-auth"
+    else listOfNotNull("Connected", connectionSyncDetail(c, now)).joinToString(" · ")
+
+/**
+ * Just the sync part, for a row that shows the status as a chip: "synced 2 min ago", "syncing history…",
+ * "syncing paused" (needs re-auth), or null before the first sync.
+ */
+fun connectionSyncDetail(c: com.qualityspend.shared.model.Connection, now: Instant): String? = when {
+    c.status == com.qualityspend.shared.model.ConnectionStatus.NeedsReauth -> "syncing paused"
+    c.historyPending -> "syncing history…"
+    c.lastSyncedAt != null -> "synced " + Formatters.ago(c.lastSyncedAt, now)
+    else -> null
 }
 
 /** Accounts card title: the first account ("BCU Visa Signature ••4417"), else the institution, else "Bank account". */

@@ -23,6 +23,7 @@
     <string name="overview_confirm_a11y">Confirm %1$s as %2$s</string>
     <string name="overview_choose">Choose</string>
     <string name="overview_open_a11y">Choose a category</string>
+    <string name="overview_choose_a11y">Choose a category for %1$s</string>
     <string name="overview_confirmed">%1$s confirmed as %2$s.</string>
     <string name="overview_caught_up_title">All caught up</string>
     <string name="overview_caught_up_body">New transactions show up here to confirm.</string>

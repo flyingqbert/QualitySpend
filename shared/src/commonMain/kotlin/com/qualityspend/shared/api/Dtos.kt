@@ -110,6 +110,11 @@ data class TransactionUpdate(
     val categoryId: String? = null,
     /** Set true to move the transaction back to Uncategorized. */
     val clearCategory: Boolean = false,
+    /**
+     * Set true to drop a hand-picked category and let rules, then the bank's category, decide again
+     * (what "Undo" after categorizing needs). Ignored when [categoryId] or [clearCategory] is set.
+     */
+    val autoCategory: Boolean = false,
     /** An empty string clears the note. */
     val note: String? = null,
     /** Replaces the transaction's labels. */

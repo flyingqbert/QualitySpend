@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="split_title">Split</string>
+    <string name="split_back">Back to transaction</string>
+    <string name="split_heading">Split across categories</string>
+    <string name="split_category_n">Category %1$d</string>
+    <string name="split_choose_category">Choose category</string>
+    <string name="split_amount">Amount</string>
+    <string name="split_amount_n">Amount for line %1$d</string>
+    <string name="split_remove_line">Remove line %1$d, %2$s</string>
+    <string name="split_add_line">Add split line</string>
+    <string name="split_remove_split">Remove split</string>
+    <string name="split_of_total">%1$s of %2$s</string>
+    <string name="split_save">Save split</string>
+    <string name="split_saved">Split saved: %1$s.</string>
+    <string name="split_removed">Split removed.</string>
+    <string name="split_error_category">Choose a category for every line.</string>
+    <string name="split_error_amount">Enter an amount like 25.99.</string>
+    <string name="split_line_category_error">Choose a category</string>
+    <string name="split_auto_hint">The last line fills in whatever is left.</string>
+    <string name="split_pick_title">Category for line %1$d</string>
+</resources>

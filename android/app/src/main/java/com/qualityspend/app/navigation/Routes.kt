@@ -25,8 +25,6 @@ import kotlin.reflect.KClass
 /** [month] is "YYYY-MM". */
 @Serializable data class BudgetEditRoute(val month: String)
 @Serializable data object RulesRoute
-/** Null [ruleId] = new rule. */
-@Serializable data class RuleEditRoute(val ruleId: String? = null)
 @Serializable data object ManageCategoriesRoute
 /** [assignToTransactionId]: after creating, assign the new category to this transaction ("+ New category" in the picker). */
 @Serializable data class NewCategoryRoute(val assignToTransactionId: String? = null)
@@ -40,4 +38,4 @@ enum class TopLevelDestination(val label: String, val icon: ImageVector, val rou
 }
 
 /** Full-screen editors with their own Cancel/Save bar hide the tab bar. */
-val routesWithoutBottomBar: Set<KClass<*>> = setOf(BudgetEditRoute::class, RuleEditRoute::class, NewCategoryRoute::class)
+val routesWithoutBottomBar: Set<KClass<*>> = setOf(BudgetEditRoute::class, NewCategoryRoute::class)

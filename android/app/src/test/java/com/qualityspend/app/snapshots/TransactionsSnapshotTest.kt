@@ -1,0 +1,46 @@
+package com.qualityspend.app.snapshots
+
+import com.qualityspend.app.feature.transactions.FilterSheet
+import com.qualityspend.app.feature.transactions.FilterSheetContent
+import com.qualityspend.app.feature.transactions.TransactionsScreen
+import com.qualityspend.app.feature.transactions.TransactionsUiState
+import com.qualityspend.app.feature.transactions.TxnFilters
+import com.qualityspend.app.feature.transactions.TxnView
+import com.qualityspend.app.feature.transactions.previewTransactionsState
+import com.qualityspend.shared.core.AppError
+import org.junit.Rule
+import org.junit.Test
+
+/** m-transactions + m-transactions-review. */
+class TransactionsSnapshotTest {
+    @get:Rule val paparazzi = phonePaparazzi()
+
+    @Test fun all() {
+        for (look in Look.entries) paparazzi.snap("transactions", look) { TransactionsScreen(previewTransactionsState(), {}, { _, _ -> }) }
+    }
+
+    @Test fun needsReview() {
+        for (look in listOf(Look.Light, Look.Dark)) {
+            paparazzi.snap("transactions_review", look) { TransactionsScreen(previewTransactionsState(TxnView.NeedsReview), {}, { _, _ -> }) }
+        }
+    }
+
+    @Test fun reviewDone() = paparazzi.snap("transactions_review_done") {
+        TransactionsScreen(previewTransactionsState(TxnView.NeedsReview, items = emptyList()), {}, { _, _ -> })
+    }
+
+    @Test fun noMatches() = paparazzi.snap("transactions_no_matches") {
+        val s = previewTransactionsState(items = emptyList())
+        TransactionsScreen(s.copy(searchText = "pizza", filters = TxnFilters(search = "pizza", pending = true)), {}, { _, _ -> })
+    }
+
+    @Test fun loading() = paparazzi.snap("transactions_loading") { TransactionsScreen(TransactionsUiState(loading = true), {}, { _, _ -> }) }
+
+    @Test fun error() = paparazzi.snap("transactions_error") {
+        TransactionsScreen(TransactionsUiState(error = AppError.Offline.readMessage), {}, { _, _ -> })
+    }
+
+    @Test fun categoryFilterSheet() = paparazzi.snap("transactions_category_sheet") {
+        SheetFrame { FilterSheetContent(previewTransactionsState(), FilterSheet.Category, {}, asSheet = false) }
+    }
+}

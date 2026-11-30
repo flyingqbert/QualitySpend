@@ -20,7 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.platform.LocalDensity
+import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -184,7 +184,7 @@ private fun ConnectionCard(
                 )
             } else {
                 // Large font: stack status and a full-width button instead of squeezing the status line.
-                val stacked = LocalDensity.current.fontScale >= 1.3f
+                val stacked = isLargeFontScale()
                 val status = @Composable { m: Modifier ->
                     Column(
                         m.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },

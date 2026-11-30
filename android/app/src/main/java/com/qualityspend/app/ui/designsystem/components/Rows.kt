@@ -2,6 +2,9 @@ package com.qualityspend.app.ui.designsystem.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -115,6 +118,8 @@ fun NavigationRow(
     showChevron: Boolean = true,
     trailingIcon: ImageVector = QsIcons.ChevronRight,
     subtitle: String? = null,
+    /** Action rows ("+ New category"): accent icon and title. */
+    accent: Boolean = false,
 ) {
     val c = QsTheme.colors
     Row(
@@ -127,9 +132,9 @@ fun NavigationRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (icon != null) Icon(icon, contentDescription = null, tint = c.ink, modifier = Modifier.size(20.dp))
+        if (icon != null) Icon(icon, contentDescription = null, tint = if (accent) c.accent else c.ink, modifier = Modifier.size(20.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, style = QsTheme.type.bodyMedium, color = c.ink)
+            Text(title, style = if (accent) QsTheme.type.bodyStrong else QsTheme.type.bodyMedium, color = if (accent) c.accent else c.ink)
             if (subtitle != null) Text(subtitle, style = QsTheme.type.caption, color = c.muted)
         }
         if (trailing != null) Text(trailing, style = QsTheme.type.caption, color = c.muted)
@@ -171,6 +176,41 @@ fun OptionRow(
         if (suggested) SuggestedChip()
         Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
             if (selected) Icon(QsIcons.Check, contentDescription = null, tint = c.accent, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+/**
+ * Checkbox with a label and optional helper line; the whole row toggles (≥ 48dp) and TalkBack reads
+ * it as one checkbox ("Always categorize Chipotle as Dining out, checkbox, not checked").
+ */
+@Composable
+fun QsCheckboxRow(
+    text: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+) {
+    val c = QsTheme.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = null,
+            colors = CheckboxDefaults.colors(checkedColor = c.accent, uncheckedColor = c.muted, checkmarkColor = c.onAccent),
+            modifier = Modifier.padding(12.dp),
+        )
+        Column(Modifier.weight(1f)) {
+            Text(text, style = QsTheme.type.bodyMedium, color = c.ink)
+            if (description != null) Text(description, style = QsTheme.type.caption, color = c.muted)
         }
     }
 }

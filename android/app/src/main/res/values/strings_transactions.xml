@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="txns_title">Transactions</string>
+    <string name="txns_search_placeholder">Search merchant, note or label</string>
+    <string name="txns_search_label">Search transactions</string>
+    <string name="txns_filters">Filters</string>
+    <string name="txns_filter_all">All</string>
+    <string name="txns_filter_review">Needs review (%1$d)</string>
+    <string name="txns_filter_review_zero">Needs review</string>
+    <string name="txns_filter_pending">Pending</string>
+    <string name="txns_filter_category">Category</string>
+    <string name="txns_filter_account">Account</string>
+    <string name="txns_filter_category_sheet">Filter by category</string>
+    <string name="txns_filter_account_sheet">Filter by account</string>
+    <string name="txns_any_account">Any account</string>
+    <string name="txns_review_intro">New or uncategorized. Open one to confirm its category (the next one opens after it), or swipe left to mark it reviewed.</string>
+    <string name="txns_swipe_reviewed">Mark reviewed</string>
+    <string name="txns_marked_reviewed">%1$s marked reviewed.</string>
+    <string name="txns_empty_title">No transactions match</string>
+    <string name="txns_empty_body">Try a different search or clear the filters.</string>
+    <string name="txns_clear_filters">Clear filters</string>
+    <string name="txns_empty_month_title">No transactions yet</string>
+    <string name="txns_empty_month_body">New purchases on your linked card show up here within a few minutes. Pull down to sync now.</string>
+    <string name="txns_review_done_title">All caught up</string>
+    <string name="txns_review_done_body">Nothing needs review. New transactions show up here.</string>
+    <string name="txns_loading_more">Loading more</string>
+</resources>

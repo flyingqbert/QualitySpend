@@ -1,0 +1,403 @@
+package com.qualityspend.app.feature.overview
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.qualityspend.app.R
+import com.qualityspend.app.feature.categories.CategoryOption
+import com.qualityspend.app.feature.categories.CategoryPickerList
+import com.qualityspend.app.feature.common.FeatureSheet
+import com.qualityspend.app.feature.common.MessageEffect
+import com.qualityspend.app.ui.designsystem.components.BudgetProgressBar
+import com.qualityspend.app.ui.designsystem.components.BudgetProgressRow
+import com.qualityspend.app.ui.designsystem.components.ConnectionState
+import com.qualityspend.app.ui.designsystem.components.ConnectionStatusText
+import com.qualityspend.app.ui.designsystem.components.EmptyState
+import com.qualityspend.app.ui.designsystem.components.ErrorState
+import com.qualityspend.app.ui.designsystem.components.IconTile
+import com.qualityspend.app.ui.designsystem.components.InlineErrorBanner
+import com.qualityspend.app.ui.designsystem.components.LinkBankCard
+import com.qualityspend.app.ui.designsystem.components.MoneyText
+import com.qualityspend.app.ui.designsystem.components.OverByText
+import com.qualityspend.app.ui.designsystem.components.PendingChip
+import com.qualityspend.app.ui.designsystem.components.QsButtonSize
+import com.qualityspend.app.ui.designsystem.components.QsCard
+import com.qualityspend.app.ui.designsystem.components.QsDivider
+import com.qualityspend.app.ui.designsystem.components.QsIconButton
+import com.qualityspend.app.ui.designsystem.components.QsListCard
+import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
+import com.qualityspend.app.ui.designsystem.components.QsTextButton
+import com.qualityspend.app.ui.designsystem.components.QsTopBar
+import com.qualityspend.app.ui.designsystem.components.SkeletonList
+import com.qualityspend.app.ui.designsystem.components.SyncRefreshBox
+import com.qualityspend.app.ui.designsystem.icons.QsIcons
+import com.qualityspend.app.ui.designsystem.theme.QsTheme
+import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
+import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
+import com.qualityspend.shared.core.Loadable
+import com.qualityspend.shared.fake.FakeBackend
+import com.qualityspend.shared.fake.FakeQualitySpendData
+
+@Composable
+fun OverviewRoute(
+    onOpenTransaction: (id: String) -> Unit,
+    onOpenReviewList: () -> Unit,
+    onOpenBudgets: () -> Unit,
+    onOpenAccounts: () -> Unit,
+    vm: OverviewViewModel = org.koin.compose.viewmodel.koinViewModel(),
+) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    MessageEffect(state.message, onShown = { vm.onAction(OverviewAction.MessageShown) }, onUndo = { vm.onAction(OverviewAction.Undo(it)) })
+    OverviewScreen(state, vm::onAction, onOpenTransaction, onOpenReviewList, onOpenBudgets, onOpenAccounts)
+    if (state.monthPickerOpen) MonthPickerSheet(state, vm::onAction)
+}
+
+/** m-home. Stateless; previews and Paparazzi render this. */
+@Composable
+fun OverviewScreen(
+    state: OverviewUiState,
+    onAction: (OverviewAction) -> Unit,
+    onOpenTransaction: (String) -> Unit,
+    onOpenReviewList: () -> Unit,
+    onOpenBudgets: () -> Unit,
+    onOpenAccounts: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxSize()) {
+        QsTopBar(stringResource(R.string.overview_title)) {
+            if (state.monthLabel.isNotEmpty()) MonthButton(state.monthLabel, state.monthTitle) { onAction(OverviewAction.OpenMonthPicker) }
+        }
+        SyncRefreshBox(syncing = state.syncing, onSync = { onAction(OverviewAction.Sync) }, modifier = Modifier.weight(1f)) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                when {
+                    state.loading -> {
+                        SkeletonList(rows = 2)
+                        SkeletonList(rows = 4)
+                    }
+                    state.error != null -> ErrorState(state.error, onRetry = { onAction(OverviewAction.Retry) })
+                    state.noConnections -> LinkBankCard(onLink = onOpenAccounts)
+                    else -> {
+                        state.staleError?.let { InlineErrorBanner(it, onRetry = { onAction(OverviewAction.Retry) }) }
+                        state.summary?.let { SummaryCard(it) }
+                        ReviewCard(state, onAction, onOpenTransaction, onOpenReviewList)
+                        if (state.topCategories.isNotEmpty()) TopCategoriesCard(state, onOpenBudgets)
+                        if (state.connections.isNotEmpty()) SyncCard(state.connections, onOpenAccounts)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonthButton(label: String, title: String, onClick: () -> Unit) {
+    val c = QsTheme.colors
+    val a11y = stringResource(R.string.overview_month_a11y, title)
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = a11y },
+        shape = QsTheme.shapes.control,
+        color = c.surface,
+        contentColor = c.ink,
+        border = BorderStroke(1.dp, c.hairline),
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(label, style = QsTheme.type.label)
+            Icon(QsIcons.ChevronDown, contentDescription = null, modifier = Modifier.size(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun SummaryCard(s: MonthSummaryModel) {
+    val c = QsTheme.colors
+    QsCard {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.overview_spent_in, s.monthName),
+                    style = QsTheme.type.captionMedium,
+                    color = c.muted,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
+                s.daysLeft?.let { Text(it, style = QsTheme.type.caption, color = c.muted) }
+            }
+            Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MoneyText(s.totalSpent, style = QsTheme.type.heroAmount)
+                Text(s.totalCaption, style = QsTheme.type.caption, color = c.muted)
+            }
+            BudgetProgressBar(
+                progress = s.progress,
+                over = s.over,
+                label = stringResource(R.string.overview_budget_bar, s.monthName),
+                stateDescription = stringResource(R.string.overview_budget_state, s.percent, s.left),
+                height = 10.dp,
+            )
+            Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = c.ink)) { append(s.budgetSpent) }
+                        withStyle(SpanStyle(color = c.muted)) { append(" ${s.budgetOf}") }
+                    },
+                    style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers),
+                    modifier = Modifier.weight(1f),
+                )
+                if (s.over) OverByText(s.left, style = QsTheme.type.small)
+                else Text(s.left, style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers), color = c.muted, maxLines = 1)
+            }
+        }
+    }
+}
+
+/**
+ * m-home's review card, extended per the team brief: the first rows inline. A row with a suggestion
+ * gets a one-tap "Confirm"; tapping the row opens the transaction to choose (2 taps total).
+ */
+@Composable
+private fun ReviewCard(
+    state: OverviewUiState,
+    onAction: (OverviewAction) -> Unit,
+    onOpenTransaction: (String) -> Unit,
+    onOpenReviewList: () -> Unit,
+) {
+    val c = QsTheme.colors
+    if (state.reviewCount == 0) {
+        EmptyState(title = stringResource(R.string.overview_caught_up_title), body = stringResource(R.string.overview_caught_up_body))
+        return
+    }
+    val stacked = LocalDensity.current.fontScale >= STACK_AT_FONT_SCALE
+    QsListCard {
+        // Header: accent-soft band like the wireframe's review link card.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onOpenReviewList)
+                .semantics(mergeDescendants = true) {}
+                .background(c.accentSoft)
+                .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            IconTile(size = 40.dp, shape = CircleShape, background = c.surface, border = null) {
+                Icon(QsIcons.CheckCircle, contentDescription = null, tint = c.accent, modifier = Modifier.size(22.dp))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    pluralStringResource(R.plurals.overview_review_title, state.reviewCount, state.reviewCount),
+                    style = QsTheme.type.bodyStrong,
+                    color = c.ink,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    if (state.uncategorizedCount > 0) {
+                        pluralStringResource(R.plurals.overview_review_caption_uncat, state.uncategorizedCount, state.uncategorizedCount)
+                    } else stringResource(R.string.overview_review_caption),
+                    style = QsTheme.type.caption,
+                    color = c.muted,
+                )
+                if (stacked) ReviewAllLink(Modifier.padding(top = 4.dp))
+            }
+            if (!stacked) ReviewAllLink()
+        }
+        state.reviewRows.forEach { row ->
+            QsDivider()
+            ReviewRow(row, onOpen = { onOpenTransaction(row.id) }, onConfirm = { onAction(OverviewAction.Confirm(row.id)) })
+        }
+    }
+}
+
+@Composable
+private fun ReviewAllLink(modifier: Modifier = Modifier) {
+    val c = QsTheme.colors
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(stringResource(R.string.overview_review_all), style = QsTheme.type.labelStrong, color = c.accent)
+        Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.accent, modifier = Modifier.size(16.dp))
+    }
+}
+
+/** At large text sizes rows stack (text full width, action below) instead of squeezing words. */
+internal const val STACK_AT_FONT_SCALE = 1.3f
+
+@Composable
+private fun ReviewRow(row: ReviewRowModel, onOpen: () -> Unit, onConfirm: () -> Unit) {
+    val c = QsTheme.colors
+    val openLabel = stringResource(R.string.overview_open_a11y)
+    val stacked = LocalDensity.current.fontScale >= STACK_AT_FONT_SCALE
+    val body = @Composable { m: Modifier ->
+        // The row body opens the transaction; the Confirm button is its own target.
+        Row(
+            m
+                .heightIn(min = 64.dp)
+                .clickable(role = Role.Button, onClickLabel = openLabel, onClick = onOpen)
+                .semantics(mergeDescendants = true) {}
+                .padding(start = 16.dp, end = if (stacked) 16.dp else 0.dp, top = 10.dp, bottom = if (stacked) 4.dp else 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(row.merchant, style = QsTheme.type.bodyMedium, color = c.ink)
+                Text(
+                    if (row.suggestedName != null) stringResource(R.string.overview_suggested, row.suggestedName, row.date)
+                    else stringResource(R.string.overview_uncategorized_row, row.date),
+                    style = QsTheme.type.caption,
+                    color = c.muted,
+                )
+                if (row.pending) PendingChip(Modifier.padding(top = 4.dp))
+            }
+            MoneyText(row.amount, muted = row.pending)
+        }
+    }
+    val action = @Composable {
+        if (row.suggestedName != null) {
+            QsSecondaryButton(
+                text = stringResource(R.string.overview_confirm),
+                onClick = onConfirm,
+                icon = QsIcons.Check,
+                emphasis = true,
+                size = QsButtonSize.Small,
+                accessibilityLabel = stringResource(R.string.overview_confirm_a11y, row.merchant, row.suggestedName),
+            )
+        } else {
+            QsSecondaryButton(
+                text = stringResource(R.string.overview_choose),
+                onClick = onOpen,
+                size = QsButtonSize.Small,
+                accessibilityLabel = stringResource(R.string.overview_choose_a11y, row.merchant),
+            )
+        }
+    }
+    if (stacked) {
+        Column(Modifier.fillMaxWidth()) {
+            body(Modifier.fillMaxWidth())
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, bottom = 10.dp), horizontalArrangement = Arrangement.End) { action() }
+        }
+    } else {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            body(Modifier.weight(1f))
+            action()
+        }
+    }
+}
+
+@Composable
+private fun TopCategoriesCard(state: OverviewUiState, onOpenBudgets: () -> Unit) {
+    QsListCard {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.overview_top_categories),
+                style = QsTheme.type.cardTitle,
+                color = QsTheme.colors.ink,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            QsTextButton(stringResource(R.string.overview_see_budgets), onOpenBudgets)
+        }
+        state.topCategories.forEachIndexed { i, model ->
+            BudgetProgressRow(model, showRollover = false)
+            if (i < state.topCategories.lastIndex) QsDivider()
+        }
+    }
+}
+
+@Composable
+private fun SyncCard(connections: List<SyncRowModel>, onOpenAccounts: () -> Unit) {
+    val c = QsTheme.colors
+    val sectionLabel = stringResource(R.string.overview_sync_section)
+    QsListCard(Modifier.semantics { contentDescription = sectionLabel }) {
+        connections.forEachIndexed { i, conn ->
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(QsIcons.Accounts, contentDescription = null, tint = c.muted, modifier = Modifier.size(22.dp))
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                    Text(conn.title, style = QsTheme.type.bodyMedium, color = c.ink)
+                    ConnectionStatusText(conn.state, detail = conn.detail, compact = true)
+                }
+                if (conn.state == ConnectionState.NeedsReauth) {
+                    QsSecondaryButton(
+                        stringResource(R.string.overview_fix),
+                        onClick = onOpenAccounts,
+                        size = QsButtonSize.Small,
+                        accessibilityLabel = stringResource(R.string.overview_fix_a11y, conn.title),
+                    )
+                } else {
+                    QsIconButton(
+                        QsIcons.ChevronRight,
+                        contentDescription = stringResource(R.string.overview_manage_connection, conn.title),
+                        onClick = onOpenAccounts,
+                        outlined = true,
+                    )
+                }
+            }
+            if (i < connections.lastIndex) QsDivider()
+        }
+    }
+}
+
+@Composable
+fun MonthPickerSheet(state: OverviewUiState, onAction: (OverviewAction) -> Unit, asSheet: Boolean = true) {
+    FeatureSheet(stringResource(R.string.overview_month_sheet), onDismiss = { onAction(OverviewAction.CloseMonthPicker) }, asSheet = asSheet) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            CategoryPickerList(
+                options = state.monthOptions.map { (m, title) -> CategoryOption(m.toString(), title, selected = m == state.month) },
+                onPick = { o -> state.monthOptions.firstOrNull { it.first.toString() == o.id }?.let { onAction(OverviewAction.PickMonth(it.first)) } },
+            )
+        }
+    }
+}
+
+/** State from the shared fake data, for previews and Paparazzi. */
+fun previewOverviewState(data: FakeQualitySpendData = FakeQualitySpendData(includeReauthExample = false)): OverviewUiState {
+    val backend = FakeBackend(data)
+    return overviewUiState(
+        Loadable(backend.overview.overview(data.month).value.value),
+        data.month, data.today, data.now, backend.categories::nameOf,
+    )
+}
+
+@Preview(widthDp = 390, heightDp = 1100)
+@Composable
+private fun OverviewPreview() {
+    QualitySpendTheme { Box { OverviewScreen(previewOverviewState(), {}, {}, {}, {}, {}) } }
+}

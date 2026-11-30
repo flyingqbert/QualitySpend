@@ -14,6 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -42,6 +43,16 @@ data class QsSpacing(
     val touchTarget: Dp = 48.dp,
     val hairline: Dp = 1.dp,
 )
+
+/**
+ * True at large text sizes (≥ 1.3×): rows should stack (text full width, action below) instead of
+ * squeezing words beside a button. One threshold for every screen.
+ */
+@Composable
+@ReadOnlyComposable
+fun isLargeFontScale(): Boolean = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
+
+const val LARGE_FONT_SCALE = 1.3f
 
 /** True in previews/screenshot tests: spinners render a still frame instead of animating. */
 val LocalStaticVisuals = staticCompositionLocalOf { false }

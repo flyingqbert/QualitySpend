@@ -1,0 +1,43 @@
+package com.qualityspend.app.snapshots
+
+import com.qualityspend.app.feature.overview.MonthPickerSheet
+import com.qualityspend.app.feature.overview.OverviewScreen
+import com.qualityspend.app.feature.overview.OverviewUiState
+import com.qualityspend.app.feature.overview.previewOverviewState
+import com.qualityspend.shared.core.AppError
+import com.qualityspend.shared.fake.FakeQualitySpendData
+import org.junit.Rule
+import org.junit.Test
+
+/** m-home from the November 2026 sample data. */
+class OverviewSnapshotTest {
+    @get:Rule val paparazzi = phonePaparazzi()
+
+    @Test fun overview() {
+        for (look in Look.entries) paparazzi.snap("overview", look) { OverviewScreen(previewOverviewState(), {}, {}, {}, {}, {}) }
+    }
+
+    @Test fun withReauthConnection() = paparazzi.snap("overview_reauth") {
+        OverviewScreen(previewOverviewState(FakeQualitySpendData()), {}, {}, {}, {}, {})
+    }
+
+    @Test fun caughtUp() = paparazzi.snap("overview_caught_up") {
+        OverviewScreen(previewOverviewState().copy(reviewCount = 0, reviewRows = emptyList()), {}, {}, {}, {}, {})
+    }
+
+    @Test fun noBank() = paparazzi.snap("overview_link_bank") {
+        OverviewScreen(previewOverviewState().copy(connections = emptyList()), {}, {}, {}, {}, {})
+    }
+
+    @Test fun loading() = paparazzi.snap("overview_loading") {
+        OverviewScreen(OverviewUiState(monthLabel = "Nov 2026", monthTitle = "November 2026", loading = true), {}, {}, {}, {}, {})
+    }
+
+    @Test fun error() = paparazzi.snap("overview_error") {
+        OverviewScreen(OverviewUiState(monthLabel = "Nov 2026", monthTitle = "November 2026", error = AppError.Offline.readMessage), {}, {}, {}, {}, {})
+    }
+
+    @Test fun monthPicker() = paparazzi.snap("overview_month_sheet") {
+        SheetFrame { MonthPickerSheet(previewOverviewState(), {}, asSheet = false) }
+    }
+}

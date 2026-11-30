@@ -1,0 +1,155 @@
+package com.qualityspend.app.feature.budgets
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.qualityspend.app.feature.common.UiMessage
+import com.qualityspend.app.feature.common.syncMessage
+import com.qualityspend.app.ui.designsystem.components.BudgetRowModel
+import com.qualityspend.shared.core.Loadable
+import com.qualityspend.shared.display.BudgetStatus
+import com.qualityspend.shared.display.Formatters
+import com.qualityspend.shared.display.display
+import com.qualityspend.shared.display.summary
+import com.qualityspend.shared.display.uncategorizedCaption
+import com.qualityspend.shared.model.BudgetMonth
+import com.qualityspend.shared.model.Overview
+import com.qualityspend.shared.repo.AppClock
+import com.qualityspend.shared.repo.BudgetsRepository
+import com.qualityspend.shared.repo.ConnectionsRepository
+import com.qualityspend.shared.repo.OverviewRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.minusMonth
+import kotlinx.datetime.plusMonth
+
+@Immutable
+data class TrackOnlyRow(val categoryId: String, val name: String, val spent: String)
+
+@Immutable
+data class BudgetsUiState(
+    val month: YearMonth? = null,
+    /** "November 2026" */
+    val monthTitle: String = "",
+    val prevTitle: String = "",
+    val nextTitle: String = "",
+    val canGoNext: Boolean = false,
+    /** "$2,184.37 of $2,800 · 78% · 2 days left" */
+    val summaryLine: String = "",
+    /** "3 of 7 roll over." */
+    val rolloverText: String = "",
+    /** "$34.99", null when nothing is uncategorized. */
+    val uncategorizedAmount: String? = null,
+    /** "Not in any budget · 1 transaction" */
+    val uncategorizedCaption: String = "",
+    val rows: List<BudgetRowModel> = emptyList(),
+    val trackOnly: List<TrackOnlyRow> = emptyList(),
+    val loading: Boolean = false,
+    val error: String? = null,
+    val staleError: String? = null,
+    val syncing: Boolean = false,
+    val message: UiMessage? = null,
+)
+
+sealed interface BudgetsAction {
+    data object PrevMonth : BudgetsAction
+    data object NextMonth : BudgetsAction
+    data object Sync : BudgetsAction
+    data object Retry : BudgetsAction
+    data object MessageShown : BudgetsAction
+}
+
+/** Pure mapper (m-budgets). */
+fun budgetsUiState(
+    source: Loadable<BudgetMonth>,
+    month: YearMonth,
+    today: LocalDate,
+    uncategorizedCount: Int?,
+    local: BudgetsUiState = BudgetsUiState(),
+): BudgetsUiState {
+    val current = YearMonth(today.year, today.month)
+    val b = source.value
+    val base = local.copy(
+        month = month,
+        monthTitle = Formatters.monthTitle(month),
+        prevTitle = Formatters.monthTitle(month.minusMonth()),
+        nextTitle = Formatters.monthTitle(month.plusMonth()),
+        canGoNext = month < current.plusMonth(),
+        loading = b == null && source.error == null,
+        error = if (b == null) source.error?.readMessage else null,
+        staleError = if (b != null) source.error?.readMessage else null,
+    )
+    b ?: return base
+    val s = b.summary(today)
+    return base.copy(
+        summaryLine = s.line,
+        rolloverText = s.rolloverText,
+        uncategorizedAmount = b.uncategorized.takeIf { !it.isZero }?.format(),
+        uncategorizedCaption = uncategorizedCaption(uncategorizedCount ?: 0),
+        rows = b.budgetedLines.map { line ->
+            val d = line.display()
+            BudgetRowModel(d.name, d.spentText, d.ofText.orEmpty(), d.statusText, d.status == BudgetStatus.Over, d.progress, d.percent ?: 0, d.rollover)
+        },
+        trackOnly = b.lines.filter { it.budget == null }.map { TrackOnlyRow(it.categoryId, it.categoryName, it.spent.format()) },
+    )
+}
+
+/** Budgets tab (m-budgets): month switcher, 7 category bars, rollover summary, Uncategorized → review. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class BudgetsViewModel(
+    private val budgets: BudgetsRepository,
+    private val overview: OverviewRepository,
+    private val connections: ConnectionsRepository,
+    private val clock: AppClock,
+) : ViewModel() {
+    private val month = MutableStateFlow(clock.currentMonth())
+    private val local = MutableStateFlow(BudgetsUiState())
+
+    val state: StateFlow<BudgetsUiState> = combine(
+        month.flatMapLatest { budgets.month(it) },
+        month.flatMapLatest { overview.overview(it) },
+        month,
+        local,
+    ) { b, o: Loadable<Overview>, m, l -> budgetsUiState(b, m, clock.today(), o.value?.uncategorizedCount, l) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), budgetsUiState(budgets.month(month.value).value, month.value, clock.today(), null))
+
+    init {
+        refresh()
+    }
+
+    private fun refresh() {
+        val m = month.value
+        viewModelScope.launch { budgets.refresh(m) }
+        viewModelScope.launch { overview.refresh(m) }
+    }
+
+    fun onAction(action: BudgetsAction) {
+        when (action) {
+            BudgetsAction.PrevMonth -> { month.update { it.minusMonth() }; refresh() }
+            BudgetsAction.NextMonth -> if (state.value.canGoNext) { month.update { it.plusMonth() }; refresh() }
+            BudgetsAction.Sync -> {
+                if (local.value.syncing) return
+                local.update { it.copy(syncing = true) }
+                viewModelScope.launch {
+                    val r = connections.syncAll()
+                    budgets.refresh(month.value)
+                    local.update { it.copy(syncing = false, message = r.syncMessage()) }
+                }
+            }
+            BudgetsAction.Retry -> refresh()
+            BudgetsAction.MessageShown -> local.update { it.copy(message = null) }
+        }
+    }
+
+    /** The month on screen, for "Edit budgets". */
+    fun currentMonth(): YearMonth = month.value
+}

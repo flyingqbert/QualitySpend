@@ -5,6 +5,9 @@ import com.qualityspend.shared.display.Formatters
 import com.qualityspend.shared.display.deviceSubtitle
 import com.qualityspend.shared.display.connectionSubtitle
 import com.qualityspend.shared.display.connectionDetail
+import com.qualityspend.shared.display.connectionSyncDetail
+import com.qualityspend.shared.model.Rule
+import com.qualityspend.shared.model.RuleDraft
 import com.qualityspend.shared.display.connectionSourceText
 import com.qualityspend.shared.display.connectionTitle
 import com.qualityspend.shared.display.syncedDetail
@@ -100,6 +103,26 @@ class DisplayTest {
         assertEquals("Updates arrive automatically", Formatters.syncedDetail(data.bcu.copy(lastSyncedAt = null), now))
         assertEquals("Syncing your history. This can take a few minutes.", connectionDetail(data.bcu.copy(historyPending = true), now))
         assertEquals("Syncing is paused. Fix opens Plaid to sign in again; every device resumes.", connectionDetail(data.sampleBank, now))
+    }
+
+    @Test fun `connection sync detail without the status`() {
+        assertEquals("synced 2 min ago", connectionSyncDetail(data.bcu, data.now))
+        assertEquals("syncing history…", connectionSyncDetail(data.bcu.copy(historyPending = true), data.now))
+        assertEquals("syncing paused", connectionSyncDetail(data.sampleBank, data.now))
+        assertNull(connectionSyncDetail(data.bcu.copy(lastSyncedAt = null), data.now))
+        assertEquals("Connected", connectionSubtitle(data.bcu.copy(lastSyncedAt = null), data.now))
+    }
+
+    @Test fun `account rules name the account`() {
+        val byMask = RuleDraft.forAccount(data.bcuVisa, FakeQualitySpendData.CAT_SHOPPING)
+        assertEquals("4417", byMask.value)
+        val rule = Rule("r", byMask.field, byMask.op, byMask.value, byMask.categoryId, emptyList(), 0, true)
+        assertEquals("Account is BCU Visa Signature ••4417", rule.conditionText(data.connections.flatMap { it.accounts }))
+        assertEquals("Account is “4417”", rule.conditionText())
+        val legacyId = rule.copy(value = data.bcuVisa.id)
+        assertEquals("Account is BCU Visa Signature ••4417", legacyId.conditionText(listOf(data.bcuVisa)))
+        assertEquals("Account is “unknown”", rule.copy(value = "unknown").conditionText(listOf(data.bcuVisa)))
+        assertEquals("Merchant contains “Holiday”", data.rules[0].conditionText(listOf(data.bcuVisa)))
     }
 
     @Test fun `split balance`() {

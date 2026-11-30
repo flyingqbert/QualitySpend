@@ -61,7 +61,7 @@ class Services(
     val categories = CategoryService(db)
     val labels = LabelService(db)
     val rules = RuleService(db, categorizer)
-    val transactions = TransactionService(db)
+    val transactions = TransactionService(db, categorizer)
     val budgets = BudgetService(db)
     val sync = SyncService(db, plaid, cipher, categorizer)
     val scheduler = schedulerFactory(sync)

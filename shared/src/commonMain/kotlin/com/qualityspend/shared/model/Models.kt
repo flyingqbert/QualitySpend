@@ -88,6 +88,18 @@ data class Rule(
         return "${field.label} ${op.label} $v"
     }
 
+    /**
+     * Like [conditionText], but an account rule names the account it matches: `Account is BCU Visa Signature ••4417`.
+     * (The server matches an account rule's value against the account's name or mask, e.g. "4417".)
+     */
+    fun conditionText(accounts: List<Account>): String {
+        if (field != RuleField.Account) return conditionText()
+        val match = accounts.firstOrNull { a ->
+            a.id == value || a.mask.equals(value, ignoreCase = true) || a.name.equals(value, ignoreCase = true)
+        }
+        return if (match != null && op == RuleOp.Is) "${field.label} is ${match.displayName}" else conditionText()
+    }
+
     fun toDraft() = RuleDraft(field, op, value, categoryId, labelIds, enabled)
 }
 
@@ -98,7 +110,13 @@ data class RuleDraft(
     val categoryId: String? = null,
     val labelIds: List<String> = emptyList(),
     val enabled: Boolean = true,
-)
+) {
+    companion object {
+        /** "Account is …": the value is the account's mask (or name), which is what the server matches on — never its id. */
+        fun forAccount(account: Account, categoryId: String? = null, labelIds: List<String> = emptyList()) =
+            RuleDraft(RuleField.Account, RuleOp.Is, account.mask ?: account.name, categoryId, labelIds)
+    }
+}
 
 data class ApplyResult(val matched: Int, val updated: Int)
 data class RuleSaved(val rule: Rule, val applied: ApplyResult?)

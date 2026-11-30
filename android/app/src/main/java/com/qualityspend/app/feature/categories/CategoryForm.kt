@@ -1,0 +1,157 @@
+package com.qualityspend.app.feature.categories
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import com.qualityspend.app.R
+import com.qualityspend.app.feature.common.UiText
+import com.qualityspend.app.feature.common.asString
+import com.qualityspend.app.ui.designsystem.components.FieldLabel
+import com.qualityspend.app.ui.designsystem.components.QsCard
+import com.qualityspend.app.ui.designsystem.components.QsDivider
+import com.qualityspend.app.ui.designsystem.components.QsLabeledSwitch
+import com.qualityspend.app.ui.designsystem.components.QsTextField
+import com.qualityspend.app.ui.designsystem.theme.QsTheme
+import com.qualityspend.shared.model.Category
+import com.qualityspend.shared.model.Money
+
+/** The New / Edit category form: name, monthly budget or "No budget (track only)", rollover. */
+@Immutable
+data class CategoryForm(
+    val name: String = "",
+    val budgetText: String = "",
+    val noBudget: Boolean = false,
+    val rollover: Boolean = false,
+    val nameError: UiText? = null,
+    val budgetError: UiText? = null,
+    /** Server error (e.g. duplicate name) shown under the name. */
+    val saving: Boolean = false,
+) {
+    companion object {
+        fun from(c: Category) = CategoryForm(
+            name = c.name,
+            budgetText = c.monthlyBudget?.toPlainString().orEmpty(),
+            noBudget = c.monthlyBudget == null,
+            rollover = c.rollover,
+        )
+    }
+}
+
+/** What a valid form saves. */
+data class CategoryInput(val name: String, val monthlyBudget: Money?, val rollover: Boolean)
+
+/** Checks the form; returns the input, or the form with its field errors set. */
+fun CategoryForm.validate(): Pair<CategoryForm, CategoryInput?> {
+    val nameErr = if (name.isBlank()) UiText.res(R.string.categories_error_name) else null
+    val budget = if (noBudget) null else Money.parse(budgetText)?.takeIf { !it.isNegative }
+    val budgetErr = if (!noBudget && budget == null) UiText.res(R.string.categories_error_amount) else null
+    val checked = copy(nameError = nameErr, budgetError = budgetErr)
+    if (nameErr != null || budgetErr != null) return checked to null
+    return checked to CategoryInput(name.trim(), budget, rollover = rollover && !noBudget)
+}
+
+/**
+ * The form's fields. Budget choice is a radio group (amount vs track only); rollover only applies
+ * with a budget, so it's hidden for track-only categories.
+ */
+@Composable
+fun CategoryFormFields(
+    form: CategoryForm,
+    onChange: (CategoryForm) -> Unit,
+    onSubmit: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        QsTextField(
+            value = form.name,
+            onValueChange = { onChange(form.copy(name = it, nameError = null)) },
+            label = stringResource(R.string.categories_name),
+            placeholder = stringResource(R.string.categories_name_placeholder),
+            error = form.nameError?.asString(),
+            imeAction = ImeAction.Next,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            FieldLabel(stringResource(R.string.categories_budget_heading))
+            QsCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+                Column(Modifier.selectableGroup()) {
+                    BudgetChoice(
+                        title = stringResource(R.string.categories_budget_amount),
+                        hint = stringResource(R.string.categories_budget_amount_hint),
+                        selected = !form.noBudget,
+                        onSelect = { onChange(form.copy(noBudget = false)) },
+                    )
+                    if (!form.noBudget) {
+                        QsTextField(
+                            value = form.budgetText,
+                            onValueChange = { onChange(form.copy(budgetText = it, budgetError = null)) },
+                            label = stringResource(R.string.categories_budget_amount),
+                            showLabel = false,
+                            prefix = "$",
+                            numeric = true,
+                            placeholder = "0.00",
+                            error = form.budgetError?.asString(),
+                            onImeAction = onSubmit,
+                            modifier = Modifier.padding(start = 56.dp, end = 16.dp, bottom = 12.dp),
+                        )
+                    }
+                    QsDivider()
+                    BudgetChoice(
+                        title = stringResource(R.string.categories_no_budget),
+                        hint = stringResource(R.string.categories_no_budget_hint),
+                        selected = form.noBudget,
+                        onSelect = { onChange(form.copy(noBudget = true, budgetError = null)) },
+                    )
+                }
+            }
+        }
+        if (!form.noBudget) {
+            QsLabeledSwitch(
+                label = stringResource(R.string.categories_rollover),
+                description = stringResource(R.string.categories_rollover_hint),
+                checked = form.rollover,
+                onCheckedChange = { onChange(form.copy(rollover = it)) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun BudgetChoice(title: String, hint: String, selected: Boolean, onSelect: () -> Unit) {
+    val c = QsTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+            .padding(start = 4.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = null,
+            colors = RadioButtonDefaults.colors(selectedColor = c.accent, unselectedColor = c.muted),
+            modifier = Modifier.padding(horizontal = 14.dp),
+        )
+        Column(Modifier.weight(1f)) {
+            Text(title, style = QsTheme.type.bodyMedium, color = c.ink)
+            Text(hint, style = QsTheme.type.caption, color = c.muted)
+        }
+    }
+}

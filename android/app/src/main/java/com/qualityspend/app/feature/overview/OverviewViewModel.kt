@@ -1,0 +1,118 @@
+package com.qualityspend.app.feature.overview
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.qualityspend.app.R
+import com.qualityspend.app.feature.common.UiMessage
+import com.qualityspend.app.feature.common.UiText
+import com.qualityspend.app.feature.common.syncMessage
+import com.qualityspend.shared.core.ApiResult
+import com.qualityspend.shared.repo.AppClock
+import com.qualityspend.shared.repo.CategoriesRepository
+import com.qualityspend.shared.repo.ConnectionsRepository
+import com.qualityspend.shared.repo.OverviewRepository
+import com.qualityspend.shared.repo.TransactionsRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.datetime.YearMonth
+
+/** Undo token for a one-tap confirm. */
+data class UndoConfirm(val id: String)
+
+/**
+ * Overview (m-home): `/v1/overview` in one call, the first needs-review rows inline with a one-tap
+ * "Confirm" for suggested categories, top categories, bank sync status. Pull-to-refresh = Sync now.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class OverviewViewModel(
+    private val overview: OverviewRepository,
+    private val transactions: TransactionsRepository,
+    private val connections: ConnectionsRepository,
+    private val categories: CategoriesRepository,
+    private val clock: AppClock,
+) : ViewModel() {
+
+    private val month = MutableStateFlow(clock.currentMonth())
+    private val local = MutableStateFlow(OverviewUiState())
+
+    val state: StateFlow<OverviewUiState> = combine(
+        month.flatMapLatest { overview.overview(it) },
+        month,
+        categories.categories,
+        local,
+    ) { o, m, _, l -> overviewUiState(o, m, clock.today(), clock.now(), categories::nameOf, l) }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            overviewUiState(overview.overview(month.value).value, month.value, clock.today(), clock.now(), categories::nameOf),
+        )
+
+    init {
+        refresh()
+        viewModelScope.launch { categories.refresh() }
+    }
+
+    private fun refresh() {
+        viewModelScope.launch { overview.refresh(month.value) }
+    }
+
+    fun onAction(action: OverviewAction) {
+        when (action) {
+            OverviewAction.Sync -> sync()
+            OverviewAction.Retry -> refresh()
+            is OverviewAction.Confirm -> confirm(action.id)
+            OverviewAction.OpenMonthPicker -> local.update { it.copy(monthPickerOpen = true) }
+            OverviewAction.CloseMonthPicker -> local.update { it.copy(monthPickerOpen = false) }
+            is OverviewAction.PickMonth -> pickMonth(action.month)
+            OverviewAction.MessageShown -> local.update { it.copy(message = null) }
+            is OverviewAction.Undo -> (action.token as? UndoConfirm)?.let { undo(it.id) }
+        }
+    }
+
+    private fun pickMonth(m: YearMonth) {
+        local.update { it.copy(monthPickerOpen = false) }
+        if (m == month.value) return
+        month.value = m
+        refresh()
+    }
+
+    private fun sync() {
+        if (local.value.syncing) return
+        local.update { it.copy(syncing = true) }
+        viewModelScope.launch {
+            val r = connections.syncAll()
+            overview.refresh(month.value)
+            local.update { it.copy(syncing = false, message = r.syncMessage()) }
+        }
+    }
+
+    /** One tap: keep the suggested category and mark it reviewed. Instant; rolls back on error. */
+    private fun confirm(id: String) {
+        val t = overview.overview(month.value).value.value?.reviewPreview?.firstOrNull { it.id == id } ?: return
+        val suggested = t.suggestedCategoryId ?: return
+        local.update { it.copy(hiddenIds = it.hiddenIds + id) }
+        viewModelScope.launch {
+            when (val r = transactions.markReviewed(id)) {
+                is ApiResult.Ok -> local.update {
+                    it.copy(message = UiMessage(UiText.res(R.string.overview_confirmed, t.merchant, categories.nameOf(suggested)), undo = UndoConfirm(id)))
+                }
+                is ApiResult.Err -> local.update { it.copy(hiddenIds = it.hiddenIds - id, message = UiMessage.writeFailed(r.error)) }
+            }
+        }
+    }
+
+    private fun undo(id: String) {
+        viewModelScope.launch {
+            val r = transactions.markReviewed(id, reviewed = false)
+            local.update { it.copy(hiddenIds = it.hiddenIds - id, message = (r as? ApiResult.Err)?.let { e -> UiMessage.writeFailed(e.error) }) }
+            overview.refresh(month.value)
+        }
+    }
+}

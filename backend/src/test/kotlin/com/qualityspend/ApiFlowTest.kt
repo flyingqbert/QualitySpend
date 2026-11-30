@@ -470,4 +470,40 @@ class ApiFlowTest {
             assertEquals(HttpStatusCode.BadRequest, bad.status)
         }
     }
+
+    @Test fun `undo a hand-picked category and let rules and Plaid decide again`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            val gas = matt.categoryId("Gas & transit")
+            matt.post("/v1/rules") {
+                setBody(buildJsonObject { put("field", "merchant"); put("op", "contains"); put("value", "Holiday"); put("categoryId", gas) })
+            }
+            plaid.page(
+                added = listOf(
+                    txn("chip", "Chipotle", 23.85, primary = "FOOD_AND_DRINK", detailed = "FOOD_AND_DRINK_FAST_FOOD"),
+                    txn("hol", "Holiday Station", 41.07, primary = "TRANSPORTATION", detailed = "TRANSPORTATION_GAS"),
+                ),
+            )
+            matt.linkAndSync()
+            val groceries = matt.categoryId("Groceries")
+            val dining = matt.categoryId("Dining out")
+
+            val chip = matt.byMerchant("Chipotle")
+            assertEquals(dining, chip.categoryId)
+            matt.patch("/v1/transactions/${chip.id}") { setBody(TransactionUpdate(categoryId = groceries, reviewed = true)) }
+            val undone: TransactionDto = matt.patch("/v1/transactions/${chip.id}") {
+                setBody(TransactionUpdate(autoCategory = true, reviewed = false))
+            }.body()
+            assertEquals(dining, undone.categoryId)
+            assertEquals("plaid", undone.categorySource)
+            assertTrue(undone.needsReview)
+
+            val hol = matt.byMerchant("Holiday Station")
+            matt.patch("/v1/transactions/${hol.id}") { setBody(TransactionUpdate(categoryId = groceries)) }
+            val back: TransactionDto = matt.patch("/v1/transactions/${hol.id}") { setBody(TransactionUpdate(autoCategory = true)) }.body()
+            assertEquals(gas, back.categoryId)
+            assertEquals("rule", back.categorySource)
+        }
+    }
 }

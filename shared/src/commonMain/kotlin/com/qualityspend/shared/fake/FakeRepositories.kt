@@ -5,6 +5,7 @@ import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.display.splitBalance
 import com.qualityspend.shared.model.ApplyResult
+import com.qualityspend.shared.model.BudgetLine
 import com.qualityspend.shared.model.BudgetMonth
 import com.qualityspend.shared.model.Category
 import com.qualityspend.shared.model.CategorySource
@@ -71,7 +72,32 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
     internal val rules = MutableStateFlow(data.rules)
     internal val connections = MutableStateFlow(data.connections)
     internal val devices = MutableStateFlow(data.devices)
-    internal val budget = MutableStateFlow(data.budget)
+    /** One-month budget overrides; a null value is "No budget" that month. */
+    internal val overrides = HashMap<Pair<YearMonth, String>, Money?>()
+    /** November spending per category (the brief's numbers); other months are empty. */
+    internal val spentInMonth = HashMap(data.budget.lines.associate { it.categoryId to it.spent.cents })
+
+    /**
+     * The Budgets month computed from the current categories, so edits show up. With no edits, November
+     * equals [FakeQualitySpendData.budget] exactly.
+     */
+    internal fun budgetFor(m: YearMonth): BudgetMonth {
+        val nov = m == data.month
+        val lines = cats.value.sortedBy { it.position }.mapNotNull { c ->
+            val spent = if (nov) spentInMonth[c.id] ?: 0L else 0L
+            if (c.archived && spent == 0L) return@mapNotNull null
+            val budget = if ((m to c.id) in overrides) overrides[m to c.id] else c.monthlyBudget
+            BudgetLine(c.id, c.name, budget, Money.ZERO, Money(spent), budget?.let { Money(it.cents - spent) }, c.rollover)
+        }
+        val uncategorized = if (nov) data.budget.uncategorized else Money.ZERO
+        return BudgetMonth(
+            month = m,
+            lines = lines,
+            totalBudget = Money(lines.sumOf { it.budget?.cents ?: 0L }),
+            totalSpent = Money(lines.sumOf { it.spent.cents } + uncategorized.cents),
+            uncategorized = uncategorized,
+        )
+    }
 
     private val txnListeners = mutableListOf<() -> Unit>()
     internal fun onTxnsChanged(l: () -> Unit) { txnListeners += l }
@@ -216,6 +242,7 @@ private class FakeTransactionsRepository(private val b: FakeBackend) : Transacti
         }
         return edit(id) { it.copy(splits = splits) }
     }
+    override suspend fun restore(previous: Transaction) = edit(previous.id) { previous }
     override suspend fun bulkUpdate(ids: List<String>, categoryId: String?, addLabelIds: List<String>, markReviewed: Boolean): ApiResult<Int> {
         b.takeFailure()?.let { return ApiResult.Err(it) }
         ids.forEach { id ->
@@ -243,6 +270,7 @@ private class FakeCategoriesRepository(private val b: FakeBackend) : CategoriesR
         val sorted = b.cats.value.sortedBy { it.position }
         all.value = Loadable(sorted)
         active.value = Loadable(sorted.filterNot { it.archived })
+        b.txnsChanged() // budgets and overview follow category edits
     }
 
     private fun edit(id: String, f: (Category) -> Category): ApiResult<Category> {
@@ -291,8 +319,8 @@ private class FakeCategoriesRepository(private val b: FakeBackend) : CategoriesR
                 )
             }
         }
+        b.spentInMonth[intoId] = (b.spentInMonth[intoId] ?: 0L) + (b.spentInMonth.remove(id) ?: 0L)
         b.cats.update { l -> l.filterNot { it.id == id } }
-        b.txnsChanged()
         publish()
         return ok(Unit)
     }
@@ -360,28 +388,27 @@ private class FakeRulesRepository(private val b: FakeBackend) : RulesRepository 
 
 private class FakeBudgetsRepository(private val b: FakeBackend) : BudgetsRepository {
     private val flows = HashMap<YearMonth, MutableStateFlow<Loadable<BudgetMonth>>>()
-    private fun valueFor(m: YearMonth) =
-        if (m == b.data.month) b.budget.value
-        else b.budget.value.let { nov ->
-            BudgetMonth(m, nov.lines.map { it.copy(spent = Money.ZERO, remaining = it.budget) }, nov.totalBudget, Money.ZERO, Money.ZERO)
-        }
-    private fun flowFor(m: YearMonth) = flows.getOrPut(m) { MutableStateFlow(Loadable(valueFor(m))) }
+
+    init {
+        // Category edits (budget, rollover, rename, archive, merge) show up on the Budgets tab at once.
+        b.onTxnsChanged { flows.forEach { (m, f) -> f.value = Loadable(b.budgetFor(m)) } }
+    }
+
+    private fun flowFor(m: YearMonth) = flows.getOrPut(m) { MutableStateFlow(Loadable(b.budgetFor(m))) }
 
     override fun month(month: YearMonth): StateFlow<Loadable<BudgetMonth>> = flowFor(month).asStateFlow()
-    override suspend fun refresh(month: YearMonth) = ok(valueFor(month)).also { flowFor(month).value = Loadable(it.value) }
+    override suspend fun refresh(month: YearMonth) = ok(b.budgetFor(month)).also { flowFor(month).value = Loadable(it.value) }
     override suspend fun setMonthOverride(month: YearMonth, categoryId: String, amount: Money?): ApiResult<BudgetMonth> {
         b.takeFailure()?.let { return ApiResult.Err(it) }
-        if (month == b.data.month) {
-            b.budget.update { bm ->
-                val lines = bm.lines.map { l -> if (l.categoryId == categoryId) l.copy(budget = amount, remaining = amount?.let { it - l.spent }) else l }
-                bm.copy(lines = lines, totalBudget = Money(lines.sumOf { it.budget?.cents ?: 0 }))
-            }
-        }
-        return refresh(month)
+        b.overrides[month to categoryId] = amount
+        b.txnsChanged()
+        return ok(b.budgetFor(month))
     }
     override suspend fun clearMonthOverride(month: YearMonth, categoryId: String): ApiResult<BudgetMonth> {
-        val default = b.cats.value.firstOrNull { it.id == categoryId }?.monthlyBudget
-        return setMonthOverride(month, categoryId, default)
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        b.overrides.remove(month to categoryId)
+        b.txnsChanged()
+        return ok(b.budgetFor(month))
     }
 }
 
@@ -396,7 +423,7 @@ private class FakeOverviewRepository(private val b: FakeBackend) : OverviewRepos
         val review = b.txns.value.filter { it.needsReview }
         return Overview(
             month = m,
-            budget = b.budget.value,
+            budget = b.budgetFor(m),
             needsReviewCount = review.size,
             uncategorizedCount = b.txns.value.count { YearMonth(it.date.year, it.date.month) == m && it.isUncategorized },
             reviewPreview = review.take(5),

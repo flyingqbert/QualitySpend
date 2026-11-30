@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -94,6 +95,8 @@ private fun MainScaffold(snackbar: SnackbarHostState, shell: AppShellViewModel =
             }
         },
     ) { padding ->
-        AppNavHost(navController, Modifier.fillMaxSize().background(QsTheme.colors.ground).padding(padding))
+        // consumeWindowInsets: screens' own navigationBarsPadding()/imePadding() must not add the
+        // inset the Scaffold already applied (double gap above editors' action bars).
+        AppNavHost(navController, Modifier.fillMaxSize().background(QsTheme.colors.ground).padding(padding).consumeWindowInsets(padding))
     }
 }

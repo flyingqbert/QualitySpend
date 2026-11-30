@@ -13,6 +13,8 @@ import org.koin.core.context.stopKoin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import com.qualityspend.shared.model.Money
 
 class FakeRepositoriesTest {
 
@@ -29,6 +31,42 @@ class FakeRepositoriesTest {
         b.failNext = AppError.Offline
         assertIs<ApiResult.Err>(b.transactions.markReviewed("txn-amazon"))
         assertEquals(5, b.transactions.reviewQueue.value.count)
+    }
+
+    @Test fun `fake budgets match the brief and follow category edits`() = runTest {
+        val b = FakeBackend()
+        val nov = b.budgets.month(b.data.month)
+        assertEquals(b.data.budget, nov.value.value)
+        assertEquals(b.data.budget, b.overview.overview(b.data.month).value.value!!.budget)
+
+        b.categories.setBudget(FakeQualitySpendData.CAT_DINING, Money(40000))
+        val dining = nov.value.value!!.lines.first { it.categoryId == FakeQualitySpendData.CAT_DINING }
+        assertEquals(Money(1060), dining.remaining)
+        assertEquals(Money(285000), nov.value.value!!.totalBudget)
+
+        b.categories.setRollover(FakeQualitySpendData.CAT_SHOPPING, true)
+        assertTrue(nov.value.value!!.lines.first { it.categoryId == FakeQualitySpendData.CAT_SHOPPING }.rollover)
+
+        b.categories.create("Pets", Money(5000), false)
+        assertEquals("Pets", nov.value.value!!.lines.last().categoryName)
+
+        b.budgets.setMonthOverride(b.data.month, FakeQualitySpendData.CAT_GAS, null)
+        assertEquals(null, nov.value.value!!.lines.first { it.categoryId == FakeQualitySpendData.CAT_GAS }.budget)
+        b.budgets.clearMonthOverride(b.data.month, FakeQualitySpendData.CAT_GAS)
+        assertEquals(Money(25000), nov.value.value!!.lines.first { it.categoryId == FakeQualitySpendData.CAT_GAS }.budget)
+
+        b.categories.merge(FakeQualitySpendData.CAT_ENTERTAINMENT, FakeQualitySpendData.CAT_SHOPPING)
+        assertEquals(Money(28914 + 9748), nov.value.value!!.lines.first { it.categoryId == FakeQualitySpendData.CAT_SHOPPING }.spent)
+        assertEquals(b.data.budget.totalSpent, nov.value.value!!.totalSpent)
+    }
+
+    @Test fun `fake undo puts the row back exactly`() = runTest {
+        val b = FakeBackend()
+        val before = b.data.chipotle
+        b.transactions.categorize(before.id, FakeQualitySpendData.CAT_GROCERIES)
+        b.transactions.restore(before)
+        assertEquals(before, b.transactions.get(before.id).let { (it as ApiResult.Ok).value })
+        assertEquals(6, b.transactions.reviewQueue.value.count)
     }
 
     @Test fun `fake categories reject duplicate names`() = runTest {

@@ -176,4 +176,35 @@ class RepositoryTest {
         assertEquals(6, after.needsReviewCount)
         assertEquals(reviewIds, after.reviewPreview.map { it.id })
     }
+
+    @Test fun `undo restores a bank suggestion by letting the server decide again`() = test { env ->
+        env.serveReviewQueue()
+        env.server.on("PATCH /v1/transactions/chipotle") { req ->
+            val u = QualitySpendJson.decodeFromString(TransactionUpdate.serializer(), env.server.bodyOf(req))
+            if (u.autoCategory) ok(json(sampleTxnDto("chipotle", date = "2026-11-27", categoryId = "cat-dining", source = "plaid", needsReview = true)))
+            else ok(json(sampleTxnDto("chipotle", date = "2026-11-27", categoryId = "cat-groceries", source = "manual", needsReview = false)))
+        }
+        env.txns.refreshReviewQueue()
+        env.txns.reviewQueue.await { it.count == 3 }
+        val before = env.store["chipotle"]!!
+        env.txns.categorize("chipotle", "cat-groceries")
+        val r = env.txns.restore(before)
+        val restored = (r as ApiResult.Ok).value
+        assertEquals("cat-dining", restored.suggestedCategoryId)
+        assertTrue(restored.needsReview)
+        val body = QualitySpendJson.decodeFromString(TransactionUpdate.serializer(), env.server.bodyOf(env.server.requests.last()))
+        assertEquals(TransactionUpdate(autoCategory = true, note = "", labelIds = emptyList(), reviewed = false, excluded = false), body)
+        env.txns.reviewQueue.await { it.count == 3 }
+    }
+
+    @Test fun `undo restores a hand-picked category as it was`() = test { env ->
+        env.server.on("GET /v1/transactions/t1") { ok(json(sampleTxnDto("t1", categoryId = "cat-kids", source = "manual", needsReview = false))) }
+        env.server.on("PATCH /v1/transactions/t1") { ok(json(sampleTxnDto("t1", categoryId = "cat-kids", source = "manual", needsReview = false))) }
+        val before = (env.txns.get("t1") as ApiResult.Ok).value
+        env.txns.restore(before)
+        val body = QualitySpendJson.decodeFromString(TransactionUpdate.serializer(), env.server.bodyOf(env.server.requests.last()))
+        assertEquals("cat-kids", body.categoryId)
+        assertEquals(false, body.autoCategory)
+        assertEquals(true, body.reviewed)
+    }
 }

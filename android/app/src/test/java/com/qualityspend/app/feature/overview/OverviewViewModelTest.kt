@@ -1,0 +1,92 @@
+package com.qualityspend.app.feature.overview
+
+import com.qualityspend.app.R
+import com.qualityspend.app.feature.common.UiText
+import com.qualityspend.app.feature.common.VmTest
+import com.qualityspend.app.ui.designsystem.components.ConnectionState
+import com.qualityspend.shared.core.AppError
+import com.qualityspend.shared.fake.FakeBackend
+import com.qualityspend.shared.fake.FakeQualitySpendData
+import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class OverviewViewModelTest : VmTest() {
+    private val backend = FakeBackend()
+    private fun vm() = OverviewViewModel(backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, backend.clock)
+
+    @Test fun `maps the November sample like m-home`() = runVm {
+        val vm = vm(); collect(vm.state)
+        val s = vm.state.value
+        assertEquals("Nov 2026", s.monthLabel)
+        val sum = assertNotNull(s.summary)
+        assertEquals("\$2,219.36", sum.totalSpent)
+        assertEquals("total, incl. \$34.99 uncategorized", sum.totalCaption)
+        assertEquals("\$2,184.37", sum.budgetSpent)
+        assertEquals("of \$2,800 · 78%", sum.budgetOf)
+        assertEquals("\$615.63 left", sum.left)
+        assertEquals("2 days left", sum.daysLeft)
+        assertEquals(6, s.reviewCount)
+        assertEquals(1, s.uncategorizedCount)
+        assertEquals(listOf("Chipotle", "Amazon", "Caribou Coffee"), s.reviewRows.map { it.merchant })
+        assertEquals("Dining out", s.reviewRows[0].suggestedName)
+        assertNull(s.reviewRows[1].suggestedName) // Amazon: nothing to confirm, open to choose
+        assertEquals(listOf("Groceries", "Dining out", "Shopping", "Kids & school"), s.topCategories.map { it.categoryName })
+        assertTrue(s.topCategories[1].over)
+        assertEquals("Over by \$39.40", s.topCategories[1].status)
+        assertEquals("BCU Visa Signature ••4417", s.connections[0].title)
+        assertEquals("synced 2 min ago", s.connections[0].detail)
+        assertEquals(ConnectionState.NeedsReauth, s.connections[1].state)
+    }
+
+    @Test fun `one-tap confirm removes the row at once and offers undo`() = runVm {
+        val vm = vm(); collect(vm.state)
+        vm.onAction(OverviewAction.Confirm("txn-chipotle"))
+        val s = vm.state.value
+        assertEquals(5, s.reviewCount)
+        assertEquals("Amazon", s.reviewRows.first().merchant)
+        val msg = assertNotNull(s.message)
+        assertEquals(UiText.res(R.string.overview_confirmed, "Chipotle", "Dining out"), msg.text)
+        vm.onAction(OverviewAction.MessageShown)
+        vm.onAction(OverviewAction.Undo(assertNotNull(msg.undo)))
+        assertEquals(6, vm.state.value.reviewCount)
+        assertEquals("Chipotle", vm.state.value.reviewRows.first().merchant)
+    }
+
+    @Test fun `confirm failure rolls back and says changes were not saved`() = runVm {
+        val vm = vm(); collect(vm.state)
+        backend.failNext = AppError.Offline
+        vm.onAction(OverviewAction.Confirm("txn-chipotle"))
+        assertEquals(6, vm.state.value.reviewCount)
+        assertEquals(UiText.Plain(AppError.Offline.writeMessage), vm.state.value.message?.text)
+    }
+
+    @Test fun `pull to refresh syncs and reports read errors`() = runVm {
+        val vm = vm(); collect(vm.state)
+        backend.failNext = AppError.Offline
+        vm.onAction(OverviewAction.Sync)
+        assertEquals(false, vm.state.value.syncing)
+        assertEquals(UiText.Plain(AppError.Offline.readMessage), vm.state.value.message?.text)
+    }
+
+    @Test fun `month picker switches months`() = runVm {
+        val vm = vm(); collect(vm.state)
+        vm.onAction(OverviewAction.OpenMonthPicker)
+        assertTrue(vm.state.value.monthPickerOpen)
+        assertEquals("November 2026", vm.state.value.monthOptions.first().second)
+        vm.onAction(OverviewAction.PickMonth(vm.state.value.monthOptions[1].first))
+        assertEquals("Oct 2026", vm.state.value.monthLabel)
+        assertTrue(!vm.state.value.monthPickerOpen)
+    }
+
+    @Test fun `no connections shows the link-your-bank state`() = runVm {
+        val data = FakeQualitySpendData(includeReauthExample = false)
+        val b = FakeBackend(data)
+        b.connectionsRepo.remove(FakeQualitySpendData.ITEM_BCU)
+        val vm = OverviewViewModel(b.overview, b.transactions, b.connectionsRepo, b.categories, b.clock); collect(vm.state)
+        b.overview.refresh(data.month)
+        assertTrue(vm.state.value.noConnections)
+    }
+}

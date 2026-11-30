@@ -1,0 +1,139 @@
+package com.qualityspend.app.feature.transactions
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.qualityspend.app.R
+import com.qualityspend.app.feature.common.UiMessage
+import com.qualityspend.app.feature.common.UiText
+import com.qualityspend.app.feature.common.syncMessage
+import com.qualityspend.shared.core.ApiResult
+import com.qualityspend.shared.repo.AppClock
+import com.qualityspend.shared.repo.CategoriesRepository
+import com.qualityspend.shared.repo.ConnectionsRepository
+import com.qualityspend.shared.repo.LabelsRepository
+import com.qualityspend.shared.repo.TransactionPager
+import com.qualityspend.shared.repo.TransactionsRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * Transactions (m-transactions + m-transactions-review): search, filter chips, date-grouped paged
+ * list, swipe to mark reviewed. One shared [TransactionPager] per filter; rows come from the shared
+ * cache, so a categorize anywhere updates this list at once.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class TransactionsViewModel(
+    savedStateHandle: SavedStateHandle,
+    private val transactions: TransactionsRepository,
+    private val categories: CategoriesRepository,
+    private val labels: LabelsRepository,
+    private val connections: ConnectionsRepository,
+    private val clock: AppClock,
+) : ViewModel() {
+
+    private val initialView = if (savedStateHandle.get<Boolean>("needsReview") == true) TxnView.NeedsReview else TxnView.All
+    private val local = MutableStateFlow(TransactionsUiState(filters = TxnFilters(view = initialView)))
+    private var searchJob: Job? = null
+
+    private val pager: StateFlow<TransactionPager> = local.map { it.filters.toFilter() }
+        .distinctUntilChanged()
+        .map { f -> transactions.pager(f).also { p -> viewModelScope.launch { p.refresh() } } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, transactions.pager(local.value.filters.toFilter()))
+
+    val state: StateFlow<TransactionsUiState> = combine(
+        pager.flatMapLatest { it.state },
+        combine(categories.categories, labels.labels, connections.connections) { c, l, conn -> Triple(c.value.orEmpty(), l.value.orEmpty(), conn.value.orEmpty().flatMap { it.accounts }) },
+        transactions.reviewQueue,
+        local,
+    ) { paged, (cats, labs, accounts), queue, l ->
+        transactionsUiState(paged, cats, labs, accounts, queue.count, clock.today(), l)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TransactionsUiState(loading = true, filters = local.value.filters))
+
+    init {
+        viewModelScope.launch { transactions.refreshReviewQueue() }
+        viewModelScope.launch { categories.refresh() }
+        viewModelScope.launch { labels.refresh() }
+    }
+
+    /** Switch views from outside (e.g. the Overview review card re-selecting this tab). */
+    fun showView(view: TxnView) = onAction(TransactionsAction.SetView(view))
+
+    fun onAction(action: TransactionsAction) {
+        when (action) {
+            is TransactionsAction.Search -> search(action.text)
+            is TransactionsAction.SetView -> setFilters { it.copy(view = action.view) }
+            TransactionsAction.TogglePending -> setFilters { it.copy(pending = !it.pending) }
+            is TransactionsAction.OpenSheet -> local.update { it.copy(sheet = action.sheet) }
+            TransactionsAction.CloseSheet -> local.update { it.copy(sheet = null) }
+            is TransactionsAction.PickCategory -> {
+                local.update { it.copy(sheet = null) }
+                setFilters { it.copy(categoryId = action.categoryId) }
+            }
+            is TransactionsAction.PickAccount -> {
+                local.update { it.copy(sheet = null) }
+                setFilters { it.copy(accountId = action.accountId) }
+            }
+            TransactionsAction.ClearFilters -> {
+                searchJob?.cancel()
+                local.update { it.copy(searchText = "", filters = TxnFilters(view = it.filters.view)) }
+            }
+            is TransactionsAction.MarkReviewed -> markReviewed(action.id, true)
+            TransactionsAction.LoadMore -> viewModelScope.launch { pager.value.loadMore() }
+            TransactionsAction.Sync -> sync()
+            TransactionsAction.Retry -> viewModelScope.launch { pager.value.refresh() }
+            TransactionsAction.MessageShown -> local.update { it.copy(message = null) }
+            is TransactionsAction.Undo -> (action.token as? UndoMarkReviewed)?.let { markReviewed(it.id, false) }
+        }
+    }
+
+    private fun setFilters(f: (TxnFilters) -> TxnFilters) = local.update { it.copy(filters = f(it.filters)) }
+
+    private fun search(text: String) {
+        local.update { it.copy(searchText = text) }
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            if (text.isNotEmpty()) delay(SEARCH_DEBOUNCE_MS)
+            setFilters { it.copy(search = text) }
+        }
+    }
+
+    private fun markReviewed(id: String, reviewed: Boolean) {
+        val merchant = pager.value.state.value.items.firstOrNull { it.id == id }?.merchant
+            ?: transactions.reviewQueue.value.items.firstOrNull { it.id == id }?.merchant.orEmpty()
+        viewModelScope.launch {
+            val r = transactions.markReviewed(id, reviewed)
+            val msg = when {
+                r is ApiResult.Err -> UiMessage.writeFailed(r.error)
+                reviewed -> UiMessage(UiText.res(R.string.txns_marked_reviewed, merchant), undo = UndoMarkReviewed(id))
+                else -> null
+            }
+            local.update { it.copy(message = msg) }
+        }
+    }
+
+    private fun sync() {
+        if (local.value.syncing) return
+        local.update { it.copy(syncing = true) }
+        viewModelScope.launch {
+            val r = connections.syncAll()
+            pager.value.refresh()
+            local.update { it.copy(syncing = false, message = r.syncMessage()) }
+        }
+    }
+
+    companion object {
+        const val SEARCH_DEBOUNCE_MS = 300L
+    }
+}

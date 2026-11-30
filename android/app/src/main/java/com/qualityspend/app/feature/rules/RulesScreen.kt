@@ -1,0 +1,269 @@
+package com.qualityspend.app.feature.rules
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.qualityspend.app.R
+import com.qualityspend.app.feature.categories.CategoryOption
+import com.qualityspend.app.feature.categories.CategoryPickerList
+import com.qualityspend.app.feature.common.FeatureIcons
+import com.qualityspend.app.feature.common.FeatureSheet
+import com.qualityspend.app.feature.common.MessageEffect
+import com.qualityspend.app.feature.common.asString
+import com.qualityspend.app.ui.designsystem.components.EmptyState
+import com.qualityspend.app.ui.designsystem.components.ErrorState
+import com.qualityspend.app.ui.designsystem.components.FieldLabel
+import com.qualityspend.app.ui.designsystem.components.HelperText
+import com.qualityspend.app.ui.designsystem.components.InlineErrorBanner
+import com.qualityspend.app.ui.designsystem.components.LabelChip
+import com.qualityspend.app.ui.designsystem.components.QsConfirmDialog
+import com.qualityspend.app.ui.designsystem.components.QsDivider
+import com.qualityspend.app.ui.designsystem.components.QsFilterChip
+import com.qualityspend.app.ui.designsystem.components.QsIconButton
+import com.qualityspend.app.ui.designsystem.components.QsLabeledSwitch
+import com.qualityspend.app.ui.designsystem.components.QsListCard
+import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
+import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
+import com.qualityspend.app.ui.designsystem.components.QsTextButton
+import com.qualityspend.app.ui.designsystem.components.QsTextField
+import com.qualityspend.app.ui.designsystem.components.QsToggleChip
+import com.qualityspend.app.ui.designsystem.components.QsTopBar
+import com.qualityspend.app.ui.designsystem.components.SkeletonList
+import com.qualityspend.app.ui.designsystem.components.qsSwitchColors
+import com.qualityspend.app.ui.designsystem.icons.QsIcons
+import com.qualityspend.app.ui.designsystem.theme.QsTheme
+import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
+import com.qualityspend.shared.core.Loadable
+import com.qualityspend.shared.fake.FakeQualitySpendData
+import com.qualityspend.shared.model.RuleField
+
+@Composable
+fun RulesRoute(onBack: () -> Unit, vm: RulesViewModel = org.koin.compose.viewmodel.koinViewModel()) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    MessageEffect(state.message, onShown = { vm.onAction(RulesAction.MessageShown) })
+    RulesScreen(state, vm::onAction, onBack)
+    state.editor?.let { model ->
+        RuleEditorSheet(model, vm::onAction)
+        if (model.editor.confirmDelete) {
+            QsConfirmDialog(
+                title = stringResource(R.string.rule_delete_confirm_title),
+                body = stringResource(R.string.rule_delete_confirm_body, model.editor.value.ifBlank { "…" }),
+                confirmLabel = stringResource(R.string.rule_delete),
+                onConfirm = { vm.onAction(RulesAction.ConfirmDelete) },
+                onDismiss = { vm.onAction(RulesAction.CancelDelete) },
+                dismissLabel = stringResource(R.string.common_cancel),
+            )
+        }
+    }
+}
+
+/** m-rules. Stateless. */
+@Composable
+fun RulesScreen(state: RulesUiState, onAction: (RulesAction) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxSize()) {
+        QsTopBar(stringResource(R.string.rules_title), onBack = onBack, backLabel = stringResource(R.string.rules_back)) {
+            if (state.rules.size > 1) {
+                QsTextButton(stringResource(if (state.reordering) R.string.common_done else R.string.common_reorder), { onAction(RulesAction.ToggleReorder) })
+            }
+        }
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            HelperText(stringResource(R.string.rules_intro))
+            when {
+                state.loading -> SkeletonList(rows = 3)
+                state.error != null -> ErrorState(state.error, onRetry = { onAction(RulesAction.Retry) })
+                state.rules.isEmpty() -> EmptyState(
+                    title = stringResource(R.string.rules_empty_title),
+                    body = stringResource(R.string.rules_empty_body),
+                    icon = QsIcons.Rules,
+                    actionLabel = stringResource(R.string.rules_add),
+                    onAction = { onAction(RulesAction.Add) },
+                )
+                else -> {
+                    state.staleError?.let { InlineErrorBanner(it, onRetry = { onAction(RulesAction.Retry) }) }
+                    val listLabel = stringResource(R.string.rules_list)
+                    QsListCard(Modifier.semantics { contentDescription = listLabel }) {
+                        state.rules.forEachIndexed { i, rule ->
+                            RuleRow(rule, state.reordering, onAction)
+                            if (i < state.rules.lastIndex) QsDivider()
+                        }
+                    }
+                    QsSecondaryButton(stringResource(R.string.rules_add), { onAction(RulesAction.Add) }, icon = QsIcons.Plus, emphasis = true, modifier = Modifier.fillMaxWidth())
+                    HelperText(stringResource(R.string.rules_footer))
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RuleRow(rule: RuleRowModel, reordering: Boolean, onAction: (RulesAction) -> Unit) {
+    val c = QsTheme.colors
+    val target = rule.categoryName ?: rule.labels.joinToString().ifEmpty { stringResource(R.string.rules_no_category) }
+    val name = stringResource(R.string.rules_enabled_a11y, rule.number, rule.condition, target)
+    val up = stringResource(R.string.common_move_up_named, name)
+    val down = stringResource(R.string.common_move_down_named, name)
+    val moves = buildList {
+        if (rule.canMoveUp) add(CustomAccessibilityAction(stringResource(R.string.common_move_up)) { onAction(RulesAction.Move(rule.id, -1)); true })
+        if (rule.canMoveDown) add(CustomAccessibilityAction(stringResource(R.string.common_move_down)) { onAction(RulesAction.Move(rule.id, 1)); true })
+    }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("${rule.number}", style = QsTheme.type.captionStrong, color = c.muted, modifier = Modifier.width(16.dp).clearAndSetSemantics { })
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { customActions = moves }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(rule.condition, style = QsTheme.type.bodyMedium, color = if (rule.enabled) c.ink else c.muted)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                Icon(QsIcons.ArrowRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(16.dp))
+                Text(rule.categoryName ?: stringResource(R.string.rules_no_category), style = QsTheme.type.small, color = c.muted)
+                rule.labels.forEach { LabelChip(it) }
+            }
+        }
+        if (reordering) {
+            QsIconButton(FeatureIcons.ChevronUp, up, { onAction(RulesAction.Move(rule.id, -1)) }, enabled = rule.canMoveUp, tint = if (rule.canMoveUp) c.ink else c.hairline)
+            QsIconButton(QsIcons.ChevronDown, down, { onAction(RulesAction.Move(rule.id, 1)) }, enabled = rule.canMoveDown, tint = if (rule.canMoveDown) c.ink else c.hairline)
+        } else {
+            Row(
+                Modifier
+                    .heightIn(min = 48.dp)
+                    .toggleable(value = rule.enabled, role = Role.Switch, onValueChange = { onAction(RulesAction.SetEnabled(rule.id, it)) })
+                    .semantics { contentDescription = name }
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Switch(checked = rule.enabled, onCheckedChange = null, colors = qsSwitchColors())
+            }
+            QsIconButton(QsIcons.Edit, stringResource(R.string.rules_edit_a11y, rule.number), { onAction(RulesAction.Edit(rule.id)) }, tint = c.muted)
+        }
+    }
+}
+
+/** Add / edit rule: When <field> <operator> <value> → Then <category> + <labels>; on/off; apply to past. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun RuleEditorSheet(model: RuleEditorModel, onAction: (RulesAction) -> Unit, asSheet: Boolean = true) {
+    val e = model.editor
+    val change = { ne: com.qualityspend.app.feature.rules.RuleEditor -> onAction(RulesAction.EditorChange(ne)) }
+    FeatureSheet(
+        title = stringResource(if (e.ruleId == null) R.string.rule_new_title else R.string.rule_edit_title),
+        onDismiss = { onAction(RulesAction.Dismiss) },
+        asSheet = asSheet,
+        footer = {
+            QsPrimaryButton(stringResource(R.string.rule_save), { onAction(RulesAction.Save) }, loading = e.saving, modifier = Modifier.fillMaxWidth())
+            if (e.ruleId != null) {
+                QsTextButton(stringResource(R.string.rule_delete), { onAction(RulesAction.RequestDelete) }, icon = QsIcons.Trash, muted = true, modifier = Modifier.fillMaxWidth())
+            }
+        },
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(stringResource(R.string.rule_when), style = QsTheme.type.cardTitle, color = QsTheme.colors.ink, modifier = Modifier.semantics { heading() })
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FieldLabel(stringResource(R.string.rule_field))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    RuleField.entries.forEach { f -> QsFilterChip(f.label, e.field == f, { change(e.copy(field = f)) }) }
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FieldLabel(stringResource(R.string.rule_operator))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    model.operators.forEach { op -> QsFilterChip(op.label, e.op == op, { change(e.copy(op = op)) }) }
+                }
+            }
+            if (e.field == RuleField.Account) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FieldLabel(stringResource(R.string.rule_value_account))
+                    CategoryPickerList(model.accounts, onPick = { o -> o.id?.let { change(e.copy(value = it)) } })
+                    e.valueError?.let { Text(it.asString(), style = QsTheme.type.captionMedium, color = QsTheme.colors.ink) }
+                }
+            } else {
+                QsTextField(
+                    value = e.value,
+                    onValueChange = { change(e.copy(value = it)) },
+                    label = stringResource(R.string.rule_value),
+                    placeholder = stringResource(if (e.field == RuleField.Amount) R.string.rule_value_amount_placeholder else R.string.rule_value_text_placeholder),
+                    prefix = if (e.field == RuleField.Amount) "$" else null,
+                    numeric = e.field == RuleField.Amount,
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrect = false,
+                    error = e.valueError?.asString(),
+                    imeAction = ImeAction.Done,
+                )
+            }
+            QsDivider()
+            Text(stringResource(R.string.rule_then), style = QsTheme.type.cardTitle, color = QsTheme.colors.ink, modifier = Modifier.semantics { heading() })
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FieldLabel(stringResource(R.string.rule_category))
+                val none = CategoryOption(null, stringResource(R.string.rules_no_category), selected = e.categoryId == null, uncategorized = true)
+                CategoryPickerList(model.categoryOptions + none, onPick = { o -> change(e.copy(categoryId = o.id)) })
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FieldLabel(stringResource(R.string.rule_labels))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    model.labels.forEach { l ->
+                        QsToggleChip(l.name, l.checked, onCheckedChange = { on -> change(e.copy(labelIds = if (on) e.labelIds + l.id else e.labelIds - l.id)) })
+                    }
+                }
+                e.thenError?.let {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(QsIcons.Warning, contentDescription = null, tint = QsTheme.colors.ink, modifier = Modifier.size(14.dp))
+                        Text(it.asString(), style = QsTheme.type.captionMedium, color = QsTheme.colors.ink)
+                    }
+                }
+            }
+            QsDivider()
+            QsLabeledSwitch(stringResource(R.string.rule_enabled), e.enabled, { change(e.copy(enabled = it)) }, Modifier.fillMaxWidth())
+            QsLabeledSwitch(
+                stringResource(R.string.rule_apply_past),
+                e.applyToPast,
+                { change(e.copy(applyToPast = it)) },
+                Modifier.fillMaxWidth(),
+                description = stringResource(R.string.rule_apply_past_hint),
+            )
+        }
+    }
+}
+
+fun previewRulesState(data: FakeQualitySpendData = FakeQualitySpendData(), editor: RuleEditor? = null): RulesUiState =
+    rulesUiState(Loadable(data.rules), data.categories, data.labels, data.connections.flatMap { it.accounts }, editor = editor)
+
+@Preview(widthDp = 390, heightDp = 844)
+@Composable
+private fun RulesPreview() {
+    QualitySpendTheme { RulesScreen(previewRulesState(), {}, {}) }
+}

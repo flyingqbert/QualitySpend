@@ -110,6 +110,26 @@ internal class TransactionsRepositoryImpl(
         return mutate(id, { it.copy(splits = splits) }) { api.setSplits(id, splits.map { it.toDto() }) }
     }
 
+    override suspend fun restore(previous: Transaction): ApiResult<Transaction> {
+        val id = previous.id
+        val current = store[id]
+        val manual = previous.categorySource == CategorySource.Manual
+        val update = TransactionUpdate(
+            categoryId = if (manual) previous.categoryId else null,
+            clearCategory = manual && previous.categoryId == null,
+            // Not hand-picked before: let rules and the bank's category decide again, so the suggestion returns.
+            autoCategory = !manual,
+            note = previous.note.orEmpty(),
+            labelIds = previous.labelIds,
+            reviewed = !previous.needsReview,
+            excluded = previous.excluded,
+        )
+        val result = mutate(id, { previous }) { api.updateTransaction(id, update) }
+        if (result !is ApiResult.Ok || current == null || current.splits == previous.splits) return result
+        // Splits are a separate call; put the old lines back (or un-split).
+        return mutate(id, { it.copy(splits = previous.splits) }) { api.setSplits(id, previous.splits.map { s -> s.toDto() }) }
+    }
+
     override suspend fun bulkUpdate(
         ids: List<String>,
         categoryId: String?,

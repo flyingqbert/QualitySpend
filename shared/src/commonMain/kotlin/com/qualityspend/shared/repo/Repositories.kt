@@ -116,6 +116,13 @@ interface TransactionsRepository {
     suspend fun setExcluded(id: String, excluded: Boolean): ApiResult<Transaction>
     /** Empty list un-splits. Checked locally first: lines must add up ([AppError.SplitMismatch]). */
     suspend fun setSplits(id: String, splits: List<Split>): ApiResult<Transaction>
+    /**
+     * Undo: puts a transaction back the way it was before an edit ([previous] is the row captured
+     * before the edit). Restores category and its source (a bank/rule suggestion comes back as a
+     * suggestion), review state, labels, note, excluded and splits. Optimistic, like every edit.
+     */
+    suspend fun restore(previous: Transaction): ApiResult<Transaction>
+
     suspend fun bulkUpdate(
         ids: List<String>,
         categoryId: String? = null,

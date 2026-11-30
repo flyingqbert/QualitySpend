@@ -8,6 +8,15 @@ import com.qualityspend.app.core.auth.SignOutThisDevice
 import com.qualityspend.app.core.device.DeviceNames
 import com.qualityspend.app.core.settings.AppPreferences
 import com.qualityspend.app.feature.accounts.AccountsViewModel
+import com.qualityspend.app.feature.budgets.BudgetEditViewModel
+import com.qualityspend.app.feature.budgets.BudgetsViewModel
+import com.qualityspend.app.feature.categories.ManageCategoriesViewModel
+import com.qualityspend.app.feature.categories.NewCategoryViewModel
+import com.qualityspend.app.feature.detail.TransactionDetailViewModel
+import com.qualityspend.app.feature.overview.OverviewViewModel
+import com.qualityspend.app.feature.rules.RulesViewModel
+import com.qualityspend.app.feature.split.SplitViewModel
+import com.qualityspend.app.feature.transactions.TransactionsViewModel
 import com.qualityspend.app.feature.signin.SignInViewModel
 import com.qualityspend.app.navigation.AppShellViewModel
 import com.qualityspend.shared.auth.ApiConfig
@@ -60,4 +69,13 @@ val viewModelsModule = module {
     viewModelOf(::AppShellViewModel)
     viewModelOf(::SignInViewModel)
     viewModelOf(::AccountsViewModel)
+    viewModelOf(::OverviewViewModel)
+    viewModelOf(::TransactionsViewModel)
+    viewModelOf(::TransactionDetailViewModel)
+    viewModelOf(::SplitViewModel)
+    viewModelOf(::BudgetsViewModel)
+    viewModelOf(::BudgetEditViewModel)
+    viewModelOf(::RulesViewModel)
+    viewModelOf(::ManageCategoriesViewModel)
+    viewModelOf(::NewCategoryViewModel)
 }

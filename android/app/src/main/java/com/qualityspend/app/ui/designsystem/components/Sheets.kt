@@ -39,8 +39,14 @@ fun QsBottomSheet(
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     subtitle: String? = null,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
+    /** Previews / Paparazzi: render the sheet's content inline (no window) from the same call. */
+    inline: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (inline) {
+        QsSheetContent(title = title, onClose = onDismiss, modifier = modifier, subtitle = subtitle, footer = footer, content = content)
+        return
+    }
     val c = QsTheme.colors
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -84,8 +90,10 @@ fun QsSheetContent(
             }
             QsIconButton(QsIcons.Close, contentDescription = "Close", onClick = onClose, tint = c.muted)
         }
+        // weight(fill = false): a tall body shrinks (and scrolls, if the caller made it scrollable)
+        // instead of pushing the pinned footer off screen.
         Column(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+            Modifier.weight(1f, fill = false).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content,
         )
