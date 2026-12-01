@@ -383,7 +383,7 @@ fun AccountSettingsSheet(model: AccountSettingsModel, onAction: (AccountsAction)
                     onCheckedChange = { onAction(AccountsAction.SetAccountInOverview(model.accountId, it)) },
                     description = "Off: still in Transactions and search, left out of Overview and budget totals",
                     enabled = model.shown,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                 )
             }
             if (model.canSetLimit) {
