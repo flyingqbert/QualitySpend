@@ -4,7 +4,9 @@ import com.qualityspend.Services
 import com.qualityspend.plaid.HttpPlaidApi
 import com.qualityspend.plaid.PlaidWebhook
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.request.receive
+import io.ktor.server.request.receiveChannel
+import io.ktor.utils.io.readRemaining
+import kotlinx.io.readByteArray
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
@@ -15,7 +17,16 @@ fun Route.webhookRoutes(s: Services) {
     val log = LoggerFactory.getLogger("PlaidWebhook")
 
     post("/webhooks/plaid") {
-        val body = call.receive<ByteArray>()
+        // Unauthenticated endpoint: read at most MAX_WEBHOOK_BYTES before verifying anything.
+        if ((call.request.headers["Content-Length"]?.toLongOrNull() ?: 0) > MAX_WEBHOOK_BYTES) {
+            call.respond(HttpStatusCode.PayloadTooLarge)
+            return@post
+        }
+        val body = call.receiveChannel().readRemaining(MAX_WEBHOOK_BYTES + 1L).readByteArray()
+        if (body.size > MAX_WEBHOOK_BYTES) {
+            call.respond(HttpStatusCode.PayloadTooLarge)
+            return@post
+        }
         if (s.verifyWebhooks && !s.webhookVerifier.verify(call.request.headers["Plaid-Verification"], body)) {
             log.warn("Rejected a webhook that failed signature verification")
             call.respond(HttpStatusCode.Unauthorized)
@@ -31,3 +42,6 @@ fun Route.webhookRoutes(s: Services) {
         call.respond(HttpStatusCode.OK)
     }
 }
+
+/** Plaid webhooks are a few hundred bytes; anything far bigger isn't from Plaid. */
+private const val MAX_WEBHOOK_BYTES = 64 * 1024

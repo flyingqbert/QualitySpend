@@ -429,6 +429,8 @@ class ApiFlowTest {
             client.post("/webhooks/plaid") {
                 setBody("""{"webhook_type":"ITEM","webhook_code":"ERROR","item_id":"item-pub1","error":{"error_code":"ITEM_LOGIN_REQUIRED"}}""")
             }.also { assertEquals(HttpStatusCode.OK, it.status) }
+            // Oversized bodies are refused before anything else happens.
+            client.post("/webhooks/plaid") { setBody("x".repeat(70_000)) }.also { assertEquals(HttpStatusCode.PayloadTooLarge, it.status) }
             assertEquals("needs_reauth", web.get("/v1/connections").body<List<ConnectionDto>>().single().status)
 
             // The website opens Link in update mode with the same item — no new public token needed.

@@ -72,6 +72,7 @@ data class AccountsResponse(val accounts: List<PlaidAccount>, val item: PlaidIte
 data class PlaidItemInfo(
     @SerialName("item_id") val itemId: String,
     @SerialName("institution_id") val institutionId: String? = null,
+    @SerialName("institution_name") val institutionName: String? = null,
 )
 
 @Serializable

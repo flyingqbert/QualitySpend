@@ -113,7 +113,9 @@ class ConnectionService(
                 """INSERT INTO plaid_items (user_id, plaid_item_id, access_token_enc, institution_id, institution_name)
                    VALUES (?, ?, ?, ?, ?) RETURNING id""",
                 userId, exchanged.itemId, cipher.encrypt(exchanged.accessToken),
-                req.institutionId ?: accounts.item.institutionId, req.institutionName,
+                // Plaid's own values win over what the client says (the name is shown back to the user).
+                accounts.item.institutionId ?: req.institutionId?.take(MAX_INPUT_ID),
+                accounts.item.institutionName ?: req.institutionName?.trim()?.take(MAX_INSTITUTION_NAME)?.ifEmpty { null },
             ) { it.uuid("id") }!!
             upsertAccounts(userId, id, accounts.accounts)
             id
@@ -181,3 +183,6 @@ class ConnectionService(
         }
     }
 }
+
+private const val MAX_INSTITUTION_NAME = 100
+private const val MAX_INPUT_ID = 64

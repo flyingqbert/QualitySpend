@@ -52,6 +52,7 @@ class RuleEngineTest {
     @Test fun `validation rejects nonsense`() {
         assertFailsWith<ApiException> { RuleEngine.validate("amount", "contains", "5") }
         assertFailsWith<ApiException> { RuleEngine.validate("merchant", "gt", "x") }
+        assertFailsWith<ApiException> { RuleEngine.validate("merchant", "contains", "x".repeat(201)) }
         assertFailsWith<ApiException> { RuleEngine.validate("amount", "gt", "12.345") }
         assertFailsWith<ApiException> { RuleEngine.validate("nickname", "is", "x") }
         assertEquals("Costco", RuleEngine.validate("merchant", "contains", "  Costco "))

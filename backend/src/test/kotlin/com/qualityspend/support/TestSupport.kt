@@ -78,7 +78,12 @@ class FakePlaid : PlaidApi {
         removedTokens += accessToken
     }
 
-    override suspend fun getWebhookVerificationKey(keyId: String): JwkKey = webhookKey ?: error("no key")
+    var webhookKeyFetches = 0
+
+    override suspend fun getWebhookVerificationKey(keyId: String): JwkKey {
+        webhookKeyFetches++
+        return webhookKey ?: error("no key")
+    }
 
     fun page(
         added: List<PlaidTransaction> = emptyList(),

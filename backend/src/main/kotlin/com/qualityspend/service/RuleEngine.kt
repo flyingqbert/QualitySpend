@@ -29,6 +29,7 @@ data class RuleFacts(
 )
 
 object RuleEngine {
+    private const val MAX_VALUE_LENGTH = 200
     private val textOps = setOf(RuleOp.Contains, RuleOp.Is, RuleOp.StartsWith)
     private val amountOps = setOf(RuleOp.Is, RuleOp.GreaterThan, RuleOp.LessThan)
 
@@ -38,6 +39,7 @@ object RuleEngine {
         val o = RuleOp.parseOrNull(op)
         val trimmed = value.trim()
         if (trimmed.isEmpty()) throw badRequest("value is required")
+        if (trimmed.length > MAX_VALUE_LENGTH) throw badRequest("value must be at most $MAX_VALUE_LENGTH characters")
         return if (f == RuleField.Amount) {
             if (o !in amountOps) throw badRequest("amount rules use is, gt or lt")
             dollarsToCents(trimmed) ?: throw badRequest("amount value must be a dollar amount like 50.00")

@@ -66,7 +66,7 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
         }
         f.needsReview?.let { where.append(" AND t.needs_review = ?"); params += it }
         f.pending?.let { where.append(" AND t.pending = ?"); params += it }
-        f.search?.trim()?.takeIf { it.isNotEmpty() }?.let {
+        f.search?.trim()?.take(MAX_SEARCH_LENGTH)?.takeIf { it.isNotEmpty() }?.let {
             // Merchant, note or any label name ("Spring Break"), as the search field promises.
             where.append(
                 """ AND (t.merchant ILIKE ? OR t.note ILIKE ? OR EXISTS (SELECT 1 FROM transaction_labels tl JOIN labels l ON l.id = tl.label_id
@@ -265,3 +265,6 @@ internal fun Tx.toDtos(rows: List<TxnRow>): List<TransactionDto> {
         )
     }
 }
+
+/** Longer search text is cut, not refused: nobody types 100 characters into the search field. */
+private const val MAX_SEARCH_LENGTH = 100

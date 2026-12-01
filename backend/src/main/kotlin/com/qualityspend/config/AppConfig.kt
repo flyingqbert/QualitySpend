@@ -36,7 +36,12 @@ data class AppConfig(
             fun req(key: String) = opt(key)
                 ?: throw IllegalStateException("Missing setting $key. Copy .env.example to .env and fill it in.")
 
-            val isLocal = (opt("APP_ENV") ?: "local") == "local"
+            // Fail closed: there is no default environment, so a deploy that forgets APP_ENV doesn't start
+            // with local-only shortcuts (dev sign-in, webhook verification off, default DB password).
+            val isLocal = req("APP_ENV") == "local"
+            val onCloudRun = opt("K_SERVICE") != null
+            check(!(isLocal && onCloudRun)) { "APP_ENV=local on Cloud Run (K_SERVICE is set). Set APP_ENV=production." }
+            fun local(key: String, default: String) = if (isLocal) opt(key) ?: default else req(key)
             val keyB64 = opt("TOKEN_ENCRYPTION_KEY") ?: throw IllegalStateException(
                 "Missing TOKEN_ENCRYPTION_KEY. Generate one with: openssl rand -base64 32",
             )
@@ -47,9 +52,9 @@ data class AppConfig(
                 port = opt("PORT")?.toInt() ?: 8080,
                 isLocal = isLocal,
                 corsOrigins = opt("CORS_ORIGINS")?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty(),
-                databaseUrl = opt("DATABASE_URL") ?: "jdbc:postgresql://localhost:5432/qualityspend",
-                databaseUser = opt("DATABASE_USER") ?: "qualityspend",
-                databasePassword = opt("DATABASE_PASSWORD") ?: "qualityspend",
+                databaseUrl = local("DATABASE_URL", "jdbc:postgresql://localhost:5432/qualityspend"),
+                databaseUser = local("DATABASE_USER", "qualityspend"),
+                databasePassword = local("DATABASE_PASSWORD", "qualityspend"),
                 firebaseProjectId = req("FIREBASE_PROJECT_ID"),
                 // The dev sign-in shortcut can never be switched on outside local development.
                 devAuthEnabled = isLocal && opt("DEV_AUTH_ENABLED")?.toBoolean() == true,
@@ -57,7 +62,8 @@ data class AppConfig(
                 plaidSecret = req("PLAID_SECRET"),
                 plaidEnv = PlaidEnv.valueOf((opt("PLAID_ENV") ?: "sandbox").uppercase()),
                 plaidWebhookUrl = opt("PLAID_WEBHOOK_URL"),
-                plaidWebhookVerify = opt("PLAID_WEBHOOK_VERIFY")?.toBoolean() ?: true,
+                // Turning webhook verification off is a local-testing switch only.
+                plaidWebhookVerify = !isLocal || opt("PLAID_WEBHOOK_VERIFY")?.toBoolean() != false,
                 tokenEncryptionKey = key,
             )
         }

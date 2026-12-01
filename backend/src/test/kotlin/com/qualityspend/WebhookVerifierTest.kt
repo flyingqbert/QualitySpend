@@ -1,5 +1,6 @@
 package com.qualityspend
 
+import kotlin.test.assertEquals
 import com.qualityspend.plaid.JwkKey
 import com.qualityspend.plaid.WebhookVerifier
 import com.qualityspend.support.FakePlaid
@@ -45,6 +46,17 @@ class WebhookVerifierTest {
     @Test fun `rejects a signature from another key`() = runBlocking {
         val other = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
         assertFalse(verifier.verify(jwt(body, now.epochSecond, other.private), body))
+    }
+
+    @Test fun `an unknown key id asks Plaid once, not on every request`() = runBlocking {
+        plaid.webhookKey = null
+        repeat(5) { assertFalse(verifier.verify(jwt(body, now.epochSecond), body)) }
+        assertEquals(1, plaid.webhookKeyFetches)
+    }
+
+    @Test fun `a known key is cached`() = runBlocking {
+        repeat(3) { assertTrue(verifier.verify(jwt(body, now.epochSecond), body)) }
+        assertEquals(1, plaid.webhookKeyFetches)
     }
 
     private fun b64(bytes: ByteArray) = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
