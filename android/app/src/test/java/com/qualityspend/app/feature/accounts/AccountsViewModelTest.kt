@@ -259,7 +259,7 @@ class AccountsViewModelTest {
         val job = launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         val checking = vm.state.value.activeAccounts.first { it.id == com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_SAMPLE }
         assertEquals("\$4,700.00 set aside", checking.setAsideText)
-        assertEquals("\$2,434.07 free to spend", checking.detailText)
+        assertEquals("\$2,434.07 free", checking.detailText)
         assertFalse(checking.freeOver)
         vm.onAction(AccountsAction.OpenAccountSettings(com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_SAMPLE))
         val b = vm.state.value.accountSettings!!.breakdown!!

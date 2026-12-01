@@ -293,6 +293,7 @@ private fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Unit
         Text(text, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = m)
     }
     val detailColor = if (model.overLimit || model.freeOver) c.warning else c.muted
+    val goals = model.setAsideText != null
     // "Credit card · Not in Overview" when the account isn't counted there.
     val typeLine = if (model.notInOverview) stringResource(R.string.accounts_not_in_overview, model.typeLabel) else model.typeLabel
     val settingsLabel = stringResource(R.string.accounts_account_settings)
@@ -316,31 +317,43 @@ private fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Unit
                 .padding(vertical = 12.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
-            // Height stand-in: the tallest row (title, amount, bar, type, detail).
+            // Height stand-in: the tallest row (title, amount, bar, type, detail). A row with goals puts its set-aside
+            // amount on the detail line (medium weight), so every row is the same height.
+            val lastLine = if (goals) QsTheme.type.captionMedium else QsTheme.type.caption
             Column(Modifier.alpha(0f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (stacked) {
                     one("A", QsTheme.type.bodyMedium, c.ink, Modifier)
                     one("A", amountStyle, c.ink, Modifier)
                     Box(Modifier.height(6.dp))
                     one("A", QsTheme.type.caption, c.ink, Modifier)
-                    one("A", QsTheme.type.caption, c.ink, Modifier)
+                    one("A", lastLine, c.ink, Modifier)
                 } else {
                     Row { one("A", QsTheme.type.bodyMedium, c.ink, Modifier); one("A", amountStyle, c.ink, Modifier) }
                     Box(Modifier.height(6.dp))
-                    one("A", QsTheme.type.caption, c.ink, Modifier)
+                    one("A", lastLine, c.ink, Modifier)
                 }
-                // A row with money set aside is one line taller (the set-aside line): rows may differ by that line.
-                if (model.setAsideText != null) one("A", QsTheme.type.captionMedium, c.ink, Modifier)
             }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val amount = model.balanceText ?: stringResource(R.string.accounts_no_balance)
                 val amountColor = if (model.balanceText == null) c.muted else c.ink
+                // A row with goals drops the type line (its name says checking or savings): "Not in Overview" is an
+                // icon by the name instead (TalkBack reads it from the row's label).
+                val title = @Composable { m: Modifier ->
+                    if (goals && model.notInOverview) {
+                        Row(m, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            one(model.title, QsTheme.type.bodyMedium, c.ink, Modifier.weight(1f, fill = false))
+                            Icon(FeatureIcons.EyeOff, contentDescription = null, tint = c.muted, modifier = Modifier.size(with(LocalDensity.current) { 14.sp.toDp() }))
+                        }
+                    } else {
+                        one(model.title, QsTheme.type.bodyMedium, c.ink, m)
+                    }
+                }
                 if (stacked) {
-                    one(model.title, QsTheme.type.bodyMedium, c.ink, Modifier)
+                    title(Modifier)
                     one(amount, amountStyle, amountColor, Modifier)
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        one(model.title, QsTheme.type.bodyMedium, c.ink, Modifier.weight(1f))
+                        title(Modifier.weight(1f))
                         one(amount, amountStyle, amountColor, Modifier)
                     }
                 }
@@ -361,21 +374,33 @@ private fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Unit
                         one(text, QsTheme.type.caption.copy(fontFeatureSettings = TabularNumbers), detailColor, Modifier)
                     }
                 }
-                if (stacked) {
-                    one(typeLine, QsTheme.type.caption, c.muted, Modifier)
-                    model.detailText?.let { detail(it) }
-                } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        one(typeLine, QsTheme.type.caption, c.muted, Modifier.weight(1f))
-                        model.detailText?.let { detail(it) }
-                    }
-                }
                 // Savings goals: the piggy bank in accent marks it; the words stay ink (accent text reads as a link).
-                model.setAsideText?.let {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val setAside = @Composable { text: String, m: Modifier ->
+                    Row(m, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         // Sized in sp, so it grows with the words at large text.
                         Icon(FeatureIcons.Savings, contentDescription = null, tint = c.accent, modifier = Modifier.size(with(LocalDensity.current) { 16.sp.toDp() }))
-                        one(it, QsTheme.type.captionMedium.copy(fontFeatureSettings = TabularNumbers), c.ink, Modifier)
+                        one(text, QsTheme.type.captionMedium.copy(fontFeatureSettings = TabularNumbers), c.ink, Modifier)
+                    }
+                }
+                val setAsideText = model.setAsideText
+                when {
+                    // "$20.00 set aside · $5,088.99 free": one line (two when stacked) instead of type, detail and set aside.
+                    setAsideText != null -> if (stacked) {
+                        setAside(setAsideText, Modifier)
+                        model.detailText?.let { detail(it) }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            setAside(setAsideText, Modifier.weight(1f))
+                            model.detailText?.let { detail(it) }
+                        }
+                    }
+                    stacked -> {
+                        one(typeLine, QsTheme.type.caption, c.muted, Modifier)
+                        model.detailText?.let { detail(it) }
+                    }
+                    else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        one(typeLine, QsTheme.type.caption, c.muted, Modifier.weight(1f))
+                        model.detailText?.let { detail(it) }
                     }
                 }
             }

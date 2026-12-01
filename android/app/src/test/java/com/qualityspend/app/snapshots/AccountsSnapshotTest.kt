@@ -166,6 +166,23 @@ class AccountsSnapshotTest {
         }
     }
 
+    /** A row with goals that isn't counted in Overview: the eye-off icon by its name instead of a type line. */
+    @Test fun setAsideNotInOverview() {
+        val data = FakeQualitySpendData()
+        val connections = data.connections.map { c ->
+            c.copy(accounts = c.accounts.map { if (it.id == FakeQualitySpendData.ACCOUNT_SAMPLE) it.copy(inOverview = false) else it })
+        }
+        val state = accountsUiState(
+            Loadable(connections), Loadable(data.devices), Loadable(data.rules), Loadable(data.categories), data.now,
+            goals = data.goals,
+        )
+        for (look in listOf(Look.Light, Look.LargeFont)) {
+            paparazzi.snap("accounts_set_aside_not_in_overview", look) {
+                AccountsInQualitySpendCard(state, onManage = {}, modifier = Modifier.padding(16.dp), onOpenAccount = {})
+            }
+        }
+    }
+
     /** The settings sheet's breakdown: both sample goals (free to spend), and a goal holding more than the account has. */
     @Test fun setAsideSheet() {
         val data = FakeQualitySpendData()

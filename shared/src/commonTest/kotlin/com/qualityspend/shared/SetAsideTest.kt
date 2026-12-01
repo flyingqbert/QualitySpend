@@ -82,12 +82,12 @@ class SetAsideTest {
     @Test fun `account row says what's set aside and what's free`() {
         val row = checking.balanceDisplay(Money(170_000))
         assertEquals("\$1,700.00 set aside", row.setAsideText)
-        assertEquals("\$5,434.07 free to spend", row.detailText)
+        assertEquals("\$5,434.07 free", row.detailText)
         assertFalse(row.freeOver)
         assertEquals("Checking ••0000, checking, balance \$7,184.07, \$1,700.00 set aside, \$5,434.07 free to spend", row.accessibilityLabel)
         val over = checking.balanceDisplay(Money(900_000))
         assertTrue(over.freeOver)
-        assertEquals("−\$1,865.93 free to spend", over.detailText)
+        assertEquals("−\$1,865.93 free", over.detailText)
         assertNull(checking.balanceDisplay().setAsideText)
         assertEquals("\$7,134.07 available", checking.balanceDisplay().detailText)
     }

@@ -20,6 +20,13 @@ object FeatureIcons {
     val Note = icon("Note", "M5 4h14v16H5z", "M8.5 9h7M8.5 13h7M8.5 17h4")
     val ArrowLeftRight = icon("ArrowLeftRight", "M4 8h16M16 4l4 4-4 4", "M20 16H4M8 12l-4 4 4 4")
     val Minus = icon("Minus", "M5 12h14")
+    /** Not counted in Overview: an eye with a slash. */
+    val EyeOff = icon(
+        "EyeOff",
+        "M10.585 10.587a2 2 0 0 0 2.829 2.828",
+        "M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87",
+        "M3 3l18 18",
+    )
     /** Money set aside in savings goals: a piggy bank. Now in the design system (the "Paid from" chip uses it). */
     val Savings = QsIcons.Savings
 }
