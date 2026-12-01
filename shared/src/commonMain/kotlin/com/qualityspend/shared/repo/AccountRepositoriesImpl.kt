@@ -1,5 +1,6 @@
 package com.qualityspend.shared.repo
 
+import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.api.DevResetRequest
 import com.qualityspend.shared.api.AccountUpdate
 import com.qualityspend.shared.api.ExchangeRequest
@@ -172,13 +173,27 @@ internal class ConnectionsRepositoryImpl(
     }
 
     override suspend fun setAccountHidden(accountId: String, hidden: Boolean): ApiResult<Account> {
+        return updateAccount(accountId, AccountUpdate(hidden = hidden)) { it.copy(hidden = hidden) }
+    }
+
+    override suspend fun setAccountInOverview(accountId: String, inOverview: Boolean): ApiResult<Account> =
+        updateAccount(accountId, AccountUpdate(inOverview = inOverview)) { it.copy(inOverview = inOverview) }
+
+    // Only the account card changes; nothing counted moves, so no reload.
+    override suspend fun setCreditLimit(accountId: String, limit: Money?): ApiResult<Account> =
+        updateAccount(accountId, AccountUpdate(creditLimitCents = limit?.cents, clearCreditLimit = limit == null), reload = false) {
+            it.copy(manualCreditLimit = limit)
+        }
+
+    /** Optimistic: [optimistic] applies at once, the server's copy replaces it, a failure rolls back. */
+    private suspend fun updateAccount(accountId: String, update: AccountUpdate, reload: Boolean = true, optimistic: (Account) -> Account): ApiResult<Account> {
         val before = _connections.value.value
-        setAccount(accountId) { it.copy(hidden = hidden) }
-        return api.updateAccount(accountId, AccountUpdate(hidden)).map { it.toDomain() }.also { r ->
+        setAccount(accountId, optimistic)
+        return api.updateAccount(accountId, update).map { it.toDomain() }.also { r ->
             when (r) {
                 is ApiResult.Ok -> {
                     setAccount(accountId) { r.value }
-                    dataArrived()
+                    if (reload) dataArrived()
                 }
                 is ApiResult.Err -> if (before != null) _connections.update { it.copy(value = before) }
             }

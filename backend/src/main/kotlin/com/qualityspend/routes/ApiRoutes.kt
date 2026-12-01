@@ -88,7 +88,7 @@ private fun Route.connectionRoutes(s: Services) {
         call.respond(HttpStatusCode.Created, s.items.exchange(call.ctx.userId, call.receive<ExchangeRequest>()))
     }
     patch("/accounts/{id}") {
-        call.respond(s.items.setAccountHidden(call.ctx.userId, call.idParam(), call.receive<AccountUpdate>().hidden))
+        call.respond(s.items.updateAccount(call.ctx.userId, call.idParam(), call.receive<AccountUpdate>()))
     }
     post("/items/{id}/sync") { call.respond(s.items.syncNow(call.ctx.userId, call.idParam())) }
     post("/items/{id}/reauth-complete") { call.respond(s.items.reauthComplete(call.ctx.userId, call.idParam())) }
@@ -111,6 +111,7 @@ private fun Route.transactionRoutes(s: Services) {
             needsReview = q["needsReview"]?.toBooleanStrictOrNull(),
             pending = q["pending"]?.toBooleanStrictOrNull(),
             search = q["search"],
+            overviewOnly = q["overview"]?.toBooleanStrictOrNull() ?: false,
             limit = q["limit"]?.toIntOrNull() ?: 50,
             cursor = q["cursor"],
         )

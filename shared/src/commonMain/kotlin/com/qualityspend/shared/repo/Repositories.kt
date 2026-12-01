@@ -69,6 +69,10 @@ interface ConnectionsRepository {
      * transactions, review queue, budgets and overview refresh, since hidden accounts are left out of all of them.
      */
     suspend fun setAccountHidden(accountId: String, hidden: Boolean): ApiResult<Account>
+    /** "Count in Overview & budgets". Optimistic; on success Overview and budgets reload. */
+    suspend fun setAccountInOverview(accountId: String, inOverview: Boolean): ApiResult<Account>
+    /** A typed-in credit limit, or null to go back to what the bank reports. Optimistic. */
+    suspend fun setCreditLimit(accountId: String, limit: Money?): ApiResult<Account>
     /**
      * DEBUG BUILDS + LOCAL BACKEND ONLY: deletes every transaction (optionally every rule and label) and
      * syncs each bank from the beginning. On success every transaction list and derived screen reloads.
@@ -91,6 +95,8 @@ data class TransactionFilter(
     val needsReview: Boolean? = null,
     val pending: Boolean? = null,
     val search: String? = null,
+    /** Only accounts counted on Overview (its review card and Recent transactions). */
+    val overviewOnly: Boolean = false,
     val pageSize: Int = 50,
 )
 

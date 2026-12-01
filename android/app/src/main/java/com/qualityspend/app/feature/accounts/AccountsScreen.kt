@@ -1,5 +1,9 @@
 package com.qualityspend.app.feature.accounts
 
+import com.qualityspend.app.ui.designsystem.components.QsTextButton
+import com.qualityspend.app.ui.designsystem.components.QsTextField
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import com.qualityspend.app.ui.designsystem.components.HelperText
 import com.qualityspend.app.ui.designsystem.components.SectionHeader
 import com.qualityspend.app.BuildConfig
@@ -103,6 +107,7 @@ fun AccountsRoute(
 
     if (state.manageAccountsOpen) ManageAccountsSheet(state, vm::onAction)
     state.devReset?.let { DevResetSheet(it, vm::onAction) }
+    state.accountSettings?.let { AccountSettingsSheet(it, vm::onAction) }
 
     when (val target = state.confirmSignOut) {
         SignOutTarget.ThisDevice -> QsConfirmDialog(
@@ -163,7 +168,7 @@ fun AccountsScreen(
                                 onFix = { onAction(AccountsAction.FixConnection(c.id)) },
                             )
                         }
-                        AccountsInQualitySpendCard(state, onManage = { onAction(AccountsAction.OpenManageAccounts) })
+                        AccountsInQualitySpendCard(state, onManage = { onAction(AccountsAction.OpenManageAccounts) }, onOpenAccount = { onAction(AccountsAction.OpenAccountSettings(it)) })
                     }
                 }
                 if (state.connections.isNotEmpty()) {
@@ -246,7 +251,7 @@ private fun ConnectionCard(
 
 /** "Accounts in QualitySpend": a summary, one balance row per active account, and the Manage button. */
 @Composable
-internal fun AccountsInQualitySpendCard(state: AccountsUiState, onManage: () -> Unit, modifier: Modifier = Modifier) {
+internal fun AccountsInQualitySpendCard(state: AccountsUiState, onManage: () -> Unit, modifier: Modifier = Modifier, onOpenAccount: ((String) -> Unit)? = null) {
     val c = QsTheme.colors
     QsCard(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -258,7 +263,7 @@ internal fun AccountsInQualitySpendCard(state: AccountsUiState, onManage: () -> 
                 Column {
                     state.activeAccounts.forEach { a ->
                         QsDivider()
-                        AccountBalanceRow(a)
+                        AccountBalanceRow(a, onClick = onOpenAccount?.let { open -> { open(a.id) } })
                     }
                     QsDivider()
                 }
@@ -276,7 +281,7 @@ internal fun AccountsInQualitySpendCard(state: AccountsUiState, onManage: () -> 
  * (as a card has) sets the height, the visible lines are centred on it, and each line is a single line.
  */
 @Composable
-private fun AccountBalanceRow(model: AccountBalanceDisplay) {
+private fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Unit)? = null) {
     val c = QsTheme.colors
     val stacked = LocalDensity.current.fontScale >= STACK_AT_FONT_SCALE
     val amountStyle = QsTheme.type.bodyMedium.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = TabularNumbers)
@@ -284,53 +289,138 @@ private fun AccountBalanceRow(model: AccountBalanceDisplay) {
         Text(text, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = m)
     }
     val detailColor = if (model.overLimit) c.warning else c.muted
-    Box(
+    // "Credit card · Not in Overview" when the account isn't counted there.
+    val typeLine = if (model.notInOverview) "${model.typeLabel} · Not in Overview" else model.typeLabel
+    Row(
         Modifier
             .fillMaxWidth()
-            .clearAndSetSemantics { contentDescription = model.accessibilityLabel }
-            .padding(vertical = 12.dp),
-        contentAlignment = Alignment.CenterStart,
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = "Account settings", onClick = onClick) else Modifier)
+            .clearAndSetSemantics {
+                contentDescription = model.accessibilityLabel
+                if (onClick != null) {
+                    role = Role.Button
+                    onClick(label = "Account settings") { onClick(); true }
+                }
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Height stand-in: the tallest row (title, amount, bar, type, detail).
-        Column(Modifier.alpha(0f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (stacked) {
-                one("A", QsTheme.type.bodyMedium, c.ink, Modifier)
-                one("A", amountStyle, c.ink, Modifier)
-                Box(Modifier.height(6.dp))
-                one("A", QsTheme.type.caption, c.ink, Modifier)
-                one("A", QsTheme.type.caption, c.ink, Modifier)
-            } else {
-                Row { one("A", QsTheme.type.bodyMedium, c.ink, Modifier); one("A", amountStyle, c.ink, Modifier) }
-                Box(Modifier.height(6.dp))
-                one("A", QsTheme.type.caption, c.ink, Modifier)
-            }
-        }
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            val amount = model.balanceText ?: "No balance"
-            val amountColor = if (model.balanceText == null) c.muted else c.ink
-            if (stacked) {
-                one(model.title, QsTheme.type.bodyMedium, c.ink, Modifier)
-                one(amount, amountStyle, amountColor, Modifier)
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    one(model.title, QsTheme.type.bodyMedium, c.ink, Modifier.weight(1f))
-                    one(amount, amountStyle, amountColor, Modifier)
+        Box(
+            Modifier
+                .weight(1f)
+                .padding(vertical = 12.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            // Height stand-in: the tallest row (title, amount, bar, type, detail).
+            Column(Modifier.alpha(0f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (stacked) {
+                    one("A", QsTheme.type.bodyMedium, c.ink, Modifier)
+                    one("A", amountStyle, c.ink, Modifier)
+                    Box(Modifier.height(6.dp))
+                    one("A", QsTheme.type.caption, c.ink, Modifier)
+                    one("A", QsTheme.type.caption, c.ink, Modifier)
+                } else {
+                    Row { one("A", QsTheme.type.bodyMedium, c.ink, Modifier); one("A", amountStyle, c.ink, Modifier) }
+                    Box(Modifier.height(6.dp))
+                    one("A", QsTheme.type.caption, c.ink, Modifier)
                 }
             }
-            model.creditUsed?.let { used ->
-                BudgetProgressBar(
-                    progress = used, over = model.overLimit, label = "${model.title} credit used",
-                    stateDescription = model.detailText ?: "",
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val amount = model.balanceText ?: "No balance"
+                val amountColor = if (model.balanceText == null) c.muted else c.ink
+                if (stacked) {
+                    one(model.title, QsTheme.type.bodyMedium, c.ink, Modifier)
+                    one(amount, amountStyle, amountColor, Modifier)
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        one(model.title, QsTheme.type.bodyMedium, c.ink, Modifier.weight(1f))
+                        one(amount, amountStyle, amountColor, Modifier)
+                    }
+                }
+                model.creditUsed?.let { used ->
+                    BudgetProgressBar(
+                        progress = used, over = model.overLimit, label = "${model.title} credit used",
+                        stateDescription = model.detailText ?: "",
+                    )
+                }
+                if (stacked) {
+                    one(typeLine, QsTheme.type.caption, c.muted, Modifier)
+                    model.detailText?.let { one(it, QsTheme.type.caption, detailColor, Modifier) }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        one(typeLine, QsTheme.type.caption, c.muted, Modifier.weight(1f))
+                        model.detailText?.let {
+                            one(it, QsTheme.type.caption.copy(fontFeatureSettings = TabularNumbers), detailColor, Modifier)
+                        }
+                    }
+                }
+            }
+        }
+        if (onClick != null) Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
+    }
+}
+
+/**
+ * One account's settings, from tapping its row: Show in QualitySpend, Count in Overview & budgets, and
+ * (cards and credit lines) a typed-in credit limit. Switches apply at once; the limit saves with
+ * Save or the keyboard's Done. [asSheet] = false renders the inside inline for snapshots.
+ */
+@Composable
+fun AccountSettingsSheet(model: AccountSettingsModel, onAction: (AccountsAction) -> Unit, asSheet: Boolean = true) {
+    val close = { onAction(AccountsAction.CloseAccountSettings) }
+    QsBottomSheet(
+        title = model.title,
+        onDismiss = close,
+        subtitle = model.typeLabel,
+        inline = !asSheet,
+        footer = { QsPrimaryButton("Done", close, Modifier.fillMaxWidth(), size = QsButtonSize.Medium) },
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            QsListCard {
+                QsLabeledSwitch(
+                    label = "Show in QualitySpend",
+                    checked = model.shown,
+                    onCheckedChange = { onAction(AccountsAction.SetAccountShown(model.accountId, it)) },
+                    description = "Off: keeps syncing but is left out everywhere",
+                    enabled = model.canHide,
+                    stateDescription = if (!model.canHide) "On. At least one account has to stay shown" else null,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                )
+                QsDivider()
+                QsLabeledSwitch(
+                    label = "Count in Overview & budgets",
+                    checked = model.shown && model.inOverview,
+                    onCheckedChange = { onAction(AccountsAction.SetAccountInOverview(model.accountId, it)) },
+                    description = "Off: still in Transactions and search, left out of Overview and budget totals",
+                    enabled = model.shown,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 )
             }
-            if (stacked) {
-                one(model.typeLabel, QsTheme.type.caption, c.muted, Modifier)
-                model.detailText?.let { one(it, QsTheme.type.caption, detailColor, Modifier) }
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    one(model.typeLabel, QsTheme.type.caption, c.muted, Modifier.weight(1f))
-                    model.detailText?.let {
-                        one(it, QsTheme.type.caption.copy(fontFeatureSettings = TabularNumbers), detailColor, Modifier)
+            if (model.canSetLimit) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QsTextField(
+                        value = model.form.limitText,
+                        onValueChange = { onAction(AccountsAction.EditCreditLimit(it)) },
+                        label = "Credit limit",
+                        placeholder = model.bankLimit?.removePrefix("$") ?: "5,000.00",
+                        prefix = "$",
+                        numeric = true,
+                        error = model.form.limitError,
+                        onImeAction = { if (model.limitChanged) onAction(AccountsAction.SaveCreditLimit) },
+                    )
+                    HelperText(
+                        model.bankLimit?.let { "Your bank reports $it. Enter a different limit to use yours instead." }
+                            ?: "Your bank doesn't report a limit. Enter it to see how much credit is left.",
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        QsSecondaryButton(
+                            "Save limit", { onAction(AccountsAction.SaveCreditLimit) },
+                            enabled = model.limitChanged && model.form.limitText.isNotBlank(),
+                            loading = model.form.savingLimit, loadingText = "Saving…", size = QsButtonSize.Small,
+                        )
+                        if (model.savedLimit != null) {
+                            QsTextButton("Remove limit", { onAction(AccountsAction.ClearCreditLimit) }, muted = true)
+                        }
                     }
                 }
             }

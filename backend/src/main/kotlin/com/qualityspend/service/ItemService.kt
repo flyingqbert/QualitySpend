@@ -1,5 +1,7 @@
 package com.qualityspend.service
 
+import com.qualityspend.badRequest
+import com.qualityspend.shared.api.AccountUpdate
 import com.qualityspend.conflict
 import com.qualityspend.crypto.TokenCipher
 import com.qualityspend.db.Db
@@ -60,12 +62,20 @@ class ItemService(
     }
 
     /**
-     * "Show in QualitySpend" for one account. Hidden accounts keep syncing; their transactions are
-     * left out of every list and total (see VISIBLE_TRANSACTIONS). 404s for someone else's account.
+     * One account's settings; only the fields sent change. "Show in QualitySpend" (hidden accounts keep
+     * syncing; their transactions are left out of every list and total, see VISIBLE_TRANSACTIONS),
+     * "Count in Overview & budgets" (see OVERVIEW_TRANSACTIONS) and a typed-in credit limit.
+     * 404s for someone else's account.
      */
-    suspend fun setAccountHidden(userId: UUID, accountId: UUID, hidden: Boolean): AccountDto = db.tx {
+    suspend fun updateAccount(userId: UUID, accountId: UUID, u: AccountUpdate): AccountDto = db.tx {
         requireOwned(Owned.ACCOUNT, accountId, userId)
-        update("UPDATE accounts SET hidden = ? WHERE id = ?", hidden, accountId)
+        u.creditLimitCents?.let { if (it <= 0) throw badRequest("Credit limit must be more than \$0") }
+        u.hidden?.let { update("UPDATE accounts SET hidden = ? WHERE id = ?", it, accountId) }
+        u.inOverview?.let { update("UPDATE accounts SET in_overview = ? WHERE id = ?", it, accountId) }
+        when {
+            u.clearCreditLimit -> update("UPDATE accounts SET credit_limit_manual = NULL WHERE id = ?", accountId)
+            u.creditLimitCents != null -> update("UPDATE accounts SET credit_limit_manual = ? WHERE id = ?", u.creditLimitCents, accountId)
+        }
         one("SELECT $ACCOUNT_COLUMNS FROM accounts WHERE id = ?", accountId) { it.accountDto() }!!
     }
 

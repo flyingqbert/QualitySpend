@@ -4,6 +4,7 @@ import com.qualityspend.shared.model.Account
 
 /** Text for one account's balance row, so Android and iOS say exactly the same thing. */
 data class AccountBalanceDisplay(
+    val id: String,
     /** "BCU Visa Signature ••4417" */
     val title: String,
     /** "Credit card", "Checking" */
@@ -20,6 +21,8 @@ data class AccountBalanceDisplay(
     val overLimit: Boolean,
     /** TalkBack / VoiceOver: "BCU Visa Signature ••4417, credit card, $412.38 owed, $4,587.62 available of $5,000.00". */
     val accessibilityLabel: String,
+    /** "Count in Overview & budgets" is off: the row says "Not in Overview". */
+    val notInOverview: Boolean = false,
 )
 
 /** "Credit card", "Checking", "HSA", "Student loan": Plaid's subtype (or type), sentence case. */
@@ -42,8 +45,11 @@ fun Account.balanceDisplay(): AccountBalanceDisplay {
     val detail: String? = when {
         balance == null -> "Balance not reported yet"
         isCreditLine -> {
-            val limit = creditLimit
-            val left = available ?: limit?.let { it - balance }
+            val limit = effectiveCreditLimit
+            // Some banks (BCU) send "available" as 0 with no limit: that's "not reported", not $0 left.
+            val reported = available?.takeUnless { it.cents == 0L && creditLimit == null }
+            // A typed-in limit is the person's own number: work out what's left from it.
+            val left = if (manualCreditLimit != null) manualCreditLimit - balance else reported ?: limit?.let { it - balance }
             if (limit != null && limit.cents > 0) used = (balance.cents.toFloat() / limit.cents).coerceIn(0f, 1f)
             when {
                 left == null -> null
@@ -52,7 +58,9 @@ fun Account.balanceDisplay(): AccountBalanceDisplay {
                 else -> "${left.format()} available"
             }
         }
-        else -> available?.takeIf { it != balance }?.let { "${it.format()} available" }
+        // Only bank accounts have an "available" that means something (balance minus pending). A loan's is 0.
+        type == "depository" -> available?.takeIf { it != balance }?.let { "${it.format()} available" }
+        else -> null
     }
     val amount = balance?.format()
     val spoken = listOfNotNull(
@@ -60,6 +68,7 @@ fun Account.balanceDisplay(): AccountBalanceDisplay {
         typeLabel.lowercase(),
         amount?.let { if (balanceIsOwed) "$it owed" else "balance $it" },
         detail,
+        if (!inOverview) "not counted in Overview" else null,
     ).joinToString(", ")
-    return AccountBalanceDisplay(displayName, typeLabel, amount, detail, used, over, spoken)
+    return AccountBalanceDisplay(id, displayName, typeLabel, amount, detail, used, over, spoken, notInOverview = !inOverview)
 }

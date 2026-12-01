@@ -66,15 +66,26 @@ data class AccountDto(
     val balanceCents: Long? = null,
     /** Credit: credit left. Depository: balance minus pending. */
     val availableCents: Long? = null,
-    /** Credit only. */
+    /** Credit only, as the bank reports it. */
     val creditLimitCents: Long? = null,
+    /** A credit limit the person typed in (for banks that don't report one); wins over [creditLimitCents]. */
+    val manualCreditLimitCents: Long? = null,
+    /** "Count in Overview & budgets": off = in Transactions only. */
+    val inOverview: Boolean = true,
     /** ISO-8601 instant the balances were fetched. */
     val balanceUpdatedAt: String? = null,
 )
 
 /** PATCH /v1/accounts/{id} */
 @Serializable
-data class AccountUpdate(val hidden: Boolean)
+data class AccountUpdate(
+    val hidden: Boolean? = null,
+    val inOverview: Boolean? = null,
+    /** Typed-in credit limit in cents (> 0). */
+    val creditLimitCents: Long? = null,
+    /** Removes the typed-in limit (back to whatever the bank reports). */
+    val clearCreditLimit: Boolean = false,
+)
 
 @Serializable
 data class ItemDto(

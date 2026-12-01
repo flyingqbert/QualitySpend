@@ -66,6 +66,8 @@ internal fun AccountDto.toDomain() = Account(
     balance = balanceCents?.let(::Money),
     available = availableCents?.let(::Money),
     creditLimit = creditLimitCents?.let(::Money),
+    manualCreditLimit = manualCreditLimitCents?.let(::Money),
+    inOverview = inOverview,
 )
 internal fun ItemDto.toDomain() = Connection(
     id = id,

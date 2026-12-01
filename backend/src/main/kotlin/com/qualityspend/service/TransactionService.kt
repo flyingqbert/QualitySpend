@@ -30,6 +30,8 @@ data class TransactionFilter(
     val needsReview: Boolean? = null,
     val pending: Boolean? = null,
     val search: String? = null,
+    /** Only accounts counted on Overview (Overview's review card and Recent transactions). */
+    val overviewOnly: Boolean = false,
     val limit: Int = 50,
     val cursor: String? = null,
 )
@@ -83,7 +85,7 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
         params += limit + 1
 
         val rows = query(
-            "SELECT t.* FROM $VISIBLE_TRANSACTIONS t WHERE $where ORDER BY t.date DESC, t.id DESC LIMIT ?",
+            "SELECT t.* FROM ${if (f.overviewOnly) OVERVIEW_TRANSACTIONS else VISIBLE_TRANSACTIONS} t WHERE $where ORDER BY t.date DESC, t.id DESC LIMIT ?",
             *params.toTypedArray(),
         ) { it.toRow() }
 

@@ -14,7 +14,8 @@ import java.util.UUID
 
 /** Columns [accountDto] reads. */
 internal const val ACCOUNT_COLUMNS =
-    "id, name, mask, type, subtype, hidden, balance_current, balance_available, credit_limit, balance_updated_at"
+    "id, name, mask, type, subtype, hidden, in_overview, balance_current, balance_available, credit_limit, " +
+        "credit_limit_manual, balance_updated_at"
 
 internal fun ResultSet.accountDto() = AccountDto(
     id = uuid("id").toString(),
@@ -26,6 +27,8 @@ internal fun ResultSet.accountDto() = AccountDto(
     balanceCents = longOrNull("balance_current"),
     availableCents = longOrNull("balance_available"),
     creditLimitCents = longOrNull("credit_limit"),
+    manualCreditLimitCents = longOrNull("credit_limit_manual"),
+    inOverview = getBoolean("in_overview"),
     balanceUpdatedAt = instantOrNull("balance_updated_at")?.toString(),
 )
 

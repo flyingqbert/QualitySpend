@@ -47,6 +47,7 @@ data class TransactionQuery(
     val needsReview: Boolean? = null,
     val pending: Boolean? = null,
     val search: String? = null,
+    val overview: Boolean? = null,
     val limit: Int? = null,
     val cursor: String? = null,
 )
@@ -106,6 +107,7 @@ class QualitySpendApi(
         parameter("needsReview", q.needsReview)
         parameter("pending", q.pending)
         parameter("search", q.search?.takeIf { it.isNotBlank() })
+        parameter("overview", q.overview)
         parameter("limit", q.limit)
         parameter("cursor", q.cursor)
     }

@@ -11,3 +11,10 @@ package com.qualityspend.service
  */
 internal const val VISIBLE_TRANSACTIONS =
     "(SELECT vt.* FROM transactions vt JOIN accounts va ON va.id = vt.account_id WHERE NOT va.hidden)"
+
+/**
+ * What Overview and budgets count: visible transactions on accounts with "Count in Overview & budgets"
+ * on. Accounts with it off stay in Transactions (list, search, review) through [VISIBLE_TRANSACTIONS].
+ */
+internal const val OVERVIEW_TRANSACTIONS =
+    "(SELECT ot.* FROM transactions ot JOIN accounts oa ON oa.id = ot.account_id WHERE NOT oa.hidden AND oa.in_overview)"

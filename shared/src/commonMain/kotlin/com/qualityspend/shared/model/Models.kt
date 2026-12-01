@@ -135,11 +135,19 @@ data class Account(
     val balance: Money? = null,
     /** Credit: credit left. Depository: balance minus pending. */
     val available: Money? = null,
-    /** Credit only. */
+    /** Credit only, as the bank reports it (many credit unions don't). */
     val creditLimit: Money? = null,
+    /** A credit limit the person typed in; wins over [creditLimit]. */
+    val manualCreditLimit: Money? = null,
+    /** "Count in Overview & budgets": off = its transactions are in Transactions only. */
+    val inOverview: Boolean = true,
 ) {
+    /** The limit to show: the typed-in one, else the bank's. */
+    val effectiveCreditLimit: Money? get() = manualCreditLimit ?: creditLimit
     /** A card or a credit line (e.g. a HELOC, which Plaid types as a loan with a limit): show what's left. */
-    val isCreditLine: Boolean get() = type == "credit" || (type == "loan" && creditLimit != null)
+    val isCreditLine: Boolean get() = type == "credit" || (type == "loan" && effectiveCreditLimit != null)
+    /** Cards and credit lines can take a typed-in limit; loans and bank accounts can't. */
+    val canSetCreditLimit: Boolean get() = type == "credit" || (type == "loan" && creditLimit != null)
     /** The balance is money owed (cards and loans). */
     val balanceIsOwed: Boolean get() = type == "credit" || type == "loan"
 

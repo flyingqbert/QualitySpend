@@ -1,5 +1,6 @@
 package com.qualityspend.app.feature.accounts
 
+import com.qualityspend.shared.model.Money
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qualityspend.app.core.auth.SignOutThisDevice
@@ -55,6 +56,8 @@ class AccountsViewModel(
             // Nothing to manage once every connection is gone.
             manageAccountsOpen = l.manageAccountsOpen && base.connections.isNotEmpty(),
             devReset = l.devReset,
+            accountSettingsForm = l.accountSettingsForm,
+            accountSettings = l.accountSettingsForm?.let { accountSettingsModel(it, connections.connections.value.value.orEmpty()) },
             message = l.message ?: p.message,
         )
     }.stateIn(
@@ -96,9 +99,43 @@ class AccountsViewModel(
             AccountsAction.CloseDevReset -> local.update { if (it.devReset?.running == true) it else it.copy(devReset = null) }
             is AccountsAction.EditDevReset -> local.update { if (it.devReset?.running == true) it else it.copy(devReset = action.form) }
             AccountsAction.ConfirmDevReset -> devReset()
+            is AccountsAction.OpenAccountSettings -> {
+                val account = connections.connections.value.value.orEmpty().flatMap { it.accounts }.firstOrNull { it.id == action.accountId } ?: return
+                local.update { it.copy(accountSettingsForm = AccountSettingsForm(account.id, account.manualCreditLimit?.toPlainString().orEmpty())) }
+            }
+            AccountsAction.CloseAccountSettings -> local.update { it.copy(accountSettingsForm = null) }
+            is AccountsAction.SetAccountInOverview -> viewModelScope.launch {
+                val r = connections.setAccountInOverview(action.accountId, action.inOverview)
+                if (r is ApiResult.Err) local.update { it.copy(message = r.error.message) }
+            }
+            is AccountsAction.EditCreditLimit -> local.update { it.copy(accountSettingsForm = it.accountSettingsForm?.copy(limitText = action.text, limitError = null)) }
+            AccountsAction.SaveCreditLimit -> saveCreditLimit()
+            AccountsAction.ClearCreditLimit -> saveCreditLimit(clear = true)
             AccountsAction.MessageShown -> {
                 local.update { it.copy(message = null) }
                 plaid.messageShown()
+            }
+        }
+    }
+
+    /** Typed-in credit limit: more than $0, or [clear] to go back to what the bank reports. */
+    private fun saveCreditLimit(clear: Boolean = false) {
+        val form = local.value.accountSettingsForm ?: return
+        if (form.savingLimit) return
+        val limit = if (clear) null else Money.parse(form.limitText.trim())?.takeIf { it.cents > 0 }
+        if (!clear && limit == null) {
+            local.update { it.copy(accountSettingsForm = form.copy(limitError = "Enter a limit like 5,000")) }
+            return
+        }
+        local.update { it.copy(accountSettingsForm = form.copy(savingLimit = true, limitError = null)) }
+        viewModelScope.launch {
+            val r = connections.setCreditLimit(form.accountId, limit)
+            local.update { l ->
+                val f = l.accountSettingsForm?.takeIf { it.accountId == form.accountId }
+                when (r) {
+                    is ApiResult.Ok -> l.copy(accountSettingsForm = f?.copy(savingLimit = false, limitText = limit?.toPlainString().orEmpty()))
+                    is ApiResult.Err -> l.copy(accountSettingsForm = f?.copy(savingLimit = false), message = r.error.message)
+                }
             }
         }
     }

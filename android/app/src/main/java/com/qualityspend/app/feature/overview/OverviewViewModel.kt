@@ -69,7 +69,7 @@ class OverviewViewModel(
         )
 
     /** Newest first; the sheet keeps the last few days. Created on first open. */
-    private val recentPager by lazy { transactions.pager(TransactionFilter(pageSize = 50)) }
+    private val recentPager by lazy { transactions.pager(TransactionFilter(pageSize = 50, overviewOnly = true)) }
 
     val recent: StateFlow<RecentSheetState?> = local.map { it.recentOpen }.distinctUntilChanged()
         .flatMapLatest { open ->

@@ -82,8 +82,8 @@ Money is in integer cents: positive means spent, negative means a refund or paym
 | POST | `/v1/items/{id}/sync` | Sync now |
 | POST | `/v1/items/{id}/reauth-complete` | Call after Plaid Link update mode succeeds |
 | DELETE | `/v1/items/{id}` | Unlink a bank and delete its data |
-| PATCH | `/v1/accounts/{id}` | `{"hidden": true}` hides an account from transactions, review, Overview and budgets (it keeps syncing) |
-| GET | `/v1/transactions` | Filters: `month`, `from`/`to` (inclusive ISO dates), `category` (id or `uncategorized`), `accountId`, `labelId`, `needsReview`, `pending`, `search`, `limit`, `cursor` |
+| PATCH | `/v1/accounts/{id}` | Any of: `hidden` (Show in QualitySpend), `inOverview` (count in Overview & budgets; off = Transactions only), `creditLimitCents` / `clearCreditLimit` (typed-in limit, kept through syncs) |
+| GET | `/v1/transactions` | Filters: `month`, `from`/`to` (inclusive ISO dates), `category` (id or `uncategorized`), `accountId`, `labelId`, `needsReview`, `pending`, `search`, `overview` (only accounts counted on Overview), `limit`, `cursor` |
 | POST | `/v1/dev/reset` | **Local only** (dev sign-in on): delete your transactions (`removeRules`, `removeLabels` optional), clear sync cursors and re-sync |
 | GET / PATCH | `/v1/transactions/{id}` | Read; set category, note, labels, reviewed or excluded |
 | POST | `/v1/transactions/bulk` | Set category / add labels / mark reviewed on many |

@@ -286,6 +286,7 @@ internal class TransactionsRepositoryImpl(
             needsReview = filter.needsReview,
             pending = filter.pending,
             search = filter.search,
+            overview = if (filter.overviewOnly) true else null,
             limit = filter.pageSize,
             cursor = cursor,
         )

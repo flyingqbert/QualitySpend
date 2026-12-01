@@ -122,6 +122,20 @@ class AccountsSnapshotTest {
         }
     }
 
+    /** Tap an account row: Overview switch and a typed-in credit limit (the bank doesn't report one). */
+    @Test fun accountSettingsSheet() {
+        val model = com.qualityspend.app.feature.accounts.AccountSettingsModel(
+            accountId = "a", title = "Cash Rewards Visa Signature ••8072", typeLabel = "Credit card",
+            shown = true, canHide = true, inOverview = false, canSetLimit = true, bankLimit = null, savedLimit = null,
+            form = com.qualityspend.app.feature.accounts.AccountSettingsForm("a", "30000"),
+        )
+        for (look in Look.entries) {
+            paparazzi.snap("account_settings_sheet", look) {
+                SheetFrame { com.qualityspend.app.feature.accounts.AccountSettingsSheet(model, {}, asSheet = false) }
+            }
+        }
+    }
+
     @Test fun loading() = paparazzi.snap("accounts_loading") { AccountsScreen(AccountsUiState(loading = true), {}, {}, {}) }
 
     @Test fun error() = paparazzi.snap("accounts_error") {

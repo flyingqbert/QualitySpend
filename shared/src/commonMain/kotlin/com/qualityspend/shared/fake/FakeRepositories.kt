@@ -107,6 +107,12 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
     internal fun txnsChanged() = txnListeners.toList().forEach { it() }
 
     /** Like the server: transactions on hidden accounts are left out of lists and the review queue. */
+    /** Like the server's OVERVIEW_TRANSACTIONS: visible, on accounts counted on Overview. */
+    internal fun overviewTxns(): List<Transaction> {
+        val off = connections.value.flatMap { c -> c.accounts.filter { !it.inOverview }.map { it.id } }.toSet()
+        return visibleTxns().filterNot { it.accountId in off }
+    }
+
     internal fun visibleTxns(): List<Transaction> {
         val hidden = connections.value.flatMap { c -> c.accounts.filter { it.hidden }.map { it.id } }.toSet()
         return txns.value.filterNot { it.accountId in hidden }
@@ -201,10 +207,14 @@ private class FakeConnectionsRepository(private val b: FakeBackend) : Connection
         val n = b.visibleTxns().size
         return ok(DevResetOutcome(removed = n, added = n, failedConnections = 0))
     }
-    override suspend fun setAccountHidden(accountId: String, hidden: Boolean): ApiResult<Account> {
+    override suspend fun setAccountHidden(accountId: String, hidden: Boolean) = editAccount(accountId) { it.copy(hidden = hidden) }
+    override suspend fun setAccountInOverview(accountId: String, inOverview: Boolean) = editAccount(accountId) { it.copy(inOverview = inOverview) }
+    override suspend fun setCreditLimit(accountId: String, limit: Money?) = editAccount(accountId) { it.copy(manualCreditLimit = limit) }
+
+    private fun editAccount(accountId: String, f: (Account) -> Account): ApiResult<Account> {
         b.takeFailure()?.let { return ApiResult.Err(it) }
         if (b.connections.value.none { c -> c.accounts.any { it.id == accountId } }) return ApiResult.Err(AppError.NotFound())
-        b.connections.update { l -> l.map { c -> c.copy(accounts = c.accounts.map { if (it.id == accountId) it.copy(hidden = hidden) else it }) } }
+        b.connections.update { l -> l.map { c -> c.copy(accounts = c.accounts.map { if (it.id == accountId) f(it) else it }) } }
         publish()
         b.txnsChanged()
         return ok(b.connections.value.flatMap { it.accounts }.first { it.id == accountId })
@@ -214,7 +224,7 @@ private class FakeConnectionsRepository(private val b: FakeBackend) : Connection
 private class FakePager(private val b: FakeBackend, override val filter: TransactionFilter) : TransactionPager {
     private val flow = MutableStateFlow(compute())
     override val state: StateFlow<PagedState> = flow.asStateFlow()
-    private fun compute() = PagedState(items = b.visibleTxns().filter { t -> filter.matches(t) { id -> b.labels.value.firstOrNull { it.id == id }?.name } }, endReached = true, loaded = true)
+    private fun compute() = PagedState(items = (if (filter.overviewOnly) b.overviewTxns() else b.visibleTxns()).filter { t -> filter.matches(t) { id -> b.labels.value.firstOrNull { it.id == id }?.name } }, endReached = true, loaded = true)
     fun publish() { flow.value = compute() }
     override suspend fun refresh() = publish()
     override suspend fun loadMore() {}
@@ -452,12 +462,12 @@ private class FakeOverviewRepository(private val b: FakeBackend) : OverviewRepos
 
     private fun compute(m: YearMonth): Overview {
         // Like the server: only the month on screen.
-        val review = b.visibleTxns().filter { it.needsReview && YearMonth(it.date.year, it.date.month) == m }
+        val review = b.overviewTxns().filter { it.needsReview && YearMonth(it.date.year, it.date.month) == m }
         return Overview(
             month = m,
             budget = b.budgetFor(m),
             needsReviewCount = review.size,
-            uncategorizedCount = b.visibleTxns().count { YearMonth(it.date.year, it.date.month) == m && it.isUncategorized },
+            uncategorizedCount = b.overviewTxns().count { YearMonth(it.date.year, it.date.month) == m && it.isUncategorized },
             reviewPreview = review.take(5),
             connections = b.connections.value,
         )

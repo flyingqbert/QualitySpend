@@ -94,7 +94,55 @@ data class AccountsUiState(
     val manageAccountsOpen: Boolean = false,
     /** Debug builds: the "Remove all transactions" sheet; null = closed. */
     val devReset: DevResetForm? = null,
+    /** Screen-local: which account's settings sheet is open and the limit being typed. */
+    val accountSettingsForm: AccountSettingsForm? = null,
+    /** The open account settings sheet, built from [accountSettingsForm] and the account. */
+    val accountSettings: AccountSettingsModel? = null,
 )
+
+/** What's typed in the account settings sheet. */
+@Immutable
+data class AccountSettingsForm(val accountId: String, val limitText: String, val limitError: String? = null, val savingLimit: Boolean = false)
+
+/** One account's settings sheet (tap a row in "Accounts in QualitySpend"). */
+@Immutable
+data class AccountSettingsModel(
+    val accountId: String,
+    /** "Cash Rewards Visa Signature ••8072" */
+    val title: String,
+    /** "Credit card" */
+    val typeLabel: String,
+    val shown: Boolean,
+    /** False for the last shown account. */
+    val canHide: Boolean,
+    val inOverview: Boolean,
+    /** Cards and credit lines: show the credit limit field. */
+    val canSetLimit: Boolean,
+    /** What the bank reports ("$5,000.00"), or null when it doesn't. */
+    val bankLimit: String?,
+    /** The saved typed-in limit as plain text ("5000.00"), or null. */
+    val savedLimit: String?,
+    val form: AccountSettingsForm,
+) {
+    /** Save is offered only when the field differs from what's saved. */
+    val limitChanged: Boolean get() = form.limitText.trim() != savedLimit.orEmpty()
+}
+
+fun accountSettingsModel(form: AccountSettingsForm, connections: List<Connection>): AccountSettingsModel? {
+    val account = connections.flatMap { it.accounts }.firstOrNull { it.id == form.accountId } ?: return null
+    return AccountSettingsModel(
+        accountId = account.id,
+        title = account.displayName,
+        typeLabel = account.typeLabel,
+        shown = !account.hidden,
+        canHide = account.hidden || connections.shownAccountCount() > 1,
+        inOverview = account.inOverview,
+        canSetLimit = account.canSetCreditLimit,
+        bankLimit = account.creditLimit?.format(),
+        savedLimit = account.manualCreditLimit?.toPlainString(),
+        form = form,
+    )
+}
 
 /** Debug-only reset sheet: what else to remove, and whether the reset is running. */
 @Immutable
@@ -135,6 +183,13 @@ sealed interface AccountsAction {
     data object CloseDevReset : AccountsAction
     data class EditDevReset(val form: DevResetForm) : AccountsAction
     data object ConfirmDevReset : AccountsAction
+    /** Tap an account row: its settings sheet. */
+    data class OpenAccountSettings(val accountId: String) : AccountsAction
+    data object CloseAccountSettings : AccountsAction
+    data class SetAccountInOverview(val accountId: String, val inOverview: Boolean) : AccountsAction
+    data class EditCreditLimit(val text: String) : AccountsAction
+    data object SaveCreditLimit : AccountsAction
+    data object ClearCreditLimit : AccountsAction
 }
 
 fun Account.toRowModel(shownCount: Int): AccountRowModel {

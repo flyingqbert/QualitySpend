@@ -132,6 +132,23 @@ class DisplayTest {
         assertEquals(listOf(2026, 2025, 2024, 2023, 2022), com.qualityspend.shared.display.DateFilter.recentYears(data.today))
     }
 
+    @Test fun `accounts whose bank sends a zero available or no limit read right`() {
+        val visa = com.qualityspend.shared.model.Account("v", "Cash Rewards Visa Signature", "8072", "credit", "credit card",
+            balance = Money(2_343_881), available = Money(0))
+        assertEquals(null, visa.balanceDisplay().detailText) // BCU's 0 with no limit isn't "$0.00 available"
+        assertEquals(null, visa.balanceDisplay().creditUsed)
+        val withLimit = visa.copy(manualCreditLimit = Money(3_000_000)).balanceDisplay()
+        assertEquals("\$6,561.19 available of \$30,000.00", withLimit.detailText)
+        assertEquals(2_343_881f / 3_000_000f, withLimit.creditUsed!!, 0.0001f)
+        val loan = com.qualityspend.shared.model.Account("l", "2019 HONDA PILOT", "L01", "loan", "consumer",
+            balance = Money(1_909_580), available = Money(0))
+        assertEquals(null, loan.balanceDisplay().detailText) // a loan has no "available"
+        assertEquals("\$19,095.80", loan.balanceDisplay().balanceText)
+        assertTrue(!loan.canSetCreditLimit && visa.canSetCreditLimit)
+        val notCounted = visa.copy(inOverview = false).balanceDisplay()
+        assertTrue(notCounted.notInOverview && notCounted.accessibilityLabel.endsWith("not counted in Overview"))
+    }
+
     @Test fun `connection card text`() {
         val now = data.now
         assertEquals("BCU Visa Signature ••4417", connectionTitle(data.bcu))

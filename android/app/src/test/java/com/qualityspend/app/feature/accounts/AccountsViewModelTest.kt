@@ -148,6 +148,33 @@ class AccountsViewModelTest {
         assertTrue(backend.labelsRepo.labels.value.value.orEmpty().isNotEmpty()) // labels kept
     }
 
+    @Test fun `account settings toggle Overview and validate, save and remove a credit limit`() = runTest {
+        val vm = vm()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        val bcu = com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_BCU
+        vm.onAction(AccountsAction.OpenAccountSettings(bcu))
+        val s = assertNotNull(vm.state.value.accountSettings)
+        assertTrue(s.canSetLimit && s.inOverview && s.shown)
+
+        vm.onAction(AccountsAction.SetAccountInOverview(bcu, false))
+        assertFalse(vm.state.value.accountSettings!!.inOverview)
+        assertTrue(vm.state.value.activeAccounts.first { it.id == bcu }.notInOverview)
+
+        vm.onAction(AccountsAction.EditCreditLimit("abc"))
+        vm.onAction(AccountsAction.SaveCreditLimit)
+        assertNotNull(vm.state.value.accountSettings!!.form.limitError)
+        vm.onAction(AccountsAction.EditCreditLimit("5,000"))
+        assertNull(vm.state.value.accountSettings!!.form.limitError)
+        vm.onAction(AccountsAction.SaveCreditLimit)
+        assertEquals("5000.00", vm.state.value.accountSettings!!.savedLimit)
+        assertFalse(vm.state.value.accountSettings!!.limitChanged)
+        vm.onAction(AccountsAction.ClearCreditLimit)
+        assertNull(vm.state.value.accountSettings!!.savedLimit)
+
+        vm.onAction(AccountsAction.CloseAccountSettings)
+        assertNull(vm.state.value.accountSettings)
+    }
+
     @Test fun `active accounts summary`() {
         val s = AccountsUiState(activeAccountCount = 5, totalAccountCount = 9)
         assertEquals("5 of 9 accounts active", s.activeAccountsSummary)

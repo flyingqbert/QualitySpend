@@ -552,6 +552,47 @@ class ApiFlowTest {
         }
     }
 
+    @Test fun `an account left out of Overview stays in Transactions, and a typed-in credit limit sticks through syncs`() {
+        val plaid = FakePlaid()
+        plaid.accounts = plaid.accounts + PlaidAccount("acc-chk", "BCU Checking", null, "0921", "depository", "checking")
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            plaid.page(
+                added = listOf(
+                    txn("chip", "Chipotle", 23.85, date = "2026-11-27", primary = "FOOD_AND_DRINK", detailed = "FOOD_AND_DRINK_FAST_FOOD"),
+                    txn("amz", "Amazon", 34.99, date = "2026-11-24", primary = null, account = "acc-chk"),
+                ),
+            )
+            matt.linkAndSync()
+            val accounts = matt.get("/v1/items").body<List<ItemDto>>().single().accounts
+            val checking = accounts.first { it.name == "BCU Checking" }
+            val card = accounts.first { it.type == "credit" }
+
+            val off: AccountDto = matt.patch("/v1/accounts/${checking.id}") { setBody(AccountUpdate(inOverview = false)) }.body()
+            assertFalse(off.inOverview)
+            assertFalse(off.hidden)
+            assertEquals(listOf("Chipotle", "Amazon"), matt.txns().map { it.merchant }) // Transactions: both
+            assertEquals(listOf("Amazon"), matt.txns("?search=amazon").map { it.merchant }) // still searchable
+            assertEquals(listOf("Chipotle"), matt.txns("?overview=true").map { it.merchant })
+            val o: OverviewDto = matt.get("/v1/overview?month=2026-11").body()
+            assertEquals(1, o.needsReviewCount)
+            assertEquals(listOf("Chipotle"), o.reviewPreview.map { it.merchant })
+            assertEquals(0, o.uncategorizedCount)
+            assertEquals(2385L, o.budget.totalSpentCents)
+            assertEquals(2385L, matt.get("/v1/budgets/2026-11").body<BudgetMonthDto>().totalSpentCents)
+
+            // Credit limit: typed in, kept through a sync, cleared on request; must be more than $0.
+            assertEquals(HttpStatusCode.BadRequest, matt.patch("/v1/accounts/${card.id}") { setBody(AccountUpdate(creditLimitCents = 0)) }.status)
+            val limited: AccountDto = matt.patch("/v1/accounts/${card.id}") { setBody(AccountUpdate(creditLimitCents = 500_000)) }.body()
+            assertEquals(500_000L, limited.manualCreditLimitCents)
+            assertTrue(limited.inOverview) // untouched fields stay
+            matt.post("/v1/items/${o.items.single().id}/sync")
+            assertEquals(500_000L, matt.get("/v1/items").body<List<ItemDto>>().single().accounts.first { it.id == card.id }.manualCreditLimitCents)
+            val cleared: AccountDto = matt.patch("/v1/accounts/${card.id}") { setBody(AccountUpdate(clearCreditLimit = true)) }.body()
+            assertEquals(null, cleared.manualCreditLimitCents)
+        }
+    }
+
     @Test fun `a hidden account keeps syncing but is left out of transactions, overview and budgets`() {
         val plaid = FakePlaid()
         plaid.accounts = plaid.accounts + PlaidAccount("acc-chk", "BCU Checking", null, "0921", "depository", "checking")
