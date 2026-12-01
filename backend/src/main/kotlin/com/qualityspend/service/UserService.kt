@@ -24,8 +24,21 @@ class UserService(private val db: Db) {
     }
 
     /** Returns our user id for this Firebase account, creating the user (and starter categories) the first time. */
-    suspend fun upsert(auth: AuthUser): UUID = db.tx {
-        one("SELECT id FROM users WHERE firebase_uid = ?", auth.firebaseUid) { it.uuid("id") }
+    suspend fun upsert(auth: AuthUser): UUID = upsertWithZone(auth, null).first
+
+    /**
+     * [upsert], also remembering [zone] (the X-Time-Zone the client sent) as the person's time zone.
+     * Returns the user id and their time zone: [zone], else the one stored earlier (null if none yet).
+     */
+    suspend fun upsertWithZone(auth: AuthUser, zone: String?): Pair<UUID, String?> = db.tx {
+        val (id, stored) = findOrCreate(auth)
+        if (zone != null && zone != stored) update("UPDATE users SET time_zone = ? WHERE id = ?", zone, id)
+        id to (zone ?: stored)
+    }
+
+    /** The user's id and stored time zone, creating the user (no zone yet) the first time. */
+    private fun com.qualityspend.db.Tx.findOrCreate(auth: AuthUser): Pair<UUID, String?> =
+        one("SELECT id, time_zone FROM users WHERE firebase_uid = ?", auth.firebaseUid) { it.uuid("id") to it.getString("time_zone") }
             ?: run {
                 val id = one(
                     """INSERT INTO users (firebase_uid, email, display_name) VALUES (?, ?, ?)
@@ -34,13 +47,12 @@ class UserService(private val db: Db) {
                 ) { it.uuid("id") }
                 if (id != null) {
                     seedStarterCategories(id)
-                    id
+                    id to null
                 } else {
                     // Another request created the user at the same moment.
-                    one("SELECT id FROM users WHERE firebase_uid = ?", auth.firebaseUid) { it.uuid("id") }!!
+                    one("SELECT id, time_zone FROM users WHERE firebase_uid = ?", auth.firebaseUid) { it.uuid("id") to it.getString("time_zone") }!!
                 }
             }
-    }
 
     /**
      * Records that this device is active and returns its id, or null if it has been signed out

@@ -16,7 +16,7 @@ class BudgetsViewModelTest : VmTest() {
     private val backend = FakeBackend()
 
     @Test fun `maps m-budgets`() = runVm {
-        val vm = BudgetsViewModel(backend.budgets, backend.overview, backend.connectionsRepo, backend.clock); collect(vm.state)
+        val vm = BudgetsViewModel(backend.budgets, backend.overview, backend.connectionsRepo, backend.clock, backend.goals); collect(vm.state)
         val s = vm.state.value
         assertEquals("November 2026", s.monthTitle)
         assertEquals("\$2,184.37 of \$2,800 · 78% · 2 days left", s.summaryLine)
@@ -33,7 +33,7 @@ class BudgetsViewModelTest : VmTest() {
     }
 
     @Test fun `month switcher`() = runVm {
-        val vm = BudgetsViewModel(backend.budgets, backend.overview, backend.connectionsRepo, backend.clock); collect(vm.state)
+        val vm = BudgetsViewModel(backend.budgets, backend.overview, backend.connectionsRepo, backend.clock, backend.goals); collect(vm.state)
         vm.onAction(BudgetsAction.PrevMonth)
         assertEquals("October 2026", vm.state.value.monthTitle)
         vm.onAction(BudgetsAction.NextMonth)

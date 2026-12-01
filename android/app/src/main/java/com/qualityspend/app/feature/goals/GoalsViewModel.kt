@@ -1,0 +1,240 @@
+package com.qualityspend.app.feature.goals
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.qualityspend.app.R
+import com.qualityspend.app.core.plaid.PlaidLinkController
+import com.qualityspend.app.feature.common.UiMessage
+import com.qualityspend.app.feature.common.UiText
+import com.qualityspend.shared.core.ApiResult
+import com.qualityspend.shared.core.Loadable
+import com.qualityspend.shared.model.GoalMath
+import com.qualityspend.shared.model.GoalStatus
+import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.repo.AppClock
+import com.qualityspend.shared.repo.ConnectionsRepository
+import com.qualityspend.shared.repo.GoalsRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * Savings goals on Budgets › Saving: the rows, the goal sheet (add / take out / mark complete / remove an
+ * entry), the New / Edit goal sheet and Completed goals. Money is set aside on paper; monthly amounts
+ * come from the server.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class GoalsViewModel(
+    private val goals: GoalsRepository,
+    private val connections: ConnectionsRepository,
+    private val clock: AppClock,
+    /** "Link an account" when there's nowhere to save yet: the same flow as Overview and Accounts. */
+    private val plaid: PlaidLinkController,
+) : ViewModel() {
+    private val local = MutableStateFlow(GoalsLocal())
+
+    private val entries = local.map { it.detailGoalId }.distinctUntilChanged()
+        .flatMapLatest { id -> if (id == null) flowOf(Loadable()) else goals.entries(id) }
+
+    val state: StateFlow<GoalsUiState> = combine(goals.goals, connections.connections, entries, local, plaid.state) { g, c, e, l, p ->
+        goalsUiState(g, c.value.orEmpty(), e, clock.today(), l, p)
+    }.stateIn(
+        viewModelScope, SharingStarted.WhileSubscribed(5_000),
+        goalsUiState(goals.goals.value, connections.connections.value.value.orEmpty(), Loadable(), clock.today()),
+    )
+
+    init {
+        viewModelScope.launch { goals.refresh() }
+        // A new goal with no account picked (there was none: "Link an account", or one shown again) picks
+        // the account as soon as it's the only one, saving a tap.
+        viewModelScope.launch {
+            connections.connections.collect { c ->
+                val only = goalAccountOptions(c.value.orEmpty()).singleOrNull()?.id ?: return@collect
+                local.update { l ->
+                    val e = l.editor
+                    if (e != null && e.goalId == null && e.form.accountId == null) l.copy(editor = e.copy(form = e.form.copy(accountId = only, accountError = null))) else l
+                }
+            }
+        }
+        if (connections.connections.value.value == null) viewModelScope.launch { connections.refresh() }
+    }
+
+    fun onAction(action: GoalsAction) {
+        when (action) {
+            GoalsAction.Retry -> viewModelScope.launch { goals.refresh() }
+            GoalsAction.NewGoal -> {
+                val only = goalAccountOptions(connections.connections.value.value.orEmpty()).singleOrNull()?.id
+                local.update { it.copy(detailGoalId = null, editor = GoalEditorState(null, null, GoalForm(accountId = only))) }
+            }
+            is GoalsAction.Open -> {
+                local.update { it.copy(detailGoalId = action.goalId, showAllHistory = false, showCompleted = false, fromCompleted = it.showCompleted) }
+                viewModelScope.launch { goals.refreshEntries(action.goalId) }
+            }
+            GoalsAction.DismissDetail -> local.update { it.copy(detailGoalId = null, showCompleted = it.fromCompleted, fromCompleted = false) }
+            GoalsAction.ShowAllHistory -> local.update { it.copy(showAllHistory = true) }
+            GoalsAction.Edit -> {
+                val g = local.value.detailGoalId?.let(goals::goal) ?: return
+                local.update { it.copy(editor = GoalEditorState(g.id, g.name, GoalForm.from(g), accountRequired = g.accountId != null)) }
+            }
+            is GoalsAction.EditForm -> local.update { l -> l.copy(editor = l.editor?.copy(form = action.form)) }
+            GoalsAction.SaveGoal -> saveGoal()
+            GoalsAction.DismissEditor -> local.update { it.copy(editor = null) }
+            GoalsAction.AskDelete -> {
+                val e = local.value.editor ?: return
+                val id = e.goalId ?: return
+                local.update { it.copy(confirmDelete = ConfirmDeleteGoal(id, e.originalName.orEmpty())) }
+            }
+            GoalsAction.ConfirmDelete -> delete()
+            GoalsAction.DismissDelete -> local.update { it.copy(confirmDelete = null) }
+            GoalsAction.AddMoney, GoalsAction.TakeOut -> {
+                val g = local.value.detailGoalId?.let(goals::goal) ?: return
+                local.update {
+                    it.copy(money = GoalMoneyState(g.id, g.name, action == GoalsAction.TakeOut, g.saved.formatShort(), g.saved.plainShort(), g.saved.formatShort()))
+                }
+            }
+            is GoalsAction.MoneyAmount -> local.update { l -> l.copy(money = l.money?.copy(amountText = action.text, error = null)) }
+            GoalsAction.TakeOutAll -> local.update { l -> l.copy(money = l.money?.let { it.copy(amountText = it.savedPlain, error = null) }) }
+            is GoalsAction.MoneyNote -> local.update { l -> l.copy(money = l.money?.copy(note = action.text)) }
+            GoalsAction.SaveMoney -> saveMoney()
+            GoalsAction.DismissMoney -> local.update { it.copy(money = null) }
+            GoalsAction.MarkComplete -> setStatus(GoalStatus.Completed)
+            GoalsAction.Reopen -> setStatus(GoalStatus.Active)
+            is GoalsAction.OpenEntry -> local.update { it.copy(entryId = action.entryId) }
+            GoalsAction.RemoveEntry -> removeEntry()
+            GoalsAction.DismissEntry -> local.update { it.copy(entryId = null) }
+            GoalsAction.ShowCompleted -> local.update { it.copy(showCompleted = true, detailGoalId = null) }
+            GoalsAction.LinkAccount -> plaid.link()
+            GoalsAction.PlaidLaunched -> plaid.launched()
+            is GoalsAction.PlaidFinished -> plaid.finished(action.outcome)
+            GoalsAction.DismissCompleted -> local.update { it.copy(showCompleted = false) }
+            is GoalsAction.Undo -> undo(action.token)
+            GoalsAction.MessageShown -> {
+                if (local.value.message == null) plaid.messageShown()
+                local.update { it.copy(message = null) }
+            }
+        }
+    }
+
+    private fun say(message: UiMessage) = local.update { it.copy(message = message) }
+
+    private fun saveGoal() {
+        val editor = local.value.editor ?: return
+        if (editor.form.saving) return
+        val (checked, draft) = editor.form.validate(editor.accountRequired)
+        if (draft == null) {
+            local.update { it.copy(editor = editor.copy(form = checked)) }
+            return
+        }
+        local.update { it.copy(editor = editor.copy(form = checked.copy(saving = true))) }
+        viewModelScope.launch {
+            val r = if (editor.goalId == null) goals.create(draft) else goals.update(editor.goalId, draft)
+            when (r) {
+                is ApiResult.Ok -> local.update {
+                    it.copy(
+                        editor = null,
+                        message = UiMessage(UiText.res(if (editor.goalId == null) R.string.goal_created else R.string.goal_saved, r.value.name)),
+                    )
+                }
+                is ApiResult.Err -> {
+                    val (form, message) = checked.afterSaveError(r.error)
+                    local.update { l -> l.copy(editor = l.editor?.copy(form = form), message = message ?: l.message) }
+                }
+            }
+        }
+    }
+
+    private fun delete() {
+        val c = local.value.confirmDelete ?: return
+        local.update { it.copy(confirmDelete = null, editor = null, detailGoalId = null) }
+        viewModelScope.launch {
+            when (val r = goals.delete(c.goalId)) {
+                is ApiResult.Ok -> say(UiMessage(UiText.res(R.string.goal_deleted_msg, c.name)))
+                is ApiResult.Err -> say(UiMessage.writeFailed(r.error))
+            }
+        }
+    }
+
+    private fun saveMoney() {
+        val m = local.value.money ?: return
+        if (m.saving) return
+        val amount = Money.parse(m.amountText)?.takeIf { it.cents > 0 }
+        val g = goals.goal(m.goalId)
+        val error = when {
+            amount == null -> UiText.res(R.string.goal_money_error)
+            !GoalMath.isValidAmount(amount) -> UiText.res(R.string.goal_error_too_large)
+            m.takeOut && g != null && !GoalMath.canWithdraw(amount, g.saved) -> UiText.res(R.string.goal_money_too_much, g.saved.formatShort())
+            else -> null
+        }
+        if (error != null || amount == null) {
+            local.update { it.copy(money = m.copy(error = error)) }
+            return
+        }
+        // The goal updates at once (optimistic); the sheet stays until the server answers, so a failure keeps what was typed.
+        local.update { it.copy(money = m.copy(saving = true)) }
+        viewModelScope.launch {
+            val r = if (m.takeOut) goals.takeOut(m.goalId, amount, m.note) else goals.addMoney(m.goalId, amount, m.note)
+            when (r) {
+                is ApiResult.Ok -> local.update {
+                    it.copy(
+                        money = null,
+                        message = UiMessage(
+                            UiText.res(if (m.takeOut) R.string.goal_taken_msg else R.string.goal_added_msg, amount.formatShort(), m.goalName),
+                            undo = UndoAddEntry(m.goalId, r.value.id),
+                        ),
+                    )
+                }
+                is ApiResult.Err -> local.update { l -> l.copy(money = l.money?.copy(saving = false), message = UiMessage.writeFailed(r.error)) }
+            }
+        }
+    }
+
+    private fun setStatus(status: GoalStatus) {
+        val id = local.value.detailGoalId ?: return
+        val name = goals.goal(id)?.name ?: return
+        if (status == GoalStatus.Completed) local.update { it.copy(detailGoalId = null) }
+        viewModelScope.launch {
+            when (val r = goals.setStatus(id, status)) {
+                is ApiResult.Err -> say(UiMessage.writeFailed(r.error))
+                is ApiResult.Ok -> say(
+                    if (status == GoalStatus.Completed) UiMessage(UiText.res(R.string.goal_completed_msg, name), undo = UndoComplete(id))
+                    else UiMessage(UiText.res(R.string.goal_reopened_msg, name)),
+                )
+            }
+        }
+    }
+
+    private fun removeEntry() {
+        val goalId = local.value.detailGoalId ?: return
+        val entryId = local.value.entryId ?: return
+        val entry = goals.entries(goalId).value.value?.firstOrNull { it.id == entryId } ?: return
+        val name = goals.goal(goalId)?.name ?: return
+        local.update { it.copy(entryId = null) }
+        viewModelScope.launch {
+            when (val r = goals.removeEntry(goalId, entryId)) {
+                is ApiResult.Ok -> say(UiMessage(UiText.res(R.string.goal_entry_removed, name), undo = UndoRemoveEntry(goalId, entry)))
+                is ApiResult.Err -> say(UiMessage.writeFailed(r.error))
+            }
+        }
+    }
+
+    private fun undo(token: Any) {
+        viewModelScope.launch {
+            val r = when (token) {
+                is UndoAddEntry -> goals.removeEntry(token.goalId, token.entryId)
+                is UndoRemoveEntry -> goals.restoreEntry(token.goalId, token.entry)
+                is UndoComplete -> goals.setStatus(token.goalId, GoalStatus.Active)
+                else -> return@launch
+            }
+            if (r is ApiResult.Err) say(UiMessage.writeFailed(r.error))
+        }
+    }
+}

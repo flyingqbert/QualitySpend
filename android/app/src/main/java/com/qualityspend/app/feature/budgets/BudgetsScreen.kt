@@ -31,7 +31,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qualityspend.app.R
+import androidx.compose.runtime.LaunchedEffect
+import com.qualityspend.app.core.plaid.rememberPlaidLinkLauncher
 import com.qualityspend.app.feature.common.MessageEffect
+import com.qualityspend.app.feature.goals.GoalSheets
+import com.qualityspend.app.feature.goals.GoalsAction
+import com.qualityspend.app.feature.goals.GoalsUiState
+import com.qualityspend.app.feature.goals.GoalsViewModel
+import com.qualityspend.app.feature.goals.SavingSection
+import com.qualityspend.app.feature.goals.previewGoalsState
 import com.qualityspend.app.ui.designsystem.components.BudgetProgressRow
 import com.qualityspend.app.ui.designsystem.components.EmptyState
 import com.qualityspend.app.ui.designsystem.components.ErrorState
@@ -61,13 +69,27 @@ fun BudgetsRoute(
     onManageCategories: () -> Unit,
     onOpenCategory: (categoryId: String, month: YearMonth) -> Unit,
     vm: BudgetsViewModel = org.koin.compose.viewmodel.koinViewModel(),
+    goalsVm: GoalsViewModel = org.koin.compose.viewmodel.koinViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val goals by goalsVm.state.collectAsStateWithLifecycle()
     MessageEffect(state.message, onShown = { vm.onAction(BudgetsAction.MessageShown) })
+    MessageEffect(goals.message, onShown = { goalsVm.onAction(GoalsAction.MessageShown) }, onUndo = { goalsVm.onAction(GoalsAction.Undo(it)) })
+    // "Link an account" from the goal editor when there's nowhere to save yet.
+    val openPlaid = rememberPlaidLinkLauncher { goalsVm.onAction(GoalsAction.PlaidFinished(it)) }
+    LaunchedEffect(goals.pendingPlaidLink) {
+        goals.pendingPlaidLink?.let {
+            goalsVm.onAction(GoalsAction.PlaidLaunched)
+            openPlaid(it.linkToken)
+        }
+    }
     BudgetsScreen(
         state, vm::onAction, { onEditBudgets(vm.currentMonth()) }, onReviewUncategorized, onManageCategories,
         onOpenCategory = { id -> onOpenCategory(id, vm.currentMonth()) },
+        goals = goals,
+        onGoalAction = goalsVm::onAction,
     )
+    GoalSheets(goals, goalsVm::onAction)
 }
 
 /** m-budgets. Stateless. */
@@ -81,6 +103,9 @@ fun BudgetsScreen(
     modifier: Modifier = Modifier,
     /** A category row: that category's transactions for the shown month. */
     onOpenCategory: (categoryId: String) -> Unit = {},
+    /** Budgets › Saving (savings goals); their sheets are shown by the Route. */
+    goals: GoalsUiState = GoalsUiState(),
+    onGoalAction: (GoalsAction) -> Unit = {},
 ) {
     Column(modifier.fillMaxSize()) {
         QsTopBar(stringResource(R.string.budgets_title)) {
@@ -115,6 +140,8 @@ fun BudgetsScreen(
                         }
                     }
                 }
+                // Goals load on their own and aren't tied to the month: they stay while budgets load or fail.
+                SavingSection(goals, onGoalAction)
             }
         }
     }
@@ -233,5 +260,5 @@ fun previewBudgetsState(data: FakeQualitySpendData = FakeQualitySpendData()): Bu
 @Preview(widthDp = 390, heightDp = 1000)
 @Composable
 private fun BudgetsPreview() {
-    QualitySpendTheme { BudgetsScreen(previewBudgetsState(), {}, {}, {}, {}) }
+    QualitySpendTheme { BudgetsScreen(previewBudgetsState(), {}, {}, {}, {}, goals = previewGoalsState()) }
 }

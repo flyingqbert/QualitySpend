@@ -17,6 +17,7 @@ import com.qualityspend.shared.model.Overview
 import com.qualityspend.shared.repo.AppClock
 import com.qualityspend.shared.repo.BudgetsRepository
 import com.qualityspend.shared.repo.ConnectionsRepository
+import com.qualityspend.shared.repo.GoalsRepository
 import com.qualityspend.shared.repo.OverviewRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -110,6 +111,8 @@ class BudgetsViewModel(
     private val overview: OverviewRepository,
     private val connections: ConnectionsRepository,
     private val clock: AppClock,
+    /** Sync now also sets aside savings contributions on the server: refresh goals after it. */
+    private val goals: GoalsRepository,
 ) : ViewModel() {
     private val month = MutableStateFlow(clock.currentMonth())
     private val local = MutableStateFlow(BudgetsUiState())
@@ -142,6 +145,7 @@ class BudgetsViewModel(
                 viewModelScope.launch {
                     val r = connections.syncAll()
                     budgets.refresh(month.value)
+                    goals.refresh()
                     local.update { it.copy(syncing = false, message = r.syncMessage()) }
                 }
             }

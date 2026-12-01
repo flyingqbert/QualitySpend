@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- One phrasing for "this is on paper", wherever it's said. -->
+    <string name="goal_on_paper">Set aside on paper: nothing moves at the bank.</string>
+
+    <!-- Budgets › Saving -->
+    <string name="goals_section">Saving</string>
+    <string name="goals_list">Savings goals</string>
+    <string name="goals_new">New goal</string>
+    <string name="goals_open">Open %1$s</string>
+    <string name="goals_empty">Save toward something bigger. %1$s</string>
+    <string name="goals_completed_title">Completed goals</string>
+
+    <!-- Goal editor -->
+    <string name="goal_editor_new_title">New goal</string>
+    <string name="goal_editor_edit_title">Edit goal</string>
+    <string name="goal_name">Name</string>
+    <string name="goal_name_placeholder">e.g. Couch</string>
+    <string name="goal_amount">Goal amount</string>
+    <string name="goal_account">From account</string>
+    <string name="goal_account_unavailable">Not shown in QualitySpend · saving paused. Pick another account.</string>
+    <string name="goal_no_accounts_title">No account to save in</string>
+    <string name="goal_no_accounts">Link a checking or savings account to save toward a goal.</string>
+    <string name="goal_link_account">Link an account</string>
+    <string name="goal_opening_plaid">Opening Plaid…</string>
+    <string name="goal_contribution">Set aside each month</string>
+    <string name="goal_on_day">On day</string>
+    <string name="goal_day_a11y">Day of the month</string>
+    <string name="goal_of_month">of the month</string>
+    <string name="goal_last_day">Last day of the month</string>
+    <string name="goal_create">Create goal</string>
+    <string name="goal_save">Save changes</string>
+    <string name="goal_saving">Saving…</string>
+    <string name="goal_delete">Delete goal</string>
+    <string name="goal_error_name">Give the goal a name.</string>
+    <string name="goal_error_name_long">Goal names can be up to %1$d characters.</string>
+    <string name="goal_error_amount">Enter the goal amount.</string>
+    <string name="goal_error_contribution">Enter how much to set aside each month.</string>
+    <string name="goal_error_too_large">That\'s more than this app can track ($10 million).</string>
+    <string name="goal_error_account">Pick an account.</string>
+    <string name="goal_error_day">Pick a day from 1 to 28.</string>
+    <string name="goal_created">%1$s added to Saving.</string>
+    <string name="goal_saved">%1$s saved.</string>
+
+    <!-- Goal sheet -->
+    <string name="goal_in_account">In %1$s</string>
+    <string name="goal_no_account">No account: pick one to keep saving</string>
+    <string name="goal_add_money">Add money</string>
+    <string name="goal_take_out">Take money out</string>
+    <string name="goal_mark_complete">Mark complete</string>
+    <string name="goal_mark_complete_note">Stops saving and frees %1$s for spending.</string>
+    <string name="goal_mark_complete_note_empty">Stops saving.</string>
+    <string name="goal_reopen">Reopen</string>
+    <string name="goal_edit">Edit</string>
+    <string name="goal_pick_account">Pick an account</string>
+    <string name="goal_saving_paused">Saving paused</string>
+    <string name="goal_history">History</string>
+    <string name="goal_history_empty">Nothing set aside yet.</string>
+    <string name="goal_history_show_all">Show all (%1$d)</string>
+    <string name="goal_entry_open">Options for %1$s</string>
+    <string name="goal_completed_msg">%1$s marked complete.</string>
+    <string name="goal_reopened_msg">%1$s reopened.</string>
+
+    <!-- One history entry -->
+    <string name="goal_entry_remove">Remove this entry</string>
+    <string name="goal_entry_remove_note">Takes it out of what\'s saved for %1$s. You can undo this.</string>
+    <string name="goal_entry_removed">Removed from %1$s.</string>
+
+    <!-- Add money / take out -->
+    <string name="goal_add_title">Add money to %1$s</string>
+    <string name="goal_take_title">Take money out of %1$s</string>
+    <string name="goal_money_amount">Amount</string>
+    <string name="goal_money_note">Note (optional)</string>
+    <string name="goal_money_note_placeholder">e.g. Work bonus</string>
+    <string name="goal_take_hint">You have %1$s set aside.</string>
+    <string name="goal_take_all">Take out all %1$s</string>
+    <string name="goal_money_add_button">Add %1$s</string>
+    <string name="goal_money_take_button">Take out %1$s</string>
+    <string name="goal_money_error">Enter an amount like 50.</string>
+    <string name="goal_money_too_much">You can take out up to %1$s.</string>
+    <string name="goal_added_msg">Added %1$s to %2$s.</string>
+    <string name="goal_taken_msg">Took %1$s out of %2$s.</string>
+
+    <!-- Delete -->
+    <string name="goal_delete_title">Delete %1$s?</string>
+    <string name="goal_delete_body">Its history goes too. Nothing moves at the bank.</string>
+    <string name="goal_delete_confirm">Delete</string>
+    <string name="goal_deleted_msg">%1$s deleted.</string>
+</resources>

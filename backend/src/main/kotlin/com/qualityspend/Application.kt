@@ -20,6 +20,9 @@ import com.qualityspend.service.ConnectionService
 import com.qualityspend.service.LabelService
 import com.qualityspend.service.OverviewService
 import com.qualityspend.service.RuleService
+import com.qualityspend.service.SavingsJob
+import com.qualityspend.service.SavingsService
+import com.qualityspend.service.SavingsTicker
 import com.qualityspend.service.SyncScheduler
 import com.qualityspend.service.SyncService
 import com.qualityspend.service.TransactionService
@@ -57,6 +60,11 @@ class Services(
     val devAuthEnabled: Boolean,
     val corsOrigins: List<String>,
     schedulerFactory: (SyncService) -> SyncScheduler = ::InProcessSyncScheduler,
+    /** "Today" for savings goals; tests pin it. */
+    val clock: java.time.Clock = java.time.Clock.systemUTC(),
+    savingsJobFactory: (Db, java.time.Clock) -> SavingsJob = ::SavingsJob,
+    /** The hourly savings run; off in tests (they run the job directly). */
+    val runSavingsTicker: Boolean = false,
 ) {
     val categorizer = Categorizer()
     val users = UserService(db)
@@ -65,9 +73,12 @@ class Services(
     val rules = RuleService(db, categorizer)
     val transactions = TransactionService(db, categorizer)
     val budgets = BudgetService(db)
-    val sync = SyncService(db, plaid, cipher, categorizer)
+    val savingsJob = savingsJobFactory(db, clock)
+    val savings = SavingsService(db, savingsJob, clock)
+    val sync = SyncService(db, plaid, cipher, categorizer, savingsJob)
+    val savingsTicker = SavingsTicker(savingsJob)
     val scheduler = schedulerFactory(sync)
-    val connections = ConnectionService(db, plaid, cipher, scheduler, sync, plaidWebhookUrl)
+    val connections = ConnectionService(db, plaid, cipher, scheduler, sync, plaidWebhookUrl, clock)
     val overview = OverviewService(db, budgets, transactions, connections)
     val dev = DevService(db, sync)
     val accountDeletion = AccountDeletionService(db, plaid, cipher)
@@ -94,6 +105,7 @@ fun main() {
         firebaseProjectId = config.firebaseProjectId,
         devAuthEnabled = config.devAuthEnabled,
         corsOrigins = config.corsOrigins,
+        runSavingsTicker = true,
     )
     val log = LoggerFactory.getLogger("QualitySpend")
     log.info("Starting on port {} (Plaid {}, dev sign-in {})", config.port, config.plaidEnv, if (config.devAuthEnabled) "ON" else "off")
@@ -139,6 +151,8 @@ fun Application.module(services: Services) {
         }
     }
     installAuth(services.firebaseProjectId, services.devAuthEnabled)
+    // Monthly savings contributions, hourly; launched in the Application's scope, so it stops with the server.
+    if (services.runSavingsTicker) services.savingsTicker.start(this)
 
     routing {
         get("/health") {

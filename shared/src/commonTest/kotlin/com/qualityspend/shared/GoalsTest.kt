@@ -1,0 +1,237 @@
+package com.qualityspend.shared
+
+import com.qualityspend.shared.api.GoalEntryResult
+import com.qualityspend.shared.api.SavingsEntryDto
+import com.qualityspend.shared.api.SavingsGoalDto
+import com.qualityspend.shared.core.ApiResult
+import com.qualityspend.shared.core.AppError
+import com.qualityspend.shared.display.display
+import com.qualityspend.shared.display.nextContribution
+import com.qualityspend.shared.display.ordinal
+import com.qualityspend.shared.display.projectionText
+import com.qualityspend.shared.display.scheduleText
+import com.qualityspend.shared.fake.FakeAppClock
+import com.qualityspend.shared.fake.FakeBackend
+import com.qualityspend.shared.fake.FakeQualitySpendData
+import com.qualityspend.shared.model.GoalMath
+import com.qualityspend.shared.model.GoalStatus
+import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.SavingsGoal
+import com.qualityspend.shared.model.withSaved
+import com.qualityspend.shared.repo.CacheCoordinator
+import com.qualityspend.shared.repo.GoalsRepositoryImpl
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.time.Instant
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class GoalsTest {
+    private val data = FakeQualitySpendData()
+    private val today = data.today
+
+    private fun goal(saved: Long = 170_000, goal: Long = 500_000, day: Int = 1, through: LocalDate? = LocalDate(2026, 11, 1), status: GoalStatus = GoalStatus.Active) =
+        SavingsGoal("g1", "Couch", 0, Money(goal), "acc", Money(20_000), day, status, Money(saved), LocalDate(2026, 5, 20), through)
+
+    // ---------- maths ----------
+
+    @Test fun `scheduled dates clamp the last day and keep one per month`() {
+        assertEquals(LocalDate(2027, 2, 28), GoalMath.scheduledDate(YearMonth(2027, 2), GoalMath.LAST_DAY))
+        assertEquals(LocalDate(2028, 2, 29), GoalMath.scheduledDate(YearMonth(2028, 2), GoalMath.LAST_DAY))
+        // Before the first one: the first date on or after the start.
+        assertEquals(LocalDate(2026, 12, 1), GoalMath.nextScheduledDate(1, LocalDate(2026, 11, 2), null))
+        assertEquals(LocalDate(2026, 11, 2), GoalMath.nextScheduledDate(2, LocalDate(2026, 11, 2), null))
+        // After one: next month, even if the day moved later in the same month.
+        assertEquals(LocalDate(2027, 1, 15), GoalMath.nextScheduledDate(15, LocalDate(2026, 5, 1), LocalDate(2026, 12, 1)))
+        // Back to saving on Jun 10 after reaching in January: no catch-up.
+        assertEquals(LocalDate(2027, 7, 1), GoalMath.nextScheduledDate(1, LocalDate(2027, 6, 10), LocalDate(2027, 1, 1)))
+        assertEquals("2026-03", GoalMath.periodKey(LocalDate(2026, 3, 1)))
+    }
+
+    @Test fun `contributions cap at the goal and status follows the saved amount`() {
+        assertEquals(Money(10_000), GoalMath.cappedContribution(Money(20_000), Money(40_000), Money(50_000)))
+        assertEquals(Money.ZERO, GoalMath.cappedContribution(Money(20_000), Money(60_000), Money(50_000)))
+        assertEquals(GoalStatus.Reached, GoalMath.statusFor(GoalStatus.Active, Money(50_000), Money(50_000)))
+        assertEquals(GoalStatus.Active, GoalMath.statusFor(GoalStatus.Reached, Money(49_999), Money(50_000)))
+        assertEquals(GoalStatus.Completed, GoalMath.statusFor(GoalStatus.Completed, Money(0), Money(50_000)))
+        assertEquals(false, GoalMath.canWithdraw(Money(170_001), Money(170_000)))
+
+        val reached = goal(saved = 500_000, status = GoalStatus.Reached)
+        val back = reached.withSaved(Money(-1), today)
+        assertEquals(GoalStatus.Active, back.status)
+        assertEquals(today, back.scheduleStart)
+        assertEquals(LocalDate(2026, 11, 1), back.scheduledThrough)
+    }
+
+    // ---------- display ----------
+
+    @Test fun `schedule and next contribution text`() {
+        assertEquals(listOf("1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "28th"), listOf(1, 2, 3, 4, 11, 12, 13, 21, 22, 28).map(::ordinal))
+        assertEquals("\$200 on the 1st", goal().scheduleText())
+        assertEquals("\$200 on the last day", goal(day = 31).scheduleText())
+        assertEquals("Next: \$200 on Dec 1", goal().nextContribution(today)!!.text)
+        assertEquals("Next: \$50.50 on Dec 1", goal(saved = 494_950).nextContribution(today)!!.text)
+        assertNull(goal(saved = 500_000, status = GoalStatus.Reached).nextContribution(today))
+        assertNull(goal().nextContribution(today, accountUsable = false))
+        assertNull(goal().copy(accountId = null).nextContribution(today))
+        // 17 more monthly contributions from Dec 1 (the last cut to $100) reach $5,000 on Apr 1, 2028.
+        assertEquals("Reaches \$5,000 by Apr 2028", goal().projectionText(today))
+        assertEquals(LocalDate(2026, 12, 1), GoalMath.projectedReachDate(goal(saved = 480_000), today))
+        assertNull(goal(saved = 500_000, status = GoalStatus.Reached).projectionText(today))
+    }
+
+    @Test fun `goal row display`() {
+        val d = goal().display(today)
+        assertEquals("\$1,700", d.savedText)
+        assertEquals("of \$5,000", d.ofText)
+        assertEquals(34, d.percent)
+        assertEquals("\$3,300 to go · next \$200 on Dec 1", d.progressLine)
+        assertEquals("Couch, \$1,700 of \$5,000 saved, 34%, \$200 on the 1st", d.accessibilityText)
+        assertEquals("Goal reached", goal(saved = 520_000, status = GoalStatus.Reached).display(today).statusText)
+        assertEquals(100, goal(saved = 520_000, status = GoalStatus.Reached).display(today).percent)
+        val paused = goal().display(today, accountUsable = false)
+        assertEquals("Paused: pick an account", paused.statusText)
+        assertEquals("\$3,300 to go", paused.progressLine)
+        assertEquals("Monthly", data.couchEntries.first().display(today).title)
+        val entry = data.couchEntries.first { it.note != null }.display(today)
+        assertEquals("Added", entry.title)
+        assertEquals("+\$500.00", entry.amountText)
+        assertEquals("Aug 14", entry.dateText)
+    }
+
+    // ---------- fake ----------
+
+    @Test fun `fake goals add, take out, reach and undo`() = runTest {
+        val b = FakeBackend()
+        val repo = b.goals
+        assertEquals(listOf("Couch", "Summer trip"), repo.goals.value.value!!.map { it.name })
+        assertEquals(Money(170_000), repo.goal(FakeQualitySpendData.GOAL_COUCH)!!.saved)
+        val tooMuch = repo.takeOut(FakeQualitySpendData.GOAL_COUCH, Money(170_001))
+        assertEquals("You can take out up to \$1,700.", (tooMuch as ApiResult.Err).error.message)
+        val add = repo.addMoney(FakeQualitySpendData.GOAL_COUCH, Money(330_000)) as ApiResult.Ok
+        assertEquals(GoalStatus.Reached, repo.goal(FakeQualitySpendData.GOAL_COUCH)!!.status)
+        repo.removeEntry(FakeQualitySpendData.GOAL_COUCH, add.value.id)
+        assertEquals(GoalStatus.Active, repo.goal(FakeQualitySpendData.GOAL_COUCH)!!.status)
+        assertEquals(Money(170_000), repo.goal(FakeQualitySpendData.GOAL_COUCH)!!.saved)
+        repo.restoreEntry(FakeQualitySpendData.GOAL_COUCH, add.value)
+        assertEquals(Money(500_000), repo.goal(FakeQualitySpendData.GOAL_COUCH)!!.saved)
+        // Closed goals refuse ledger changes.
+        repo.setStatus(FakeQualitySpendData.GOAL_COUCH, GoalStatus.Completed)
+        assertIs<ApiResult.Err>(repo.addMoney(FakeQualitySpendData.GOAL_COUCH, Money(100)))
+    }
+
+    // ---------- real repository ----------
+
+    private suspend fun <T> StateFlow<T>.await(predicate: (T) -> Boolean): T =
+        withContext(Dispatchers.Default) { withTimeout(5_000) { first(predicate) } }
+
+    private fun goalDto(saved: Long, status: String = "active") = SavingsGoalDto(
+        "g1", "Couch", 0, 500_000, "acc", 20_000, "day_of_month", 1, status = status, savedCents = saved,
+        scheduleStart = "2026-05-20", scheduledThrough = "2026-11-01",
+    )
+
+    private fun entryDto(id: String, cents: Long, kind: String = "one_time") =
+        SavingsEntryDto(id, "g1", kind, cents, "2026-11-28", createdAt = "2026-11-28T21:00:00Z")
+
+    @Test fun `adding money is instant and the server's entry replaces the pending one`() = runTest(UnconfinedTestDispatcher()) {
+        val server = FakeServer()
+        val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), CacheCoordinator())
+        server.on("GET /v1/goals") { ok(json(listOf(goalDto(170_000)))) }
+        server.on("GET /v1/goals/g1/entries") { ok(json(listOf(entryDto("e1", 20_000, "scheduled")))) }
+        repo.refresh(); repo.refreshEntries("g1")
+        val gate = CompletableDeferred<Unit>()
+        server.on("POST /v1/goals/g1/entries") {
+            gate.await()
+            ok(json(GoalEntryResult(goalDto(220_000), entryDto("e2", 50_000))), HttpStatusCode.Created)
+        }
+        val call = async { repo.addMoney("g1", Money(50_000), "bonus") }
+        repo.goals.await { it.value!!.single().saved == Money(220_000) }
+        assertEquals(2, repo.entries("g1").value.value!!.size)
+        gate.complete(Unit)
+        assertIs<ApiResult.Ok<*>>(call.await())
+        assertEquals(listOf("e2", "e1"), repo.entries("g1").value.value!!.map { it.id })
+    }
+
+    @Test fun `a failed take-out rolls back, and too much fails without a request`() = runTest(UnconfinedTestDispatcher()) {
+        val server = FakeServer()
+        val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), CacheCoordinator())
+        server.on("GET /v1/goals") { ok(json(listOf(goalDto(170_000)))) }
+        server.on("GET /v1/goals/g1/entries") { ok(json(listOf(entryDto("e1", 170_000)))) }
+        repo.refresh(); repo.refreshEntries("g1")
+        val before = server.requests.size
+        assertIs<AppError.Validation>((repo.takeOut("g1", Money(170_001)) as ApiResult.Err).error)
+        assertEquals(before, server.requests.size)
+
+        server.on("POST /v1/goals/g1/entries") { error(HttpStatusCode.ServiceUnavailable, "internal") }
+        assertIs<ApiResult.Err>(repo.takeOut("g1", Money(10_000)))
+        assertEquals(Money(170_000), repo.goal("g1")!!.saved)
+        assertEquals(listOf("e1"), repo.entries("g1").value.value!!.map { it.id })
+
+        // Mark complete rolls back too.
+        server.on("PATCH /v1/goals/g1") { error(HttpStatusCode.ServiceUnavailable, "internal") }
+        assertIs<ApiResult.Err>(repo.setStatus("g1", GoalStatus.Completed))
+        assertEquals(GoalStatus.Active, repo.goal("g1")!!.status)
+    }
+
+    @Test fun `edits send only what changed, and a failed add reverses only its own amount`() = runTest(UnconfinedTestDispatcher()) {
+        val server = FakeServer()
+        val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), CacheCoordinator())
+        server.on("GET /v1/goals") { ok(json(listOf(goalDto(170_000)))) }
+        repo.refresh()
+        server.on("PATCH /v1/goals/g1") { ok(json(goalDto(170_000).copy(name = "Sofa"))) }
+        repo.update("g1", com.qualityspend.shared.model.GoalDraft("Sofa", Money(500_000), "acc", Money(20_000), 1))
+        assertEquals("""{"name":"Sofa","goalCents":null,"accountId":null,"contributionCents":null,"schedule":null,"scheduleDay":null,"status":null}""", server.bodyOf(server.requests.last()))
+
+        // Two adds in flight, each answered when the test says so (one handler, registered before either starts).
+        val gateA = CompletableDeferred<Unit>()
+        val gateB = CompletableDeferred<Unit>()
+        server.on("POST /v1/goals/g1/entries") { req ->
+            if ("\"amountCents\":10000" in server.bodyOf(req)) {
+                gateA.await()
+                error(HttpStatusCode.ServiceUnavailable, "internal")
+            } else {
+                gateB.await()
+                ok(json(GoalEntryResult(goalDto(175_000), entryDto("e5", 5_000))), HttpStatusCode.Created)
+            }
+        }
+        val a = async { repo.addMoney("g1", Money(10_000)) }
+        repo.goals.await { it.value!!.single().saved == Money(180_000) }
+        val b = async { repo.addMoney("g1", Money(5_000)) }
+        repo.goals.await { it.value!!.single().saved == Money(185_000) }
+        // The first fails: only its own $100 comes off; the second's $50 stays.
+        gateA.complete(Unit)
+        assertIs<ApiResult.Err>(a.await())
+        assertEquals(Money(175_000), repo.goal("g1")!!.saved)
+        gateB.complete(Unit)
+        assertIs<ApiResult.Ok<*>>(b.await())
+        assertEquals(Money(175_000), repo.goal("g1")!!.saved)
+    }
+
+    @Test fun `a restore the server refuses rolls back`() = runTest(UnconfinedTestDispatcher()) {
+        val server = FakeServer()
+        val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), CacheCoordinator())
+        server.on("GET /v1/goals") { ok(json(listOf(goalDto(170_000)))) }
+        server.on("GET /v1/goals/g1/entries") { ok(json(listOf(entryDto("e1", 170_000)))) }
+        repo.refresh(); repo.refreshEntries("g1")
+        val removed = entryDto("e9", 5_000).let { SavingsEntryDto(it.id, it.goalId, it.kind, it.amountCents, it.onDate, createdAt = it.createdAt) }
+        server.on("POST /v1/goals/g1/entries/e9/restore") { error(HttpStatusCode.Conflict, "goal_closed", "This goal is complete.") }
+        val r = repo.restoreEntry("g1", com.qualityspend.shared.model.SavingsEntry(removed.id, "g1", com.qualityspend.shared.model.EntryKind.OneTime, Money(5_000), today, createdAt = Instant.parse("2026-11-28T21:00:00Z")))
+        assertIs<AppError.Validation>((r as ApiResult.Err).error)
+        assertEquals(Money(170_000), repo.goal("g1")!!.saved)
+        assertEquals(listOf("e1"), repo.entries("g1").value.value!!.map { it.id })
+    }
+}

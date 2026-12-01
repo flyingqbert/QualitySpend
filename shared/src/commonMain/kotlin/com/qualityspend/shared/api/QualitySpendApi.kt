@@ -154,6 +154,20 @@ class QualitySpendApi(
         send(HttpMethod.Delete, "/v1/budgets/${month.p}/${categoryId.p}")
     suspend fun overview(month: String): ApiResult<OverviewDto> = get("/v1/overview") { parameter("month", month) }
 
+    // ---------- Savings goals ----------
+    suspend fun goals(): ApiResult<List<SavingsGoalDto>> = get("/v1/goals")
+    suspend fun createGoal(req: CreateGoalRequest): ApiResult<SavingsGoalDto> = send(HttpMethod.Post, "/v1/goals", req)
+    suspend fun updateGoal(id: String, req: UpdateGoalRequest): ApiResult<SavingsGoalDto> = send(HttpMethod.Patch, "/v1/goals/${id.p}", req)
+    suspend fun deleteGoal(id: String): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/goals/${id.p}")
+    suspend fun goalEntries(id: String): ApiResult<List<SavingsEntryDto>> = get("/v1/goals/${id.p}/entries")
+    suspend fun addGoalEntry(id: String, req: AddEntryRequest): ApiResult<GoalEntryResult> = send(HttpMethod.Post, "/v1/goals/${id.p}/entries", req)
+    /** "Remove this entry"; returns the goal after it. */
+    suspend fun deleteGoalEntry(id: String, entryId: String): ApiResult<SavingsGoalDto> =
+        send(HttpMethod.Delete, "/v1/goals/${id.p}/entries/${entryId.p}")
+    /** Undo a removal: the entry comes back as it was. */
+    suspend fun restoreGoalEntry(id: String, entryId: String): ApiResult<GoalEntryResult> =
+        send(HttpMethod.Post, "/v1/goals/${id.p}/entries/${entryId.p}/restore")
+
     // ---------- plumbing ----------
 
     private val String.p get() = encodeURLPathPart()

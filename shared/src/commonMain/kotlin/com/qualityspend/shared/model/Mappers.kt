@@ -112,3 +112,28 @@ internal fun OverviewDto.toDomain() = Overview(
 /** The rule with this exact condition (value compared trimmed, ignoring case), as the server's duplicate check does. */
 fun List<Rule>.sameCondition(field: RuleField, op: RuleOp, value: String, exceptId: String? = null): Rule? =
     firstOrNull { it.id != exceptId && it.field == field && it.op == op && it.value.trim().equals(value.trim(), ignoreCase = true) }
+
+internal fun com.qualityspend.shared.api.SavingsGoalDto.toDomain() = SavingsGoal(
+    id = id,
+    name = name,
+    position = position,
+    goal = Money(goalCents),
+    accountId = accountId,
+    contribution = Money(contributionCents),
+    scheduleDay = scheduleDay,
+    status = GoalStatus.parse(status),
+    saved = Money(savedCents),
+    scheduleStart = LocalDate.parse(scheduleStart),
+    scheduledThrough = scheduledThrough?.let { LocalDate.parse(it) },
+)
+
+internal fun com.qualityspend.shared.api.SavingsEntryDto.toDomain() = SavingsEntry(
+    id = id,
+    goalId = goalId,
+    kind = EntryKind.parse(kind),
+    amount = Money(amountCents),
+    onDate = LocalDate.parse(onDate),
+    transactionId = transactionId,
+    note = note,
+    createdAt = Instant.parse(createdAt),
+)

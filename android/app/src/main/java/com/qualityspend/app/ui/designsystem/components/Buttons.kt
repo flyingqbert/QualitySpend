@@ -192,11 +192,18 @@ fun QsTextButton(
      * carry information while waiting ("Resend in 0:24").
      */
     mutedWhenDisabled: Boolean = false,
+    /** Confirms something that can't be undone ("Delete" in a confirm dialog): danger text. Wins over [muted]. */
+    destructive: Boolean = false,
 ) {
     val c = QsTheme.colors
     val quiet = !enabled && mutedWhenDisabled
+    val tint = when {
+        destructive -> c.danger
+        muted || quiet -> c.muted
+        else -> c.accent
+    }
     QsButtonBase(
-        onClick, modifier, enabled, false, Color.Transparent, if (muted || quiet) c.muted else c.accent, null,
+        onClick, modifier, enabled, false, Color.Transparent, tint, null,
         QsButtonSize.Small, if (muted) QsTheme.type.label else QsTheme.type.bodyStrong, icon, text, accessibilityLabel,
         disabledAlpha = if (mutedWhenDisabled) 1f else 0.45f,
     )

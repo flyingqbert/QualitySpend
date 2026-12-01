@@ -105,7 +105,8 @@ private val UserContextKey = AttributeKey<UserContext>("UserContext")
 /**
  * After sign-in is checked: find or create the user, then record the calling device.
  * Clients send X-Device-Id (a random id made at install), X-Device-Name, X-Device-Platform and
- * X-Time-Zone (an IANA id such as America/Chicago; UTC when missing or unknown).
+ * X-Time-Zone (an IANA id such as America/Chicago; remembered on the user, so a request without it uses
+ * the last one sent, else UTC).
  * A device that was signed out from another device, or that still holds a token from before the
  * account was deleted, is refused until the person signs in again.
  */
@@ -117,12 +118,14 @@ fun userContextPlugin(users: UserService) = createRouteScopedPlugin("UserContext
         val name = call.request.headers["X-Device-Name"]?.trim()?.take(80)?.ifEmpty { null } ?: "Unknown device"
         val platform = call.request.headers["X-Device-Platform"]?.trim()?.lowercase()
             ?.takeIf { it in setOf("ios", "android", "web") } ?: "web"
-        val zone = call.request.headers["X-Time-Zone"]?.let { runCatching { ZoneId.of(it.trim()) }.getOrNull() } ?: ZoneOffset.UTC
+        val sentZone = call.request.headers["X-Time-Zone"]?.let { runCatching { ZoneId.of(it.trim()) }.getOrNull() }
 
         if (users.deletedSinceSignIn(auth)) {
             throw ApiException(HttpStatusCode.Unauthorized, "account_deleted", "This account was deleted. Sign in to start a new one.")
         }
-        val userId = users.upsert(auth)
+        // The zone is remembered on the user (the savings job needs it); without the header, the stored one is used.
+        val (userId, storedZone) = users.upsertWithZone(auth, sentZone?.id)
+        val zone = storedZone?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneOffset.UTC
         val deviceId = users.touchDevice(userId, clientDeviceId, name, platform, auth.authTime)
             ?: throw ApiException(HttpStatusCode.Unauthorized, "device_signed_out", "This device was signed out. Sign in again.")
         call.attributes.put(UserContextKey, UserContext(userId, deviceId, auth, zone))

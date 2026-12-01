@@ -5,6 +5,7 @@ import com.qualityspend.app.feature.budgets.BudgetsScreen
 import com.qualityspend.app.feature.budgets.BudgetsUiState
 import com.qualityspend.app.feature.budgets.previewBudgetEditState
 import com.qualityspend.app.feature.budgets.previewBudgetsState
+import com.qualityspend.app.feature.goals.previewGoalsState
 import org.junit.Rule
 import org.junit.Test
 
@@ -13,7 +14,7 @@ class BudgetsSnapshotTest {
     @get:Rule val paparazzi = phonePaparazzi()
 
     @Test fun budgets() {
-        for (look in Look.entries) paparazzi.snap("budgets", look) { BudgetsScreen(previewBudgetsState(), {}, {}, {}, {}) }
+        for (look in Look.entries) paparazzi.snap("budgets", look) { BudgetsScreen(previewBudgetsState(), {}, {}, {}, {}, goals = previewGoalsState()) }
     }
 
     @Test fun loading() = paparazzi.snap("budgets_loading") {

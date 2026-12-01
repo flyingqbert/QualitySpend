@@ -18,6 +18,7 @@ import com.qualityspend.plaid.PlaidTransaction
 import com.qualityspend.plaid.PublicTokenExchanged
 import com.qualityspend.plaid.RemovedTransaction
 import com.qualityspend.plaid.TransactionsSyncResponse
+import com.qualityspend.service.SavingsJob
 import com.qualityspend.service.SyncScheduler
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -128,7 +129,20 @@ class RecordingScheduler : SyncScheduler {
 
 val testKey = ByteArray(32) { it.toByte() }
 
-fun testServices(plaid: FakePlaid, verifyWebhooks: Boolean = false) = Services(
+/** A clock tests move by hand ("today" for savings goals). */
+class TestClock(var now: java.time.Instant = java.time.Instant.parse("2026-11-28T18:00:00Z")) : java.time.Clock() {
+    override fun getZone(): java.time.ZoneId = java.time.ZoneOffset.UTC
+    override fun withZone(zone: java.time.ZoneId?): java.time.Clock = this
+    override fun instant(): java.time.Instant = now
+    fun set(iso: String) { now = java.time.Instant.parse(iso) }
+}
+
+fun testServices(
+    plaid: FakePlaid,
+    verifyWebhooks: Boolean = false,
+    clock: java.time.Clock = java.time.Clock.systemUTC(),
+    savingsJobFactory: (com.qualityspend.db.Db, java.time.Clock) -> com.qualityspend.service.SavingsJob = ::SavingsJob,
+) = Services(
     db = TestDb.db,
     plaid = plaid,
     cipher = AesGcmTokenCipher(testKey),
@@ -138,12 +152,19 @@ fun testServices(plaid: FakePlaid, verifyWebhooks: Boolean = false) = Services(
     devAuthEnabled = true,
     corsOrigins = emptyList(),
     schedulerFactory = { RecordingScheduler() },
+    clock = clock,
+    savingsJobFactory = savingsJobFactory,
 )
 
 /** Runs [block] against the real app with a fake Plaid. */
-fun apiTest(plaid: FakePlaid = FakePlaid(), block: suspend ApplicationTestBuilder.(Services) -> Unit) {
+fun apiTest(
+    plaid: FakePlaid = FakePlaid(),
+    clock: java.time.Clock = java.time.Clock.systemUTC(),
+    savingsJobFactory: (com.qualityspend.db.Db, java.time.Clock) -> com.qualityspend.service.SavingsJob = ::SavingsJob,
+    block: suspend ApplicationTestBuilder.(Services) -> Unit,
+) {
     TestDb.reset()
-    val services = testServices(plaid)
+    val services = testServices(plaid, clock = clock, savingsJobFactory = savingsJobFactory)
     testApplication {
         application { module(services) }
         block(services)

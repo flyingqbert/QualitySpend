@@ -294,3 +294,78 @@ data class OverviewDto(
 )
 
 const val OVERVIEW_REVIEW_PREVIEW = 5
+
+// ---------- Savings goals ----------
+
+/**
+ * A savings goal: money set aside on paper inside a checking/savings account (nothing moves at the bank).
+ * [savedCents] is the sum of the goal's ledger entries.
+ */
+@Serializable
+data class SavingsGoalDto(
+    val id: String,
+    val name: String,
+    val position: Int,
+    val goalCents: Long,
+    /** Null when the account's bank was removed; the app asks for another account. */
+    val accountId: String?,
+    val contributionCents: Long,
+    /** day_of_month (paychecks come later). */
+    val schedule: String,
+    /** 1–28, or 31 = last day of the month. */
+    val scheduleDay: Int,
+    /** active | reached | paid | completed */
+    val status: String,
+    val savedCents: Long,
+    /** Schedule bookkeeping for the shared next-contribution maths (don't show): see GoalMath.nextScheduledDate. */
+    val scheduleStart: String,
+    val scheduledThrough: String?,
+)
+
+@Serializable
+data class CreateGoalRequest(
+    val name: String,
+    val goalCents: Long,
+    val accountId: String,
+    val contributionCents: Long,
+    val schedule: String = "day_of_month",
+    val scheduleDay: Int = 1,
+)
+
+/** Only the fields that change. [status] "completed" is Mark complete, "active" reopens a completed goal. */
+@Serializable
+data class UpdateGoalRequest(
+    val name: String? = null,
+    val goalCents: Long? = null,
+    val accountId: String? = null,
+    val contributionCents: Long? = null,
+    val schedule: String? = null,
+    val scheduleDay: Int? = null,
+    val status: String? = null,
+)
+
+/** One ledger line (removed lines aren't listed). [amountCents] is positive for money added, negative for money taken out. */
+@Serializable
+data class SavingsEntryDto(
+    val id: String,
+    val goalId: String,
+    /** scheduled | one_time | withdrawal | paid */
+    val kind: String,
+    val amountCents: Long,
+    val onDate: String,
+    val transactionId: String? = null,
+    val note: String? = null,
+    val createdAt: String,
+)
+
+/** Add money (one_time) or take money out (withdrawal). [amountCents] is always positive here. */
+@Serializable
+data class AddEntryRequest(
+    val kind: String,
+    val amountCents: Long,
+    val note: String? = null,
+)
+
+/** The new entry and the goal after it (saved amount, status). */
+@Serializable
+data class GoalEntryResult(val goal: SavingsGoalDto, val entry: SavingsEntryDto)

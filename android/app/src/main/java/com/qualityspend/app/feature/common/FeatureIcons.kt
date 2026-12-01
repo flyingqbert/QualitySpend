@@ -18,6 +18,7 @@ object FeatureIcons {
     val Merge = icon("Merge", "M6 4v4.5a5 5 0 0 0 5 5h7", "M6 20v-5", "m15 10.5 3 3-3 3")
     val Note = icon("Note", "M5 4h14v16H5z", "M8.5 9h7M8.5 13h7M8.5 17h4")
     val ArrowLeftRight = icon("ArrowLeftRight", "M4 8h16M16 4l4 4-4 4", "M20 16H4M8 12l-4 4 4 4")
+    val Minus = icon("Minus", "M5 12h14")
 }
 
 private fun icon(name: String, vararg paths: String): ImageVector =

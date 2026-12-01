@@ -7,7 +7,10 @@ import com.qualityspend.auth.userContextPlugin
 import com.qualityspend.badRequest
 import com.qualityspend.service.TransactionFilter
 import com.qualityspend.shared.api.AccountUpdate
+import com.qualityspend.shared.api.AddEntryRequest
 import com.qualityspend.shared.api.BulkTransactionUpdate
+import com.qualityspend.shared.api.CreateGoalRequest
+import com.qualityspend.shared.api.UpdateGoalRequest
 import com.qualityspend.shared.api.BulkUpdateResponse
 import com.qualityspend.shared.api.CreateCategoryRequest
 import com.qualityspend.shared.api.CreateLabelRequest
@@ -53,6 +56,7 @@ fun Route.apiRoutes(s: Services) {
             labelRoutes(s)
             ruleRoutes(s)
             budgetRoutes(s)
+            goalRoutes(s)
             // LOCAL ONLY: dev sign-in is never on unless APP_ENV=local, so elsewhere this is a 404.
             if (s.devAuthEnabled) {
                 post("/dev/reset") { call.respond(s.dev.resetAndResync(call.ctx.userId, call.receive<DevResetRequest>())) }
@@ -201,6 +205,28 @@ private fun Route.budgetRoutes(s: Services) {
         val month = parseMonth(call.parameters["month"]!!)
         s.budgets.clearMonthBudget(call.ctx.userId, call.parameters["categoryId"]!!.toUuidOr400("categoryId"), month)
         call.respond(s.budgets.month(call.ctx.userId, month, call.ctx.zone))
+    }
+}
+
+private fun Route.goalRoutes(s: Services) {
+    get("/goals") { call.respond(s.savings.list(call.ctx.userId)) }
+    post("/goals") { call.respond(HttpStatusCode.Created, s.savings.create(call.ctx.userId, call.ctx.zone, call.receive<CreateGoalRequest>())) }
+    patch("/goals/{id}") { call.respond(s.savings.update(call.ctx.userId, call.idParam(), call.ctx.zone, call.receive<UpdateGoalRequest>())) }
+    delete("/goals/{id}") {
+        s.savings.delete(call.ctx.userId, call.idParam())
+        call.respond(HttpStatusCode.NoContent)
+    }
+    get("/goals/{id}/entries") { call.respond(s.savings.entries(call.ctx.userId, call.idParam())) }
+    post("/goals/{id}/entries") {
+        call.respond(HttpStatusCode.Created, s.savings.addEntry(call.ctx.userId, call.idParam(), call.ctx.zone, call.receive<AddEntryRequest>()))
+    }
+    delete("/goals/{id}/entries/{entryId}") {
+        val entryId = call.parameters["entryId"]!!.toUuidOr400("entryId")
+        call.respond(s.savings.removeEntry(call.ctx.userId, call.idParam(), entryId, call.ctx.zone))
+    }
+    post("/goals/{id}/entries/{entryId}/restore") {
+        val entryId = call.parameters["entryId"]!!.toUuidOr400("entryId")
+        call.respond(s.savings.restoreEntry(call.ctx.userId, call.idParam(), entryId, call.ctx.zone))
     }
 }
 

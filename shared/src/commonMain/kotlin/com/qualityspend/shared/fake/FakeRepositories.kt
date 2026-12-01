@@ -14,6 +14,14 @@ import com.qualityspend.shared.model.CategorySource
 import com.qualityspend.shared.model.Connection
 import com.qualityspend.shared.model.ConnectionStatus
 import com.qualityspend.shared.model.Device
+import com.qualityspend.shared.model.withSaved
+import com.qualityspend.shared.model.reopened
+import com.qualityspend.shared.model.SavingsGoal
+import com.qualityspend.shared.model.SavingsEntry
+import com.qualityspend.shared.model.GoalStatus
+import com.qualityspend.shared.model.GoalDraft
+import com.qualityspend.shared.model.GoalMath
+import com.qualityspend.shared.model.EntryKind
 import com.qualityspend.shared.model.Label
 import com.qualityspend.shared.model.Me
 import com.qualityspend.shared.model.Money
@@ -32,7 +40,12 @@ import com.qualityspend.shared.repo.BudgetsRepository
 import com.qualityspend.shared.repo.CategoriesRepository
 import com.qualityspend.shared.repo.ConnectionsRepository
 import com.qualityspend.shared.repo.DevResetOutcome
+import com.qualityspend.shared.repo.GoalsRepository
 import com.qualityspend.shared.repo.LabelsRepository
+import com.qualityspend.shared.repo.problem
+import com.qualityspend.shared.repo.entryProblem
+import com.qualityspend.shared.repo.ledgerOrder
+import com.qualityspend.shared.repo.removeProblem
 import com.qualityspend.shared.repo.OverviewRepository
 import com.qualityspend.shared.repo.PagedState
 import com.qualityspend.shared.repo.RulesRepository
@@ -76,6 +89,8 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
     internal val rules = MutableStateFlow(data.rules)
     internal val connections = MutableStateFlow(data.connections)
     internal val devices = MutableStateFlow(data.devices)
+    internal val goalList = MutableStateFlow(data.goals)
+    internal val goalLedgers = HashMap(data.goalEntries)
     /** One-month budget overrides; a null value is "No budget" that month. */
     internal val overrides = HashMap<Pair<YearMonth, String>, Money?>()
     /** November spending per category (the brief's numbers); other months are empty. */
@@ -142,6 +157,7 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
     val rulesRepo: RulesRepository = FakeRulesRepository(this)
     val budgets: BudgetsRepository = FakeBudgetsRepository(this)
     val overview: OverviewRepository = FakeOverviewRepository(this)
+    val goals: GoalsRepository = FakeGoalsRepository(this)
 }
 
 private fun <T> ok(v: T) = ApiResult.Ok(v)
@@ -201,7 +217,10 @@ private class FakeConnectionsRepository(private val b: FakeBackend) : Connection
         return ok(b.connections.value.first { it.id == itemId })
     }
     override suspend fun remove(itemId: String): ApiResult<Unit> {
+        val gone = b.connections.value.filter { it.id == itemId }.flatMap { c -> c.accounts.map { it.id } }.toSet()
         b.connections.update { l -> l.filterNot { it.id == itemId } }
+        // Like the server (ON DELETE SET NULL): goals in those accounts keep their history but lose the account.
+        b.goalList.update { l -> l.map { if (it.accountId in gone) it.copy(accountId = null) else it } }
         publish()
         return ok(Unit)
     }
@@ -483,4 +502,116 @@ private class FakeOverviewRepository(private val b: FakeBackend) : OverviewRepos
 
     override fun overview(month: YearMonth): StateFlow<Loadable<Overview>> = flowFor(month).asStateFlow()
     override suspend fun refresh(month: YearMonth) = ok(compute(month)).also { flowFor(month).value = Loadable(it.value) }
+}
+
+private class FakeGoalsRepository(private val b: FakeBackend) : GoalsRepository {
+    private val flow = MutableStateFlow(Loadable(b.goalList.value))
+    override val goals: StateFlow<Loadable<List<SavingsGoal>>> = flow.asStateFlow()
+    private val ledgers = HashMap<String, MutableStateFlow<Loadable<List<SavingsEntry>>>>()
+    private val today get() = b.data.today
+
+    private fun publish() {
+        flow.value = Loadable(b.goalList.value.sortedBy { it.position })
+        ledgers.forEach { (id, f) -> f.value = Loadable(b.goalLedgers[id].orEmpty()) }
+    }
+    private fun ledgerFlow(id: String) = ledgers.getOrPut(id) { MutableStateFlow(Loadable(b.goalLedgers[id].orEmpty())) }
+    private fun find(id: String) = b.goalList.value.firstOrNull { it.id == id }
+    private fun put(g: SavingsGoal) { b.goalList.update { l -> l.map { if (it.id == g.id) g else it } } }
+
+    override suspend fun refresh() = ok(b.goalList.value).also { publish() }
+    override fun entries(goalId: String): StateFlow<Loadable<List<SavingsEntry>>> = ledgerFlow(goalId).asStateFlow()
+    override suspend fun refreshEntries(goalId: String) = ok(b.goalLedgers[goalId].orEmpty()).also { publish() }
+
+    override suspend fun create(draft: GoalDraft): ApiResult<SavingsGoal> {
+        draft.problem()?.let { return ApiResult.Err(it) }
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        if (b.goalList.value.any { it.name.equals(draft.name.trim(), true) }) return ApiResult.Err(AppError.DuplicateName("You already have a goal called ${draft.name.trim()}."))
+        val accountId = draft.accountId ?: return ApiResult.Err(AppError.Validation("Pick an account."))
+        var g = SavingsGoal(
+            b.newId("goal"), draft.name.trim(), b.goalList.value.size, draft.goal, accountId, draft.contribution,
+            draft.scheduleDay, GoalStatus.Active, Money.ZERO, today, null,
+        )
+        b.goalLedgers[g.id] = emptyList()
+        // Like the server: a goal made on its scheduled day sets that day's amount aside straight away.
+        val first = GoalMath.nextScheduledDate(g.scheduleDay, g.scheduleStart, null)
+        if (first == today) {
+            val amount = GoalMath.cappedContribution(g.contribution, g.saved, g.goal)
+            b.goalLedgers[g.id] = listOf(SavingsEntry(b.newId("entry"), g.id, EntryKind.Scheduled, amount, today, createdAt = b.data.now))
+            g = g.copy(scheduledThrough = today).withSaved(amount, today)
+        }
+        b.goalList.update { it + g }
+        publish()
+        return ok(g)
+    }
+
+    override suspend fun update(id: String, draft: GoalDraft): ApiResult<SavingsGoal> {
+        draft.problem()?.let { return ApiResult.Err(it) }
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        val g = find(id) ?: return ApiResult.Err(AppError.NotFound())
+        if (b.goalList.value.any { it.id != id && it.name.equals(draft.name.trim(), true) }) return ApiResult.Err(AppError.DuplicateName("You already have a goal called ${draft.name.trim()}."))
+        val updated = g.copy(
+            name = draft.name.trim(), goal = draft.goal, accountId = draft.accountId ?: g.accountId, contribution = draft.contribution, scheduleDay = draft.scheduleDay,
+        ).withSaved(Money.ZERO, today)
+        put(updated); publish()
+        return ok(updated)
+    }
+
+    override suspend fun setStatus(id: String, status: GoalStatus): ApiResult<SavingsGoal> {
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        val g = find(id) ?: return ApiResult.Err(AppError.NotFound())
+        val updated = when {
+            status == GoalStatus.Active && g.status == GoalStatus.Completed -> g.reopened(today)
+            status == GoalStatus.Active -> g
+            else -> g.copy(status = status)
+        }
+        put(updated); publish()
+        return ok(updated)
+    }
+
+    override suspend fun delete(id: String): ApiResult<Unit> {
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        b.goalList.update { l -> l.filterNot { it.id == id } }
+        b.goalLedgers.remove(id)
+        publish()
+        return ok(Unit)
+    }
+
+    override suspend fun addMoney(goalId: String, amount: Money, note: String?): ApiResult<SavingsEntry> {
+        entryProblem(find(goalId), amount, takeOut = false)?.let { return ApiResult.Err(it) }
+        return add(goalId, EntryKind.OneTime, amount, note)
+    }
+
+    override suspend fun takeOut(goalId: String, amount: Money, note: String?): ApiResult<SavingsEntry> {
+        entryProblem(find(goalId), amount, takeOut = true)?.let { return ApiResult.Err(it) }
+        return add(goalId, EntryKind.Withdrawal, -amount, note)
+    }
+
+    private fun add(goalId: String, kind: EntryKind, signed: Money, note: String?): ApiResult<SavingsEntry> {
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        val g = find(goalId) ?: return ApiResult.Err(AppError.NotFound())
+        val e = SavingsEntry(b.newId("entry"), goalId, kind, signed, today, note = note?.trim()?.ifEmpty { null }, createdAt = b.data.now)
+        b.goalLedgers[goalId] = listOf(e) + b.goalLedgers[goalId].orEmpty()
+        put(g.withSaved(signed, today)); publish()
+        return ok(e)
+    }
+
+    override suspend fun removeEntry(goalId: String, entryId: String): ApiResult<SavingsGoal> {
+        val g = find(goalId) ?: return ApiResult.Err(AppError.NotFound())
+        val e = b.goalLedgers[goalId]?.firstOrNull { it.id == entryId } ?: return ApiResult.Err(AppError.NotFound())
+        removeProblem(g, e)?.let { return ApiResult.Err(it) }
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        b.goalLedgers[goalId] = b.goalLedgers[goalId].orEmpty().filterNot { it.id == entryId }
+        val updated = g.withSaved(-e.amount, today)
+        put(updated); publish()
+        return ok(updated)
+    }
+
+    override suspend fun restoreEntry(goalId: String, entry: SavingsEntry): ApiResult<SavingsEntry> {
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        val g = find(goalId) ?: return ApiResult.Err(AppError.NotFound())
+        if (!g.status.holdsMoney) return ApiResult.Err(AppError.Validation("This goal is complete. Reopen it to change its history."))
+        b.goalLedgers[goalId] = (b.goalLedgers[goalId].orEmpty() + entry).sortedWith(ledgerOrder)
+        put(g.withSaved(entry.amount, today)); publish()
+        return ok(entry)
+    }
 }

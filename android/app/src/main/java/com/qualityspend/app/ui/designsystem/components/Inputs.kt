@@ -133,6 +133,11 @@ fun QsTextField(
     contentType: ContentType? = null,
     /** Snapshot/preview only: draw the focused border without real focus. */
     showFocused: Boolean = false,
+    /**
+     * False: [error] still draws the error border and is read by TalkBack, but its words aren't shown
+     * under this field (a narrow field inside a sentence, "On day [1] of the month"; the caller shows them).
+     */
+    showErrorText: Boolean = true,
 ) {
     val c = QsTheme.colors
     val shape = QsTheme.shapes.control
@@ -187,12 +192,16 @@ fun QsTextField(
             },
         )
         // Field errors are ink + icon: orange is reserved for over budget / needs re-auth (R1 §1).
-        if (error != null) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(QsIcons.Warning, contentDescription = null, tint = c.ink, modifier = Modifier.size(14.dp))
-                Text(error, style = QsTheme.type.captionMedium, color = c.ink)
-            }
-        }
+        if (error != null && showErrorText) FieldError(error)
+    }
+}
+
+/** A field's error line: ink + warning icon (orange is reserved, R1 §1). For groups without their own field too. */
+@Composable
+fun FieldError(text: String, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Icon(QsIcons.Warning, contentDescription = null, tint = QsTheme.colors.ink, modifier = Modifier.size(14.dp))
+        Text(text, style = QsTheme.type.captionMedium, color = QsTheme.colors.ink)
     }
 }
 

@@ -102,7 +102,19 @@ Money is in integer cents: positive means spent, negative means a refund or paym
 | GET | `/v1/budgets/{month}` | Budget, carry-in, spent and remaining per category |
 | GET | `/v1/overview?month=` | The app's Overview in one call: the month's budgets, needs-review count and first 5 rows, uncategorized count, connections |
 | PUT / DELETE | `/v1/budgets/{month}/{categoryId}` | Override / restore one month's budget |
+| GET / POST | `/v1/goals` | Savings goals (money set aside on paper in a shown checking/savings account; nothing moves at the bank) / create one (`name`, `goalCents`, `accountId`, `contributionCents`, `scheduleDay` 1–28 or 31 = last day) |
+| PATCH / DELETE | `/v1/goals/{id}` | Edit (send only what changes; an unchanged account isn't re-checked); `status`: `completed` (Mark complete, releases the money) or `active` (reopen a completed goal) / delete with its history |
+| GET / POST | `/v1/goals/{id}/entries` | Ledger, newest first / add money (`one_time`, allowed past the goal) or take money out (`withdrawal`, never below $0 saved); returns the goal and the entry |
+| DELETE / POST | `/v1/goals/{id}/entries/{entryId}`, `…/{entryId}/restore` | Remove one ledger line (refused if saved would go below $0) / undo that; return the goal (and entry). Completed goals answer 409 `goal_closed` to any ledger change; restoring a paid entry whose purchase is paid again elsewhere is 409 `already_paid` |
 | POST | `/webhooks/plaid` | Plaid webhooks (signature-checked) |
+
+Monthly savings contributions are set aside only by the server: after every sync (once the sync has
+committed) and hourly (in-process `SavingsTicker`), each goal in its own transaction, one per goal per
+month (`savings_entries.period_key`), in the person's time zone (`users.time_zone`, remembered from the
+last request that sent `X-Time-Zone`: with devices in different zones, the last one to call wins; requests
+without the header use it too). A contribution that would pass the goal is cut to what's left and the goal
+becomes `reached`. Saving pauses while a goal's account is hidden or its bank is removed, and resumes from
+that day (no catch-up) when the account is shown again or another one is picked.
 
 Request and response shapes are in
 [`shared/src/commonMain/kotlin/com/qualityspend/shared/api/Dtos.kt`](shared/src/commonMain/kotlin/com/qualityspend/shared/api/Dtos.kt).

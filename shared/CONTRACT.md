@@ -116,6 +116,19 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   rule "apply to past". Filters (e.g. the Account filter) should only offer accounts where `shown`.
   `inOverview` = "Count in Overview & budgets": off keeps the account's transactions in Transactions (list, search,
   review queue) but out of Overview and budgets (`TransactionFilter(overviewOnly = true)` mirrors that).
+- `SavingsGoal(id, name, position, goal, accountId: String? /*null after its bank was removed: saving pauses*/, contribution,
+  scheduleDay /*1–28 or GoalMath.LAST_DAY = 31*/, status: GoalStatus /*Active, Reached, Paid, Completed*/, saved,
+  scheduleStart, scheduledThrough /*schedule bookkeeping for nextContribution: never show these*/)` with `left`.
+  **`status.holdsMoney` (Active or Reached) is what every list and total filters on**, never a hand-written status list.
+  Money is set aside on paper only; a goal is never a category (not in pickers, rules, spending or review).
+  `SavingsEntry(id, goalId, kind: EntryKind /*Scheduled, OneTime, Withdrawal, Paid*/, amount /*+ adds, − takes*/, onDate,
+  transactionId, note, createdAt)` with `isPending` (optimistic, not saved yet); `GoalDraft(name, goal, accountId?, contribution, scheduleDay)`
+  (`accountId` is required to create; null on an edit keeps the goal's account, so a goal whose bank was removed can be renamed).
+- `GoalMath` (the server's contribution job uses it too): `LAST_DAY`, `MAX_CENTS` ($10M), `NAME_MAX` (40), `NOTE_MAX` (200),
+  `scheduledDate(month, day)` (31 clamps to the last day), `nextScheduledDate(day, scheduleStart, scheduledThrough)` (one per
+  calendar month; a goal that goes back to saving restarts from today, no catch-up), `periodKey(date)` → `"2026-12"`,
+  `cappedContribution`, `statusFor(status, saved, goal)` (Paid/Completed never change: their ledger is closed),
+  `canWithdraw`, `projectedReachDate(goal, today)`; `goal.withSaved(delta, today)`, `goal.reopened(today)`.
 - `Me(userId, email, displayName, deviceId)`, `Device(id, displayName, platform, lastActiveAt, current)`.
 - `BudgetMonth(month, lines: List<BudgetLine>, totalBudget, spentInBudgeted, totalSpent, uncategorized)`;
   `BudgetLine(categoryId, categoryName, budget: Money?, carryIn, spent, remaining: Money?, rollover)`.
@@ -137,6 +150,12 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
 - `connectionSubtitle(c, now)` → `"Connected · synced 2 min ago"` / `"Needs re-auth"`;
   `deviceSubtitle(d, now)` → `"This device · active now"`, `"iOS · active 3 hours ago"`.
 - `splitBalance(total, lines)` → `SplitBalance(allocated, remaining, fullyAllocated, text "Fully allocated" | "$0.99 left to assign" | "$1.00 over")`.
+- Goals: `goal.scheduleText()` → `"$200 on the 1st"`, `"$200 on the last day"`; `goal.nextContribution(today, accountUsable)`
+  → `.text` `"Next: $210 on Mar 1"` / `.inlineText` `"next $210 on Mar 1"` (null once reached/completed or paused);
+  `goal.projectionText(today)` → `"Reaches $1,200 by Nov 2027"`; `goal.display(today, accountUsable)` → `GoalDisplay(savedText
+  "$1,700", ofText "of $5,000", statusText (schedule | "Paused: pick an account" | "Goal reached" | "Completed"), progressLine
+  "$3,300 to go · next $200 on Dec 1", progress, percent, reached, paused, accessibilityText, barLabel, barState)`;
+  `entry.display(today)` → `EntryDisplay(title "Monthly" | "Added" | "Taken out", amountText "+$500.00", dateText "Aug 14", note)`.
 - `BudgetLine.overBudgetNote()` → `"Dining out is over by $39.40 this month"`; `uncategorizedCaption(1)` → `"Not in any budget · 1 transaction"`.
 
 ## Repositories (`shared.repo`)
@@ -253,7 +272,31 @@ interface OverviewRepository {
     fun overview(month: YearMonth): StateFlow<Loadable<Overview>>
     suspend fun refresh(month: YearMonth): ApiResult<Overview>
 }
+
+interface GoalsRepository {
+    val goals: StateFlow<Loadable<List<SavingsGoal>>>               // every goal, display order (filter on status.holdsMoney)
+    suspend fun refresh(): ApiResult<List<SavingsGoal>>              // also reloads every ledger already loaded
+    fun entries(goalId: String): StateFlow<Loadable<List<SavingsEntry>>>  // newest first, after refreshEntries
+    suspend fun refreshEntries(goalId: String): ApiResult<List<SavingsEntry>>
+    suspend fun create(draft: GoalDraft): ApiResult<SavingsGoal>     // not optimistic; DuplicateName for a used name
+    suspend fun update(id: String, draft: GoalDraft): ApiResult<SavingsGoal>      // optimistic; sends only what changed
+    suspend fun setStatus(id: String, status: GoalStatus): ApiResult<SavingsGoal> // Completed = Mark complete, Active = reopen a completed goal
+    suspend fun delete(id: String): ApiResult<Unit>                 // optimistic
+    suspend fun addMoney(goalId: String, amount: Money, note: String? = null): ApiResult<SavingsEntry>  // optimistic
+    suspend fun takeOut(goalId: String, amount: Money, note: String? = null): ApiResult<SavingsEntry>   // > saved → Validation, no request
+    suspend fun removeEntry(goalId: String, entryId: String): ApiResult<SavingsGoal>                   // optimistic; "Remove this entry"
+    suspend fun restoreEntry(goalId: String, entry: SavingsEntry): ApiResult<SavingsEntry>             // optimistic; undo a removal
+    fun goal(id: String): SavingsGoal?
+}
 ```
+
+Monthly contributions come only from the server (after each sync and hourly). Saving pauses while a goal's account is
+hidden or its bank removed, and resumes from that day with no catch-up: so hiding and showing the account again within one
+month, after that month's scheduled day passed while hidden, skips that month. Ledger writes on a goal that doesn't
+hold money fail (`goal_closed` → `Validation`; `already_paid` → `Validation`). The fake's `remove(itemId)` clears the
+removed accounts from goals, like the server. Failed optimistic adds reverse only their own amount. Pull-to-refresh on
+Budgets refreshes goals (and open ledgers) after `syncAll()`. Fake data: "Couch" ($1,700 of $5,000, $200 on the 1st, 7 ledger lines) and "Summer trip"
+($3,000 of $3,000, reached), both in "Checking ••0000" (`GOAL_COUCH`, `GOAL_TRIP`).
 
 ### Review queue (the "≤ 2 taps" flow)
 `reviewQueue.items` = transactions with `needsReview`, newest first. `categorize(id, cat)` marks reviewed by

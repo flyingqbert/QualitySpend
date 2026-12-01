@@ -17,6 +17,8 @@ fun QsConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     dismissLabel: String = "Cancel",
+    /** The confirm action can't be undone (delete): danger color on the confirm button. */
+    destructive: Boolean = false,
 ) {
     val c = QsTheme.colors
     AlertDialog(
@@ -28,7 +30,7 @@ fun QsConfirmDialog(
         tonalElevation = androidx.compose.ui.unit.Dp(0f),
         title = { Text(title, style = QsTheme.type.cardTitle.copy(fontSize = QsTheme.type.monthTitle.fontSize)) },
         text = { Text(body, style = QsTheme.type.body) },
-        confirmButton = { QsTextButton(confirmLabel, onConfirm) },
+        confirmButton = { QsTextButton(confirmLabel, onConfirm, destructive = destructive) },
         dismissButton = { QsTextButton(dismissLabel, onDismiss, muted = true) },
     )
 }

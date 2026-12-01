@@ -14,9 +14,13 @@ import com.qualityspend.shared.model.Me
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.Overview
 import com.qualityspend.shared.model.ReviewQueue
+import com.qualityspend.shared.model.GoalDraft
+import com.qualityspend.shared.model.GoalStatus
 import com.qualityspend.shared.model.Rule
 import com.qualityspend.shared.model.RuleDraft
 import com.qualityspend.shared.model.RuleSaved
+import com.qualityspend.shared.model.SavingsEntry
+import com.qualityspend.shared.model.SavingsGoal
 import com.qualityspend.shared.model.Split
 import com.qualityspend.shared.model.SyncResult
 import com.qualityspend.shared.model.Transaction
@@ -212,4 +216,34 @@ interface BudgetsRepository {
 interface OverviewRepository {
     fun overview(month: YearMonth): StateFlow<Loadable<Overview>>
     suspend fun refresh(month: YearMonth): ApiResult<Overview>
+}
+
+/**
+ * Savings goals and their ledgers. Money is set aside on paper only; the server adds the monthly
+ * contributions (after every sync and hourly). Edits are optimistic and roll back on failure.
+ */
+interface GoalsRepository {
+    /** Every goal (completed and paid too), in display order. Filter on `status.holdsMoney`. */
+    val goals: StateFlow<Loadable<List<SavingsGoal>>>
+    /** Also reloads every ledger that's been loaded, so an open goal's history follows a sync. */
+    suspend fun refresh(): ApiResult<List<SavingsGoal>>
+    /** A goal's ledger, newest first. Loaded by [refreshEntries]. */
+    fun entries(goalId: String): StateFlow<Loadable<List<SavingsEntry>>>
+    suspend fun refreshEntries(goalId: String): ApiResult<List<SavingsEntry>>
+    /** Not optimistic (the server assigns the id); added to [goals] on success. */
+    suspend fun create(draft: GoalDraft): ApiResult<SavingsGoal>
+    /** Sends only what changed from the cached goal (so an untouched, no-longer-shown account isn't re-checked). */
+    suspend fun update(id: String, draft: GoalDraft): ApiResult<SavingsGoal>
+    /** Mark complete ([GoalStatus.Completed]) or reopen a completed goal ([GoalStatus.Active]). */
+    suspend fun setStatus(id: String, status: GoalStatus): ApiResult<SavingsGoal>
+    suspend fun delete(id: String): ApiResult<Unit>
+    /** One-time add; allowed past the goal. */
+    suspend fun addMoney(goalId: String, amount: Money, note: String? = null): ApiResult<SavingsEntry>
+    /** Withdrawal; more than is saved fails locally with [AppError.Validation]. */
+    suspend fun takeOut(goalId: String, amount: Money, note: String? = null): ApiResult<SavingsEntry>
+    /** "Remove this entry" (any kind); returns the goal after it. Undo with [restoreEntry]. */
+    suspend fun removeEntry(goalId: String, entryId: String): ApiResult<SavingsGoal>
+    /** Puts a removed entry back as it was (same date and kind). */
+    suspend fun restoreEntry(goalId: String, entry: SavingsEntry): ApiResult<SavingsEntry>
+    fun goal(id: String): SavingsGoal? = goals.value.value?.firstOrNull { it.id == id }
 }

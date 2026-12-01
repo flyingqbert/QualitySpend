@@ -72,6 +72,8 @@ sealed interface AppError {
             "not_found" -> NotFound(message ?: "It's no longer there.")
             "plaid_error" -> Plaid()
             "bad_request", "missing_device" -> Validation(message ?: "Check what you entered.")
+            "goal_closed" -> Validation(message ?: "This goal is complete. Reopen it to change its history.")
+            "already_paid" -> Validation(message ?: "That purchase is already paid from a goal.")
             else -> when (status) {
                 401 -> Unauthorized
                 404 -> NotFound()

@@ -6,6 +6,8 @@ import com.qualityspend.shared.model.BudgetMonth
 import com.qualityspend.shared.model.Category
 import com.qualityspend.shared.model.CategorySource
 import com.qualityspend.shared.model.Connection
+import com.qualityspend.shared.model.EntryKind
+import com.qualityspend.shared.model.GoalStatus
 import com.qualityspend.shared.model.ConnectionStatus
 import com.qualityspend.shared.model.Device
 import com.qualityspend.shared.model.Label
@@ -14,6 +16,8 @@ import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.Rule
 import com.qualityspend.shared.model.RuleField
 import com.qualityspend.shared.model.RuleOp
+import com.qualityspend.shared.model.SavingsEntry
+import com.qualityspend.shared.model.SavingsGoal
 import com.qualityspend.shared.model.Split
 import com.qualityspend.shared.model.Transaction
 import kotlinx.datetime.LocalDate
@@ -139,6 +143,35 @@ class FakeQualitySpendData(
         Rule(RULE_COSTCO, RuleField.Merchant, RuleOp.Contains, "Costco", CAT_GROCERIES, emptyList(), 2, true),
     )
 
+    // ---------- Savings goals (set aside in "Checking ••0000") ----------
+    private fun entry(goal: String, n: Int, kind: EntryKind, cents: Long, date: LocalDate, note: String? = null) =
+        SavingsEntry("$goal-e$n", goal, kind, Money(cents), date, note = note, createdAt = Instant.parse("${date}T14:00:00Z"))
+
+    /** Couch: $200 on the 1st since June, plus a $500 bonus in August = $1,700 of $5,000. */
+    val couchEntries: List<SavingsEntry> = (
+        (6..11).map { m -> entry(GOAL_COUCH, m, EntryKind.Scheduled, 20000, LocalDate(2026, m, 1)) } +
+            entry(GOAL_COUCH, 20, EntryKind.OneTime, 50000, LocalDate(2026, 8, 14), note = "Work bonus")
+        ).sortedWith(compareByDescending<SavingsEntry> { it.onDate }.thenByDescending { it.createdAt })
+
+    /** Summer trip: $250 on the 15th since February, plus $500 = the whole $3,000 (reached Nov 15). */
+    val tripEntries: List<SavingsEntry> = (
+        (2..11).map { m -> entry(GOAL_TRIP, m, EntryKind.Scheduled, 25000, LocalDate(2026, m, 15)) } +
+            entry(GOAL_TRIP, 20, EntryKind.OneTime, 50000, LocalDate(2026, 4, 2), note = "Tax refund")
+        ).sortedWith(compareByDescending<SavingsEntry> { it.onDate }.thenByDescending { it.createdAt })
+
+    val couch = SavingsGoal(
+        GOAL_COUCH, "Couch", 0, goal = Money(500_000), accountId = ACCOUNT_SAMPLE, contribution = Money(20000),
+        scheduleDay = 1, status = GoalStatus.Active,
+        saved = Money(couchEntries.sumOf { it.amount.cents }), scheduleStart = LocalDate(2026, 5, 20), scheduledThrough = LocalDate(2026, 11, 1),
+    )
+    val trip = SavingsGoal(
+        GOAL_TRIP, "Summer trip", 1, goal = Money(300_000), accountId = ACCOUNT_SAMPLE, contribution = Money(25000),
+        scheduleDay = 15, status = GoalStatus.Reached,
+        saved = Money(tripEntries.sumOf { it.amount.cents }), scheduleStart = LocalDate(2026, 2, 1), scheduledThrough = LocalDate(2026, 11, 15),
+    )
+    val goals: List<SavingsGoal> = listOf(couch, trip)
+    val goalEntries: Map<String, List<SavingsEntry>> = mapOf(GOAL_COUCH to couchEntries, GOAL_TRIP to tripEntries)
+
     // ---------- Account & devices (this app runs on the Pixel) ----------
     val me = Me(userId = "user-matt", email = "matt@example.com", displayName = "Matt", deviceId = DEVICE_PIXEL)
     val devices: List<Device> = listOf(
@@ -162,6 +195,8 @@ class FakeQualitySpendData(
         const val ACCOUNT_BCU = "acc-bcu-4417"
         const val ACCOUNT_SAMPLE = "acc-sample-0000"
         const val ACCOUNT_BCU_CHECKING = "acc-bcu-checking-0921"
+        const val GOAL_COUCH = "goal-couch"
+        const val GOAL_TRIP = "goal-trip"
         const val RULE_HOLIDAY = "rule-holiday"
         const val RULE_SCHOOLS = "rule-schools"
         const val RULE_COSTCO = "rule-costco"

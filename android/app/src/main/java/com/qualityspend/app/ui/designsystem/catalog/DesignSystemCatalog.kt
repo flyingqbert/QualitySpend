@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.width
+import com.qualityspend.app.ui.designsystem.components.FieldError
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -121,6 +123,11 @@ fun CatalogButtons() = CatalogPage("Buttons") {
         QsTextButton("Add split line", {}, icon = QsIcons.Plus)
     }
     QsTextButton("Remove split", {}, muted = true)
+    Caption("Confirm dialog actions · destructive = true")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        QsTextButton("Cancel", {}, muted = true)
+        QsTextButton("Delete", {}, destructive = true)
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -215,6 +222,13 @@ fun CatalogInputs() = CatalogPage("Inputs") {
         QsTextField("38.20", {}, label = "Amount", numeric = true, prefix = "$", modifier = Modifier.weight(1f))
         QsTextField("12.00", {}, label = "Amount (error)", numeric = true, prefix = "$", error = "$2.00 left to assign", modifier = Modifier.weight(1f))
     }
+    // A narrow field inside a sentence: border + TalkBack error on the field, the words below the group.
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text("On day", style = QsTheme.type.body, color = QsTheme.colors.ink)
+        QsTextField("30", {}, label = "Day of the month", showLabel = false, numeric = true, error = "Pick a day from 1 to 28.", showErrorText = false, modifier = Modifier.width(76.dp))
+        Text("of the month", style = QsTheme.type.body, color = QsTheme.colors.ink)
+    }
+    FieldError("Pick a day from 1 to 28.")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         QsSelectField("Category", "Groceries", {}, modifier = Modifier.weight(1f))
         QsSelectField("Category (error)", "Choose a category", {}, placeholder = true, error = "Pick a category", modifier = Modifier.weight(1f))

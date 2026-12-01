@@ -31,6 +31,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModelOf
+import com.qualityspend.app.feature.goals.GoalsViewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
@@ -78,6 +79,7 @@ val viewModelsModule = module {
     viewModelOf(::TransactionDetailViewModel)
     viewModelOf(::SplitViewModel)
     viewModelOf(::BudgetsViewModel)
+    viewModelOf(::GoalsViewModel)
     viewModelOf(::BudgetEditViewModel)
     viewModelOf(::RulesViewModel)
     viewModelOf(::ManageCategoriesViewModel)

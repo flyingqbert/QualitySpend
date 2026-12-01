@@ -35,6 +35,7 @@ class ConnectionService(
     private val scheduler: SyncScheduler,
     private val sync: SyncService,
     private val webhookUrl: String?,
+    private val clock: java.time.Clock = java.time.Clock.systemUTC(),
 ) {
     private val log = LoggerFactory.getLogger(ConnectionService::class.java)
 
@@ -70,7 +71,13 @@ class ConnectionService(
     suspend fun updateAccount(userId: UUID, accountId: UUID, u: AccountUpdate): AccountDto = db.tx {
         requireOwned(Owned.ACCOUNT, accountId, userId)
         u.creditLimitCents?.let { if (it <= 0) throw badRequest("Credit limit must be more than \$0") }
+        val wasShown = one("SELECT shown FROM accounts WHERE id = ?", accountId) { it.getBoolean("shown") }!!
         u.shown?.let { update("UPDATE accounts SET shown = ? WHERE id = ?", it, accountId) }
+        if (u.shown == true && !wasShown) {
+            // Savings goals in this account were paused while it was hidden: they save again from today, no catch-up.
+            val goals = query("SELECT id FROM savings_goals WHERE account_id = ?", accountId) { it.uuid("id") }
+            resumeSaving(goals, userToday(userId, clock))
+        }
         u.inOverview?.let { update("UPDATE accounts SET in_overview = ? WHERE id = ?", it, accountId) }
         when {
             u.clearCreditLimit -> update("UPDATE accounts SET credit_limit_manual = NULL WHERE id = ?", accountId)

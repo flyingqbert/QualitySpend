@@ -21,6 +21,7 @@ for the repository interfaces.
 | `ui/designsystem/catalog/` | Catalog pages of all components (previews + snapshots) |
 | `feature/common/` | Shared by screens: `UiText` / `UiMessage` (snackbar text from resources), `MessageEffect`, `syncMessage()` (Sync now results), `FeatureSheet`, nav-arg helpers (`toArg` / `parseMonthArg`) |
 | `feature/<name>/` | One folder per screen: `XUiState.kt` (state, actions, pure mapper), `XViewModel.kt`, `XScreen.kt` (Route + Screen + previews) |
+| `feature/goals/` | Savings goals, not a screen: `SavingSection` (Budgets › Saving rows, "Completed N", "+ New goal") and `GoalSheets` (goal sheet, history entry, New / Edit goal, Add money / Take money out, Completed goals, delete dialog), driven by `GoalsViewModel`. One sheet at a time: a sheet opened from the goal sheet replaces it until it closes. A host Route collects that VM next to its own and renders `GoalSheets`, so Overview can reuse it |
 | `feature/template/` | **Copy this to start a screen.** Compiles; registered nowhere |
 
 ## How a screen is built
@@ -85,6 +86,12 @@ Rules:
 - Touch targets ≥ 48dp (all buttons/chips/rows already are). Icon-only buttons need a
   `contentDescription` (`QsIconButton` requires one). Rows that are one thing get
   `semantics(mergeDescendants = true)`; headers use `SectionHeader` (marked as headings).
+- A field whose error words don't fit under it (a narrow field inside a sentence) passes `showErrorText = false` to
+  `QsTextField` (border + TalkBack state stay) and shows `FieldError(text)` below the group. Confirm dialogs for deletes
+  pass `destructive = true` (danger-colored confirm).
+- Savings goals reuse `BudgetProgressRow`: set `done` (check + accent "Goal reached") and the `accessibilityText` /
+  `barLabel` / `barState` overrides so TalkBack says "saved", not "of budget". Goals are never categories: keep them
+  out of category pickers, rules and spending totals.
 - Budget bars: `BudgetProgressBar` caps the a11y range at 100% and puts the meaning in
   `stateDescription` ("Over by $39.40, 111% of budget").
 - Large text: read `isLargeFontScale()` (≥ 1.3×, `STACK_AT_FONT_SCALE`) to stack rows instead of

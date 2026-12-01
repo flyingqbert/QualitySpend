@@ -1,0 +1,371 @@
+package com.qualityspend
+
+import com.qualityspend.db.Tx
+import com.qualityspend.plaid.PlaidAccount
+import com.qualityspend.service.SavingsJob
+import com.qualityspend.shared.api.AccountUpdate
+import com.qualityspend.shared.api.AddEntryRequest
+import com.qualityspend.shared.api.ConnectionDto
+import com.qualityspend.shared.api.CreateGoalRequest
+import com.qualityspend.shared.api.ErrorResponse
+import com.qualityspend.shared.api.ExchangeRequest
+import com.qualityspend.shared.api.GoalEntryResult
+import com.qualityspend.shared.api.SavingsEntryDto
+import com.qualityspend.shared.api.SavingsGoalDto
+import com.qualityspend.shared.api.SyncResultDto
+import com.qualityspend.shared.api.UpdateGoalRequest
+import com.qualityspend.support.FakePlaid
+import com.qualityspend.support.TestClock
+import com.qualityspend.support.apiTest
+import com.qualityspend.support.clientFor
+import com.qualityspend.support.txn
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.delete
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.patch
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.HttpStatusCode
+import java.time.LocalDate
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class SavingsGoalsTest {
+
+    private val plaid = FakePlaid().apply {
+        accounts = listOf(
+            PlaidAccount("acc-bcu", "BCU Visa Signature", null, "4417", "credit", "credit card"),
+            PlaidAccount("acc-chk", "BCU Checking", null, "0921", "depository", "checking"),
+        )
+    }
+
+    /** Sat, Nov 28, 2026, noon in Minneapolis. */
+    private val clock = TestClock()
+
+    private suspend fun HttpClient.link(): ConnectionDto {
+        val item: ConnectionDto = post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub1", institutionName = "BCU")) }.body()
+        post("/v1/connections/${item.id}/sync")
+        return get("/v1/connections").body<List<ConnectionDto>>().first()
+    }
+
+    private suspend fun HttpClient.checking() = link().accounts.first { it.type == "depository" }.id
+    private suspend fun HttpClient.goals(): List<SavingsGoalDto> = get("/v1/goals").body()
+    private suspend fun HttpClient.entries(id: String): List<SavingsEntryDto> = get("/v1/goals/$id/entries").body()
+    private suspend fun HttpClient.create(req: CreateGoalRequest): SavingsGoalDto = post("/v1/goals") { setBody(req) }.body()
+
+    private fun couch(accountId: String, goal: Long = 500_000, contribution: Long = 20_000, day: Int = 15) =
+        CreateGoalRequest("Couch", goal, accountId, contribution, scheduleDay = day)
+
+    private fun services(block: suspend io.ktor.server.testing.ApplicationTestBuilder.(Services) -> Unit) = apiTest(plaid, clock, block = block)
+
+    @Test fun `goals need a shown checking or savings account and a unique name`() = services { _ ->
+        val matt = clientFor("matt")
+        val accounts = matt.link().accounts
+        val card = accounts.first { it.type == "credit" }.id
+        val checking = accounts.first { it.type == "depository" }.id
+
+        val onCard = matt.post("/v1/goals") { setBody(couch(card)) }
+        assertEquals(HttpStatusCode.BadRequest, onCard.status)
+        assertEquals("Pick a checking or savings account.", onCard.body<ErrorResponse>().message)
+
+        val created = matt.post("/v1/goals") { setBody(couch(checking)) }
+        assertEquals(HttpStatusCode.Created, created.status)
+        val goal: SavingsGoalDto = created.body()
+        assertEquals("active", goal.status)
+        assertEquals(0, goal.savedCents)
+
+        assertEquals("duplicate_name", matt.post("/v1/goals") { setBody(couch(checking).copy(name = " couch ")) }.body<ErrorResponse>().code)
+        assertEquals(HttpStatusCode.BadRequest, matt.post("/v1/goals") { setBody(couch(checking).copy(name = "Trip", scheduleDay = 29)) }.status)
+        assertEquals(HttpStatusCode.BadRequest, matt.post("/v1/goals") { setBody(couch(checking).copy(name = "Trip", goalCents = 0)) }.status)
+        assertEquals(HttpStatusCode.BadRequest, matt.post("/v1/goals") { setBody(couch(checking).copy(name = "x".repeat(41))) }.status)
+        assertEquals(HttpStatusCode.BadRequest, matt.post("/v1/goals") { setBody(couch(checking).copy(name = "Trip", schedule = "paycheck")) }.status)
+
+        val edited: SavingsGoalDto = matt.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(name = "Sofa", scheduleDay = 31)) }.body()
+        assertEquals("Sofa", edited.name)
+        assertEquals(31, edited.scheduleDay)
+        assertEquals(HttpStatusCode.BadRequest, matt.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(status = "paid")) }.status)
+
+        // Someone else's goal looks missing.
+        val sam = clientFor("sam")
+        assertEquals(HttpStatusCode.NotFound, sam.get("/v1/goals/${goal.id}/entries").status)
+        assertEquals(HttpStatusCode.NotFound, sam.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(name = "Mine")) }.status)
+        assertEquals(HttpStatusCode.NotFound, sam.post("/v1/goals/${goal.id}/entries") { setBody(AddEntryRequest("one_time", 100)) }.status)
+        assertEquals(HttpStatusCode.NotFound, sam.delete("/v1/goals/${goal.id}").status)
+        assertEquals(emptyList(), sam.goals())
+
+        assertEquals(HttpStatusCode.NoContent, matt.delete("/v1/goals/${goal.id}").status)
+        assertEquals(emptyList(), matt.goals())
+    }
+
+    @Test fun `add, take out, remove and restore entries, and reaching the goal`() = services { _ ->
+        val matt = clientFor("matt")
+        val goal = matt.create(couch(matt.checking(), goal = 50_000))
+
+        val add: GoalEntryResult = matt.post("/v1/goals/${goal.id}/entries") { setBody(AddEntryRequest("one_time", 30_000, " bonus ")) }.body()
+        assertEquals(30_000, add.goal.savedCents)
+        assertEquals("bonus", add.entry.note)
+        assertEquals("2026-11-28", add.entry.onDate)
+
+        val tooMuch = matt.post("/v1/goals/${goal.id}/entries") { setBody(AddEntryRequest("withdrawal", 30_001)) }
+        assertEquals("You can take out up to \$300.", tooMuch.body<ErrorResponse>().message)
+        assertEquals(HttpStatusCode.BadRequest, matt.post("/v1/goals/${goal.id}/entries") { setBody(AddEntryRequest("scheduled", 100)) }.status)
+
+        val out: GoalEntryResult = matt.post("/v1/goals/${goal.id}/entries") { setBody(AddEntryRequest("withdrawal", 10_000)) }.body()
+        assertEquals(-10_000, out.entry.amountCents)
+        assertEquals(20_000, out.goal.savedCents)
+
+        // One-time adds may pass the goal; the goal is then reached.
+        val big: GoalEntryResult = matt.post("/v1/goals/${goal.id}/entries") { setBody(AddEntryRequest("one_time", 40_000)) }.body()
+        assertEquals(60_000, big.goal.savedCents)
+        assertEquals("reached", big.goal.status)
+        assertEquals(listOf(big.entry.id, out.entry.id, add.entry.id), matt.entries(goal.id).map { it.id })
+
+        // Remove the big add: back below the goal, so saving again. Then restore it.
+        val removed: SavingsGoalDto = matt.delete("/v1/goals/${goal.id}/entries/${big.entry.id}").body()
+        assertEquals(20_000, removed.savedCents)
+        assertEquals("active", removed.status)
+        assertEquals(2, matt.entries(goal.id).size)
+        val restored: GoalEntryResult = matt.post("/v1/goals/${goal.id}/entries/${big.entry.id}/restore").body()
+        assertEquals(60_000, restored.goal.savedCents)
+        assertEquals("reached", restored.goal.status)
+        assertEquals(big.entry, restored.entry)
+        matt.delete("/v1/goals/${goal.id}/entries/${big.entry.id}")
+
+        // Removing the first add would leave -$100 saved.
+        assertEquals(HttpStatusCode.BadRequest, matt.delete("/v1/goals/${goal.id}/entries/${add.entry.id}").status)
+        assertEquals(HttpStatusCode.NotFound, matt.delete("/v1/goals/${goal.id}/entries/${UUID.randomUUID()}").status)
+        assertEquals(HttpStatusCode.NotFound, clientFor("sam").delete("/v1/goals/${goal.id}/entries/${out.entry.id}").status)
+
+        // A smaller goal can be reached by editing it.
+        assertEquals("reached", matt.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(goalCents = 20_000)) }.body<SavingsGoalDto>().status)
+    }
+
+    @Test fun `a completed goal's ledger is closed until it's reopened`() = services { _ ->
+        val matt = clientFor("matt")
+        val goal = matt.create(couch(matt.checking(), goal = 10_000))
+        val add: GoalEntryResult = matt.post("/v1/goals/${goal.id}/entries") { setBody(AddEntryRequest("one_time", 10_000)) }.body()
+        assertEquals("reached", add.goal.status)
+
+        assertEquals("completed", matt.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(status = "completed")) }.body<SavingsGoalDto>().status)
+        for (r in listOf(
+            matt.post("/v1/goals/${goal.id}/entries") { setBody(AddEntryRequest("one_time", 100)) },
+            matt.delete("/v1/goals/${goal.id}/entries/${add.entry.id}"),
+            matt.post("/v1/goals/${goal.id}/entries/${add.entry.id}/restore"),
+        )) {
+            assertEquals(HttpStatusCode.Conflict, r.status)
+            assertEquals("goal_closed", r.body<ErrorResponse>().code)
+        }
+        // Reopening a met goal makes it Reached, not Active.
+        assertEquals("reached", matt.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(status = "active")) }.body<SavingsGoalDto>().status)
+    }
+
+    @Test fun `the job sets aside each month once, caps at the goal, and never re-adds a removed month`() = services { s ->
+        val matt = clientFor("matt")
+        val goal = matt.create(couch(matt.checking(), goal = 50_000, contribution = 20_000, day = 1))
+        val id = UUID.fromString(goal.id)
+        s.db.tx { update("UPDATE savings_goals SET schedule_start = ? WHERE id = ?", LocalDate.of(2026, 9, 15), id) }
+        suspend fun run(at: String): Int { clock.set(at); return s.savingsJob.runAll() }
+
+        assertEquals(0, run("2026-09-30T12:00:00Z"))
+        assertEquals(2, run("2026-11-01T12:00:00Z")) // Oct 1 and Nov 1
+        assertEquals(0, run("2026-11-20T12:00:00Z"))
+        assertEquals(1, run("2026-12-01T00:30:00Z")) // Dec 1: only $100 left
+        val reached = matt.goals().single()
+        assertEquals(50_000, reached.savedCents)
+        assertEquals("reached", reached.status)
+        assertEquals("2026-12-01", reached.scheduledThrough)
+        val entries = matt.entries(goal.id)
+        assertEquals(listOf(10_000L, 20_000L, 20_000L), entries.map { it.amountCents })
+
+        // Remove December's: saving again, but December isn't set aside a second time.
+        matt.delete("/v1/goals/${goal.id}/entries/${entries.first().id}")
+        assertEquals("active", matt.goals().single().status)
+        assertEquals(0, run("2026-12-02T12:00:00Z"))
+        assertEquals(1, run("2027-01-01T12:00:00Z"))
+        assertEquals(50_000, matt.goals().single().savedCents)
+
+        // Completed goals are left alone.
+        matt.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(status = "completed")) }
+        assertEquals(0, run("2027-06-01T12:00:00Z"))
+    }
+
+    @Test fun `last day of the month follows February`() = services { s ->
+        val matt = clientFor("matt")
+        val goal = matt.create(couch(matt.checking(), day = 31))
+        s.db.tx { update("UPDATE savings_goals SET schedule_start = ? WHERE id = ?", LocalDate.of(2027, 2, 1), UUID.fromString(goal.id)) }
+        clock.set("2027-02-27T12:00:00Z")
+        assertEquals(0, s.savingsJob.runAll())
+        clock.set("2027-02-28T12:00:00Z")
+        assertEquals(1, s.savingsJob.runAll())
+        assertEquals(listOf("2027-02-28"), matt.entries(goal.id).map { it.onDate })
+    }
+
+    @Test fun `the job uses the person's time zone, remembered from the last request that sent one`() = services { s ->
+        val matt = clientFor("matt")
+        val checking = matt.checking()
+        val goal: SavingsGoalDto = matt.post("/v1/goals") {
+            header("X-Time-Zone", "America/Chicago")
+            setBody(couch(checking, day = 1))
+        }.body()
+        // A later request without the header doesn't forget it.
+        matt.get("/v1/goals")
+        // 11:30 pm Nov 30 in Minneapolis is already Dec 1 in UTC: not yet.
+        clock.set("2026-12-01T05:30:00Z")
+        assertEquals(0, s.savingsJob.runAll())
+        clock.set("2026-12-01T06:30:00Z")
+        assertEquals(1, s.savingsJob.runAll())
+        assertEquals("2026-12-01", matt.entries(goal.id).single().onDate)
+    }
+
+    @Test fun `saving pauses while the account is hidden or its bank is removed, and editing still works`() = services { s ->
+        val matt = clientFor("matt")
+        val item = matt.link()
+        val checking = item.accounts.first { it.type == "depository" }.id
+        val goal = matt.create(couch(checking, day = 1))
+        matt.patch("/v1/accounts/$checking") { setBody(AccountUpdate(shown = false)) }
+
+        clock.set("2026-12-01T12:00:00Z")
+        assertEquals(0, s.savingsJob.runAll())
+        // Renaming keeps the (now hidden) account, and re-sending that same account is fine too.
+        assertEquals("Sofa", matt.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(name = "Sofa")) }.body<SavingsGoalDto>().name)
+        assertEquals(HttpStatusCode.OK, matt.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(accountId = checking)) }.status)
+        matt.patch("/v1/accounts/$checking") { setBody(AccountUpdate(shown = true)) }
+        assertEquals(1, s.savingsJob.runAll())
+
+        matt.delete("/v1/connections/${item.id}")
+        val orphan = matt.goals().single()
+        assertNull(orphan.accountId)
+        assertEquals(20_000, orphan.savedCents)
+        clock.set("2027-01-01T12:00:00Z")
+        assertEquals(0, s.savingsJob.runAll())
+    }
+
+    @Test fun `a sync sets aside what's due, and still commits when the savings job fails`() {
+        var failing = false
+        val job = { db: com.qualityspend.db.Db, c: java.time.Clock ->
+            object : SavingsJob(db, c) {
+                override fun runGoal(tx: Tx, goalId: UUID): Int = if (failing) error("boom") else super.runGoal(tx, goalId)
+            }
+        }
+        apiTest(plaid, clock, savingsJobFactory = job) { s ->
+            val matt = clientFor("matt")
+            val item = matt.link()
+            val goal = matt.create(couch(item.accounts.first { it.type == "depository" }.id, day = 1))
+            clock.set("2026-12-01T12:00:00Z")
+            matt.post("/v1/connections/${item.id}/sync")
+            assertEquals(20_000, matt.goals().single().savedCents)
+
+            failing = true
+            clock.set("2027-01-01T12:00:00Z")
+            plaid.page(added = listOf(txn("t1", "Target", 12.0)))
+            val r = matt.post("/v1/connections/${item.id}/sync")
+            assertEquals(HttpStatusCode.OK, r.status)
+            assertEquals(1, r.body<SyncResultDto>().added)
+            assertEquals(1, s.db.tx { one("SELECT count(*) AS n FROM transactions") { it.getInt("n") } })
+            assertEquals(20_000, matt.goals().single().savedCents)
+            assertEquals(1, matt.entries(goal.id).size)
+        }
+    }
+
+    @Test fun `showing a hidden account again resumes saving from today, without catching up`() = services { s ->
+        val matt = clientFor("matt")
+        val checking = matt.checking()
+        val goal = matt.create(couch(checking, day = 1))
+        clock.set("2026-12-01T12:00:00Z")
+        assertEquals(1, s.savingsJob.runAll())
+        matt.patch("/v1/accounts/$checking") { setBody(AccountUpdate(shown = false)) }
+        for (month in listOf("2027-01-01", "2027-02-01", "2027-03-01")) {
+            clock.set("${month}T12:00:00Z")
+            assertEquals(0, s.savingsJob.runAll())
+        }
+        clock.set("2027-03-15T12:00:00Z")
+        matt.patch("/v1/accounts/$checking") { setBody(AccountUpdate(shown = true)) }
+        assertEquals(0, s.savingsJob.runAll()) // Jan, Feb and Mar aren't caught up
+        clock.set("2027-04-01T12:00:00Z")
+        assertEquals(1, s.savingsJob.runAll())
+        assertEquals(listOf("2027-04-01", "2026-12-01"), matt.entries(goal.id).map { it.onDate })
+    }
+
+    @Test fun `picking a new account after the bank was removed resumes saving from today`() = services { s ->
+        val matt = clientFor("matt")
+        val item = matt.link()
+        val goal = matt.create(couch(item.accounts.first { it.type == "depository" }.id, day = 1))
+        matt.delete("/v1/connections/${item.id}")
+        clock.set("2027-02-10T12:00:00Z")
+        assertEquals(0, s.savingsJob.runAll())
+        // Link the bank again (new account rows) and pick its checking account.
+        val again: ConnectionDto = matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub2", institutionName = "BCU")) }.body()
+        matt.post("/v1/connections/${again.id}/sync")
+        val newChecking = matt.get("/v1/connections").body<List<ConnectionDto>>().single().accounts.first { it.type == "depository" }.id
+        assertEquals("2027-02-10", matt.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(accountId = newChecking)) }.body<SavingsGoalDto>().scheduleStart)
+        assertEquals(0, s.savingsJob.runAll()) // Dec, Jan and Feb 1 aren't caught up
+        clock.set("2027-03-01T12:00:00Z")
+        assertEquals(1, s.savingsJob.runAll())
+        assertEquals(listOf("2027-03-01"), matt.entries(goal.id).map { it.onDate })
+    }
+
+    @Test fun `one goal failing doesn't stop the others, and its own writes roll back`() {
+        var failFor: UUID? = null
+        val job = { db: com.qualityspend.db.Db, c: java.time.Clock ->
+            object : SavingsJob(db, c) {
+                override fun runGoal(tx: Tx, goalId: UUID): Int {
+                    val added = super.runGoal(tx, goalId)
+                    if (goalId == failFor) error("boom after writing")
+                    return added
+                }
+            }
+        }
+        apiTest(plaid, clock, savingsJobFactory = job) { s ->
+            val matt = clientFor("matt")
+            val checking = matt.checking()
+            val a = matt.create(couch(checking, day = 1))
+            val b = matt.create(couch(checking, day = 1).copy(name = "Trip"))
+            failFor = UUID.fromString(minOf(a.id, b.id)) // the first one the job runs (ordered by id)
+            clock.set("2026-12-01T12:00:00Z")
+            assertEquals(1, s.savingsJob.runAll())
+            val byId = matt.goals().associateBy { it.id }
+            assertEquals(0, byId.getValue(failFor.toString()).savedCents)
+            assertNull(byId.getValue(failFor.toString()).scheduledThrough)
+            assertEquals(20_000, byId.getValue(maxOf(a.id, b.id)).savedCents)
+        }
+    }
+
+    @Test fun `requests without X-Time-Zone use the one remembered from earlier`() = services { s ->
+        val matt = clientFor("matt")
+        val checking = matt.checking()
+        matt.get("/v1/goals") { header("X-Time-Zone", "America/Chicago") }
+        assertEquals("America/Chicago", s.db.tx { one("SELECT time_zone FROM users") { it.getString("time_zone") } })
+        // 11:30 pm Nov 30 in Minneapolis, already Dec 1 in UTC: a goal made now, without the header, starts Nov 30.
+        clock.set("2026-12-01T05:30:00Z")
+        assertEquals("2026-11-30", matt.create(couch(checking)).scheduleStart)
+    }
+
+    @Test fun `restoring a paid entry whose purchase was paid again is refused`() = services { s ->
+        val matt = clientFor("matt")
+        plaid.page(added = listOf(txn("t-sofa", "IKEA", 900.0)))
+        val goal = matt.create(couch(matt.checking()))
+        // Enough saved that restoring wouldn't go below $0: the purchase being paid twice is what's refused.
+        matt.post("/v1/goals/${goal.id}/entries") { setBody(AddEntryRequest("one_time", 200_000)) }
+        val (gid, tid) = s.db.tx {
+            UUID.fromString(goal.id) to one("SELECT id FROM transactions WHERE plaid_txn_id = 't-sofa'") { it.getObject("id", UUID::class.java) }!!
+        }
+        // Phase 3 writes "paid" entries; set one up by hand: paid, removed, then paid again.
+        val first = s.db.tx {
+            one("INSERT INTO savings_entries (goal_id, kind, amount_cents, on_date, transaction_id) VALUES (?, 'paid', -90000, ?, ?) RETURNING id", gid, LocalDate.of(2026, 11, 28), tid) {
+                it.getObject("id", UUID::class.java)
+            }!!
+        }
+        matt.delete("/v1/goals/${goal.id}/entries/$first")
+        s.db.tx { update("INSERT INTO savings_entries (goal_id, kind, amount_cents, on_date, transaction_id) VALUES (?, 'paid', -90000, ?, ?)", gid, LocalDate.of(2026, 11, 28), tid) }
+        val saved = matt.goals().single().savedCents
+
+        val r = matt.post("/v1/goals/${goal.id}/entries/$first/restore")
+        assertEquals(HttpStatusCode.Conflict, r.status)
+        assertEquals("already_paid", r.body<ErrorResponse>().code)
+        assertEquals(saved, matt.goals().single().savedCents)
+    }
+}

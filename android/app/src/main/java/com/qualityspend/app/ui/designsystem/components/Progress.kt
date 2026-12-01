@@ -108,6 +108,13 @@ data class BudgetRowModel(
     val categoryId: String? = null,
     /** False for a category with no budget: the row shows only the name and amount spent (no bar). */
     val hasBudget: Boolean = true,
+    /** Savings goal reached: the status shows with a check, in accent (never color alone). */
+    val done: Boolean = false,
+    /** Replaces the budget wording TalkBack reads for the row (savings goals: "Couch, $1,700 of $5,000 saved, 34%, …"). */
+    val accessibilityText: String? = null,
+    /** Replaces the bar's TalkBack name and state ("Couch goal", "34% saved"). */
+    val barLabel: String? = null,
+    val barState: String? = null,
 )
 
 /**
@@ -130,8 +137,9 @@ fun BudgetProgressRow(
         SpentOnlyRow(model, modifier, onClick, onClickLabel)
         return
     }
-    val state = if (model.over) "${model.status}, ${model.percent}% of budget" else "${model.percent}% of budget used, ${model.status}"
-    val spoken = buildString {
+    val state = model.barState
+        ?: if (model.over) "${model.status}, ${model.percent}% of budget" else "${model.percent}% of budget used, ${model.status}"
+    val spoken = model.accessibilityText ?: buildString {
         append(model.categoryName).append(", ").append(model.spent).append(" ").append(model.ofBudget)
         if (model.over) append(", ").append(model.status.replaceFirstChar { it.lowercase() }).append(", ").append(model.percent).append("% of budget")
         else append(", ").append(model.percent).append("% used, ").append(model.status)
@@ -163,14 +171,20 @@ fun BudgetProgressRow(
             BudgetProgressBar(
                 progress = model.progress,
                 over = model.over,
-                label = "${model.categoryName} budget",
+                label = model.barLabel ?: "${model.categoryName} budget",
                 stateDescription = state,
                 modifier = m,
             )
         }
         val status = @Composable {
-            if (model.over) OverByText(model.status)
-            else Text(model.status, style = QsTheme.type.caption, color = c.muted, textAlign = TextAlign.End)
+            when {
+                model.over -> OverByText(model.status)
+                model.done -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(QsIcons.Check, contentDescription = null, tint = c.accent, modifier = Modifier.size(14.dp))
+                    Text(model.status, style = QsTheme.type.captionMedium, color = c.accent)
+                }
+                else -> Text(model.status, style = QsTheme.type.caption, color = c.muted, textAlign = TextAlign.End)
+            }
         }
         if (isLargeFontScale()) {
             // Large text: name + chip wrap freely, then the amounts, then the bar, then the status. Nothing truncates.

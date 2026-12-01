@@ -34,6 +34,8 @@ class SyncService(
     private val plaid: PlaidApi,
     private val cipher: TokenCipher,
     private val categorizer: Categorizer,
+    /** Sets aside savings contributions after each sync (its own transactions, after this one commits). */
+    private val savings: SavingsJob,
     private val recurring: RecurringTagger = RecurringTagger(),
 ) {
     private val log = LoggerFactory.getLogger(SyncService::class.java)
@@ -101,6 +103,8 @@ class SyncService(
             // merchants: label what's recurring now. One query over the person's history; cheap.
             recurring.tag(this, item.userId)
         }
+        // After the sync has committed: a savings problem must never undo a sync (runForUser never throws).
+        savings.runForUser(item.userId)
         log.info("Synced item {}: +{} ~{} -{}", itemId, added.size, modified.size, removed.size)
         SyncResultDto(added.size, modified.size, removed.size)
     }

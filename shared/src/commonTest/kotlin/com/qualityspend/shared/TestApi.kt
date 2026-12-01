@@ -16,21 +16,28 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.serializer
 
-/** A Ktor MockEngine with simple routing ("PATCH /v1/transactions/t1") and a request log. */
+/**
+ * A Ktor MockEngine with simple routing ("PATCH /v1/transactions/t1") and a request log. Requests are handled
+ * on Ktor's threads while tests register routes on theirs, so both lists are swapped atomically (a plain list
+ * gave no visibility guarantee: a request could still see a route replaced just before it).
+ */
 class FakeServer {
-    val requests = mutableListOf<HttpRequestData>()
-    private val routes = mutableListOf<Pair<String, suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData>>()
+    private val log = MutableStateFlow<List<HttpRequestData>>(emptyList())
+    val requests: List<HttpRequestData> get() = log.value
+    private val routes = MutableStateFlow<List<Pair<String, suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData>>>(emptyList())
 
     fun on(route: String, handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) {
-        routes.add(0, route to handler) // newest wins
+        routes.update { listOf(route to handler) + it } // newest wins
     }
 
     val engine = MockEngine { req ->
-        requests += req
+        log.update { it + req }
         val key = "${req.method.value} ${req.url.encodedPath}"
-        val h = routes.firstOrNull { (r, _) -> r == key }?.second
+        val h = routes.value.firstOrNull { (r, _) -> r == key }?.second
             ?: return@MockEngine respond("""{"code":"not_found","message":"No route $key"}""", HttpStatusCode.NotFound, jsonHeaders)
         h(this, req)
     }
