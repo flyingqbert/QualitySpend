@@ -215,3 +215,12 @@ data class Overview(
 data class ReviewQueue(val items: List<Transaction> = emptyList(), val loading: Boolean = false, val error: com.qualityspend.shared.core.AppError? = null) {
     val count: Int get() = items.size
 }
+
+/**
+ * The category whose name [name] collides with (same name ignoring case and surrounding spaces), other than
+ * [exceptId]. The server enforces the same rule; clients check first so the error shows without a round trip.
+ */
+fun List<Category>.nameClash(name: String, exceptId: String? = null): Category? {
+    val n = name.trim()
+    return firstOrNull { it.id != exceptId && it.name.equals(n, ignoreCase = true) }
+}

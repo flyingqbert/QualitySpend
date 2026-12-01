@@ -33,6 +33,7 @@ import com.qualityspend.app.ui.designsystem.theme.QsTheme
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.model.BudgetInput
 import com.qualityspend.shared.model.Category
+import com.qualityspend.shared.model.nameClash
 import com.qualityspend.shared.model.Money
 
 /** The New / Edit category form: name, monthly budget or "No budget (track only)", rollover. */
@@ -72,7 +73,7 @@ data class ExistingCategory(val id: String, val name: String)
  */
 fun CategoryForm.afterSaveError(error: AppError, all: List<Category>): CategoryForm {
     val existing = if (error is AppError.DuplicateName) {
-        all.firstOrNull { !it.archived && it.name.equals(name.trim(), ignoreCase = true) }?.let { ExistingCategory(it.id, it.name) }
+        all.filterNot { it.archived }.nameClash(name)?.let { ExistingCategory(it.id, it.name) }
     } else null
     return copy(saving = false, nameError = error.nameErrorOrNull(), existing = existing)
 }

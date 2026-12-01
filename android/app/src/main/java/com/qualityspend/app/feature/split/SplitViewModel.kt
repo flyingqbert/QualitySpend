@@ -13,6 +13,7 @@ import com.qualityspend.app.feature.detail.LabelToggle
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.display.Formatters
+import com.qualityspend.shared.display.splitAutoAmount
 import com.qualityspend.shared.display.splitBalance
 import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.Category
@@ -219,16 +220,14 @@ class SplitViewModel(
     private fun rebalance(d: SplitDraft): SplitDraft {
         val autoKey = d.autoKey ?: return d
         if (d.lines.none { it.key == autoKey }) return d.copy(autoKey = null)
-        val others = d.lines.filter { it.key != autoKey }.map { Money.parse(it.amountText) ?: Money.ZERO }
-        val rest = total() - Money(others.sumOf { it.cents })
-        val text = if (rest.isNegative) "0.00" else rest.toPlainString()
+        val text = splitAutoAmount(total(), d.lines.filter { it.key != autoKey }.map { it.amount() }).toPlainString()
         return d.copy(lines = d.lines.map { if (it.key == autoKey) it.copy(amountText = text) else it })
     }
 
+    private fun SplitLine.amount(): Money = Money.parse(amountText) ?: Money.ZERO
+
     private fun addLine() = draft.update { d ->
-        val allocated = d.lines.sumOf { (Money.parse(it.amountText) ?: Money.ZERO).cents }
-        val rest = total() - Money(allocated)
-        val line = SplitLine(d.nextKey, null, if (rest.isNegative) "0.00" else rest.toPlainString())
+        val line = SplitLine(d.nextKey, null, splitAutoAmount(total(), d.lines.map { it.amount() }).toPlainString())
         d.copy(lines = d.lines + line, autoKey = line.key, nextKey = d.nextKey + 1, error = null)
     }
 

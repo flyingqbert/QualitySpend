@@ -10,6 +10,8 @@ import com.qualityspend.shared.display.Formatters
 import com.qualityspend.shared.display.balanceDisplay
 import com.qualityspend.shared.display.typeLabel
 import com.qualityspend.shared.display.deviceSubtitle
+import com.qualityspend.shared.display.connectionSourceText
+import com.qualityspend.shared.display.connectionTitle
 import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.Category
 import com.qualityspend.shared.model.Connection
@@ -210,18 +212,14 @@ fun List<Connection>.shownAccountCount(): Int = sumOf { c -> c.accounts.count { 
 /** Pure mapping from repository state to UI models; shared by the ViewModel, previews and snapshot tests. */
 fun Connection.toCardModel(now: Instant, shownCount: Int = accounts.count { it.shown }): ConnectionCardModel {
     val rows = accounts.map { it.toRowModel(shownCount) }
-    // The card is the connection (one bank login): a single account goes by its own name; several go by
-    // the bank's ("Target Credit Union", "via Plaid · 6 accounts"), not whichever account sorts first.
-    val single = accounts.singleOrNull()
+    // The card is the connection (one bank login): see connectionTitle / connectionSourceText.
     val institution = institutionName ?: "Bank"
-    val title = single?.displayName ?: institutionName ?: accounts.firstOrNull()?.displayName ?: "Bank account"
-    val source = if (single != null || institutionName == null) "$institution · via Plaid" else "via Plaid"
-    val more = if (accounts.size > 1) " · ${accounts.size} accounts" else ""
+    val title = connectionTitle(this)
     return when (status) {
         ConnectionStatus.Connected -> ConnectionCardModel(
             id = id,
             title = title,
-            subtitle = "$source$more",
+            subtitle = connectionSourceText(this),
             name = institution,
             state = ConnectionState.Connected,
             detail = when {
@@ -235,7 +233,7 @@ fun Connection.toCardModel(now: Instant, shownCount: Int = accounts.count { it.s
         ConnectionStatus.NeedsReauth -> ConnectionCardModel(
             id = id,
             title = title,
-            subtitle = "$source$more",
+            subtitle = connectionSourceText(this),
             name = institution,
             state = ConnectionState.NeedsReauth,
             detail = "Syncing is paused. Fix opens Plaid to sign in again; every device resumes.",

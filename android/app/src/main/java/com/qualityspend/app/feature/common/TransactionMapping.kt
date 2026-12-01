@@ -4,7 +4,6 @@ import com.qualityspend.app.ui.designsystem.components.TransactionRowModel
 import com.qualityspend.shared.model.Category
 import com.qualityspend.shared.model.Transaction
 import kotlinx.datetime.YearMonth
-import kotlinx.datetime.number
 
 /**
  * Domain → row model for [com.qualityspend.app.ui.designsystem.components.TransactionRow], shared by
@@ -32,10 +31,6 @@ fun List<Category>.nameLookup(): (String?) -> String {
 }
 
 /** "2026-11" ↔ [YearMonth] (BudgetEditRoute's month argument). */
-fun YearMonth.toArg(): String = "$year-${month.number.toString().padStart(2, '0')}"
+fun YearMonth.toArg(): String = toString()
 
-fun parseMonthArg(s: String?): YearMonth? = s?.split('-')?.takeIf { it.size == 2 }?.let { (y, m) ->
-    val yy = y.toIntOrNull() ?: return null
-    val mm = m.toIntOrNull()?.takeIf { it in 1..12 } ?: return null
-    YearMonth(yy, mm)
-}
+fun parseMonthArg(s: String?): YearMonth? = s?.let { runCatching { YearMonth.parse(it) }.getOrNull() }

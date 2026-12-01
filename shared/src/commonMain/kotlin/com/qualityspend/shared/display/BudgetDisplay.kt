@@ -152,3 +152,9 @@ fun splitBalance(total: Money, lines: List<Money>): SplitBalance {
     val allocated = Money(lines.sumOf { it.cents })
     return SplitBalance(allocated, total - allocated)
 }
+
+/** What a split's auto line (or a newly added line) gets: whatever [otherLines] leave of [total], never negative. */
+fun splitAutoAmount(total: Money, otherLines: List<Money>): Money {
+    val rest = splitBalance(total, otherLines).remaining
+    return if (rest.isNegative) Money.ZERO else rest
+}

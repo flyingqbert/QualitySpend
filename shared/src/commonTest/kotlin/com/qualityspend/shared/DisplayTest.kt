@@ -152,14 +152,14 @@ class DisplayTest {
     @Test fun `connection card text`() {
         val now = data.now
         assertEquals("BCU Visa Signature ••4417", connectionTitle(data.bcu))
+        val twoAccounts = data.bcu.copy(accounts = data.bcu.accounts + data.sampleBank.accounts)
+        assertEquals("Baxter Credit Union", connectionTitle(twoAccounts)) // several accounts: the bank, not the first one
+        assertEquals("via Plaid · 2 accounts", connectionSourceText(twoAccounts))
+        assertEquals("BCU Visa Signature ••4417", connectionTitle(twoAccounts.copy(institutionName = null)))
         assertEquals("Checking ••0000", connectionTitle(data.sampleBank))
         assertEquals("Sample bank", connectionTitle(data.sampleBank.copy(accounts = emptyList())))
         assertEquals("Bank account", connectionTitle(data.sampleBank.copy(accounts = emptyList(), institutionName = null)))
         assertEquals("Baxter Credit Union · via Plaid", connectionSourceText(data.bcu))
-        assertEquals(
-            "Baxter Credit Union · via Plaid · 2 accounts",
-            connectionSourceText(data.bcu.copy(accounts = data.bcu.accounts + data.sampleBank.accounts)),
-        )
         assertEquals("Last synced 2 min ago · updates arrive automatically", Formatters.syncedDetail(data.bcu, now))
         assertEquals("Last synced 2 min ago · updates arrive automatically", connectionDetail(data.bcu, now))
         assertEquals("Updates arrive automatically", Formatters.syncedDetail(data.bcu.copy(lastSyncedAt = null), now))

@@ -24,7 +24,9 @@ import com.qualityspend.shared.model.Overview
 import com.qualityspend.shared.model.Transaction
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
-import kotlinx.datetime.minusMonth
+import kotlinx.datetime.yearMonth
+import com.qualityspend.shared.display.DateFilter
+import com.qualityspend.shared.display.connectionTitle
 import kotlin.time.Instant
 
 /** Month header card (m-home "Spent in November"). */
@@ -167,9 +169,8 @@ fun overviewUiState(
         month = month,
         monthLabel = Formatters.monthShort(month),
         monthTitle = Formatters.monthTitle(month),
-        isCurrentMonth = month == YearMonth(today.year, today.month),
-        monthOptions = (0 until 12).runningFold(YearMonth(today.year, today.month)) { m, _ -> m.minusMonth() }
-            .take(12).map { it to Formatters.monthTitle(it) },
+        isCurrentMonth = month == today.yearMonth,
+        monthOptions = DateFilter.recentMonths(today, count = 12).map { it to Formatters.monthTitle(it) },
         loading = o == null && source.error == null,
         error = if (o == null) source.error?.readMessage else null,
         staleError = if (o != null) source.error?.readMessage else null,
@@ -211,7 +212,7 @@ fun overviewUiState(
         connections = o.connections.map { c ->
             SyncRowModel(
                 id = c.id,
-                title = c.accounts.firstOrNull()?.displayName ?: c.institutionName.orEmpty(),
+                title = connectionTitle(c),
                 state = if (c.status == ConnectionStatus.NeedsReauth) ConnectionState.NeedsReauth else ConnectionState.Connected,
                 // Shared text ("synced 2 min ago"); the status chip already says "Connected".
                 detail = if (c.status == ConnectionStatus.NeedsReauth) null else connectionSyncDetail(c, now),

@@ -12,6 +12,7 @@ import com.qualityspend.shared.model.ApplyResult
 import com.qualityspend.shared.model.Category
 import com.qualityspend.shared.model.Label
 import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.nameClash
 import com.qualityspend.shared.model.Rule
 import com.qualityspend.shared.model.RuleDraft
 import com.qualityspend.shared.model.RuleField
@@ -122,7 +123,7 @@ internal class CategoriesRepositoryImpl(
         val n = name.trim()
         if (n.isEmpty()) return AppError.Validation("Give the category a name.")
         if (n.equals(Category.UNCATEGORIZED_NAME, ignoreCase = true)) return AppError.Validation("\"Uncategorized\" is reserved.")
-        val taken = all.value.value?.any { it.id != exceptId && it.name.equals(n, ignoreCase = true) } == true
+        val taken = all.value.value?.nameClash(n, exceptId) != null
         return if (taken) AppError.DuplicateName("You already have a category called $n.") else null
     }
 

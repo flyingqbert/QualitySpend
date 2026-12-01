@@ -121,13 +121,23 @@ fun connectionSyncDetail(c: com.qualityspend.shared.model.Connection, now: Insta
     else -> null
 }
 
-/** Accounts card title: the first account ("BCU Visa Signature ••4417"), else the institution, else "Bank account". */
+/**
+ * What a connection (one bank login) is called on Accounts and Overview: a single account goes by its own
+ * name ("BCU Visa Signature ••4417"); several go by the bank's ("Baxter Credit Union"), not whichever
+ * account sorts first. Falls back to the first account, then "Bank account".
+ */
 fun connectionTitle(c: com.qualityspend.shared.model.Connection): String =
-    c.accounts.firstOrNull()?.displayName ?: c.institutionName ?: "Bank account"
+    c.accounts.singleOrNull()?.displayName ?: c.institutionName ?: c.accounts.firstOrNull()?.displayName ?: "Bank account"
 
-/** Accounts card subtitle: "Baxter Credit Union · via Plaid", plus " · 2 accounts" when there are several. */
-fun connectionSourceText(c: com.qualityspend.shared.model.Connection): String =
-    (c.institutionName ?: "Bank") + " · via Plaid" + if (c.accounts.size > 1) " · ${c.accounts.size} accounts" else ""
+/**
+ * Accounts card subtitle: "Baxter Credit Union · via Plaid", plus " · 2 accounts" when there are several.
+ * When [connectionTitle] is already the bank's name, the bank is left out ("via Plaid · 2 accounts").
+ */
+fun connectionSourceText(c: com.qualityspend.shared.model.Connection): String {
+    val titledByBank = c.accounts.size > 1 && c.institutionName != null
+    val source = if (titledByBank) "via Plaid" else (c.institutionName ?: "Bank") + " · via Plaid"
+    return source + if (c.accounts.size > 1) " · ${c.accounts.size} accounts" else ""
+}
 
 /**
  * Accounts card detail line: "Last synced 2 min ago · updates arrive automatically", the history-pending

@@ -72,3 +72,4 @@ fun Account.balanceDisplay(): AccountBalanceDisplay {
     ).joinToString(", ")
     return AccountBalanceDisplay(id, displayName, typeLabel, amount, detail, used, over, spoken, notInOverview = !inOverview)
 }
+
