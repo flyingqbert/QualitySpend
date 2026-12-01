@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- TalkBack state and actions for design-system rows -->
+    <string name="ds_dismiss">Dismiss</string>
     <string name="ds_selected">Selected</string>
     <string name="ds_not_selected">Not selected</string>
     <string name="ds_expand">Expand</string>

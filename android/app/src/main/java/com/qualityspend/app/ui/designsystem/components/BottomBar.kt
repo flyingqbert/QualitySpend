@@ -1,5 +1,16 @@
 package com.qualityspend.app.ui.designsystem.components
 
+import com.qualityspend.app.R
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.Stable
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -153,22 +164,50 @@ fun QsBottomBar(
     }
 }
 
-/** Snackbars in ink (inverse) with an accent-soft action, matching the palette. */
+/**
+ * How far snackbars must sit above the tab bar so they don't cover a screen's pinned actions: each
+ * [QsBottomActionBar] on screen reports its height here (the tallest wins; leaving the screen removes it).
+ */
+@Stable
+class SnackbarClearance {
+    private val bars = mutableStateMapOf<Any, Dp>()
+    val height: Dp get() = bars.values.maxOrNull() ?: 0.dp
+    fun set(owner: Any, height: Dp) { bars[owner] = height }
+    fun remove(owner: Any) { bars.remove(owner) }
+}
+
+val LocalSnackbarClearance = staticCompositionLocalOf { SnackbarClearance() }
+
+/**
+ * Snackbars in ink (inverse) with an accent-soft action, matching the palette. Swipe one sideways to dismiss it
+ * (TalkBack: the "Dismiss" action); it sits above any pinned action bar ([LocalSnackbarClearance]).
+ */
 @Composable
 fun QsSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
-    SnackbarHost(state, modifier) { data -> QsSnackbar(data) }
+    val clearance = LocalSnackbarClearance.current
+    SnackbarHost(state, modifier.padding(bottom = clearance.height)) { data -> QsSnackbar(data) }
 }
 
 @Composable
-private fun QsSnackbar(data: SnackbarData) =
-    QsSnackbarContent(data.visuals.message, data.visuals.actionLabel, onAction = { data.performAction() })
+private fun QsSnackbar(data: SnackbarData) = key(data) {
+    SwipeToDismissBox(
+        state = rememberSwipeToDismissBoxState(),
+        backgroundContent = {},
+        onDismiss = { data.dismiss() },
+    ) {
+        QsSnackbarContent(data.visuals.message, data.visuals.actionLabel, onAction = { data.performAction() }, onDismiss = { data.dismiss() })
+    }
+}
 
-/** The snackbar's look, usable directly (previews / snapshots). */
+/** The snackbar's look, usable directly (previews / snapshots). [onDismiss]: TalkBack's "Dismiss" action. */
 @Composable
-fun QsSnackbarContent(message: String, actionLabel: String? = null, onAction: () -> Unit = {}) {
+fun QsSnackbarContent(message: String, actionLabel: String? = null, onAction: () -> Unit = {}, onDismiss: (() -> Unit)? = null) {
     val c = QsTheme.colors
+    val dismissLabel = stringResource(R.string.ds_dismiss)
     Surface(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { },
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics {
+            if (onDismiss != null) customActions = listOf(CustomAccessibilityAction(dismissLabel) { onDismiss(); true })
+        },
         shape = QsTheme.shapes.control,
         color = c.inverse,
         contentColor = c.onInverse,

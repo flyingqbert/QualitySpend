@@ -1,5 +1,9 @@
 package com.qualityspend.app.ui.designsystem.components
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -114,7 +118,18 @@ fun QsSheetContent(
  */
 @Composable
 fun QsBottomActionBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxWidth().background(QsTheme.colors.ground)) {
+    // Snackbars sit above this bar instead of covering its button. Measured inside [modifier], so a caller's
+    // navigationBarsPadding (which the snackbar host already clears) isn't counted twice.
+    val clearance = LocalSnackbarClearance.current
+    val density = LocalDensity.current
+    val owner = remember { Any() }
+    DisposableEffect(clearance) { onDispose { clearance.remove(owner) } }
+    Column(
+        modifier
+            .onSizeChanged { with(density) { clearance.set(owner, it.height.toDp()) } }
+            .fillMaxWidth()
+            .background(QsTheme.colors.ground),
+    ) {
         QsDivider()
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
