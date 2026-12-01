@@ -14,8 +14,7 @@ data class AccountBalanceDisplay(
     val balanceText: String?,
     /**
      * Credit: "$4,587.62 available of $5,000.00" or "Over limit by $12.00". Depository: "$2,134.07 available"
-     * when it differs from the balance, or "$434.07 free" when money is set aside in savings goals (it sits beside
-     * [setAsideText] on one line; TalkBack says "free to spend").
+     * when it differs from the balance, or "$434.07 free to spend" when money is set aside in savings goals.
      * "Balance not reported yet" without a balance.
      */
     val detailText: String?,
@@ -28,7 +27,7 @@ data class AccountBalanceDisplay(
     val notInOverview: Boolean = false,
     /** "$1,700.00 set aside" when savings goals hold money in this account; null otherwise. */
     val setAsideText: String? = null,
-    /** Free to spend is below $0 ([detailText] "−$120.00 free"): warning style, with the warning icon. */
+    /** Free to spend is below $0 ([detailText] "−$120.00 free to spend"): warning style, with the warning icon. */
     val freeOver: Boolean = false,
 )
 
@@ -68,7 +67,7 @@ fun Account.balanceDisplay(setAside: Money = this.setAside): AccountBalanceDispl
             }
         }
         // Money set aside on paper: what's left to spend replaces "available" (it's worked out from it).
-        free != null -> "${free.formatSigned()} free"
+        free != null -> "${free.formatSigned()} free to spend"
         // Only bank accounts have an "available" that means something (balance minus pending). A loan's is 0.
         type == "depository" -> available?.takeIf { it != balance }?.let { "${it.format()} available" }
         else -> null
@@ -79,11 +78,7 @@ fun Account.balanceDisplay(setAside: Money = this.setAside): AccountBalanceDispl
         typeLabel.lowercase(),
         amount?.let { if (balanceIsOwed) "$it owed" else "balance $it" },
         setAside.takeIf { it.cents > 0 }?.let { "${it.format()} set aside" },
-        when {
-            free == null -> detail
-            free.isNegative -> overSetAsideText(free)
-            else -> "${free.format()} free to spend"
-        },
+        if (free != null && free.isNegative) overSetAsideText(free) else detail,
         if (!inOverview) "not counted in Overview" else null,
     ).joinToString(", ")
     return AccountBalanceDisplay(

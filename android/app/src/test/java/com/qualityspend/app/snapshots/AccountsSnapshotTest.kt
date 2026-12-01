@@ -166,7 +166,7 @@ class AccountsSnapshotTest {
         }
     }
 
-    /** A row with goals that isn't counted in Overview: the eye-off icon by its name instead of a type line. */
+    /** A row with goals that isn't counted in Overview: "Checking · Not in Overview" on its own line. */
     @Test fun setAsideNotInOverview() {
         val data = FakeQualitySpendData()
         val connections = data.connections.map { c ->
