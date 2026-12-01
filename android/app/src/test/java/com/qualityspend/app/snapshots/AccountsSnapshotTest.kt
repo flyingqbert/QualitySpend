@@ -109,6 +109,21 @@ class AccountsSnapshotTest {
     }
 
     /** Debug builds: "Remove all transactions" at the bottom, and its sheet. */
+    @Test fun deleteAccount() {
+        for (look in listOf(Look.Light, Look.LargeFont)) {
+            paparazzi.snap("accounts_delete_card", look) {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
+                    com.qualityspend.app.feature.accounts.DeleteAccountCard {}
+                }
+            }
+        }
+        for (look in Look.entries) {
+            paparazzi.snap("delete_account_sheet", look) {
+                SheetFrame { com.qualityspend.app.feature.accounts.DeleteAccountSheet(com.qualityspend.app.feature.accounts.DeleteAccountForm(), {}, asSheet = false) }
+            }
+        }
+    }
+
     @Test fun devTools() {
         for (look in listOf(Look.Light, Look.LargeFont)) {
             paparazzi.snap("accounts_dev_tools", look) {

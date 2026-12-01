@@ -65,6 +65,7 @@ sealed interface AppError {
   Offline              // no connection / timeout ("You're offline. Changes weren't saved.")
   Unauthorized         // token rejected after refresh → go to Sign in
   DeviceSignedOut      // code device_signed_out → this device was signed out elsewhere → Sign in
+  AccountDeleted       // code account_deleted → the account was deleted (here or elsewhere) → Sign in
   NeedsReauth(itemId)  // code needs_reauth → show "Fix connection"
   DuplicateName        // code duplicate_name (category/label name already used)
   DuplicateRule        // code duplicate_rule (same field + operator + value already has a rule)
@@ -77,7 +78,7 @@ sealed interface AppError {
 ```
 
 `SessionRepository.events: SharedFlow<SessionEvent>` emits `SessionEvent.SignedOut(reason: AppError)`
-whenever any call hits `Unauthorized` or `DeviceSignedOut`; the app navigates to Sign in on it.
+whenever any call hits `Unauthorized`, `DeviceSignedOut` or `AccountDeleted`; the app navigates to Sign in on it.
 
 ## Loading state
 
@@ -151,6 +152,7 @@ interface SessionRepository {
     suspend fun refreshDevices(): ApiResult<List<Device>>
     suspend fun signOutDevice(id: String): ApiResult<Unit>   // optimistic remove
     suspend fun signOutOtherDevices(): ApiResult<Int>
+    suspend fun deleteAccount(): ApiResult<Unit>   // not optimistic; on Ok the app deletes the Firebase user and signs out
     fun clear()                                           // on sign-out: drops every repository cache
 }
 

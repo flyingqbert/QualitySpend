@@ -34,10 +34,14 @@ data class AuthUser(
     val name: String?,
     /** When the person last actually signed in; used to re-admit a device after it was signed out. */
     val authTime: Instant?,
+    /** The local "Bearer dev-<id>" shortcut, not a Firebase account. */
+    val isDevUser: Boolean = false,
 )
 
-/** The signed-in user and the device they are calling from, resolved once per request. */
-/** [zone] is the caller's time zone (X-Time-Zone), for anything that depends on "which month" it is. */
+/**
+ * The signed-in user and the device they are calling from, resolved once per request. [zone] is the
+ * caller's time zone (X-Time-Zone), for anything that depends on "which month" it is.
+ */
 data class UserContext(val userId: UUID, val deviceId: UUID, val auth: AuthUser, val zone: ZoneId = ZoneOffset.UTC)
 
 const val AUTH_FIREBASE = "firebase"
@@ -86,7 +90,7 @@ fun Application.installAuth(firebaseProjectId: String, devAuthEnabled: Boolean) 
             bearer(AUTH_DEV) {
                 authenticate { token ->
                     val id = token.token.removePrefix("dev-").takeIf { token.token.startsWith("dev-") && it.isNotBlank() }
-                    id?.let { AuthUser("dev-$it", "$it@example.dev", it, authTime = null) }
+                    id?.let { AuthUser("dev-$it", "$it@example.dev", it, authTime = null, isDevUser = true) }
                 }
             }
         }
@@ -102,7 +106,8 @@ private val UserContextKey = AttributeKey<UserContext>("UserContext")
  * After sign-in is checked: find or create the user, then record the calling device.
  * Clients send X-Device-Id (a random id made at install), X-Device-Name, X-Device-Platform and
  * X-Time-Zone (an IANA id such as America/Chicago; UTC when missing or unknown).
- * A device that was signed out from another device is refused until the person signs in again.
+ * A device that was signed out from another device, or that still holds a token from before the
+ * account was deleted, is refused until the person signs in again.
  */
 fun userContextPlugin(users: UserService) = createRouteScopedPlugin("UserContext") {
     on(AuthenticationChecked) { call ->
@@ -114,6 +119,9 @@ fun userContextPlugin(users: UserService) = createRouteScopedPlugin("UserContext
             ?.takeIf { it in setOf("ios", "android", "web") } ?: "web"
         val zone = call.request.headers["X-Time-Zone"]?.let { runCatching { ZoneId.of(it.trim()) }.getOrNull() } ?: ZoneOffset.UTC
 
+        if (users.deletedSinceSignIn(auth)) {
+            throw ApiException(HttpStatusCode.Unauthorized, "account_deleted", "This account was deleted. Sign in to start a new one.")
+        }
         val userId = users.upsert(auth)
         val deviceId = users.touchDevice(userId, clientDeviceId, name, platform, auth.authTime)
             ?: throw ApiException(HttpStatusCode.Unauthorized, "device_signed_out", "This device was signed out. Sign in again.")

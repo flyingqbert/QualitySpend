@@ -1,5 +1,6 @@
 package com.qualityspend.app.feature.accounts
 
+import com.qualityspend.app.core.auth.DeleteAccount
 import com.qualityspend.app.feature.common.syncMessage
 import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.app.feature.common.UiMessage
@@ -39,6 +40,7 @@ class AccountsViewModel(
     private val rules: RulesRepository,
     private val categories: CategoriesRepository,
     private val signOut: SignOutThisDevice,
+    private val deleteAccount: DeleteAccount,
     private val plaid: PlaidLinkController,
     private val clock: AppClock,
 ) : ViewModel() {
@@ -61,6 +63,7 @@ class AccountsViewModel(
             // Nothing to manage once every connection is gone.
             manageAccountsOpen = l.manageAccountsOpen && base.connections.isNotEmpty(),
             devReset = l.devReset,
+            deleteAccount = l.deleteAccount,
             accountSettingsForm = l.accountSettingsForm,
             accountSettings = l.accountSettingsForm?.let { accountSettingsModel(it, connections.connections.value.value.orEmpty()) },
             message = l.message ?: p.message,
@@ -100,6 +103,9 @@ class AccountsViewModel(
             AccountsAction.OpenManageAccounts -> local.update { it.copy(manageAccountsOpen = true) }
             AccountsAction.CloseManageAccounts -> local.update { it.copy(manageAccountsOpen = false) }
             is AccountsAction.SetAccountShown -> setAccountShown(action.accountId, action.shown)
+            AccountsAction.OpenDeleteAccount -> local.update { it.copy(deleteAccount = DeleteAccountForm()) }
+            AccountsAction.CloseDeleteAccount -> local.update { if (it.deleteAccount?.deleting == true) it else it.copy(deleteAccount = null) }
+            AccountsAction.ConfirmDeleteAccount -> confirmDeleteAccount()
             AccountsAction.OpenDevReset -> local.update { it.copy(devReset = DevResetForm()) }
             AccountsAction.CloseDevReset -> local.update { if (it.devReset?.running == true) it else it.copy(devReset = null) }
             is AccountsAction.EditDevReset -> local.update { if (it.devReset?.running == true) it else it.copy(devReset = action.form) }
@@ -146,6 +152,18 @@ class AccountsViewModel(
     }
 
     /** Debug builds only (the local backend 404s it anywhere else). */
+    /** On success this device signs out (SessionController), so only a failure comes back here. */
+    private fun confirmDeleteAccount() {
+        if (local.value.deleteAccount?.deleting != false) return
+        local.update { it.copy(deleteAccount = DeleteAccountForm(deleting = true)) }
+        viewModelScope.launch {
+            val r = deleteAccount.deleteAccount()
+            if (r is ApiResult.Err) {
+                local.update { it.copy(deleteAccount = DeleteAccountForm(), message = UiMessage.writeFailed(r.error)) }
+            }
+        }
+    }
+
     private fun devReset() {
         val form = local.value.devReset ?: return
         if (form.running) return

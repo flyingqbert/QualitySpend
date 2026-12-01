@@ -75,6 +75,7 @@ Money is in integer cents: positive means spent, negative means a refund or paym
 |---|---|---|
 | GET | `/health` | Server and database are up |
 | GET | `/v1/me` | Who's signed in, on which device |
+| DELETE | `/v1/me` | Delete account: ends every bank connection at Plaid and deletes all of the user's data. Older tokens for that sign-in then get 401 `account_deleted`; a new sign-in starts a fresh account |
 | GET | `/v1/devices` | Signed-in devices |
 | DELETE | `/v1/devices/{id}` | Sign one device out |
 | POST | `/v1/devices/sign-out-others` | Sign out every other device |

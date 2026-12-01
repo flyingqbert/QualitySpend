@@ -36,7 +36,7 @@ interface AppClock {
 }
 
 sealed interface SessionEvent {
-    /** Unauthorized or DeviceSignedOut: go to Sign in. */
+    /** Unauthorized, DeviceSignedOut or AccountDeleted: go to Sign in. */
     data class SignedOut(val reason: AppError) : SessionEvent
 }
 
@@ -50,6 +50,11 @@ interface SessionRepository {
     /** Optimistic: the row disappears at once and comes back on error. */
     suspend fun signOutDevice(id: String): ApiResult<Unit>
     suspend fun signOutOtherDevices(): ApiResult<Int>
+    /**
+     * Deletes the account on the server: bank connections end at Plaid and every transaction, category,
+     * budget, rule, label and device is removed. Not optimistic; on success the caller signs out locally.
+     */
+    suspend fun deleteAccount(): ApiResult<Unit>
     /** On sign-out: drops every repository's in-memory cache. */
     fun clear()
 }

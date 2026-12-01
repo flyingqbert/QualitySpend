@@ -1,5 +1,7 @@
 package com.qualityspend
 
+import kotlin.test.assertNotEquals
+import com.qualityspend.auth.AuthUser
 import com.qualityspend.shared.api.DevResetRequest
 import com.qualityspend.shared.api.DevResetResult
 import com.qualityspend.plaid.PlaidAccount
@@ -461,6 +463,34 @@ class ApiFlowTest {
             assertEquals(HttpStatusCode.NoContent, matt.delete("/v1/connections/${item.id}").status)
             assertEquals(listOf("access-sandbox-pub1"), plaid.removedTokens)
             assertTrue(matt.get("/v1/connections").body<List<ConnectionDto>>().isEmpty())
+        }
+    }
+
+    @Test fun `delete account removes everything and a new sign-in starts fresh`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { services ->
+            val matt = clientFor("matt")
+            plaid.page(added = listOf(txn("amc", "AMC Theatres", 48.0)))
+            matt.linkAndSync()
+            matt.post("/v1/labels") { setBody(buildJsonObject { put("name", "Trip") }) }
+            val firstMe: MeResponse = matt.get("/v1/me").body()
+
+            assertEquals(HttpStatusCode.NoContent, matt.delete("/v1/me").status)
+            assertEquals(listOf("access-sandbox-pub1"), plaid.removedTokens)
+
+            // Dev users get no deleted-account marker: the next call is a brand-new, empty account.
+            val again: MeResponse = matt.get("/v1/me").body()
+            assertNotEquals(firstMe.userId, again.userId)
+            assertTrue(matt.get("/v1/connections").body<List<ConnectionDto>>().isEmpty())
+            assertTrue(matt.get("/v1/labels").body<List<LabelDto>>().isEmpty())
+            assertTrue(matt.categories().isNotEmpty()) // starter categories again
+
+            // A Firebase account is remembered: a token from before the delete is refused, a newer sign-in isn't.
+            val deletedAt = java.time.Instant.now()
+            val user = AuthUser("fb-uid-1", "a@example.com", "A", authTime = deletedAt.minusSeconds(3600))
+            services.accountDeletion.delete(services.users.upsert(user), user)
+            assertTrue(services.users.deletedSinceSignIn(user))
+            assertFalse(services.users.deletedSinceSignIn(user.copy(authTime = java.time.Instant.now().plusSeconds(5))))
         }
     }
 

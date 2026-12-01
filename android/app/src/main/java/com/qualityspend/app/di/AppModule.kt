@@ -1,5 +1,6 @@
 package com.qualityspend.app.di
 
+import com.qualityspend.app.core.auth.DeleteAccount
 import com.qualityspend.app.BuildConfig
 import com.qualityspend.app.core.auth.AuthManager
 import com.qualityspend.app.core.auth.FirebaseAuthGateway
@@ -48,6 +49,7 @@ val appModule = module {
     single<AuthProvider> { get<AuthManager>() }
     single { SessionController(get(), get(), get(AppScope)) }
     single<SignOutThisDevice> { get<SessionController>() }
+    single<DeleteAccount> { get<SessionController>() }
     single { PlaidLinkController(get(), get(AppScope)) }
 
     // Both read DataStore once, the first time the API client is built (after sign-in, off the

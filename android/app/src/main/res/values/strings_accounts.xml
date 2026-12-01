@@ -58,4 +58,11 @@
     <string name="accounts_sign_out_this">Sign out of this device</string>
     <string name="accounts_sign_out_device">Sign out %1$s</string>
     <string name="accounts_dev_reset_body">Every transaction is deleted with its category, labels, note and splits. Then each bank syncs from the start, so rules and Plaid categorize them fresh. Bank connections, categories and budgets stay.</string>
+    <!-- Delete account -->
+    <string name="accounts_delete_account">Delete account</string>
+    <string name="accounts_delete_title">Delete your account?</string>
+    <string name="accounts_delete_body">Your banks are unlinked at Plaid, and every transaction, category, budget, rule and label is deleted. Every device is signed out. This can\'t be undone.</string>
+    <string name="accounts_delete_after">You can sign in again later to start a new, empty account.</string>
+    <string name="accounts_delete_confirm">Delete my account</string>
+    <string name="accounts_delete_loading">Deleting…</string>
 </resources>

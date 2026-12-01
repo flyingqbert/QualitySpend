@@ -168,6 +168,11 @@ private class FakeSessionRepository(private val b: FakeBackend) : SessionReposit
         publish()
         return ok(n)
     }
+    /** Fake data stays as it is: the app signs out, and fake previews have nothing to delete. */
+    override suspend fun deleteAccount(): ApiResult<Unit> {
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        return ok(Unit)
+    }
     override fun clear() {}
 }
 

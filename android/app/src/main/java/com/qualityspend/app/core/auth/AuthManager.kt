@@ -112,6 +112,11 @@ class AuthManager(
         return true
     }
 
+    /** Delete account, after the server deleted our data: removes the Firebase user too (best effort). */
+    suspend fun deleteFirebaseUser() {
+        firebase?.deleteCurrentUser()
+    }
+
     /** Drops local credentials. [message] is shown on the sign-in screen. */
     suspend fun signOutLocally(message: String? = null) {
         devProvider = null

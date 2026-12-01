@@ -1,5 +1,6 @@
 package com.qualityspend.app.feature.accounts
 
+import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.app.R
 import kotlin.test.assertNotNull
@@ -28,6 +29,7 @@ import kotlin.test.assertTrue
 class AccountsViewModelTest {
     private val backend = FakeBackend()
     private var signedOut = false
+    private var deleteResult: com.qualityspend.shared.core.ApiResult<Unit> = com.qualityspend.shared.core.ApiResult.Ok(Unit)
 
     private fun vm(backend: FakeBackend = this.backend) = AccountsViewModel(
         connections = backend.connectionsRepo,
@@ -35,6 +37,7 @@ class AccountsViewModelTest {
         rules = backend.rulesRepo,
         categories = backend.categories,
         signOut = { signedOut = true },
+        deleteAccount = { deleteResult },
         plaid = com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(Dispatchers.Main)),
         clock = backend.clock,
     )
@@ -229,5 +232,24 @@ class AccountsViewModelTest {
         // Turn it back on.
         vm.onAction(AccountsAction.SetAccountShown(chk, true))
         assertTrue(rows(vm).all { it.shown && it.canToggle })
+    }
+
+    @Test fun `delete account confirms in a sheet and reports a failure`() = runTest {
+        val vm = vm()
+        vm.onAction(AccountsAction.OpenDeleteAccount)
+        assertEquals(DeleteAccountForm(), vm.state.first { it.deleteAccount != null }.deleteAccount)
+
+        deleteResult = ApiResult.Err(AppError.Offline)
+        vm.onAction(AccountsAction.ConfirmDeleteAccount)
+        val failed = vm.state.first { it.message != null }
+        assertEquals(DeleteAccountForm(deleting = false), failed.deleteAccount) // sheet stays open to retry
+        assertEquals(UiText.Plain(AppError.Offline.writeMessage), failed.message?.text)
+
+        // Success signs this device out elsewhere (SessionController); the sheet just stays busy.
+        deleteResult = ApiResult.Ok(Unit)
+        vm.onAction(AccountsAction.ConfirmDeleteAccount)
+        assertEquals(DeleteAccountForm(deleting = true), vm.state.first { it.deleteAccount?.deleting == true }.deleteAccount)
+        vm.onAction(AccountsAction.CloseDeleteAccount) // can't close mid-delete
+        assertEquals(DeleteAccountForm(deleting = true), vm.state.first { it.deleteAccount != null }.deleteAccount)
     }
 }

@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** Receives Unauthorized / DeviceSignedOut from the API client. */
+/** Receives Unauthorized / DeviceSignedOut / AccountDeleted from the API client. */
 internal class SessionEvents {
     val flow = MutableSharedFlow<SessionEvent>(extraBufferCapacity = 8)
     fun signedOut(reason: AppError) { flow.tryEmit(SessionEvent.SignedOut(reason)) }
@@ -70,6 +70,8 @@ internal class SessionRepositoryImpl(
             if (r is ApiResult.Err && before != null) _devices.update { it.copy(value = before) }
         }
     }
+
+    override suspend fun deleteAccount(): ApiResult<Unit> = api.deleteAccount()
 
     override fun clear() = coordinator.clearAll()
 }

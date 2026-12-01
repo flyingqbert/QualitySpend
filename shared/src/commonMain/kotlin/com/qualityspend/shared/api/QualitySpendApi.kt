@@ -63,7 +63,7 @@ class QualitySpendApi(
     private val config: ApiConfig,
     private val auth: AuthProvider,
     private val device: DeviceInfo,
-    /** Called with Unauthorized / DeviceSignedOut so the session can send the person to Sign in. */
+    /** Called with Unauthorized / DeviceSignedOut / AccountDeleted so the session can send the person to Sign in. */
     private val onSignedOut: (AppError) -> Unit = {},
 ) {
     private val client = HttpClient(engine) {
@@ -84,6 +84,8 @@ class QualitySpendApi(
     suspend fun me(): ApiResult<MeResponse> = get("/v1/me")
     suspend fun devices(): ApiResult<List<DeviceDto>> = get("/v1/devices")
     suspend fun signOutDevice(id: String): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/devices/${id.p}")
+    /** Delete account: ends bank connections and deletes everything this user owns, on every device. */
+    suspend fun deleteAccount(): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/me")
     suspend fun signOutOtherDevices(): ApiResult<SignOutOthersResponse> = send(HttpMethod.Post, "/v1/devices/sign-out-others")
 
     // ---------- Connections ----------
@@ -194,7 +196,7 @@ class QualitySpendApi(
                 return ApiResult.Ok(QualitySpendJson.decodeFromString(serializer, response.bodyAsText()))
             }
             val err = parseError(response, itemId)
-            if (err == AppError.Unauthorized || err == AppError.DeviceSignedOut) onSignedOut(err)
+            if (err == AppError.Unauthorized || err == AppError.DeviceSignedOut || err == AppError.AccountDeleted) onSignedOut(err)
             return ApiResult.Err(err)
         } catch (e: CancellationException) {
             throw e

@@ -103,6 +103,7 @@ fun AccountsRoute(
 
     if (state.manageAccountsOpen) ManageAccountsSheet(state, vm::onAction)
     state.devReset?.let { DevResetSheet(it, vm::onAction) }
+    state.deleteAccount?.let { DeleteAccountSheet(it, vm::onAction) }
     state.accountSettings?.let { AccountSettingsSheet(it, vm::onAction) }
 
     when (val target = state.confirmSignOut) {
@@ -171,6 +172,7 @@ fun AccountsScreen(
                     LinkAnotherAccount(preparing = linkingNew, onClick = { onAction(AccountsAction.LinkAnother) })
                 }
                 SettingsCard(state, onAction, onOpenRules, onOpenCategories)
+                DeleteAccountCard(onOpen = { onAction(AccountsAction.OpenDeleteAccount) })
                 if (devTools) DevToolsSection(onOpen = { onAction(AccountsAction.OpenDevReset) })
             }
         }
@@ -462,6 +464,44 @@ fun ManageAccountsSheet(state: AccountsUiState, onAction: (AccountsAction) -> Un
                     }
                 }
             }
+        }
+    }
+}
+
+/** Last on the screen, in its own card so it isn't hit while reaching for "Sign out of this device". */
+@Composable
+internal fun DeleteAccountCard(onOpen: () -> Unit) {
+    QsListCard(Modifier.padding(top = 12.dp)) {
+        NavigationRow(stringResource(R.string.accounts_delete_account), onOpen, icon = QsIcons.Trash, showChevron = false)
+    }
+}
+
+/**
+ * Delete account: what goes, that it can't be undone, one button. Neutral styling on purpose (warning
+ * colors are only for over budget and needs re-auth). [asSheet] = false renders it inline for snapshots.
+ */
+@Composable
+fun DeleteAccountSheet(form: DeleteAccountForm, onAction: (AccountsAction) -> Unit, asSheet: Boolean = true) {
+    val c = QsTheme.colors
+    FeatureSheet(
+        title = stringResource(R.string.accounts_delete_title),
+        onDismiss = { onAction(AccountsAction.CloseDeleteAccount) },
+        asSheet = asSheet,
+        footer = {
+            QsPrimaryButton(
+                stringResource(R.string.accounts_delete_confirm),
+                { onAction(AccountsAction.ConfirmDeleteAccount) },
+                Modifier.fillMaxWidth(),
+                icon = QsIcons.Trash,
+                loading = form.deleting,
+                loadingText = stringResource(R.string.accounts_delete_loading),
+                size = QsButtonSize.Medium,
+            )
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.accounts_delete_body), style = QsTheme.type.small, color = c.ink)
+            Text(stringResource(R.string.accounts_delete_after), style = QsTheme.type.small, color = c.muted)
         }
     }
 }

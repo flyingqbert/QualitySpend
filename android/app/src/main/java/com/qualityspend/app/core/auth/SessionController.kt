@@ -1,5 +1,7 @@
 package com.qualityspend.app.core.auth
 
+import com.qualityspend.shared.core.AppError
+import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.repo.SessionEvent
 import com.qualityspend.shared.repo.SessionRepository
 import kotlinx.coroutines.CoroutineScope
@@ -13,6 +15,11 @@ fun interface SignOutThisDevice {
     suspend fun signOutThisDevice()
 }
 
+/** Delete account (lets ViewModel tests use a fake). On success this device is signed out. */
+fun interface DeleteAccount {
+    suspend fun deleteAccount(): ApiResult<Unit>
+}
+
 /**
  * Ties local credentials ([AuthManager]) to the server session ([SessionRepository]):
  * - when any API call says this device is no longer signed in (401 after refresh, or
@@ -20,6 +27,7 @@ fun interface SignOutThisDevice {
  *   caches and return to Sign in with the reason;
  * - right after sign-in, register this device (`GET /v1/me`);
  * - "Sign out of this device": revoke this device's session on the server, then sign out locally.
+ * - "Delete account": delete everything on the server, then the Firebase user, then sign out locally.
  *
  * Kept separate from AuthManager because SessionRepository itself depends on AuthProvider.
  */
@@ -27,7 +35,7 @@ class SessionController(
     private val auth: AuthManager,
     private val session: SessionRepository,
     private val scope: CoroutineScope,
-) : SignOutThisDevice {
+) : SignOutThisDevice, DeleteAccount {
     fun start() {
         session.events
             .filterIsInstance<SessionEvent.SignedOut>()
@@ -44,6 +52,15 @@ class SessionController(
         val deviceId = session.me.value.value?.deviceId
         if (deviceId != null) session.signOutDevice(deviceId) // best effort: offline still signs out locally
         signOutLocally(null)
+    }
+
+    override suspend fun deleteAccount(): ApiResult<Unit> {
+        val r = session.deleteAccount()
+        if (r is ApiResult.Ok) {
+            auth.deleteFirebaseUser()
+            signOutLocally(AppError.AccountDeleted.message)
+        }
+        return r
     }
 
     private suspend fun signOutLocally(message: String?) {

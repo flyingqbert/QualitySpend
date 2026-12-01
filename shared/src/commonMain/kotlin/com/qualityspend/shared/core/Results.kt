@@ -39,6 +39,10 @@ sealed interface AppError {
     data object DeviceSignedOut : AppError {
         override val message = "This device was signed out. Sign in again."
     }
+    /** The account was deleted (here or on another device); signing in again starts a new one. */
+    data object AccountDeleted : AppError {
+        override val message = "Your account was deleted. Sign in to start a new one."
+    }
     data class NeedsReauth(val itemId: String? = null) : AppError {
         override val message = "The bank needs you to sign in again."
     }
@@ -59,6 +63,7 @@ sealed interface AppError {
         fun fromCode(status: Int, code: String?, message: String?, itemId: String? = null): AppError = when (code) {
             "unauthorized" -> Unauthorized
             "device_signed_out" -> DeviceSignedOut
+            "account_deleted" -> AccountDeleted
             "needs_reauth" -> NeedsReauth(itemId)
             "duplicate_name" -> DuplicateName(message ?: "That name is already used.")
             "duplicate_rule" -> DuplicateRule(message ?: "You already have a rule for that. Edit it instead.")

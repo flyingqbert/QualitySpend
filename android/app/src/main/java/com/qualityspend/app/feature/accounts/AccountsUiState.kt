@@ -98,6 +98,8 @@ data class AccountsUiState(
     val manageAccountsOpen: Boolean = false,
     /** Debug builds: the "Remove all transactions" sheet; null = closed. */
     val devReset: DevResetForm? = null,
+    /** The Delete account confirmation sheet; null = closed. */
+    val deleteAccount: DeleteAccountForm? = null,
     /** Screen-local: which account's settings sheet is open and the limit being typed. */
     val accountSettingsForm: AccountSettingsForm? = null,
     /** The open account settings sheet, built from [accountSettingsForm] and the account. */
@@ -148,6 +150,9 @@ fun accountSettingsModel(form: AccountSettingsForm, connections: List<Connection
 
 /** Debug-only reset sheet: what else to remove, and whether the reset is running. */
 @Immutable
+/** Delete account sheet: [deleting] while the server removes everything (then this device signs out). */
+data class DeleteAccountForm(val deleting: Boolean = false)
+
 data class DevResetForm(val removeRules: Boolean = false, val removeLabels: Boolean = false, val running: Boolean = false)
 
 /** "4 of 9 accounts active" */
@@ -180,6 +185,10 @@ sealed interface AccountsAction {
     /** An account's switch in the Manage Plaid accounts sheet. */
     data class SetAccountShown(val accountId: String, val shown: Boolean) : AccountsAction
     data object Retry : AccountsAction
+    /** Delete account and its confirmation sheet. */
+    data object OpenDeleteAccount : AccountsAction
+    data object CloseDeleteAccount : AccountsAction
+    data object ConfirmDeleteAccount : AccountsAction
     /** Debug builds: "Remove all transactions" and its sheet. */
     data object OpenDevReset : AccountsAction
     data object CloseDevReset : AccountsAction

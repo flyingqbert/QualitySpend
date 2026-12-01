@@ -12,6 +12,17 @@ import java.util.UUID
 
 class UserService(private val db: Db) {
 
+    /**
+     * True when this account was deleted after the token's sign-in (another device, or this one, still
+     * holding an old token). A fresh sign-in has a later auth_time and gets through to a new account.
+     */
+    suspend fun deletedSinceSignIn(auth: AuthUser): Boolean = db.tx {
+        val deletedAt = one("SELECT deleted_at FROM deleted_accounts WHERE firebase_uid = ?", auth.firebaseUid) {
+            it.instantOrNull("deleted_at")
+        } ?: return@tx false
+        auth.authTime == null || !auth.authTime.isAfter(deletedAt)
+    }
+
     /** Returns our user id for this Firebase account, creating the user (and starter categories) the first time. */
     suspend fun upsert(auth: AuthUser): UUID = db.tx {
         one("SELECT id FROM users WHERE firebase_uid = ?", auth.firebaseUid) { it.uuid("id") }

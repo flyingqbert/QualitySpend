@@ -71,6 +71,11 @@ private fun Route.accountRoutes(s: Services) {
         val c = call.ctx
         call.respond(MeResponse(c.userId.toString(), c.auth.email, c.auth.name, c.deviceId.toString()))
     }
+    // Delete account: ends bank connections at Plaid and deletes everything this user owns.
+    delete("/me") {
+        s.accountDeletion.delete(call.ctx.userId, call.ctx.auth)
+        call.respond(HttpStatusCode.NoContent)
+    }
     get("/devices") { call.respond(s.users.listDevices(call.ctx.userId, call.ctx.deviceId)) }
     delete("/devices/{id}") {
         s.users.revokeDevice(call.ctx.userId, call.idParam())

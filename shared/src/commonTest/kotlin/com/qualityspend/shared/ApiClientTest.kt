@@ -52,6 +52,16 @@ class ApiClientTest {
         assertEquals(1, server.requests.size) // no token refresh for a revoked device
     }
 
+    @Test fun `a deleted account reports AccountDeleted and tells the session`() = runTest {
+        val server = FakeServer()
+        server.on("GET /v1/connections") { error(HttpStatusCode.Unauthorized, "account_deleted") }
+        val signedOut = mutableListOf<AppError>()
+        val r = testApi(server, signedOut = signedOut).connections()
+        assertEquals(AppError.AccountDeleted, (r as ApiResult.Err).error)
+        assertEquals(listOf<AppError>(AppError.AccountDeleted), signedOut)
+        assertEquals(1, server.requests.size)
+    }
+
     @Test fun `maps error codes to typed errors`() = runTest {
         val server = FakeServer()
         server.on("POST /v1/connections/i1/sync") { error(HttpStatusCode.Conflict, "needs_reauth", "The bank needs you to sign in again") }
