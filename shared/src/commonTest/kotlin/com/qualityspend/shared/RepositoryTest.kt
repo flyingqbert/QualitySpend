@@ -219,7 +219,8 @@ class RepositoryTest {
         env.serveReviewQueue()
         val month = BudgetMonthDto("2026-11", emptyList(), 0, 0, 0)
         env.server.on("GET /v1/overview") {
-            ok(json(OverviewDto("2026-11", month, 6, 1, reviewIds.mapIndexed { i, id -> sampleTxnDto(id, date = "2026-11-2${7 - i}") }, emptyList())))
+            val bank = ItemDto("item-1", "BCU", "connected", null, false, listOf(AccountDto("acc-1", "Visa", "4417", "credit", "credit card")))
+            ok(json(OverviewDto("2026-11", month, 6, 1, reviewIds.mapIndexed { i, id -> sampleTxnDto(id, date = "2026-11-2${7 - i}") }, listOf(bank))))
         }
         val gate = CompletableDeferred<Unit>()
         env.server.on("PATCH /v1/transactions/chipotle") {

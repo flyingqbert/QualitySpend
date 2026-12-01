@@ -356,6 +356,7 @@ class ApiFlowTest {
             matt.linkAndSync()
             val entertainment = matt.categoryId("Entertainment")
             matt.patch("/v1/categories/$entertainment") { setBody(buildJsonObject { put("monthlyBudgetCents", 15000) }) }
+            matt.put("/v1/budgets/2027-01/$entertainment") { setBody(buildJsonObject { put("amountCents", 5000) }) }
 
             assertEquals(
                 HttpStatusCode.NoContent,
@@ -364,6 +365,11 @@ class ApiFlowTest {
             val after = matt.categories()
             assertFalse(after.any { it.name == "Entertainment" })
             assertEquals(30000, after.first { it.name == "Kids activities" }.monthlyBudgetCents)
+            // The source's month override is kept: that month is 15000 (target) + 5000 (source's override).
+            suspend fun mergedBudget(month: String) =
+                matt.get("/v1/budgets/$month").body<BudgetMonthDto>().lines.first { it.categoryName == "Kids activities" }.budgetCents
+            assertEquals(20000, mergedBudget("2027-01"))
+            assertEquals(30000, mergedBudget("2027-02"))
             assertEquals(activities.id, matt.byMerchant("AMC Theatres").categoryId)
 
             // Reorder needs every category exactly once.

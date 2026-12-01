@@ -83,11 +83,16 @@ internal class OverviewRepositoryImpl(
         // Only a known before → after edit moves the counts; a first sighting is already counted by the server.
         val b = c.before ?: return o
         val a = c.after ?: return o
-        val reviewDelta = (if (a.needsReview) 1 else 0) - (if (b.needsReview) 1 else 0)
-        fun counts(t: Transaction) = t.date.yearMonth == o.month && t.isUncategorized
-        val uncatDelta = (if (counts(a)) 1 else 0) - (if (counts(b)) 1 else 0)
+        // Same scope as the server's counts: this month, and only accounts that count in Overview.
+        val overviewAccounts = o.connections.flatMap { it.accounts }.filter { !it.hidden && it.inOverview }.map { it.id }.toSet()
+        fun inScope(t: Transaction) = t.date.yearMonth == o.month && t.accountId in overviewAccounts
+        fun needsReviewHere(t: Transaction) = inScope(t) && t.needsReview
+        fun uncategorized(t: Transaction) = inScope(t) && t.isUncategorized
+        fun delta(test: (Transaction) -> Boolean) = (if (test(a)) 1 else 0) - (if (test(b)) 1 else 0)
+        val reviewDelta = delta(::needsReviewHere)
+        val uncatDelta = delta(::uncategorized)
         var preview = o.reviewPreview.filterNot { it.id == a.id }
-        if (a.needsReview) preview = (preview + a).sortedWith(transactionOrder).take(OVERVIEW_REVIEW_PREVIEW)
+        if (needsReviewHere(a)) preview = (preview + a).sortedWith(transactionOrder).take(OVERVIEW_REVIEW_PREVIEW)
         return o.copy(
             needsReviewCount = (o.needsReviewCount + reviewDelta).coerceAtLeast(0),
             uncategorizedCount = (o.uncategorizedCount + uncatDelta).coerceAtLeast(0),

@@ -4,12 +4,14 @@ import com.qualityspend.badRequest
 import com.qualityspend.conflict
 import com.qualityspend.db.Db
 import com.qualityspend.db.Tx
+import com.qualityspend.db.date
 import com.qualityspend.db.longOrNull
 import com.qualityspend.db.uuid
 import com.qualityspend.shared.api.CategoryDto
 import com.qualityspend.shared.api.CreateCategoryRequest
 import com.qualityspend.shared.api.UpdateCategoryRequest
 import org.postgresql.util.PSQLException
+import java.time.LocalDate
 import java.util.UUID
 
 class CategoryService(private val db: Db) {
@@ -90,6 +92,7 @@ class CategoryService(private val db: Db) {
         update("UPDATE transactions SET category_id = ?, updated_at = now() WHERE category_id = ?", targetId, sourceId)
         update("UPDATE splits SET category_id = ? WHERE category_id = ?", targetId, sourceId)
         update("UPDATE rules SET category_id = ? WHERE category_id = ?", targetId, sourceId)
+        mergeMonthBudgets(sourceId, targetId)
         update(
             """UPDATE categories t SET monthly_budget_cents = CASE
                    WHEN s.monthly_budget_cents IS NULL THEN t.monthly_budget_cents
@@ -98,6 +101,30 @@ class CategoryService(private val db: Db) {
             targetId, sourceId,
         )
         update("DELETE FROM categories WHERE id = ?", sourceId)
+    }
+
+    /**
+     * Before a merge deletes the source (and its overrides, by cascade): for every month either category
+     * overrides, the target gets an override equal to both categories' budgets for that month added up.
+     * A month where neither has a budget stays "No budget". Must run before the defaults are summed.
+     */
+    private fun Tx.mergeMonthBudgets(sourceId: UUID, targetId: UUID) {
+        val defaults = query("SELECT id, monthly_budget_cents FROM categories WHERE id = ANY(?)", uuids(listOf(sourceId, targetId))) {
+            it.uuid("id") to it.longOrNull("monthly_budget_cents")
+        }.toMap()
+        val overrides = query("SELECT category_id, month, amount_cents FROM budgets WHERE category_id = ANY(?)", uuids(listOf(sourceId, targetId))) {
+            (it.uuid("category_id") to it.date("month")) to it.longOrNull("amount_cents")
+        }.toMap()
+        fun budget(id: UUID, month: LocalDate): Long? =
+            if ((id to month) in overrides) overrides[id to month] else defaults[id]
+        for (month in overrides.keys.map { it.second }.toSet()) {
+            val parts = listOfNotNull(budget(targetId, month), budget(sourceId, month))
+            update(
+                """INSERT INTO budgets (category_id, month, amount_cents) VALUES (?, ?, ?)
+                   ON CONFLICT (category_id, month) DO UPDATE SET amount_cents = excluded.amount_cents""",
+                targetId, month, parts.takeIf { it.isNotEmpty() }?.sum(),
+            )
+        }
     }
 
     private suspend fun get(userId: UUID, id: UUID): CategoryDto =

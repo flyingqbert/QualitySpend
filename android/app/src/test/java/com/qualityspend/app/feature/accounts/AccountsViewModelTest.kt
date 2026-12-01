@@ -222,7 +222,7 @@ class AccountsViewModelTest {
         vm.onAction(AccountsAction.SetAccountShown(chk, true))
         val s = vm.state.first { it.message != null }
         assertFalse(rows(vm).first { it.id == chk }.shown)
-        assertEquals(AppError.Offline.readMessage, s.message)
+        assertEquals(AppError.Offline.message, s.message)
 
         // Turn it back on.
         vm.onAction(AccountsAction.SetAccountShown(chk, true))

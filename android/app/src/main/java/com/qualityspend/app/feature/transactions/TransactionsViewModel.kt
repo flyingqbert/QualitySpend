@@ -78,9 +78,6 @@ class TransactionsViewModel(
         viewModelScope.launch { labels.refresh() }
     }
 
-    /** Switch views from outside (e.g. the Overview review card re-selecting this tab). */
-    fun showView(view: TxnView) = onAction(TransactionsAction.SetView(view))
-
     fun onAction(action: TransactionsAction) {
         when (action) {
             is TransactionsAction.Search -> search(action.text)

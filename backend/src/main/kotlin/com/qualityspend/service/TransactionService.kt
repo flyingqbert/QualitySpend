@@ -182,7 +182,10 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
         )
     }
 
-    private fun cents(c: Long) = "$%d.%02d".format(c / 100, kotlin.math.abs(c % 100))
+    private fun cents(c: Long): String {
+        val abs = kotlin.math.abs(c)
+        return "%s$%d.%02d".format(if (c < 0) "-" else "", abs / 100, abs % 100)
+    }
 
     private fun encodeCursor(date: LocalDate, id: UUID): String =
         Base64.getUrlEncoder().withoutPadding().encodeToString("$date|$id".toByteArray())

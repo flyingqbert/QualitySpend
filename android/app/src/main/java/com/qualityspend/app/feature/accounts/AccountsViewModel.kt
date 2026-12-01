@@ -192,7 +192,7 @@ class AccountsViewModel(
         if (!shown && list.shownAccountCount() <= 1) return
         viewModelScope.launch {
             val r = connections.setAccountHidden(accountId, hidden = !shown)
-            if (r is ApiResult.Err) local.update { it.copy(message = r.error.readMessage) }
+            if (r is ApiResult.Err) local.update { it.copy(message = r.error.message) }
         }
     }
 
@@ -219,7 +219,7 @@ class AccountsViewModel(
             else -> "$n new transactions."
         }
         is ApiResult.Err -> when (error) {
-            is AppError.NeedsReauth -> "Fix the connection to sync again."
+            is AppError.NeedsReauth -> "Fix the bank connection to sync again."
             else -> error.readMessage
         }
     }

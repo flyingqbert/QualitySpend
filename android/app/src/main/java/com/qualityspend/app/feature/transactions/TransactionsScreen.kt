@@ -87,13 +87,12 @@ import com.qualityspend.shared.model.Transaction
 
 @Composable
 fun TransactionsRoute(
-    needsReview: Boolean,
     onOpenTransaction: (id: String, fromReview: Boolean) -> Unit,
     vm: TransactionsViewModel = koinViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
-    // Arriving from Overview's review card (or the tab with needsReview) selects that view.
-    LaunchedEffect(needsReview) { if (needsReview) vm.showView(TxnView.NeedsReview) }
+    // The needsReview / categoryId / month nav arguments are read once, in the ViewModel. Re-applying
+    // them here would snap the list back to Needs review every time you come back from a detail.
     MessageEffect(state.message, onShown = { vm.onAction(TransactionsAction.MessageShown) }, onUndo = { vm.onAction(TransactionsAction.Undo(it)) })
     TransactionsScreen(state, vm::onAction, onOpenTransaction)
     state.sheet?.let { FilterSheetContent(state, it, vm::onAction) }

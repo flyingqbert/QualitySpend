@@ -8,7 +8,6 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.toRoute
 import com.qualityspend.app.feature.accounts.AccountsRoute as AccountsScreenRoute
 import com.qualityspend.app.feature.budgets.BudgetEditRoute as BudgetEditScreenRoute
 import com.qualityspend.app.feature.budgets.BudgetsRoute as BudgetsScreenRoute
@@ -42,9 +41,8 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
                 },
             )
         }
-        composable<TransactionsRoute> { entry ->
+        composable<TransactionsRoute> {
             TransactionsScreenRoute(
-                needsReview = entry.toRoute<TransactionsRoute>().needsReview,
                 onOpenTransaction = { id, fromReview -> navController.navigate(TransactionDetailRoute(id, fromReview)) },
             )
         }
