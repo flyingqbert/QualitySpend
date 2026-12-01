@@ -8,6 +8,8 @@ import com.qualityspend.app.feature.overview.OverviewUiState
 import com.qualityspend.app.feature.overview.previewOverviewState
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.fake.FakeQualitySpendData
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import org.junit.Rule
 import org.junit.Test
 
@@ -17,6 +19,25 @@ class OverviewSnapshotTest {
 
     @Test fun overview() {
         for (look in Look.entries) paparazzi.snap("overview", look) { OverviewScreen(previewOverviewState(), {}, {}, {}, {}, {}) }
+    }
+
+    /** The sample data with a checking account for the goals (BCU Checking ••0921). */
+    private val withAccountForGoals = FakeQualitySpendData(includeReauthExample = false, includeBcuChecking = true)
+
+    /** The Saving card after Top categories (the other snapshots have no goals: the card is hidden). */
+    @Test fun saving() {
+        for (look in Look.entries) paparazzi.snap("overview_saving", look) { OverviewScreen(previewOverviewState(withAccountForGoals, withGoals = true), {}, {}, {}, {}, {}) }
+    }
+
+    /** The Saving card on its own, so it's visible at 150% (the screen snapshot ends before it). */
+    @Test fun savingCard() {
+        for (look in Look.entries) {
+            paparazzi.snap("overview_saving_card", look) {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
+                    com.qualityspend.app.feature.overview.SavingCard(previewOverviewState(withAccountForGoals, withGoals = true).goals, {}, {})
+                }
+            }
+        }
     }
 
     @Test fun withReauthConnection() = paparazzi.snap("overview_reauth") {

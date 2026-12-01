@@ -368,4 +368,32 @@ class SavingsGoalsTest {
         assertEquals("already_paid", r.body<ErrorResponse>().code)
         assertEquals(saved, matt.goals().single().savedCents)
     }
+
+    @Test fun `accounts report what's set aside`() = services { _ ->
+        val matt = clientFor("matt")
+        val checking = matt.checking()
+        suspend fun setAside() = matt.get("/v1/connections").body<List<ConnectionDto>>().single().accounts.first { it.id == checking }.setAsideCents
+        suspend fun add(id: String, cents: Long) = matt.post("/v1/goals/$id/entries") { setBody(AddEntryRequest("one_time", cents)) }.body<GoalEntryResult>()
+
+        val couch = matt.create(couch(checking))
+        val trip = matt.create(couch(checking, goal = 10_000).copy(name = "Trip"))
+        val bike = matt.create(couch(checking).copy(name = "Bike"))
+        val removed = add(couch.id, 50_000).entry
+        add(couch.id, 120_000)
+        matt.delete("/v1/goals/${couch.id}/entries/${removed.id}") // removed entries don't count
+        add(trip.id, 10_000) // reached: still set aside
+        add(bike.id, 30_000)
+        matt.patch("/v1/goals/${bike.id}") { setBody(UpdateGoalRequest(status = "completed")) } // completed: released
+        assertEquals(130_000, setAside())
+        assertEquals(0, matt.get("/v1/connections").body<List<ConnectionDto>>().single().accounts.first { it.type == "credit" }.setAsideCents)
+
+        // Hidden account: saving pauses, but the money is still set aside.
+        matt.patch("/v1/accounts/$checking") { setBody(AccountUpdate(shown = false)) }
+        assertEquals(130_000, setAside())
+    }
+
+    @Test fun `the SQL list of statuses that hold money matches the shared rule`() {
+        val shared = com.qualityspend.shared.model.GoalStatus.entries.filter { it.holdsMoney }.joinToString(", ", "(", ")") { "'${it.wire}'" }
+        assertEquals(shared, com.qualityspend.service.HOLDS_MONEY_SQL)
+    }
 }

@@ -182,6 +182,13 @@ fun SavingsGoal.withSaved(delta: Money, today: LocalDate): SavingsGoal {
     }
 }
 
+/**
+ * Saving is paused: an active goal whose account was removed (null), is unknown, or can't hold a goal
+ * ([Account.canHoldGoal]: hidden, or not a checking/savings account). The server's job skips exactly these.
+ */
+fun SavingsGoal.isPaused(accounts: List<Account>): Boolean =
+    status == GoalStatus.Active && (accountId == null || accounts.none { it.id == accountId && it.canHoldGoal })
+
 /** Reopened after Mark complete: Reached when the goal is already met, else saving again from [today]. */
 fun SavingsGoal.reopened(today: LocalDate): SavingsGoal =
     if (saved >= goal) copy(status = GoalStatus.Reached)

@@ -74,6 +74,11 @@ data class AccountDto(
     val inOverview: Boolean = true,
     /** ISO-8601 instant the balances were fetched. */
     val balanceUpdatedAt: String? = null,
+    /**
+     * Money set aside on paper in this account: what's saved in its active and reached savings goals
+     * (paused ones too: the money is still set aside). Not part of the bank's numbers.
+     */
+    val setAsideCents: Long = 0,
 )
 
 /** PATCH /v1/accounts/{id} */

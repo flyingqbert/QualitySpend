@@ -214,9 +214,15 @@ data class GoalsUiState(
     val confirmDelete: ConfirmDeleteGoal? = null,
     /** "Link an account" (no eligible account yet): creating a link token. */
     val linkPreparing: Boolean = false,
-    /** A link token is ready: the Route opens Plaid Link once. */
+    /** A link token is ready: the Route opens Plaid Link once (only a host that doesn't already run the link flow). */
     val pendingPlaidLink: PendingPlaidLink? = null,
+    /** This screen's own snackbar text. */
     val message: UiMessage? = null,
+    /**
+     * The shared link flow's result text. Shown by a host that doesn't show it already (Budgets); Overview's
+     * own state carries the same flow, so it skips this to avoid a second snackbar.
+     */
+    val plaidMessage: UiMessage? = null,
 )
 
 /** Undo tokens handed to the snackbar. */
@@ -256,6 +262,7 @@ sealed interface GoalsAction {
     data class PlaidFinished(val outcome: PlaidLinkOutcome) : GoalsAction
     data class Undo(val token: Any) : GoalsAction
     data object MessageShown : GoalsAction
+    data object PlaidMessageShown : GoalsAction
 }
 
 /** Local, screen-only state the ViewModel keeps; [detailGoalId] picks the goal sheet's goal. */
@@ -273,9 +280,6 @@ data class GoalsLocal(
     val message: UiMessage? = null,
 )
 
-/** A goal's money can sit in a checking or savings account that's shown in QualitySpend. */
-val Account.canHoldGoal: Boolean get() = shown && type == "depository"
-
 /** Shown checking and savings accounts, by bank. */
 fun goalAccountOptions(connections: List<Connection>): List<GoalAccountOption> =
     connections.flatMap { c -> c.accounts.filter { it.canHoldGoal }.map { GoalAccountOption(it.id, it.displayName, c.institutionName) } }
@@ -288,12 +292,9 @@ fun editorAccountOptions(connections: List<Connection>, currentId: String?): Lis
     return listOf(GoalAccountOption(current.first.id, current.first.displayName, current.second.institutionName, unavailable = true)) + eligible
 }
 
-/** Whether the goal's account exists and is shown (otherwise saving is paused). */
-private fun SavingsGoal.accountUsable(accounts: List<Account>): Boolean =
-    accountId != null && accounts.any { it.id == accountId && it.canHoldGoal }
-
-fun SavingsGoal.rowModel(today: LocalDate, accountUsable: Boolean = true): BudgetRowModel {
-    val d = display(today, accountUsable)
+/** One goal as a progress row. [accounts] decide whether saving is paused (shared `isPaused`). */
+fun SavingsGoal.rowModel(today: LocalDate, accounts: List<Account>?): BudgetRowModel {
+    val d = display(today, accounts)
     return BudgetRowModel(
         categoryName = d.name,
         spent = d.savedText,
@@ -312,23 +313,23 @@ fun SavingsGoal.rowModel(today: LocalDate, accountUsable: Boolean = true): Budge
 /** Pure mapper: Budgets › Saving rows and the open sheets. */
 fun goalsUiState(
     goals: Loadable<List<SavingsGoal>>,
-    connections: List<Connection>,
+    /** Null while the accounts aren't loaded (or failed): no goal is called paused on a guess. */
+    connections: List<Connection>?,
     entries: Loadable<List<SavingsEntry>>,
     today: LocalDate,
     local: GoalsLocal = GoalsLocal(),
     plaid: PlaidLinkState = PlaidLinkState(),
 ): GoalsUiState {
     val list = goals.value
-    val accounts = connections.flatMap { it.accounts }
-    fun row(g: SavingsGoal) = GoalRow(g.id, g.rowModel(today, g.accountUsable(accounts)))
+    val accounts = connections?.flatMap { it.accounts }
+    fun row(g: SavingsGoal) = GoalRow(g.id, g.rowModel(today, accounts))
     val history = entries.value.orEmpty().map { e ->
         val ed = e.display(today)
         HistoryRow(e.id, ed.title, ed.amountText, ed.dateText, ed.note, ed.added, ed.accessibilityText, pending = e.isPending)
     }
     val detailGoal = local.detailGoalId?.let { id -> list?.firstOrNull { it.id == id } }
     val detail = detailGoal?.let { g ->
-        val usable = g.accountUsable(accounts)
-        val d = g.display(today, usable)
+        val d = g.display(today, accounts)
         val shown = if (local.showAllHistory) history else history.take(HISTORY_PREVIEW)
         GoalDetailState(
             goalId = g.id,
@@ -340,7 +341,7 @@ fun goalsUiState(
             reached = d.reached,
             completed = g.status == GoalStatus.Completed,
             paused = d.paused,
-            accountText = g.accountId?.let { a -> accounts.firstOrNull { it.id == a }?.displayName },
+            accountText = g.accountId?.let { a -> accounts?.firstOrNull { it.id == a }?.displayName },
             canTakeOut = g.status.holdsMoney && g.saved.cents > 0,
             freesText = g.saved.takeIf { it.cents > 0 }?.formatShort(),
             accessibilityText = d.accessibilityText,
@@ -359,7 +360,7 @@ fun goalsUiState(
         val existing = e.goalId?.let { id -> list?.firstOrNull { it.id == id } }
         val preview = e.form.preview(today, existing, e.accountRequired)
         e.copy(
-            accounts = editorAccountOptions(connections, existing?.accountId),
+            accounts = editorAccountOptions(connections.orEmpty(), existing?.accountId),
             nextText = preview?.nextContribution(today)?.text,
             projectionText = preview?.projectionText(today),
         )
@@ -379,7 +380,8 @@ fun goalsUiState(
         confirmDelete = local.confirmDelete,
         linkPreparing = plaid.preparing != null,
         pendingPlaidLink = plaid.pending,
-        message = local.message ?: plaid.message,
+        message = local.message,
+        plaidMessage = plaid.message,
     )
 }
 

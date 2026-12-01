@@ -15,6 +15,7 @@ import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.repo.AppClock
 import com.qualityspend.shared.repo.CategoriesRepository
 import com.qualityspend.shared.repo.ConnectionsRepository
+import com.qualityspend.shared.repo.GoalsRepository
 import com.qualityspend.shared.repo.RulesRepository
 import com.qualityspend.shared.repo.SessionRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,15 +44,18 @@ class AccountsViewModel(
     private val deleteAccount: DeleteAccount,
     private val plaid: PlaidLinkController,
     private val clock: AppClock,
+    /** Savings goals: each account's "set aside" line and the settings sheet's Free to spend. */
+    private val goals: GoalsRepository,
 ) : ViewModel() {
 
     private val local = MutableStateFlow(AccountsUiState())
 
-    private val sources = combine(connections.connections, session.devices, rules.rules, categories.categories) { conns, devices, ruleList, cats ->
-        accountsUiState(conns, devices, ruleList, cats, clock.now())
+    /** The mapped screen, plus the goals it was built from (the settings sheet's breakdown uses the same ones). */
+    private val sources = combine(connections.connections, session.devices, rules.rules, categories.categories, goals.goals) { conns, devices, ruleList, cats, g ->
+        accountsUiState(conns, devices, ruleList, cats, clock.now(), goals = g.value) to g.value
     }
 
-    val state: StateFlow<AccountsUiState> = combine(sources, local, plaid.state) { base, l, p ->
+    val state: StateFlow<AccountsUiState> = combine(sources, local, plaid.state) { (base, goalList), l, p ->
         // `local` carries only screen-local bits; the mapped lists come from the repositories.
         base.copy(
             syncingAll = l.syncingAll,
@@ -65,7 +69,7 @@ class AccountsViewModel(
             devReset = l.devReset,
             deleteAccount = l.deleteAccount,
             accountSettingsForm = l.accountSettingsForm,
-            accountSettings = l.accountSettingsForm?.let { accountSettingsModel(it, connections.connections.value.value.orEmpty()) },
+            accountSettings = l.accountSettingsForm?.let { accountSettingsModel(it, connections.connections.value.value.orEmpty(), goalList) },
             message = l.message ?: p.message,
         )
     }.stateIn(
@@ -73,6 +77,7 @@ class AccountsViewModel(
         SharingStarted.WhileSubscribed(5_000),
         accountsUiState(
             connections.connections.value, session.devices.value, rules.rules.value, categories.categories.value, clock.now(),
+            goals = goals.goals.value.value,
         ),
     )
 
@@ -85,6 +90,7 @@ class AccountsViewModel(
         viewModelScope.launch { session.refreshDevices() }
         viewModelScope.launch { rules.refresh() }
         viewModelScope.launch { categories.refresh() }
+        viewModelScope.launch { goals.refresh() }
     }
 
     fun onAction(action: AccountsAction) {

@@ -1,6 +1,8 @@
 package com.qualityspend.shared.display
 
+import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.EntryKind
+import com.qualityspend.shared.model.isPaused
 import com.qualityspend.shared.model.GoalMath
 import com.qualityspend.shared.model.GoalStatus
 import com.qualityspend.shared.model.Money
@@ -32,10 +34,10 @@ data class NextContribution(val date: LocalDate, val amount: Money) {
 
 /**
  * The next monthly contribution on or after [today], or null when nothing more is scheduled: reached,
- * paid, completed, or paused because the goal's account isn't usable ([accountUsable] false).
+ * paid, completed, or paused ([isPaused] against [accounts]; null = accounts unknown, judged on the account id alone).
  */
-fun SavingsGoal.nextContribution(today: LocalDate, accountUsable: Boolean = true): NextContribution? {
-    if (status != GoalStatus.Active || !accountUsable || accountId == null) return null
+fun SavingsGoal.nextContribution(today: LocalDate, accounts: List<Account>? = null): NextContribution? {
+    if (status != GoalStatus.Active || paused(accounts)) return null
     val amount = GoalMath.cappedContribution(contribution, saved, goal)
     if (amount.isZero) return null
     val date = GoalMath.nextScheduledDate(scheduleDay, scheduleStart, scheduledThrough)
@@ -74,11 +76,15 @@ data class GoalDisplay(
     val barState: String,
 )
 
-/** [accountUsable]: the goal's account exists and is shown; otherwise saving is paused. */
-fun SavingsGoal.display(today: LocalDate, accountUsable: Boolean = true): GoalDisplay {
+/** Paused per [isPaused]; without [accounts], only a goal with no account at all counts as paused. */
+private fun SavingsGoal.paused(accounts: List<Account>?): Boolean =
+    if (accounts != null) isPaused(accounts) else status == GoalStatus.Active && accountId == null
+
+/** [accounts]: the person's accounts, to tell whether saving is paused ([isPaused]). */
+fun SavingsGoal.display(today: LocalDate, accounts: List<Account>? = null): GoalDisplay {
     val pct = if (goal.cents <= 0) 100 else (saved.cents * 100.0 / goal.cents).roundToInt().coerceIn(0, 100)
     val progress = if (goal.cents <= 0) 1f else (saved.cents.toFloat() / goal.cents).coerceIn(0f, 1f)
-    val paused = status == GoalStatus.Active && (!accountUsable || accountId == null)
+    val paused = paused(accounts)
     val status = when (status) {
         GoalStatus.Active -> if (paused) "Paused: pick an account" else scheduleText()
         GoalStatus.Reached -> "Goal reached"
@@ -89,7 +95,7 @@ fun SavingsGoal.display(today: LocalDate, accountUsable: Boolean = true): GoalDi
     val line = when {
         this.status != GoalStatus.Active -> status
         paused -> toGo
-        else -> listOfNotNull(toGo, nextContribution(today, accountUsable)?.inlineText).joinToString(" · ")
+        else -> listOfNotNull(toGo, nextContribution(today, accounts)?.inlineText).joinToString(" · ")
     }
     return GoalDisplay(
         name = name,

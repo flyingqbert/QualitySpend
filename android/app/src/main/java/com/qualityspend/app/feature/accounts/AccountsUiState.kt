@@ -8,7 +8,11 @@ import com.qualityspend.app.ui.designsystem.components.ConnectionState
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.display.AccountBalanceDisplay
 import com.qualityspend.shared.display.Formatters
+import com.qualityspend.shared.display.SetAsideBreakdown
 import com.qualityspend.shared.display.balanceDisplay
+import com.qualityspend.shared.display.setAsideBreakdown
+import com.qualityspend.shared.display.setAsideIn
+import com.qualityspend.shared.model.SavingsGoal
 import com.qualityspend.shared.display.typeLabel
 import com.qualityspend.shared.display.deviceSubtitle
 import com.qualityspend.shared.display.connectionSourceText
@@ -128,12 +132,14 @@ data class AccountSettingsModel(
     /** The saved typed-in limit as plain text ("5000.00"), or null. */
     val savedLimit: String?,
     val form: AccountSettingsForm,
+    /** Money set aside in savings goals here: Balance, each goal, Free to spend. Null when nothing is set aside. */
+    val breakdown: SetAsideBreakdown? = null,
 ) {
     /** Save is offered only when the field differs from what's saved. */
     val limitChanged: Boolean get() = form.limitText.trim() != savedLimit.orEmpty()
 }
 
-fun accountSettingsModel(form: AccountSettingsForm, connections: List<Connection>): AccountSettingsModel? {
+fun accountSettingsModel(form: AccountSettingsForm, connections: List<Connection>, goals: List<SavingsGoal>? = null): AccountSettingsModel? {
     val account = connections.flatMap { it.accounts }.firstOrNull { it.id == form.accountId } ?: return null
     return AccountSettingsModel(
         accountId = account.id,
@@ -145,6 +151,8 @@ fun accountSettingsModel(form: AccountSettingsForm, connections: List<Connection
         bankLimit = account.creditLimit?.format(),
         savedLimit = account.manualCreditLimit?.toPlainString(),
         form = form,
+        // Never missing while the row says "set aside": without goals, one line with the server's total.
+        breakdown = account.setAsideBreakdown(goals),
     )
 }
 
@@ -263,6 +271,8 @@ fun accountsUiState(
     categories: Loadable<List<Category>>,
     now: Instant,
     local: AccountsUiState = AccountsUiState(),
+    /** Savings goals, for each account's "set aside" line; null = not loaded (the server's numbers are used). */
+    goals: List<SavingsGoal>? = null,
 ): AccountsUiState {
     val list = connections.value
     val shownCount = list.orEmpty().shownAccountCount()
@@ -274,7 +284,7 @@ fun accountsUiState(
         connections = cards,
         activeAccountCount = shownCount,
         totalAccountCount = rows.size,
-        activeAccounts = sorted.flatMap { it.accounts }.filter { it.shown }.map { it.balanceDisplay() },
+        activeAccounts = sorted.flatMap { it.accounts }.filter { it.shown }.map { it.balanceDisplay(it.setAsideIn(goals)) },
         manageAccountsOpen = local.manageAccountsOpen && cards.isNotEmpty(),
         needsAttention = list.orEmpty().any { it.status == ConnectionStatus.NeedsReauth },
         loading = list == null && connections.error == null,

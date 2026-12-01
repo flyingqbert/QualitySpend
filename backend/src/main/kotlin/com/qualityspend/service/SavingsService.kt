@@ -40,6 +40,16 @@ import kotlin.time.Duration.Companion.minutes
 
 private const val DAY_OF_MONTH = "day_of_month"
 
+/** Statuses whose money is still set aside (shared `GoalStatus.holdsMoney`; a test keeps them equal), as a SQL list. */
+internal const val HOLDS_MONEY_SQL = "('active', 'reached')"
+
+/**
+ * An account a goal can save in, on `accounts` aliased [a]: a shown checking or savings account. The same rule
+ * as the shared `Account.canHoldGoal` (and `SavingsGoal.isPaused`), so the job pauses exactly the goals the apps
+ * show as paused.
+ */
+internal fun canHoldGoalSql(a: String) = "$a.shown AND $a.type = 'depository'"
+
 /** Sum of a goal's entries that aren't removed, as `saved_cents`. */
 private const val SAVED_SQL =
     "(SELECT coalesce(sum(e.amount_cents), 0) FROM savings_entries e WHERE e.goal_id = g.id AND e.removed_at IS NULL)"
@@ -89,6 +99,7 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
         query("SELECT $GOAL_COLUMNS FROM savings_goals g WHERE g.user_id = ? ORDER BY g.position, g.name", userId) { it.goalDto() }
     }
 
+
     suspend fun create(userId: UUID, zone: ZoneId, req: CreateGoalRequest): SavingsGoalDto {
         val name = cleanName(req.name)
         checkAmount(req.goalCents, "Goal amount")
@@ -130,7 +141,7 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
             if (accountId != null && accountId != current.accountId) {
                 requireGoalAccount(userId, accountId)
                 val wasPaused = current.accountId == null ||
-                    !exists("SELECT 1 FROM accounts WHERE id = ? AND shown", current.accountId)
+                    !exists("SELECT 1 FROM accounts a WHERE a.id = ? AND ${canHoldGoalSql("a")}", current.accountId)
                 update("UPDATE savings_goals SET account_id = ? WHERE id = ?", accountId, id)
                 if (wasPaused) resumeSaving(listOf(id), today)
             }
@@ -324,10 +335,10 @@ internal fun Tx.userToday(userId: UUID, clock: Clock): LocalDate {
 open class SavingsJob(private val db: Db, private val clock: Clock = Clock.systemUTC()) {
     private val log = LoggerFactory.getLogger(SavingsJob::class.java)
 
-    /** Goals the job may act on: active, monthly, with a shown account. */
+    /** Goals the job may act on: active, monthly, in an account that can hold a goal (else paused). */
     private val dueSql =
         """SELECT g.id FROM savings_goals g JOIN accounts a ON a.id = g.account_id
-           WHERE g.status = 'active' AND g.schedule = '$DAY_OF_MONTH' AND a.shown"""
+           WHERE g.status = 'active' AND g.schedule = '$DAY_OF_MONTH' AND ${canHoldGoalSql("a")}"""
 
     /** Every person's goals (the hourly run). Returns how many entries were added. */
     suspend fun runAll(): Int = runEach(db.tx { query("$dueSql ORDER BY g.id") { it.uuid("id") } })
@@ -353,7 +364,7 @@ open class SavingsJob(private val db: Db, private val clock: Clock = Clock.syste
         val g = tx.one(
             """SELECT g.goal_cents, g.contribution_cents, g.schedule_day, g.schedule_start, g.scheduled_through, u.time_zone
                FROM savings_goals g JOIN users u ON u.id = g.user_id JOIN accounts a ON a.id = g.account_id
-               WHERE g.id = ? AND g.status = 'active' AND g.schedule = '$DAY_OF_MONTH' AND a.shown
+               WHERE g.id = ? AND g.status = 'active' AND g.schedule = '$DAY_OF_MONTH' AND ${canHoldGoalSql("a")}
                FOR UPDATE OF g SKIP LOCKED""",
             goalId,
         ) {

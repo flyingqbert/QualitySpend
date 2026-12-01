@@ -8,6 +8,7 @@ import com.qualityspend.app.feature.accounts.AccountsScreen
 import com.qualityspend.app.feature.accounts.AccountsInQualitySpendCard
 import androidx.compose.ui.Modifier
 import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.display.setAsideBreakdown
 import com.qualityspend.app.feature.accounts.AccountsUiState
 import com.qualityspend.app.feature.accounts.ManageAccountsSheet
 import com.qualityspend.app.feature.accounts.accountsUiState
@@ -147,6 +148,60 @@ class AccountsSnapshotTest {
         for (look in Look.entries) {
             paparazzi.snap("account_settings_sheet", look) {
                 SheetFrame { com.qualityspend.app.feature.accounts.AccountSettingsSheet(model, {}, asSheet = false) }
+            }
+        }
+    }
+
+    /** Savings goals in "Checking ••0000": the row's set-aside line and Free to spend (both sample goals: $2,434.07 left). */
+    @Test fun setAside() {
+        val data = FakeQualitySpendData()
+        val state = accountsUiState(
+            Loadable(data.connections), Loadable(data.devices), Loadable(data.rules), Loadable(data.categories), data.now,
+            goals = data.goals,
+        )
+        for (look in Look.entries) {
+            paparazzi.snap("accounts_set_aside", look) {
+                AccountsInQualitySpendCard(state, onManage = {}, modifier = Modifier.padding(16.dp), onOpenAccount = {})
+            }
+        }
+    }
+
+    /** The settings sheet's breakdown: both sample goals (free to spend), and a goal holding more than the account has. */
+    @Test fun setAsideSheet() {
+        val data = FakeQualitySpendData()
+        fun model(goals: List<com.qualityspend.shared.model.SavingsGoal>) = com.qualityspend.app.feature.accounts.accountSettingsModel(
+            com.qualityspend.app.feature.accounts.AccountSettingsForm(FakeQualitySpendData.ACCOUNT_SAMPLE, ""), data.connections, goals,
+        )!!
+        for (look in Look.entries) {
+            paparazzi.snap("account_settings_set_aside", look) {
+                SheetFrame { com.qualityspend.app.feature.accounts.AccountSettingsSheet(model(data.goals), {}, asSheet = false) }
+            }
+        }
+        for (look in Look.entries) {
+            paparazzi.snap("account_settings_set_aside_over", look) {
+                SheetFrame { com.qualityspend.app.feature.accounts.AccountSettingsSheet(model(listOf(data.couch.copy(saved = Money(900_000)))), {}, asSheet = false) }
+            }
+        }
+        // The row in that state: warning icon + words.
+        val over = accountsUiState(
+            Loadable(data.connections), Loadable(data.devices), Loadable(data.rules), Loadable(data.categories), data.now,
+            goals = listOf(data.couch.copy(saved = Money(900_000))),
+        )
+        for (look in Look.entries) {
+            paparazzi.snap("accounts_set_aside_over", look) { AccountsInQualitySpendCard(over, onManage = {}, modifier = Modifier.padding(16.dp), onOpenAccount = {}) }
+        }
+    }
+
+    /** The breakdown's fallbacks: goals not loaded (one "Set aside" line, the server's total) and no balance reported yet. */
+    @Test fun setAsideFallbacks() {
+        val data = FakeQualitySpendData()
+        val checking = data.sampleBank.accounts.single()
+        val serverTotal = checking.copy(setAside = Money(470_000)).setAsideBreakdown(null)!!
+        val noBalance = checking.copy(balance = null, available = null).setAsideBreakdown(listOf(data.couch))!!
+        paparazzi.snap("account_set_aside_fallbacks") {
+            androidx.compose.foundation.layout.Column(Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                com.qualityspend.app.feature.accounts.SetAsideBreakdownCard(serverTotal)
+                com.qualityspend.app.feature.accounts.SetAsideBreakdownCard(noBalance)
             }
         }
     }

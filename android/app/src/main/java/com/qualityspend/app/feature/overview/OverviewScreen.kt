@@ -46,6 +46,10 @@ import com.qualityspend.app.ui.designsystem.components.PickerList
 import com.qualityspend.app.ui.designsystem.components.PickerOption
 import com.qualityspend.app.feature.common.FeatureSheet
 import com.qualityspend.app.feature.common.MessageEffect
+import com.qualityspend.app.feature.goals.GoalRow
+import com.qualityspend.app.feature.goals.GoalSheets
+import com.qualityspend.app.feature.goals.GoalsAction
+import com.qualityspend.app.feature.goals.GoalsViewModel
 import com.qualityspend.app.ui.designsystem.components.BudgetProgressBar
 import com.qualityspend.app.ui.designsystem.components.BudgetProgressRow
 import com.qualityspend.app.ui.designsystem.components.ConnectionState
@@ -90,8 +94,10 @@ fun OverviewRoute(
     onOpenAccounts: () -> Unit,
     onOpenCategory: (categoryId: String, month: YearMonth) -> Unit = { _, _ -> },
     vm: OverviewViewModel = koinViewModel(),
+    goalsVm: GoalsViewModel = koinViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val goals by goalsVm.state.collectAsStateWithLifecycle()
     val openPlaid = rememberPlaidLinkLauncher { vm.onAction(OverviewAction.PlaidFinished(it)) }
     LaunchedEffect(state.pendingPlaidLink) {
         state.pendingPlaidLink?.let {
@@ -100,7 +106,13 @@ fun OverviewRoute(
         }
     }
     MessageEffect(state.message, onShown = { vm.onAction(OverviewAction.MessageShown) }, onUndo = { vm.onAction(OverviewAction.Undo(it)) })
-    OverviewScreen(state, vm::onAction, onOpenTransaction, onOpenReviewList, onOpenBudgets, onOpenAccounts, onOpenCategory)
+    // Goal sheets (from the Saving card). Their link flow is the one above: Overview launches it and shows its result.
+    MessageEffect(goals.message, onShown = { goalsVm.onAction(GoalsAction.MessageShown) }, onUndo = { goalsVm.onAction(GoalsAction.Undo(it)) })
+    OverviewScreen(
+        state, vm::onAction, onOpenTransaction, onOpenReviewList, onOpenBudgets, onOpenAccounts, onOpenCategory,
+        onOpenGoal = { goalsVm.onAction(GoalsAction.Open(it)) },
+    )
+    GoalSheets(goals, goalsVm::onAction)
     if (state.monthPickerOpen) MonthPickerSheet(state, vm::onAction)
     val recent by vm.recent.collectAsStateWithLifecycle()
     recent?.let { sheet ->
@@ -128,6 +140,8 @@ fun OverviewScreen(
     onOpenAccounts: () -> Unit,
     onOpenCategory: (categoryId: String, month: YearMonth) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
+    /** A row on the Saving card: that goal's sheet. */
+    onOpenGoal: (goalId: String) -> Unit = {},
 ) {
     Column(modifier.fillMaxSize()) {
         QsTopBar(stringResource(R.string.overview_title)) {
@@ -153,6 +167,7 @@ fun OverviewScreen(
                         }
                         state.summary?.let { SummaryCard(it, onOpenRecent = if (state.isCurrentMonth) ({ onAction(OverviewAction.OpenRecent) }) else null) }
                         TopCategoriesCard(state, onOpenBudgets, onOpenCategory)
+                        if (state.goals.isNotEmpty()) SavingCard(state.goals, onOpenBudgets, onOpenGoal)
                         ReviewCard(state, onAction, onOpenTransaction, onOpenReviewList = { state.month?.let(onOpenReviewList) })
                         if (state.connections.isNotEmpty()) SyncCard(state.connections, state.linkPreparing, onOpenAccounts) { onAction(OverviewAction.FixConnection(it)) }
                     }
@@ -429,6 +444,32 @@ private fun TopCategoriesCard(
     }
 }
 
+/** Savings goals that hold money, after Top categories: tap a row for its sheet; "All goals" is Budgets › Saving. */
+@Composable
+internal fun SavingCard(goals: List<GoalRow>, onOpenBudgets: () -> Unit, onOpenGoal: (String) -> Unit) {
+    QsListCard {
+        val title = @Composable { m: Modifier ->
+            Text(stringResource(R.string.overview_saving), style = QsTheme.type.cardTitle, color = QsTheme.colors.ink, modifier = m.semantics { heading() })
+        }
+        if (isLargeFontScale()) {
+            // Large text: the title, then "All goals" under it (lined up with the text: the button's padding is pulled back).
+            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+                title(Modifier)
+                QsTextButton(stringResource(R.string.overview_all_goals), onOpenBudgets, modifier = Modifier.offset(x = (-12).dp))
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                title(Modifier.weight(1f))
+                QsTextButton(stringResource(R.string.overview_all_goals), onOpenBudgets)
+            }
+        }
+        goals.forEachIndexed { i, row ->
+            BudgetProgressRow(row.model, onClick = { onOpenGoal(row.id) }, onClickLabel = stringResource(R.string.goals_open, row.model.categoryName))
+            if (i < goals.lastIndex) QsDivider()
+        }
+    }
+}
+
 @Composable
 private fun SyncCard(connections: List<SyncRowModel>, preparing: LinkTarget?, onOpenAccounts: () -> Unit, onFix: (String) -> Unit) {
     val c = QsTheme.colors
@@ -516,11 +557,17 @@ fun RecentTransactionsSheet(
 }
 
 /** State from the shared fake data, for previews and Paparazzi. */
-fun previewOverviewState(data: FakeQualitySpendData = FakeQualitySpendData(includeReauthExample = false)): OverviewUiState {
+fun previewOverviewState(
+    data: FakeQualitySpendData = FakeQualitySpendData(includeReauthExample = false),
+    /** The Saving card: the sample goals, kept in the first checking/savings account [data] has. */
+    withGoals: Boolean = false,
+): OverviewUiState {
     val backend = FakeBackend(data)
+    val home = data.connections.flatMap { it.accounts }.firstOrNull { it.canHoldGoal }?.id
     return overviewUiState(
         Loadable(backend.overview.overview(data.month).value.value),
         data.month, data.today, data.now, backend.categories::nameOf,
+        goals = if (withGoals) data.goals.map { it.copy(accountId = home) } else null,
     )
 }
 
@@ -536,5 +583,5 @@ fun previewRecentState(data: FakeQualitySpendData = FakeQualitySpendData(include
 @Preview(widthDp = 390, heightDp = 1100)
 @Composable
 private fun OverviewPreview() {
-    QualitySpendTheme { Box { OverviewScreen(previewOverviewState(), {}, {}, {}, {}, {}) } }
+    QualitySpendTheme { Box { OverviewScreen(previewOverviewState(FakeQualitySpendData(includeReauthExample = false, includeBcuChecking = true), withGoals = true), {}, {}, {}, {}, {}) } }
 }

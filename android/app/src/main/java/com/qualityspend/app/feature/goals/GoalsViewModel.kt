@@ -46,10 +46,10 @@ class GoalsViewModel(
         .flatMapLatest { id -> if (id == null) flowOf(Loadable()) else goals.entries(id) }
 
     val state: StateFlow<GoalsUiState> = combine(goals.goals, connections.connections, entries, local, plaid.state) { g, c, e, l, p ->
-        goalsUiState(g, c.value.orEmpty(), e, clock.today(), l, p)
+        goalsUiState(g, c.value, e, clock.today(), l, p)
     }.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5_000),
-        goalsUiState(goals.goals.value, connections.connections.value.value.orEmpty(), Loadable(), clock.today()),
+        goalsUiState(goals.goals.value, connections.connections.value.value, Loadable(), clock.today()),
     )
 
     init {
@@ -117,10 +117,8 @@ class GoalsViewModel(
             is GoalsAction.PlaidFinished -> plaid.finished(action.outcome)
             GoalsAction.DismissCompleted -> local.update { it.copy(showCompleted = false) }
             is GoalsAction.Undo -> undo(action.token)
-            GoalsAction.MessageShown -> {
-                if (local.value.message == null) plaid.messageShown()
-                local.update { it.copy(message = null) }
-            }
+            GoalsAction.MessageShown -> local.update { it.copy(message = null) }
+            GoalsAction.PlaidMessageShown -> plaid.messageShown()
         }
     }
 

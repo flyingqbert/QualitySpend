@@ -11,10 +11,20 @@ import java.sql.ResultSet
 import java.time.Instant
 import java.util.UUID
 
-/** Columns [accountDto] reads. */
+/**
+ * Saved in this account's goals that hold money (paused ones included). Correlated on the outer query's
+ * `accounts` row: [ACCOUNT_COLUMNS] must be selected `FROM accounts` with no alias (as every caller does),
+ * else `accounts.id` would refer to the wrong row.
+ */
+private const val SET_ASIDE_SQL =
+    "(SELECT coalesce(sum(se.amount_cents), 0) FROM savings_entries se JOIN savings_goals sg ON sg.id = se.goal_id " +
+        "WHERE sg.account_id = accounts.id AND sg.status IN $HOLDS_MONEY_SQL AND se.removed_at IS NULL)"
+
+/** Columns [accountDto] reads. Select them `FROM accounts` without an alias (see SET_ASIDE_SQL). */
 internal const val ACCOUNT_COLUMNS =
     "id, name, mask, type, subtype, shown, in_overview, balance_current, balance_available, credit_limit, " +
-        "credit_limit_manual, balance_updated_at"
+        "credit_limit_manual, balance_updated_at, $SET_ASIDE_SQL AS set_aside_cents"
+
 
 internal fun ResultSet.accountDto() = AccountDto(
     id = uuid("id").toString(),
@@ -29,6 +39,7 @@ internal fun ResultSet.accountDto() = AccountDto(
     manualCreditLimitCents = longOrNull("credit_limit_manual"),
     inOverview = getBoolean("in_overview"),
     balanceUpdatedAt = instantOrNull("balance_updated_at")?.toString(),
+    setAsideCents = getLong("set_aside_cents"),
 )
 
 /**

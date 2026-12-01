@@ -75,6 +75,7 @@ fun BudgetsRoute(
     val goals by goalsVm.state.collectAsStateWithLifecycle()
     MessageEffect(state.message, onShown = { vm.onAction(BudgetsAction.MessageShown) })
     MessageEffect(goals.message, onShown = { goalsVm.onAction(GoalsAction.MessageShown) }, onUndo = { goalsVm.onAction(GoalsAction.Undo(it)) })
+    MessageEffect(goals.plaidMessage, onShown = { goalsVm.onAction(GoalsAction.PlaidMessageShown) })
     // "Link an account" from the goal editor when there's nowhere to save yet.
     val openPlaid = rememberPlaidLinkLauncher { goalsVm.onAction(GoalsAction.PlaidFinished(it)) }
     LaunchedEffect(goals.pendingPlaidLink) {

@@ -40,6 +40,7 @@ class AccountsViewModelTest {
         deleteAccount = { deleteResult },
         plaid = com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(Dispatchers.Main)),
         clock = backend.clock,
+        goals = backend.goals,
     )
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -251,5 +252,23 @@ class AccountsViewModelTest {
         assertEquals(DeleteAccountForm(deleting = true), vm.state.first { it.deleteAccount?.deleting == true }.deleteAccount)
         vm.onAction(AccountsAction.CloseDeleteAccount) // can't close mid-delete
         assertEquals(DeleteAccountForm(deleting = true), vm.state.first { it.deleteAccount != null }.deleteAccount)
+    }
+
+    @Test fun `set-aside line on the account row, and the settings sheet's Free to spend`() = runTest {
+        val vm = vm()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        val checking = vm.state.value.activeAccounts.first { it.id == com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_SAMPLE }
+        assertEquals("\$4,700.00 set aside", checking.setAsideText)
+        assertEquals("\$2,434.07 free to spend", checking.detailText)
+        assertFalse(checking.freeOver)
+        vm.onAction(AccountsAction.OpenAccountSettings(com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_SAMPLE))
+        val b = vm.state.value.accountSettings!!.breakdown!!
+        assertEquals(listOf("Balance", "Pending", "Couch", "Summer trip"), b.lines.map { it.label })
+        assertEquals("\$2,434.07", b.freeText)
+        // Completing a goal releases its money at once.
+        backend.goals.setStatus(com.qualityspend.shared.fake.FakeQualitySpendData.GOAL_TRIP, com.qualityspend.shared.model.GoalStatus.Completed)
+        assertEquals("\$5,434.07", vm.state.value.accountSettings!!.breakdown!!.freeText)
+        assertEquals("\$1,700.00 set aside", vm.state.value.activeAccounts.first { it.id == com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_SAMPLE }.setAsideText)
+        job.cancel()
     }
 }

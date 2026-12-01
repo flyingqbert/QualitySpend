@@ -151,6 +151,8 @@ data class Account(
     val manualCreditLimit: Money? = null,
     /** "Count in Overview & budgets": off = its transactions are in Transactions only. */
     val inOverview: Boolean = true,
+    /** Set aside on paper in this account's savings goals (server's sum; see `setAsideIn` for a live one). */
+    val setAside: Money = Money.ZERO,
 ) {
     /** The limit to show: the typed-in one, else the bank's. */
     val effectiveCreditLimit: Money? get() = manualCreditLimit ?: creditLimit
@@ -160,6 +162,12 @@ data class Account(
     val canSetCreditLimit: Boolean get() = type == "credit" || (type == "loan" && creditLimit != null)
     /** The balance is money owed (cards and loans). */
     val balanceIsOwed: Boolean get() = type == "credit" || type == "loan"
+
+    /**
+     * A savings goal can keep its money here: a checking or savings account that's shown in QualitySpend.
+     * The server's contribution job uses the same rule (`canHoldGoalSql`), so both agree on which goals are paused.
+     */
+    val canHoldGoal: Boolean get() = shown && type == "depository"
 
     /** "BCU Visa Signature ••4417". */
     val displayName: String get() = if (mask.isNullOrEmpty()) name else "$name ••$mask"

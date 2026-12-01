@@ -1,6 +1,7 @@
 package com.qualityspend.shared.display
 
 import com.qualityspend.shared.model.Account
+import com.qualityspend.shared.model.Money
 
 /** Text for one account's balance row, so Android and iOS say exactly the same thing. */
 data class AccountBalanceDisplay(
@@ -13,7 +14,8 @@ data class AccountBalanceDisplay(
     val balanceText: String?,
     /**
      * Credit: "$4,587.62 available of $5,000.00" or "Over limit by $12.00". Depository: "$2,134.07 available"
-     * when it differs from the balance. "Balance not reported yet" without a balance.
+     * when it differs from the balance, or "$434.07 free to spend" when money is set aside in savings goals.
+     * "Balance not reported yet" without a balance.
      */
     val detailText: String?,
     /** Credit line with a limit: share of the limit used, 0..1 (capped); null otherwise (no bar). */
@@ -23,6 +25,10 @@ data class AccountBalanceDisplay(
     val accessibilityLabel: String,
     /** "Count in Overview & budgets" is off: the row says "Not in Overview". */
     val notInOverview: Boolean = false,
+    /** "$1,700.00 set aside" when savings goals hold money in this account; null otherwise. */
+    val setAsideText: String? = null,
+    /** Free to spend is below $0 ([detailText] "−$120.00 free to spend"): warning style, with the warning icon. */
+    val freeOver: Boolean = false,
 )
 
 /** "Credit card", "Checking", "HSA", "Student loan": Plaid's subtype (or type), sentence case. */
@@ -38,8 +44,10 @@ private val SPECIAL_TYPE_LABELS = mapOf(
     "529" to "529 plan", "ebt" to "EBT", "paypal" to "PayPal",
 )
 
-fun Account.balanceDisplay(): AccountBalanceDisplay {
+/** [setAside]: what savings goals hold in this account (`setAsideIn(goals)` for a live number). */
+fun Account.balanceDisplay(setAside: Money = this.setAside): AccountBalanceDisplay {
     val balance = balance
+    val free = if (setAside.cents > 0) freeToSpend(setAside) else null
     var over = false
     var used: Float? = null
     val detail: String? = when {
@@ -58,6 +66,8 @@ fun Account.balanceDisplay(): AccountBalanceDisplay {
                 else -> "${left.format()} available"
             }
         }
+        // Money set aside on paper: what's left to spend replaces "available" (it's worked out from it).
+        free != null -> "${free.formatSigned()} free to spend"
         // Only bank accounts have an "available" that means something (balance minus pending). A loan's is 0.
         type == "depository" -> available?.takeIf { it != balance }?.let { "${it.format()} available" }
         else -> null
@@ -67,9 +77,14 @@ fun Account.balanceDisplay(): AccountBalanceDisplay {
         displayName,
         typeLabel.lowercase(),
         amount?.let { if (balanceIsOwed) "$it owed" else "balance $it" },
-        detail,
+        setAside.takeIf { it.cents > 0 }?.let { "${it.format()} set aside" },
+        if (free != null && free.isNegative) overSetAsideText(free) else detail,
         if (!inOverview) "not counted in Overview" else null,
     ).joinToString(", ")
-    return AccountBalanceDisplay(id, displayName, typeLabel, amount, detail, used, over, spoken, notInOverview = !inOverview)
+    return AccountBalanceDisplay(
+        id, displayName, typeLabel, amount, detail, used, over, spoken, notInOverview = !inOverview,
+        setAsideText = setAside.takeIf { it.cents > 0 }?.let { "${it.format()} set aside" },
+        freeOver = free?.isNegative == true,
+    )
 }
 

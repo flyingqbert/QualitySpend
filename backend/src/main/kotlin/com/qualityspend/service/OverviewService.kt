@@ -9,7 +9,7 @@ import java.util.UUID
 
 /**
  * The app's Overview screen in one call: budgets for the month, that month's review queue size and
- * first few rows, and connection status. Saves a phone four round-trips on every launch.
+ * first few rows, and connection status. (Savings goals come from `/v1/goals`: one source for the apps.) Saves a phone four round-trips on every launch.
  */
 class OverviewService(
     private val db: Db,

@@ -86,7 +86,7 @@ class GoalsTest {
         assertEquals("Next: \$200 on Dec 1", goal().nextContribution(today)!!.text)
         assertEquals("Next: \$50.50 on Dec 1", goal(saved = 494_950).nextContribution(today)!!.text)
         assertNull(goal(saved = 500_000, status = GoalStatus.Reached).nextContribution(today))
-        assertNull(goal().nextContribution(today, accountUsable = false))
+        assertNull(goal().nextContribution(today, accounts = emptyList()))
         assertNull(goal().copy(accountId = null).nextContribution(today))
         // 17 more monthly contributions from Dec 1 (the last cut to $100) reach $5,000 on Apr 1, 2028.
         assertEquals("Reaches \$5,000 by Apr 2028", goal().projectionText(today))
@@ -103,7 +103,7 @@ class GoalsTest {
         assertEquals("Couch, \$1,700 of \$5,000 saved, 34%, \$200 on the 1st", d.accessibilityText)
         assertEquals("Goal reached", goal(saved = 520_000, status = GoalStatus.Reached).display(today).statusText)
         assertEquals(100, goal(saved = 520_000, status = GoalStatus.Reached).display(today).percent)
-        val paused = goal().display(today, accountUsable = false)
+        val paused = goal().display(today, accounts = emptyList())
         assertEquals("Paused: pick an account", paused.statusText)
         assertEquals("\$3,300 to go", paused.progressLine)
         assertEquals("Monthly", data.couchEntries.first().display(today).title)
@@ -233,5 +233,21 @@ class GoalsTest {
         assertIs<AppError.Validation>((r as ApiResult.Err).error)
         assertEquals(Money(170_000), repo.goal("g1")!!.saved)
         assertEquals(listOf("e1"), repo.entries("g1").value.value!!.map { it.id })
+    }
+
+    @Test fun `two refreshes at once send one request`() = runTest(UnconfinedTestDispatcher()) {
+        val server = FakeServer()
+        val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), CacheCoordinator())
+        val gate = CompletableDeferred<Unit>()
+        server.on("GET /v1/goals") { gate.await(); ok(json(listOf(goalDto(170_000)))) }
+        val a = async { repo.refresh() }
+        val b = async { repo.refresh() }
+        gate.complete(Unit)
+        assertIs<ApiResult.Ok<*>>(a.await())
+        assertIs<ApiResult.Ok<*>>(b.await())
+        assertEquals(1, server.requests.count { it.url.encodedPath == "/v1/goals" })
+        // Once it's done, the next refresh sends a new request.
+        repo.refresh()
+        assertEquals(2, server.requests.count { it.url.encodedPath == "/v1/goals" })
     }
 }

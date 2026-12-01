@@ -16,6 +16,7 @@ import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.repo.AppClock
 import com.qualityspend.shared.repo.CategoriesRepository
 import com.qualityspend.shared.repo.ConnectionsRepository
+import com.qualityspend.shared.repo.GoalsRepository
 import com.qualityspend.shared.repo.OverviewRepository
 import com.qualityspend.shared.repo.TransactionsRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -46,6 +47,8 @@ class OverviewViewModel(
     private val labels: LabelsRepository,
     private val plaid: PlaidLinkController,
     private val clock: AppClock,
+    /** The Saving card: goals come only from here (edits show at once). */
+    private val goals: GoalsRepository,
 ) : ViewModel() {
 
     private val month = MutableStateFlow(clock.currentMonth())
@@ -56,11 +59,12 @@ class OverviewViewModel(
         month,
         categories.categories,
         local,
-        plaid.state,
-    ) { o, m, _, l, p ->
+        combine(plaid.state, goals.goals) { p, g -> p to g.value },
+    ) { o, m, _, l, (p, g) ->
         overviewUiState(
             o, m, clock.today(), clock.now(), categories::nameOf,
             l.copy(linkPreparing = p.preparing, pendingPlaidLink = p.pending, message = l.message ?: p.message),
+            goals = g,
         )
     }
         .stateIn(
@@ -83,6 +87,8 @@ class OverviewViewModel(
 
     init {
         refresh()
+        // Goals aren't tied to a month: on load and pull-to-refresh only (a second asker shares the request).
+        viewModelScope.launch { goals.refresh() }
         viewModelScope.launch { categories.refresh() }
     }
 
@@ -133,6 +139,8 @@ class OverviewViewModel(
         viewModelScope.launch {
             val r = connections.syncAll()
             overview.refresh(month.value)
+            // A sync also sets savings contributions aside on the server.
+            goals.refresh()
             local.update { it.copy(syncing = false, message = r.syncMessage()) }
         }
     }

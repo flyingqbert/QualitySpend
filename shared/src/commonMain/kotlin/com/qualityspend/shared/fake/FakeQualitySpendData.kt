@@ -78,7 +78,7 @@ class FakeQualitySpendData(
         status = ConnectionStatus.NeedsReauth,
         lastSyncedAt = now - 3.days,
         historyPending = false,
-        accounts = listOf(Account(ACCOUNT_SAMPLE, "Checking", "0000", "depository", "checking", balance = Money(218_407), available = Money(213_407))),
+        accounts = listOf(Account(ACCOUNT_SAMPLE, "Checking", "0000", "depository", "checking", balance = Money(718_407), available = Money(713_407))),
     )
     val connections: List<Connection> = if (includeReauthExample) listOf(bcu, sampleBank) else listOf(bcu)
 

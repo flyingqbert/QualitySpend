@@ -166,10 +166,16 @@ fun ConnectionStatusText(state: ConnectionState, modifier: Modifier = Modifier, 
 
 /** "Over by $39.40" with a warning icon, in warning color. Never color alone. */
 @Composable
-fun OverByText(text: String, modifier: Modifier = Modifier, style: TextStyle = QsTheme.type.captionStrong) {
+fun OverByText(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = QsTheme.type.captionStrong,
+    /** One line in rows; a sentence on its own line (the set-aside breakdown) passes `Int.MAX_VALUE` to wrap at large text. */
+    maxLines: Int = 1,
+) {
     val c = QsTheme.colors
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Icon(QsIcons.Warning, contentDescription = null, tint = c.warning, modifier = Modifier.size(14.dp))
-        Text(text, style = style, color = c.warning, maxLines = 1)
+    Row(modifier, verticalAlignment = if (maxLines == 1) Alignment.CenterVertically else Alignment.Top, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Icon(QsIcons.Warning, contentDescription = null, tint = c.warning, modifier = Modifier.padding(top = if (maxLines == 1) 0.dp else 2.dp).size(14.dp))
+        Text(text, style = style, color = c.warning, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
     }
 }

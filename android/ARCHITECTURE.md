@@ -21,7 +21,7 @@ for the repository interfaces.
 | `ui/designsystem/catalog/` | Catalog pages of all components (previews + snapshots) |
 | `feature/common/` | Shared by screens: `UiText` / `UiMessage` (snackbar text from resources), `MessageEffect`, `syncMessage()` (Sync now results), `FeatureSheet`, nav-arg helpers (`toArg` / `parseMonthArg`) |
 | `feature/<name>/` | One folder per screen: `XUiState.kt` (state, actions, pure mapper), `XViewModel.kt`, `XScreen.kt` (Route + Screen + previews) |
-| `feature/goals/` | Savings goals, not a screen: `SavingSection` (Budgets › Saving rows, "Completed N", "+ New goal") and `GoalSheets` (goal sheet, history entry, New / Edit goal, Add money / Take money out, Completed goals, delete dialog), driven by `GoalsViewModel`. One sheet at a time: a sheet opened from the goal sheet replaces it until it closes. A host Route collects that VM next to its own and renders `GoalSheets`, so Overview can reuse it |
+| `feature/goals/` | Savings goals, not a screen: `SavingSection` (Budgets › Saving rows, "Completed N", "+ New goal") and `GoalSheets` (goal sheet, history entry, New / Edit goal, Add money / Take money out, Completed goals, delete dialog), driven by `GoalsViewModel`. One sheet at a time: a sheet opened from the goal sheet replaces it until it closes. A host Route (Budgets, Overview) collects that VM next to its own and renders `GoalSheets`. The "Link an account" flow is the shared `PlaidLinkController`: a host that already runs it (Overview) skips `GoalsUiState.pendingPlaidLink` / `plaidMessage` so nothing shows twice |
 | `feature/template/` | **Copy this to start a screen.** Compiles; registered nowhere |
 
 ## How a screen is built
@@ -89,6 +89,10 @@ Rules:
 - A field whose error words don't fit under it (a narrow field inside a sentence) passes `showErrorText = false` to
   `QsTextField` (border + TalkBack state stay) and shows `FieldError(text)` below the group. Confirm dialogs for deletes
   pass `destructive = true` (danger-colored confirm).
+- Money set aside in savings goals: the piggy bank (`FeatureIcons.Savings`, accent) + words in ink ("$1,700.00 set aside";
+  accent text would read as a link). Free to spend below $0 uses the warning style with icon and words, like over budget
+  (`OverByText`; `maxLines = Int.MAX_VALUE` where the sentence has its own line). Account rows with that line are one line
+  taller than the others.
 - Savings goals reuse `BudgetProgressRow`: set `done` (check + accent "Goal reached") and the `accessibilityText` /
   `barLabel` / `barState` overrides so TalkBack says "saved", not "of budget". Goals are never categories: keep them
   out of category pickers, rules and spending totals.

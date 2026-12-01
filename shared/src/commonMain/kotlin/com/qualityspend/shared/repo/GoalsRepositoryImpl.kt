@@ -18,7 +18,13 @@ import com.qualityspend.shared.model.SavingsGoal
 import com.qualityspend.shared.model.reopened
 import com.qualityspend.shared.model.toDomain
 import com.qualityspend.shared.model.withSaved
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -86,7 +92,39 @@ internal class GoalsRepositoryImpl(
         return ledgers.value.getValue(goalId)
     }
 
+    private val refreshLock = Mutex()
+    private var running: CompletableDeferred<ApiResult<List<SavingsGoal>>>? = null
+
+    /**
+     * One request at a time: a refresh asked for while one is running (two screens opening at once) waits
+     * for that one's result instead of sending another.
+     */
     override suspend fun refresh(): ApiResult<List<SavingsGoal>> {
+        val (mine, shared) = refreshLock.withLock {
+            running?.let { false to it } ?: (true to CompletableDeferred<ApiResult<List<SavingsGoal>>>().also { running = it })
+        }
+        if (!mine) {
+            return try {
+                shared.await()
+            } catch (e: CancellationException) {
+                // The caller that sent it was cancelled (left its screen): ask again unless we were cancelled too.
+                currentCoroutineContext().ensureActive()
+                refresh()
+            }
+        }
+        try {
+            val r = loadGoals()
+            shared.complete(r)
+            return r
+        } catch (e: Throwable) {
+            shared.completeExceptionally(e)
+            throw e
+        } finally {
+            refreshLock.withLock { if (running === shared) running = null }
+        }
+    }
+
+    private suspend fun loadGoals(): ApiResult<List<SavingsGoal>> {
         val r = _goals.loadFrom { api.goals().map { l -> l.map { it.toDomain() }.sorted() } }
         if (r is ApiResult.Ok) {
             ledgers.value.filterValues { it.value.value != null }.keys.forEach { refreshEntries(it) }

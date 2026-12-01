@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 
 class OverviewViewModelTest : VmTest() {
     private val backend = FakeBackend()
-    private fun vm() = OverviewViewModel(backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, backend.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), backend.clock)
+    private fun vm() = OverviewViewModel(backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, backend.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), backend.clock, backend.goals)
 
     @Test fun `maps the November sample like m-home`() = runVm {
         val vm = vm(); collect(vm.state)
@@ -102,8 +102,21 @@ class OverviewViewModelTest : VmTest() {
         val data = FakeQualitySpendData(includeReauthExample = false)
         val b = FakeBackend(data)
         b.connectionsRepo.remove(FakeQualitySpendData.ITEM_BCU)
-        val vm = OverviewViewModel(b.overview, b.transactions, b.connectionsRepo, b.categories, b.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(b.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), b.clock); collect(vm.state)
+        val vm = OverviewViewModel(b.overview, b.transactions, b.connectionsRepo, b.categories, b.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(b.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), b.clock, b.goals); collect(vm.state)
         b.overview.refresh(data.month)
         assertTrue(vm.state.value.noConnections)
+    }
+
+    @Test fun `Saving card lists goals that hold money and follows goal edits`() = runVm {
+        val vm = vm(); collect(vm.state)
+        val rows = vm.state.value.goals
+        assertEquals(listOf("Couch", "Summer trip"), rows.map { it.model.categoryName })
+        assertEquals("Goal reached", rows[1].model.status)
+        backend.goals.addMoney(com.qualityspend.shared.fake.FakeQualitySpendData.GOAL_COUCH, com.qualityspend.shared.model.Money(10_000))
+        assertEquals("\$1,800", vm.state.value.goals.first().model.spent)
+        backend.goals.setStatus(com.qualityspend.shared.fake.FakeQualitySpendData.GOAL_TRIP, com.qualityspend.shared.model.GoalStatus.Completed)
+        assertEquals(listOf("Couch"), vm.state.value.goals.map { it.model.categoryName })
+        vm.onAction(OverviewAction.PickMonth(kotlinx.datetime.YearMonth(2026, 10)))
+        assertEquals(emptyList(), vm.state.value.goals)
     }
 }

@@ -33,6 +33,8 @@
     <string name="overview_caught_up_title">All caught up</string>
     <string name="overview_caught_up_body">New transactions show up here to confirm.</string>
     <string name="overview_top_categories">Top categories</string>
+    <string name="overview_saving">Saving</string>
+    <string name="overview_all_goals">All goals</string>
     <string name="overview_see_budgets">See all budgets</string>
     <string name="overview_top_categories_empty">No spending yet this month.</string>
     <string name="overview_open_category">Show %1$s transactions</string>

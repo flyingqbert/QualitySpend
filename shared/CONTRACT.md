@@ -114,6 +114,7 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   `shown` = "Show in QualitySpend" (default true; stored on the server, `PATCH /v1/accounts/{id}`). An account that is off keeps
   syncing, but the server leaves its transactions out of the transaction list, review queue, Overview, budgets and
   rule "apply to past". Filters (e.g. the Account filter) should only offer accounts where `shown`.
+  `setAside` = what the account's active and reached savings goals hold (server's sum; paused goals count).
   `inOverview` = "Count in Overview & budgets": off keeps the account's transactions in Transactions (list, search,
   review queue) but out of Overview and budgets (`TransactionFilter(overviewOnly = true)` mirrors that).
 - `SavingsGoal(id, name, position, goal, accountId: String? /*null after its bank was removed: saving pauses*/, contribution,
@@ -129,11 +130,16 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   calendar month; a goal that goes back to saving restarts from today, no catch-up), `periodKey(date)` → `"2026-12"`,
   `cappedContribution`, `statusFor(status, saved, goal)` (Paid/Completed never change: their ledger is closed),
   `canWithdraw`, `projectedReachDate(goal, today)`; `goal.withSaved(delta, today)`, `goal.reopened(today)`.
+- Paused: `account.canHoldGoal` (shown checking/savings) and `goal.isPaused(accounts)` (active, and its account is missing,
+  unknown or can't hold a goal). The server's job uses the same rule (`canHoldGoalSql`), so the apps show as paused exactly
+  the goals it skips. `goal.display(today, accounts)` / `nextContribution(today, accounts)` take the accounts for this;
+  pass null while accounts aren't loaded (or failed), so no goal is called paused on a guess.
 - `Me(userId, email, displayName, deviceId)`, `Device(id, displayName, platform, lastActiveAt, current)`.
 - `BudgetMonth(month, lines: List<BudgetLine>, totalBudget, spentInBudgeted, totalSpent, uncategorized)`;
   `BudgetLine(categoryId, categoryName, budget: Money?, carryIn, spent, remaining: Money?, rollover)`.
 - `Overview(month, budget: BudgetMonth, needsReviewCount, uncategorizedCount, reviewPreview: List<Transaction>,
-  connections: List<Connection>)` — one call (`GET /v1/overview`).
+  connections: List<Connection>)` — one call (`GET /v1/overview`). Savings goals are not in it: Overview's Saving card reads
+  `GoalsRepository.goals` (the one source), and Overview refreshes goals on load and pull-to-refresh.
 
 ## Display logic (`shared.display`) — pure functions, unit-tested; use them so iOS matches
 
@@ -156,6 +162,16 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   "$1,700", ofText "of $5,000", statusText (schedule | "Paused: pick an account" | "Goal reached" | "Completed"), progressLine
   "$3,300 to go · next $200 on Dec 1", progress, percent, reached, paused, accessibilityText, barLabel, barState)`;
   `entry.display(today)` → `EntryDisplay(title "Monthly" | "Added" | "Taken out", amountText "+$500.00", dateText "Aug 14", note)`.
+- Set aside / Free to spend (`SetAsideDisplay.kt`): `account.spendable` (depository: `available ?: balance`; null for
+  cards/loans), `account.goalsIn(goals)`, `account.setAsideIn(goals?)` (live from goals, else `account.setAside`),
+  `account.freeToSpend(setAside)`, `Money.formatSigned()` ("−$120.00", true minus). `account.setAsideBreakdown(goals?)` →
+  `SetAsideBreakdown(lines, freeLabel "Free to spend", freeText, free?, over, overText "$120.00 more set aside than in the
+  account", accessibilityText)`. The lines start from the row's headline (Balance) and add up to Free to spend: "Balance
+  $7,184.07", "Pending ($50.00)" when available is lower (a neutral `Adjustment` "Bank adjustment +$20.00" when it's
+  higher; "Available (balance not reported)" first when only available is reported), each goal "Couch ($1,700.00)" (or one "Set aside" line with the
+  server's total while goals aren't loaded), and Free to spend "Not reported yet" without a balance. Null only when nothing is
+  set aside. `account.balanceDisplay(setAside)` adds `setAsideText` "$1,700.00 set aside" and swaps the detail for "$434.07
+  free to spend" (`freeOver` below $0).
 - `BudgetLine.overBudgetNote()` → `"Dining out is over by $39.40 this month"`; `uncategorizedCaption(1)` → `"Not in any budget · 1 transaction"`.
 
 ## Repositories (`shared.repo`)
@@ -275,7 +291,8 @@ interface OverviewRepository {
 
 interface GoalsRepository {
     val goals: StateFlow<Loadable<List<SavingsGoal>>>               // every goal, display order (filter on status.holdsMoney)
-    suspend fun refresh(): ApiResult<List<SavingsGoal>>              // also reloads every ledger already loaded
+    suspend fun refresh(): ApiResult<List<SavingsGoal>>              // also reloads every ledger already loaded; a refresh
+                                                                     // asked for while one runs shares its request
     fun entries(goalId: String): StateFlow<Loadable<List<SavingsEntry>>>  // newest first, after refreshEntries
     suspend fun refreshEntries(goalId: String): ApiResult<List<SavingsEntry>>
     suspend fun create(draft: GoalDraft): ApiResult<SavingsGoal>     // not optimistic; DuplicateName for a used name

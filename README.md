@@ -81,7 +81,7 @@ Money is in integer cents: positive means spent, negative means a refund or paym
 | POST | `/v1/devices/sign-out-others` | Sign out every other device |
 | POST | `/v1/plaid/link-token` | Token for opening Plaid Link (`itemId` set = fix a connection) |
 | POST | `/v1/plaid/exchange` | Finish linking with Link's `publicToken` |
-| GET | `/v1/connections` | Linked banks, their accounts and status (`connected` / `needs_reauth`) |
+| GET | `/v1/connections` | Linked banks, their accounts and status (`connected` / `needs_reauth`); each account's `setAsideCents` is what its active and reached savings goals hold (paused ones too) |
 | POST | `/v1/connections/{id}/sync` | Sync now |
 | POST | `/v1/connections/{id}/reauth-complete` | Call after Plaid Link update mode succeeds |
 | DELETE | `/v1/connections/{id}` | Unlink a bank and delete its data |
@@ -100,7 +100,7 @@ Money is in integer cents: positive means spent, negative means a refund or paym
 | PUT / DELETE | `/v1/rules/{id}` | Edit / delete |
 | POST | `/v1/rules/reorder`, `/v1/rules/{id}/apply`, `/v1/rules/apply` | Order (first match wins) / apply one rule to past / run all rules (rule-filed transactions skip review) |
 | GET | `/v1/budgets/{month}` | Budget, carry-in, spent and remaining per category |
-| GET | `/v1/overview?month=` | The app's Overview in one call: the month's budgets, needs-review count and first 5 rows, uncategorized count, connections |
+| GET | `/v1/overview?month=` | The app's Overview in one call: the month's budgets, needs-review count and first 5 rows, uncategorized count, connections (savings goals come from `/v1/goals`) |
 | PUT / DELETE | `/v1/budgets/{month}/{categoryId}` | Override / restore one month's budget |
 | GET / POST | `/v1/goals` | Savings goals (money set aside on paper in a shown checking/savings account; nothing moves at the bank) / create one (`name`, `goalCents`, `accountId`, `contributionCents`, `scheduleDay` 1–28 or 31 = last day) |
 | PATCH / DELETE | `/v1/goals/{id}` | Edit (send only what changes; an unchanged account isn't re-checked); `status`: `completed` (Mark complete, releases the money) or `active` (reopen a completed goal) / delete with its history |
@@ -113,7 +113,7 @@ committed) and hourly (in-process `SavingsTicker`), each goal in its own transac
 month (`savings_entries.period_key`), in the person's time zone (`users.time_zone`, remembered from the
 last request that sent `X-Time-Zone`: with devices in different zones, the last one to call wins; requests
 without the header use it too). A contribution that would pass the goal is cut to what's left and the goal
-becomes `reached`. Saving pauses while a goal's account is hidden or its bank is removed, and resumes from
+becomes `reached`. Saving pauses while a goal's account is hidden, isn't a checking/savings account, or its bank is removed (the same rule as the shared `SavingsGoal.isPaused`), and resumes from
 that day (no catch-up) when the account is shown again or another one is picked.
 
 Request and response shapes are in

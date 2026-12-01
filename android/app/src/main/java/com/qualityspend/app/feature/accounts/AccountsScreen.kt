@@ -43,6 +43,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qualityspend.app.BuildConfig
 import com.qualityspend.app.core.plaid.LinkTarget
@@ -79,6 +81,10 @@ import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
 import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.display.AccountBalanceDisplay
+import com.qualityspend.shared.display.BreakdownLineKind
+import com.qualityspend.shared.display.SetAsideBreakdown
+import com.qualityspend.app.feature.common.FeatureIcons
+import com.qualityspend.app.ui.designsystem.components.OverByText
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -286,7 +292,7 @@ private fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Unit
     val one = @Composable { text: String, style: TextStyle, color: Color, m: Modifier ->
         Text(text, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = m)
     }
-    val detailColor = if (model.overLimit) c.warning else c.muted
+    val detailColor = if (model.overLimit || model.freeOver) c.warning else c.muted
     // "Credit card · Not in Overview" when the account isn't counted there.
     val typeLine = if (model.notInOverview) stringResource(R.string.accounts_not_in_overview, model.typeLabel) else model.typeLabel
     val settingsLabel = stringResource(R.string.accounts_account_settings)
@@ -323,6 +329,8 @@ private fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Unit
                     Box(Modifier.height(6.dp))
                     one("A", QsTheme.type.caption, c.ink, Modifier)
                 }
+                // A row with money set aside is one line taller (the set-aside line): rows may differ by that line.
+                if (model.setAsideText != null) one("A", QsTheme.type.captionMedium, c.ink, Modifier)
             }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val amount = model.balanceText ?: stringResource(R.string.accounts_no_balance)
@@ -342,15 +350,32 @@ private fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Unit
                         stateDescription = model.detailText ?: "",
                     )
                 }
+                // Free to spend below $0: warning icon + words, never color alone (like OverByText).
+                val detail = @Composable { text: String ->
+                    if (model.freeOver) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(QsIcons.Warning, contentDescription = null, tint = c.warning, modifier = Modifier.size(14.dp))
+                            one(text, QsTheme.type.caption.copy(fontFeatureSettings = TabularNumbers), c.warning, Modifier)
+                        }
+                    } else {
+                        one(text, QsTheme.type.caption.copy(fontFeatureSettings = TabularNumbers), detailColor, Modifier)
+                    }
+                }
                 if (stacked) {
                     one(typeLine, QsTheme.type.caption, c.muted, Modifier)
-                    model.detailText?.let { one(it, QsTheme.type.caption, detailColor, Modifier) }
+                    model.detailText?.let { detail(it) }
                 } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         one(typeLine, QsTheme.type.caption, c.muted, Modifier.weight(1f))
-                        model.detailText?.let {
-                            one(it, QsTheme.type.caption.copy(fontFeatureSettings = TabularNumbers), detailColor, Modifier)
-                        }
+                        model.detailText?.let { detail(it) }
+                    }
+                }
+                // Savings goals: the piggy bank in accent marks it; the words stay ink (accent text reads as a link).
+                model.setAsideText?.let {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        // Sized in sp, so it grows with the words at large text.
+                        Icon(FeatureIcons.Savings, contentDescription = null, tint = c.accent, modifier = Modifier.size(with(LocalDensity.current) { 16.sp.toDp() }))
+                        one(it, QsTheme.type.captionMedium.copy(fontFeatureSettings = TabularNumbers), c.ink, Modifier)
                     }
                 }
             }
@@ -375,6 +400,7 @@ fun AccountSettingsSheet(model: AccountSettingsModel, onAction: (AccountsAction)
         footer = { QsPrimaryButton(stringResource(R.string.accounts_done), close, Modifier.fillMaxWidth(), size = QsButtonSize.Medium) },
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            model.breakdown?.let { SetAsideBreakdownCard(it) }
             QsListCard {
                 QsLabeledSwitch(
                     label = stringResource(R.string.accounts_count_in_overview),
@@ -413,6 +439,42 @@ fun AccountSettingsSheet(model: AccountSettingsModel, onAction: (AccountsAction)
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * The account row's balance, then what's taken off it (pending, each savings goal: muted, amounts in
+ * parentheses), a hairline, then **Free to spend**: the lines add up. Below $0 it uses the warning style,
+ * with an icon and words. One TalkBack stop.
+ */
+@Composable
+internal fun SetAsideBreakdownCard(b: SetAsideBreakdown, modifier: Modifier = Modifier) {
+    val c = QsTheme.colors
+    val amount = QsTheme.type.body.copy(fontFeatureSettings = TabularNumbers)
+    QsCard(modifier.semantics(mergeDescendants = true) { contentDescription = b.accessibilityText }) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            b.lines.forEach { line ->
+                val muted = line.kind != BreakdownLineKind.Balance
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(line.label, style = QsTheme.type.body, color = if (muted) c.muted else c.ink, modifier = Modifier.weight(1f))
+                    Text(line.amountText, style = amount, color = if (muted) c.muted else c.ink)
+                }
+            }
+            QsDivider()
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(b.freeLabel, style = QsTheme.type.bodyStrong, color = c.ink, modifier = Modifier.weight(1f))
+                Text(
+                    b.freeText,
+                    style = if (b.free == null) QsTheme.type.body else QsTheme.type.bodyStrong.copy(fontFeatureSettings = TabularNumbers),
+                    color = when {
+                        b.over -> c.warning
+                        b.free == null -> c.muted
+                        else -> c.ink
+                    },
+                )
+            }
+            b.overText?.let { OverByText(it, maxLines = Int.MAX_VALUE) }
         }
     }
 }

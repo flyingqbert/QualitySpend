@@ -236,4 +236,21 @@ class GoalsViewModelTest : VmTest() {
         backend.connectionsRepo.setAccountShown(ACCOUNT_SAMPLE, true)
         assertEquals(ACCOUNT_SAMPLE, vm.state.value.editor!!.form.accountId)
     }
+
+    @Test fun `until accounts load, goals aren't called paused`() = runVm {
+        // Accounts not loaded yet (and nothing refreshes them here): the repository's flow stays empty.
+        val unloaded = object : com.qualityspend.shared.repo.ConnectionsRepository by backend.connectionsRepo {
+            override val connections = kotlinx.coroutines.flow.MutableStateFlow(com.qualityspend.shared.core.Loadable<List<com.qualityspend.shared.model.Connection>>())
+            override suspend fun refresh() = com.qualityspend.shared.core.ApiResult.Err(AppError.Offline)
+        }
+        val vm = GoalsViewModel(
+            backend.goals, unloaded, backend.clock,
+            com.qualityspend.app.core.plaid.PlaidLinkController(unloaded, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)),
+        )
+        collect(vm.state)
+        assertEquals("\$200 on the 1st", vm.state.value.rows.first().model.status)
+        vm.onAction(GoalsAction.Open(GOAL_COUCH))
+        assertFalse(vm.state.value.detail!!.paused)
+        assertEquals("\$3,300 to go · next \$200 on Dec 1", vm.state.value.detail!!.progressLine)
+    }
 }

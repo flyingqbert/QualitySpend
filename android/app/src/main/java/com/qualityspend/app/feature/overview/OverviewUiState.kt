@@ -22,6 +22,9 @@ import com.qualityspend.shared.display.topCategories
 import com.qualityspend.shared.model.ConnectionStatus
 import com.qualityspend.shared.model.Overview
 import com.qualityspend.shared.model.Transaction
+import com.qualityspend.shared.model.SavingsGoal
+import com.qualityspend.app.feature.goals.GoalRow
+import com.qualityspend.app.feature.goals.rowModel
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
@@ -115,6 +118,8 @@ data class OverviewUiState(
     val uncategorizedCount: Int = 0,
     val reviewRows: List<ReviewRowModel> = emptyList(),
     val topCategories: List<BudgetRowModel> = emptyList(),
+    /** Savings goals that hold money (the Saving card, current month only); empty hides the card. */
+    val goals: List<GoalRow> = emptyList(),
     val connections: List<SyncRowModel> = emptyList(),
     val loading: Boolean = false,
     val error: String? = null,
@@ -163,6 +168,8 @@ fun overviewUiState(
     now: Instant,
     categoryName: (String?) -> String,
     local: OverviewUiState = OverviewUiState(),
+    /** Savings goals, from the goals repository (the one source; null until loaded). */
+    goals: List<SavingsGoal>? = null,
 ): OverviewUiState {
     val o = source.value
     val base = local.copy(
@@ -208,6 +215,11 @@ fun overviewUiState(
                 categoryId = line.categoryId,
                 hasBudget = line.budget != null,
             )
+        },
+        // Goals aren't tied to a month: the card is about now, so only on the current month.
+        goals = if (month != today.yearMonth) emptyList() else goals.orEmpty().filter { it.status.holdsMoney }.let { list ->
+            val accounts = o.connections.flatMap { it.accounts }
+            list.map { g -> GoalRow(g.id, g.rowModel(today, accounts)) }
         },
         connections = o.connections.map { c ->
             SyncRowModel(
