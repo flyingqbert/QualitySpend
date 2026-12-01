@@ -127,7 +127,25 @@ internal fun com.qualityspend.shared.api.SavingsGoalDto.toDomain() = SavingsGoal
     saved = Money(savedCents),
     scheduleStart = LocalDate.parse(scheduleStart),
     scheduledThrough = scheduledThrough?.let { LocalDate.parse(it) },
+    paycheck = paycheck?.takeIf { schedule == GoalSchedule.Paycheck.wire }?.let {
+        PaycheckSchedule(it.payer, it.payerName, it.every, it.counted, it.lastOn?.let(LocalDate::parse), it.cadenceDays)
+    },
+    increase = autoIncrease?.let { a ->
+        val kind = IncreaseKind.parse(a.kind) ?: return@let null
+        val next = a.nextOn?.let(LocalDate::parse) ?: return@let null
+        AutoIncrease(IncreasePlan(kind, a.value, a.everyMonths), next, a.anchorOn?.let(LocalDate::parse) ?: next)
+    },
 )
+
+internal fun com.qualityspend.shared.api.PaycheckCandidateDto.toDomain() = PaycheckCandidate(
+    payer = payer,
+    name = name,
+    cadenceDays = cadenceDays,
+    recent = recent.map { PaycheckCandidate.Deposit(LocalDate.parse(it.date), Money(it.amountCents)) },
+)
+
+/** The request form of an increase plan ([nextOn] is the server's to set). */
+fun IncreasePlan.toDto() = com.qualityspend.shared.api.AutoIncreaseDto(kind.wire, value, everyMonths)
 
 internal fun com.qualityspend.shared.api.SavingsEntryDto.toDomain() = SavingsEntry(
     id = id,
@@ -138,4 +156,5 @@ internal fun com.qualityspend.shared.api.SavingsEntryDto.toDomain() = SavingsEnt
     transactionId = transactionId,
     note = note,
     createdAt = Instant.parse(createdAt),
+    fromPaycheck = fromPaycheck,
 )

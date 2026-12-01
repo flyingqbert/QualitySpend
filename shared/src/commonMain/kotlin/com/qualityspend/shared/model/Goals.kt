@@ -1,7 +1,9 @@
 package com.qualityspend.shared.model
 
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.plus
 import kotlinx.datetime.number
 import kotlinx.datetime.onDay
 import kotlinx.datetime.plusMonth
@@ -40,9 +42,9 @@ data class SavingsGoal(
     val goal: Money,
     /** Null when the account's bank was removed: saving pauses until another account is picked. */
     val accountId: String?,
-    /** What each monthly contribution sets aside. */
+    /** What each contribution sets aside (auto increase raises it over time). */
     val contribution: Money,
-    /** 1–28, or [GoalMath.LAST_DAY]. */
+    /** 1–28, or [GoalMath.LAST_DAY]. Only used on the day-of-the-month schedule. */
     val scheduleDay: Int,
     val status: GoalStatus,
     /** Sum of the ledger. */
@@ -50,9 +52,89 @@ data class SavingsGoal(
     /** Schedule bookkeeping for [GoalMath.nextScheduledDate]: don't show these. */
     val scheduleStart: LocalDate,
     val scheduledThrough: LocalDate?,
+    /** Set: saves on paychecks from this payer instead of on [scheduleDay]. */
+    val paycheck: PaycheckSchedule? = null,
+    /** Set: the contribution goes up on its own. */
+    val increase: AutoIncrease? = null,
 ) {
     /** What's still to save, never below zero. */
     val left: Money get() = Money((goal.cents - saved.cents).coerceAtLeast(0))
+    val schedule: GoalSchedule get() = if (paycheck != null) GoalSchedule.Paycheck else GoalSchedule.DayOfMonth
+}
+
+/** [wire] is the API and database value. */
+enum class GoalSchedule(val wire: String) {
+    /** On a day of the month ([SavingsGoal.scheduleDay]). */
+    DayOfMonth("day_of_month"),
+    /** On every Nth paycheck from one payer, deposited into the goal's account. */
+    Paycheck("paycheck");
+
+    companion object {
+        fun parse(s: String) = entries.firstOrNull { it.wire == s } ?: DayOfMonth
+    }
+}
+
+/**
+ * Saving on paychecks: every [every]th posted deposit from [payer] into the goal's account sets the contribution
+ * aside (the first one after the schedule starts does, then every [every]th after it).
+ */
+data class PaycheckSchedule(
+    /** The payer's key (the server's merchant key, e.g. "acme corp payroll"): what deposits are matched on. */
+    val payer: String,
+    /** How the payer reads ("ACME Corp Payroll"). */
+    val payerName: String,
+    /** 1 = every paycheck, 2 = every other, … */
+    val every: Int = 1,
+    /** Paychecks counted since the schedule started (bookkeeping for [GoalMath.paychecksUntilNext]). */
+    val counted: Int = 0,
+    /** The payer's latest deposit and usual gap in days, for the expected next paycheck (null = not known). */
+    val lastOn: LocalDate? = null,
+    val cadenceDays: Int? = null,
+)
+
+/** [wire] is the API and database value. */
+enum class IncreaseKind(val wire: String) {
+    /** [IncreasePlan.value] is basis points: 500 = 5%. */
+    Percent("percent"),
+    /** [IncreasePlan.value] is cents. */
+    Amount("amount");
+
+    companion object {
+        fun parse(s: String) = entries.firstOrNull { it.wire == s }
+    }
+}
+
+/** "Increase by 5% every 3 months": [value] is basis points ([IncreaseKind.Percent]) or cents ([IncreaseKind.Amount]). */
+data class IncreasePlan(val kind: IncreaseKind, val value: Long, val everyMonths: Int)
+
+/**
+ * An auto increase that's on: the plan, the day it next applies, and its [anchor] (the first increase date): every
+ * increase falls on anchor + k × everyMonths, so a 31st stays the month's last day instead of drifting to the 28th.
+ */
+data class AutoIncrease(val plan: IncreasePlan, val nextOn: LocalDate, val anchor: LocalDate = nextOn)
+
+/** One side of an edit, as far as the schedule rules care: the payer (null = day of the month), "every", the increase's months. */
+data class ScheduleSide(val payer: String?, val every: Int = 1, val increaseMonths: Int? = null)
+
+/**
+ * What an edit resets ([GoalMath.scheduleEdit]): [restart] = the schedule starts again today (paychecks before it don't
+ * count); [resetCount] = paychecks counted back to 0 (the next one saves); [moveIncrease] = the next increase (and its
+ * anchor) moves to everyMonths from today.
+ */
+data class ScheduleEdit(val restart: Boolean, val resetCount: Boolean, val moveIncrease: Boolean)
+
+/** A repeating deposit into an account, offered as a paycheck to save on. [recent] is newest first. */
+data class PaycheckCandidate(
+    val payer: String,
+    val name: String,
+    /** Typical days between deposits, or null when they don't repeat steadily yet. */
+    val cadenceDays: Int?,
+    val recent: List<Deposit>,
+) {
+    data class Deposit(val date: LocalDate, val amount: Money)
+
+    /** What a goal saving on this payer stores. */
+    fun schedule(every: Int = 1) = PaycheckSchedule(payer, name, every, 0, recent.maxOfOrNull { it.date }, cadenceDays)
 }
 
 /** [wire] is the API and database value. */
@@ -75,6 +157,8 @@ data class SavingsEntry(
     val transactionId: String? = null,
     val note: String? = null,
     val createdAt: Instant,
+    /** A scheduled line set aside on a paycheck (not a month). */
+    val fromPaycheck: Boolean = false,
 ) {
     /** Still being saved (optimistic): it can't be removed yet. */
     val isPending: Boolean get() = id.startsWith(PENDING_PREFIX)
@@ -94,6 +178,10 @@ data class GoalDraft(
     val accountId: String?,
     val contribution: Money,
     val scheduleDay: Int,
+    /** Set: save on paychecks ([PaycheckSchedule.counted] is ignored); null: on [scheduleDay]. */
+    val paycheck: PaycheckSchedule? = null,
+    /** Null: no auto increase. The server sets the first increase [IncreasePlan.everyMonths] months from today. */
+    val increase: IncreasePlan? = null,
 )
 
 /**
@@ -107,6 +195,18 @@ object GoalMath {
     const val MAX_CENTS = 1_000_000_000L
     const val NAME_MAX = 40
     const val NOTE_MAX = 200
+    /** "Every N paychecks": 1–26 (a year of every-2-weeks paychecks). */
+    const val PAYCHECK_EVERY_MAX = 26
+    /** "Every N months" for an auto increase: 1–120. */
+    const val INCREASE_MONTHS_MAX = 120
+    /** A percent increase is at most 100% (10,000 basis points). */
+    const val PERCENT_MAX_BP = 10_000L
+
+    fun isValidPaycheckEvery(n: Int) = n in 1..PAYCHECK_EVERY_MAX
+    fun isValidIncrease(p: IncreasePlan) = p.everyMonths in 1..INCREASE_MONTHS_MAX && when (p.kind) {
+        IncreaseKind.Percent -> p.value in 1..PERCENT_MAX_BP
+        IncreaseKind.Amount -> p.value in 1..MAX_CENTS
+    }
 
     fun isValidDay(day: Int) = day in 1..28 || day == LAST_DAY
     fun isValidAmount(m: Money) = m.cents in 1..MAX_CENTS
@@ -156,21 +256,144 @@ object GoalMath {
     /** Withdrawals never go below $0 saved. */
     fun canWithdraw(amount: Money, saved: Money): Boolean = amount.cents in 1..saved.cents
 
+    /** [contribution] after one increase: + the amount, or + the percent rounded to the cent (half up); at most [MAX_CENTS]. */
+    fun increased(contribution: Money, plan: IncreasePlan): Money {
+        val by = when (plan.kind) {
+            IncreaseKind.Percent -> (contribution.cents * plan.value + 5_000) / 10_000
+            IncreaseKind.Amount -> plan.value
+        }
+        return Money((contribution.cents + by).coerceAtMost(MAX_CENTS))
+    }
+
+    /** [date] plus [months] (the 31st becomes the month's last day). */
+    fun plusMonths(date: LocalDate, months: Int): LocalDate = date.plus(months, DateTimeUnit.MONTH)
+
+    /** Whole calendar months from [from] to [to] (days ignored). */
+    fun monthsBetween(from: LocalDate, to: LocalDate): Int = (to.year * 12 + to.month.number) - (from.year * 12 + from.month.number)
+
+    /** An increase turned on (or re-timed) [today]: the first one is everyMonths from today. */
+    fun startIncrease(plan: IncreasePlan, today: LocalDate): AutoIncrease =
+        plusMonths(today, plan.everyMonths).let { AutoIncrease(plan, it, it) }
+
     /**
-     * The day the monthly contributions alone would reach the goal, starting from the next one, or null
-     * when it's already reached or would take more than 50 years.
+     * The one rule for what an edit resets, used by the server's PATCH and the apps' optimistic copy:
+     * - switching between a day of the month and paychecks, picking another payer, or moving a paycheck goal to another
+     *   account restarts it from today (no catch-up) and resets the count;
+     * - a new "every" resets the count (the next paycheck saves);
+     * - turning the increase on, or a new everyMonths, moves the next increase to everyMonths from today (a new amount keeps it).
+     */
+    fun scheduleEdit(before: ScheduleSide, after: ScheduleSide, accountChanged: Boolean): ScheduleEdit {
+        val switched = (before.payer == null) != (after.payer == null)
+        val restart = switched || (after.payer != null && (after.payer != before.payer || accountChanged))
+        return ScheduleEdit(
+            restart = restart,
+            resetCount = after.payer != null && (restart || after.every != before.every),
+            moveIncrease = after.increaseMonths != null && after.increaseMonths != before.increaseMonths,
+        )
+    }
+
+    /**
+     * Applies every increase due on or before [upTo]: returns the contribution and the next increase date. Increases
+     * due before [scheduleStart] (while the goal was reached, completed or paused) are skipped, not caught up, the same
+     * way missed contributions aren't. The server's job and the apps' "Next: …" text both use this.
+     */
+    fun applyIncreases(contribution: Money, increase: AutoIncrease, scheduleStart: LocalDate, upTo: LocalDate): Pair<Money, LocalDate> {
+        var amount = contribution
+        var next = increase.nextOn
+        val every = increase.plan.everyMonths.coerceAtLeast(1)
+        var k = (monthsBetween(increase.anchor, next) / every).coerceAtLeast(0)
+        var guard = 0
+        while (next <= upTo && guard++ < 2_400) {
+            if (next >= scheduleStart) amount = increased(amount, increase.plan)
+            next = plusMonths(increase.anchor, ++k * every)
+        }
+        return amount to next
+    }
+
+    /**
+     * Whether the paycheck after [counted] counted ones sets money aside: the first one does, then every [every]th
+     * ([every] 2: the 1st, 3rd, 5th…).
+     */
+    fun paycheckSaves(counted: Int, every: Int): Boolean = counted % every.coerceAtLeast(1) == 0
+
+    /** How many paychecks from now the next contribution comes: 1 = the next one. */
+    fun paychecksUntilNext(counted: Int, every: Int): Int {
+        val n = every.coerceAtLeast(1)
+        val r = counted % n
+        return if (r == 0) 1 else n - r + 1
+    }
+
+    /**
+     * When the [k]th paycheck from now is expected, from the payer's latest deposit and usual gap: the next one is
+     * the first expected date on or after [today]. Null when the cadence isn't known.
+     */
+    fun expectedPaycheck(p: PaycheckSchedule, today: LocalDate, k: Int = 1): LocalDate? {
+        val last = p.lastOn ?: return null
+        val gap = p.cadenceDays?.takeIf { it > 0 } ?: return null
+        var next = last.plus(gap, DateTimeUnit.DAY)
+        var guard = 0
+        while (next < today && guard++ < 10_000) next = next.plus(gap, DateTimeUnit.DAY)
+        return next.plus(gap * (k - 1), DateTimeUnit.DAY)
+    }
+
+    /**
+     * The coming contributions in order: (date, amount before capping at the goal), with increases applied as they
+     * fall due. Monthly: each scheduled date (today at the earliest). Paychecks: each expected paycheck that saves;
+     * empty when the payer's cadence isn't known.
+     */
+    fun upcoming(goal: SavingsGoal, today: LocalDate): Sequence<Pair<LocalDate, Money>> = sequence {
+        var contribution = goal.contribution
+        var increase = goal.increase
+        fun amountOn(date: LocalDate): Money {
+            increase?.let { inc ->
+                val (amount, next) = applyIncreases(contribution, inc, goal.scheduleStart, date)
+                contribution = amount
+                increase = inc.copy(nextOn = next)
+            }
+            return contribution
+        }
+        val p = goal.paycheck
+        if (p == null) {
+            var through = goal.scheduledThrough
+            while (true) {
+                val scheduled = nextScheduledDate(goal.scheduleDay, goal.scheduleStart, through)
+                val date = maxOf(scheduled, today)
+                yield(date to amountOn(date))
+                through = scheduled
+            }
+        } else {
+            val first = expectedPaycheck(p, today, paychecksUntilNext(p.counted, p.every)) ?: return@sequence
+            val step = (p.cadenceDays ?: return@sequence) * p.every.coerceAtLeast(1)
+            var date = first
+            while (true) {
+                yield(date to amountOn(date))
+                date = date.plus(step, DateTimeUnit.DAY)
+            }
+        }
+    }
+
+    /**
+     * The day the scheduled contributions alone (with any auto increase) would reach the goal, starting from the
+     * next one, or null when it's already reached, the paycheck cadence isn't known, or it would take more than 50 years.
      */
     fun projectedReachDate(goal: SavingsGoal, today: LocalDate): LocalDate? {
         if (goal.saved >= goal.goal || goal.contribution.cents <= 0) return null
         var saved = goal.saved
-        var through = goal.scheduledThrough
-        repeat(600) {
-            val next = maxOf(nextScheduledDate(goal.scheduleDay, goal.scheduleStart, through), today)
-            saved += cappedContribution(goal.contribution, saved, goal.goal)
-            if (saved >= goal.goal) return next
-            through = next
+        val limit = today.plus(50, DateTimeUnit.YEAR)
+        for ((date, amount) in upcoming(goal, today)) {
+            if (date > limit) return null
+            saved += cappedContribution(amount, saved, goal.goal)
+            if (saved >= goal.goal) return date
         }
         return null
+    }
+
+    /** The current contribution and next increase date once the increases due by [today] are applied. */
+    fun effectiveIncrease(goal: SavingsGoal, today: LocalDate): Pair<Money, AutoIncrease>? {
+        val inc = goal.increase ?: return null
+        // Due today counts as applied (the job applies it on its first run today), so the apps and the job agree.
+        val (amount, next) = applyIncreases(goal.contribution, inc, goal.scheduleStart, today)
+        return amount to inc.copy(nextOn = next)
     }
 }
 
@@ -231,3 +454,31 @@ fun SavingsGoal.isPaused(accounts: List<Account>): Boolean =
 fun SavingsGoal.reopened(today: LocalDate): SavingsGoal =
     if (saved >= goal) copy(status = GoalStatus.Reached)
     else copy(status = GoalStatus.Active, scheduleStart = today)
+
+/** The goal after an edit saves [draft] (the optimistic copy): resets per [GoalMath.scheduleEdit], the server's rule. */
+fun SavingsGoal.edited(draft: GoalDraft, today: LocalDate): SavingsGoal {
+    val after = draft.paycheck
+    val plan = draft.increase
+    val e = GoalMath.scheduleEdit(
+        ScheduleSide(paycheck?.payer, paycheck?.every ?: 1, increase?.plan?.everyMonths),
+        ScheduleSide(after?.payer, after?.every ?: 1, plan?.everyMonths),
+        accountChanged = draft.accountId != null && draft.accountId != accountId,
+    )
+    val paycheck = after?.let { a ->
+        val kept = if (e.restart) a else (paycheck ?: a).copy(every = a.every)
+        if (e.resetCount) kept.copy(counted = 0) else kept
+    }
+    val increase = plan?.let { p -> if (e.moveIncrease || increase == null) GoalMath.startIncrease(p, today) else increase.copy(plan = p) }
+    return copy(
+        name = draft.name.trim(), goal = draft.goal, accountId = draft.accountId ?: accountId, contribution = draft.contribution,
+        scheduleDay = draft.scheduleDay, scheduleStart = if (e.restart) maxOf(scheduleStart, today) else scheduleStart,
+        paycheck = paycheck, increase = increase,
+    ).withSaved(Money.ZERO, today)
+}
+
+/** A goal made from [draft] today, as the server would start it (used for the editor's preview). */
+fun GoalDraft.newGoal(today: LocalDate, id: String = "new"): SavingsGoal = SavingsGoal(
+    id, name.trim(), 0, goal, accountId, contribution, scheduleDay, GoalStatus.Active, Money.ZERO, today, null,
+    paycheck = paycheck?.copy(counted = 0),
+    increase = increase?.let { GoalMath.startIncrease(it, today) },
+)

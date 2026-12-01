@@ -7,10 +7,14 @@ import com.qualityspend.shared.model.PaidFromGoal
 import com.qualityspend.shared.model.isPaused
 import com.qualityspend.shared.model.GoalMath
 import com.qualityspend.shared.model.GoalStatus
+import com.qualityspend.shared.model.IncreaseKind
+import com.qualityspend.shared.model.IncreasePlan
 import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.PaycheckCandidate
 import com.qualityspend.shared.model.SavingsEntry
 import com.qualityspend.shared.model.SavingsGoal
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.yearMonth
 import kotlin.math.roundToInt
 
@@ -23,30 +27,102 @@ fun ordinal(n: Int): String {
 /** "on the 1st", "on the last day". */
 fun scheduleDayText(day: Int): String = if (day == GoalMath.LAST_DAY) "on the last day" else "on the ${ordinal(day)}"
 
-/** "$200 on the 1st", "$200 on the last day". */
-fun SavingsGoal.scheduleText(): String = "${contribution.formatShort()} ${scheduleDayText(scheduleDay)}"
+/** "every paycheck", "every other paycheck", "every 3 paychecks". */
+fun paycheckEveryText(every: Int): String = when {
+    every <= 1 -> "every paycheck"
+    every == 2 -> "every other paycheck"
+    else -> "every $every paychecks"
+}
 
-/** The next scheduled contribution: when, and how much (already cut to what's left of the goal). */
-data class NextContribution(val date: LocalDate, val amount: Money) {
-    /** "Next: $210 on Mar 1" */
-    val text: String get() = "Next: ${amount.formatShort()} on ${Formatters.shortDate(date)}"
-    /** "next $210 on Mar 1", for joining after "$3,300 to go · ". */
-    val inlineText: String get() = "next ${amount.formatShort()} on ${Formatters.shortDate(date)}"
+/** "$200 on the 1st", "$200 on the last day", "$100 every other paycheck" (the contribution as of today, increases applied). */
+fun SavingsGoal.scheduleText(today: LocalDate? = null): String {
+    val amount = (today?.let { GoalMath.effectiveIncrease(this, it)?.first } ?: contribution).formatShort()
+    return paycheck?.let { "$amount ${paycheckEveryText(it.every)}" } ?: "$amount ${scheduleDayText(scheduleDay)}"
 }
 
 /**
- * The next monthly contribution on or after [today], or null when nothing more is scheduled: reached,
+ * The next scheduled contribution: how much (already cut to what's left of the goal, increases applied) and when.
+ * [date] is null for a paycheck whose payer's cadence isn't known yet; [paychecksAway] (1 = the next one) is set for paychecks.
+ */
+data class NextContribution(val date: LocalDate?, val amount: Money, val paychecksAway: Int? = null, val today: LocalDate? = null) {
+    private val dateText: String get() = date?.let { d -> today?.let { aheadDateText(d, it) } ?: Formatters.shortDate(d) }.orEmpty()
+    private val whenText: String get() = when {
+        // A paycheck's date is an estimate from the payer's usual cadence.
+        date != null && paychecksAway != null -> "around $dateText"
+        date != null -> "on $dateText"
+        paychecksAway == null || paychecksAway <= 1 -> "on the next paycheck"
+        else -> "in $paychecksAway paychecks"
+    }
+    /** "Next: $210 on Mar 1", "Next: $100 around Dec 11", "Next: $100 in 2 paychecks" */
+    val text: String get() = "Next: ${amount.formatShort()} $whenText"
+    /** "next $210 on Mar 1", for joining after "$3,300 to go · ". */
+    val inlineText: String get() = "next ${amount.formatShort()} $whenText"
+}
+
+/**
+ * The next contribution on or after [today], or null when nothing more is scheduled: reached,
  * paid, completed, or paused ([isPaused] against [accounts]; null = accounts unknown, judged on the account id alone).
  */
 fun SavingsGoal.nextContribution(today: LocalDate, accounts: List<Account>? = null): NextContribution? {
     if (status != GoalStatus.Active || paused(accounts)) return null
-    val amount = GoalMath.cappedContribution(contribution, saved, goal)
+    val p = paycheck
+    val (date, raw) = GoalMath.upcoming(this, today).firstOrNull()
+        ?: (null to (GoalMath.effectiveIncrease(this, today)?.first ?: contribution))
+    val amount = GoalMath.cappedContribution(raw, saved, goal)
     if (amount.isZero) return null
-    val date = GoalMath.nextScheduledDate(scheduleDay, scheduleStart, scheduledThrough)
-    return NextContribution(maxOf(date, today), amount)
+    return NextContribution(date, amount, p?.let { GoalMath.paychecksUntilNext(it.counted, it.every) }, today)
 }
 
-/** "Reaches $1,200 by Nov 2027" from the monthly contributions alone; null once reached. */
+/** "Mar 1", or "Nov 28, 2027" for a date 300 or more days off, so a date a year out never reads as this year's. */
+fun aheadDateText(date: LocalDate, today: LocalDate): String =
+    Formatters.shortDate(date) + if (today.daysUntil(date) >= 300) ", ${date.year}" else ""
+
+/** "5%", "2.5%", "0.25%" from basis points. */
+fun percentText(basisPoints: Long): String {
+    val whole = basisPoints / 100
+    val frac = (basisPoints % 100).toString().padStart(2, '0').trimEnd('0')
+    return if (frac.isEmpty()) "$whole%" else "$whole.$frac%"
+}
+
+/** "every month", "every 3 months" */
+fun everyMonthsText(months: Int): String = if (months <= 1) "every month" else "every $months months"
+
+/** "Increases 5% every 3 months", "Increases $25 every month". */
+fun IncreasePlan.text(): String {
+    val by = when (kind) {
+        IncreaseKind.Percent -> percentText(value)
+        IncreaseKind.Amount -> Money(value).formatShort()
+    }
+    return "Increases $by ${everyMonthsText(everyMonths)}"
+}
+
+/** "Increases 5% every 3 months · next on Mar 1"; null without an auto increase, or once the goal stopped saving. */
+fun SavingsGoal.increaseText(today: LocalDate): String? {
+    if (status != GoalStatus.Active) return null
+    val (_, inc) = GoalMath.effectiveIncrease(this, today) ?: return null
+    return "${inc.plan.text()} · next on ${aheadDateText(inc.nextOn, today)}"
+}
+
+/** "Every 2 weeks", "Every month", "Every 10 days"; null without a steady cadence. */
+fun cadenceText(days: Int?): String? = when (days) {
+    null -> null
+    in 6..8 -> "Every week"
+    in 13..16 -> "Every 2 weeks"
+    in 26..35 -> "Every month"
+    in 84..98 -> "Every 3 months"
+    in 350..380 -> "Every year"
+    else -> "Every $days days"
+}
+
+/** The paycheck picker's second line: "Every 2 weeks · last $2,150 on Nov 28", or "2 deposits · last $40 on Nov 3". */
+fun PaycheckCandidate.subtitle(): String {
+    val last = recent.maxByOrNull { it.date }
+    val lastText = last?.let { "last ${it.amount.formatShort()} on ${Formatters.shortDate(it.date)}" }
+    val cadence = cadenceText(cadenceDays) ?: "${recent.size} deposit${if (recent.size == 1) "" else "s"}"
+    return listOfNotNull(cadence, lastText).joinToString(" · ")
+}
+
+/** "Reaches $1,200 by Nov 2027" from the scheduled contributions (and any auto increase); null once reached or not known. */
 fun SavingsGoal.projectionText(today: LocalDate): String? =
     GoalMath.projectedReachDate(this, today)?.let { "Reaches ${goal.formatShort()} by ${Formatters.monthShort(it.yearMonth)}" }
 
@@ -76,6 +152,8 @@ data class GoalDisplay(
     /** The bar's TalkBack name and state: "Couch goal", "34% saved". */
     val barLabel: String,
     val barState: String,
+    /** "Increases 5% every 3 months · next on Mar 1" while saving with an auto increase, else null. */
+    val increaseText: String? = null,
 )
 
 /** Paused per [isPaused]; without [accounts], only a goal with no account at all counts as paused. */
@@ -88,7 +166,7 @@ fun SavingsGoal.display(today: LocalDate, accounts: List<Account>? = null): Goal
     val progress = if (goal.cents <= 0) 1f else (saved.cents.toFloat() / goal.cents).coerceIn(0f, 1f)
     val paused = paused(accounts)
     val status = when (status) {
-        GoalStatus.Active -> if (paused) "Paused: pick an account" else scheduleText()
+        GoalStatus.Active -> if (paused) "Paused: pick an account" else scheduleText(today)
         GoalStatus.Reached -> "Goal reached"
         GoalStatus.Paid -> "Paid"
         GoalStatus.Completed -> "Completed"
@@ -112,12 +190,13 @@ fun SavingsGoal.display(today: LocalDate, accounts: List<Account>? = null): Goal
         accessibilityText = "$name, ${saved.formatShort()} of ${goal.formatShort()} saved, $pct%, ${status.replaceFirstChar { it.lowercase() }}",
         barLabel = "$name goal",
         barState = "$pct% saved",
+        increaseText = if (paused) null else increaseText(today),
     )
 }
 
 /** One history line in the goal sheet. */
 data class EntryDisplay(
-    /** "Monthly", "Added", "Taken out", "Paid" */
+    /** "Monthly" (or "Paycheck"), "Added", "Taken out", "Paid" */
     val title: String,
     /** "+$200.00", "-$50.00" */
     val amountText: String,
@@ -131,7 +210,7 @@ data class EntryDisplay(
 
 fun SavingsEntry.display(today: LocalDate): EntryDisplay {
     val title = when (kind) {
-        EntryKind.Scheduled -> "Monthly"
+        EntryKind.Scheduled -> if (fromPaycheck) "Paycheck" else "Monthly"
         EntryKind.OneTime -> "Added"
         EntryKind.Withdrawal -> "Taken out"
         EntryKind.Paid -> "Paid"

@@ -329,9 +329,9 @@ data class SavingsGoalDto(
     /** Null when the account's bank was removed; the app asks for another account. */
     val accountId: String?,
     val contributionCents: Long,
-    /** day_of_month (paychecks come later). */
+    /** day_of_month | paycheck */
     val schedule: String,
-    /** 1–28, or 31 = last day of the month. */
+    /** 1–28, or 31 = last day of the month (day_of_month only). */
     val scheduleDay: Int,
     /** active | reached | paid | completed */
     val status: String,
@@ -339,7 +339,49 @@ data class SavingsGoalDto(
     /** Schedule bookkeeping for the shared next-contribution maths (don't show): see GoalMath.nextScheduledDate. */
     val scheduleStart: String,
     val scheduledThrough: String?,
+    /** Set when [schedule] is paycheck. */
+    val paycheck: PaycheckScheduleDto? = null,
+    /** Set while an auto increase is on. */
+    val autoIncrease: AutoIncreaseDto? = null,
 )
+
+/** A goal's paycheck schedule. [counted]: paychecks seen since the schedule started (every [every]th one saves, starting with the first). */
+@Serializable
+data class PaycheckScheduleDto(
+    /** The payer's key (from a paycheck candidate). */
+    val payer: String,
+    val payerName: String,
+    val every: Int,
+    val counted: Int = 0,
+    /** The payer's latest posted deposit into the account, and its usual gap in days (null = not steady yet). */
+    val lastOn: String? = null,
+    val cadenceDays: Int? = null,
+)
+
+/**
+ * [kind] percent ([value] in basis points, at most 10,000) | amount ([value] in cents). Server-set: [nextOn] (the next
+ * increase) and [anchorOn] (the first one: every increase falls on anchorOn + k × everyMonths).
+ */
+@Serializable
+data class AutoIncreaseDto(
+    val kind: String,
+    val value: Long,
+    val everyMonths: Int,
+    val nextOn: String? = null,
+    val anchorOn: String? = null,
+)
+
+/** One repeating deposit into an account (GET /v1/goals/paycheck-candidates?accountId=). [recent] newest first, amounts positive. */
+@Serializable
+data class PaycheckCandidateDto(
+    val payer: String,
+    val name: String,
+    val cadenceDays: Int? = null,
+    val recent: List<PaycheckDepositDto>,
+)
+
+@Serializable
+data class PaycheckDepositDto(val date: String, val amountCents: Long)
 
 @Serializable
 data class CreateGoalRequest(
@@ -349,6 +391,11 @@ data class CreateGoalRequest(
     val contributionCents: Long,
     val schedule: String = "day_of_month",
     val scheduleDay: Int = 1,
+    /** Required for schedule = paycheck: a candidate's payer, with how often to save (1 = every paycheck). */
+    val paycheckPayer: String? = null,
+    val paycheckEvery: Int = 1,
+    /** Null: off. The first increase is everyMonths from today ([AutoIncreaseDto.nextOn] is ignored). */
+    val autoIncrease: AutoIncreaseDto? = null,
 )
 
 /** Only the fields that change. [status] "completed" is Mark complete, "active" reopens a completed goal. */
@@ -361,6 +408,11 @@ data class UpdateGoalRequest(
     val schedule: String? = null,
     val scheduleDay: Int? = null,
     val status: String? = null,
+    /** With schedule = paycheck (or on a paycheck goal): the payer, and how often. A new payer or schedule restarts the count from today. */
+    val paycheckPayer: String? = null,
+    val paycheckEvery: Int? = null,
+    /** kind "off" turns it off; a new everyMonths (or turning it on) sets the next increase everyMonths from today. */
+    val autoIncrease: AutoIncreaseDto? = null,
 )
 
 /** One ledger line (removed lines aren't listed). [amountCents] is positive for money added, negative for money taken out. */
@@ -375,6 +427,8 @@ data class SavingsEntryDto(
     val transactionId: String? = null,
     val note: String? = null,
     val createdAt: String,
+    /** A scheduled line set aside on a paycheck (not a month); stored with the entry. */
+    val fromPaycheck: Boolean = false,
 )
 
 /** Add money (one_time) or take money out (withdrawal). [amountCents] is always positive here. */

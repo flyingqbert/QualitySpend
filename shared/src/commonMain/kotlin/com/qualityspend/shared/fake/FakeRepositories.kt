@@ -25,6 +25,9 @@ import com.qualityspend.shared.model.SavingsEntry
 import com.qualityspend.shared.model.GoalStatus
 import com.qualityspend.shared.model.GoalDraft
 import com.qualityspend.shared.model.GoalMath
+import com.qualityspend.shared.model.PaycheckCandidate
+import com.qualityspend.shared.model.edited
+import com.qualityspend.shared.model.newGoal
 import com.qualityspend.shared.model.EntryKind
 import com.qualityspend.shared.model.Label
 import com.qualityspend.shared.model.Me
@@ -545,14 +548,11 @@ private class FakeGoalsRepository(private val b: FakeBackend) : GoalsRepository 
         b.takeFailure()?.let { return ApiResult.Err(it) }
         if (b.goalList.value.any { it.name.equals(draft.name.trim(), true) }) return ApiResult.Err(AppError.DuplicateName("You already have a goal called ${draft.name.trim()}."))
         val accountId = draft.accountId ?: return ApiResult.Err(AppError.Validation("Pick an account."))
-        var g = SavingsGoal(
-            b.newId("goal"), draft.name.trim(), b.goalList.value.size, draft.goal, accountId, draft.contribution,
-            draft.scheduleDay, GoalStatus.Active, Money.ZERO, today, null,
-        )
+        var g = draft.copy(accountId = accountId).newGoal(today, b.newId("goal")).copy(position = b.goalList.value.size)
         b.goalLedgers[g.id] = emptyList()
         // Like the server: a goal made on its scheduled day sets that day's amount aside straight away.
         val first = GoalMath.nextScheduledDate(g.scheduleDay, g.scheduleStart, null)
-        if (first == today) {
+        if (g.paycheck == null && first == today) {
             val amount = GoalMath.cappedContribution(g.contribution, g.saved, g.goal)
             b.goalLedgers[g.id] = listOf(SavingsEntry(b.newId("entry"), g.id, EntryKind.Scheduled, amount, today, createdAt = b.data.now))
             g = g.copy(scheduledThrough = today).withSaved(amount, today)
@@ -567,11 +567,14 @@ private class FakeGoalsRepository(private val b: FakeBackend) : GoalsRepository 
         b.takeFailure()?.let { return ApiResult.Err(it) }
         val g = find(id) ?: return ApiResult.Err(AppError.NotFound())
         if (b.goalList.value.any { it.id != id && it.name.equals(draft.name.trim(), true) }) return ApiResult.Err(AppError.DuplicateName("You already have a goal called ${draft.name.trim()}."))
-        val updated = g.copy(
-            name = draft.name.trim(), goal = draft.goal, accountId = draft.accountId ?: g.accountId, contribution = draft.contribution, scheduleDay = draft.scheduleDay,
-        ).withSaved(Money.ZERO, today)
+        val updated = g.edited(draft, today)
         put(updated); publish()
         return ok(updated)
+    }
+
+    override suspend fun paycheckCandidates(accountId: String): ApiResult<List<PaycheckCandidate>> {
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        return ok(b.data.paycheckCandidates[accountId].orEmpty())
     }
 
     override suspend fun setStatus(id: String, status: GoalStatus): ApiResult<SavingsGoal> {

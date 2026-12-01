@@ -44,23 +44,67 @@ object RecurringDetector {
     private fun nearAmount(group: List<Charge>, usual: Long): List<UUID> =
         group.filter { abs(it.amountCents - usual) <= maxOf(usual / 4, 300L) }.map { it.id }
 
-    private fun seriesIds(group: List<Charge>): List<UUID> {
+    private fun seriesIds(group: List<Charge>): List<UUID> = series(group)?.first?.map { it.id }.orEmpty()
+
+    /**
+     * The usual gap in days between [group]'s charges (one merchant, amounts positive), or null when they don't
+     * repeat steadily. The same rule as recurring charges; paychecks use it for their cadence.
+     */
+    fun cadenceDays(group: List<Charge>): Int? = series(group)?.second
+
+    /** The charges in a steady series and their median gap, or null. */
+    private fun series(group: List<Charge>): Pair<List<Charge>, Int>? {
+        if (group.isEmpty()) return null
         // Charges with an amount near the merchant's usual one; one-off big or small charges don't count.
         val usual = median(group.map { it.amountCents })
         val similar = group.filter { abs(it.amountCents - usual) <= maxOf(usual / 4, 300L) }
         // Two charges a year apart are enough for a yearly bill; anything more frequent needs three.
-        if (similar.size < 2 || similar.size * 3 < group.size * 2) return emptyList()
+        if (similar.size < 2 || similar.size * 3 < group.size * 2) return null
         val dates = similar.map { it.date }.distinct().sorted()
-        if (dates.size < 2) return emptyList()
+        if (dates.size < 2) return null
         val gaps = dates.zipWithNext { a, b -> ChronoUnit.DAYS.between(a, b).toInt() }
-        val cadence = Cadence.entries.firstOrNull { median(gaps.map(Int::toLong)).toInt() in it.days } ?: return emptyList()
-        if (cadence != Cadence.Yearly && dates.size < 3) return emptyList()
+        val gap = median(gaps.map(Int::toLong)).toInt()
+        val cadence = Cadence.entries.firstOrNull { gap in it.days } ?: return null
+        if (cadence != Cadence.Yearly && dates.size < 3) return null
         // Most gaps (two in three) have to fit the cadence; one skipped or late month is fine.
-        if (gaps.count { it in cadence.days } * 3 < gaps.size * 2) return emptyList()
-        return similar.map { it.id }
+        if (gaps.count { it in cadence.days } * 3 < gaps.size * 2) return null
+        return similar to gap
     }
 
     private fun median(values: List<Long>): Long = values.sorted().let { it[it.size / 2] }
+}
+
+/**
+ * Paychecks to save on: deposits into one account grouped by payer (the same merchant key as recurring charges),
+ * with the payer's cadence from [RecurringDetector.cadenceDays]. Pure, so it's tested without a database.
+ */
+object PaycheckDetector {
+    /** A posted deposit; [amountCents] is positive (money in). */
+    data class Deposit(val id: UUID, val merchant: String, val date: LocalDate, val amountCents: Long)
+
+    /** [deposits] newest first; [name] is how the newest one reads. */
+    data class Payer(val key: String, val name: String, val cadenceDays: Int?, val deposits: List<Deposit>)
+
+    /** How far back the picker and the cadence look. */
+    const val LOOKBACK_DAYS = 180L
+    /** Deposits listed per payer in the picker. */
+    const val RECENT = 4
+
+    fun payerKey(merchant: String) = RecurringDetector.merchantKey(merchant)
+
+    /** Every payer in [deposits], the one paid most recently first. */
+    fun payers(deposits: List<Deposit>): List<Payer> =
+        deposits.filter { it.amountCents > 0 }
+            .groupBy { payerKey(it.merchant) }
+            .map { (key, group) ->
+                val newest = group.sortedWith(compareByDescending<Deposit> { it.date }.thenByDescending { it.id })
+                val cadence = RecurringDetector.cadenceDays(group.map { RecurringDetector.Charge(it.id, it.merchant, it.date, it.amountCents) })
+                Payer(key, newest.first().merchant, cadence, newest)
+            }
+            .sortedWith(compareByDescending<Payer> { it.deposits.first().date }.thenBy { it.key })
+
+    /** The picker's list: payers that deposited at least twice (repeating). */
+    fun candidates(deposits: List<Deposit>): List<Payer> = payers(deposits).filter { it.deposits.size >= 2 }
 }
 
 /**

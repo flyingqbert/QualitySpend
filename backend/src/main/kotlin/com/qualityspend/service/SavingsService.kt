@@ -9,13 +9,21 @@ import com.qualityspend.db.uuid
 import com.qualityspend.db.uuidOrNull
 import com.qualityspend.notFound
 import com.qualityspend.shared.api.AddEntryRequest
+import com.qualityspend.shared.api.AutoIncreaseDto
+import com.qualityspend.shared.api.PaycheckCandidateDto
+import com.qualityspend.shared.api.PaycheckDepositDto
+import com.qualityspend.shared.api.PaycheckScheduleDto
 import com.qualityspend.shared.api.CreateGoalRequest
 import com.qualityspend.shared.api.GoalEntryResult
 import com.qualityspend.shared.api.PaidFromGoalResult
 import com.qualityspend.shared.api.SavingsEntryDto
 import com.qualityspend.shared.api.SavingsGoalDto
 import com.qualityspend.shared.api.UpdateGoalRequest
+import com.qualityspend.shared.model.AutoIncrease
 import com.qualityspend.shared.model.EntryKind
+import com.qualityspend.shared.model.IncreaseKind
+import com.qualityspend.shared.model.IncreasePlan
+import com.qualityspend.shared.model.ScheduleSide
 import com.qualityspend.shared.model.GoalMath
 import com.qualityspend.shared.model.GoalStatus
 import com.qualityspend.shared.model.Money
@@ -39,7 +47,10 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
-private const val DAY_OF_MONTH = "day_of_month"
+internal const val DAY_OF_MONTH = "day_of_month"
+internal const val PAYCHECK = "paycheck"
+/** [AutoIncreaseDto.kind] on an update that turns the auto increase off. */
+private const val INCREASE_OFF = "off"
 
 /** Statuses whose money is still set aside (shared `GoalStatus.holdsMoney`; a test keeps them equal), as a SQL list. */
 internal const val HOLDS_MONEY_SQL = "('active', 'reached')"
@@ -57,7 +68,9 @@ private const val SAVED_SQL =
 
 private const val GOAL_COLUMNS =
     """g.id, g.name, g.position, g.goal_cents, g.account_id, g.contribution_cents, g.schedule, g.schedule_day,
-       g.status, g.schedule_start, g.scheduled_through, $SAVED_SQL AS saved_cents"""
+       g.status, g.schedule_start, g.scheduled_through, g.paycheck_payer, g.paycheck_payer_name, g.paycheck_every,
+       g.paychecks_counted, g.paycheck_last_on, g.paycheck_cadence_days, g.increase_kind, g.increase_value,
+       g.increase_every_months, g.next_increase_on, g.increase_anchor, $SAVED_SQL AS saved_cents"""
 
 private fun ResultSet.goalDto() = SavingsGoalDto(
     id = uuid("id").toString(),
@@ -72,9 +85,24 @@ private fun ResultSet.goalDto() = SavingsGoalDto(
     savedCents = getLong("saved_cents"),
     scheduleStart = date("schedule_start").toString(),
     scheduledThrough = getObject("scheduled_through", LocalDate::class.java)?.toString(),
+    paycheck = getString("paycheck_payer")?.let { payer ->
+        PaycheckScheduleDto(
+            payer = payer,
+            payerName = getString("paycheck_payer_name"),
+            every = getInt("paycheck_every"),
+            counted = getInt("paychecks_counted"),
+            lastOn = getObject("paycheck_last_on", LocalDate::class.java)?.toString(),
+            cadenceDays = getObject("paycheck_cadence_days") as Int?,
+        )
+    },
+    autoIncrease = getString("increase_kind")?.let { kind ->
+        AutoIncreaseDto(
+            kind, getLong("increase_value"), getInt("increase_every_months"), date("next_increase_on").toString(), date("increase_anchor").toString(),
+        )
+    },
 )
 
-private const val ENTRY_COLUMNS = "id, goal_id, kind, amount_cents, on_date, transaction_id, note, created_at"
+private const val ENTRY_COLUMNS = "id, goal_id, kind, amount_cents, on_date, transaction_id, note, created_at, from_paycheck"
 
 private fun ResultSet.entryDto() = SavingsEntryDto(
     id = uuid("id").toString(),
@@ -85,6 +113,7 @@ private fun ResultSet.entryDto() = SavingsEntryDto(
     transactionId = uuidOrNull("transaction_id")?.toString(),
     note = getString("note"),
     createdAt = getTimestamp("created_at").toInstant().toString(),
+    fromPaycheck = getBoolean("from_paycheck"),
 )
 
 /** "Today" for [zone] by [clock] (injected so tests can pin the date). */
@@ -106,16 +135,27 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
         checkAmount(req.goalCents, "Goal amount")
         checkAmount(req.contributionCents, "The amount to set aside")
         checkSchedule(req.schedule, req.scheduleDay)
+        if (req.schedule == PAYCHECK) {
+            if (req.paycheckPayer.isNullOrBlank()) throw badRequest("Pick a paycheck.")
+            checkEvery(req.paycheckEvery)
+        }
+        val plan = req.autoIncrease?.takeIf { it.kind != INCREASE_OFF }?.let(::checkPlan)
         val accountId = req.accountId.toUuidOr400("accountId")
         val today = clock.today(zone)
         return db.tx {
             requireGoalAccount(userId, accountId)
+            val payer = if (req.schedule == PAYCHECK) requirePayer(accountId, req.paycheckPayer!!, today) else null
+            val first = plan?.let { GoalMath.startIncrease(it, today.toKotlinLocalDate()) }
             val id = uniqueName {
                 one(
-                    """INSERT INTO savings_goals (user_id, name, position, goal_cents, account_id, contribution_cents, schedule_day, schedule_start)
-                       VALUES (?, ?, (SELECT coalesce(max(position) + 1, 0) FROM savings_goals WHERE user_id = ?), ?, ?, ?, ?, ?)
+                    """INSERT INTO savings_goals (user_id, name, position, goal_cents, account_id, contribution_cents, schedule, schedule_day, schedule_start,
+                           paycheck_payer, paycheck_payer_name, paycheck_every, paycheck_last_on, paycheck_cadence_days,
+                           increase_kind, increase_value, increase_every_months, next_increase_on, increase_anchor)
+                       VALUES (?, ?, (SELECT coalesce(max(position) + 1, 0) FROM savings_goals WHERE user_id = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                        RETURNING id""",
-                    userId, name, userId, req.goalCents, accountId, req.contributionCents, req.scheduleDay, today,
+                    userId, name, userId, req.goalCents, accountId, req.contributionCents, req.schedule, req.scheduleDay, today,
+                    payer?.key, payer?.name, if (payer != null) req.paycheckEvery else 1, payer?.deposits?.firstOrNull()?.date, payer?.cadenceDays,
+                    plan?.kind?.wire, plan?.value, plan?.everyMonths, first?.nextOn?.toJavaLocalDate(), first?.anchor?.toJavaLocalDate(),
                 ) { it.uuid("id") }!!
             }
             // A goal made on its scheduled day sets that day's amount aside straight away.
@@ -130,6 +170,9 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
         req.contributionCents?.let { checkAmount(it, "The amount to set aside") }
         req.schedule?.let { checkSchedule(it, req.scheduleDay ?: 1) }
         req.scheduleDay?.let { checkSchedule(DAY_OF_MONTH, it) }
+        req.paycheckEvery?.let(::checkEvery)
+        if (req.paycheckPayer?.isBlank() == true) throw badRequest("Pick a paycheck.")
+        val plan = req.autoIncrease?.takeIf { it.kind != INCREASE_OFF }?.let(::checkPlan)
         val status = req.status?.let { s ->
             GoalStatus.entries.firstOrNull { it.wire == s }?.takeIf { it != GoalStatus.Reached }
                 ?: throw badRequest("status must be active, completed or paid")
@@ -138,6 +181,7 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
         val today = clock.today(zone)
         return db.tx {
             val current = lockGoal(userId, id)
+            val accountChanged = accountId != null && accountId != current.accountId
             // Only a new account is checked: keeping one that's since been hidden is allowed (saving just pauses).
             if (accountId != null && accountId != current.accountId) {
                 requireGoalAccount(userId, accountId)
@@ -150,6 +194,7 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
             req.goalCents?.let { update("UPDATE savings_goals SET goal_cents = ? WHERE id = ?", it, id) }
             req.contributionCents?.let { update("UPDATE savings_goals SET contribution_cents = ? WHERE id = ?", it, id) }
             req.scheduleDay?.let { update("UPDATE savings_goals SET schedule_day = ? WHERE id = ?", it, id) }
+            applyScheduleEdit(id, current, req, plan, accountId ?: current.accountId, accountChanged, today)
             update("UPDATE savings_goals SET updated_at = now() WHERE id = ?", id)
             when (status) {
                 GoalStatus.Completed -> if (current.status.holdsMoney) update("UPDATE savings_goals SET status = 'completed' WHERE id = ?", id)
@@ -172,6 +217,104 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
             job.runGoal(this, id)
             goal(id)
         }
+    }
+
+    /**
+     * Repeating deposits into [accountId] (posted, the last [PaycheckDetector.LOOKBACK_DAYS] days), grouped by payer, the
+     * one paid most recently first, each with its last few deposits. 404 for someone else's account, 400 for one that
+     * can't hold a goal (hidden, or not checking/savings).
+     */
+    suspend fun paycheckCandidates(userId: UUID, accountId: UUID, zone: ZoneId): List<PaycheckCandidateDto> = db.tx {
+        requireGoalAccount(userId, accountId, missing = { notFound("Account") })
+        PaycheckDetector.candidates(deposits(accountId, clock.today(zone))).map { p ->
+            PaycheckCandidateDto(
+                payer = p.key,
+                name = p.name,
+                cadenceDays = p.cadenceDays,
+                recent = p.deposits.take(PaycheckDetector.RECENT).map { PaycheckDepositDto(it.date.toString(), it.amountCents) },
+            )
+        }
+    }
+
+    /**
+     * The schedule and auto-increase part of an edit. What resets (start, count, next increase) is decided by the shared
+     * [GoalMath.scheduleEdit], the same rule the apps' optimistic copy uses.
+     */
+    private fun Tx.applyScheduleEdit(
+        id: UUID, current: Locked, req: UpdateGoalRequest, plan: IncreasePlan?, accountId: UUID?, accountChanged: Boolean, today: LocalDate,
+    ) {
+        val schedule = req.schedule ?: current.schedule
+        if (schedule == DAY_OF_MONTH && (req.paycheckPayer != null || req.paycheckEvery != null)) {
+            throw badRequest("paycheckPayer and paycheckEvery need schedule = $PAYCHECK")
+        }
+        val payerKey = if (schedule == PAYCHECK) req.paycheckPayer ?: current.payer ?: throw badRequest("Pick a paycheck.") else null
+        val every = if (schedule == PAYCHECK) req.paycheckEvery ?: current.every else 1
+        val increaseMonths = when {
+            req.autoIncrease == null -> current.increaseEveryMonths
+            else -> plan?.everyMonths
+        }
+        val edit = GoalMath.scheduleEdit(
+            ScheduleSide(current.payer.takeIf { current.schedule == PAYCHECK }, current.every, current.increaseEveryMonths),
+            ScheduleSide(payerKey, every, increaseMonths),
+            accountChanged,
+        )
+        when {
+            payerKey == null -> if (current.schedule == PAYCHECK) {
+                update(
+                    """UPDATE savings_goals SET schedule = 'day_of_month', paycheck_payer = NULL, paycheck_payer_name = NULL, paycheck_every = 1,
+                       paychecks_counted = 0, paycheck_last_on = NULL, paycheck_cadence_days = NULL WHERE id = ?""",
+                    id,
+                )
+            }
+            else -> {
+                if (edit.restart) {
+                    val payer = requirePayer(accountId ?: throw badRequest("Pick an account first."), payerKey, today)
+                    update(
+                        """UPDATE savings_goals SET schedule = 'paycheck', paycheck_payer = ?, paycheck_payer_name = ?, paycheck_last_on = ?,
+                           paycheck_cadence_days = ? WHERE id = ?""",
+                        payer.key, payer.name, payer.deposits.firstOrNull()?.date, payer.cadenceDays, id,
+                    )
+                }
+                update("UPDATE savings_goals SET paycheck_every = ? WHERE id = ?", every, id)
+            }
+        }
+        if (edit.restart) update("UPDATE savings_goals SET schedule_start = greatest(schedule_start, ?) WHERE id = ?", today, id)
+        if (edit.resetCount) update("UPDATE savings_goals SET paychecks_counted = 0 WHERE id = ?", id)
+        if (req.autoIncrease == null) return
+        when {
+            plan == null -> update(
+                """UPDATE savings_goals SET increase_kind = NULL, increase_value = NULL, increase_every_months = NULL,
+                   next_increase_on = NULL, increase_anchor = NULL WHERE id = ?""",
+                id,
+            )
+            edit.moveIncrease -> {
+                val first = GoalMath.startIncrease(plan, today.toKotlinLocalDate())
+                update(
+                    """UPDATE savings_goals SET increase_kind = ?, increase_value = ?, increase_every_months = ?, next_increase_on = ?,
+                       increase_anchor = ? WHERE id = ?""",
+                    plan.kind.wire, plan.value, plan.everyMonths, first.nextOn.toJavaLocalDate(), first.anchor.toJavaLocalDate(), id,
+                )
+            }
+            else -> update("UPDATE savings_goals SET increase_kind = ?, increase_value = ? WHERE id = ?", plan.kind.wire, plan.value, id)
+        }
+    }
+
+    /** The payer [key]'s deposits into [accountId], or 400 when it has none there. */
+    private fun Tx.requirePayer(accountId: UUID, key: String, today: LocalDate): PaycheckDetector.Payer =
+        payer(accountId, key, today) ?: throw badRequest("Pick a paycheck that's deposited into this account.")
+
+    private fun checkEvery(n: Int) {
+        if (!GoalMath.isValidPaycheckEvery(n)) throw badRequest("paycheckEvery must be 1–${GoalMath.PAYCHECK_EVERY_MAX}")
+    }
+
+    private fun checkPlan(dto: AutoIncreaseDto): IncreasePlan {
+        val kind = IncreaseKind.parse(dto.kind) ?: throw badRequest("autoIncrease.kind must be percent, amount or off")
+        val plan = IncreasePlan(kind, dto.value, dto.everyMonths)
+        if (plan.everyMonths !in 1..GoalMath.INCREASE_MONTHS_MAX) throw badRequest("Increase every 1 to ${GoalMath.INCREASE_MONTHS_MAX} months.")
+        if (!GoalMath.isValidIncrease(plan)) {
+            throw badRequest(if (kind == IncreaseKind.Percent) "Increase by more than 0% and up to 100%." else "Increase by more than \$0.")
+        }
+        return plan
     }
 
     suspend fun delete(userId: UUID, id: UUID) = db.tx {
@@ -229,12 +372,17 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
     /** Undo "Remove this entry": the entry comes back as it was. */
     suspend fun restoreEntry(userId: UUID, goalId: UUID, entryId: UUID, zone: ZoneId): GoalEntryResult = db.tx {
         val g = requireOpen(lockGoal(userId, goalId))
-        val (amount, orphaned) = one(
-            "SELECT amount_cents, kind = 'paid' AND transaction_id IS NULL AS orphaned FROM savings_entries WHERE id = ? AND goal_id = ? AND removed_at IS NOT NULL",
+        data class Removed(val amount: Long, val orphaned: Boolean, val paycheckGone: Boolean)
+        val (amount, orphaned, paycheckGone) = one(
+            """SELECT e.amount_cents, e.kind = 'paid' AND e.transaction_id IS NULL AS orphaned,
+                      e.from_paycheck AND NOT EXISTS (SELECT 1 FROM savings_paychecks p WHERE p.goal_id = e.goal_id AND p.transaction_id::text = e.period_key) AS paycheck_gone
+               FROM savings_entries e WHERE e.id = ? AND e.goal_id = ? AND e.removed_at IS NOT NULL""",
             entryId, goalId,
-        ) { it.getLong("amount_cents") to it.getBoolean("orphaned") } ?: throw notFound("Entry")
+        ) { Removed(it.getLong("amount_cents"), it.getBoolean("orphaned"), it.getBoolean("paycheck_gone")) } ?: throw notFound("Entry")
         // Its purchase is gone (removed by the bank): there's nothing to pay for any more.
         if (orphaned) throw conflict("That purchase is no longer in your transactions.", "purchase_removed")
+        // Its paycheck is gone (removed by the bank; one re-sent under a new id counts on its own).
+        if (paycheckGone) throw conflict("That paycheck is no longer in your transactions.", "paycheck_removed")
         if (g.savedCents + amount < 0) throw badRequest("Saved can't go below \$0.")
         val entry = try {
             one("UPDATE savings_entries SET removed_at = NULL WHERE id = ? RETURNING $ENTRY_COLUMNS", entryId) { it.entryDto() }!!
@@ -315,12 +463,27 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
     private fun Tx.goal(id: UUID): SavingsGoalDto =
         one("SELECT $GOAL_COLUMNS FROM savings_goals g WHERE g.id = ?", id) { it.goalDto() } ?: throw notFound("Goal")
 
-    private data class Locked(val status: GoalStatus, val accountId: UUID?, val savedCents: Long)
+    private data class Locked(
+        val status: GoalStatus,
+        val accountId: UUID?,
+        val savedCents: Long,
+        val schedule: String,
+        val payer: String?,
+        val every: Int,
+        val increaseEveryMonths: Int?,
+    )
 
     /** 404 unless the goal is [userId]'s; locks it for this transaction. */
     private fun Tx.lockGoal(userId: UUID, id: UUID): Locked =
-        one("SELECT g.status, g.account_id, $SAVED_SQL AS saved_cents FROM savings_goals g WHERE g.id = ? AND g.user_id = ? FOR UPDATE OF g", id, userId) {
-            Locked(GoalStatus.fromWire(it.getString("status")), it.uuidOrNull("account_id"), it.getLong("saved_cents"))
+        one(
+            """SELECT g.status, g.account_id, g.schedule, g.paycheck_payer, g.paycheck_every, g.increase_every_months, $SAVED_SQL AS saved_cents
+               FROM savings_goals g WHERE g.id = ? AND g.user_id = ? FOR UPDATE OF g""",
+            id, userId,
+        ) {
+            Locked(
+                GoalStatus.fromWire(it.getString("status")), it.uuidOrNull("account_id"), it.getLong("saved_cents"),
+                it.getString("schedule"), it.getString("paycheck_payer"), it.getInt("paycheck_every"), it.getObject("increase_every_months") as Int?,
+            )
         } ?: throw notFound("Goal")
 
     /** A completed (or paid) goal's ledger is closed: reopen it first. */
@@ -331,11 +494,11 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
 
     private fun Tx.reopen(id: UUID, today: LocalDate) = reopenGoal(id, today)
 
-    /** The money sits in one of the person's shown checking or savings accounts. */
-    private fun Tx.requireGoalAccount(userId: UUID, accountId: UUID) {
+    /** The money sits in one of the person's shown checking or savings accounts. [missing]: the error for an unknown one. */
+    private fun Tx.requireGoalAccount(userId: UUID, accountId: UUID, missing: () -> Exception = { badRequest("Unknown account in accountId") }) {
         val ok = one("SELECT type, shown FROM accounts WHERE id = ? AND user_id = ?", accountId, userId) {
             it.getString("type") == "depository" && it.getBoolean("shown")
-        } ?: throw badRequest("Unknown account in accountId")
+        } ?: throw missing()
         if (!ok) throw badRequest("Pick a checking or savings account.")
     }
 
@@ -351,8 +514,7 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
     }
 
     private fun checkSchedule(schedule: String, day: Int) {
-        // Paychecks arrive in phase 4; until then every goal saves on a day of the month.
-        if (schedule != DAY_OF_MONTH) throw badRequest("schedule must be $DAY_OF_MONTH")
+        if (schedule != DAY_OF_MONTH && schedule != PAYCHECK) throw badRequest("schedule must be $DAY_OF_MONTH or $PAYCHECK")
         if (!GoalMath.isValidDay(day)) throw badRequest("scheduleDay must be 1–28, or 31 for the last day")
     }
 }
@@ -397,7 +559,7 @@ internal fun Tx.resettleAfterUnpay(goalId: UUID, today: LocalDate) {
 }
 
 /** Locks [goalIds] in id order (the order every multi-goal write uses, so two never deadlock). */
-private fun Tx.lockGoals(goalIds: Collection<UUID>) {
+internal fun Tx.lockGoals(goalIds: Collection<UUID>) {
     if (goalIds.isEmpty()) return
     query("SELECT id FROM savings_goals WHERE id = ANY(?) ORDER BY id FOR UPDATE", uuids(goalIds)) { it.uuid("id") }
 }
@@ -458,9 +620,10 @@ internal fun Tx.userToday(userId: UUID, clock: Clock): LocalDate {
 }
 
 /**
- * Sets the monthly contributions aside: for every active goal whose account exists and is shown,
+ * Sets the scheduled contributions aside: for every active goal whose account exists and is shown,
  * each scheduled date that has come (in the person's time zone) gets one `scheduled` entry, keyed by
- * month so re-runs never count twice. A contribution that would pass the goal is cut to what's left,
+ * month so re-runs never count twice; a paycheck goal's every Nth new posted paycheck does, keyed by that
+ * deposit's id. Due auto increases raise the contribution first. A contribution that would pass the goal is cut to what's left,
  * and the goal becomes Reached. The only place money is set aside automatically: after every sync
  * ([runForUser]) and hourly ([SavingsTicker] → [runAll]). Each goal runs in its own transaction, so one
  * bad goal never holds up or rolls back another.
@@ -468,10 +631,10 @@ internal fun Tx.userToday(userId: UUID, clock: Clock): LocalDate {
 open class SavingsJob(private val db: Db, internal val clock: Clock = Clock.systemUTC()) {
     private val log = LoggerFactory.getLogger(SavingsJob::class.java)
 
-    /** Goals the job may act on: active, monthly, in an account that can hold a goal (else paused). */
+    /** Goals the job may act on: active, in an account that can hold a goal (else paused). */
     private val dueSql =
         """SELECT g.id FROM savings_goals g JOIN accounts a ON a.id = g.account_id
-           WHERE g.status = 'active' AND g.schedule = '$DAY_OF_MONTH' AND ${canHoldGoalSql("a")}"""
+           WHERE g.status = 'active' AND ${canHoldGoalSql("a")}"""
 
     /** Every person's goals (the hourly run). Returns how many entries were added. */
     suspend fun runAll(): Int = runEach(db.tx { query("$dueSql ORDER BY g.id") { it.uuid("id") } })
@@ -489,48 +652,74 @@ open class SavingsJob(private val db: Db, internal val clock: Clock = Clock.syst
     }
 
     /**
-     * One goal's due contributions, in [tx]. Skips a goal another transaction is changing right now
-     * (the next run picks it up), and writes only when something changed.
+     * One goal's due contributions, in [tx]: the monthly ones, or the paychecks posted since the last run, and any
+     * auto increases that fell due. Skips a goal another transaction is changing right now (the next run picks it
+     * up), and writes only when something changed.
      */
     open fun runGoal(tx: Tx, goalId: UUID): Int {
-        data class G(val goal: Long, val contribution: Long, val day: Int, val start: LocalDate, val through: LocalDate?, val zone: String?)
         val g = tx.one(
-            """SELECT g.goal_cents, g.contribution_cents, g.schedule_day, g.schedule_start, g.scheduled_through, u.time_zone
+            """SELECT g.goal_cents, g.contribution_cents, g.schedule, g.schedule_day, g.schedule_start, g.scheduled_through, g.account_id,
+                      g.paycheck_payer, g.paycheck_every, g.paychecks_counted, g.increase_kind, g.increase_value, g.increase_every_months,
+                      g.next_increase_on, g.increase_anchor, u.time_zone
                FROM savings_goals g JOIN users u ON u.id = g.user_id JOIN accounts a ON a.id = g.account_id
-               WHERE g.id = ? AND g.status = 'active' AND g.schedule = '$DAY_OF_MONTH' AND ${canHoldGoalSql("a")}
+               WHERE g.id = ? AND g.status = 'active' AND ${canHoldGoalSql("a")}
                FOR UPDATE OF g SKIP LOCKED""",
             goalId,
-        ) {
-            G(it.getLong("goal_cents"), it.getLong("contribution_cents"), it.getInt("schedule_day"), it.date("schedule_start"),
-                it.getObject("scheduled_through", LocalDate::class.java), it.getString("time_zone"))
-        } ?: return 0
+        ) { JobGoal(it) } ?: return 0
         val zone = g.zone?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneOffset.UTC
-        val today = clock.today(zone).toKotlinLocalDate()
+        val todayJ = clock.today(zone)
+        val today = todayJ.toKotlinLocalDate()
         val goal = Money(g.goal)
+        val start = g.start.toKotlinLocalDate()
         var saved = Money(tx.savedCents(goalId))
-        val startThrough = g.through?.toKotlinLocalDate()
-        var through = startThrough
-        var added = 0
-        while (saved < goal && added < 240) {
-            val next = GoalMath.nextScheduledDate(g.day, g.start.toKotlinLocalDate(), through)
-            if (next > today) break
-            val amount = GoalMath.cappedContribution(Money(g.contribution), saved, goal)
+        var contribution = Money(g.contribution)
+        var increase = g.increase
+        /** Raises the contribution by the increases due on or before [date] (shared rule: none before the schedule start). */
+        fun increaseUpTo(date: kotlinx.datetime.LocalDate) {
+            val inc = increase ?: return
+            val (amount, next) = GoalMath.applyIncreases(contribution, inc, start, date)
+            contribution = amount
+            increase = inc.copy(nextOn = next)
+        }
+        fun setAside(date: kotlinx.datetime.LocalDate, key: String, fromPaycheck: Boolean): Boolean {
+            increaseUpTo(date)
+            val amount = GoalMath.cappedContribution(contribution, saved, goal)
+            if (amount.isZero) return false
             val inserted = tx.update(
-                """INSERT INTO savings_entries (goal_id, kind, amount_cents, on_date, period_key) VALUES (?, 'scheduled', ?, ?, ?)
+                """INSERT INTO savings_entries (goal_id, kind, amount_cents, on_date, period_key, from_paycheck) VALUES (?, 'scheduled', ?, ?, ?, ?)
                    ON CONFLICT (goal_id, period_key) DO NOTHING""",
-                goalId, amount.cents, next.toJavaLocalDate(), GoalMath.periodKey(next),
+                goalId, amount.cents, date.toJavaLocalDate(), key, fromPaycheck,
             )
-            if (inserted > 0) { saved += amount; added++ }
-            through = next
+            if (inserted > 0) saved += amount
+            return inserted > 0
+        }
+        var added = 0
+        var through = g.through?.toKotlinLocalDate()
+        if (g.payer == null) {
+            while (saved < goal && added < 240) {
+                val next = GoalMath.nextScheduledDate(g.day, start, through)
+                if (next > today) break
+                if (setAside(next, GoalMath.periodKey(next), fromPaycheck = false)) added++
+                through = next
+            }
+        } else {
+            added += tx.countPaychecks(goalId, g, todayJ, { saved < goal }) { date, key -> setAside(date, key, fromPaycheck = true) }
         }
         val reached = saved >= goal
-        if (through != startThrough || reached) {
+        // A reached goal stops increasing (and saving); the rest catch up to today.
+        if (!reached) increaseUpTo(today)
+        val throughChanged = through != g.through?.toKotlinLocalDate()
+        val contributionChanged = contribution.cents != g.contribution || increase?.nextOn != g.increase?.nextOn
+        if (throughChanged || reached || contributionChanged) {
             tx.update(
-                "UPDATE savings_goals SET scheduled_through = ?, status = ?, updated_at = now() WHERE id = ?",
-                through?.toJavaLocalDate(), if (reached) GoalStatus.Reached.wire else GoalStatus.Active.wire, goalId,
+                """UPDATE savings_goals SET scheduled_through = ?, status = ?, contribution_cents = ?, next_increase_on = ?, updated_at = now()
+                   WHERE id = ?""",
+                through?.toJavaLocalDate(), if (reached) GoalStatus.Reached.wire else GoalStatus.Active.wire, contribution.cents,
+                increase?.nextOn?.toJavaLocalDate(), goalId,
             )
         }
-        if (added > 0) log.info("Set aside {} monthly contribution(s) for goal {}", added, goalId)
+        if (added > 0) log.info("Set aside {} scheduled contribution(s) for goal {}", added, goalId)
+        if (contributionChanged) log.info("Raised the contribution of goal {} to {}", goalId, contribution.cents)
         return added
     }
 }

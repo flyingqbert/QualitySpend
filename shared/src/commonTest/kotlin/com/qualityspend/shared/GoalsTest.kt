@@ -207,7 +207,7 @@ class GoalsTest {
         repo.refresh()
         server.on("PATCH /v1/goals/g1") { ok(json(goalDto(170_000).copy(name = "Sofa"))) }
         repo.update("g1", com.qualityspend.shared.model.GoalDraft("Sofa", Money(500_000), "acc", Money(20_000), 1))
-        assertEquals("""{"name":"Sofa","goalCents":null,"accountId":null,"contributionCents":null,"schedule":null,"scheduleDay":null,"status":null}""", server.bodyOf(server.requests.last()))
+        assertEquals("""{"name":"Sofa","goalCents":null,"accountId":null,"contributionCents":null,"schedule":null,"scheduleDay":null,"status":null,"paycheckPayer":null,"paycheckEvery":null,"autoIncrease":null}""", server.bodyOf(server.requests.last()))
 
         // Two adds in flight, each answered when the test says so (one handler, registered before either starts).
         val gateA = CompletableDeferred<Unit>()

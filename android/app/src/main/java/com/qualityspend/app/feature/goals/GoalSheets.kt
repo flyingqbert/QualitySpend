@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -47,6 +48,10 @@ import com.qualityspend.app.ui.designsystem.components.InlineErrorBanner
 import com.qualityspend.app.ui.designsystem.components.MoneyText
 import com.qualityspend.app.ui.designsystem.components.NavigationRow
 import com.qualityspend.app.ui.designsystem.components.OptionRow
+import com.qualityspend.app.ui.designsystem.components.PickerList
+import com.qualityspend.app.ui.designsystem.components.QsFilterChip
+import com.qualityspend.app.ui.designsystem.components.QsLabeledSwitch
+import com.qualityspend.app.ui.designsystem.components.QsSelectField
 import com.qualityspend.app.ui.designsystem.components.QsButtonSize
 import com.qualityspend.app.ui.designsystem.components.QsCheckboxRow
 import com.qualityspend.app.ui.designsystem.components.QsConfirmDialog
@@ -62,6 +67,8 @@ import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
 import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
 import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
+import com.qualityspend.shared.model.GoalSchedule
+import com.qualityspend.shared.model.IncreaseKind
 
 /** Budgets › Saving: one progress row per active / reached goal, "Completed  N", then "+ New goal". */
 @Composable
@@ -108,7 +115,11 @@ private fun GoalProgressRow(row: GoalRow, onAction: (GoalsAction) -> Unit) {
 @Composable
 fun GoalSheets(state: GoalsUiState, onAction: (GoalsAction) -> Unit) {
     state.detail?.let { GoalDetailSheet(it, onAction) }
-    state.editor?.let { GoalEditorSheet(it, onAction, linkPreparing = state.linkPreparing) }
+    state.editor?.let { e ->
+        // The paycheck list opens over the editor and hands back to it when it closes.
+        val picker = state.paycheckPicker
+        if (picker != null) PaycheckPickerSheet(picker, onAction) else GoalEditorSheet(e, onAction, linkPreparing = state.linkPreparing)
+    }
     state.money?.let { GoalMoneySheet(it, onAction) }
     state.entry?.let { GoalEntrySheet(it, onAction) }
     if (state.showCompleted) CompletedGoalsSheet(state.completed, onAction)
@@ -190,51 +201,19 @@ fun GoalEditorSheet(editor: GoalEditorState, onAction: (GoalsAction) -> Unit, as
                 imeAction = ImeAction.Next,
             )
             AccountField(editor, change, onLink = { onAction(GoalsAction.LinkAccount) })
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                QsTextField(
-                    value = form.amountText,
-                    onValueChange = { change(form.copy(amountText = it, amountError = null)) },
-                    label = stringResource(R.string.goal_contribution),
-                    prefix = "$",
-                    numeric = true,
-                    error = form.amountError?.asString(),
-                    imeAction = if (form.lastDay) ImeAction.Done else ImeAction.Next,
-                    onImeAction = { if (form.lastDay) onAction(GoalsAction.SaveGoal) },
-                )
-                if (!form.lastDay) {
-                    val dayError = form.dayError?.asString()
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(stringResource(R.string.goal_on_day), style = QsTheme.type.body, color = c.ink)
-                        QsTextField(
-                            value = form.dayText,
-                            onValueChange = { t -> change(form.copy(dayText = t.filter(Char::isDigit).take(2), dayError = null)) },
-                            label = stringResource(R.string.goal_day_a11y),
-                            showLabel = false,
-                            numeric = true,
-                            keyboardType = KeyboardType.Number,
-                            error = dayError,
-                            showErrorText = false,
-                            onImeAction = { onAction(GoalsAction.SaveGoal) },
-                            modifier = Modifier.width(76.dp),
-                        )
-                        Text(stringResource(R.string.goal_of_month), style = QsTheme.type.body, color = c.ink)
-                    }
-                    dayError?.let { FieldError(it) }
-                }
-                // The checkbox's own 12dp inset is pulled back so it lines up with the fields' edge.
-                QsCheckboxRow(
-                    text = stringResource(R.string.goal_last_day),
-                    checked = form.lastDay,
-                    onCheckedChange = { change(form.withLastDay(it)) },
-                    modifier = Modifier.offset(x = (-12).dp),
-                )
-                editor.nextText?.let { InfoNote(it, QsIcons.Calendar) }
-                editor.projectionText?.let { InfoNote(it, QsIcons.CheckCircle) }
-            }
+            val onPaychecks = form.schedule == GoalSchedule.Paycheck
+            QsTextField(
+                value = form.amountText,
+                onValueChange = { change(form.copy(amountText = it, amountError = null)) },
+                label = stringResource(if (onPaychecks) R.string.goal_contribution_paycheck else R.string.goal_contribution),
+                prefix = "$",
+                numeric = true,
+                error = form.amountError?.asString(),
+                imeAction = ImeAction.Next,
+            )
+            ScheduleField(form, change, onAction)
+            IncreaseField(form, change)
+            EditorPreview(editor)
             if (!isNew) {
                 QsDivider()
                 QsTextButton(
@@ -244,6 +223,214 @@ fun GoalEditorSheet(editor: GoalEditorState, onAction: (GoalsAction) -> Unit, as
                     muted = true,
                     modifier = Modifier.offset(x = (-12).dp),
                 )
+            }
+        }
+    }
+}
+
+/** "When": a day of the month, or every N paychecks from a payer. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ScheduleField(form: GoalForm, change: (GoalForm) -> Unit, onAction: (GoalsAction) -> Unit) {
+    val c = QsTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FieldLabel(stringResource(R.string.goal_when))
+        FlowRow(
+            Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            QsFilterChip(
+                stringResource(R.string.goal_schedule_day),
+                selected = form.schedule == GoalSchedule.DayOfMonth,
+                onClick = { onAction(GoalsAction.SetSchedule(GoalSchedule.DayOfMonth)) },
+                role = Role.RadioButton,
+            )
+            QsFilterChip(
+                stringResource(R.string.goal_schedule_paycheck),
+                selected = form.schedule == GoalSchedule.Paycheck,
+                onClick = { onAction(GoalsAction.SetSchedule(GoalSchedule.Paycheck)) },
+                role = Role.RadioButton,
+            )
+        }
+        if (form.schedule == GoalSchedule.DayOfMonth) {
+            if (!form.lastDay) {
+                val dayError = form.dayError?.asString()
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.goal_on_day), style = QsTheme.type.body, color = c.ink)
+                    QsTextField(
+                        value = form.dayText,
+                        onValueChange = { t -> change(form.copy(dayText = t.filter(Char::isDigit).take(2), dayError = null)) },
+                        label = stringResource(R.string.goal_day_a11y),
+                        showLabel = false,
+                        numeric = true,
+                        keyboardType = KeyboardType.Number,
+                        error = dayError,
+                        showErrorText = false,
+                        onImeAction = { onAction(GoalsAction.SaveGoal) },
+                        modifier = Modifier.width(76.dp),
+                    )
+                    Text(stringResource(R.string.goal_of_month), style = QsTheme.type.body, color = c.ink)
+                }
+                dayError?.let { FieldError(it) }
+            }
+            // The checkbox's own 12dp inset is pulled back so it lines up with the fields' edge.
+            QsCheckboxRow(
+                text = stringResource(R.string.goal_last_day),
+                checked = form.lastDay,
+                onCheckedChange = { change(form.withLastDay(it)) },
+                modifier = Modifier.offset(x = (-12).dp),
+            )
+        } else {
+            val paycheckLabel = stringResource(R.string.goal_paycheck)
+            QsSelectField(
+                label = paycheckLabel,
+                value = form.paycheck?.payerName ?: stringResource(R.string.goal_paycheck_pick),
+                onClick = { onAction(GoalsAction.OpenPaycheckPicker) },
+                placeholder = form.paycheck == null,
+                error = form.paycheckError?.asString(),
+            )
+            form.paycheckError?.let { FieldError(it.asString()) }
+            val everyError = form.everyError?.asString()
+            val every = form.everyText.trim().toIntOrNull() ?: 1
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.goal_every), style = QsTheme.type.body, color = c.ink)
+                QsTextField(
+                    value = form.everyText,
+                    onValueChange = { t -> change(form.copy(everyText = t.filter(Char::isDigit).take(2), everyError = null)) },
+                    label = stringResource(R.string.goal_every_a11y),
+                    showLabel = false,
+                    numeric = true,
+                    keyboardType = KeyboardType.Number,
+                    error = everyError,
+                    showErrorText = false,
+                    imeAction = ImeAction.Next,
+                    modifier = Modifier.width(76.dp),
+                )
+                Text(pluralStringResource(R.plurals.goal_paychecks_word, every), style = QsTheme.type.body, color = c.ink)
+            }
+            everyError?.let { FieldError(it) }
+        }
+    }
+}
+
+/** The live preview under the form: what it would do, as typed (next contribution, increase, projection). */
+@Composable
+internal fun EditorPreview(editor: GoalEditorState) {
+    if (editor.nextText == null && editor.projectionText == null && editor.increasePreview == null) return
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        editor.nextText?.let { InfoNote(it, QsIcons.Calendar) }
+        editor.increasePreview?.let { InfoNote(it, QsIcons.Sync) }
+        editor.projectionText?.let { InfoNote(it, QsIcons.CheckCircle) }
+    }
+}
+
+/** "Increase automatically": by a percent or a dollar amount, every N months. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun IncreaseField(form: GoalForm, change: (GoalForm) -> Unit) {
+    val c = QsTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        QsLabeledSwitch(
+            label = stringResource(R.string.goal_increase),
+            description = stringResource(R.string.goal_increase_description),
+            checked = form.increaseOn,
+            onCheckedChange = { change(form.copy(increaseOn = it, increaseError = null, increaseMonthsError = null)) },
+        )
+        if (!form.increaseOn) return@Column
+        val percent = form.increaseKind == IncreaseKind.Percent
+        FlowRow(
+            Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            QsFilterChip(
+                stringResource(R.string.goal_increase_percent),
+                selected = percent,
+                onClick = { change(form.copy(increaseKind = IncreaseKind.Percent, increaseError = null)) },
+                role = Role.RadioButton,
+            )
+            QsFilterChip(
+                stringResource(R.string.goal_increase_amount),
+                selected = !percent,
+                onClick = { change(form.copy(increaseKind = IncreaseKind.Amount, increaseError = null)) },
+                role = Role.RadioButton,
+            )
+        }
+        val valueError = form.increaseError?.asString()
+        val monthsError = form.increaseMonthsError?.asString()
+        val months = form.increaseMonthsText.trim().toIntOrNull() ?: 1
+        // Two groups that wrap as units ("By [5] %" / "every [12] months"), so a unit never leaves its field at large font.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.goal_increase_by), style = QsTheme.type.body, color = c.ink)
+                QsTextField(
+                    value = form.increaseText,
+                    onValueChange = { change(form.copy(increaseText = it, increaseError = null)) },
+                    label = stringResource(if (percent) R.string.goal_increase_by_percent_a11y else R.string.goal_increase_by_amount_a11y),
+                    showLabel = false,
+                    prefix = if (percent) null else "$",
+                    numeric = true,
+                    error = valueError,
+                    showErrorText = false,
+                    imeAction = ImeAction.Next,
+                    modifier = Modifier.width(if (percent) 76.dp else 112.dp),
+                )
+                if (percent) Text("%", style = QsTheme.type.body, color = c.ink)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.goal_increase_every), style = QsTheme.type.body, color = c.ink)
+                QsTextField(
+                    value = form.increaseMonthsText,
+                    onValueChange = { t -> change(form.copy(increaseMonthsText = t.filter(Char::isDigit).take(3), increaseMonthsError = null)) },
+                    label = stringResource(R.string.goal_increase_months_a11y),
+                    showLabel = false,
+                    numeric = true,
+                    keyboardType = KeyboardType.Number,
+                    error = monthsError,
+                    showErrorText = false,
+                    modifier = Modifier.width(76.dp),
+                )
+                Text(pluralStringResource(R.plurals.goal_months_word, months), style = QsTheme.type.body, color = c.ink)
+            }
+        }
+        valueError?.let { FieldError(it) }
+        monthsError?.let { FieldError(it) }
+    }
+}
+
+/** "Pick a paycheck": the account's repeating deposits. A tap picks it and goes back to the editor. */
+@Composable
+fun PaycheckPickerSheet(picker: PaycheckPickerState, onAction: (GoalsAction) -> Unit, asSheet: Boolean = true) {
+    FeatureSheet(stringResource(R.string.goal_paycheck_picker_title), onDismiss = { onAction(GoalsAction.DismissPaycheckPicker) }, asSheet = asSheet) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            when {
+                picker.loading -> SkeletonList(rows = 3)
+                picker.error != null -> InlineErrorBanner(picker.error, onRetry = { onAction(GoalsAction.RetryPaychecks) })
+                picker.empty -> EmptyState(
+                    title = stringResource(R.string.goal_paycheck_none_title),
+                    body = stringResource(R.string.goal_paycheck_none),
+                    icon = QsIcons.Bank,
+                    actionLabel = stringResource(R.string.goal_paycheck_none_action),
+                    // Closing without a payer goes back to a day of the month.
+                    onAction = { onAction(GoalsAction.DismissPaycheckPicker) },
+                )
+                else -> {
+                    Text(stringResource(R.string.goal_paycheck_picker_hint), style = QsTheme.type.caption, color = QsTheme.colors.muted)
+                    PickerList(picker.options, onPick = { onAction(GoalsAction.PickPaycheck(it.id)) })
+                }
             }
         }
     }
@@ -272,7 +459,7 @@ private fun AccountField(editor: GoalEditorState, change: (GoalForm) -> Unit, on
                     title = a.title,
                     subtitle = if (a.unavailable) stringResource(R.string.goal_account_unavailable) else a.subtitle,
                     selected = a.id == form.accountId,
-                    onClick = { change(form.copy(accountId = a.id, accountError = null)) },
+                    onClick = { change(form.withAccount(a.id)) },
                 )
             }
         }
@@ -298,6 +485,7 @@ fun GoalDetailSheet(detail: GoalDetailState, onAction: (GoalsAction) -> Unit, as
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Progress(detail)
+            detail.increaseText?.let { InfoNote(it, QsIcons.Sync) }
             Actions(detail, onAction)
             History(detail, onAction)
         }

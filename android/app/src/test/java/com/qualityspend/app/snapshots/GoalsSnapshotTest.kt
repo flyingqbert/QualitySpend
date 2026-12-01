@@ -1,5 +1,6 @@
 package com.qualityspend.app.snapshots
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
@@ -16,13 +17,19 @@ import com.qualityspend.app.feature.goals.GoalMoneySheet
 import com.qualityspend.app.feature.goals.GoalMoneyState
 import com.qualityspend.app.feature.goals.GoalsLocal
 import com.qualityspend.app.feature.goals.GoalsUiState
+import com.qualityspend.app.feature.goals.EditorPreview
+import com.qualityspend.app.feature.goals.IncreaseField
+import com.qualityspend.app.feature.goals.PaycheckPickerSheet
+import com.qualityspend.app.feature.goals.PaycheckPickerState
 import com.qualityspend.app.feature.goals.SavingSection
 import com.qualityspend.app.feature.goals.previewGoalsState
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import com.qualityspend.shared.fake.FakeQualitySpendData.Companion.ACCOUNT_SAMPLE
 import com.qualityspend.shared.fake.FakeQualitySpendData.Companion.GOAL_COUCH
 import com.qualityspend.shared.fake.FakeQualitySpendData.Companion.GOAL_TRIP
+import com.qualityspend.shared.model.GoalSchedule
 import com.qualityspend.shared.model.GoalStatus
+import com.qualityspend.shared.model.IncreaseKind
 import org.junit.Rule
 import org.junit.Test
 
@@ -117,5 +124,66 @@ class GoalsSnapshotTest {
                 {}, asSheet = false,
             )
         }
+    }
+
+    // ---------- Phase 4: paychecks and auto increase ----------
+
+    private val acme = data.paycheckCandidates.getValue(ACCOUNT_SAMPLE).first()
+
+    /** Every other Acme paycheck, +5% a year: the form as it opens (the preview is below the fold, like goal_new's sheet). */
+    @Test fun newGoalPaycheck() {
+        val form = GoalForm(
+            name = "Bike", goalText = "1,200", accountId = ACCOUNT_SAMPLE, amountText = "100",
+            schedule = GoalSchedule.Paycheck, paycheck = acme.schedule(2), everyText = "2",
+            increaseOn = true, increaseText = "5", increaseMonthsText = "12",
+        )
+        val state = previewGoalsState(data, GoalsLocal(editor = GoalEditorState(null, null, form)))
+        for (look in Look.entries) {
+            paparazzi.snap("goal_new_paycheck", look) { SheetFrame { GoalEditorSheet(state.editor!!, {}, asSheet = false) } }
+        }
+    }
+
+    /** The bottom of that form, below the fold in goal_new_paycheck: the increase row and the preview. */
+    @Test fun newGoalPaycheckIncrease() {
+        val form = GoalForm(
+            name = "Bike", goalText = "1,200", accountId = ACCOUNT_SAMPLE, amountText = "100",
+            schedule = GoalSchedule.Paycheck, paycheck = acme.schedule(2), everyText = "2",
+            increaseOn = true, increaseText = "5", increaseMonthsText = "12",
+        )
+        val editor = previewGoalsState(data, GoalsLocal(editor = GoalEditorState(null, null, form))).editor!!
+        for (look in listOf(Look.Light, Look.LargeFont)) {
+            paparazzi.snap("goal_new_paycheck_increase", look) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    IncreaseField(editor.form, {})
+                    EditorPreview(editor)
+                }
+            }
+        }
+    }
+
+    @Test fun paycheckErrors() = paparazzi.snap("goal_paycheck_errors") {
+        val form = GoalForm.from(data.couch).copy(
+            schedule = GoalSchedule.Paycheck,
+            everyText = "",
+            paycheckError = UiText.res(R.string.goal_error_paycheck),
+            everyError = UiText.res(R.string.goal_error_every, 26),
+            increaseOn = true,
+            increaseKind = IncreaseKind.Amount,
+            increaseText = "",
+            increaseError = UiText.res(R.string.goal_error_increase_amount),
+        )
+        val state = previewGoalsState(data, GoalsLocal(editor = GoalEditorState(GOAL_COUCH, data.couch.name, form)))
+        SheetFrame { GoalEditorSheet(state.editor!!, {}, asSheet = false) }
+    }
+
+    @Test fun paycheckPicker() {
+        val picker = PaycheckPickerState(loading = false, candidates = data.paycheckCandidates.getValue(ACCOUNT_SAMPLE), selected = acme.payer)
+        for (look in Look.entries) {
+            paparazzi.snap("goal_paycheck_picker", look) { SheetFrame { PaycheckPickerSheet(picker, {}, asSheet = false) } }
+        }
+    }
+
+    @Test fun paycheckPickerEmpty() = paparazzi.snap("goal_paycheck_picker_empty") {
+        SheetFrame { PaycheckPickerSheet(PaycheckPickerState(loading = false, candidates = emptyList()), {}, asSheet = false) }
     }
 }

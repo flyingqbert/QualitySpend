@@ -4,6 +4,11 @@ import com.qualityspend.shared.api.AddEntryRequest
 import com.qualityspend.shared.api.CreateGoalRequest
 import com.qualityspend.shared.api.QualitySpendApi
 import com.qualityspend.shared.api.UpdateGoalRequest
+import com.qualityspend.shared.api.AutoIncreaseDto
+import com.qualityspend.shared.model.GoalSchedule
+import com.qualityspend.shared.model.PaycheckCandidate
+import com.qualityspend.shared.model.edited
+import com.qualityspend.shared.model.toDto
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.Loadable
@@ -42,6 +47,9 @@ internal fun GoalDraft.problem(): AppError? = when {
     !GoalMath.isValidAmount(goal) -> AppError.Validation("Enter the goal amount.")
     !GoalMath.isValidAmount(contribution) -> AppError.Validation("Enter how much to set aside each month.")
     !GoalMath.isValidDay(scheduleDay) -> AppError.Validation("Pick a day from 1 to 28, or the last day.")
+    paycheck != null && !GoalMath.isValidPaycheckEvery(paycheck.every) ->
+        AppError.Validation("Save on every 1 to ${GoalMath.PAYCHECK_EVERY_MAX} paychecks.")
+    increase != null && !GoalMath.isValidIncrease(increase) -> AppError.Validation("Check the automatic increase.")
     else -> null
 }
 
@@ -79,8 +87,20 @@ internal fun GoalDraft.changesFrom(before: SavingsGoal?): UpdateGoalRequest {
         accountId = accountId?.takeIf { before == null || it != before.accountId },
         contributionCents = contribution.cents.takeIf { before == null || it != before.contribution.cents },
         scheduleDay = scheduleDay.takeIf { before == null || it != before.scheduleDay },
+        schedule = (if (paycheck != null) GoalSchedule.Paycheck else GoalSchedule.DayOfMonth).wire
+            .takeIf { before == null || it != before.schedule.wire },
+        paycheckPayer = paycheck?.payer?.takeIf { before == null || it != before.paycheck?.payer },
+        paycheckEvery = paycheck?.every?.takeIf { before == null || it != before.paycheck?.every },
+        autoIncrease = when {
+            before != null && increase == before.increase?.plan -> null
+            increase == null -> if (before == null) null else AutoIncreaseDto(INCREASE_OFF, 0, 0)
+            else -> increase.toDto()
+        },
     )
 }
+
+/** [AutoIncreaseDto.kind] that turns an auto increase off. */
+internal const val INCREASE_OFF = "off"
 
 internal class GoalsRepositoryImpl(
     private val api: QualitySpendApi,
@@ -156,7 +176,14 @@ internal class GoalsRepositoryImpl(
     override suspend fun create(draft: GoalDraft): ApiResult<SavingsGoal> {
         draft.problem()?.let { return ApiResult.Err(it) }
         val accountId = draft.accountId ?: return ApiResult.Err(AppError.Validation("Pick an account."))
-        val req = CreateGoalRequest(draft.name.trim(), draft.goal.cents, accountId, draft.contribution.cents, scheduleDay = draft.scheduleDay)
+        val req = CreateGoalRequest(
+            draft.name.trim(), draft.goal.cents, accountId, draft.contribution.cents,
+            schedule = (if (draft.paycheck != null) GoalSchedule.Paycheck else GoalSchedule.DayOfMonth).wire,
+            scheduleDay = draft.scheduleDay,
+            paycheckPayer = draft.paycheck?.payer,
+            paycheckEvery = draft.paycheck?.every ?: 1,
+            autoIncrease = draft.increase?.toDto(),
+        )
         return api.createGoal(req).map { it.toDomain() }.also { r ->
             if (r is ApiResult.Ok) _goals.update { it.copy(value = (it.value.orEmpty() + r.value).sorted()) }
         }
@@ -167,10 +194,7 @@ internal class GoalsRepositoryImpl(
         val before = goal(id)
         val req = draft.changesFrom(before)
         if (before != null && req == UpdateGoalRequest()) return ApiResult.Ok(before)
-        return edit(id, req) { g ->
-            g.copy(name = draft.name.trim(), goal = draft.goal, accountId = draft.accountId ?: g.accountId, contribution = draft.contribution, scheduleDay = draft.scheduleDay)
-                .withSaved(Money.ZERO, clock.today())
-        }
+        return edit(id, req) { g -> g.edited(draft, clock.today()) }
     }
 
     override suspend fun setStatus(id: String, status: GoalStatus): ApiResult<SavingsGoal> =
@@ -181,6 +205,9 @@ internal class GoalsRepositoryImpl(
                 else -> g.copy(status = status)
             }
         }
+
+    override suspend fun paycheckCandidates(accountId: String): ApiResult<List<PaycheckCandidate>> =
+        api.paycheckCandidates(accountId).map { l -> l.map { it.toDomain() } }
 
     override suspend fun delete(id: String): ApiResult<Unit> {
         val before = _goals.value.value

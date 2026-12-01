@@ -96,7 +96,10 @@ class SyncService(
             // A removed purchase that was paid from savings gives the goal its money back first.
             if (removed.isNotEmpty()) {
                 val gone = removed.mapNotNull { one("SELECT id FROM transactions WHERE plaid_txn_id = ? AND user_id = ?", it, item.userId) { r -> r.uuid("id") } }
-                releasePaid(gone, userToday(item.userId, savings.clock))
+                val today = userToday(item.userId, savings.clock)
+                releasePaid(gone, today)
+                // A removed deposit a goal counted as a paycheck stops counting (a re-sent one counts once).
+                releasePaychecks(gone, today)
             }
             removed.forEach { update("DELETE FROM transactions WHERE plaid_txn_id = ? AND user_id = ?", it, item.userId) }
             update(

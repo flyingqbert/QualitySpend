@@ -28,6 +28,43 @@
     <string name="goal_day_a11y">Day of the month</string>
     <string name="goal_of_month">of the month</string>
     <string name="goal_last_day">Last day of the month</string>
+    <!-- Phase 4: paychecks and auto increase -->
+    <string name="goal_when">When</string>
+    <string name="goal_schedule_day">Day of the month</string>
+    <string name="goal_schedule_paycheck">Paycheck</string>
+    <string name="goal_contribution_paycheck">Set aside each time</string>
+    <string name="goal_paycheck">Paycheck</string>
+    <string name="goal_paycheck_pick">Pick a paycheck</string>
+    <string name="goal_every">Every</string>
+    <string name="goal_every_a11y">Every how many paychecks</string>
+    <plurals name="goal_paychecks_word">
+        <item quantity="one">paycheck</item>
+        <item quantity="other">paychecks</item>
+    </plurals>
+    <string name="goal_increase">Increase automatically</string>
+    <string name="goal_increase_description">Save more as your pay goes up</string>
+    <string name="goal_increase_percent">Percent</string>
+    <string name="goal_increase_amount">Dollar amount</string>
+    <string name="goal_increase_by">By</string>
+    <string name="goal_increase_by_percent_a11y">Increase by, percent</string>
+    <string name="goal_increase_by_amount_a11y">Increase by, dollars</string>
+    <string name="goal_increase_every">every</string>
+    <string name="goal_increase_months_a11y">Every how many months</string>
+    <plurals name="goal_months_word">
+        <item quantity="one">month</item>
+        <item quantity="other">months</item>
+    </plurals>
+    <string name="goal_paycheck_picker_title">Pick a paycheck</string>
+    <string name="goal_paycheck_picker_hint">Deposits that repeat in this account. Saving starts with the next one.</string>
+    <string name="goal_paycheck_none_title">No paychecks yet</string>
+    <string name="goal_paycheck_none">Paychecks show up here once the same payer has deposited into this account at least twice.</string>
+    <string name="goal_paycheck_none_action">Save on a day of the month</string>
+    <string name="goal_error_paycheck">Pick which paycheck to save from.</string>
+    <string name="goal_error_every">Enter 1 to %1$d paychecks.</string>
+    <string name="goal_error_increase_percent">Enter a percent up to 100.</string>
+    <string name="goal_error_increase_amount">Enter how much to add.</string>
+    <string name="goal_error_increase_months">Enter 1 to %1$d months.</string>
+    <string name="goal_error_account_first">Pick an account first.</string>
     <string name="goal_create">Create goal</string>
     <string name="goal_save">Save changes</string>
     <string name="goal_saving">Saving…</string>

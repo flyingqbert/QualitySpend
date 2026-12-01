@@ -22,6 +22,7 @@ import com.qualityspend.shared.model.RuleDraft
 import com.qualityspend.shared.model.RuleSaved
 import com.qualityspend.shared.model.SavingsEntry
 import com.qualityspend.shared.model.SavingsGoal
+import com.qualityspend.shared.model.PaycheckCandidate
 import com.qualityspend.shared.model.Split
 import com.qualityspend.shared.model.SyncResult
 import com.qualityspend.shared.model.Transaction
@@ -240,6 +241,8 @@ interface GoalsRepository {
      * a completed or paid goal ([GoalStatus.Active]).
      */
     suspend fun setStatus(id: String, status: GoalStatus): ApiResult<SavingsGoal>
+    /** Repeating deposits into [accountId] to save on ("Every [N] paychecks"), newest payer first. Not cached. */
+    suspend fun paycheckCandidates(accountId: String): ApiResult<List<PaycheckCandidate>>
     /** Deletes the goal and its history; purchases paid from it count in budgets again. */
     suspend fun delete(id: String): ApiResult<Unit>
     /** One-time add; allowed past the goal. */

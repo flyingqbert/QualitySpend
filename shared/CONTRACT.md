@@ -122,18 +122,35 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   review queue) but out of Overview and budgets (`TransactionFilter(overviewOnly = true)` mirrors that).
 - `SavingsGoal(id, name, position, goal, accountId: String? /*null after its bank was removed: saving pauses*/, contribution,
   scheduleDay /*1–28 or GoalMath.LAST_DAY = 31*/, status: GoalStatus /*Active, Reached, Paid, Completed*/, saved,
-  scheduleStart, scheduledThrough /*schedule bookkeeping for nextContribution: never show these*/)` with `left`.
+  scheduleStart, scheduledThrough /*schedule bookkeeping for nextContribution: never show these*/, paycheck: PaycheckSchedule?,
+  increase: AutoIncrease?)` with `left` and `schedule` (`GoalSchedule.DayOfMonth` / `Paycheck`, from `paycheck`).
+  `PaycheckSchedule(payer /*the server's merchant key*/, payerName, every /*1 = every paycheck, 2 = every other*/, counted
+  /*paychecks seen since the schedule started*/, lastOn, cadenceDays /*the payer's latest deposit and usual gap: null = unknown*/)`;
+  `AutoIncrease(plan: IncreasePlan(kind: IncreaseKind /*Percent (value in basis points) or Amount (cents)*/, value, everyMonths), nextOn,
+  anchor /*the first increase: each one falls on anchor + k × everyMonths, so the 31st stays the month's end*/)`.
+  `PaycheckCandidate(payer, name, cadenceDays?, recent: List<Deposit(date, amount)>)` (newest first) with `schedule(every)`.
   **`status.holdsMoney` (Active or Reached) is what every list and total filters on**, never a hand-written status list.
   Money is set aside on paper only; a goal is never a category (not in pickers, rules, spending or review).
   `SavingsEntry(id, goalId, kind: EntryKind /*Scheduled, OneTime, Withdrawal, Paid*/, amount /*+ adds, − takes*/, onDate,
-  transactionId, note, createdAt)` with `isPending` (optimistic, not saved yet); `GoalDraft(name, goal, accountId?, contribution, scheduleDay)`
+  transactionId, note, createdAt, fromPaycheck)` with `isPending` (optimistic, not saved yet); `GoalDraft(name, goal, accountId?, contribution,
+  scheduleDay, paycheck: PaycheckSchedule? /*null = day of the month*/, increase: IncreasePlan? /*null = off*/)`
   (`accountId` is required to create; null on an edit keeps the goal's account, so a goal whose bank was removed can be renamed).
 - `GoalMath` (the server's contribution job uses it too): `LAST_DAY`, `MAX_CENTS` ($10M), `NAME_MAX` (40), `NOTE_MAX` (200),
   `scheduledDate(month, day)` (31 clamps to the last day), `nextScheduledDate(day, scheduleStart, scheduledThrough)` (one per
   calendar month; a goal that goes back to saving restarts from today, no catch-up), `periodKey(date)` → `"2026-12"`,
   `cappedContribution`, `statusFor(status, saved, goal)` (Paid/Completed never change: their ledger is closed),
   `canWithdraw`, `projectedReachDate(goal, today)`, `paidAmount(purchase, saved)` (min of the two); `goal.withSaved(delta, today)`,
-  `goal.reopened(today)`, `goal.canPayFrom` (holds money and has some), `goal.afterPaying(amount, today)` (emptied → Paid, else
+  `goal.reopened(today)`, `goal.edited(draft, today)`. **What an edit resets is one shared rule, `GoalMath.scheduleEdit(before:
+  ScheduleSide, after: ScheduleSide, accountChanged)` → `ScheduleEdit(restart, resetCount, moveIncrease)`**, used by the server's PATCH
+  and `edited`: switching schedules, another payer, or another account for a paycheck goal restarts from today (deposits before it
+  don't count) and resets the count; a new "every" resets the count (the next paycheck saves); turning the increase on or a new
+  `everyMonths` moves the next increase (and anchor) to everyMonths from today (`startIncrease`); a new amount keeps the date.
+  `draft.newGoal(today)`. Paychecks: `paycheckSaves(counted, every)` (the first counted saves, then every Nth), `paychecksUntilNext`,
+  `expectedPaycheck(p, today, k)` (from `lastOn` + `cadenceDays`; null when unknown). Auto increase: `increased(contribution, plan)`
+  (percent rounded half up to the cent), `applyIncreases(contribution, increase, scheduleStart, upTo)` (increases due before
+  `scheduleStart`, i.e. while reached/completed/paused, are skipped, not caught up), `effectiveIncrease(goal, today)`, `plusMonths`.
+  An increase due today counts as applied (the job applies it on its first run today). `upcoming(goal, today)`: the coming (date, amount) contributions with increases applied, which `projectedReachDate` and
+  `nextContribution` use (empty for paychecks without a known cadence). `goal.canPayFrom` (holds money and has some), `goal.afterPaying(amount, today)` (emptied → Paid, else
   settles like a take-out), `goal.afterUnpaying(amount, today)` (Paid reopens). `GoalPayment(transaction, goal, reachedBefore)` with
   `moneyLeft` and `asksKeepOrTakeOut` (only a goal that had reached its target asks; one still saving keeps what's left).
 - Paused: `account.canHoldGoal` (shown checking/savings) and `goal.isPaused(accounts)` (active, and its account is missing,
@@ -162,12 +179,17 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
 - `connectionSubtitle(c, now)` → `"Connected · synced 2 min ago"` / `"Needs re-auth"`;
   `deviceSubtitle(d, now)` → `"This device · active now"`, `"iOS · active 3 hours ago"`.
 - `splitBalance(total, lines)` → `SplitBalance(allocated, remaining, fullyAllocated, text "Fully allocated" | "$0.99 left to assign" | "$1.00 over")`.
-- Goals: `goal.scheduleText()` → `"$200 on the 1st"`, `"$200 on the last day"`; `goal.nextContribution(today, accountUsable)`
-  → `.text` `"Next: $210 on Mar 1"` / `.inlineText` `"next $210 on Mar 1"` (null once reached/completed or paused);
+- Goals: `goal.scheduleText(today?)` → `"$200 on the 1st"`, `"$200 on the last day"`, `"$100 every paycheck"`, `"$100 every other
+  paycheck"`, `"$100 every 3 paychecks"` (with `today`, the contribution after increases already due); `goal.nextContribution(today, accounts)`
+  → `.text` `"Next: $210 on Mar 1"` / `.inlineText` `"next $210 on Mar 1"`; paychecks `"Next: $100 around Dec 11"` (expected from the
+  payer's cadence) or, without one, `"Next: $100 on the next paycheck"` / `"Next: $100 in 2 paychecks"` (null once reached/completed or paused);
+  `goal.increaseText(today)` → `"Increases 5% every 3 months · next on Mar 1"` (`IncreasePlan.text()` without the date; `percentText(250)` →
+  `"2.5%"`); `candidate.subtitle()` → `"Every 2 weeks · last $2,150 on Nov 28"` / `"2 deposits · last $40 on Nov 3"` (`cadenceText(days)`); dates 300+ days out show
+  the year (`aheadDateText`: "next on Nov 28, 2027", "Next: $200 around Nov 26, 2027");
   `goal.projectionText(today)` → `"Reaches $1,200 by Nov 2027"`; `goal.display(today, accountUsable)` → `GoalDisplay(savedText
   "$1,700", ofText "of $5,000", statusText (schedule | "Paused: pick an account" | "Goal reached" | "Completed"), progressLine
-  "$3,300 to go · next $200 on Dec 1", progress, percent, reached, paused, accessibilityText, barLabel, barState)`;
-  `entry.display(today)` → `EntryDisplay(title "Monthly" | "Added" | "Taken out" | "Paid", amountText "+$500.00", dateText "Aug 14", note)`.
+  "$3,300 to go · next $200 on Dec 1", progress, percent, reached, paused, accessibilityText, barLabel, barState, increaseText)`;
+  `entry.display(today)` → `EntryDisplay(title "Monthly" | "Paycheck" | "Added" | "Taken out" | "Paid", amountText "+$500.00", dateText "Aug 14", note)`.
   Paid from savings: `paidFromGoal.text` → `"Paid from Couch"` (list chip, detail row), `.amountText` → `"$212.63"`,
   `.accessibilityText` → `"Paid from Couch, $212.63 from savings, left out of budgets"`; `goal.pickerSubtitle(purchase)` →
   `"$1,700 saved"` or, short of the purchase, `"$100 saved · covers $100 of $212.63"`; `payment.moneyLeftDisplay()` →
@@ -307,6 +329,7 @@ interface GoalsRepository {
     fun entries(goalId: String): StateFlow<Loadable<List<SavingsEntry>>>  // newest first, after refreshEntries
     suspend fun refreshEntries(goalId: String): ApiResult<List<SavingsEntry>>
     suspend fun create(draft: GoalDraft): ApiResult<SavingsGoal>     // not optimistic; DuplicateName for a used name
+    suspend fun paycheckCandidates(accountId: String): ApiResult<List<PaycheckCandidate>>  // not cached; the editor's paycheck picker
     suspend fun update(id: String, draft: GoalDraft): ApiResult<SavingsGoal>      // optimistic; sends only what changed
     suspend fun setStatus(id: String, status: GoalStatus): ApiResult<SavingsGoal> // Completed = Mark complete, Paid = "Take $X out", Active = reopen a completed/paid goal
     suspend fun delete(id: String): ApiResult<Unit>                 // optimistic
@@ -320,7 +343,16 @@ interface GoalsRepository {
 }
 ```
 
-Monthly contributions come only from the server (after each sync and hourly). Saving pauses while a goal's account is
+Scheduled contributions come only from the server (after each sync and hourly). Paychecks: each new posted deposit from
+the payer into the goal's account (on/after the schedule start) counts once; every Nth (starting with the first) sets the
+contribution aside, keyed by that posted deposit's id (pending deposits wait until they post). Every matching deposit counts, so a
+bonus or a second same-day deposit from the payer shifts the rhythm. Switching to paychecks counts deposits from today on. When the
+bank removes a counted deposit, its contribution is soft-removed (restoring it is 409 `paycheck_removed`, shown with its message like `purchase_removed`), it stops
+counting and `counted` steps back one, so a deposit re-sent under a new id saves once. Known limits: if the removed
+paycheck isn't the latest one counted (or was counted before a reset of `every`/payer), stepping back can shift the
+every-N rhythm by one, so one contribution moves to the next paycheck; and if the removal drops a Reached goal back to
+saving, it saves from today (no catch-up), so a re-sent deposit dated earlier doesn't count. Due auto increases raise
+`contribution` first (on the job's run; the apps show them via `effectiveIncrease`) and stop once the goal is reached or closed. Saving pauses while a goal's account is
 hidden or its bank removed, and resumes from that day with no catch-up: so hiding and showing the account again within one
 month, after that month's scheduled day passed while hidden, skips that month. Ledger writes on a goal that doesn't
 hold money fail (`goal_closed` → `Validation`; `already_paid` → `Validation`). Paid from savings lives in `GoalsRepository`
@@ -329,7 +361,8 @@ paid or an empty goal fails locally (`payProblem`). Removing or restoring a "Pai
 purchase too, and deleting a goal clears "Paid from" on its cached purchases (budgets refresh). The fake leaves a paid purchase out of November's category spending and the uncategorized count. The fake's `remove(itemId)` clears the
 removed accounts from goals, like the server. Failed optimistic adds reverse only their own amount. Pull-to-refresh on
 Budgets refreshes goals (and open ledgers) after `syncAll()`. Fake data: "Couch" ($1,700 of $5,000, $200 on the 1st, 7 ledger lines) and "Summer trip"
-($3,000 of $3,000, reached), both in "Checking ••0000" (`GOAL_COUCH`, `GOAL_TRIP`).
+($3,000 of $3,000, reached), both in "Checking ••0000" (`GOAL_COUCH`, `GOAL_TRIP`); paycheck candidates for that account:
+"Acme Corp Payroll" (`PAYER_ACME`, every 2 weeks, last $2,150 on Nov 27) and "Venmo" (2 deposits, no cadence).
 
 ### Review queue (the "≤ 2 taps" flow)
 `reviewQueue.items` = transactions with `needsReview`, newest first. `categorize(id, cat)` marks reviewed by

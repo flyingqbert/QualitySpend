@@ -162,6 +162,9 @@ class QualitySpendApi(
     suspend fun removePaidFromGoal(transactionId: String): ApiResult<PaidFromGoalResult> =
         send(HttpMethod.Delete, "/v1/transactions/${transactionId.p}/paid-from-goal")
     suspend fun goals(): ApiResult<List<SavingsGoalDto>> = get("/v1/goals")
+    /** Repeating deposits into [accountId] to save on (newest payer first). */
+    suspend fun paycheckCandidates(accountId: String): ApiResult<List<PaycheckCandidateDto>> =
+        get("/v1/goals/paycheck-candidates") { parameter("accountId", accountId) }
     suspend fun createGoal(req: CreateGoalRequest): ApiResult<SavingsGoalDto> = send(HttpMethod.Post, "/v1/goals", req)
     suspend fun updateGoal(id: String, req: UpdateGoalRequest): ApiResult<SavingsGoalDto> = send(HttpMethod.Patch, "/v1/goals/${id.p}", req)
     suspend fun deleteGoal(id: String): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/goals/${id.p}")

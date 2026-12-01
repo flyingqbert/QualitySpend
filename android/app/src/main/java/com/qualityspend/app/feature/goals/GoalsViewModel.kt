@@ -10,6 +10,7 @@ import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.model.GoalMath
 import com.qualityspend.shared.model.EntryKind
+import com.qualityspend.shared.model.GoalSchedule
 import com.qualityspend.shared.model.GoalStatus
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.repo.AppClock
@@ -88,7 +89,32 @@ class GoalsViewModel(
             }
             is GoalsAction.EditForm -> local.update { l -> l.copy(editor = l.editor?.copy(form = action.form)) }
             GoalsAction.SaveGoal -> saveGoal()
-            GoalsAction.DismissEditor -> local.update { it.copy(editor = null) }
+            GoalsAction.DismissEditor -> local.update { it.copy(editor = null, paycheckPicker = null) }
+            is GoalsAction.SetSchedule -> {
+                val form = local.value.editor?.form ?: return
+                local.update { l -> l.copy(editor = l.editor?.copy(form = form.copy(schedule = action.schedule, paycheckError = null, dayError = null))) }
+                // Fewest taps: switching to paychecks with none picked goes straight to the list.
+                if (action.schedule == GoalSchedule.Paycheck && form.paycheck == null) openPaycheckPicker()
+            }
+            GoalsAction.OpenPaycheckPicker, GoalsAction.RetryPaychecks -> openPaycheckPicker()
+            is GoalsAction.PickPaycheck -> {
+                val candidate = local.value.paycheckPicker?.candidates?.firstOrNull { it.payer == action.payer } ?: return
+                local.update { l ->
+                    val e = l.editor ?: return@update l.copy(paycheckPicker = null)
+                    val every = e.form.everyText.trim().toIntOrNull()?.takeIf(GoalMath::isValidPaycheckEvery) ?: 1
+                    l.copy(
+                        editor = e.copy(form = e.form.copy(schedule = GoalSchedule.Paycheck, paycheck = candidate.schedule(every), paycheckError = null)),
+                        paycheckPicker = null,
+                    )
+                }
+            }
+            // Closed without a payer: back to a day of the month, so the form isn't left on a schedule it can't save.
+            GoalsAction.DismissPaycheckPicker -> local.update { l ->
+                val e = l.editor
+                val form = e?.form?.takeIf { it.schedule == GoalSchedule.Paycheck && it.paycheck == null }
+                    ?.copy(schedule = GoalSchedule.DayOfMonth, paycheckError = null)
+                l.copy(paycheckPicker = null, editor = if (form != null) e.copy(form = form) else e)
+            }
             GoalsAction.AskDelete -> {
                 val e = local.value.editor ?: return
                 val id = e.goalId ?: return
@@ -126,6 +152,30 @@ class GoalsViewModel(
     }
 
     private fun say(message: UiMessage) = local.update { it.copy(message = message) }
+
+    /** Loads the account's repeating deposits into the picker (an account has to be picked first). */
+    private fun openPaycheckPicker() {
+        val form = local.value.editor?.form ?: return
+        val accountId = form.accountId
+        if (accountId == null) {
+            local.update { l -> l.copy(editor = l.editor?.copy(form = form.copy(accountError = UiText.res(R.string.goal_error_account_first)))) }
+            return
+        }
+        local.update { it.copy(paycheckPicker = PaycheckPickerState(loading = true)) }
+        viewModelScope.launch {
+            val r = goals.paycheckCandidates(accountId)
+            local.update { l ->
+                // Closed, or the account changed while loading: drop the answer.
+                if (l.paycheckPicker == null || l.editor?.form?.accountId != accountId) return@update l
+                l.copy(
+                    paycheckPicker = when (r) {
+                        is ApiResult.Ok -> PaycheckPickerState(loading = false, candidates = r.value)
+                        is ApiResult.Err -> PaycheckPickerState(loading = false, error = r.error.readMessage)
+                    },
+                )
+            }
+        }
+    }
 
     private fun saveGoal() {
         val editor = local.value.editor ?: return

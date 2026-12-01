@@ -253,4 +253,112 @@ class GoalsViewModelTest : VmTest() {
         assertFalse(vm.state.value.detail!!.paused)
         assertEquals("\$3,300 to go · next \$200 on Dec 1", vm.state.value.detail!!.progressLine)
     }
+
+    // ---------- Phase 4: paychecks and auto increase ----------
+
+    @Test fun `switching to paychecks opens the picker, and a picked payer saves a paycheck goal`() = runVm {
+        val vm = vm(); collect(vm.state)
+        vm.onAction(GoalsAction.NewGoal)
+        vm.onAction(GoalsAction.EditForm(vm.state.value.editor!!.form.copy(name = "Bike", goalText = "1,200", amountText = "100")))
+        vm.onAction(GoalsAction.SetSchedule(com.qualityspend.shared.model.GoalSchedule.Paycheck))
+        val picker = vm.state.value.paycheckPicker!!
+        assertEquals(listOf("Acme Corp Payroll", "Venmo"), picker.options.map { it.name })
+        assertEquals("Every 2 weeks · last \$2,150 on Nov 27", picker.options.first().subtitle)
+
+        vm.onAction(GoalsAction.PickPaycheck(FakeQualitySpendData.PAYER_ACME))
+        assertNull(vm.state.value.paycheckPicker)
+        val editor = vm.state.value.editor!!
+        assertEquals("Acme Corp Payroll", editor.form.paycheck!!.payerName)
+        assertEquals("Next: \$100 around Dec 11", editor.nextText)
+        assertEquals("Reaches \$1,200 by May 2027", editor.projectionText)
+
+        vm.onAction(GoalsAction.EditForm(editor.form.copy(everyText = "2")))
+        assertEquals("Reaches \$1,200 by Oct 2027", vm.state.value.editor!!.projectionText)
+        vm.onAction(GoalsAction.SaveGoal)
+        assertNull(vm.state.value.editor)
+        val bike = backend.goals.goals.value.value!!.first { it.name == "Bike" }
+        assertEquals(2, bike.paycheck!!.every)
+        assertEquals("\$100 every other paycheck", vm.state.value.rows.first { it.model.categoryName == "Bike" }.model.status)
+    }
+
+    @Test fun `paycheck schedule needs a payer and a valid every, and the picker reports problems`() = runVm {
+        val vm = vm(); collect(vm.state)
+        vm.onAction(GoalsAction.NewGoal)
+        vm.onAction(GoalsAction.EditForm(GoalForm(name = "Bike", goalText = "1200", amountText = "100", schedule = com.qualityspend.shared.model.GoalSchedule.Paycheck, everyText = "0")))
+        vm.onAction(GoalsAction.SaveGoal)
+        val form = vm.state.value.editor!!.form
+        assertEquals(UiText.res(R.string.goal_error_paycheck), form.paycheckError)
+        assertEquals(UiText.res(R.string.goal_error_every, GoalMath.PAYCHECK_EVERY_MAX), form.everyError)
+
+        // No account picked yet: say so instead of opening an empty list.
+        vm.onAction(GoalsAction.OpenPaycheckPicker)
+        assertNull(vm.state.value.paycheckPicker)
+        assertEquals(UiText.res(R.string.goal_error_account_first), vm.state.value.editor!!.form.accountError)
+
+        vm.onAction(GoalsAction.EditForm(vm.state.value.editor!!.form.withAccount(ACCOUNT_SAMPLE)))
+        backend.failNext = AppError.Offline
+        vm.onAction(GoalsAction.OpenPaycheckPicker)
+        assertNotNull(vm.state.value.paycheckPicker!!.error)
+        vm.onAction(GoalsAction.RetryPaychecks)
+        assertEquals(2, vm.state.value.paycheckPicker!!.options.size)
+        vm.onAction(GoalsAction.DismissPaycheckPicker)
+        assertNull(vm.state.value.paycheckPicker)
+        assertNotNull(vm.state.value.editor)
+    }
+
+    @Test fun `auto increase validates, previews and saves`() = runVm {
+        val vm = vm(); collect(vm.state)
+        vm.onAction(GoalsAction.NewGoal)
+        val base = vm.state.value.editor!!.form.copy(name = "Bike", goalText = "5000", amountText = "200", increaseOn = true)
+        vm.onAction(GoalsAction.EditForm(base.copy(increaseText = "101")))
+        vm.onAction(GoalsAction.SaveGoal)
+        assertEquals(UiText.res(R.string.goal_error_increase_percent), vm.state.value.editor!!.form.increaseError)
+        vm.onAction(GoalsAction.EditForm(base.copy(increaseKind = com.qualityspend.shared.model.IncreaseKind.Amount, increaseText = "", increaseMonthsText = "0")))
+        vm.onAction(GoalsAction.SaveGoal)
+        assertEquals(UiText.res(R.string.goal_error_increase_amount), vm.state.value.editor!!.form.increaseError)
+        assertEquals(UiText.res(R.string.goal_error_increase_months, GoalMath.INCREASE_MONTHS_MAX), vm.state.value.editor!!.form.increaseMonthsError)
+
+        vm.onAction(GoalsAction.EditForm(base.copy(increaseText = "2.5", increaseMonthsText = "3")))
+        assertEquals("Increases 2.5% every 3 months · next on Feb 28", vm.state.value.editor!!.increasePreview)
+        vm.onAction(GoalsAction.SaveGoal)
+        val bike = backend.goals.goals.value.value!!.first { it.name == "Bike" }
+        assertEquals(com.qualityspend.shared.model.IncreasePlan(com.qualityspend.shared.model.IncreaseKind.Percent, 250, 3), bike.increase!!.plan)
+
+        // Editing shows it back the way it was typed, and switching it off saves without it.
+        vm.onAction(GoalsAction.Open(bike.id))
+        vm.onAction(GoalsAction.Edit)
+        val form = vm.state.value.editor!!.form
+        assertEquals("2.5", form.increaseText)
+        assertEquals("3", form.increaseMonthsText)
+        vm.onAction(GoalsAction.EditForm(form.copy(increaseOn = false)))
+        vm.onAction(GoalsAction.SaveGoal)
+        assertNull(backend.goals.goal(bike.id)!!.increase)
+    }
+
+    @Test fun `closing the picker without a payer goes back to a day of the month, and editing keeps the payer`() = runVm {
+        val vm = vm(); collect(vm.state)
+        vm.onAction(GoalsAction.NewGoal)
+        vm.onAction(GoalsAction.SetSchedule(com.qualityspend.shared.model.GoalSchedule.Paycheck))
+        assertNotNull(vm.state.value.paycheckPicker)
+        vm.onAction(GoalsAction.DismissPaycheckPicker)
+        assertEquals(com.qualityspend.shared.model.GoalSchedule.DayOfMonth, vm.state.value.editor!!.form.schedule)
+
+        // A paycheck goal opened for editing keeps its payer and "every"; saving a new name doesn't touch them.
+        vm.onAction(GoalsAction.SetSchedule(com.qualityspend.shared.model.GoalSchedule.Paycheck))
+        vm.onAction(GoalsAction.PickPaycheck(FakeQualitySpendData.PAYER_ACME))
+        vm.onAction(GoalsAction.EditForm(vm.state.value.editor!!.form.copy(name = "Bike", goalText = "1200", amountText = "100", everyText = "2")))
+        vm.onAction(GoalsAction.SaveGoal)
+        val bike = backend.goals.goals.value.value!!.first { it.name == "Bike" }
+        vm.onAction(GoalsAction.Open(bike.id))
+        vm.onAction(GoalsAction.Edit)
+        val form = vm.state.value.editor!!.form
+        assertEquals(FakeQualitySpendData.PAYER_ACME, form.paycheck!!.payer)
+        assertEquals("2", form.everyText)
+        vm.onAction(GoalsAction.EditForm(form.copy(name = "Road bike")))
+        vm.onAction(GoalsAction.SaveGoal)
+        val saved = backend.goals.goal(bike.id)!!
+        assertEquals("Road bike", saved.name)
+        assertEquals(bike.paycheck, saved.paycheck)
+        assertEquals(bike.scheduleStart, saved.scheduleStart)
+    }
 }

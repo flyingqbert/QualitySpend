@@ -219,6 +219,10 @@ private fun Route.budgetRoutes(s: Services) {
 
 private fun Route.goalRoutes(s: Services) {
     get("/goals") { call.respond(s.savings.list(call.ctx.userId)) }
+    get("/goals/paycheck-candidates") {
+        val accountId = call.request.queryParameters["accountId"].orEmpty().toUuidOr400("accountId")
+        call.respond(s.savings.paycheckCandidates(call.ctx.userId, accountId, call.ctx.zone))
+    }
     post("/goals") { call.respond(HttpStatusCode.Created, s.savings.create(call.ctx.userId, call.ctx.zone, call.receive<CreateGoalRequest>())) }
     patch("/goals/{id}") { call.respond(s.savings.update(call.ctx.userId, call.idParam(), call.ctx.zone, call.receive<UpdateGoalRequest>())) }
     delete("/goals/{id}") {

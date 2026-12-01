@@ -21,7 +21,7 @@ for the repository interfaces.
 | `ui/designsystem/catalog/` | Catalog pages of all components (previews + snapshots) |
 | `feature/common/` | Shared by screens: `UiText` / `UiMessage` (snackbar text from resources), `MessageEffect`, `syncMessage()` (Sync now results), `FeatureSheet`, nav-arg helpers (`toArg` / `parseMonthArg`) |
 | `feature/<name>/` | One folder per screen: `XUiState.kt` (state, actions, pure mapper), `XViewModel.kt`, `XScreen.kt` (Route + Screen + previews) |
-| `feature/goals/` | Savings goals, not a screen: `SavingSection` (Budgets › Saving rows, "Completed N", "+ New goal") and `GoalSheets` (goal sheet, history entry, New / Edit goal, Add money / Take money out, Completed goals, delete dialog), driven by `GoalsViewModel`. One sheet at a time: a sheet opened from the goal sheet replaces it until it closes. A host Route (Budgets, Overview) collects that VM next to its own and renders `GoalSheets`. The "Link an account" flow is the shared `PlaidLinkController`: a host that already runs it (Overview) skips `GoalsUiState.pendingPlaidLink` / `plaidMessage` so nothing shows twice |
+| `feature/goals/` | Savings goals, not a screen: `SavingSection` (Budgets › Saving rows, "Completed N", "+ New goal") and `GoalSheets` (goal sheet, history entry, New / Edit goal with its paycheck picker, Add money / Take money out, Completed goals, delete dialog), driven by `GoalsViewModel`. One sheet at a time: a sheet opened from the goal sheet replaces it until it closes. A host Route (Budgets, Overview) collects that VM next to its own and renders `GoalSheets`. The "Link an account" flow is the shared `PlaidLinkController`: a host that already runs it (Overview) skips `GoalsUiState.pendingPlaidLink` / `plaidMessage` so nothing shows twice |
 | `feature/template/` | **Copy this to start a screen.** Compiles; registered nowhere |
 
 ## How a screen is built
@@ -100,6 +100,13 @@ Rules:
   accent text would read as a link). Free to spend below $0 uses the warning style with icon and words, like over budget
   (`OverByText`; `maxLines = Int.MAX_VALUE` where the sentence has its own line). Account rows with that line are one line
   taller than the others.
+- Goal editor (phase 4): "When" is two `QsFilterChip`s (Day of the month / Paycheck). Picking Paycheck with no payer opens
+  `PaycheckPickerSheet` (a `PickerList` of `GoalsRepository.paycheckCandidates`, subtitle from shared `candidate.subtitle()`),
+  which replaces the editor until a tap picks one (or it closes); the payer then shows in a `QsSelectField`, with
+  "Every [N] paycheck(s)" inline like "On day [N] of the month". Changing the account drops the picked payer (`form.withAccount`).
+  "Increase automatically" is a `QsLabeledSwitch`; on, it shows Percent / Dollar amount chips and "By [5] % every [12] months".
+  The preview notes under the form (next contribution, increase, projection) come from shared `edited` / `newGoal` + display,
+  so they match what the server will do. A percent is typed like money ("2.5" → 250 basis points).
 - Savings goals reuse `BudgetProgressRow`: set `done` (check + accent "Goal reached") and the `accessibilityText` /
   `barLabel` / `barState` overrides so TalkBack says "saved", not "of budget". Goals are never categories: keep them
   out of category pickers, rules and spending totals.

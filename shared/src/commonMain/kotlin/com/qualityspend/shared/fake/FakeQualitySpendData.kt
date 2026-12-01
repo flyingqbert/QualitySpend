@@ -18,6 +18,7 @@ import com.qualityspend.shared.model.RuleField
 import com.qualityspend.shared.model.RuleOp
 import com.qualityspend.shared.model.SavingsEntry
 import com.qualityspend.shared.model.SavingsGoal
+import com.qualityspend.shared.model.PaycheckCandidate
 import com.qualityspend.shared.model.Split
 import com.qualityspend.shared.model.Transaction
 import kotlinx.datetime.LocalDate
@@ -170,6 +171,21 @@ class FakeQualitySpendData(
         saved = Money(tripEntries.sumOf { it.amount.cents }), scheduleStart = LocalDate(2026, 2, 1), scheduledThrough = LocalDate(2026, 11, 15),
     )
     val goals: List<SavingsGoal> = listOf(couch, trip)
+
+    /** Repeating deposits into "Checking ••0000": a paycheck every 2 weeks, and an irregular Venmo payer. */
+    val paycheckCandidates: Map<String, List<PaycheckCandidate>> = mapOf(
+        ACCOUNT_SAMPLE to listOf(
+            PaycheckCandidate(
+                PAYER_ACME, "Acme Corp Payroll", 14,
+                listOf(27, 13).map { PaycheckCandidate.Deposit(LocalDate(2026, 11, it), Money(215_000)) } +
+                    listOf(30, 16).map { PaycheckCandidate.Deposit(LocalDate(2026, 10, it), Money(215_000)) },
+            ),
+            PaycheckCandidate(
+                "venmo", "Venmo", null,
+                listOf(PaycheckCandidate.Deposit(LocalDate(2026, 11, 3), Money(4_000)), PaycheckCandidate.Deposit(LocalDate(2026, 10, 12), Money(2_500))),
+            ),
+        ),
+    )
     val goalEntries: Map<String, List<SavingsEntry>> = mapOf(GOAL_COUCH to couchEntries, GOAL_TRIP to tripEntries)
 
     // ---------- Account & devices (this app runs on the Pixel) ----------
@@ -197,6 +213,7 @@ class FakeQualitySpendData(
         const val ACCOUNT_BCU_CHECKING = "acc-bcu-checking-0921"
         const val GOAL_COUCH = "goal-couch"
         const val GOAL_TRIP = "goal-trip"
+        const val PAYER_ACME = "acme corp payroll"
         const val RULE_HOLIDAY = "rule-holiday"
         const val RULE_SCHOOLS = "rule-schools"
         const val RULE_COSTCO = "rule-costco"
