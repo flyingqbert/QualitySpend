@@ -1,5 +1,9 @@
 package com.qualityspend.app.feature.accounts
 
+import com.qualityspend.app.feature.common.syncMessage
+import com.qualityspend.app.feature.common.UiText
+import com.qualityspend.app.feature.common.UiMessage
+import com.qualityspend.app.R
 import com.qualityspend.shared.model.Money
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -107,7 +111,7 @@ class AccountsViewModel(
             AccountsAction.CloseAccountSettings -> local.update { it.copy(accountSettingsForm = null) }
             is AccountsAction.SetAccountInOverview -> viewModelScope.launch {
                 val r = connections.setAccountInOverview(action.accountId, action.inOverview)
-                if (r is ApiResult.Err) local.update { it.copy(message = r.error.message) }
+                if (r is ApiResult.Err) local.update { it.copy(message = UiMessage.error(r.error.message)) }
             }
             is AccountsAction.EditCreditLimit -> local.update { it.copy(accountSettingsForm = it.accountSettingsForm?.copy(limitText = action.text, limitError = null)) }
             AccountsAction.SaveCreditLimit -> saveCreditLimit()
@@ -135,7 +139,7 @@ class AccountsViewModel(
                 val f = l.accountSettingsForm?.takeIf { it.accountId == form.accountId }
                 when (r) {
                     is ApiResult.Ok -> l.copy(accountSettingsForm = f?.copy(savingLimit = false, limitText = limit?.toPlainString().orEmpty()))
-                    is ApiResult.Err -> l.copy(accountSettingsForm = f?.copy(savingLimit = false), message = r.error.message)
+                    is ApiResult.Err -> l.copy(accountSettingsForm = f?.copy(savingLimit = false), message = UiMessage.error(r.error.message))
                 }
             }
         }
@@ -151,13 +155,15 @@ class AccountsViewModel(
             if (r is ApiResult.Ok && form.removeRules) rules.refresh()
             local.update {
                 when (r) {
-                    is ApiResult.Err -> it.copy(devReset = form, message = r.error.message)
+                    is ApiResult.Err -> it.copy(devReset = form, message = UiMessage.error(r.error.message))
                     is ApiResult.Ok -> it.copy(
                         devReset = null,
-                        message = buildString {
-                            append("Removed ${r.value.removed} transactions, synced ${r.value.added}.")
-                            if (r.value.failedConnections > 0) append(" ${r.value.failedConnections} bank couldn’t sync.")
-                        },
+                        message = UiMessage(
+                            r.value.run {
+                                if (failedConnections > 0) UiText.Plural(R.plurals.accounts_dev_reset_failed, failedConnections, listOf(removed, added, failedConnections))
+                                else UiText.res(R.string.accounts_dev_reset_done, removed, added)
+                            },
+                        ),
                     )
                 }
             }
@@ -192,7 +198,7 @@ class AccountsViewModel(
         if (!shown && list.shownAccountCount() <= 1) return
         viewModelScope.launch {
             val r = connections.setAccountShown(accountId, shown)
-            if (r is ApiResult.Err) local.update { it.copy(message = r.error.message) }
+            if (r is ApiResult.Err) local.update { it.copy(message = UiMessage.error(r.error.message)) }
         }
     }
 
@@ -205,22 +211,10 @@ class AccountsViewModel(
                 is SignOutTarget.OtherDevice -> {
                     val r = session.signOutDevice(target.id)
                     local.update {
-                        it.copy(message = if (r is ApiResult.Err) r.error.message else "${target.name} is signed out.")
+                        it.copy(message = if (r is ApiResult.Err) UiMessage.error(r.error.message) else UiMessage(UiText.res(R.string.accounts_device_signed_out, target.name)))
                     }
                 }
             }
-        }
-    }
-
-    private fun ApiResult<SyncResult>.syncMessage(): String = when (this) {
-        is ApiResult.Ok -> when (val n = value.added) {
-            0 -> "Up to date. No new transactions."
-            1 -> "1 new transaction."
-            else -> "$n new transactions."
-        }
-        is ApiResult.Err -> when (error) {
-            is AppError.NeedsReauth -> "Fix the bank connection to sync again."
-            else -> error.readMessage
         }
     }
 }

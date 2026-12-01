@@ -1,5 +1,6 @@
 package com.qualityspend.app.feature.accounts
 
+import com.qualityspend.app.feature.common.UiMessage
 import androidx.compose.runtime.Immutable
 import com.qualityspend.app.core.plaid.LinkTarget
 import com.qualityspend.app.core.plaid.PendingPlaidLink
@@ -87,7 +88,7 @@ data class AccountsUiState(
     /** Any connection needs re-auth: the Accounts tab shows an attention dot. */
     val needsAttention: Boolean = false,
     /** One-off message for the snackbar; cleared with [AccountsAction.MessageShown]. */
-    val message: String? = null,
+    val message: UiMessage? = null,
     /** "Accounts in QualitySpend" card: accounts shown in QualitySpend, across every connection. */
     val activeAccountCount: Int = 0,
     val totalAccountCount: Int = 0,

@@ -1,5 +1,8 @@
 package com.qualityspend.app.core.plaid
 
+import com.qualityspend.app.R
+import com.qualityspend.app.feature.common.UiMessage
+import com.qualityspend.app.feature.common.UiText
 import androidx.compose.runtime.Immutable
 import com.qualityspend.app.BuildConfig
 import com.qualityspend.shared.core.ApiResult
@@ -27,7 +30,7 @@ data class PlaidLinkState(
     val preparing: LinkTarget? = null,
     val pending: PendingPlaidLink? = null,
     /** One-off result text for a snackbar; cleared with [PlaidLinkController.messageShown]. */
-    val message: String? = null,
+    val message: UiMessage? = null,
 )
 
 /**
@@ -62,7 +65,7 @@ class PlaidLinkController(
                     inFlight = target
                     _state.update { it.copy(preparing = null, pending = PendingPlaidLink(r.value, fixId)) }
                 }
-                is ApiResult.Err -> _state.update { it.copy(preparing = null, message = r.error.message) }
+                is ApiResult.Err -> _state.update { it.copy(preparing = null, message = UiMessage.error(r.error.message)) }
             }
         }
     }
@@ -71,16 +74,16 @@ class PlaidLinkController(
         val target = inFlight
         inFlight = null
         when (outcome) {
-            is PlaidLinkOutcome.Exited -> outcome.errorMessage?.let { msg -> _state.update { it.copy(message = msg) } }
+            is PlaidLinkOutcome.Exited -> outcome.errorMessage?.let { msg -> _state.update { it.copy(message = UiMessage.error(msg)) } }
             is PlaidLinkOutcome.Success -> scope.launch {
                 val message = when (target) {
                     is LinkTarget.Fix -> when (val r = connections.reauthComplete(target.itemId)) {
-                        is ApiResult.Ok -> "Connection fixed. Syncing resumes on every device."
-                        is ApiResult.Err -> r.error.message
+                        is ApiResult.Ok -> UiMessage(UiText.res(R.string.accounts_fixed))
+                        is ApiResult.Err -> UiMessage.error(r.error.message)
                     }
                     else -> when (val r = connections.exchange(outcome.publicToken, outcome.institutionId, outcome.institutionName)) {
-                        is ApiResult.Ok -> "Linked ${outcome.institutionName ?: "your bank"}. Transactions appear here and on your other devices within a few minutes."
-                        is ApiResult.Err -> r.error.message
+                        is ApiResult.Ok -> UiMessage(UiText.res(R.string.accounts_linked, outcome.institutionName ?: UiText.res(R.string.accounts_linked_bank_fallback)))
+                        is ApiResult.Err -> UiMessage.error(r.error.message)
                     }
                 }
                 _state.update { it.copy(message = message) }

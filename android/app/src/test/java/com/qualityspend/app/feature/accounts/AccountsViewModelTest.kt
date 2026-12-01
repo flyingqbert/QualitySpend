@@ -1,5 +1,7 @@
 package com.qualityspend.app.feature.accounts
 
+import com.qualityspend.app.feature.common.UiText
+import com.qualityspend.app.R
 import kotlin.test.assertNotNull
 import com.qualityspend.app.core.plaid.PlaidLinkOutcome
 import com.qualityspend.app.ui.designsystem.components.ConnectionState
@@ -67,7 +69,7 @@ class AccountsViewModelTest {
         vm.onAction(AccountsAction.PlaidFinished(PlaidLinkOutcome.Success("public-sandbox", null, "Sample bank")))
         val s = vm.state.first { it.message != null }
         assertTrue(s.connections.all { it.state == ConnectionState.Connected })
-        assertEquals("Connection fixed. Syncing resumes on every device.", s.message)
+        assertEquals(UiText.res(R.string.accounts_fixed), s.message?.text)
     }
 
     @Test fun `cancelling Plaid Link says nothing`() = runTest {
@@ -85,7 +87,7 @@ class AccountsViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         backend.failNext = AppError.Offline
         vm.onAction(AccountsAction.SyncAll)
-        assertEquals(AppError.Offline.readMessage, vm.state.value.message)
+        assertEquals(UiText.Plain(AppError.Offline.readMessage), vm.state.value.message?.text)
         assertEquals(false, vm.state.value.syncingAll)
     }
 
@@ -144,7 +146,7 @@ class AccountsViewModelTest {
         vm.onAction(AccountsAction.ConfirmDevReset)
         assertNull(vm.state.value.devReset)
         assertEquals(0, vm.state.value.rulesCount)
-        assertTrue(vm.state.value.message!!.startsWith("Removed "))
+        assertEquals(R.string.accounts_dev_reset_done, (vm.state.value.message!!.text as UiText.Res).id)
         assertTrue(backend.labelsRepo.labels.value.value.orEmpty().isNotEmpty()) // labels kept
     }
 
@@ -222,7 +224,7 @@ class AccountsViewModelTest {
         vm.onAction(AccountsAction.SetAccountShown(chk, true))
         val s = vm.state.first { it.message != null }
         assertFalse(rows(vm).first { it.id == chk }.shown)
-        assertEquals(AppError.Offline.message, s.message)
+        assertEquals(UiText.Plain(AppError.Offline.message), s.message?.text)
 
         // Turn it back on.
         vm.onAction(AccountsAction.SetAccountShown(chk, true))

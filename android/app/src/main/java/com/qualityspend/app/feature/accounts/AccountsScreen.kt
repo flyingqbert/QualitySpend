@@ -1,5 +1,8 @@
 package com.qualityspend.app.feature.accounts
 
+import com.qualityspend.app.R
+import androidx.compose.ui.res.stringResource
+import com.qualityspend.app.feature.common.MessageEffect
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,7 +47,6 @@ import com.qualityspend.app.BuildConfig
 import com.qualityspend.app.core.plaid.LinkTarget
 import com.qualityspend.app.core.plaid.rememberPlaidLinkLauncher
 import com.qualityspend.app.feature.common.FeatureSheet
-import com.qualityspend.app.navigation.LocalSnackbarHostState
 import com.qualityspend.app.ui.designsystem.components.BudgetProgressBar
 import com.qualityspend.app.ui.designsystem.components.ConnectionState
 import com.qualityspend.app.ui.designsystem.components.ConnectionStatusText
@@ -87,7 +89,6 @@ fun AccountsRoute(
     vm: AccountsViewModel = koinViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
-    val snackbar = LocalSnackbarHostState.current
     val openPlaid = rememberPlaidLinkLauncher { vm.onAction(AccountsAction.PlaidFinished(it)) }
 
     LaunchedEffect(state.pendingPlaidLink) {
@@ -96,12 +97,7 @@ fun AccountsRoute(
             openPlaid(it.linkToken)
         }
     }
-    LaunchedEffect(state.message) {
-        state.message?.let {
-            vm.onAction(AccountsAction.MessageShown)
-            snackbar.showSnackbar(it)
-        }
-    }
+    MessageEffect(state.message, onShown = { vm.onAction(AccountsAction.MessageShown) })
     AccountsScreen(state, vm::onAction, onOpenRules, onOpenCategories, devTools = BuildConfig.DEV_AUTH_ENABLED)
 
     if (state.manageAccountsOpen) ManageAccountsSheet(state, vm::onAction)
@@ -110,16 +106,16 @@ fun AccountsRoute(
 
     when (val target = state.confirmSignOut) {
         SignOutTarget.ThisDevice -> QsConfirmDialog(
-            title = "Sign out of this device?",
-            body = "Your other devices stay signed in. Your bank stays linked.",
-            confirmLabel = "Sign out",
+            title = stringResource(R.string.accounts_sign_out_this_title),
+            body = stringResource(R.string.accounts_sign_out_this_body),
+            confirmLabel = stringResource(R.string.accounts_sign_out),
             onConfirm = { vm.onAction(AccountsAction.ConfirmSignOut) },
             onDismiss = { vm.onAction(AccountsAction.DismissSignOut) },
         )
         is SignOutTarget.OtherDevice -> QsConfirmDialog(
-            title = "Sign out ${target.name}?",
-            body = "It will need to sign in again. Nothing else changes.",
-            confirmLabel = "Sign out",
+            title = stringResource(R.string.accounts_sign_out_other_title, target.name),
+            body = stringResource(R.string.accounts_sign_out_other_body),
+            confirmLabel = stringResource(R.string.accounts_sign_out),
             onConfirm = { vm.onAction(AccountsAction.ConfirmSignOut) },
             onDismiss = { vm.onAction(AccountsAction.DismissSignOut) },
         )
@@ -139,7 +135,7 @@ fun AccountsScreen(
     devTools: Boolean = false,
 ) {
     Column(modifier.fillMaxSize()) {
-        QsTopBar("Accounts")
+        QsTopBar(stringResource(R.string.accounts_title))
         SyncRefreshBox(syncing = state.syncingAll, onSync = { onAction(AccountsAction.SyncAll) }, modifier = Modifier.weight(1f)) {
             Column(
                 Modifier
@@ -211,8 +207,8 @@ private fun ConnectionCard(
             }
             if (reauth) {
                 QsPrimaryButton(
-                    "Fix connection", onFix, Modifier.fillMaxWidth(), size = QsButtonSize.Medium, loading = fixing,
-                    accessibilityLabel = "Fix connection for ${model.title}", loadingText = "Opening Plaid…",
+                    stringResource(R.string.accounts_fix_connection), onFix, Modifier.fillMaxWidth(), size = QsButtonSize.Medium, loading = fixing,
+                    accessibilityLabel = stringResource(R.string.accounts_fix_connection_for, model.title), loadingText = stringResource(R.string.accounts_opening_plaid),
                 )
             } else {
                 // Large font: stack status and a full-width button instead of squeezing the status line.
@@ -223,23 +219,23 @@ private fun ConnectionCard(
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         ConnectionStatusText(ConnectionState.Connected)
-                        Text(if (syncing) "Syncing now…" else model.detail, style = QsTheme.type.caption, color = c.muted)
+                        Text(if (syncing) stringResource(R.string.accounts_syncing_now) else model.detail, style = QsTheme.type.caption, color = c.muted)
                     }
                 }
                 if (stacked) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         status(Modifier.fillMaxWidth())
                         QsSecondaryButton(
-                            "Sync now", onSync, Modifier.fillMaxWidth(), icon = QsIcons.Sync, loading = syncing,
-                            accessibilityLabel = model.syncLabel, loadingText = "Syncing…",
+                            stringResource(R.string.accounts_sync_now), onSync, Modifier.fillMaxWidth(), icon = QsIcons.Sync, loading = syncing,
+                            accessibilityLabel = model.syncLabel, loadingText = stringResource(R.string.accounts_syncing),
                         )
                     }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         status(Modifier.weight(1f))
                         QsSecondaryButton(
-                            "Sync now", onSync, Modifier.widthIn(min = 124.dp), size = QsButtonSize.Small, icon = QsIcons.Sync,
-                            loading = syncing, accessibilityLabel = model.syncLabel, loadingText = "Syncing…",
+                            stringResource(R.string.accounts_sync_now), onSync, Modifier.widthIn(min = 124.dp), size = QsButtonSize.Small, icon = QsIcons.Sync,
+                            loading = syncing, accessibilityLabel = model.syncLabel, loadingText = stringResource(R.string.accounts_syncing),
                         )
                     }
                 }
@@ -255,7 +251,7 @@ internal fun AccountsInQualitySpendCard(state: AccountsUiState, onManage: () -> 
     QsCard(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Accounts in QualitySpend", style = QsTheme.type.bodyStrong, color = c.ink, modifier = Modifier.semantics { heading() })
+                Text(stringResource(R.string.accounts_in_app), style = QsTheme.type.bodyStrong, color = c.ink, modifier = Modifier.semantics { heading() })
                 Text(state.activeAccountsSummary, style = QsTheme.type.label, color = c.ink)
             }
             if (state.activeAccounts.isNotEmpty()) {
@@ -268,7 +264,7 @@ internal fun AccountsInQualitySpendCard(state: AccountsUiState, onManage: () -> 
                 }
             }
             QsSecondaryButton(
-                "Manage Plaid accounts", onManage, Modifier.fillMaxWidth(), accessibilityLabel = state.manageAccountsLabel,
+                stringResource(R.string.accounts_manage), onManage, Modifier.fillMaxWidth(), accessibilityLabel = state.manageAccountsLabel,
             )
         }
     }
@@ -289,16 +285,17 @@ private fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Unit
     }
     val detailColor = if (model.overLimit) c.warning else c.muted
     // "Credit card · Not in Overview" when the account isn't counted there.
-    val typeLine = if (model.notInOverview) "${model.typeLabel} · Not in Overview" else model.typeLabel
+    val typeLine = if (model.notInOverview) stringResource(R.string.accounts_not_in_overview, model.typeLabel) else model.typeLabel
+    val settingsLabel = stringResource(R.string.accounts_account_settings)
     Row(
         Modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = "Account settings", onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = settingsLabel, onClick = onClick) else Modifier)
             .clearAndSetSemantics {
                 contentDescription = model.accessibilityLabel
                 if (onClick != null) {
                     role = Role.Button
-                    onClick(label = "Account settings") { onClick(); true }
+                    onClick(label = settingsLabel) { onClick(); true }
                 }
             },
         verticalAlignment = Alignment.CenterVertically,
@@ -325,7 +322,7 @@ private fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Unit
                 }
             }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                val amount = model.balanceText ?: "No balance"
+                val amount = model.balanceText ?: stringResource(R.string.accounts_no_balance)
                 val amountColor = if (model.balanceText == null) c.muted else c.ink
                 if (stacked) {
                     one(model.title, QsTheme.type.bodyMedium, c.ink, Modifier)
@@ -338,7 +335,7 @@ private fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Unit
                 }
                 model.creditUsed?.let { used ->
                     BudgetProgressBar(
-                        progress = used, over = model.overLimit, label = "${model.title} credit used",
+                        progress = used, over = model.overLimit, label = stringResource(R.string.accounts_credit_used, model.title),
                         stateDescription = model.detailText ?: "",
                     )
                 }
@@ -372,15 +369,15 @@ fun AccountSettingsSheet(model: AccountSettingsModel, onAction: (AccountsAction)
         onDismiss = close,
         subtitle = model.typeLabel,
         asSheet = asSheet,
-        footer = { QsPrimaryButton("Done", close, Modifier.fillMaxWidth(), size = QsButtonSize.Medium) },
+        footer = { QsPrimaryButton(stringResource(R.string.accounts_done), close, Modifier.fillMaxWidth(), size = QsButtonSize.Medium) },
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             QsListCard {
                 QsLabeledSwitch(
-                    label = "Count in Overview & budgets",
+                    label = stringResource(R.string.accounts_count_in_overview),
                     checked = model.shown && model.inOverview,
                     onCheckedChange = { onAction(AccountsAction.SetAccountInOverview(model.accountId, it)) },
-                    description = "Off: still in Transactions and search, left out of Overview and budget totals",
+                    description = stringResource(R.string.accounts_count_in_overview_desc),
                     enabled = model.shown,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                 )
@@ -390,7 +387,7 @@ fun AccountSettingsSheet(model: AccountSettingsModel, onAction: (AccountsAction)
                     QsTextField(
                         value = model.form.limitText,
                         onValueChange = { onAction(AccountsAction.EditCreditLimit(it)) },
-                        label = "Credit limit",
+                        label = stringResource(R.string.accounts_credit_limit),
                         placeholder = model.bankLimit?.removePrefix("$") ?: "5,000.00",
                         prefix = "$",
                         numeric = true,
@@ -398,17 +395,17 @@ fun AccountSettingsSheet(model: AccountSettingsModel, onAction: (AccountsAction)
                         onImeAction = { if (model.limitChanged) onAction(AccountsAction.SaveCreditLimit) },
                     )
                     HelperText(
-                        model.bankLimit?.let { "Your bank reports $it. Enter a different limit to use yours instead." }
-                            ?: "Your bank doesn't report a limit. Enter it to see how much credit is left.",
+                        model.bankLimit?.let { stringResource(R.string.accounts_credit_limit_bank, it) }
+                            ?: stringResource(R.string.accounts_credit_limit_none),
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         QsSecondaryButton(
-                            "Save limit", { onAction(AccountsAction.SaveCreditLimit) },
+                            stringResource(R.string.accounts_save_limit), { onAction(AccountsAction.SaveCreditLimit) },
                             enabled = model.limitChanged && model.form.limitText.isNotBlank(),
-                            loading = model.form.savingLimit, loadingText = "Saving…", size = QsButtonSize.Small,
+                            loading = model.form.savingLimit, loadingText = stringResource(R.string.accounts_saving), size = QsButtonSize.Small,
                         )
                         if (model.savedLimit != null) {
-                            QsTextButton("Remove limit", { onAction(AccountsAction.ClearCreditLimit) }, muted = true)
+                            QsTextButton(stringResource(R.string.accounts_remove_limit), { onAction(AccountsAction.ClearCreditLimit) }, muted = true)
                         }
                     }
                 }
@@ -426,17 +423,17 @@ fun ManageAccountsSheet(state: AccountsUiState, onAction: (AccountsAction) -> Un
     val c = QsTheme.colors
     val close = { onAction(AccountsAction.CloseManageAccounts) }
     FeatureSheet(
-        title = "Manage Plaid accounts",
+        title = stringResource(R.string.accounts_manage),
         onDismiss = close,
         subtitle = state.activeAccountsSummary,
         asSheet = asSheet,
         footer = {
             Text(
-                "Hidden accounts keep syncing but are left out of transactions and budgets.",
+                stringResource(R.string.accounts_manage_note),
                 style = QsTheme.type.caption,
                 color = c.muted,
             )
-            QsPrimaryButton("Done", close, Modifier.fillMaxWidth().padding(top = 6.dp), size = QsButtonSize.Medium)
+            QsPrimaryButton(stringResource(R.string.accounts_done), close, Modifier.fillMaxWidth().padding(top = 6.dp), size = QsButtonSize.Medium)
         },
     ) {
         // Tall lists scroll inside the sheet; the footer stays pinned.
@@ -472,9 +469,9 @@ fun ManageAccountsSheet(state: AccountsUiState, onAction: (AccountsAction) -> Un
 @Composable
 internal fun DevToolsSection(onOpen: () -> Unit) {
     Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionHeader("Debug build")
-        QsSecondaryButton("Remove all transactions…", onOpen, Modifier.fillMaxWidth(), icon = QsIcons.Trash)
-        HelperText("Deletes them here and syncs your banks again from the start. Local backend only.")
+        SectionHeader(stringResource(R.string.accounts_debug_build))
+        QsSecondaryButton(stringResource(R.string.accounts_dev_reset_open), onOpen, Modifier.fillMaxWidth(), icon = QsIcons.Trash)
+        HelperText(stringResource(R.string.accounts_dev_reset_help))
     }
 }
 
@@ -486,44 +483,43 @@ internal fun DevToolsSection(onOpen: () -> Unit) {
 fun DevResetSheet(form: DevResetForm, onAction: (AccountsAction) -> Unit, asSheet: Boolean = true) {
     val c = QsTheme.colors
     FeatureSheet(
-        title = "Remove all transactions",
+        title = stringResource(R.string.accounts_dev_reset_title),
         onDismiss = { onAction(AccountsAction.CloseDevReset) },
-        subtitle = "Debug build · local backend only",
+        subtitle = stringResource(R.string.accounts_dev_reset_subtitle),
         asSheet = asSheet,
         footer = {
             QsPrimaryButton(
-                "Remove and re-sync",
+                stringResource(R.string.accounts_dev_reset_confirm),
                 { onAction(AccountsAction.ConfirmDevReset) },
                 Modifier.fillMaxWidth(),
                 icon = QsIcons.Trash,
                 loading = form.running,
-                loadingText = "Removing and re-syncing…",
+                loadingText = stringResource(R.string.accounts_dev_reset_loading),
                 size = QsButtonSize.Medium,
             )
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                "Every transaction is deleted with its category, labels, note and splits. Then each bank syncs from " +
-                    "the start, so rules and Plaid categorize them fresh. Bank connections, categories and budgets stay.",
+                stringResource(R.string.accounts_dev_reset_body),
                 style = QsTheme.type.small,
                 color = c.ink,
             )
             QsListCard {
                 QsLabeledSwitch(
-                    label = "Also remove all rules",
+                    label = stringResource(R.string.accounts_dev_reset_rules),
                     checked = form.removeRules,
                     onCheckedChange = { onAction(AccountsAction.EditDevReset(form.copy(removeRules = it))) },
-                    description = "Every re-synced purchase lands in Needs review",
+                    description = stringResource(R.string.accounts_dev_reset_rules_desc),
                     enabled = !form.running,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 )
                 QsDivider()
                 QsLabeledSwitch(
-                    label = "Also remove all labels",
+                    label = stringResource(R.string.accounts_dev_reset_labels),
                     checked = form.removeLabels,
                     onCheckedChange = { onAction(AccountsAction.EditDevReset(form.copy(removeLabels = it))) },
-                    description = "Deletes the labels themselves, not just their use",
+                    description = stringResource(R.string.accounts_dev_reset_labels_desc),
                     enabled = !form.running,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 )
@@ -536,10 +532,10 @@ fun DevResetSheet(form: DevResetForm, onAction: (AccountsAction) -> Unit, asShee
 private fun LinkAnotherAccount(preparing: Boolean, onClick: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         QsSecondaryButton(
-            "Link another account", onClick, Modifier.fillMaxWidth(), icon = QsIcons.Plus, emphasis = true, loading = preparing,
-            loadingText = "Opening Plaid…",
+            stringResource(R.string.accounts_link_another), onClick, Modifier.fillMaxWidth(), icon = QsIcons.Plus, emphasis = true, loading = preparing,
+            loadingText = stringResource(R.string.accounts_opening_plaid),
         )
-        InfoNote("Linked once for your whole account — your other devices see it automatically.", QsIcons.Devices)
+        InfoNote(stringResource(R.string.accounts_link_note), QsIcons.Devices)
     }
 }
 
@@ -552,25 +548,26 @@ private fun SettingsCard(
 ) {
     val c = QsTheme.colors
     QsListCard {
-        NavigationRow("Rules", onOpenRules, icon = QsIcons.Rules, trailing = state.rulesCount?.toString())
+        NavigationRow(stringResource(R.string.accounts_rules), onOpenRules, icon = QsIcons.Rules, trailing = state.rulesCount?.toString())
         QsDivider()
-        NavigationRow("Manage categories", onOpenCategories, icon = QsIcons.Categories, trailing = state.categoriesCount?.toString())
+        NavigationRow(stringResource(R.string.accounts_manage_categories), onOpenCategories, icon = QsIcons.Categories, trailing = state.categoriesCount?.toString())
         QsDivider()
         // Expandable "Signed-in devices" row.
+        val devicesState = stringResource(if (state.devicesExpanded) R.string.accounts_expanded else R.string.accounts_collapsed)
         Row(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .clickable(role = Role.Button, onClickLabel = if (state.devicesExpanded) "Collapse" else "Expand") {
+                .clickable(role = Role.Button, onClickLabel = stringResource(if (state.devicesExpanded) R.string.accounts_collapse else R.string.accounts_expand)) {
                     onAction(AccountsAction.ToggleDevices)
                 }
-                .semantics(mergeDescendants = true) { stateDescription = if (state.devicesExpanded) "Expanded" else "Collapsed" }
+                .semantics(mergeDescendants = true) { stateDescription = devicesState }
                 .padding(start = 16.dp, end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Icon(QsIcons.Devices, contentDescription = null, tint = c.ink, modifier = Modifier.size(20.dp))
-            Text("Signed-in devices", style = QsTheme.type.bodyMedium, color = c.ink, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.accounts_devices), style = QsTheme.type.bodyMedium, color = c.ink, modifier = Modifier.weight(1f))
             if (state.devices.isNotEmpty()) Text(state.devices.size.toString(), style = QsTheme.type.caption, color = c.muted)
             Icon(
                 QsIcons.ChevronDown, contentDescription = null, tint = c.muted,
@@ -588,7 +585,7 @@ private fun SettingsCard(
         }
         QsDivider()
         NavigationRow(
-            "Sign out of this device",
+            stringResource(R.string.accounts_sign_out_this),
             { onAction(AccountsAction.RequestSignOut(SignOutTarget.ThisDevice)) },
             icon = QsIcons.SignOut,
             showChevron = false,
@@ -609,7 +606,7 @@ private fun DeviceRow(model: DeviceRowModel, onSignOut: (() -> Unit)?) {
             Text(model.subtitle, style = QsTheme.type.caption, color = c.muted)
         }
         if (onSignOut != null) {
-            QsSecondaryButton("Sign out", onSignOut, size = QsButtonSize.Small, accessibilityLabel = "Sign out ${model.name}")
+            QsSecondaryButton(stringResource(R.string.accounts_sign_out), onSignOut, size = QsButtonSize.Small, accessibilityLabel = stringResource(R.string.accounts_sign_out_device, model.name))
         }
     }
 }

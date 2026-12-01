@@ -60,7 +60,7 @@ class OverviewViewModel(
     ) { o, m, _, l, p ->
         overviewUiState(
             o, m, clock.today(), clock.now(), categories::nameOf,
-            l.copy(linkPreparing = p.preparing, pendingPlaidLink = p.pending, message = l.message ?: p.message?.let(UiMessage::error)),
+            l.copy(linkPreparing = p.preparing, pendingPlaidLink = p.pending, message = l.message ?: p.message),
         )
     }
         .stateIn(

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signin_sent">We sent a link to %1$s. Open it on this phone to finish signing in.</string>
+    <string name="signin_resend_in">Resend in 0:%1$02d</string>
+    <string name="signin_dev_note">Signs in as Bearer dev-%1$s. A new server address applies from the next app launch if you\'ve already signed in this session.</string>
+    <string name="signin_tagline">Your household budget, synced from your bank and sorted in seconds.</string>
+    <string name="signin_apple">Continue with Apple</string>
+    <string name="signin_google">Continue with Google</string>
+    <string name="signin_email">Continue with email</string>
+    <string name="signin_same_account">Same account on phone and web</string>
+    <string name="signin_terms">By continuing you agree to the Terms and Privacy Policy.</string>
+    <string name="signin_dev">Continue as dev user</string>
+    <string name="signin_check_email">Check your email</string>
+    <string name="signin_email_intro">We\'ll email you a sign-in link. No password needed.</string>
+    <string name="signin_email_label">Email address</string>
+    <string name="signin_send_link">Send sign-in link</string>
+    <string name="signin_sending">Sending…</string>
+    <string name="signin_link_note">The link can be used once. Not there? Check spam, or resend it.</string>
+    <string name="signin_open_email_app">Open email app</string>
+    <string name="signin_resend">Resend link</string>
+    <string name="signin_different_email">Use a different email</string>
+    <string name="signin_dev_subtitle">Debug builds only. The backend must run with DEV_AUTH_ENABLED=true.</string>
+    <string name="signin_dev_user">User name</string>
+    <string name="signin_dev_server">Server</string>
+    <string name="signin_continue">Continue</string>
+</resources>

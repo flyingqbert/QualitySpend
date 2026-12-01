@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Snackbar messages -->
+    <string name="accounts_fixed">Connection fixed. Syncing resumes on every device.</string>
+    <string name="accounts_linked">Linked %1$s. Transactions appear here and on your other devices within a few minutes.</string>
+    <string name="accounts_linked_bank_fallback">your bank</string>
+    <string name="accounts_device_signed_out">%1$s is signed out.</string>
+    <string name="accounts_dev_reset_done">Removed %1$d transactions, synced %2$d.</string>
+    <plurals name="accounts_dev_reset_failed">
+        <item quantity="one">Removed %1$d transactions, synced %2$d. %3$d bank couldn’t sync.</item>
+        <item quantity="other">Removed %1$d transactions, synced %2$d. %3$d banks couldn’t sync.</item>
+    </plurals>
+    <!-- Accounts screen -->
+    <string name="accounts_sign_out_this_title">Sign out of this device?</string>
+    <string name="accounts_sign_out_this_body">Your other devices stay signed in. Your bank stays linked.</string>
+    <string name="accounts_sign_out">Sign out</string>
+    <string name="accounts_sign_out_other_title">Sign out %1$s?</string>
+    <string name="accounts_sign_out_other_body">It will need to sign in again. Nothing else changes.</string>
+    <string name="accounts_title">Accounts</string>
+    <string name="accounts_fix_connection">Fix connection</string>
+    <string name="accounts_fix_connection_for">Fix connection for %1$s</string>
+    <string name="accounts_opening_plaid">Opening Plaid…</string>
+    <string name="accounts_syncing_now">Syncing now…</string>
+    <string name="accounts_sync_now">Sync now</string>
+    <string name="accounts_syncing">Syncing…</string>
+    <string name="accounts_in_app">Accounts in QualitySpend</string>
+    <string name="accounts_manage">Manage Plaid accounts</string>
+    <string name="accounts_not_in_overview">%1$s · Not in Overview</string>
+    <string name="accounts_account_settings">Account settings</string>
+    <string name="accounts_no_balance">No balance</string>
+    <string name="accounts_credit_used">%1$s credit used</string>
+    <string name="accounts_done">Done</string>
+    <string name="accounts_count_in_overview">Count in Overview &amp; budgets</string>
+    <string name="accounts_count_in_overview_desc">Off: still in Transactions and search, left out of Overview and budget totals</string>
+    <string name="accounts_credit_limit">Credit limit</string>
+    <string name="accounts_credit_limit_bank">Your bank reports %1$s. Enter a different limit to use yours instead.</string>
+    <string name="accounts_credit_limit_none">Your bank doesn\'t report a limit. Enter it to see how much credit is left.</string>
+    <string name="accounts_save_limit">Save limit</string>
+    <string name="accounts_saving">Saving…</string>
+    <string name="accounts_remove_limit">Remove limit</string>
+    <string name="accounts_manage_note">Hidden accounts keep syncing but are left out of transactions and budgets.</string>
+    <string name="accounts_debug_build">Debug build</string>
+    <string name="accounts_dev_reset_open">Remove all transactions…</string>
+    <string name="accounts_dev_reset_help">Deletes them here and syncs your banks again from the start. Local backend only.</string>
+    <string name="accounts_dev_reset_title">Remove all transactions</string>
+    <string name="accounts_dev_reset_subtitle">Debug build · local backend only</string>
+    <string name="accounts_dev_reset_confirm">Remove and re-sync</string>
+    <string name="accounts_dev_reset_loading">Removing and re-syncing…</string>
+    <string name="accounts_dev_reset_rules">Also remove all rules</string>
+    <string name="accounts_dev_reset_rules_desc">Every re-synced purchase lands in Needs review</string>
+    <string name="accounts_dev_reset_labels">Also remove all labels</string>
+    <string name="accounts_dev_reset_labels_desc">Deletes the labels themselves, not just their use</string>
+    <string name="accounts_link_another">Link another account</string>
+    <string name="accounts_link_note">Linked once for your whole account — your other devices see it automatically.</string>
+    <string name="accounts_rules">Rules</string>
+    <string name="accounts_manage_categories">Manage categories</string>
+    <string name="accounts_collapse">Collapse</string>
+    <string name="accounts_expand">Expand</string>
+    <string name="accounts_expanded">Expanded</string>
+    <string name="accounts_collapsed">Collapsed</string>
+    <string name="accounts_devices">Signed-in devices</string>
+    <string name="accounts_sign_out_this">Sign out of this device</string>
+    <string name="accounts_sign_out_device">Sign out %1$s</string>
+    <string name="accounts_dev_reset_body">Every transaction is deleted with its category, labels, note and splits. Then each bank syncs from the start, so rules and Plaid categorize them fresh. Bank connections, categories and budgets stay.</string>
+</resources>

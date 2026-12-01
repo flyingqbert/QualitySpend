@@ -1,5 +1,7 @@
 package com.qualityspend.app.feature.signin
 
+import com.qualityspend.app.R
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -99,7 +101,7 @@ fun SignInScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("QualitySpend", style = QsTheme.type.brand, color = c.ink, modifier = Modifier.semantics { heading() })
                         Text(
-                            "Your household budget, synced from your bank and sorted in seconds.",
+                            stringResource(R.string.signin_tagline),
                             style = QsTheme.type.lead,
                             color = c.muted,
                         )
@@ -136,15 +138,15 @@ private fun ColumnScope.SignInButtons(
         // assets from Apple's / Google's sign-in kits as 20dp leading icons (and the Mail icon then
         // returns on email). Until then all three are text-only so the labels align.
         QsInkButton(
-            "Continue with Apple", onApple, Modifier.fillMaxWidth(),
+            stringResource(R.string.signin_apple), onApple, Modifier.fillMaxWidth(),
             enabled = idle || state.busy == SignInMethod.Apple, loading = state.busy == SignInMethod.Apple,
         )
         QsSecondaryButton(
-            "Continue with Google", onGoogle, Modifier.fillMaxWidth(), size = QsButtonSize.Large,
+            stringResource(R.string.signin_google), onGoogle, Modifier.fillMaxWidth(), size = QsButtonSize.Large,
             enabled = idle || state.busy == SignInMethod.Google, loading = state.busy == SignInMethod.Google,
         )
         QsSecondaryButton(
-            "Continue with email", { onAction(SignInAction.OpenEmail) }, Modifier.fillMaxWidth(),
+            stringResource(R.string.signin_email), { onAction(SignInAction.OpenEmail) }, Modifier.fillMaxWidth(),
             size = QsButtonSize.Large, enabled = idle,
         )
     }
@@ -154,10 +156,10 @@ private fun ColumnScope.SignInButtons(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(QsIcons.Devices, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
-        Text("Same account on phone and web", style = QsTheme.type.label, color = c.ink)
+        Text(stringResource(R.string.signin_same_account), style = QsTheme.type.label, color = c.ink)
     }
     Text(
-        "By continuing you agree to the Terms and Privacy Policy.",
+        stringResource(R.string.signin_terms),
         style = QsTheme.type.caption,
         color = c.muted,
         textAlign = TextAlign.Center,
@@ -165,7 +167,7 @@ private fun ColumnScope.SignInButtons(
     )
     if (state.showDevOption) {
         QsTextButton(
-            "Continue as dev user",
+            stringResource(R.string.signin_dev),
             { onAction(SignInAction.OpenDev) },
             Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp),
             enabled = idle,
@@ -196,7 +198,7 @@ fun LogoTile(size: Dp = 56.dp) {
 @Composable
 private fun EmailSignInSheet(state: EmailSheetState, onAction: (SignInAction) -> Unit) {
     QsBottomSheet(
-        title = if (state.sentTo == null) "Continue with email" else "Check your email",
+        title = if (state.sentTo == null) stringResource(R.string.signin_email) else stringResource(R.string.signin_check_email),
         onDismiss = { onAction(SignInAction.DismissEmail) },
     ) { EmailSheetBody(state, onAction) }
 }
@@ -205,11 +207,11 @@ private fun EmailSignInSheet(state: EmailSheetState, onAction: (SignInAction) ->
 fun EmailSheetBody(state: EmailSheetState, onAction: (SignInAction) -> Unit) {
     val c = QsTheme.colors
     if (state.sentTo == null) {
-        Text("We'll email you a sign-in link. No password needed.", style = QsTheme.type.small, color = c.muted)
+        Text(stringResource(R.string.signin_email_intro), style = QsTheme.type.small, color = c.muted)
         QsTextField(
             value = state.address,
             onValueChange = { onAction(SignInAction.EmailChanged(it)) },
-            label = "Email address",
+            label = stringResource(R.string.signin_email_label),
             placeholder = "you@example.com",
             error = state.error,
             imeAction = ImeAction.Send,
@@ -220,30 +222,30 @@ fun EmailSheetBody(state: EmailSheetState, onAction: (SignInAction) -> Unit) {
             contentType = ContentType.EmailAddress,
         )
         QsPrimaryButton(
-            "Send sign-in link", { onAction(SignInAction.SendEmailLink) }, Modifier.fillMaxWidth(),
-            enabled = state.canSend || state.sending, loading = state.sending, loadingText = "Sending…",
+            stringResource(R.string.signin_send_link), { onAction(SignInAction.SendEmailLink) }, Modifier.fillMaxWidth(),
+            enabled = state.canSend || state.sending, loading = state.sending, loadingText = stringResource(R.string.signin_sending),
         )
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                "We sent a link to ${state.sentTo}. Open it on this phone to finish signing in.",
+                stringResource(R.string.signin_sent, state.sentTo.orEmpty()),
                 style = QsTheme.type.body,
                 color = c.ink,
             )
-            InfoNote("The link can be used once. Not there? Check spam, or resend it.", QsIcons.Clock)
+            InfoNote(stringResource(R.string.signin_link_note), QsIcons.Clock)
             if (state.error != null) InfoNote(state.error, QsIcons.Warning)
         }
-        QsPrimaryButton("Open email app", { onAction(SignInAction.OpenEmailApp) }, Modifier.fillMaxWidth(), icon = QsIcons.Mail)
+        QsPrimaryButton(stringResource(R.string.signin_open_email_app), { onAction(SignInAction.OpenEmailApp) }, Modifier.fillMaxWidth(), icon = QsIcons.Mail)
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             val wait = state.resendInSeconds
             QsTextButton(
-                if (wait > 0) "Resend in 0:${wait.toString().padStart(2, '0')}" else if (state.sending) "Sending…" else "Resend link",
+                if (wait > 0) stringResource(R.string.signin_resend_in, wait) else if (state.sending) stringResource(R.string.signin_sending) else stringResource(R.string.signin_resend),
                 { onAction(SignInAction.ResendEmailLink) },
                 enabled = wait == 0 && !state.sending,
                 // The countdown is information: readable muted text while waiting, accent once it can be tapped.
                 mutedWhenDisabled = true,
             )
-            QsTextButton("Use a different email", { onAction(SignInAction.OpenEmail) }, muted = true)
+            QsTextButton(stringResource(R.string.signin_different_email), { onAction(SignInAction.OpenEmail) }, muted = true)
         }
     }
 }
@@ -251,8 +253,8 @@ fun EmailSheetBody(state: EmailSheetState, onAction: (SignInAction) -> Unit) {
 @Composable
 private fun DevSignInSheet(state: DevSheetState, busy: Boolean, onAction: (SignInAction) -> Unit) {
     QsBottomSheet(
-        title = "Continue as dev user",
-        subtitle = "Debug builds only. The backend must run with DEV_AUTH_ENABLED=true.",
+        title = stringResource(R.string.signin_dev),
+        subtitle = stringResource(R.string.signin_dev_subtitle),
         onDismiss = { onAction(SignInAction.DismissDev) },
     ) { DevSheetBody(state, busy, onAction) }
 }
@@ -260,16 +262,16 @@ private fun DevSignInSheet(state: DevSheetState, busy: Boolean, onAction: (SignI
 @Composable
 fun DevSheetBody(state: DevSheetState, busy: Boolean, onAction: (SignInAction) -> Unit) {
     QsTextField(
-        state.name, { onAction(SignInAction.DevNameChanged(it)) }, label = "User name", placeholder = "matt",
+        state.name, { onAction(SignInAction.DevNameChanged(it)) }, label = stringResource(R.string.signin_dev_user), placeholder = "matt",
         capitalization = KeyboardCapitalization.None, autoCorrect = false, imeAction = ImeAction.Next,
     )
     QsTextField(
-        state.serverUrl, { onAction(SignInAction.DevUrlChanged(it)) }, label = "Server",
+        state.serverUrl, { onAction(SignInAction.DevUrlChanged(it)) }, label = stringResource(R.string.signin_dev_server),
         placeholder = "http://10.0.2.2:8080",
         keyboardType = KeyboardType.Uri, capitalization = KeyboardCapitalization.None, autoCorrect = false,
     )
-    InfoNote("Signs in as Bearer dev-${state.name.ifBlank { "matt" }}. A new server address applies from the next app launch if you've already signed in this session.", QsIcons.Devices)
-    QsPrimaryButton("Continue", { onAction(SignInAction.ContinueAsDev) }, Modifier.fillMaxWidth(), loading = busy)
+    InfoNote(stringResource(R.string.signin_dev_note, state.name.ifBlank { "matt" }), QsIcons.Devices)
+    QsPrimaryButton(stringResource(R.string.signin_continue), { onAction(SignInAction.ContinueAsDev) }, Modifier.fillMaxWidth(), loading = busy)
 }
 
 @Preview(showBackground = true, widthDp = 390, heightDp = 844)
