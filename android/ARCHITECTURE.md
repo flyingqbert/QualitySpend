@@ -13,12 +13,13 @@ for the repository interfaces.
 | `di/` | `appModule` (AuthProvider, DeviceInfo, ApiConfig, app services) and `viewModelsModule` |
 | `navigation/` | `Routes.kt` (type-safe routes + the 4 tabs), `AppNavHost`, `AppRoot` (sign-in gate, Scaffold, tab bar, snackbar host), `AppShellViewModel` (review badge) |
 | `core/auth/` | `AuthManager` (Firebase + debug dev user; implements shared `AuthProvider`), `FirebaseAuthGateway`, `SessionController` (server session ↔ local sign-out) |
-| `core/plaid/` | `rememberPlaidLinkLauncher` (Plaid Link via Activity Result API) |
+| `core/plaid/` | `rememberPlaidLinkLauncher` (Plaid Link via Activity Result API), `PlaidLinkController` (link/fix flow shared by Overview and Accounts; its result is a `UiMessage`) |
 | `core/settings/`, `core/device/` | DataStore prefs (device id, dev user, server override), device name |
 | `ui/designsystem/theme/` | `QsColors` (light/dark), `QsTypography`, `QsShapes`, `QsSpacing`, `QualitySpendTheme`, `QsTheme.*` accessors |
 | `ui/designsystem/icons/` | `QsIcons`: the wireframes' stroke icons as ImageVectors |
 | `ui/designsystem/components/` | Every reusable piece: buttons, cards, rows, chips, progress, inputs, sheets, states, tab bar, pull-to-refresh |
 | `ui/designsystem/catalog/` | Catalog pages of all components (previews + snapshots) |
+| `feature/common/` | Shared by screens: `UiText` / `UiMessage` (snackbar text from resources), `MessageEffect`, `syncMessage()` (Sync now results), `FeatureSheet`, nav-arg helpers (`toArg` / `parseMonthArg`) |
 | `feature/<name>/` | One folder per screen: `XUiState.kt` (state, actions, pure mapper), `XViewModel.kt`, `XScreen.kt` (Route + Screen + previews) |
 | `feature/template/` | **Copy this to start a screen.** Compiles; registered nowhere |
 
@@ -46,18 +47,32 @@ Rules:
 - **Screen-local state** (sheet open, syncing flags, one-off `message`) lives in a
   `MutableStateFlow` in the VM, combined with repository flows. Repositories own data; don't copy
   it into the VM.
-- **One-off events are state** (`message`, `pendingPlaidLink`): the Route reacts in a
-  `LaunchedEffect` and clears it with an action (`MessageShown`, `PlaidLaunched`).
-- **Optimistic writes** come from the repositories; the VM just calls them and shows
-  `ApiResult.Err`'s `error.message` (already user-facing) in the snackbar.
+- **One-off events are state** (`message`, `pendingPlaidLink`). Snackbar text is `message: UiMessage?`
+  (text from `strings_*.xml` via `UiText.res` / `UiText.Plural`, or `UiMessage.error(...)` for server
+  text); the Route shows it with `MessageEffect(state.message, onShown = { MessageShown })`. Sync now
+  results go through the common `syncMessage()`, never a per-screen copy. Other events (e.g. opening
+  Plaid) use a `LaunchedEffect` and clear themselves with an action (`PlaidLaunched`).
+- **Errors**: `AppError.readMessage` for failed loads/refreshes/syncs, `.message` for failed saves
+  (`UiMessage.readFailed` / `writeFailed`).
+- **Optimistic writes** come from the repositories; the VM just calls them and reports `ApiResult.Err`.
+- **Strings live in resources**: `res/values/strings_<feature>.xml` (`strings_common.xml` for shared
+  text, `strings_designsystem.xml` for components' TalkBack text). Composables use `stringResource`;
+  VMs use `UiText`. Text that is the same on iOS (connection titles, money, dates, split balance)
+  comes from `shared.display` instead.
 - **Loading / error**: `loading` (nothing cached) → `SkeletonList`; `error` (nothing cached) →
   `ErrorState` with retry; `staleError` (cached data shown) → `InlineErrorBanner` above it.
 - **Pull-to-refresh is Sync now**: wrap the scrolling content in `SyncRefreshBox` and call
   `ConnectionsRepository.syncAll()`.
 - **Navigation**: screens never see the `NavController`; the Route takes lambdas
-  (`onOpenRules: () -> Unit`). Nav args: `savedStateHandle.toRoute<XRoute>()` in the VM.
-- **Sheets over screens** when it saves a step (pickers, short forms): `QsBottomSheet`; put the
-  body in a separate composable so snapshot tests can render it via `QsSheetContent`.
+  (`onOpenRules: () -> Unit`). Nav args are read **once, in the VM** (`savedStateHandle.toRoute<XRoute>()`
+  for new code), never re-applied from the Route: a `LaunchedEffect(arg)` re-runs whenever the
+  destination recomposes (e.g. back from a detail) and would undo what the user changed. Month args
+  are `YearMonth.toString()` / `YearMonth.parse()`.
+- **Sheets over screens** when it saves a step (pickers, short forms): `FeatureSheet(title, onDismiss,
+  asSheet)`. It's a real `QsBottomSheet` in the app and renders inline (`asSheet = false`) in previews
+  and Paparazzi, from the same code.
+- **Logic iOS would duplicate goes in `:shared`**, not the VM: e.g. `splitAutoAmount`,
+  `List<Category>.nameClash`, `connectionTitle` / `connectionSourceText`, `DateFilter.recentMonths`.
 
 ## Design system rules
 
@@ -72,6 +87,13 @@ Rules:
   `semantics(mergeDescendants = true)`; headers use `SectionHeader` (marked as headings).
 - Budget bars: `BudgetProgressBar` caps the a11y range at 100% and puts the meaning in
   `stateDescription` ("Over by $39.40, 111% of budget").
+- Large text: read `isLargeFontScale()` (≥ 1.3×, `STACK_AT_FONT_SCALE`) to stack rows instead of
+  squeezing them; never compare `LocalDensity.current.fontScale` by hand.
+- Lists: `QsListCard(items) { row }` draws the hairlines between rows; use plain `QsListCard { }`
+  only for mixed content. Pick-one lists: `PickerList(options: List<PickerOption<T>>, onPick)` (any id
+  type: a `YearMonth`, an account id); categories use `CategoryPickerList`, which adds "More
+  categories…" / "+ New category". A "tap to choose" field is `QsSelectField`; a settings row that
+  expands in place is `ExpandableNavigationRow`.
 - Fonts are bundled in `res/font` (Space Grotesk 600, Inter 400/500/600; OFL, licenses in
   `assets/licenses/`). Amounts use tabular figures (`MoneyText`, `QsTheme.type.amount`).
 
@@ -87,18 +109,24 @@ with `koinViewModel()`. Tests/previews don't use Koin: they render the stateless
   `android/app/google-services.json` exists (the Gradle plugin is applied conditionally and
   `BuildConfig.FIREBASE_CONFIGURED` is set). Without it, Google/Apple/email explain they aren't set up.
 - Debug builds: **Continue as dev user** → `Bearer dev-<name>` and an optional server URL override
-  (default `http://10.0.2.2:8080`). The backend must run with `APP_ENV=local DEV_AUTH_ENABLED=true`.
+  (default `http://10.0.2.2:8080`). The backend must run with `APP_ENV=local DEV_AUTH_ENABLED=true`
+  (`APP_ENV` is required; the server refuses `local` on Cloud Run).
+- Network: release builds are HTTPS only (`res/xml/network_security_config.xml`). Cleartext to the
+  dev backend (`10.0.2.2`, `localhost`) is allowed only by the debug overlay in `src/debug/res/xml/`.
+- Every request also sends `X-Time-Zone` (from `:shared`), so the server works out "this month" in
+  the user's zone.
 - `SessionController` signs out locally when the API reports `Unauthorized`/`DeviceSignedOut`, and
   revokes this device's server session on "Sign out of this device".
 
 ## Build, test, snapshots
 
+Run from the repo root (JDK 21; the SDK path comes from `local.properties`):
+
 ```bash
-export ANDROID_HOME=/opt/android-sdk           # or local.properties sdk.dir=...
-gradle :android:app:assembleDebug
-gradle :android:app:testDebugUnitTest          # unit tests (Paparazzi verify is separate)
-gradle :android:app:recordPaparazziDebug       # write snapshots
-gradle :android:app:verifyPaparazziDebug       # compare against recorded snapshots
+./gradlew :android:app:assembleDebug
+./gradlew :android:app:testDebugUnitTest       # unit tests (Paparazzi verify is separate)
+./gradlew :android:app:recordPaparazziDebug --tests 'com.qualityspend.app.snapshots.<Class>'  # re-record one screen
+./gradlew :android:app:verifyPaparazziDebug    # every snapshot must match
 ```
 
 Snapshots land in `android/app/src/test/snapshots/images/`, named
@@ -110,13 +138,16 @@ Snapshots land in `android/app/src/test/snapshots/images/`, named
 `Look.Dark`, and `Look.LargeFont` once per screen family. Build state from `FakeQualitySpendData`
 through the screen's mapper, so screenshots show the brief's November 2026 data.
 
-In this sandbox, Maven Central intermittently 404s through the egress proxy; the build uses the
-retrying local mirror: `gradle -I <scratchpad>/mvnproxy/init.gradle …`. Not needed elsewhere.
+Re-record only the class whose screen changed, and look at the new `_light` / `_font150` PNGs. A
+re-record can rewrite untouched PNGs byte-for-byte differently; `git checkout` those, and
+`verifyPaparazziDebug` confirms they still match. Refactors must pass verify without re-recording.
 
 ## Versions (why they're not the newest)
 
-Only Gradle 8.14.3 is available here, so **AGP 8.13.2** with **compileSdk/targetSdk 36**. That pins
+Pinned on purpose; don't upgrade without asking (and decline Android Studio's AGP prompt).
+**Gradle 8.14.3 + AGP 8.13.2**, **compileSdk/targetSdk 36**, minSdk 26, Kotlin 2.4.21. That pins
 Compose BOM **2026.06.01** (UI 1.11.4, Material 3 1.4.0), core-ktx 1.17, activity 1.12, lifecycle
 2.10, navigation 2.9.7, and **Paparazzi 2.0.0-alpha05** (alpha05.1+ needs AGP 9). Moving to Gradle 9
 + AGP 9.1+ unlocks compileSdk 37 and the latest AndroidX; AGP 9 also drops the separate
-`kotlin-android` plugin (built-in Kotlin).
+`kotlin-android` plugin (built-in Kotlin). OkHttp is held at **5.4.0** with `strictly` in both
+`:shared` and the app (5.5+ needs compileSdk 37).
