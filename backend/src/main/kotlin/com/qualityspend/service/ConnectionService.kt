@@ -110,6 +110,10 @@ class ConnectionService(
 
     /** Finishes linking: swaps Link's public_token for an access token, stores it encrypted, and starts the first sync. */
     suspend fun exchange(userId: UUID, req: ExchangeRequest): ConnectionDto {
+        // Checked before exchanging when Link said what was picked: on Plaid's Trial plan every exchanged login
+        // counts toward the limit, even one that's removed straight away.
+        val picked = req.accounts.mapNotNull { a -> a.mask?.let { AccountKey(it, a.type, a.subtype) } }.toSet()
+        db.tx { duplicateOf(userId, req.institutionId?.take(MAX_INPUT_ID), picked) }?.let { throw alreadyLinked(it) }
         val exchanged = plaid.exchangePublicToken(req.publicToken)
         val accounts = plaid.getAccounts(exchanged.accessToken)
         val institutionId = accounts.item.institutionId ?: req.institutionId?.take(MAX_INPUT_ID)
@@ -119,7 +123,8 @@ class ConnectionService(
             }
             // The same login linked a second time (a new Link session instead of Fix): Plaid makes a new item with
             // new ids, so it's caught by an account it shares with a bank already linked here (same last four and type).
-            duplicateOf(userId, institutionId, accounts.accounts)?.let { return@tx null to it }
+            val keys = accounts.accounts.mapNotNull { a -> a.mask?.let { AccountKey(it, a.type, a.subtype) } }.toSet()
+            duplicateOf(userId, institutionId, keys)?.let { return@tx null to it }
             val id = one(
                 """INSERT INTO plaid_items (user_id, plaid_item_id, access_token_enc, institution_id, institution_name)
                    VALUES (?, ?, ?, ?, ?) RETURNING id""",
@@ -138,7 +143,7 @@ class ConnectionService(
                 } catch (e: PlaidException) {
                     log.warn("Couldn't remove a duplicate Plaid item: {}", e.errorCode)
                 }
-                throw conflict("$duplicate is already linked. If it needs you to sign in again, tap Fix on it in Accounts.", "already_linked")
+                throw alreadyLinked(duplicate)
             }
             id!!
         }
@@ -148,16 +153,20 @@ class ConnectionService(
         return list(userId).first { it.id == itemId.toString() }
     }
 
-    /** The name of a bank already linked by [userId] at [institutionId] that has one of [incoming]'s accounts; null if none. */
-    private fun com.qualityspend.db.Tx.duplicateOf(userId: UUID, institutionId: String?, incoming: List<com.qualityspend.plaid.PlaidAccount>): String? {
-        if (institutionId == null) return null
-        val keys = incoming.mapNotNull { a -> a.mask?.let { Triple(it, a.type, a.subtype) } }.toSet()
-        if (keys.isEmpty()) return null
+    /** An account's last four, type and subtype: how the same login is recognised across Plaid items. */
+    private data class AccountKey(val mask: String, val type: String?, val subtype: String?)
+
+    private fun alreadyLinked(bank: String) =
+        conflict("$bank is already linked. If it needs you to sign in again, tap Fix on it in Accounts.", "already_linked")
+
+    /** The name of a bank already linked by [userId] at [institutionId] that has one of [keys]; null if none. */
+    private fun com.qualityspend.db.Tx.duplicateOf(userId: UUID, institutionId: String?, keys: Set<AccountKey>): String? {
+        if (institutionId == null || keys.isEmpty()) return null
         val existing = query(
             """SELECT i.institution_name, a.mask, a.type, a.subtype FROM plaid_items i JOIN accounts a ON a.item_id = i.id
                WHERE i.user_id = ? AND i.institution_id = ? AND a.mask IS NOT NULL""",
             userId, institutionId,
-        ) { (it.getString("institution_name") ?: "This bank") to Triple(it.getString("mask"), it.getString("type"), it.getString("subtype")) }
+        ) { (it.getString("institution_name") ?: "This bank") to AccountKey(it.getString("mask"), it.getString("type"), it.getString("subtype")) }
         return existing.firstOrNull { it.second in keys }?.first
     }
 

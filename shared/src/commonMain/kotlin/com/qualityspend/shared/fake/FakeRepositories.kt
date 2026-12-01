@@ -220,7 +220,12 @@ private class FakeConnectionsRepository(private val b: FakeBackend) : Connection
 
     override suspend fun refresh() = ok(b.connections.value).also { publish() }
     override suspend fun createLinkToken(fixItemId: String?, androidPackageName: String?) = ok("link-sandbox-fake")
-    override suspend fun exchange(publicToken: String, institutionId: String?, institutionName: String?): ApiResult<Connection> {
+    override suspend fun exchange(
+        publicToken: String,
+        institutionId: String?,
+        institutionName: String?,
+        accounts: List<com.qualityspend.shared.api.LinkedAccountDto>,
+    ): ApiResult<Connection> {
         val c = Connection(b.newId("item"), institutionName, ConnectionStatus.Connected, b.data.now, true, emptyList())
         b.connections.update { it + c }
         publish()

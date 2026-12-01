@@ -51,7 +51,16 @@ data class ExchangeRequest(
     val publicToken: String,
     val institutionId: String? = null,
     val institutionName: String? = null,
+    /**
+     * The accounts Link says were picked. With [institutionId], the server refuses a login that's already linked
+     * before exchanging the token: on Plaid's Trial plan every exchanged login counts toward the limit, even removed.
+     */
+    val accounts: List<LinkedAccountDto> = emptyList(),
 )
+
+/** One account from Plaid Link's success metadata: last four, type ("depository") and subtype ("checking"). */
+@Serializable
+data class LinkedAccountDto(val mask: String? = null, val type: String? = null, val subtype: String? = null)
 
 @Serializable
 data class AccountDto(

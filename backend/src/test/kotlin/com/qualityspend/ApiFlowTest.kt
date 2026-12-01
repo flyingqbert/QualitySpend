@@ -1,5 +1,6 @@
 package com.qualityspend
 
+import com.qualityspend.shared.api.LinkedAccountDto
 import kotlin.test.assertNotEquals
 import com.qualityspend.auth.AuthUser
 import com.qualityspend.shared.api.DevResetRequest
@@ -135,6 +136,13 @@ class ApiFlowTest {
             assertEquals(HttpStatusCode.Conflict, again.status)
             assertEquals("already_linked", again.body<ErrorResponse>().code)
             assertEquals(listOf("access-sandbox-pub2"), plaid.removedTokens)
+            assertEquals(1, matt.get("/v1/connections").body<List<ConnectionDto>>().size)
+
+            // With Link's account details the same login is refused before the token is exchanged (no Plaid item used).
+            val picked = listOf(LinkedAccountDto("4417", "credit", "credit card"))
+            val early = matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub5", "ins_bcu", "BCU", picked)) }
+            assertEquals("already_linked", early.body<ErrorResponse>().code)
+            assertEquals(listOf("access-sandbox-pub2"), plaid.removedTokens) // nothing exchanged, so nothing to remove
             assertEquals(1, matt.get("/v1/connections").body<List<ConnectionDto>>().size)
 
             // Another login at the same bank with different accounts links fine, and so does someone else's.

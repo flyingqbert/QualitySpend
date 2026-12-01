@@ -94,8 +94,13 @@ internal class ConnectionsRepositoryImpl(
     override suspend fun createLinkToken(fixItemId: String?, androidPackageName: String?): ApiResult<String> =
         api.linkToken(LinkTokenRequest(fixItemId, androidPackageName)).map { it.linkToken }
 
-    override suspend fun exchange(publicToken: String, institutionId: String?, institutionName: String?): ApiResult<Connection> =
-        api.exchange(ExchangeRequest(publicToken, institutionId, institutionName)).map { it.toDomain() }.also { r ->
+    override suspend fun exchange(
+        publicToken: String,
+        institutionId: String?,
+        institutionName: String?,
+        accounts: List<com.qualityspend.shared.api.LinkedAccountDto>,
+    ): ApiResult<Connection> =
+        api.exchange(ExchangeRequest(publicToken, institutionId, institutionName, accounts)).map { it.toDomain() }.also { r ->
             if (r is ApiResult.Ok) {
                 upsert(r.value)
                 dataArrived()

@@ -11,11 +11,18 @@ import com.plaid.link.Plaid
 import com.plaid.link.configuration.LinkTokenConfiguration
 import com.plaid.link.result.LinkExit
 import com.plaid.link.result.LinkSuccess
+import com.qualityspend.shared.api.LinkedAccountDto
 
 /** What came back from Plaid Link. */
 sealed interface PlaidLinkOutcome {
     /** Hand [publicToken] to the backend (`ConnectionsRepository.exchange`, or `reauthComplete` in update mode). */
-    data class Success(val publicToken: String, val institutionId: String?, val institutionName: String?) : PlaidLinkOutcome
+    data class Success(
+        val publicToken: String,
+        val institutionId: String?,
+        val institutionName: String?,
+        /** The accounts picked in Link (last four, type, subtype): the server checks them for a login that's already linked. */
+        val accounts: List<LinkedAccountDto> = emptyList(),
+    ) : PlaidLinkOutcome
 
     /** The person closed Link ([errorMessage] null) or Link failed ([errorMessage] is Plaid's display message). */
     data class Exited(val errorMessage: String?) : PlaidLinkOutcome
@@ -39,6 +46,9 @@ fun rememberPlaidLinkLauncher(onResult: (PlaidLinkOutcome) -> Unit): (linkToken:
                     publicToken = result.publicToken,
                     institutionId = result.metadata.institution?.id,
                     institutionName = result.metadata.institution?.name,
+                    accounts = result.metadata.accounts.map { a ->
+                        LinkedAccountDto(a.mask, a.subtype.accountType.json, a.subtype.json)
+                    },
                 )
                 is LinkExit -> PlaidLinkOutcome.Exited(result.error?.displayMessage ?: result.error?.errorMessage)
             },

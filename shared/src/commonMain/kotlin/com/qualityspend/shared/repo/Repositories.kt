@@ -70,7 +70,13 @@ interface ConnectionsRepository {
     suspend fun refresh(): ApiResult<List<Connection>>
     /** Token for Plaid Link; pass [fixItemId] to open update mode ("Fix connection"). */
     suspend fun createLinkToken(fixItemId: String? = null, androidPackageName: String? = null): ApiResult<String>
-    suspend fun exchange(publicToken: String, institutionId: String?, institutionName: String?): ApiResult<Connection>
+    /** [accounts]: what Link says was picked (lets the server refuse a login that's already linked before exchanging). */
+    suspend fun exchange(
+        publicToken: String,
+        institutionId: String?,
+        institutionName: String?,
+        accounts: List<com.qualityspend.shared.api.LinkedAccountDto> = emptyList(),
+    ): ApiResult<Connection>
     suspend fun syncNow(itemId: String): ApiResult<SyncResult>
     /** Pull-to-refresh: "Sync now" for every connected item, then refresh everything shown. */
     suspend fun syncAll(): ApiResult<SyncResult>

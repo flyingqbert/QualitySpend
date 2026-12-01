@@ -81,7 +81,7 @@ class PlaidLinkController(
                         is ApiResult.Ok -> UiMessage(UiText.res(R.string.accounts_fixed))
                         is ApiResult.Err -> UiMessage.error(r.error.message)
                     }
-                    else -> when (val r = connections.exchange(outcome.publicToken, outcome.institutionId, outcome.institutionName)) {
+                    else -> when (val r = connections.exchange(outcome.publicToken, outcome.institutionId, outcome.institutionName, outcome.accounts)) {
                         is ApiResult.Ok -> UiMessage(UiText.res(R.string.accounts_linked, outcome.institutionName ?: UiText.res(R.string.accounts_linked_bank_fallback)))
                         is ApiResult.Err -> UiMessage.error(r.error.message)
                     }
