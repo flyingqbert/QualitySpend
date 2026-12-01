@@ -72,7 +72,7 @@ internal fun AccountDto.toDomain() = Account(
 internal fun ConnectionDto.toDomain() = Connection(
     id = id,
     institutionName = institutionName,
-    status = if (status == "needs_reauth") ConnectionStatus.NeedsReauth else ConnectionStatus.Connected,
+    status = ConnectionStatus.parse(status),
     lastSyncedAt = lastSyncedAt?.let { Instant.parse(it) },
     historyPending = historyPending,
     accounts = accounts.map { it.toDomain() },

@@ -1,5 +1,6 @@
 package com.qualityspend.service
 
+import com.qualityspend.shared.model.CategorySource
 import com.qualityspend.db.Tx
 import com.qualityspend.db.uuid
 import com.qualityspend.db.uuidOrNull
@@ -17,22 +18,22 @@ class Categorizer {
 
     data class Decision(
         val categoryId: UUID?,
-        /** plaid | rule | none */
-        val source: String,
+        /** Plaid, Rule or None: never Manual (a hand-picked category isn't re-decided). */
+        val source: CategorySource,
         val ruleId: UUID?,
         val labelIds: List<UUID>,
     )
 
     fun decide(rules: List<Rule>, facts: RuleFacts, starterIds: Map<String, UUID>): Decision {
         val rule = RuleEngine.firstMatch(rules, facts)
-        if (rule?.categoryId != null) return Decision(rule.categoryId, "rule", rule.id, rule.labelIds)
+        if (rule?.categoryId != null) return Decision(rule.categoryId, CategorySource.Rule, rule.id, rule.labelIds)
 
         val mapped = when (val m = StarterCategories.map(facts.plaidPrimary, facts.plaidDetailed)) {
             is StarterCategories.Mapping.Starter -> starterIds[m.key]
             else -> null
         }
         // A label-only rule still adds its labels; the category then comes from Plaid.
-        return Decision(mapped, if (mapped != null) "plaid" else "none", rule?.id, rule?.labelIds.orEmpty())
+        return Decision(mapped, if (mapped != null) CategorySource.Plaid else CategorySource.None, rule?.id, rule?.labelIds.orEmpty())
     }
 
     /** Starter-category key → id, for categories that still exist and aren't archived. */
@@ -46,11 +47,11 @@ class Categorizer {
     private fun Tx.setAutoCategory(transactionId: UUID, d: Decision) {
         update(
             "UPDATE transactions SET category_id = ?, category_source = ?, rule_id = ?, updated_at = now() WHERE id = ?",
-            d.categoryId, d.source, d.ruleId, transactionId,
+            d.categoryId, d.source.wire, d.ruleId, transactionId,
         )
     }
 
-    private data class Row(val id: UUID, val facts: RuleFacts, val categoryId: UUID?, val source: String, val ruleId: UUID?, val needsReview: Boolean)
+    private data class Row(val id: UUID, val facts: RuleFacts, val categoryId: UUID?, val source: CategorySource, val ruleId: UUID?, val needsReview: Boolean)
 
     /**
      * Forgets a hand-picked category on one transaction and decides again from rules and Plaid's
@@ -80,7 +81,7 @@ class Categorizer {
                     plaidDetailed = it.getString("plaid_category_detailed"),
                 ),
                 categoryId = it.uuidOrNull("category_id"),
-                source = it.getString("category_source"),
+                source = CategorySource.parse(it.getString("category_source")),
                 ruleId = it.uuidOrNull("rule_id"),
                 needsReview = it.getBoolean("needs_review"),
             )
@@ -94,7 +95,7 @@ class Categorizer {
     fun recategorizeAll(tx: Tx, userId: UUID, onlyRuleId: UUID? = null): ApplyRuleResult {
         val rules = tx.loadRules(userId)
         val starters = starterIds(tx, userId)
-        val rows = rows(tx, userId, "t.category_source <> 'manual'", visibleOnly = true)
+        val rows = rows(tx, userId, "t.category_source <> '${CategorySource.Manual.wire}'", visibleOnly = true)
 
         var matched = 0
         var updated = 0
@@ -102,7 +103,7 @@ class Categorizer {
             val d = decide(rules, row.facts, starters)
             if (if (onlyRuleId != null) d.ruleId == onlyRuleId else d.ruleId != null) matched++
             var changed = false
-            if (d.source == "rule" && row.needsReview) {
+            if (d.source == CategorySource.Rule && row.needsReview) {
                 tx.update("UPDATE transactions SET needs_review = false, reviewed_at = now(), updated_at = now() WHERE id = ?", row.id)
                 changed = true
             }

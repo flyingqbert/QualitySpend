@@ -4,10 +4,10 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlin.time.Instant
 
-enum class CategorySource { Plaid, Rule, Manual, None;
-    companion object {
-        fun parse(s: String) = when (s) { "plaid" -> Plaid; "rule" -> Rule; "manual" -> Manual; else -> None }
-    }
+/** How a transaction got its category; [wire] is the API and database value (`category_source`). */
+enum class CategorySource(val wire: String) {
+    Plaid("plaid"), Rule("rule"), Manual("manual"), None("none");
+    companion object { fun parse(s: String) = entries.firstOrNull { it.wire == s } ?: None }
 }
 
 data class Split(val categoryId: String, val amount: Money)
@@ -62,13 +62,19 @@ data class Label(val id: String, val name: String)
 enum class RuleField(val wire: String, val label: String) {
     Merchant("merchant", "Merchant"), Amount("amount", "Amount"), Account("account", "Account"),
     PlaidCategory("plaid_category", "Bank category");
-    companion object { fun parse(s: String) = entries.firstOrNull { it.wire == s } ?: Merchant }
+    companion object {
+        fun parse(s: String) = parseOrNull(s) ?: Merchant
+        fun parseOrNull(s: String) = entries.firstOrNull { it.wire == s }
+    }
 }
 
 enum class RuleOp(val wire: String, val label: String) {
     Contains("contains", "contains"), Is("is", "is"), StartsWith("starts_with", "starts with"),
     GreaterThan("gt", "is more than"), LessThan("lt", "is less than");
-    companion object { fun parse(s: String) = entries.firstOrNull { it.wire == s } ?: Contains }
+    companion object {
+        fun parse(s: String) = parseOrNull(s) ?: Contains
+        fun parseOrNull(s: String) = entries.firstOrNull { it.wire == s }
+    }
 }
 
 data class Rule(
@@ -121,7 +127,11 @@ data class RuleDraft(
 data class ApplyResult(val matched: Int, val updated: Int)
 data class RuleSaved(val rule: Rule, val applied: ApplyResult?)
 
-enum class ConnectionStatus { Connected, NeedsReauth }
+/** The two states the apps show; [wire] is the API value. The server maps Plaid's item states onto these. */
+enum class ConnectionStatus(val wire: String) {
+    Connected("connected"), NeedsReauth("needs_reauth");
+    companion object { fun parse(s: String) = if (s == NeedsReauth.wire) NeedsReauth else Connected }
+}
 
 data class Account(
     val id: String,

@@ -1,5 +1,6 @@
 package com.qualityspend.service
 
+import com.qualityspend.shared.model.CategorySource
 import com.qualityspend.badRequest
 import com.qualityspend.db.Db
 import com.qualityspend.db.Tx
@@ -169,7 +170,7 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
 
     private fun Tx.setManualCategory(id: UUID, categoryId: UUID?) {
         update(
-            "UPDATE transactions SET category_id = ?, category_source = 'manual', rule_id = NULL, updated_at = now() WHERE id = ?",
+            "UPDATE transactions SET category_id = ?, category_source = '${CategorySource.Manual.wire}', rule_id = NULL, updated_at = now() WHERE id = ?",
             categoryId, id,
         )
     }

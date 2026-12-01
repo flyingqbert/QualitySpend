@@ -1,5 +1,6 @@
 package com.qualityspend.service
 
+import com.qualityspend.shared.model.CategorySource
 import com.qualityspend.ApiException
 import com.qualityspend.crypto.TokenCipher
 import com.qualityspend.db.Db
@@ -63,7 +64,7 @@ class SyncService(
                         continue
                     }
                     "ITEM_LOGIN_REQUIRED" -> {
-                        markStatus(itemId, "login_required")
+                        markStatus(itemId, ItemStatus.LoginRequired)
                         throw ApiException(HttpStatusCode.Conflict, "needs_reauth", "The bank needs you to sign in again")
                     }
                     else -> throw e
@@ -91,7 +92,7 @@ class SyncService(
             removed.forEach { update("DELETE FROM transactions WHERE plaid_txn_id = ? AND user_id = ?", it, item.userId) }
             update(
                 """UPDATE plaid_items SET sync_cursor = ?, last_synced_at = now(),
-                       status = CASE WHEN status = 'pending_disconnect' THEN status ELSE 'connected' END,
+                       status = CASE WHEN status = '${ItemStatus.PendingDisconnect.db}' THEN status ELSE '${ItemStatus.Connected.db}' END,
                        history_ready = history_ready OR ?
                    WHERE id = ?""",
                 cursor, added.isNotEmpty(), itemId,
@@ -104,8 +105,8 @@ class SyncService(
         SyncResultDto(added.size, modified.size, removed.size)
     }
 
-    suspend fun markStatus(itemId: UUID, status: String) = db.tx {
-        update("UPDATE plaid_items SET status = ? WHERE id = ?", status, itemId)
+    suspend fun markStatus(itemId: UUID, status: ItemStatus) = db.tx {
+        update("UPDATE plaid_items SET status = ? WHERE id = ?", status.db, itemId)
     }
 
     private data class AccountInfo(val id: UUID, val name: String, val mask: String?)
@@ -134,7 +135,7 @@ class SyncService(
         val excluded = StarterCategories.map(pfc?.primary, pfc?.detailed) == StarterCategories.Mapping.Excluded
 
         // A pending charge that just posted: carry over everything the person already did to it.
-        data class Prior(val id: UUID, val categoryId: UUID?, val source: String, val ruleId: UUID?, val needsReview: Boolean, val note: String?, val amount: Long, val excluded: Boolean, val recurringTagged: Boolean)
+        data class Prior(val id: UUID, val categoryId: UUID?, val source: CategorySource, val ruleId: UUID?, val needsReview: Boolean, val note: String?, val amount: Long, val excluded: Boolean, val recurringTagged: Boolean)
         val prior = t.pendingTransactionId?.let { pendingId ->
             one(
                 """SELECT id, category_id, category_source, rule_id, needs_review, note, amount_cents, excluded, recurring_tagged
@@ -142,20 +143,20 @@ class SyncService(
                 pendingId, ctx.userId,
             ) {
                 Prior(
-                    it.uuid("id"), it.uuidOrNull("category_id"), it.getString("category_source"), it.uuidOrNull("rule_id"),
+                    it.uuid("id"), it.uuidOrNull("category_id"), CategorySource.parse(it.getString("category_source")), it.uuidOrNull("rule_id"),
                     it.getBoolean("needs_review"), it.getString("note"), it.getLong("amount_cents"), it.getBoolean("excluded"),
                     it.getBoolean("recurring_tagged"),
                 )
             }
         }
 
-        val decision = if (prior != null && prior.source == "manual") null else ctx.decide(t, account)
+        val decision = if (prior != null && prior.source == CategorySource.Manual) null else ctx.decide(t, account)
         val categoryId = decision?.categoryId ?: prior?.categoryId
         val source = decision?.source ?: prior!!.source
         val ruleId = decision?.ruleId ?: prior?.ruleId
         val amountChanged = prior != null && prior.amount != amount
         // A rule that sets the category is trusted: no review needed (a changed amount still asks).
-        val ruleFiled = decision?.source == "rule"
+        val ruleFiled = decision?.source == CategorySource.Rule
         val needsReview = when {
             prior != null -> (prior.needsReview && !ruleFiled) || amountChanged
             else -> !excluded && !ruleFiled
@@ -168,7 +169,7 @@ class SyncService(
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? THEN NULL ELSE now() END, ?, ?)
                RETURNING id""",
             ctx.userId, account.id, t.transactionId, t.pendingTransactionId, LocalDate.parse(t.date), merchant, amount,
-            t.pending, pfc?.primary, pfc?.detailed, categoryId, source, ruleId,
+            t.pending, pfc?.primary, pfc?.detailed, categoryId, source.wire, ruleId,
             prior?.excluded ?: excluded, needsReview, needsReview, prior?.note, prior?.recurringTagged ?: false,
         ) { it.uuid("id") }!!
 
@@ -183,11 +184,11 @@ class SyncService(
 
     private fun Tx.applyModified(ctx: ApplyContext, t: PlaidTransaction) {
         val account = ctx.accounts[t.accountId] ?: return
-        data class Existing(val id: UUID, val source: String)
+        data class Existing(val id: UUID, val source: CategorySource)
         val existing = one(
             "SELECT id, category_source FROM transactions WHERE plaid_txn_id = ? AND user_id = ?",
             t.transactionId, ctx.userId,
-        ) { Existing(it.uuid("id"), it.getString("category_source")) }
+        ) { Existing(it.uuid("id"), CategorySource.parse(it.getString("category_source"))) }
         if (existing == null) {
             applyAdded(ctx, t)
             return
@@ -199,13 +200,13 @@ class SyncService(
                    plaid_category_primary = ?, plaid_category_detailed = ?, updated_at = now() WHERE id = ?""",
             account.id, LocalDate.parse(t.date), merchantOf(t), amount, t.pending, pfc?.primary, pfc?.detailed, existing.id,
         )
-        if (existing.source != "manual") {
+        if (existing.source != CategorySource.Manual) {
             val d = ctx.decide(t, account)
             update(
                 "UPDATE transactions SET category_id = ?, category_source = ?, rule_id = ? WHERE id = ?",
-                d.categoryId, d.source, d.ruleId, existing.id,
+                d.categoryId, d.source.wire, d.ruleId, existing.id,
             )
-            if (d.source == "rule") {
+            if (d.source == CategorySource.Rule) {
                 update("UPDATE transactions SET needs_review = false, reviewed_at = coalesce(reviewed_at, now()) WHERE id = ? AND needs_review", existing.id)
             }
             d.labelIds.forEach { addTransactionLabel(existing.id, it) }

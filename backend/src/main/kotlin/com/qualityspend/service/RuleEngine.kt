@@ -1,5 +1,7 @@
 package com.qualityspend.service
 
+import com.qualityspend.shared.model.RuleOp
+import com.qualityspend.shared.model.RuleField
 import com.qualityspend.badRequest
 import java.math.BigDecimal
 import java.util.UUID
@@ -27,21 +29,21 @@ data class RuleFacts(
 )
 
 object RuleEngine {
-    val fields = setOf("merchant", "amount", "account", "plaid_category")
-    private val textOps = setOf("contains", "is", "starts_with")
-    private val amountOps = setOf("is", "gt", "lt")
+    private val textOps = setOf(RuleOp.Contains, RuleOp.Is, RuleOp.StartsWith)
+    private val amountOps = setOf(RuleOp.Is, RuleOp.GreaterThan, RuleOp.LessThan)
 
     /** Throws a 400 if the rule can't be evaluated. Returns the value normalized for storage. */
     fun validate(field: String, op: String, value: String): String {
-        if (field !in fields) throw badRequest("field must be one of $fields")
+        val f = RuleField.parseOrNull(field) ?: throw badRequest("field must be one of ${RuleField.entries.map { it.wire }}")
+        val o = RuleOp.parseOrNull(op)
         val trimmed = value.trim()
         if (trimmed.isEmpty()) throw badRequest("value is required")
-        return if (field == "amount") {
-            if (op !in amountOps) throw badRequest("amount rules use is, gt or lt")
+        return if (f == RuleField.Amount) {
+            if (o !in amountOps) throw badRequest("amount rules use is, gt or lt")
             dollarsToCents(trimmed) ?: throw badRequest("amount value must be a dollar amount like 50.00")
             trimmed
         } else {
-            if (op !in textOps) throw badRequest("$field rules use contains, is or starts_with")
+            if (o !in textOps) throw badRequest("$field rules use contains, is or starts_with")
             trimmed
         }
     }
@@ -49,30 +51,33 @@ object RuleEngine {
     fun firstMatch(rules: List<Rule>, facts: RuleFacts): Rule? =
         rules.asSequence().filter { it.enabled }.sortedBy { it.position }.firstOrNull { matches(it, facts) }
 
-    fun matches(rule: Rule, f: RuleFacts): Boolean = when (rule.field) {
-        "merchant" -> text(rule.op, rule.value, listOf(f.merchant))
-        "account" -> text(rule.op, rule.value, listOfNotNull(f.accountName, f.accountMask))
-        "plaid_category" -> text(rule.op, rule.value, listOfNotNull(f.plaidPrimary, f.plaidDetailed))
-        "amount" -> {
-            val target = dollarsToCents(rule.value)
-            target != null && when (rule.op) {
-                "is" -> f.amountCents == target
-                "gt" -> f.amountCents > target
-                "lt" -> f.amountCents < target
-                else -> false
+    fun matches(rule: Rule, f: RuleFacts): Boolean {
+        val op = RuleOp.parseOrNull(rule.op) ?: return false
+        return when (RuleField.parseOrNull(rule.field)) {
+            RuleField.Merchant -> text(op, rule.value, listOf(f.merchant))
+            RuleField.Account -> text(op, rule.value, listOfNotNull(f.accountName, f.accountMask))
+            RuleField.PlaidCategory -> text(op, rule.value, listOfNotNull(f.plaidPrimary, f.plaidDetailed))
+            RuleField.Amount -> {
+                val target = dollarsToCents(rule.value)
+                target != null && when (op) {
+                    RuleOp.Is -> f.amountCents == target
+                    RuleOp.GreaterThan -> f.amountCents > target
+                    RuleOp.LessThan -> f.amountCents < target
+                    else -> false
+                }
             }
+            null -> false
         }
-        else -> false
     }
 
-    private fun text(op: String, value: String, candidates: List<String>): Boolean {
+    private fun text(op: RuleOp, value: String, candidates: List<String>): Boolean {
         val v = value.trim().lowercase()
         return candidates.any { raw ->
             val c = raw.lowercase()
             when (op) {
-                "contains" -> c.contains(v)
-                "is" -> c == v
-                "starts_with" -> c.startsWith(v)
+                RuleOp.Contains -> c.contains(v)
+                RuleOp.Is -> c == v
+                RuleOp.StartsWith -> c.startsWith(v)
                 else -> false
             }
         }

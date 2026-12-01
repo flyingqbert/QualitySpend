@@ -53,7 +53,7 @@ class ConnectionService(
             ConnectionDto(
                 id = id.toString(),
                 institutionName = it.getString("institution_name"),
-                status = if (it.getString("status") == "connected") "connected" else "needs_reauth",
+                status = ItemStatus.parse(it.getString("status")).connectionStatus.wire,
                 lastSyncedAt = it.instantOrNull("last_synced_at")?.toString(),
                 historyPending = !it.getBoolean("history_ready"),
                 accounts = accounts[id].orEmpty(),
@@ -128,7 +128,7 @@ class ConnectionService(
     suspend fun reauthComplete(userId: UUID, itemId: UUID): ConnectionDto {
         db.tx {
             requireOwned(Owned.ITEM, itemId, userId)
-            update("UPDATE plaid_items SET status = 'connected' WHERE id = ?", itemId)
+            update("UPDATE plaid_items SET status = ? WHERE id = ?", ItemStatus.Connected.db, itemId)
         }
         scheduler.schedule(itemId)
         return list(userId).first { it.id == itemId.toString() }
@@ -169,14 +169,14 @@ class ConnectionService(
             }
             "ITEM" to "ERROR" -> {
                 val code = (w.error?.get("error_code") as? JsonPrimitive)?.content
-                if (code == "ITEM_LOGIN_REQUIRED") sync.markStatus(itemId, "login_required")
+                if (code == "ITEM_LOGIN_REQUIRED") sync.markStatus(itemId, ItemStatus.LoginRequired)
             }
             "ITEM" to "LOGIN_REPAIRED" -> {
-                sync.markStatus(itemId, "connected")
+                sync.markStatus(itemId, ItemStatus.Connected)
                 scheduler.schedule(itemId)
             }
-            "ITEM" to "PENDING_DISCONNECT", "ITEM" to "PENDING_EXPIRATION" -> sync.markStatus(itemId, "pending_disconnect")
-            "ITEM" to "USER_PERMISSION_REVOKED", "ITEM" to "USER_ACCOUNT_REVOKED" -> sync.markStatus(itemId, "login_required")
+            "ITEM" to "PENDING_DISCONNECT", "ITEM" to "PENDING_EXPIRATION" -> sync.markStatus(itemId, ItemStatus.PendingDisconnect)
+            "ITEM" to "USER_PERMISSION_REVOKED", "ITEM" to "USER_ACCOUNT_REVOKED" -> sync.markStatus(itemId, ItemStatus.LoginRequired)
             else -> log.debug("Ignoring webhook {}/{}", w.webhookType, w.webhookCode)
         }
     }
