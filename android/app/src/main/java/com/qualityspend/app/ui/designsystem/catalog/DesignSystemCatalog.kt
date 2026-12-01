@@ -109,6 +109,8 @@ fun CatalogButtons() = CatalogPage("Buttons") {
     QsPrimaryButton("Mark reviewed", {}, Modifier.fillMaxWidth(), icon = QsIcons.Check)
     QsPrimaryButton("Saving", {}, Modifier.fillMaxWidth(), loading = true)
     QsPrimaryButton("Disabled", {}, Modifier.fillMaxWidth(), enabled = false)
+    Caption("Destructive · can't be undone")
+    QsPrimaryButton("Delete my account", {}, Modifier.fillMaxWidth(), icon = QsIcons.Trash, size = QsButtonSize.Medium, destructive = true)
     Caption("Ink · secondary · text")
     QsInkButton("Continue with Apple", {}, Modifier.fillMaxWidth())
     QsSecondaryButton("Continue with email", {}, Modifier.fillMaxWidth(), icon = QsIcons.Mail, size = QsButtonSize.Large)
@@ -167,6 +169,8 @@ fun CatalogRows() = CatalogPage("Rows") {
         ExpandableNavigationRow("Signed-in devices", expanded = false, onToggle = {}, icon = QsIcons.Devices, trailing = "2") {}
         QsDivider()
         NavigationRow("Sign out of this device", {}, icon = QsIcons.SignOut, showChevron = false)
+        QsDivider()
+        NavigationRow("Delete account", {}, icon = QsIcons.Trash, showChevron = false, destructive = true)
     }
     Caption("Picker")
     PickerList(

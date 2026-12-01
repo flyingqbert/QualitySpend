@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
  *
  * Use roles, never raw hex, in screens:
  * - [warning]/[warningSoft] are ONLY for "Over budget" and "Needs re-auth" (R1 decision 1).
+ * - [danger]/[onDanger] are ONLY for destructive actions that can't be undone ("Delete account").
  * - Never signal state with color alone: pair it with an icon and words.
  */
 @Immutable
@@ -33,6 +34,10 @@ data class QsColors(
     /** Over budget and Needs re-auth only. */
     val warning: Color,
     val warningSoft: Color,
+    /** Destructive actions only: the Delete account row's text and icon, and its confirm button's fill. */
+    val danger: Color,
+    /** Text/icon on a [danger] fill. */
+    val onDanger: Color,
     /** "Connected", "Fully allocated". */
     val success: Color,
     /** Dark "Continue with Apple" button fill and the logo tile. */
@@ -54,6 +59,9 @@ val LightQsColors = QsColors(
     onAccent = Color(0xFFFFFFFF),
     warning = Color(0xFFA9480A),
     warningSoft = Color(0xFFFBEBDD),
+    // danger #B3261E: 6.5:1 on surface, 6.0:1 on ground; white on it 6.5:1.
+    danger = Color(0xFFB3261E),
+    onDanger = Color(0xFFFFFFFF),
     success = Color(0xFF1E6B45),
     inverse = Color(0xFF17181A),
     onInverse = Color(0xFFFFFFFF),
@@ -65,7 +73,8 @@ val LightQsColors = QsColors(
  * Dark contrast (WCAG, against surface #1B1C1F / ground #111214):
  * ink #ECECEA 14.4:1 · muted #A4A6AB 7.0:1 (7.7:1 on ground) · accent #8FADF2 7.6:1 ·
  * warning #F2A46E 8.4:1 · success #6FCB9B 8.7:1 · accent on accentSoft #1F2B4A 6.3:1 ·
- * warning on warningSoft #3A2416 7.1:1 · onAccent #0F1A33 on accent 7.8:1.
+ * warning on warningSoft #3A2416 7.1:1 · onAccent #0F1A33 on accent 7.8:1 ·
+ * danger #F2B8B5 10.0:1 (11.0:1 on ground) · onDanger #601410 on danger 7.7:1.
  */
 val DarkQsColors = QsColors(
     ground = Color(0xFF111214),
@@ -78,6 +87,8 @@ val DarkQsColors = QsColors(
     onAccent = Color(0xFF0F1A33),
     warning = Color(0xFFF2A46E),
     warningSoft = Color(0xFF3A2416),
+    danger = Color(0xFFF2B8B5),
+    onDanger = Color(0xFF601410),
     success = Color(0xFF6FCB9B),
     inverse = Color(0xFFECECEA),
     onInverse = Color(0xFF17181A),

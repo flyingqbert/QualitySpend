@@ -472,13 +472,13 @@ fun ManageAccountsSheet(state: AccountsUiState, onAction: (AccountsAction) -> Un
 @Composable
 internal fun DeleteAccountCard(onOpen: () -> Unit) {
     QsListCard(Modifier.padding(top = 12.dp)) {
-        NavigationRow(stringResource(R.string.accounts_delete_account), onOpen, icon = QsIcons.Trash, showChevron = false)
+        NavigationRow(stringResource(R.string.accounts_delete_account), onOpen, icon = QsIcons.Trash, showChevron = false, destructive = true)
     }
 }
 
 /**
- * Delete account: what goes, that it can't be undone, one button. Neutral styling on purpose (warning
- * colors are only for over budget and needs re-auth). [asSheet] = false renders it inline for snapshots.
+ * Delete account: what goes, that it can't be undone, one danger-colored button.
+ * [asSheet] = false renders it inline for snapshots.
  */
 @Composable
 fun DeleteAccountSheet(form: DeleteAccountForm, onAction: (AccountsAction) -> Unit, asSheet: Boolean = true) {
@@ -496,6 +496,7 @@ fun DeleteAccountSheet(form: DeleteAccountForm, onAction: (AccountsAction) -> Un
                 loading = form.deleting,
                 loadingText = stringResource(R.string.accounts_delete_loading),
                 size = QsButtonSize.Medium,
+                destructive = true,
             )
         },
     ) {

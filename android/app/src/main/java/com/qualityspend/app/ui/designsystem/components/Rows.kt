@@ -137,8 +137,15 @@ fun NavigationRow(
     subtitle: String? = null,
     /** Action rows ("+ New category"): accent icon and title. */
     accent: Boolean = false,
+    /** Destructive rows ("Delete account"): danger icon and title. Wins over [accent]. */
+    destructive: Boolean = false,
 ) {
     val c = QsTheme.colors
+    val tint = when {
+        destructive -> c.danger
+        accent -> c.accent
+        else -> c.ink
+    }
     Row(
         modifier
             .fillMaxWidth()
@@ -149,9 +156,9 @@ fun NavigationRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (icon != null) Icon(icon, contentDescription = null, tint = if (accent) c.accent else c.ink, modifier = Modifier.size(20.dp))
+        if (icon != null) Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, style = if (accent) QsTheme.type.bodyStrong else QsTheme.type.bodyMedium, color = if (accent) c.accent else c.ink)
+            Text(title, style = if (accent && !destructive) QsTheme.type.bodyStrong else QsTheme.type.bodyMedium, color = tint)
             if (subtitle != null) Text(subtitle, style = QsTheme.type.caption, color = c.muted)
         }
         if (trailing != null) Text(trailing, style = QsTheme.type.caption, color = c.muted)

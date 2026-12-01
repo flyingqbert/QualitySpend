@@ -117,10 +117,12 @@ fun QsPrimaryButton(
     accessibilityLabel: String? = null,
     /** Replaces [text] while [loading] ("Syncing…", "Opening Plaid…"); also announced. */
     loadingText: String? = null,
+    /** Confirms something that can't be undone ("Delete my account"): danger fill instead of accent. */
+    destructive: Boolean = false,
 ) {
     val c = QsTheme.colors
     QsButtonBase(
-        onClick, modifier, enabled, loading, c.accent, c.onAccent, null, size,
+        onClick, modifier, enabled, loading, if (destructive) c.danger else c.accent, if (destructive) c.onDanger else c.onAccent, null, size,
         if (size == QsButtonSize.Large) QsTheme.type.button else QsTheme.type.bodyStrong, icon, text, accessibilityLabel, loadingText,
     )
 }
