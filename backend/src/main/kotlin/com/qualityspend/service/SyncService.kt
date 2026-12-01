@@ -34,6 +34,7 @@ class SyncService(
     private val plaid: PlaidApi,
     private val cipher: TokenCipher,
     private val categorizer: Categorizer,
+    private val recurring: RecurringTagger = RecurringTagger(),
 ) {
     private val log = LoggerFactory.getLogger(SyncService::class.java)
     private val locks = ConcurrentHashMap<UUID, Mutex>()
@@ -96,6 +97,9 @@ class SyncService(
                    WHERE id = ?""",
                 cursor, added.isNotEmpty(), itemId,
             )
+            // New charges can complete a series (the third monthly Netflix), and hand labels teach it new
+            // merchants: label what's recurring now. One query over the person's history; cheap.
+            recurring.tag(this, item.userId)
         }
         log.info("Synced item {}: +{} ~{} -{}", itemId, added.size, modified.size, removed.size)
         SyncResultDto(added.size, modified.size, removed.size)
@@ -131,16 +135,17 @@ class SyncService(
         val excluded = StarterCategories.map(pfc?.primary, pfc?.detailed) == StarterCategories.Mapping.Excluded
 
         // A pending charge that just posted: carry over everything the person already did to it.
-        data class Prior(val id: UUID, val categoryId: UUID?, val source: String, val ruleId: UUID?, val needsReview: Boolean, val note: String?, val amount: Long, val excluded: Boolean)
+        data class Prior(val id: UUID, val categoryId: UUID?, val source: String, val ruleId: UUID?, val needsReview: Boolean, val note: String?, val amount: Long, val excluded: Boolean, val recurringTagged: Boolean)
         val prior = t.pendingTransactionId?.let { pendingId ->
             one(
-                """SELECT id, category_id, category_source, rule_id, needs_review, note, amount_cents, excluded
+                """SELECT id, category_id, category_source, rule_id, needs_review, note, amount_cents, excluded, recurring_tagged
                    FROM transactions WHERE plaid_txn_id = ? AND user_id = ?""",
                 pendingId, ctx.userId,
             ) {
                 Prior(
                     it.uuid("id"), it.uuidOrNull("category_id"), it.getString("category_source"), it.uuidOrNull("rule_id"),
                     it.getBoolean("needs_review"), it.getString("note"), it.getLong("amount_cents"), it.getBoolean("excluded"),
+                    it.getBoolean("recurring_tagged"),
                 )
             }
         }
@@ -160,12 +165,12 @@ class SyncService(
         val newId = one(
             """INSERT INTO transactions (user_id, account_id, plaid_txn_id, pending_txn_id, date, merchant, amount_cents,
                    pending, plaid_category_primary, plaid_category_detailed, category_id, category_source, rule_id,
-                   excluded, needs_review, reviewed_at, note)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? THEN NULL ELSE now() END, ?)
+                   excluded, needs_review, reviewed_at, note, recurring_tagged)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? THEN NULL ELSE now() END, ?, ?)
                RETURNING id""",
             ctx.userId, account.id, t.transactionId, t.pendingTransactionId, LocalDate.parse(t.date), merchant, amount,
             t.pending, pfc?.primary, pfc?.detailed, categoryId, source, ruleId,
-            prior?.excluded ?: excluded, needsReview, needsReview, prior?.note,
+            prior?.excluded ?: excluded, needsReview, needsReview, prior?.note, prior?.recurringTagged ?: false,
         ) { it.uuid("id") }!!
 
         if (prior != null) {

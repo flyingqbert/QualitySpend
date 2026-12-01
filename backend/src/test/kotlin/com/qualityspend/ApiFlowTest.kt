@@ -644,6 +644,42 @@ class ApiFlowTest {
         }
     }
 
+    @Test fun `sync labels recurring charges once, respects removal, and learns from a hand label`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            plaid.page(
+                added = listOf(
+                    txn("n1", "Netflix", 15.49, primary = "ENTERTAINMENT", date = "2026-09-05"),
+                    txn("n2", "Netflix", 15.49, primary = "ENTERTAINMENT", date = "2026-10-05"),
+                    txn("n3", "Netflix", 15.49, primary = "ENTERTAINMENT", date = "2026-11-05"),
+                    txn("a1", "Amazon", 34.99, primary = "GENERAL_MERCHANDISE", date = "2026-11-02"),
+                    txn("g1", "Life Time", 189.0, primary = "PERSONAL_CARE", date = "2026-11-01"),
+                ),
+            )
+            matt.linkAndSync()
+            val recurring = matt.get("/v1/labels").body<List<LabelDto>>().single { it.name == "Recurring" }
+            val all = matt.txns()
+            assertEquals(3, all.count { recurring.id in it.labelIds })
+            assertTrue(all.filter { it.merchant == "Netflix" }.all { recurring.id in it.labelIds })
+            assertEquals(listOf("Netflix", "Netflix", "Netflix"), matt.txns("?search=recurring").map { it.merchant })
+
+            // Taking the label off one sticks through the next sync.
+            val n1 = all.first { it.merchant == "Netflix" && it.date == "2026-09-05" }
+            matt.patch("/v1/transactions/${n1.id}") { setBody(TransactionUpdate(labelIds = emptyList())) }
+            // Matt labels the gym membership by hand; next month's charge picks it up.
+            matt.patch("/v1/transactions/${matt.byMerchant("Life Time").id}") { setBody(TransactionUpdate(labelIds = listOf(recurring.id))) }
+            plaid.page(added = listOf(txn("g2", "Life Time", 189.0, primary = "PERSONAL_CARE", date = "2026-11-28")))
+            val item: List<ItemDto> = matt.get("/v1/items").body()
+            matt.post("/v1/items/${item.single().id}/sync")
+
+            val after = matt.txns()
+            assertTrue(recurring.id !in after.first { it.id == n1.id }.labelIds)
+            assertTrue(after.filter { it.merchant == "Life Time" }.all { recurring.id in it.labelIds })
+            assertTrue(after.single { it.merchant == "Amazon" }.labelIds.isEmpty())
+        }
+    }
+
     @Test fun `dev reset deletes transactions, optionally rules, and syncs from the beginning`() {
         val plaid = FakePlaid()
         apiTest(plaid) { _ ->

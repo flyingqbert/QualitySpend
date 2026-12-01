@@ -24,6 +24,9 @@ with bank and credit card transactions pulled in through [Plaid](https://plaid.c
   Each transaction gets a category from, in order: your own choice, your rules (first match wins),
   Plaid's category mapped onto yours, or Uncategorized. Card payments, transfers and income are
   marked *excluded* and stay out of budgets.
+- After every sync, charges that repeat on a steady schedule (weekly to yearly, similar amounts) get a
+  **Recurring** label, once each: removing it by hand sticks. Labeling a charge Recurring yourself makes
+  later charges from that merchant at a similar amount get the label too.
 - When a bank needs you to log in again, the connection shows **Needs re-auth**. Any device can fix it
   by opening Plaid Link in update mode; the access token stays the same.
 
