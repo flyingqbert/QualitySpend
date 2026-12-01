@@ -129,8 +129,8 @@ data class Account(
     val mask: String?,
     val type: String,
     val subtype: String?,
-    /** "Show in QualitySpend" is off: still syncs, but its transactions are left out everywhere. */
-    val hidden: Boolean = false,
+    /** "Show in QualitySpend". Off: still syncs, but its transactions are left out everywhere. */
+    val shown: Boolean = true,
     /** Plaid's balance (refreshed on every sync); null when the bank doesn't report one. Credit: amount owed. */
     val balance: Money? = null,
     /** Credit: credit left. Depository: balance minus pending. */

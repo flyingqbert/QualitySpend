@@ -60,8 +60,8 @@ data class AccountDto(
     val mask: String?,
     val type: String,
     val subtype: String?,
-    /** Off in "Show in QualitySpend": still syncs, but its transactions are left out everywhere. */
-    val hidden: Boolean = false,
+    /** "Show in QualitySpend". Off: still syncs, but its transactions are left out everywhere. */
+    val shown: Boolean = true,
     /** Plaid's balances in cents, refreshed on every sync; null when the bank doesn't report one. Credit: amount owed. */
     val balanceCents: Long? = null,
     /** Credit: credit left. Depository: balance minus pending. */
@@ -79,7 +79,7 @@ data class AccountDto(
 /** PATCH /v1/accounts/{id} */
 @Serializable
 data class AccountUpdate(
-    val hidden: Boolean? = null,
+    val shown: Boolean? = null,
     val inOverview: Boolean? = null,
     /** Typed-in credit limit in cents (> 0). */
     val creditLimitCents: Long? = null,
@@ -88,7 +88,7 @@ data class AccountUpdate(
 )
 
 @Serializable
-data class ItemDto(
+data class ConnectionDto(
     val id: String,
     val institutionName: String?,
     /** "connected" or "needs_reauth" — the two states the UI shows. */
@@ -290,7 +290,7 @@ data class OverviewDto(
     val uncategorizedCount: Int,
     /** Newest needs-review transactions first, at most [OVERVIEW_REVIEW_PREVIEW]. */
     val reviewPreview: List<TransactionDto>,
-    val items: List<ItemDto>,
+    val connections: List<ConnectionDto>,
 )
 
 const val OVERVIEW_REVIEW_PREVIEW = 5

@@ -15,7 +15,7 @@ import com.qualityspend.plaid.PlaidException
 import com.qualityspend.plaid.PlaidWebhook
 import com.qualityspend.shared.api.AccountDto
 import com.qualityspend.shared.api.ExchangeRequest
-import com.qualityspend.shared.api.ItemDto
+import com.qualityspend.shared.api.ConnectionDto
 import com.qualityspend.shared.api.LinkTokenRequest
 import com.qualityspend.shared.api.LinkTokenResponse
 import com.qualityspend.shared.api.SyncResultDto
@@ -28,7 +28,7 @@ import java.util.UUID
  * Bank connections ("Items"). The access token Plaid returns is encrypted and stored against the
  * user's account — never sent to a device — so linking once makes the data visible on every device.
  */
-class ItemService(
+class ConnectionService(
     private val db: Db,
     private val plaid: PlaidApi,
     private val cipher: TokenCipher,
@@ -36,9 +36,9 @@ class ItemService(
     private val sync: SyncService,
     private val webhookUrl: String?,
 ) {
-    private val log = LoggerFactory.getLogger(ItemService::class.java)
+    private val log = LoggerFactory.getLogger(ConnectionService::class.java)
 
-    suspend fun list(userId: UUID): List<ItemDto> = db.tx {
+    suspend fun list(userId: UUID): List<ConnectionDto> = db.tx {
         val accounts = query(
             "SELECT item_id, $ACCOUNT_COLUMNS FROM accounts WHERE user_id = ? ORDER BY name",
             userId,
@@ -50,7 +50,7 @@ class ItemService(
             userId,
         ) {
             val id = it.uuid("id")
-            ItemDto(
+            ConnectionDto(
                 id = id.toString(),
                 institutionName = it.getString("institution_name"),
                 status = if (it.getString("status") == "connected") "connected" else "needs_reauth",
@@ -62,7 +62,7 @@ class ItemService(
     }
 
     /**
-     * One account's settings; only the fields sent change. "Show in QualitySpend" (hidden accounts keep
+     * One account's settings; only the fields sent change. "Show in QualitySpend" (accounts that are off keep
      * syncing; their transactions are left out of every list and total, see VISIBLE_TRANSACTIONS),
      * "Count in Overview & budgets" (see OVERVIEW_TRANSACTIONS) and a typed-in credit limit.
      * 404s for someone else's account.
@@ -70,7 +70,7 @@ class ItemService(
     suspend fun updateAccount(userId: UUID, accountId: UUID, u: AccountUpdate): AccountDto = db.tx {
         requireOwned(Owned.ACCOUNT, accountId, userId)
         u.creditLimitCents?.let { if (it <= 0) throw badRequest("Credit limit must be more than \$0") }
-        u.hidden?.let { update("UPDATE accounts SET hidden = ? WHERE id = ?", it, accountId) }
+        u.shown?.let { update("UPDATE accounts SET shown = ? WHERE id = ?", it, accountId) }
         u.inOverview?.let { update("UPDATE accounts SET in_overview = ? WHERE id = ?", it, accountId) }
         when {
             u.clearCreditLimit -> update("UPDATE accounts SET credit_limit_manual = NULL WHERE id = ?", accountId)
@@ -102,7 +102,7 @@ class ItemService(
     }
 
     /** Finishes linking: swaps Link's public_token for an access token, stores it encrypted, and starts the first sync. */
-    suspend fun exchange(userId: UUID, req: ExchangeRequest): ItemDto {
+    suspend fun exchange(userId: UUID, req: ExchangeRequest): ConnectionDto {
         val exchanged = plaid.exchangePublicToken(req.publicToken)
         val accounts = plaid.getAccounts(exchanged.accessToken)
         val itemId = db.tx {
@@ -125,7 +125,7 @@ class ItemService(
     }
 
     /** Called after Link update mode succeeds. The access token stays the same; only the status changes. */
-    suspend fun reauthComplete(userId: UUID, itemId: UUID): ItemDto {
+    suspend fun reauthComplete(userId: UUID, itemId: UUID): ConnectionDto {
         db.tx {
             requireOwned(Owned.ITEM, itemId, userId)
             update("UPDATE plaid_items SET status = 'connected' WHERE id = ?", itemId)

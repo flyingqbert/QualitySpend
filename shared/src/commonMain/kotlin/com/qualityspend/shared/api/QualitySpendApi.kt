@@ -86,11 +86,11 @@ class QualitySpendApi(
 
     // ---------- Connections ----------
     suspend fun linkToken(req: LinkTokenRequest): ApiResult<LinkTokenResponse> = send(HttpMethod.Post, "/v1/plaid/link-token", req)
-    suspend fun exchange(req: ExchangeRequest): ApiResult<ItemDto> = send(HttpMethod.Post, "/v1/plaid/exchange", req)
-    suspend fun items(): ApiResult<List<ItemDto>> = get("/v1/items")
-    suspend fun syncItem(id: String): ApiResult<SyncResultDto> = send(HttpMethod.Post, "/v1/items/${id.p}/sync", itemId = id)
-    suspend fun reauthComplete(id: String): ApiResult<ItemDto> = send(HttpMethod.Post, "/v1/items/${id.p}/reauth-complete", itemId = id)
-    suspend fun removeItem(id: String): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/items/${id.p}")
+    suspend fun exchange(req: ExchangeRequest): ApiResult<ConnectionDto> = send(HttpMethod.Post, "/v1/plaid/exchange", req)
+    suspend fun connections(): ApiResult<List<ConnectionDto>> = get("/v1/connections")
+    suspend fun syncConnection(id: String): ApiResult<SyncResultDto> = send(HttpMethod.Post, "/v1/connections/${id.p}/sync", itemId = id)
+    suspend fun reauthComplete(id: String): ApiResult<ConnectionDto> = send(HttpMethod.Post, "/v1/connections/${id.p}/reauth-complete", itemId = id)
+    suspend fun removeConnection(id: String): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/connections/${id.p}")
     suspend fun updateAccount(id: String, update: AccountUpdate): ApiResult<AccountDto> =
         send(HttpMethod.Patch, "/v1/accounts/${id.p}", update)
 

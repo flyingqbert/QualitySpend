@@ -14,7 +14,7 @@ class OverviewService(
     private val db: Db,
     private val budgets: BudgetService,
     private val transactions: TransactionService,
-    private val items: ItemService,
+    private val connections: ConnectionService,
 ) {
     suspend fun month(userId: UUID, month: YearMonth): OverviewDto {
         val (needsReview, uncategorized) = db.tx {
@@ -36,7 +36,7 @@ class OverviewService(
             needsReviewCount = needsReview,
             uncategorizedCount = uncategorized,
             reviewPreview = preview,
-            items = items.list(userId),
+            connections = connections.list(userId),
         )
     }
 }

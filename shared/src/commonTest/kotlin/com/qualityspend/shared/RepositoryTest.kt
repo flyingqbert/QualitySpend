@@ -3,7 +3,7 @@ package com.qualityspend.shared
 import com.qualityspend.shared.api.AccountDto
 import com.qualityspend.shared.api.AccountUpdate
 import com.qualityspend.shared.api.BudgetMonthDto
-import com.qualityspend.shared.api.ItemDto
+import com.qualityspend.shared.api.ConnectionDto
 import com.qualityspend.shared.api.OverviewDto
 import com.qualityspend.shared.api.TransactionPage
 import com.qualityspend.shared.api.TransactionUpdate
@@ -74,41 +74,41 @@ class RepositoryTest {
     }
 
     private fun Env.serveTwoAccounts() {
-        server.on("GET /v1/items") {
-            ok(json(listOf(ItemDto(
+        server.on("GET /v1/connections") {
+            ok(json(listOf(ConnectionDto(
                 "item-bcu", "BCU", "connected", null, false,
                 listOf(AccountDto("acc-visa", "BCU Visa Signature", "4417", "credit", "credit card"), AccountDto("acc-chk", "Checking", "0921", "depository", "checking")),
             ))))
         }
     }
 
-    private fun Env.hidden(accountId: String) =
-        connections.connections.value.value!!.flatMap { it.accounts }.first { it.id == accountId }.hidden
+    private fun Env.shown(accountId: String) =
+        connections.connections.value.value!!.flatMap { it.accounts }.first { it.id == accountId }.shown
 
     @Test fun `hiding an account is instant, then refreshes everything that counts transactions`() = test { env ->
         env.serveTwoAccounts()
         val gate = CompletableDeferred<Unit>()
         env.server.on("PATCH /v1/accounts/acc-chk") {
             gate.await()
-            ok(json(AccountDto("acc-chk", "Checking", "0921", "depository", "checking", hidden = true)))
+            ok(json(AccountDto("acc-chk", "Checking", "0921", "depository", "checking", shown = false)))
         }
         var changed = 0
         env.coordinator.onDataChanged { changed++ }
         env.connections.refresh()
-        assertFalse(env.hidden("acc-chk"))
+        assertTrue(env.shown("acc-chk"))
         val staleBefore = env.store.staleTicks.value
 
-        val call = async { env.connections.setAccountHidden("acc-chk", true) }
-        env.connections.connections.await { l -> l.value!!.single().accounts.first { it.id == "acc-chk" }.hidden }
+        val call = async { env.connections.setAccountShown("acc-chk", false) }
+        env.connections.connections.await { l -> l.value!!.single().accounts.first { it.id == "acc-chk" }.shown.not() }
         assertEquals(0, changed)
         gate.complete(Unit)
         val r = call.await()
-        assertTrue((r as ApiResult.Ok).value.hidden)
-        assertEquals(AccountUpdate(hidden = true), QualitySpendJson.decodeFromString(AccountUpdate.serializer(), env.server.bodyOf(env.server.requests.last())))
+        assertFalse((r as ApiResult.Ok).value.shown)
+        assertEquals(AccountUpdate(shown = false), QualitySpendJson.decodeFromString(AccountUpdate.serializer(), env.server.bodyOf(env.server.requests.last())))
         assertEquals(1, changed) // budgets and overview refresh
         assertTrue(env.store.staleTicks.value > staleBefore) // transaction lists and the review queue refresh
-        assertTrue(env.hidden("acc-chk"))
-        assertFalse(env.hidden("acc-visa"))
+        assertFalse(env.shown("acc-chk"))
+        assertTrue(env.shown("acc-visa"))
     }
 
     @Test fun `a failed hide rolls back`() = test { env ->
@@ -121,11 +121,11 @@ class RepositoryTest {
         var changed = 0
         env.coordinator.onDataChanged { changed++ }
         env.connections.refresh()
-        val call = async { env.connections.setAccountHidden("acc-chk", true) }
-        env.connections.connections.await { l -> l.value!!.single().accounts.first { it.id == "acc-chk" }.hidden }
+        val call = async { env.connections.setAccountShown("acc-chk", false) }
+        env.connections.connections.await { l -> l.value!!.single().accounts.first { it.id == "acc-chk" }.shown.not() }
         gate.complete(Unit)
         assertIs<ApiResult.Err>(call.await())
-        env.connections.connections.await { l -> l.value!!.single().accounts.none { it.hidden } }
+        env.connections.connections.await { l -> l.value!!.single().accounts.all { it.shown } }
         assertEquals(0, changed)
     }
 
@@ -219,7 +219,7 @@ class RepositoryTest {
         env.serveReviewQueue()
         val month = BudgetMonthDto("2026-11", emptyList(), 0, 0, 0)
         env.server.on("GET /v1/overview") {
-            val bank = ItemDto("item-1", "BCU", "connected", null, false, listOf(AccountDto("acc-1", "Visa", "4417", "credit", "credit card")))
+            val bank = ConnectionDto("item-1", "BCU", "connected", null, false, listOf(AccountDto("acc-1", "Visa", "4417", "credit", "credit card")))
             ok(json(OverviewDto("2026-11", month, 6, 1, reviewIds.mapIndexed { i, id -> sampleTxnDto(id, date = "2026-11-2${7 - i}") }, listOf(bank))))
         }
         val gate = CompletableDeferred<Unit>()

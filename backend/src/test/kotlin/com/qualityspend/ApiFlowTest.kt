@@ -12,7 +12,7 @@ import com.qualityspend.shared.api.CategoryDto
 import com.qualityspend.shared.api.DeviceDto
 import com.qualityspend.shared.api.ErrorResponse
 import com.qualityspend.shared.api.ExchangeRequest
-import com.qualityspend.shared.api.ItemDto
+import com.qualityspend.shared.api.ConnectionDto
 import com.qualityspend.shared.api.LabelDto
 import com.qualityspend.shared.api.LinkTokenRequest
 import com.qualityspend.shared.api.LinkTokenResponse
@@ -65,9 +65,9 @@ class ApiFlowTest {
     private suspend fun HttpResponse.error(): ErrorResponse = body()
 
     /** Signs in, links BCU, and runs one sync containing [plaid]'s queued page. */
-    private suspend fun HttpClient.linkAndSync(): ItemDto {
-        val item: ItemDto = post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub1", institutionName = "BCU")) }.body()
-        post("/v1/items/${item.id}/sync")
+    private suspend fun HttpClient.linkAndSync(): ConnectionDto {
+        val item: ConnectionDto = post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub1", institutionName = "BCU")) }.body()
+        post("/v1/connections/${item.id}/sync")
         return item
     }
 
@@ -118,7 +118,7 @@ class ApiFlowTest {
             assertEquals("plaid", seenOnWeb.categorySource)
             assertTrue(seenOnWeb.needsReview)
 
-            val items: List<ItemDto> = web.get("/v1/items").body()
+            val items: List<ConnectionDto> = web.get("/v1/connections").body()
             assertFalse(items.single().historyPending)
         }
     }
@@ -196,8 +196,8 @@ class ApiFlowTest {
                 added = listOf(txn("chip", "Chipotle", 23.85, primary = "FOOD_AND_DRINK", detailed = "FOOD_AND_DRINK_FAST_FOOD", pendingId = "chip-p")),
                 removed = listOf("chip-p"),
             )
-            val item: List<ItemDto> = matt.get("/v1/items").body()
-            val result: SyncResultDto = matt.post("/v1/items/${item.single().id}/sync").body()
+            val item: List<ConnectionDto> = matt.get("/v1/connections").body()
+            val result: SyncResultDto = matt.post("/v1/connections/${item.single().id}/sync").body()
             assertEquals(1, result.added)
 
             val posted = matt.txns().filter { it.merchant == "Chipotle" }.single()
@@ -397,8 +397,8 @@ class ApiFlowTest {
             assertTrue(other.txns().isEmpty())
             assertEquals(HttpStatusCode.NotFound, other.get("/v1/transactions/${mine.id}").status)
             assertEquals(HttpStatusCode.NotFound, other.patch("/v1/transactions/${mine.id}") { setBody(TransactionUpdate(reviewed = true)) }.status)
-            val items: List<ItemDto> = matt.get("/v1/items").body()
-            assertEquals(HttpStatusCode.NotFound, other.post("/v1/items/${items.single().id}/sync").status)
+            val items: List<ConnectionDto> = matt.get("/v1/connections").body()
+            assertEquals(HttpStatusCode.NotFound, other.post("/v1/connections/${items.single().id}/sync").status)
             assertEquals(HttpStatusCode.BadRequest, other.patch("/v1/transactions/${mine.id}x") { setBody(TransactionUpdate()) }.status)
         }
     }
@@ -429,17 +429,17 @@ class ApiFlowTest {
             client.post("/webhooks/plaid") {
                 setBody("""{"webhook_type":"ITEM","webhook_code":"ERROR","item_id":"item-pub1","error":{"error_code":"ITEM_LOGIN_REQUIRED"}}""")
             }.also { assertEquals(HttpStatusCode.OK, it.status) }
-            assertEquals("needs_reauth", web.get("/v1/items").body<List<ItemDto>>().single().status)
+            assertEquals("needs_reauth", web.get("/v1/connections").body<List<ConnectionDto>>().single().status)
 
             // The website opens Link in update mode with the same item — no new public token needed.
             web.post("/v1/plaid/link-token") { setBody(LinkTokenRequest(itemId = item.id)) }
             assertNull(plaid.linkRequests.last().products)
             assertNotNull(plaid.linkRequests.last().accessToken)
-            val fixed: ItemDto = web.post("/v1/items/${item.id}/reauth-complete").body()
+            val fixed: ConnectionDto = web.post("/v1/connections/${item.id}/reauth-complete").body()
             assertEquals("connected", fixed.status)
 
             plaid.syncError = PlaidException(400, "ITEM_ERROR", "ITEM_LOGIN_REQUIRED", "login required")
-            val failed = phone.post("/v1/items/${item.id}/sync")
+            val failed = phone.post("/v1/connections/${item.id}/sync")
             assertEquals(HttpStatusCode.Conflict, failed.status)
             assertEquals("needs_reauth", failed.error().code)
         }
@@ -449,16 +449,16 @@ class ApiFlowTest {
         val plaid = FakePlaid()
         apiTest(plaid) { _ ->
             val matt = clientFor("matt")
-            val item: ItemDto = matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub1")) }.body()
+            val item: ConnectionDto = matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub1")) }.body()
             assertTrue(item.historyPending)
             client.post("/webhooks/plaid") {
                 setBody("""{"webhook_type":"TRANSACTIONS","webhook_code":"SYNC_UPDATES_AVAILABLE","item_id":"item-pub1","historical_update_complete":true}""")
             }
-            assertFalse(matt.get("/v1/items").body<List<ItemDto>>().single().historyPending)
+            assertFalse(matt.get("/v1/connections").body<List<ConnectionDto>>().single().historyPending)
 
-            assertEquals(HttpStatusCode.NoContent, matt.delete("/v1/items/${item.id}").status)
+            assertEquals(HttpStatusCode.NoContent, matt.delete("/v1/connections/${item.id}").status)
             assertEquals(listOf("access-sandbox-pub1"), plaid.removedTokens)
-            assertTrue(matt.get("/v1/items").body<List<ItemDto>>().isEmpty())
+            assertTrue(matt.get("/v1/connections").body<List<ConnectionDto>>().isEmpty())
         }
     }
 
@@ -520,7 +520,7 @@ class ApiFlowTest {
             assertEquals(listOf("Chipotle", "Amazon"), o.reviewPreview.map { it.merchant })
             assertEquals(3499, o.budget.uncategorizedCents)
             assertEquals(2385 + 3499L, o.budget.totalSpentCents)
-            assertEquals("connected", o.items.single().status)
+            assertEquals("connected", o.connections.single().status)
 
             val bad = matt.get("/v1/overview?month=nov")
             assertEquals(HttpStatusCode.BadRequest, bad.status)
@@ -536,7 +536,7 @@ class ApiFlowTest {
         apiTest(plaid) { _ ->
             val matt = clientFor("matt")
             matt.linkAndSync()
-            suspend fun accounts() = matt.get("/v1/items").body<List<ItemDto>>().single().accounts.associateBy { it.name }
+            suspend fun accounts() = matt.get("/v1/connections").body<List<ConnectionDto>>().single().accounts.associateBy { it.name }
             val card = accounts().getValue("BCU Visa Signature")
             assertEquals(41238L, card.balanceCents)
             assertEquals(458762L, card.availableCents)
@@ -546,15 +546,15 @@ class ApiFlowTest {
             assertEquals(null, accounts().getValue("BCU Checking").creditLimitCents)
 
             // A sync with no new transactions still refreshes balances, and keeps "Show in QualitySpend".
-            matt.patch("/v1/accounts/${card.id}") { setBody(AccountUpdate(hidden = true)) }
+            matt.patch("/v1/accounts/${card.id}") { setBody(AccountUpdate(shown = false)) }
             plaid.accounts = plaid.accounts.map {
                 if (it.accountId == "acc-bcu") it.copy(balances = PlaidBalances(500.0, null, 5000.0)) else it
             }
-            matt.post("/v1/items/${matt.get("/v1/items").body<List<ItemDto>>().single().id}/sync")
+            matt.post("/v1/connections/${matt.get("/v1/connections").body<List<ConnectionDto>>().single().id}/sync")
             val after = accounts().getValue("BCU Visa Signature")
             assertEquals(50000L, after.balanceCents)
             assertEquals(null, after.availableCents)
-            assertTrue(after.hidden)
+            assertFalse(after.shown)
         }
     }
 
@@ -570,13 +570,13 @@ class ApiFlowTest {
                 ),
             )
             matt.linkAndSync()
-            val accounts = matt.get("/v1/items").body<List<ItemDto>>().single().accounts
+            val accounts = matt.get("/v1/connections").body<List<ConnectionDto>>().single().accounts
             val checking = accounts.first { it.name == "BCU Checking" }
             val card = accounts.first { it.type == "credit" }
 
             val off: AccountDto = matt.patch("/v1/accounts/${checking.id}") { setBody(AccountUpdate(inOverview = false)) }.body()
             assertFalse(off.inOverview)
-            assertFalse(off.hidden)
+            assertTrue(off.shown)
             assertEquals(listOf("Chipotle", "Amazon"), matt.txns().map { it.merchant }) // Transactions: both
             assertEquals(listOf("Amazon"), matt.txns("?search=amazon").map { it.merchant }) // still searchable
             assertEquals(listOf("Chipotle"), matt.txns("?overview=true").map { it.merchant })
@@ -592,8 +592,8 @@ class ApiFlowTest {
             val limited: AccountDto = matt.patch("/v1/accounts/${card.id}") { setBody(AccountUpdate(creditLimitCents = 500_000)) }.body()
             assertEquals(500_000L, limited.manualCreditLimitCents)
             assertTrue(limited.inOverview) // untouched fields stay
-            matt.post("/v1/items/${o.items.single().id}/sync")
-            assertEquals(500_000L, matt.get("/v1/items").body<List<ItemDto>>().single().accounts.first { it.id == card.id }.manualCreditLimitCents)
+            matt.post("/v1/connections/${o.connections.single().id}/sync")
+            assertEquals(500_000L, matt.get("/v1/connections").body<List<ConnectionDto>>().single().accounts.first { it.id == card.id }.manualCreditLimitCents)
             val cleared: AccountDto = matt.patch("/v1/accounts/${card.id}") { setBody(AccountUpdate(clearCreditLimit = true)) }.body()
             assertEquals(null, cleared.manualCreditLimitCents)
         }
@@ -612,13 +612,13 @@ class ApiFlowTest {
                 ),
             )
             matt.linkAndSync()
-            val checking = matt.get("/v1/items").body<List<ItemDto>>().single().accounts.first { it.name == "BCU Checking" }
-            assertFalse(checking.hidden)
+            val checking = matt.get("/v1/connections").body<List<ConnectionDto>>().single().accounts.first { it.name == "BCU Checking" }
+            assertTrue(checking.shown)
             assertEquals(listOf("Chipotle", "Amazon"), matt.txns().map { it.merchant })
 
-            val hidden: AccountDto = matt.patch("/v1/accounts/${checking.id}") { setBody(AccountUpdate(hidden = true)) }.body()
-            assertTrue(hidden.hidden)
-            assertTrue(matt.get("/v1/items").body<List<ItemDto>>().single().accounts.first { it.id == checking.id }.hidden)
+            val hidden: AccountDto = matt.patch("/v1/accounts/${checking.id}") { setBody(AccountUpdate(shown = false)) }.body()
+            assertFalse(hidden.shown)
+            assertTrue(matt.get("/v1/connections").body<List<ConnectionDto>>().single().accounts.first { it.id == checking.id }.shown.not())
             assertEquals(listOf("Chipotle"), matt.txns().map { it.merchant })
             assertTrue(matt.txns("?accountId=${checking.id}").isEmpty())
             assertTrue(matt.txns("?category=uncategorized").isEmpty())
@@ -633,14 +633,14 @@ class ApiFlowTest {
 
             // Still syncing while hidden.
             plaid.page(added = listOf(txn("tgt", "Target", 12.0, date = "2026-11-28", primary = null, account = "acc-chk")))
-            matt.post("/v1/items/${o.items.single().id}/sync")
+            matt.post("/v1/connections/${o.connections.single().id}/sync")
             assertEquals(listOf("Chipotle"), matt.txns().map { it.merchant })
 
             // Someone else's account looks missing, and changes nothing.
-            assertEquals(HttpStatusCode.NotFound, other.patch("/v1/accounts/${checking.id}") { setBody(AccountUpdate(hidden = false)) }.status)
+            assertEquals(HttpStatusCode.NotFound, other.patch("/v1/accounts/${checking.id}") { setBody(AccountUpdate(shown = true)) }.status)
             assertEquals(listOf("Chipotle"), matt.txns().map { it.merchant })
 
-            matt.patch("/v1/accounts/${checking.id}") { setBody(AccountUpdate(hidden = false)) }
+            matt.patch("/v1/accounts/${checking.id}") { setBody(AccountUpdate(shown = true)) }
             assertEquals(listOf("Target", "Chipotle", "Amazon"), matt.txns().map { it.merchant })
             val o2: OverviewDto = matt.get("/v1/overview?month=2026-11").body()
             assertEquals(3, o2.needsReviewCount)
@@ -717,8 +717,8 @@ class ApiFlowTest {
             // Matt labels the gym membership by hand; next month's charge picks it up.
             matt.patch("/v1/transactions/${matt.byMerchant("Life Time").id}") { setBody(TransactionUpdate(labelIds = listOf(recurring.id))) }
             plaid.page(added = listOf(txn("g2", "Life Time", 189.0, primary = "PERSONAL_CARE", date = "2026-11-28")))
-            val item: List<ItemDto> = matt.get("/v1/items").body()
-            matt.post("/v1/items/${item.single().id}/sync")
+            val item: List<ConnectionDto> = matt.get("/v1/connections").body()
+            matt.post("/v1/connections/${item.single().id}/sync")
 
             val after = matt.txns()
             assertTrue(recurring.id !in after.first { it.id == n1.id }.labelIds)

@@ -15,7 +15,7 @@ import com.qualityspend.service.Categorizer
 import com.qualityspend.service.CategoryService
 import com.qualityspend.service.DevService
 import com.qualityspend.service.InProcessSyncScheduler
-import com.qualityspend.service.ItemService
+import com.qualityspend.service.ConnectionService
 import com.qualityspend.service.LabelService
 import com.qualityspend.service.OverviewService
 import com.qualityspend.service.RuleService
@@ -66,8 +66,8 @@ class Services(
     val budgets = BudgetService(db)
     val sync = SyncService(db, plaid, cipher, categorizer)
     val scheduler = schedulerFactory(sync)
-    val items = ItemService(db, plaid, cipher, scheduler, sync, plaidWebhookUrl)
-    val overview = OverviewService(db, budgets, transactions, items)
+    val connections = ConnectionService(db, plaid, cipher, scheduler, sync, plaidWebhookUrl)
+    val overview = OverviewService(db, budgets, transactions, connections)
     val dev = DevService(db, sync)
     val webhookVerifier = WebhookVerifier(plaid)
 }

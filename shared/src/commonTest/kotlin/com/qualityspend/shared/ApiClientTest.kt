@@ -1,6 +1,6 @@
 package com.qualityspend.shared
 
-import com.qualityspend.shared.api.ItemDto
+import com.qualityspend.shared.api.ConnectionDto
 import com.qualityspend.shared.api.MeResponse
 import com.qualityspend.shared.api.SplitDto
 import com.qualityspend.shared.api.TransactionPage
@@ -44,9 +44,9 @@ class ApiClientTest {
 
     @Test fun `a signed-out device reports DeviceSignedOut and tells the session`() = runTest {
         val server = FakeServer()
-        server.on("GET /v1/items") { error(HttpStatusCode.Unauthorized, "device_signed_out") }
+        server.on("GET /v1/connections") { error(HttpStatusCode.Unauthorized, "device_signed_out") }
         val signedOut = mutableListOf<AppError>()
-        val r = testApi(server, signedOut = signedOut).items()
+        val r = testApi(server, signedOut = signedOut).connections()
         assertEquals(AppError.DeviceSignedOut, (r as ApiResult.Err).error)
         assertEquals(listOf<AppError>(AppError.DeviceSignedOut), signedOut)
         assertEquals(1, server.requests.size) // no token refresh for a revoked device
@@ -54,14 +54,14 @@ class ApiClientTest {
 
     @Test fun `maps error codes to typed errors`() = runTest {
         val server = FakeServer()
-        server.on("POST /v1/items/i1/sync") { error(HttpStatusCode.Conflict, "needs_reauth", "The bank needs you to sign in again") }
+        server.on("POST /v1/connections/i1/sync") { error(HttpStatusCode.Conflict, "needs_reauth", "The bank needs you to sign in again") }
         server.on("POST /v1/categories") { error(HttpStatusCode.Conflict, "duplicate_name", "That name is already used") }
         server.on("PUT /v1/transactions/t1/splits") { error(HttpStatusCode.BadRequest, "split_mismatch", "Split lines add up to \$63.20") }
         server.on("PATCH /v1/transactions/t1") { error(HttpStatusCode.BadRequest, "bad_request", "Note is too long (500 characters max)") }
         server.on("GET /v1/labels") { error(HttpStatusCode.InternalServerError, "internal", "Something went wrong") }
         val api = testApi(server)
 
-        assertEquals(AppError.NeedsReauth("i1"), (api.syncItem("i1") as ApiResult.Err).error)
+        assertEquals(AppError.NeedsReauth("i1"), (api.syncConnection("i1") as ApiResult.Err).error)
         assertIs<AppError.DuplicateName>((api.createCategory(com.qualityspend.shared.api.CreateCategoryRequest("Groceries")) as ApiResult.Err).error)
         val split = (api.setSplits("t1", listOf(SplitDto("c", 1))) as ApiResult.Err).error
         assertIs<AppError.SplitMismatch>(split)
@@ -72,8 +72,8 @@ class ApiClientTest {
 
     @Test fun `network failure is Offline, not a crash`() = runTest {
         val server = FakeServer()
-        server.on("GET /v1/items") { throw kotlinx.io.IOException("connection refused") }
-        assertEquals(AppError.Offline, (testApi(server).items() as ApiResult.Err).error)
+        server.on("GET /v1/connections") { throw kotlinx.io.IOException("connection refused") }
+        assertEquals(AppError.Offline, (testApi(server).connections() as ApiResult.Err).error)
     }
 
     @Test fun `transaction filters become query parameters and bodies are JSON`() = runTest {
@@ -99,10 +99,10 @@ class ApiClientTest {
     @Test fun `204 responses map to Unit and lists decode`() = runTest {
         val server = FakeServer()
         server.on("DELETE /v1/devices/d2") { ok("", HttpStatusCode.NoContent) }
-        server.on("GET /v1/items") { ok(json(listOf(ItemDto("i1", "Baxter Credit Union", "needs_reauth", null, false, emptyList())))) }
+        server.on("GET /v1/connections") { ok(json(listOf(ConnectionDto("i1", "Baxter Credit Union", "needs_reauth", null, false, emptyList())))) }
         val api = testApi(server)
         assertEquals(ApiResult.Ok(Unit), api.signOutDevice("d2"))
-        assertEquals("needs_reauth", api.items().getOrNull()!!.single().status)
+        assertEquals("needs_reauth", api.connections().getOrNull()!!.single().status)
     }
 
     @Test fun `errors have separate text for failed loads and failed edits`() {

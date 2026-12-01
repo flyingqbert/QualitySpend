@@ -82,18 +82,18 @@ private fun Route.accountRoutes(s: Services) {
 }
 
 private fun Route.connectionRoutes(s: Services) {
-    get("/items") { call.respond(s.items.list(call.ctx.userId)) }
-    post("/plaid/link-token") { call.respond(s.items.createLinkToken(call.ctx.userId, call.receive<LinkTokenRequest>())) }
+    get("/connections") { call.respond(s.connections.list(call.ctx.userId)) }
+    post("/plaid/link-token") { call.respond(s.connections.createLinkToken(call.ctx.userId, call.receive<LinkTokenRequest>())) }
     post("/plaid/exchange") {
-        call.respond(HttpStatusCode.Created, s.items.exchange(call.ctx.userId, call.receive<ExchangeRequest>()))
+        call.respond(HttpStatusCode.Created, s.connections.exchange(call.ctx.userId, call.receive<ExchangeRequest>()))
     }
     patch("/accounts/{id}") {
-        call.respond(s.items.updateAccount(call.ctx.userId, call.idParam(), call.receive<AccountUpdate>()))
+        call.respond(s.connections.updateAccount(call.ctx.userId, call.idParam(), call.receive<AccountUpdate>()))
     }
-    post("/items/{id}/sync") { call.respond(s.items.syncNow(call.ctx.userId, call.idParam())) }
-    post("/items/{id}/reauth-complete") { call.respond(s.items.reauthComplete(call.ctx.userId, call.idParam())) }
-    delete("/items/{id}") {
-        s.items.remove(call.ctx.userId, call.idParam())
+    post("/connections/{id}/sync") { call.respond(s.connections.syncNow(call.ctx.userId, call.idParam())) }
+    post("/connections/{id}/reauth-complete") { call.respond(s.connections.reauthComplete(call.ctx.userId, call.idParam())) }
+    delete("/connections/{id}") {
+        s.connections.remove(call.ctx.userId, call.idParam())
         call.respond(HttpStatusCode.NoContent)
     }
 }

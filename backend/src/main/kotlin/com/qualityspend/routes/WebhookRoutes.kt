@@ -27,7 +27,7 @@ fun Route.webhookRoutes(s: Services) {
             return@post
         }
         // Answer quickly; the actual sync runs in the background.
-        s.items.handleWebhook(webhook)
+        s.connections.handleWebhook(webhook)
         call.respond(HttpStatusCode.OK)
     }
 }

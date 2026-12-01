@@ -138,6 +138,6 @@ fun transactionsUiState(
             CategoryOption(Category.UNCATEGORIZED_ID, Category.UNCATEGORIZED_NAME, selected = f.categoryId == Category.UNCATEGORIZED_ID, uncategorized = true),
         accountOptions = listOf(CategoryOption(null, "", selected = f.accountId == null)) +
             // Hidden accounts ("Show in QualitySpend" off) have no transactions to filter to.
-            accounts.filterNot { it.hidden }.map { CategoryOption(it.id, it.displayName, selected = it.id == f.accountId) },
+            accounts.filter { it.shown }.map { CategoryOption(it.id, it.displayName, selected = it.id == f.accountId) },
     )
 }

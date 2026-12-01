@@ -115,7 +115,7 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
     }
 
     internal fun visibleTxns(): List<Transaction> {
-        val hidden = connections.value.flatMap { c -> c.accounts.filter { it.hidden }.map { it.id } }.toSet()
+        val hidden = connections.value.flatMap { c -> c.accounts.filterNot { it.shown }.map { it.id } }.toSet()
         return txns.value.filterNot { it.accountId in hidden }
     }
 
@@ -208,7 +208,7 @@ private class FakeConnectionsRepository(private val b: FakeBackend) : Connection
         val n = b.visibleTxns().size
         return ok(DevResetOutcome(removed = n, added = n, failedConnections = 0))
     }
-    override suspend fun setAccountHidden(accountId: String, hidden: Boolean) = editAccount(accountId) { it.copy(hidden = hidden) }
+    override suspend fun setAccountShown(accountId: String, shown: Boolean) = editAccount(accountId) { it.copy(shown = shown) }
     override suspend fun setAccountInOverview(accountId: String, inOverview: Boolean) = editAccount(accountId) { it.copy(inOverview = inOverview) }
     override suspend fun setCreditLimit(accountId: String, limit: Money?) = editAccount(accountId) { it.copy(manualCreditLimit = limit) }
 

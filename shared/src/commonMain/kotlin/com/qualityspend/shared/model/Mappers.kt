@@ -6,7 +6,7 @@ import com.qualityspend.shared.api.BudgetLineDto
 import com.qualityspend.shared.api.BudgetMonthDto
 import com.qualityspend.shared.api.CategoryDto
 import com.qualityspend.shared.api.DeviceDto
-import com.qualityspend.shared.api.ItemDto
+import com.qualityspend.shared.api.ConnectionDto
 import com.qualityspend.shared.api.LabelDto
 import com.qualityspend.shared.api.MeResponse
 import com.qualityspend.shared.api.OverviewDto
@@ -62,14 +62,14 @@ internal fun ApplyRuleResult.toDomain() = ApplyResult(matched, updated)
 internal fun RuleWithResult.toDomain() = RuleSaved(rule.toDomain(), applied?.toDomain())
 
 internal fun AccountDto.toDomain() = Account(
-    id, name, mask, type, subtype, hidden,
+    id, name, mask, type, subtype, shown,
     balance = balanceCents?.let(::Money),
     available = availableCents?.let(::Money),
     creditLimit = creditLimitCents?.let(::Money),
     manualCreditLimit = manualCreditLimitCents?.let(::Money),
     inOverview = inOverview,
 )
-internal fun ItemDto.toDomain() = Connection(
+internal fun ConnectionDto.toDomain() = Connection(
     id = id,
     institutionName = institutionName,
     status = if (status == "needs_reauth") ConnectionStatus.NeedsReauth else ConnectionStatus.Connected,
@@ -106,7 +106,7 @@ internal fun OverviewDto.toDomain() = Overview(
     needsReviewCount = needsReviewCount,
     uncategorizedCount = uncategorizedCount,
     reviewPreview = reviewPreview.map { it.toDomain() },
-    connections = items.map { it.toDomain() },
+    connections = connections.map { it.toDomain() },
 )
 
 /** The rule with this exact condition (value compared trimmed, ignoring case), as the server's duplicate check does. */

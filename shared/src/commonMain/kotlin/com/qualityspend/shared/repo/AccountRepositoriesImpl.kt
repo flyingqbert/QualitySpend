@@ -87,7 +87,7 @@ internal class ConnectionsRepositoryImpl(
     }
 
     override suspend fun refresh(): ApiResult<List<Connection>> =
-        _connections.loadFrom { api.items().map { l -> l.map { it.toDomain() } } }
+        _connections.loadFrom { api.connections().map { l -> l.map { it.toDomain() } } }
 
     override suspend fun createLinkToken(fixItemId: String?, androidPackageName: String?): ApiResult<String> =
         api.linkToken(LinkTokenRequest(fixItemId, androidPackageName)).map { it.linkToken }
@@ -101,7 +101,7 @@ internal class ConnectionsRepositoryImpl(
         }
 
     override suspend fun syncNow(itemId: String): ApiResult<SyncResult> {
-        val r = api.syncItem(itemId).map { it.toDomain() }
+        val r = api.syncConnection(itemId).map { it.toDomain() }
         when (r) {
             is ApiResult.Ok -> {
                 refresh()
@@ -117,7 +117,7 @@ internal class ConnectionsRepositoryImpl(
         var total = SyncResult(0, 0, 0)
         var firstError: AppError? = null
         items.filter { it.status == ConnectionStatus.Connected }.forEach { item ->
-            when (val r = api.syncItem(item.id).map { it.toDomain() }) {
+            when (val r = api.syncConnection(item.id).map { it.toDomain() }) {
                 is ApiResult.Ok -> total = SyncResult(total.added + r.value.added, total.modified + r.value.modified, total.removed + r.value.removed)
                 is ApiResult.Err -> {
                     if (r.error is AppError.NeedsReauth) setStatus(item.id, ConnectionStatus.NeedsReauth)
@@ -143,7 +143,7 @@ internal class ConnectionsRepositoryImpl(
     override suspend fun remove(itemId: String): ApiResult<Unit> {
         val before = _connections.value.value
         _connections.update { it.copy(value = before?.filterNot { c -> c.id == itemId }) }
-        return api.removeItem(itemId).also { r ->
+        return api.removeConnection(itemId).also { r ->
             when (r) {
                 is ApiResult.Ok -> dataArrived()
                 is ApiResult.Err -> if (before != null) _connections.update { it.copy(value = before) }
@@ -151,8 +151,8 @@ internal class ConnectionsRepositoryImpl(
         }
     }
 
-    override suspend fun setAccountHidden(accountId: String, hidden: Boolean): ApiResult<Account> {
-        return updateAccount(accountId, AccountUpdate(hidden = hidden)) { it.copy(hidden = hidden) }
+    override suspend fun setAccountShown(accountId: String, shown: Boolean): ApiResult<Account> {
+        return updateAccount(accountId, AccountUpdate(shown = shown)) { it.copy(shown = shown) }
     }
 
     override suspend fun setAccountInOverview(accountId: String, inOverview: Boolean): ApiResult<Account> =

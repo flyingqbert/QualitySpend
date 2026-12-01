@@ -105,14 +105,14 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   StartsWith, GreaterThan, LessThan*/, value, categoryId, labelIds, position, enabled)`;
   `RuleDraft(field, op, value, categoryId, labelIds, enabled)`; `rule.conditionText()` → `Merchant contains “Holiday”`.
 - `Connection(id, institutionName, status: ConnectionStatus /*Connected, NeedsReauth*/, lastSyncedAt, historyPending,
-  accounts: List<Account(id, name, mask, type, subtype, hidden, balance, available, creditLimit, manualCreditLimit, inOverview)>)`;
+  accounts: List<Account(id, name, mask, type, subtype, shown, balance, available, creditLimit, manualCreditLimit, inOverview)>)`;
   `account.displayName` → `BCU Visa Signature ••4417`; `effectiveCreditLimit` = the typed-in limit, else the bank's.
   Balances are Plaid's cached ones, refreshed on every sync (null when the bank doesn't report them; credit `balance` =
   amount owed). Show them with `account.balanceDisplay()` (amount, "$4,587.62 available of $5,000.00" / "Over limit by …",
   credit-used fraction, TalkBack label) and `account.typeLabel`.
-  `hidden` = "Show in QualitySpend" is off (stored on the server, `PATCH /v1/accounts/{id}`). A hidden account keeps
+  `shown` = "Show in QualitySpend" (default true; stored on the server, `PATCH /v1/accounts/{id}`). An account that is off keeps
   syncing, but the server leaves its transactions out of the transaction list, review queue, Overview, budgets and
-  rule "apply to past". Filters (e.g. the Account filter) should only offer accounts where `!hidden`.
+  rule "apply to past". Filters (e.g. the Account filter) should only offer accounts where `shown`.
   `inOverview` = "Count in Overview & budgets": off keeps the account's transactions in Transactions (list, search,
   review queue) but out of Overview and budgets (`TransactionFilter(overviewOnly = true)` mirrors that).
 - `Me(userId, email, displayName, deviceId)`, `Device(id, displayName, platform, lastActiveAt, current)`.
@@ -163,7 +163,7 @@ interface ConnectionsRepository {
     suspend fun syncAll(): ApiResult<SyncResult>                // pull-to-refresh = "Sync now" for every connected item
     suspend fun reauthComplete(itemId: String): ApiResult<Connection>
     suspend fun remove(itemId: String): ApiResult<Unit>
-    suspend fun setAccountHidden(accountId: String, hidden: Boolean): ApiResult<Account>
+    suspend fun setAccountShown(accountId: String, shown: Boolean): ApiResult<Account>
     suspend fun setAccountInOverview(accountId: String, inOverview: Boolean): ApiResult<Account>  // off = Transactions only
     suspend fun setCreditLimit(accountId: String, limit: Money?): ApiResult<Account>  // typed-in limit; null clears
     suspend fun devResetAndResync(removeRules: Boolean, removeLabels: Boolean): ApiResult<DevResetOutcome>

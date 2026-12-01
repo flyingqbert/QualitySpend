@@ -134,7 +134,7 @@ fun accountSettingsModel(form: AccountSettingsForm, connections: List<Connection
         accountId = account.id,
         title = account.displayName,
         typeLabel = account.typeLabel,
-        shown = !account.hidden,
+        shown = account.shown,
         inOverview = account.inOverview,
         canSetLimit = account.canSetCreditLimit,
         bankLimit = account.creditLimit?.format(),
@@ -192,12 +192,12 @@ sealed interface AccountsAction {
 }
 
 fun Account.toRowModel(shownCount: Int): AccountRowModel {
-    val locked = !hidden && shownCount <= 1
+    val locked = shown && shownCount <= 1
     return AccountRowModel(
         id = id,
         title = displayName,
         typeLabel = typeLabel,
-        shown = !hidden,
+        shown = shown,
         canToggle = !locked,
         accessibilityLabel = "Show $displayName in QualitySpend",
         stateDescription = if (locked) "On. Can't turn off: at least one account must stay in QualitySpend" else null,
@@ -205,10 +205,10 @@ fun Account.toRowModel(shownCount: Int): AccountRowModel {
 }
 
 /** How many accounts across every connection are shown in QualitySpend. */
-fun List<Connection>.shownAccountCount(): Int = sumOf { c -> c.accounts.count { !it.hidden } }
+fun List<Connection>.shownAccountCount(): Int = sumOf { c -> c.accounts.count { it.shown } }
 
 /** Pure mapping from repository state to UI models; shared by the ViewModel, previews and snapshot tests. */
-fun Connection.toCardModel(now: Instant, shownCount: Int = accounts.count { !it.hidden }): ConnectionCardModel {
+fun Connection.toCardModel(now: Instant, shownCount: Int = accounts.count { it.shown }): ConnectionCardModel {
     val rows = accounts.map { it.toRowModel(shownCount) }
     // The card is the connection (one bank login): a single account goes by its own name; several go by
     // the bank's ("Target Credit Union", "via Plaid · 6 accounts"), not whichever account sorts first.
@@ -266,7 +266,7 @@ fun accountsUiState(
         connections = cards,
         activeAccountCount = shownCount,
         totalAccountCount = rows.size,
-        activeAccounts = sorted.flatMap { it.accounts }.filter { !it.hidden }.map { it.balanceDisplay() },
+        activeAccounts = sorted.flatMap { it.accounts }.filter { it.shown }.map { it.balanceDisplay() },
         manageAccountsOpen = local.manageAccountsOpen && cards.isNotEmpty(),
         needsAttention = list.orEmpty().any { it.status == ConnectionStatus.NeedsReauth },
         loading = list == null && connections.error == null,

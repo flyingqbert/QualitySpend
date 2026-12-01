@@ -52,7 +52,7 @@ docker compose up -d db
 ```
 
 Plaid can't send webhooks to `localhost`, so locally new transactions come in with **Sync now**
-(`POST /v1/items/{id}/sync`). To test webhooks, point `PLAID_WEBHOOK_URL` at a tunnel to your machine.
+(`POST /v1/connections/{id}/sync`). To test webhooks, point `PLAID_WEBHOOK_URL` at a tunnel to your machine.
 
 **Signing in locally.** With `APP_ENV=local` and `DEV_AUTH_ENABLED=true`, the server also accepts
 `Authorization: Bearer dev-<any-name>`, which signs you in as that test user. This shortcut is switched
@@ -80,11 +80,11 @@ Money is in integer cents: positive means spent, negative means a refund or paym
 | POST | `/v1/devices/sign-out-others` | Sign out every other device |
 | POST | `/v1/plaid/link-token` | Token for opening Plaid Link (`itemId` set = fix a connection) |
 | POST | `/v1/plaid/exchange` | Finish linking with Link's `publicToken` |
-| GET | `/v1/items` | Linked banks, their accounts and status (`connected` / `needs_reauth`) |
-| POST | `/v1/items/{id}/sync` | Sync now |
-| POST | `/v1/items/{id}/reauth-complete` | Call after Plaid Link update mode succeeds |
-| DELETE | `/v1/items/{id}` | Unlink a bank and delete its data |
-| PATCH | `/v1/accounts/{id}` | Any of: `hidden` (Show in QualitySpend), `inOverview` (count in Overview & budgets; off = Transactions only), `creditLimitCents` / `clearCreditLimit` (typed-in limit, kept through syncs) |
+| GET | `/v1/connections` | Linked banks, their accounts and status (`connected` / `needs_reauth`) |
+| POST | `/v1/connections/{id}/sync` | Sync now |
+| POST | `/v1/connections/{id}/reauth-complete` | Call after Plaid Link update mode succeeds |
+| DELETE | `/v1/connections/{id}` | Unlink a bank and delete its data |
+| PATCH | `/v1/accounts/{id}` | Any of: `shown` (Show in QualitySpend), `inOverview` (count in Overview & budgets; off = Transactions only), `creditLimitCents` / `clearCreditLimit` (typed-in limit, kept through syncs) |
 | GET | `/v1/transactions` | Filters: `month`, `from`/`to` (inclusive ISO dates), `category` (id or `uncategorized`), `accountId`, `labelId`, `needsReview`, `pending`, `search`, `overview` (only accounts counted on Overview), `limit`, `cursor` |
 | POST | `/v1/dev/reset` | **Local only** (dev sign-in on): delete your transactions (`removeRules`, `removeLabels` optional), clear sync cursors and re-sync |
 | GET / PATCH | `/v1/transactions/{id}` | Read; set category, note, labels, reviewed or excluded |

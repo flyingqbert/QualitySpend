@@ -67,9 +67,9 @@ interface ConnectionsRepository {
     suspend fun remove(itemId: String): ApiResult<Unit>
     /**
      * "Show in QualitySpend" for one account. Optimistic (rolled back on failure); on success the
-     * transactions, review queue, budgets and overview refresh, since hidden accounts are left out of all of them.
+     * transactions, review queue, budgets and overview refresh, since accounts that aren't shown are left out of all of them.
      */
-    suspend fun setAccountHidden(accountId: String, hidden: Boolean): ApiResult<Account>
+    suspend fun setAccountShown(accountId: String, shown: Boolean): ApiResult<Account>
     /** "Count in Overview & budgets". Optimistic; on success Overview and budgets reload. */
     suspend fun setAccountInOverview(accountId: String, inOverview: Boolean): ApiResult<Account>
     /** A typed-in credit limit, or null to go back to what the bank reports. Optimistic. */

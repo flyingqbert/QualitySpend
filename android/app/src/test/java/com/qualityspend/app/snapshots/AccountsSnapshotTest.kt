@@ -97,7 +97,7 @@ class AccountsSnapshotTest {
     @Test fun manageAccountsSheet() {
         val data = FakeQualitySpendData(includeBcuChecking = true)
         val bcu = data.bcu.copy(
-            accounts = data.bcu.accounts.map { if (it.id == FakeQualitySpendData.ACCOUNT_BCU_CHECKING) it.copy(hidden = true) else it },
+            accounts = data.bcu.accounts.map { if (it.id == FakeQualitySpendData.ACCOUNT_BCU_CHECKING) it.copy(shown = false) else it },
         )
         val state = accountsUiState(
             Loadable(listOf(bcu, data.sampleBank)), Loadable(data.devices), Loadable(data.rules), Loadable(data.categories), data.now,

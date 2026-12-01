@@ -84,7 +84,7 @@ internal class OverviewRepositoryImpl(
         val b = c.before ?: return o
         val a = c.after ?: return o
         // Same scope as the server's counts: this month, and only accounts that count in Overview.
-        val overviewAccounts = o.connections.flatMap { it.accounts }.filter { !it.hidden && it.inOverview }.map { it.id }.toSet()
+        val overviewAccounts = o.connections.flatMap { it.accounts }.filter { it.shown && it.inOverview }.map { it.id }.toSet()
         fun inScope(t: Transaction) = t.date.yearMonth == o.month && t.accountId in overviewAccounts
         fun needsReviewHere(t: Transaction) = inScope(t) && t.needsReview
         fun uncategorized(t: Transaction) = inScope(t) && t.isUncategorized

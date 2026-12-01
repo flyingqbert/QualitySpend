@@ -187,11 +187,11 @@ class AccountsViewModel(
     private fun setAccountShown(accountId: String, shown: Boolean) {
         val list = connections.connections.value.value ?: return
         val account = list.flatMap { it.accounts }.firstOrNull { it.id == accountId } ?: return
-        if (account.hidden == !shown) return
+        if (account.shown == shown) return
         // At least one account has to stay in QualitySpend (the switch is disabled too).
         if (!shown && list.shownAccountCount() <= 1) return
         viewModelScope.launch {
-            val r = connections.setAccountHidden(accountId, hidden = !shown)
+            val r = connections.setAccountShown(accountId, shown)
             if (r is ApiResult.Err) local.update { it.copy(message = r.error.message) }
         }
     }
