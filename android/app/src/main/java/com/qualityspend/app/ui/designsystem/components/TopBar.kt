@@ -14,13 +14,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
+import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
 
 /**
  * The wireframes' header: 56dp, 16dp gutters, Space Grotesk 26 title on the ground color (no bar
@@ -39,7 +39,7 @@ fun QsTopBar(
 ) {
     // At large text the actions (status chip, "Reorder", "Edit budgets") drop below the title, so the
     // title gets the full width and wraps instead of truncating ("Transac…").
-    val stacked = LocalDensity.current.fontScale >= STACK_AT_FONT_SCALE
+    val stacked = isLargeFontScale()
     Column(modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = QsTheme.spacing.gutter)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp),
@@ -84,5 +84,3 @@ fun QsTopBar(
     }
 }
 
-/** At or above this system font scale, rows and bars stack instead of squeezing words. */
-const val STACK_AT_FONT_SCALE = 1.3f

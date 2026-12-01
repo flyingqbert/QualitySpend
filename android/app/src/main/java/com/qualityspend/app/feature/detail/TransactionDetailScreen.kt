@@ -61,12 +61,13 @@ import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
 import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
 import com.qualityspend.shared.fake.FakeQualitySpendData
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun TransactionDetailRoute(
     onBack: () -> Unit,
     onOpenSplit: (transactionId: String) -> Unit,
-    vm: TransactionDetailViewModel = org.koin.compose.viewmodel.koinViewModel(),
+    vm: TransactionDetailViewModel = koinViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     MessageEffect(state.message, onShown = { vm.onAction(TransactionDetailAction.MessageShown) }, onUndo = { vm.onAction(TransactionDetailAction.Undo(it)) })

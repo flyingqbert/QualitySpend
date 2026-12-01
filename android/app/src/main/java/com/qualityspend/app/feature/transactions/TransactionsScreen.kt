@@ -82,12 +82,14 @@ import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import com.qualityspend.shared.repo.PagedState
 import kotlinx.coroutines.launch
+import org.koin.compose.viewmodel.koinViewModel
+import com.qualityspend.shared.model.Transaction
 
 @Composable
 fun TransactionsRoute(
     needsReview: Boolean,
     onOpenTransaction: (id: String, fromReview: Boolean) -> Unit,
-    vm: TransactionsViewModel = org.koin.compose.viewmodel.koinViewModel(),
+    vm: TransactionsViewModel = koinViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     // Arriving from Overview's review card (or the tab with needsReview) selects that view.
@@ -417,7 +419,7 @@ private fun DateRangeDialog(initial: DateFilter.Range?, today: LocalDate?, onDis
 fun previewTransactionsState(
     view: TxnView = TxnView.All,
     data: FakeQualitySpendData = FakeQualitySpendData(),
-    items: List<com.qualityspend.shared.model.Transaction>? = null,
+    items: List<Transaction>? = null,
 ): TransactionsUiState {
     val list = items ?: if (view == TxnView.NeedsReview) data.transactions.filter { it.needsReview } else data.transactions
     return transactionsUiState(

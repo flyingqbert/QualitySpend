@@ -28,9 +28,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.YearMonth
+import com.qualityspend.shared.model.Transaction
 
 /** Undo token for a one-tap confirm. */
-data class UndoConfirm(val previous: com.qualityspend.shared.model.Transaction)
+data class UndoConfirm(val previous: Transaction)
 
 /**
  * Overview (m-home): `/v1/overview` in one call, the first needs-review rows inline with a one-tap
@@ -151,7 +152,7 @@ class OverviewViewModel(
         }
     }
 
-    private fun undo(previous: com.qualityspend.shared.model.Transaction) {
+    private fun undo(previous: Transaction) {
         val id = previous.id
         viewModelScope.launch {
             val r = transactions.restore(previous)

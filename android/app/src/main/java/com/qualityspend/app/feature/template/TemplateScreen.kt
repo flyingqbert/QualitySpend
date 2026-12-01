@@ -25,7 +25,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -34,7 +33,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.qualityspend.app.navigation.LocalSnackbarHostState
+import com.qualityspend.app.feature.common.MessageEffect
+import com.qualityspend.app.feature.common.UiMessage
+import com.qualityspend.app.feature.common.syncMessage
 import com.qualityspend.app.ui.designsystem.components.ErrorState
 import com.qualityspend.app.ui.designsystem.components.InlineErrorBanner
 import com.qualityspend.app.ui.designsystem.components.QsDivider
@@ -46,7 +47,6 @@ import com.qualityspend.app.ui.designsystem.components.SyncRefreshBox
 import com.qualityspend.app.ui.designsystem.components.TransactionRow
 import com.qualityspend.app.ui.designsystem.components.TransactionRowModel
 import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
-import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import com.qualityspend.shared.model.Transaction
@@ -61,6 +61,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.koin.compose.viewmodel.koinViewModel
 
 // ---- 1. UI state: immutable, already formatted (no Money/LocalDate formatting in composables) ----
 
@@ -71,8 +72,8 @@ data class TemplateUiState(
     val error: String? = null,
     val staleError: String? = null,
     val syncing: Boolean = false,
-    /** One-off snackbar text; the Route clears it with [TemplateAction.MessageShown]. */
-    val message: String? = null,
+    /** One-off snackbar ([UiMessage]: string resource or user-facing text); the Route clears it with [TemplateAction.MessageShown]. */
+    val message: UiMessage? = null,
 )
 
 // ---- 2. Actions: everything the user can do, one sealed type ----
@@ -134,7 +135,7 @@ class TemplateViewModel(
             TemplateAction.Sync -> viewModelScope.launch {
                 local.update { it.copy(syncing = true) }
                 val r = connections.syncAll() // pull-to-refresh = Sync now
-                local.update { it.copy(syncing = false, message = (r as? ApiResult.Err)?.error?.readMessage) }
+                local.update { it.copy(syncing = false, message = r.syncMessage()) }
             }
             is TemplateAction.Open -> Unit // navigation is handled by the Route's lambdas
             TemplateAction.MessageShown -> local.update { it.copy(message = null) }
@@ -145,12 +146,9 @@ class TemplateViewModel(
 // ---- 5. Route (stateful): VM, snackbar, navigation lambdas. Not previewed ----
 
 @Composable
-fun TemplateRoute(onOpen: (String) -> Unit, vm: TemplateViewModel = org.koin.compose.viewmodel.koinViewModel()) {
+fun TemplateRoute(onOpen: (String) -> Unit, vm: TemplateViewModel = koinViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
-    val snackbar = LocalSnackbarHostState.current
-    LaunchedEffect(state.message) {
-        state.message?.let { vm.onAction(TemplateAction.MessageShown); snackbar.showSnackbar(it) }
-    }
+    MessageEffect(state.message, onShown = { vm.onAction(TemplateAction.MessageShown) })
     TemplateScreen(state, onAction = { action ->
         if (action is TemplateAction.Open) onOpen(action.id) else vm.onAction(action)
     })

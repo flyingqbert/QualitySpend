@@ -17,6 +17,7 @@ import com.qualityspend.shared.model.ConnectionStatus
 import com.qualityspend.shared.model.Device
 import com.qualityspend.shared.model.Rule
 import kotlin.time.Instant
+import com.qualityspend.app.core.plaid.PlaidLinkOutcome
 
 @Immutable
 data class ConnectionCardModel(
@@ -163,7 +164,7 @@ sealed interface AccountsAction {
     data class FixConnection(val itemId: String) : AccountsAction
     data object LinkAnother : AccountsAction
     data object PlaidLaunched : AccountsAction
-    data class PlaidFinished(val outcome: com.qualityspend.app.core.plaid.PlaidLinkOutcome) : AccountsAction
+    data class PlaidFinished(val outcome: PlaidLinkOutcome) : AccountsAction
     data object ToggleDevices : AccountsAction
     data class RequestSignOut(val target: SignOutTarget) : AccountsAction
     data object ConfirmSignOut : AccountsAction

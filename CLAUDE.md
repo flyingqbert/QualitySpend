@@ -8,7 +8,7 @@ surface: fewest taps wins.** Matt is a mobile tech lead (native Android/iOS), so
 ## Repo layout (one Gradle build at the repo root; open the ROOT folder in Android Studio)
 | Folder | What | Docs |
 |---|---|---|
-| `backend/` | Kotlin + Ktor 3 API, Postgres 16, Flyway migrations (`src/main/resources/db/migration`) | `README.md` (API table) |
+| `backend/` | Kotlin + Ktor 3 API, Postgres 16, Flyway migrations (`src/main/resources/db/migration`) | root `README.md` (API table) |
 | `shared/` | Kotlin Multiplatform core: API client, repositories, display/formatting, fake data | `shared/CONTRACT.md` |
 | `android/app` | Jetpack Compose app (`com.qualityspend.app`) | `android/ARCHITECTURE.md` |
 | `ios/`, `web/` | not started | |
@@ -56,7 +56,8 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
 - **Plaid access tokens never leave the server**; they're encrypted at rest and stored per user account, so
   linking a bank once shows it on every device. Apps only ever see our JWT.
 - Every user-owned query checks ownership (404, not 403, for other people's rows). Hidden accounts are
-  filtered in one place: `backend/.../service/Visibility.kt` (`VISIBLE_TRANSACTIONS`); use it in new reads.
+  filtered in one place: `backend/.../service/Visibility.kt` (`VISIBLE_TRANSACTIONS`; `OVERVIEW_TRANSACTIONS` for
+  Overview/budget totals, which also drops accounts with "Count in Overview" off); use them in new reads.
 - A category picked by hand (`category_source = manual`) is never overwritten by rules or syncs.
 - A transaction a rule categorizes (sync, apply-to-past, Run all rules) skips Needs review.
 - Errors: `AppError.readMessage` for failed loads/refreshes/syncs, `.message` for failed saves.
@@ -74,7 +75,7 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
   Pending = dashed border + clock; Split / labels = neutral.
 - Never color alone for state; touch targets ≥ 48dp; TalkBack labels on icon buttons and one-stop rows.
 - Every screen has Paparazzi snapshots in light, dark and 150% font; layouts must not clip at 1.5×
-  (use `STACK_AT_FONT_SCALE` to stack rows).
+  (use `isLargeFontScale()` to stack rows).
 - Fewest taps: categorize = open row + tap category + Mark reviewed (auto-advance); a suggestion confirms in 1 tap; tapping a
   category saves (no Done buttons); prefer bottom sheets over extra screens.
 - The approved wireframes are on the design canvas: https://claude.ai/artifact/8nvmekNWtyFdGQ8o4Sr8bB

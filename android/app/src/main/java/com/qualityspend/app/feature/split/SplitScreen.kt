@@ -1,6 +1,5 @@
 package com.qualityspend.app.feature.split
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,7 +20,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,14 +27,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -58,11 +53,11 @@ import com.qualityspend.app.ui.designsystem.components.QsBottomActionBar
 import com.qualityspend.app.ui.designsystem.components.QsCard
 import com.qualityspend.app.ui.designsystem.components.QsDivider
 import com.qualityspend.app.ui.designsystem.components.QsIconButton
+import com.qualityspend.app.ui.designsystem.components.QsSelectField
 import com.qualityspend.app.ui.designsystem.components.QsListCard
 import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
 import com.qualityspend.app.ui.designsystem.components.QsTextButton
 import com.qualityspend.app.ui.designsystem.components.QsTextField
-import com.qualityspend.app.ui.designsystem.components.STACK_AT_FONT_SCALE
 import com.qualityspend.app.ui.designsystem.components.QsToggleChip
 import com.qualityspend.app.ui.designsystem.components.QsTopBar
 import com.qualityspend.app.ui.designsystem.components.SkeletonList
@@ -71,9 +66,11 @@ import com.qualityspend.app.ui.designsystem.theme.QsTheme
 import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
 import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
 import com.qualityspend.shared.fake.FakeQualitySpendData
+import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun SplitRoute(onBack: () -> Unit, onAddLabel: (() -> Unit)? = null, vm: SplitViewModel = org.koin.compose.viewmodel.koinViewModel()) {
+fun SplitRoute(onBack: () -> Unit, onAddLabel: (() -> Unit)? = null, vm: SplitViewModel = koinViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     MessageEffect(state.message, onShown = { vm.onAction(SplitAction.MessageShown) }, onUndo = { (it as? UndoSplitRemoval)?.restore?.invoke() })
     LaunchedEffect(state.done) { if (state.done) onBack() }
@@ -161,28 +158,20 @@ private fun SplitLineRow(index: Int, line: SplitLineModel, onAction: (SplitActio
         Column(m, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             FieldLabel(catLabel)
             val errorText = if (line.categoryError) stringResource(R.string.split_line_category_error) else null
-            Surface(
+            QsSelectField(
+                label = catLabel,
+                value = chosen,
                 onClick = { onAction(SplitAction.PickFor(index)) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics {
-                    contentDescription = "$catLabel, $chosen"
-                    if (errorText != null) stateDescription = errorText
-                },
-                shape = QsTheme.shapes.control,
-                color = c.surface,
-                border = BorderStroke(if (line.categoryError) 2.dp else 1.dp, if (line.categoryError) c.ink else c.hairline),
-            ) {
-                Row(Modifier.padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(chosen, style = QsTheme.type.body, color = if (line.categoryName == null) c.muted else c.ink, modifier = Modifier.weight(1f))
-                    Icon(QsIcons.ChevronDown, contentDescription = null, tint = c.muted, modifier = Modifier.size(16.dp))
-                }
-            }
+                placeholder = line.categoryName == null,
+                error = errorText,
+            )
         }
     }
     // Always there, as in the wireframe. Removing one of the last two lines removes the split.
     val trash: @Composable () -> Unit = {
         QsIconButton(QsIcons.Trash, removeLabel, { onAction(SplitAction.RemoveLine(index)) }, tint = c.muted)
     }
-    if (LocalDensity.current.fontScale >= STACK_AT_FONT_SCALE) {
+    if (isLargeFontScale()) {
         // Large text: category full width, then amount (full remaining width) + trash centred on the field.
         Column(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),

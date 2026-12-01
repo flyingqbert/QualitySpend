@@ -50,9 +50,10 @@ data class QsSpacing(
  */
 @Composable
 @ReadOnlyComposable
-fun isLargeFontScale(): Boolean = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
+fun isLargeFontScale(): Boolean = LocalDensity.current.fontScale >= STACK_AT_FONT_SCALE
 
-const val LARGE_FONT_SCALE = 1.3f
+/** At or above this system font scale, rows and bars stack instead of squeezing words. Read it through [isLargeFontScale]. */
+const val STACK_AT_FONT_SCALE = 1.3f
 
 /** True in previews/screenshot tests: spinners render a still frame instead of animating. */
 val LocalStaticVisuals = staticCompositionLocalOf { false }

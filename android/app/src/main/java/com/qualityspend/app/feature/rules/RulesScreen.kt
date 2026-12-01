@@ -1,8 +1,6 @@
 package com.qualityspend.app.feature.rules
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,6 +55,7 @@ import com.qualityspend.app.ui.designsystem.components.QsConfirmDialog
 import com.qualityspend.app.ui.designsystem.components.QsDivider
 import com.qualityspend.app.ui.designsystem.components.QsFilterChip
 import com.qualityspend.app.ui.designsystem.components.QsIconButton
+import com.qualityspend.app.ui.designsystem.components.QsSelectField
 import com.qualityspend.app.ui.designsystem.components.QsLabeledSwitch
 import com.qualityspend.app.ui.designsystem.components.QsListCard
 import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
@@ -203,7 +202,7 @@ private fun RuleRow(rule: RuleRowModel, reordering: Boolean, onAction: (RulesAct
 @Composable
 fun RuleEditorSheet(model: RuleEditorModel, onAction: (RulesAction) -> Unit, asSheet: Boolean = true) {
     val e = model.editor
-    val change = { ne: com.qualityspend.app.feature.rules.RuleEditor -> onAction(RulesAction.EditorChange(ne)) }
+    val change = { ne: RuleEditor -> onAction(RulesAction.EditorChange(ne)) }
     // The category list is its own step inside the sheet, so the editor stays one screen tall however many categories exist.
     var pickingCategory by remember { mutableStateOf(false) }
     FeatureSheet(
@@ -268,18 +267,7 @@ fun RuleEditorSheet(model: RuleEditorModel, onAction: (RulesAction) -> Unit, asS
                 FieldLabel(stringResource(R.string.rule_category))
                 val chosen = model.categoryOptions.firstOrNull { it.selected }?.name ?: stringResource(R.string.rules_no_category)
                 val categoryLabel = stringResource(R.string.rule_category)
-                Surface(
-                    onClick = { pickingCategory = true },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = "$categoryLabel, $chosen" },
-                    shape = QsTheme.shapes.control,
-                    color = QsTheme.colors.surface,
-                    border = BorderStroke(1.dp, QsTheme.colors.hairline),
-                ) {
-                    Row(Modifier.padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(chosen, style = QsTheme.type.body, color = QsTheme.colors.ink, modifier = Modifier.weight(1f))
-                        Icon(QsIcons.ChevronDown, contentDescription = null, tint = QsTheme.colors.muted, modifier = Modifier.size(16.dp))
-                    }
-                }
+                QsSelectField(label = categoryLabel, value = chosen, onClick = { pickingCategory = true })
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 FieldLabel(stringResource(R.string.rule_labels))

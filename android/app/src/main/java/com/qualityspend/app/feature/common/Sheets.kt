@@ -3,11 +3,10 @@ package com.qualityspend.app.feature.common
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import com.qualityspend.app.ui.designsystem.components.QsBottomSheet
-import com.qualityspend.app.ui.designsystem.components.QsSheetContent
 
 /**
- * A feature sheet that renders as a real [QsBottomSheet] in the app and as plain [QsSheetContent]
- * in previews / Paparazzi ([asSheet] = false), from the same code.
+ * A feature sheet: a real [QsBottomSheet] in the app, and its content rendered inline in previews /
+ * Paparazzi ([asSheet] = false), from the same code. Every feature sheet goes through this.
  */
 @Composable
 fun FeatureSheet(
@@ -18,9 +17,5 @@ fun FeatureSheet(
     footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (asSheet) {
-        QsBottomSheet(title = title, onDismiss = onDismiss, subtitle = subtitle, footer = footer, content = content)
-    } else {
-        QsSheetContent(title = title, onClose = onDismiss, subtitle = subtitle, footer = footer, content = content)
-    }
+    QsBottomSheet(title = title, onDismiss = onDismiss, subtitle = subtitle, footer = footer, inline = !asSheet, content = content)
 }

@@ -24,7 +24,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
@@ -44,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
 import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
+import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
 
 /**
  * Budget progress bar. Accent fill when under, warning fill (full width) when over.
@@ -172,7 +172,7 @@ fun BudgetProgressRow(
             if (model.over) OverByText(model.status)
             else Text(model.status, style = QsTheme.type.caption, color = c.muted, textAlign = TextAlign.End)
         }
-        if (LocalDensity.current.fontScale >= STACK_AT_FONT_SCALE) {
+        if (isLargeFontScale()) {
             // Large text: name + chip wrap freely, then the amounts, then the bar, then the status. Nothing truncates.
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 Text(model.categoryName, style = QsTheme.type.bodyMedium, color = c.ink)
@@ -247,7 +247,7 @@ private fun SpentOnlyRow(model: BudgetRowModel, modifier: Modifier, onClick: (()
 private fun BudgetRowHeightStandIn() {
     val amountStyle = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers)
     Column(Modifier.alpha(0f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (LocalDensity.current.fontScale >= STACK_AT_FONT_SCALE) {
+        if (isLargeFontScale()) {
             // Large text: name, amounts, bar and status each on their own line.
             Text("A", style = QsTheme.type.bodyMedium, maxLines = 1)
             Text("A", style = amountStyle, maxLines = 1)

@@ -1,32 +1,13 @@
 package com.qualityspend.app.feature.accounts
 
-import com.qualityspend.app.ui.designsystem.components.QsTextButton
-import com.qualityspend.app.ui.designsystem.components.QsTextField
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
-import com.qualityspend.app.ui.designsystem.components.HelperText
-import com.qualityspend.app.ui.designsystem.components.SectionHeader
-import com.qualityspend.app.BuildConfig
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import com.qualityspend.app.ui.designsystem.components.BudgetProgressBar
-import com.qualityspend.app.ui.designsystem.components.STACK_AT_FONT_SCALE
-import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
-import com.qualityspend.shared.display.AccountBalanceDisplay
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,27 +21,39 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
-import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.qualityspend.app.BuildConfig
 import com.qualityspend.app.core.plaid.LinkTarget
 import com.qualityspend.app.core.plaid.rememberPlaidLinkLauncher
+import com.qualityspend.app.feature.common.FeatureSheet
 import com.qualityspend.app.navigation.LocalSnackbarHostState
+import com.qualityspend.app.ui.designsystem.components.BudgetProgressBar
 import com.qualityspend.app.ui.designsystem.components.ConnectionState
-import com.qualityspend.app.ui.designsystem.components.QsBottomSheet
 import com.qualityspend.app.ui.designsystem.components.ConnectionStatusText
 import com.qualityspend.app.ui.designsystem.components.ErrorState
+import com.qualityspend.app.ui.designsystem.components.HelperText
 import com.qualityspend.app.ui.designsystem.components.IconTile
 import com.qualityspend.app.ui.designsystem.components.InfoNote
 import com.qualityspend.app.ui.designsystem.components.InlineErrorBanner
+import com.qualityspend.app.ui.designsystem.components.LinkBankCard
 import com.qualityspend.app.ui.designsystem.components.NavigationRow
 import com.qualityspend.app.ui.designsystem.components.QsButtonSize
 import com.qualityspend.app.ui.designsystem.components.QsCard
@@ -70,13 +63,19 @@ import com.qualityspend.app.ui.designsystem.components.QsLabeledSwitch
 import com.qualityspend.app.ui.designsystem.components.QsListCard
 import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
 import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
+import com.qualityspend.app.ui.designsystem.components.QsTextButton
+import com.qualityspend.app.ui.designsystem.components.QsTextField
 import com.qualityspend.app.ui.designsystem.components.QsTopBar
-import com.qualityspend.app.ui.designsystem.components.LinkBankCard
+import com.qualityspend.app.ui.designsystem.components.SectionHeader
 import com.qualityspend.app.ui.designsystem.components.SkeletonCard
 import com.qualityspend.app.ui.designsystem.components.SyncRefreshBox
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
 import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
+import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
+import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
+import com.qualityspend.shared.core.Loadable
+import com.qualityspend.shared.display.AccountBalanceDisplay
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -283,7 +282,7 @@ internal fun AccountsInQualitySpendCard(state: AccountsUiState, onManage: () -> 
 @Composable
 private fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Unit)? = null) {
     val c = QsTheme.colors
-    val stacked = LocalDensity.current.fontScale >= STACK_AT_FONT_SCALE
+    val stacked = isLargeFontScale()
     val amountStyle = QsTheme.type.bodyMedium.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = TabularNumbers)
     val one = @Composable { text: String, style: TextStyle, color: Color, m: Modifier ->
         Text(text, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = m)
@@ -368,11 +367,11 @@ private fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Unit
 @Composable
 fun AccountSettingsSheet(model: AccountSettingsModel, onAction: (AccountsAction) -> Unit, asSheet: Boolean = true) {
     val close = { onAction(AccountsAction.CloseAccountSettings) }
-    QsBottomSheet(
+    FeatureSheet(
         title = model.title,
         onDismiss = close,
         subtitle = model.typeLabel,
-        inline = !asSheet,
+        asSheet = asSheet,
         footer = { QsPrimaryButton("Done", close, Modifier.fillMaxWidth(), size = QsButtonSize.Medium) },
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -426,11 +425,11 @@ fun AccountSettingsSheet(model: AccountSettingsModel, onAction: (AccountsAction)
 fun ManageAccountsSheet(state: AccountsUiState, onAction: (AccountsAction) -> Unit, asSheet: Boolean = true) {
     val c = QsTheme.colors
     val close = { onAction(AccountsAction.CloseManageAccounts) }
-    QsBottomSheet(
+    FeatureSheet(
         title = "Manage Plaid accounts",
         onDismiss = close,
         subtitle = state.activeAccountsSummary,
-        inline = !asSheet,
+        asSheet = asSheet,
         footer = {
             Text(
                 "Hidden accounts keep syncing but are left out of transactions and budgets.",
@@ -486,11 +485,11 @@ internal fun DevToolsSection(onOpen: () -> Unit) {
 @Composable
 fun DevResetSheet(form: DevResetForm, onAction: (AccountsAction) -> Unit, asSheet: Boolean = true) {
     val c = QsTheme.colors
-    QsBottomSheet(
+    FeatureSheet(
         title = "Remove all transactions",
         onDismiss = { onAction(AccountsAction.CloseDevReset) },
         subtitle = "Debug build · local backend only",
-        inline = !asSheet,
+        asSheet = asSheet,
         footer = {
             QsPrimaryButton(
                 "Remove and re-sync",
@@ -620,10 +619,10 @@ fun previewAccountsState(
     data: FakeQualitySpendData = FakeQualitySpendData(),
     devicesExpanded: Boolean? = null,
 ): AccountsUiState = accountsUiState(
-    connections = com.qualityspend.shared.core.Loadable(data.connections),
-    devices = com.qualityspend.shared.core.Loadable(data.devices),
-    rules = com.qualityspend.shared.core.Loadable(data.rules),
-    categories = com.qualityspend.shared.core.Loadable(data.categories),
+    connections = Loadable(data.connections),
+    devices = Loadable(data.devices),
+    rules = Loadable(data.rules),
+    categories = Loadable(data.categories),
     now = data.now,
     local = AccountsUiState(devicesExpandedOverride = devicesExpanded),
 )

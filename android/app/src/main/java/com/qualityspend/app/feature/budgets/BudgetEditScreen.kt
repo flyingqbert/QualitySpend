@@ -21,7 +21,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -52,7 +51,6 @@ import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
 import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
 import com.qualityspend.app.ui.designsystem.components.QsTextField
 import com.qualityspend.app.ui.designsystem.components.QsTopBar
-import com.qualityspend.app.ui.designsystem.components.STACK_AT_FONT_SCALE
 import com.qualityspend.app.ui.designsystem.components.SkeletonList
 import com.qualityspend.app.ui.designsystem.components.qsSwitchColors
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
@@ -69,6 +67,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
 
 @Immutable
 data class BudgetEditRow(val id: String, val name: String, val amountText: String, val rollover: Boolean, val error: Boolean = false)
@@ -196,7 +195,7 @@ fun BudgetEditScreen(state: BudgetEditUiState, onAction: (BudgetEditAction) -> U
                 state.error != null -> ErrorState(state.error, onRetry = { onAction(BudgetEditAction.Retry) })
                 else -> QsListCard {
                     // Large text: each row stacks (name above amount + switch), so the 3-column header goes.
-                    val stacked = LocalDensity.current.fontScale >= STACK_AT_FONT_SCALE
+                    val stacked = isLargeFontScale()
                     // Column header (visual only; each field and switch has its own full name).
                     if (!stacked) Row(
                         Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp).semantics { invisibleToUser() },

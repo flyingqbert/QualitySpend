@@ -50,6 +50,7 @@ import com.qualityspend.app.ui.designsystem.theme.QsTheme
 import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.fake.FakeQualitySpendData
+import com.qualityspend.shared.model.Category
 
 @Composable
 fun ManageCategoriesRoute(
@@ -243,7 +244,7 @@ fun MergePickerSheet(picker: MergePickerState, onAction: (ManageCategoriesAction
 }
 
 fun previewManageCategoriesState(data: FakeQualitySpendData = FakeQualitySpendData()): ManageCategoriesUiState {
-    val archived = com.qualityspend.shared.model.Category("cat-gifts", "Gifts", 7, null, rollover = false, archived = true)
+    val archived = Category("cat-gifts", "Gifts", 7, null, rollover = false, archived = true)
     return manageCategoriesUiState(Loadable(data.categories + archived))
 }
 

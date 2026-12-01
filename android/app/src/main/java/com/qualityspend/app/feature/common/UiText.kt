@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.platform.LocalContext
+import com.qualityspend.shared.core.AppError
 
 /**
  * Text a ViewModel produces without a Context: a string resource (with args), a plural, or plain
@@ -44,8 +45,8 @@ data class UiMessage(val text: UiText, val undo: Any? = null) {
     companion object {
         fun error(message: String) = UiMessage(UiText.Plain(message))
         /** A failed edit (rolled back): "Changes weren't saved"-style text. */
-        fun writeFailed(error: com.qualityspend.shared.core.AppError) = UiMessage(UiText.Plain(error.writeMessage))
+        fun writeFailed(error: AppError) = UiMessage(UiText.Plain(error.writeMessage))
         /** A failed load / refresh: "Pull down to try again"-style text. */
-        fun readFailed(error: com.qualityspend.shared.core.AppError) = UiMessage(UiText.Plain(error.readMessage))
+        fun readFailed(error: AppError) = UiMessage(UiText.Plain(error.readMessage))
     }
 }

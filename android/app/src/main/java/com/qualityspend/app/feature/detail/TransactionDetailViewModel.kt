@@ -37,6 +37,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.YearMonth
+import com.qualityspend.shared.model.Category
+import com.qualityspend.shared.model.Label
 
 /**
  * Transaction detail / categorize (m-txn-detail). The review flow:
@@ -73,16 +75,17 @@ class TransactionDetailViewModel(
     private val usage = recent.state.map { categoryUsage(it.items) }.distinctUntilChanged()
 
     val state: StateFlow<TransactionDetailUiState> = combine(
-        combine(txn, categories.categories, labels.labels, transactions.reviewQueue) { t, c, l, q -> Quad(t, c.value.orEmpty(), l.value.orEmpty(), q.count) },
+        combine(txn, categories.categories, labels.labels, transactions.reviewQueue) { t, c, l, q -> DetailSources(t, c.value.orEmpty(), l.value.orEmpty(), q.count) },
         connections.connections,
         budgetMonth,
         local,
         usage,
-    ) { q, conns, budget, l, u ->
-        transactionDetailUiState(q.t, q.categories, q.labels, q.queueCount, conns.value.orEmpty().flatMap { it.accounts }, budget.value, l, u)
+    ) { src, conns, budget, l, u ->
+        transactionDetailUiState(src.t, src.categories, src.labels, src.queueCount, conns.value.orEmpty().flatMap { it.accounts }, budget.value, l, u)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TransactionDetailUiState(loading = true))
 
-    private data class Quad(val t: Transaction?, val categories: List<com.qualityspend.shared.model.Category>, val labels: List<com.qualityspend.shared.model.Label>, val queueCount: Int)
+    /** The transaction plus the lists it is shown against (`combine` takes at most five flows). */
+    private data class DetailSources(val t: Transaction?, val categories: List<Category>, val labels: List<Label>, val queueCount: Int)
 
     init {
         load()

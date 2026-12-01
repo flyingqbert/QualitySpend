@@ -273,6 +273,39 @@ fun QsToggleChip(
     }
 }
 
+/**
+ * A form field that opens a picker instead of taking text (split line's category, a rule's category):
+ * control shape, hairline border, the current [value] and a chevron. [placeholder] = nothing chosen yet
+ * (muted text). [error] = 2dp ink border and a TalkBack state; the caller shows the words below.
+ * TalkBack reads "[label], [value]".
+ */
+@Composable
+fun QsSelectField(
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: Boolean = false,
+    error: String? = null,
+) {
+    val c = QsTheme.colors
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp).semantics {
+            contentDescription = "$label, $value"
+            if (error != null) stateDescription = error
+        },
+        shape = QsTheme.shapes.control,
+        color = c.surface,
+        border = BorderStroke(if (error != null) 2.dp else 1.dp, if (error != null) c.ink else c.hairline),
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(value, style = QsTheme.type.body, color = if (placeholder) c.muted else c.ink, modifier = Modifier.weight(1f))
+            Icon(QsIcons.ChevronDown, contentDescription = null, tint = c.muted, modifier = Modifier.size(16.dp))
+        }
+    }
+}
+
 /** Dashed "+ Add label" style chip (an action, not a toggle). */
 @Composable
 fun QsAddChip(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {

@@ -26,7 +26,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -68,7 +67,6 @@ import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
 import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
 import com.qualityspend.app.ui.designsystem.components.QsTextButton
 import com.qualityspend.app.ui.designsystem.components.QsTopBar
-import com.qualityspend.app.ui.designsystem.components.STACK_AT_FONT_SCALE
 import com.qualityspend.app.ui.designsystem.components.SkeletonList
 import com.qualityspend.app.ui.designsystem.components.SyncRefreshBox
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
@@ -79,6 +77,9 @@ import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.fake.FakeBackend
 import kotlinx.datetime.YearMonth
 import com.qualityspend.shared.fake.FakeQualitySpendData
+import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
+import org.koin.compose.viewmodel.koinViewModel
+import com.qualityspend.shared.repo.PagedState
 
 @Composable
 fun OverviewRoute(
@@ -88,7 +89,7 @@ fun OverviewRoute(
     onOpenBudgets: () -> Unit,
     onOpenAccounts: () -> Unit,
     onOpenCategory: (categoryId: String, month: YearMonth) -> Unit = { _, _ -> },
-    vm: OverviewViewModel = org.koin.compose.viewmodel.koinViewModel(),
+    vm: OverviewViewModel = koinViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val openPlaid = rememberPlaidLinkLauncher { vm.onAction(OverviewAction.PlaidFinished(it)) }
@@ -244,7 +245,7 @@ private fun ReviewCard(
         EmptyState(title = stringResource(R.string.overview_caught_up_title), body = stringResource(R.string.overview_caught_up_body))
         return
     }
-    val stacked = LocalDensity.current.fontScale >= STACK_AT_FONT_SCALE
+    val stacked = isLargeFontScale()
     QsListCard {
         // Header: accent-soft band like the wireframe's review link card.
         Row(
@@ -298,7 +299,7 @@ private fun ReviewAllLink(modifier: Modifier = Modifier) {
 private fun ReviewRow(row: ReviewRowModel, onOpen: () -> Unit, onConfirm: () -> Unit) {
     val c = QsTheme.colors
     val openLabel = stringResource(R.string.overview_open_a11y)
-    val stacked = LocalDensity.current.fontScale >= STACK_AT_FONT_SCALE
+    val stacked = isLargeFontScale()
     val body = @Composable { m: Modifier ->
         // The row body opens the transaction; the Confirm button is its own target.
         Row(
@@ -533,7 +534,7 @@ fun previewOverviewState(data: FakeQualitySpendData = FakeQualitySpendData(inclu
 fun previewRecentState(data: FakeQualitySpendData = FakeQualitySpendData(includeReauthExample = false)): RecentSheetState {
     val backend = FakeBackend(data)
     return recentSheetState(
-        com.qualityspend.shared.repo.PagedState(items = data.briefTransactions, loaded = true),
+        PagedState(items = data.briefTransactions, loaded = true),
         data.today, backend.categories::nameOf, backend.labelsRepo::nameOf,
     )
 }

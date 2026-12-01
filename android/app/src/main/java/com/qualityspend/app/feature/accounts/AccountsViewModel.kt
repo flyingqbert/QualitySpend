@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.qualityspend.shared.model.SyncResult
 
 /**
  * Accounts & connections: linked banks (Sync now / Fix connection / Link another account via
@@ -211,7 +212,7 @@ class AccountsViewModel(
         }
     }
 
-    private fun ApiResult<com.qualityspend.shared.model.SyncResult>.syncMessage(): String = when (this) {
+    private fun ApiResult<SyncResult>.syncMessage(): String = when (this) {
         is ApiResult.Ok -> when (val n = value.added) {
             0 -> "Up to date. No new transactions."
             1 -> "1 new transaction."
