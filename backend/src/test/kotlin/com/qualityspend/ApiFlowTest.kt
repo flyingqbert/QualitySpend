@@ -125,6 +125,26 @@ class ApiFlowTest {
         }
     }
 
+    @Test fun `linking the same bank login again is refused and the new Plaid item removed`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub1", institutionName = "BCU")) }
+            // A new Link session for the same login: new Plaid ids, same card.
+            val again = matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub2", institutionName = "BCU")) }
+            assertEquals(HttpStatusCode.Conflict, again.status)
+            assertEquals("already_linked", again.body<ErrorResponse>().code)
+            assertEquals(listOf("access-sandbox-pub2"), plaid.removedTokens)
+            assertEquals(1, matt.get("/v1/connections").body<List<ConnectionDto>>().size)
+
+            // Another login at the same bank with different accounts links fine, and so does someone else's.
+            plaid.accounts = listOf(PlaidAccount("acc-2", "Joint checking", null, "0042", "depository", "checking"))
+            assertEquals(HttpStatusCode.Created, matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub3")) }.status)
+            plaid.accounts = listOf(PlaidAccount("acc-3", "BCU Visa Signature", null, "4417", "credit", "credit card"))
+            assertEquals(HttpStatusCode.Created, clientFor("ana").post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub4")) }.status)
+        }
+    }
+
     @Test fun `the access token is stored encrypted`() {
         val plaid = FakePlaid()
         apiTest(plaid) { s ->

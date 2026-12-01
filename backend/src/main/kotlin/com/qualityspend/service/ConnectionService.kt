@@ -112,10 +112,14 @@ class ConnectionService(
     suspend fun exchange(userId: UUID, req: ExchangeRequest): ConnectionDto {
         val exchanged = plaid.exchangePublicToken(req.publicToken)
         val accounts = plaid.getAccounts(exchanged.accessToken)
+        val institutionId = accounts.item.institutionId ?: req.institutionId?.take(MAX_INPUT_ID)
         val itemId = db.tx {
             if (exists("SELECT 1 FROM plaid_items WHERE plaid_item_id = ?", exchanged.itemId)) {
                 throw conflict("This bank login is already linked", "already_linked")
             }
+            // The same login linked a second time (a new Link session instead of Fix): Plaid makes a new item with
+            // new ids, so it's caught by an account it shares with a bank already linked here (same last four and type).
+            duplicateOf(userId, institutionId, accounts.accounts)?.let { return@tx null to it }
             val id = one(
                 """INSERT INTO plaid_items (user_id, plaid_item_id, access_token_enc, institution_id, institution_name)
                    VALUES (?, ?, ?, ?, ?) RETURNING id""",
@@ -125,12 +129,36 @@ class ConnectionService(
                 accounts.item.institutionName ?: req.institutionName?.trim()?.take(MAX_INSTITUTION_NAME)?.ifEmpty { null },
             ) { it.uuid("id") }!!
             upsertAccounts(userId, id, accounts.accounts)
-            id
+            id to null
+        }.let { (id, duplicate) ->
+            if (duplicate != null) {
+                // Plaid bills per item: drop the new one, keep the bank that's already here (its history, goals and settings).
+                try {
+                    plaid.removeItem(exchanged.accessToken)
+                } catch (e: PlaidException) {
+                    log.warn("Couldn't remove a duplicate Plaid item: {}", e.errorCode)
+                }
+                throw conflict("$duplicate is already linked. If it needs you to sign in again, tap Fix on it in Accounts.", "already_linked")
+            }
+            id!!
         }
         // The first sync often comes back empty while Plaid loads history; the
         // SYNC_UPDATES_AVAILABLE webhook (or "Sync now") brings it in.
         scheduler.schedule(itemId)
         return list(userId).first { it.id == itemId.toString() }
+    }
+
+    /** The name of a bank already linked by [userId] at [institutionId] that has one of [incoming]'s accounts; null if none. */
+    private fun com.qualityspend.db.Tx.duplicateOf(userId: UUID, institutionId: String?, incoming: List<com.qualityspend.plaid.PlaidAccount>): String? {
+        if (institutionId == null) return null
+        val keys = incoming.mapNotNull { a -> a.mask?.let { Triple(it, a.type, a.subtype) } }.toSet()
+        if (keys.isEmpty()) return null
+        val existing = query(
+            """SELECT i.institution_name, a.mask, a.type, a.subtype FROM plaid_items i JOIN accounts a ON a.item_id = i.id
+               WHERE i.user_id = ? AND i.institution_id = ? AND a.mask IS NOT NULL""",
+            userId, institutionId,
+        ) { (it.getString("institution_name") ?: "This bank") to Triple(it.getString("mask"), it.getString("type"), it.getString("subtype")) }
+        return existing.firstOrNull { it.second in keys }?.first
     }
 
     /** Called after Link update mode succeeds. The access token stays the same; only the status changes. */
