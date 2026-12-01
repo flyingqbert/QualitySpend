@@ -5,6 +5,7 @@ import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.repo.SessionEvent
 import com.qualityspend.shared.repo.SessionRepository
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -39,6 +40,9 @@ class SessionController(
     fun start() {
         session.events
             .filterIsInstance<SessionEvent.SignedOut>()
+            // Requests still in flight when this device signs out fail with 401; once signed out, the
+            // first reason ("Your account was deleted") stays on the sign-in screen.
+            .filter { auth.state.value !is AuthState.SignedOut }
             .onEach { signOutLocally(it.reason.message) }
             .launchIn(scope)
     }
