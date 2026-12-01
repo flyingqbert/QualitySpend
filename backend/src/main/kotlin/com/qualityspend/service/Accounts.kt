@@ -5,9 +5,8 @@ import com.qualityspend.db.instantOrNull
 import com.qualityspend.db.longOrNull
 import com.qualityspend.db.uuid
 import com.qualityspend.plaid.PlaidAccount
+import com.qualityspend.plaid.plaidDollarsToCents
 import com.qualityspend.shared.api.AccountDto
-import java.math.BigDecimal
-import java.math.RoundingMode
 import java.sql.ResultSet
 import java.time.Instant
 import java.util.UUID
@@ -50,9 +49,7 @@ internal fun Tx.upsertAccounts(userId: UUID, itemId: UUID, accounts: List<PlaidA
                    balance_updated_at = EXCLUDED.balance_updated_at
                WHERE accounts.user_id = EXCLUDED.user_id""",
             userId, itemId, a.accountId, a.name, a.mask, a.type, a.subtype,
-            b?.current.toCents(), b?.available.toCents(), b?.limit.toCents(), if (b != null) now else null,
+            b?.current?.let(::plaidDollarsToCents), b?.available?.let(::plaidDollarsToCents), b?.limit?.let(::plaidDollarsToCents), if (b != null) now else null,
         )
     }
 }
-
-private fun Double?.toCents(): Long? = this?.let { BigDecimal.valueOf(it).movePointRight(2).setScale(0, RoundingMode.HALF_UP).longValueExact() }

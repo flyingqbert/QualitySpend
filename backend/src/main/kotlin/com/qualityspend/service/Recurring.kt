@@ -94,7 +94,7 @@ class RecurringTagger {
         val labelId = tx.one("SELECT id FROM labels WHERE user_id = ? AND lower(name) = 'recurring'", userId) { it.uuid("id") }
             ?: tx.one("INSERT INTO labels (user_id, name) VALUES (?, 'Recurring') RETURNING id", userId) { it.uuid("id") }!!
         toTag.forEach { id ->
-            tx.update("INSERT INTO transaction_labels (transaction_id, label_id) VALUES (?, ?) ON CONFLICT DO NOTHING", id, labelId)
+            tx.addTransactionLabel(id, labelId)
             tx.update("UPDATE transactions SET recurring_tagged = true WHERE id = ?", id)
         }
         return toTag.size

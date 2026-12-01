@@ -18,3 +18,10 @@ internal const val VISIBLE_TRANSACTIONS =
  */
 internal const val OVERVIEW_TRANSACTIONS =
     "(SELECT ot.* FROM transactions ot JOIN accounts oa ON oa.id = ot.account_id WHERE NOT oa.hidden AND oa.in_overview)"
+
+/**
+ * "Uncategorized" as a WHERE condition on a transaction aliased `t`: no category, not excluded, not split.
+ * Matches the shared `Transaction.isUncategorized`.
+ */
+internal const val IS_UNCATEGORIZED =
+    "t.category_id IS NULL AND NOT t.excluded AND NOT EXISTS (SELECT 1 FROM splits s WHERE s.transaction_id = t.id)"

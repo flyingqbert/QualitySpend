@@ -15,7 +15,7 @@ class LabelService(private val db: Db) {
     }
 
     suspend fun create(userId: UUID, rawName: String): LabelDto {
-        val name = rawName.trim().replace(Regex("\\s+"), " ")
+        val name = normalizeName(rawName)
         if (name.isEmpty() || name.length > 40) throw badRequest("Label name must be 1–40 characters")
         return db.tx {
             uniqueName {

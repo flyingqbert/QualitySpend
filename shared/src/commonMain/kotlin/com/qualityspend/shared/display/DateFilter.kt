@@ -4,6 +4,7 @@ import com.qualityspend.shared.repo.TransactionFilter
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.yearMonth
 import kotlinx.datetime.minusMonth
 
 /** The Transactions "Date" filter: one month, one year, or an inclusive custom range. */
@@ -26,7 +27,7 @@ sealed interface DateFilter {
 
         /** The sheet's month list: this month first, [count] months back. */
         fun recentMonths(today: LocalDate, count: Int = 24): List<YearMonth> =
-            generateSequence(YearMonth(today.year, today.month)) { it.minusMonth() }.take(count).toList()
+            generateSequence(today.yearMonth) { it.minusMonth() }.take(count).toList()
 
         /** The sheet's year chips: this year first. */
         fun recentYears(today: LocalDate, count: Int = 5): List<Int> = (0 until count).map { today.year - it }

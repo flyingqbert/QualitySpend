@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.yearMonth
 
 /** Keeps one StateFlow per month and refreshes the loaded months in the background after any write. */
 internal abstract class MonthCache<T>(
@@ -40,16 +41,7 @@ internal abstract class MonthCache<T>(
 
     protected abstract suspend fun load(m: YearMonth): ApiResult<T>
 
-    protected suspend fun fetch(m: YearMonth): ApiResult<T> {
-        val f = flowFor(m)
-        f.startLoading()
-        return load(m).also { r ->
-            when (r) {
-                is ApiResult.Ok -> f.loaded(r.value)
-                is ApiResult.Err -> f.failed(r.error)
-            }
-        }
-    }
+    protected suspend fun fetch(m: YearMonth): ApiResult<T> = flowFor(m).loadFrom { load(m) }
 }
 
 internal class BudgetsRepositoryImpl(
@@ -92,7 +84,7 @@ internal class OverviewRepositoryImpl(
         val b = c.before ?: return o
         val a = c.after ?: return o
         val reviewDelta = (if (a.needsReview) 1 else 0) - (if (b.needsReview) 1 else 0)
-        fun counts(t: Transaction) = YearMonth(t.date.year, t.date.month) == o.month && t.isUncategorized
+        fun counts(t: Transaction) = t.date.yearMonth == o.month && t.isUncategorized
         val uncatDelta = (if (counts(a)) 1 else 0) - (if (counts(b)) 1 else 0)
         var preview = o.reviewPreview.filterNot { it.id == a.id }
         if (a.needsReview) preview = (preview + a).sortedWith(transactionOrder).take(OVERVIEW_REVIEW_PREVIEW)

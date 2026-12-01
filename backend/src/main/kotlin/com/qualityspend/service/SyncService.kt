@@ -10,6 +10,7 @@ import com.qualityspend.notFound
 import com.qualityspend.plaid.PlaidApi
 import com.qualityspend.plaid.PlaidException
 import com.qualityspend.plaid.PlaidTransaction
+import com.qualityspend.plaid.plaidDollarsToCents
 import com.qualityspend.shared.api.SyncResultDto
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CoroutineScope
@@ -19,8 +20,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.slf4j.LoggerFactory
-import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -129,7 +128,7 @@ class SyncService(
             applyModified(ctx, t) // already stored (a retried sync); treat as an update
             return
         }
-        val amount = toCents(t.amount)
+        val amount = plaidDollarsToCents(t.amount)
         val merchant = merchantOf(t)
         val pfc = t.personalFinanceCategory
         val excluded = StarterCategories.map(pfc?.primary, pfc?.detailed) == StarterCategories.Mapping.Excluded
@@ -179,9 +178,7 @@ class SyncService(
             if (!amountChanged) update("UPDATE splits SET transaction_id = ? WHERE transaction_id = ?", newId, prior.id)
             update("DELETE FROM transactions WHERE id = ?", prior.id)
         }
-        decision?.labelIds?.forEach {
-            update("INSERT INTO transaction_labels (transaction_id, label_id) VALUES (?, ?) ON CONFLICT DO NOTHING", newId, it)
-        }
+        decision?.labelIds?.forEach { addTransactionLabel(newId, it) }
     }
 
     private fun Tx.applyModified(ctx: ApplyContext, t: PlaidTransaction) {
@@ -196,7 +193,7 @@ class SyncService(
             return
         }
         val pfc = t.personalFinanceCategory
-        val amount = toCents(t.amount)
+        val amount = plaidDollarsToCents(t.amount)
         update(
             """UPDATE transactions SET account_id = ?, date = ?, merchant = ?, amount_cents = ?, pending = ?,
                    plaid_category_primary = ?, plaid_category_detailed = ?, updated_at = now() WHERE id = ?""",
@@ -211,9 +208,7 @@ class SyncService(
             if (d.source == "rule") {
                 update("UPDATE transactions SET needs_review = false, reviewed_at = coalesce(reviewed_at, now()) WHERE id = ? AND needs_review", existing.id)
             }
-            d.labelIds.forEach {
-                update("INSERT INTO transaction_labels (transaction_id, label_id) VALUES (?, ?) ON CONFLICT DO NOTHING", existing.id, it)
-            }
+            d.labelIds.forEach { addTransactionLabel(existing.id, it) }
         }
         // If the amount changed and the split no longer adds up, drop it and ask for a fresh look.
         val splitTotal = one("SELECT sum(amount_cents) AS s FROM splits WHERE transaction_id = ?", existing.id) {
@@ -229,15 +224,12 @@ class SyncService(
         val pfc = t.personalFinanceCategory
         return categorizer.decide(
             rules,
-            RuleFacts(merchantOf(t), toCents(t.amount), account.name, account.mask, pfc?.primary, pfc?.detailed),
+            RuleFacts(merchantOf(t), plaidDollarsToCents(t.amount), account.name, account.mask, pfc?.primary, pfc?.detailed),
             starters,
         )
     }
 
     companion object {
-        fun toCents(amount: Double): Long =
-            BigDecimal(amount.toString()).setScale(2, RoundingMode.HALF_UP).movePointRight(2).longValueExact()
-
         fun merchantOf(t: PlaidTransaction): String = t.merchantName?.takeIf { it.isNotBlank() } ?: t.name
     }
 }

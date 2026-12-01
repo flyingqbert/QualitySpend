@@ -5,6 +5,7 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.yearMonth
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
 import kotlinx.datetime.DatePeriod
@@ -49,11 +50,11 @@ object Formatters {
 
     /** Whole days left in [month] after [today] (2 on Sat, Nov 28). Zero outside the month. */
     fun daysLeft(month: YearMonth, today: LocalDate): Int =
-        if (YearMonth(today.year, today.month) != month) 0 else today.daysUntil(month.lastDay)
+        if (today.yearMonth != month) 0 else today.daysUntil(month.lastDay)
 
     /** "2 days left", "1 day left", "Last day". */
     fun daysLeftText(month: YearMonth, today: LocalDate): String? {
-        if (YearMonth(today.year, today.month) != month) return null
+        if (today.yearMonth != month) return null
         return when (val left = daysLeft(month, today)) {
             0 -> "Last day"
             1 -> "1 day left"

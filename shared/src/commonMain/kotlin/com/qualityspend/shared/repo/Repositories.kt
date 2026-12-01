@@ -25,13 +25,14 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.yearMonth
 import kotlin.time.Instant
 
 /** "Today" for display logic; fixed in fakes so screenshots never change. */
 interface AppClock {
     fun now(): Instant
     fun today(): LocalDate
-    fun currentMonth(): YearMonth = today().let { YearMonth(it.year, it.month) }
+    fun currentMonth(): YearMonth = today().yearMonth
 }
 
 sealed interface SessionEvent {

@@ -104,7 +104,7 @@ class CategoryService(private val db: Db) {
         list(userId, includeArchived = true).first { it.id == id.toString() }
 
     private fun cleanName(raw: String): String {
-        val n = raw.trim().replace(Regex("\\s+"), " ")
+        val n = normalizeName(raw)
         if (n.isEmpty() || n.length > 60) throw badRequest("Category name must be 1–60 characters")
         if (n.equals("Uncategorized", ignoreCase = true)) throw badRequest("\"Uncategorized\" is reserved")
         return n
@@ -114,6 +114,9 @@ class CategoryService(private val db: Db) {
         if (cents != null && cents < 0) throw badRequest("Budget can't be negative")
     }
 }
+
+/** Trims and collapses inner whitespace, so "  Dining   out " and "Dining out" are the same name. */
+internal fun normalizeName(raw: String): String = raw.trim().replace(Regex("\\s+"), " ")
 
 /** Turns a unique-name violation into a 409 the app can show next to the name field. */
 internal inline fun <T> Tx.uniqueName(block: Tx.() -> T): T =

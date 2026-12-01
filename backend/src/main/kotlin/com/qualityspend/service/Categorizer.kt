@@ -42,6 +42,14 @@ class Categorizer {
             userId,
         ) { it.getString("default_key") to it.uuid("id") }.toMap()
 
+    /** Stores a [decide] result on a transaction (never called for hand-picked categories). */
+    private fun Tx.setAutoCategory(transactionId: UUID, d: Decision) {
+        update(
+            "UPDATE transactions SET category_id = ?, category_source = ?, rule_id = ?, updated_at = now() WHERE id = ?",
+            d.categoryId, d.source, d.ruleId, transactionId,
+        )
+    }
+
     private data class Row(val id: UUID, val facts: RuleFacts, val categoryId: UUID?, val source: String, val ruleId: UUID?, val needsReview: Boolean)
 
     /**
@@ -50,11 +58,7 @@ class Categorizer {
      */
     fun recategorizeOne(tx: Tx, userId: UUID, transactionId: UUID) {
         val row = rows(tx, userId, "t.id = ?", transactionId).singleOrNull() ?: return
-        val d = decide(tx.loadRules(userId), row.facts, starterIds(tx, userId))
-        tx.update(
-            "UPDATE transactions SET category_id = ?, category_source = ?, rule_id = ?, updated_at = now() WHERE id = ?",
-            d.categoryId, d.source, d.ruleId, row.id,
-        )
+        tx.setAutoCategory(row.id, decide(tx.loadRules(userId), row.facts, starterIds(tx, userId)))
     }
 
     private fun rows(tx: Tx, userId: UUID, where: String, vararg params: Any?, visibleOnly: Boolean = false): List<Row> =
@@ -103,19 +107,10 @@ class Categorizer {
                 changed = true
             }
             if (d.categoryId != row.categoryId || d.source != row.source || d.ruleId != row.ruleId) {
-                tx.update(
-                    "UPDATE transactions SET category_id = ?, category_source = ?, rule_id = ?, updated_at = now() WHERE id = ?",
-                    d.categoryId, d.source, d.ruleId, row.id,
-                )
+                tx.setAutoCategory(row.id, d)
                 changed = true
             }
-            d.labelIds.forEach { labelId ->
-                if (tx.update(
-                        "INSERT INTO transaction_labels (transaction_id, label_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
-                        row.id, labelId,
-                    ) > 0
-                ) changed = true
-            }
+            d.labelIds.forEach { labelId -> if (tx.addTransactionLabel(row.id, labelId) > 0) changed = true }
             if (changed) updated++
         }
         return ApplyRuleResult(matched = matched, updated = updated)

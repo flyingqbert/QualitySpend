@@ -7,7 +7,7 @@ with bank and credit card transactions pulled in through [Plaid](https://plaid.c
 |---|---|---|
 | `backend/` | Kotlin + Ktor API, Postgres | First version working |
 | `shared/` | Kotlin Multiplatform core: API models, Ktor client, repositories, formatting (see [`shared/CONTRACT.md`](shared/CONTRACT.md)) | Android + JVM working; iOS targets declared |
-| `android/` | Jetpack Compose app on the shared core | Not started |
+| `android/` | Jetpack Compose app on the shared core (see [`android/ARCHITECTURE.md`](android/ARCHITECTURE.md)) | In progress; debug build signs in as a dev user |
 | `ios/` | SwiftUI app on the shared core | Not started |
 | `web/` | Next.js website | Not started |
 
@@ -32,14 +32,16 @@ with bank and credit card transactions pulled in through [Plaid](https://plaid.c
 
 ## Running the backend on your computer
 
-You need **JDK 21** and **Docker Desktop**.
+You need **JDK 21** and **Postgres 16**: either Homebrew (`brew services start postgresql@16`, then create the
+`qualityspend` and `qualityspend_test` databases owned by user `qualityspend` / password `qualityspend`, see
+`backend/dev/create-test-db.sql`) or Docker (`docker compose up -d db`, which creates both).
 
 ```bash
 # 1. Settings: copy the template, then fill in your Plaid client_id and sandbox secret.
 cp .env.example .env
 openssl rand -base64 32        # paste the output into TOKEN_ENCRYPTION_KEY in .env
 
-# 2. Database
+# 2. Database (skip if Postgres is already running via Homebrew)
 docker compose up -d db
 
 # 3. Server (http://localhost:8080)
@@ -56,10 +58,10 @@ Plaid can't send webhooks to `localhost`, so locally new transactions come in wi
 `Authorization: Bearer dev-<any-name>`, which signs you in as that test user. This shortcut is switched
 off whenever `APP_ENV` isn't `local`.
 
-**Tests** run against the `qualityspend_test` database that `docker compose` creates:
+**Tests** run against the `qualityspend_test` database:
 
 ```bash
-./gradlew test
+./gradlew :shared:jvmTest :shared:testDebugUnitTest :backend:test
 ```
 
 ## API
@@ -108,4 +110,4 @@ Request and response shapes are in
 
 - Moving to Google Cloud: Cloud Run, Cloud SQL, Cloud Tasks for background syncs, Cloud KMS instead of the local encryption key
 - Push notifications (APNs/FCM) for budget alerts
-- The Android, iOS and web apps
+- The iOS and web apps (Android is in progress)

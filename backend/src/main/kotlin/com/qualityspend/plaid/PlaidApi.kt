@@ -3,6 +3,8 @@ package com.qualityspend.plaid
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 /**
  * The handful of Plaid endpoints QualitySpend uses. Only the backend talks to Plaid's API;
@@ -24,6 +26,10 @@ class PlaidException(
     val errorCode: String?,
     message: String,
 ) : RuntimeException("Plaid $httpStatus $errorType/$errorCode: $message")
+
+/** Plaid sends money as dollars in JSON doubles; this turns them into exact integer cents (64.19 → 6419). */
+fun plaidDollarsToCents(amount: Double): Long =
+    BigDecimal(amount.toString()).setScale(2, RoundingMode.HALF_UP).movePointRight(2).longValueExact()
 
 // ---------- requests / responses (field names are Plaid's) ----------
 

@@ -1,12 +1,13 @@
 package com.qualityspend.shared.repo
 
+import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.model.Category
 import com.qualityspend.shared.model.Transaction
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.datetime.YearMonth
+import kotlinx.datetime.yearMonth
 
 /**
  * Glue between repositories: after a write succeeds anywhere, derived data (budgets, overview) is
@@ -60,7 +61,7 @@ internal class TransactionStore {
  * search here (server-paged lists: the server already searched merchant, note and label names).
  */
 internal fun TransactionFilter.matches(t: Transaction, labelName: ((String) -> String?)? = null): Boolean {
-    month?.let { if (YearMonth(t.date.year, t.date.month) != it) return false }
+    month?.let { if (t.date.yearMonth != it) return false }
     from?.let { if (t.date < it) return false }
     to?.let { if (t.date > it) return false }
     categoryId?.let { c ->
@@ -89,3 +90,14 @@ internal val transactionOrder = compareByDescending<Transaction> { it.date }.the
 internal fun <T> MutableStateFlow<Loadable<T>>.startLoading() = update { it.copy(loading = true, error = null) }
 internal fun <T> MutableStateFlow<Loadable<T>>.loaded(value: T) { this.value = Loadable(value) }
 internal fun <T> MutableStateFlow<Loadable<T>>.failed(error: AppError) = update { it.copy(loading = false, error = error) }
+
+/** A repository refresh: marks this flow loading, runs [call], then stores its value or error. Returns [call]'s result. */
+internal suspend fun <T> MutableStateFlow<Loadable<T>>.loadFrom(call: suspend () -> ApiResult<T>): ApiResult<T> {
+    startLoading()
+    return call().also { r ->
+        when (r) {
+            is ApiResult.Ok -> loaded(r.value)
+            is ApiResult.Err -> failed(r.error)
+        }
+    }
+}

@@ -24,8 +24,7 @@ class OverviewService(
             ) { it.getInt(1) }!!
             val uncat = one(
                 """SELECT count(*) FROM $OVERVIEW_TRANSACTIONS t
-                   WHERE t.user_id = ? AND t.category_id IS NULL AND NOT t.excluded AND t.date >= ? AND t.date < ?
-                     AND NOT EXISTS (SELECT 1 FROM splits s WHERE s.transaction_id = t.id)""",
+                   WHERE t.user_id = ? AND $IS_UNCATEGORIZED AND t.date >= ? AND t.date < ?""",
                 userId, month.atDay(1), month.plusMonths(1).atDay(1),
             ) { it.getInt(1) }!!
             review to uncat

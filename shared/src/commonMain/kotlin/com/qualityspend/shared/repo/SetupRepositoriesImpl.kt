@@ -45,15 +45,8 @@ internal class CategoriesRepositoryImpl(
         coordinator.onClear { all.value = Loadable() }
     }
 
-    override suspend fun refresh(): ApiResult<List<Category>> {
-        all.startLoading()
-        return api.categories(includeArchived = true).map { l -> l.map { it.toDomain() }.sorted() }.also { r ->
-            when (r) {
-                is ApiResult.Ok -> all.loaded(r.value)
-                is ApiResult.Err -> all.failed(r.error)
-            }
-        }
-    }
+    override suspend fun refresh(): ApiResult<List<Category>> =
+        all.loadFrom { api.categories(includeArchived = true).map { l -> l.map { it.toDomain() }.sorted() } }
 
     override suspend fun create(name: String, monthlyBudget: Money?, rollover: Boolean): ApiResult<Category> {
         val clash = localNameClash(name, exceptId = null)
@@ -147,15 +140,8 @@ internal class LabelsRepositoryImpl(
         coordinator.onClear { _labels.value = Loadable() }
     }
 
-    override suspend fun refresh(): ApiResult<List<Label>> {
-        _labels.startLoading()
-        return api.labels().map { l -> l.map { it.toDomain() } }.also { r ->
-            when (r) {
-                is ApiResult.Ok -> _labels.loaded(r.value)
-                is ApiResult.Err -> _labels.failed(r.error)
-            }
-        }
-    }
+    override suspend fun refresh(): ApiResult<List<Label>> =
+        _labels.loadFrom { api.labels().map { l -> l.map { it.toDomain() } } }
 
     override suspend fun create(name: String): ApiResult<Label> {
         val n = name.trim()
@@ -186,15 +172,8 @@ internal class RulesRepositoryImpl(
         coordinator.onClear { _rules.value = Loadable() }
     }
 
-    override suspend fun refresh(): ApiResult<List<Rule>> {
-        _rules.startLoading()
-        return api.rules().map { l -> l.map { it.toDomain() }.sortedBy { it.position } }.also { r ->
-            when (r) {
-                is ApiResult.Ok -> _rules.loaded(r.value)
-                is ApiResult.Err -> _rules.failed(r.error)
-            }
-        }
-    }
+    override suspend fun refresh(): ApiResult<List<Rule>> =
+        _rules.loadFrom { api.rules().map { l -> l.map { it.toDomain() }.sortedBy { it.position } } }
 
     override suspend fun create(draft: RuleDraft, applyToPast: Boolean): ApiResult<RuleSaved> =
         api.createRule(draft.toRequest(applyToPast)).map { it.toDomain() }.also { r ->

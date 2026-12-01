@@ -49,25 +49,11 @@ internal class SessionRepositoryImpl(
         }
     }
 
-    override suspend fun refreshMe(): ApiResult<Me> {
-        _me.startLoading()
-        return api.me().map { it.toDomain() }.also { r ->
-            when (r) {
-                is ApiResult.Ok -> _me.loaded(r.value)
-                is ApiResult.Err -> _me.failed(r.error)
-            }
-        }
-    }
+    override suspend fun refreshMe(): ApiResult<Me> =
+        _me.loadFrom { api.me().map { it.toDomain() } }
 
-    override suspend fun refreshDevices(): ApiResult<List<Device>> {
-        _devices.startLoading()
-        return api.devices().map { list -> list.map { it.toDomain() } }.also { r ->
-            when (r) {
-                is ApiResult.Ok -> _devices.loaded(r.value)
-                is ApiResult.Err -> _devices.failed(r.error)
-            }
-        }
-    }
+    override suspend fun refreshDevices(): ApiResult<List<Device>> =
+        _devices.loadFrom { api.devices().map { list -> list.map { it.toDomain() } } }
 
     override suspend fun signOutDevice(id: String): ApiResult<Unit> {
         val before = _devices.value.value
@@ -100,15 +86,8 @@ internal class ConnectionsRepositoryImpl(
         coordinator.onClear { _connections.value = Loadable() }
     }
 
-    override suspend fun refresh(): ApiResult<List<Connection>> {
-        _connections.startLoading()
-        return api.items().map { l -> l.map { it.toDomain() } }.also { r ->
-            when (r) {
-                is ApiResult.Ok -> _connections.loaded(r.value)
-                is ApiResult.Err -> _connections.failed(r.error)
-            }
-        }
-    }
+    override suspend fun refresh(): ApiResult<List<Connection>> =
+        _connections.loadFrom { api.items().map { l -> l.map { it.toDomain() } } }
 
     override suspend fun createLinkToken(fixItemId: String?, androidPackageName: String?): ApiResult<String> =
         api.linkToken(LinkTokenRequest(fixItemId, androidPackageName)).map { it.linkToken }

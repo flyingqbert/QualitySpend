@@ -1,13 +1,13 @@
 package com.qualityspend
 
 import com.qualityspend.crypto.AesGcmTokenCipher
+import com.qualityspend.plaid.plaidDollarsToCents
 import com.qualityspend.service.BudgetMath
 import com.qualityspend.service.Rule
 import com.qualityspend.service.RuleEngine
 import com.qualityspend.service.RuleFacts
 import com.qualityspend.service.StarterCategories
 import com.qualityspend.service.StarterCategories.Mapping
-import com.qualityspend.service.SyncService
 import java.time.YearMonth
 import java.util.UUID
 import kotlin.test.Test
@@ -109,8 +109,8 @@ class StarterCategoriesTest {
     }
 
     @Test fun `plaid amounts become exact cents`() {
-        assertEquals(6419L, SyncService.toCents(64.19))
-        assertEquals(-3499L, SyncService.toCents(-34.99))
-        assertEquals(2385L, SyncService.toCents(23.85))
+        assertEquals(6419L, plaidDollarsToCents(64.19))
+        assertEquals(-3499L, plaidDollarsToCents(-34.99))
+        assertEquals(2385L, plaidDollarsToCents(23.85))
     }
 }

@@ -51,9 +51,7 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
         f.to?.let { where.append(" AND t.date <= ?"); params += it }
         when (f.category) {
             null -> {}
-            "uncategorized" -> where.append(
-                " AND t.category_id IS NULL AND NOT t.excluded AND NOT EXISTS (SELECT 1 FROM splits s WHERE s.transaction_id = t.id)",
-            )
+            "uncategorized" -> where.append(" AND $IS_UNCATEGORIZED")
             else -> {
                 val c = f.category.toUuidOr400("category")
                 where.append(" AND (t.category_id = ? OR EXISTS (SELECT 1 FROM splits s WHERE s.transaction_id = t.id AND s.category_id = ?))")
@@ -120,7 +118,7 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
             req.labelIds?.let { ids ->
                 val labels = requireAllOwned(Owned.LABEL, ids, userId, "labelIds")
                 update("DELETE FROM transaction_labels WHERE transaction_id = ?", id)
-                labels.forEach { update("INSERT INTO transaction_labels (transaction_id, label_id) VALUES (?, ?)", id, it) }
+                labels.forEach { addTransactionLabel(id, it) }
             }
             req.excluded?.let { update("UPDATE transactions SET excluded = ?, updated_at = now() WHERE id = ?", it, id) }
             req.reviewed?.let { setReviewed(listOf(id), it) }
@@ -138,11 +136,7 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
             ids.forEach { id -> setManualCategory(id, c) }
         }
         val labels = requireAllOwned(Owned.LABEL, req.addLabelIds, userId, "addLabelIds")
-        ids.forEach { id ->
-            labels.forEach { l ->
-                update("INSERT INTO transaction_labels (transaction_id, label_id) VALUES (?, ?) ON CONFLICT DO NOTHING", id, l)
-            }
-        }
+        ids.forEach { id -> labels.forEach { l -> addTransactionLabel(id, l) } }
         if (req.markReviewed) setReviewed(ids, true)
         ids.size
     }
@@ -230,6 +224,10 @@ internal fun java.sql.ResultSet.toRow() = TxnRow(
     needsReview = getBoolean("needs_review"),
     note = getString("note"),
 )
+
+/** Adds [labelId] to a transaction unless it's already there. Returns 1 when it was added, 0 otherwise. */
+internal fun Tx.addTransactionLabel(transactionId: UUID, labelId: UUID): Int =
+    update("INSERT INTO transaction_labels (transaction_id, label_id) VALUES (?, ?) ON CONFLICT DO NOTHING", transactionId, labelId)
 
 /** Loads labels and splits for a page of rows in two queries. */
 internal fun Tx.toDtos(rows: List<TxnRow>): List<TransactionDto> {

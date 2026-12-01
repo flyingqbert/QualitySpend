@@ -53,6 +53,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.yearMonth
 import kotlin.time.Instant
 
 class FakeAppClock(private val instant: Instant, private val date: LocalDate) : AppClock {
@@ -462,12 +463,12 @@ private class FakeOverviewRepository(private val b: FakeBackend) : OverviewRepos
 
     private fun compute(m: YearMonth): Overview {
         // Like the server: only the month on screen.
-        val review = b.overviewTxns().filter { it.needsReview && YearMonth(it.date.year, it.date.month) == m }
+        val review = b.overviewTxns().filter { it.needsReview && it.date.yearMonth == m }
         return Overview(
             month = m,
             budget = b.budgetFor(m),
             needsReviewCount = review.size,
-            uncategorizedCount = b.overviewTxns().count { YearMonth(it.date.year, it.date.month) == m && it.isUncategorized },
+            uncategorizedCount = b.overviewTxns().count { it.date.yearMonth == m && it.isUncategorized },
             reviewPreview = review.take(5),
             connections = b.connections.value,
         )

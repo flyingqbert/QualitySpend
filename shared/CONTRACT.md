@@ -67,6 +67,7 @@ sealed interface AppError {
   DeviceSignedOut      // code device_signed_out → this device was signed out elsewhere → Sign in
   NeedsReauth(itemId)  // code needs_reauth → show "Fix connection"
   DuplicateName        // code duplicate_name (category/label name already used)
+  DuplicateRule        // code duplicate_rule (same field + operator + value already has a rule)
   SplitMismatch        // code split_mismatch
   AlreadyLinked        // code already_linked
   NotFound
@@ -104,13 +105,16 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   StartsWith, GreaterThan, LessThan*/, value, categoryId, labelIds, position, enabled)`;
   `RuleDraft(field, op, value, categoryId, labelIds, enabled)`; `rule.conditionText()` → `Merchant contains “Holiday”`.
 - `Connection(id, institutionName, status: ConnectionStatus /*Connected, NeedsReauth*/, lastSyncedAt, historyPending,
-  accounts: List<Account(id, name, mask, type, subtype, hidden, balance, available, creditLimit)>)`; `account.displayName` → `BCU Visa Signature ••4417`.
+  accounts: List<Account(id, name, mask, type, subtype, hidden, balance, available, creditLimit, manualCreditLimit, inOverview)>)`;
+  `account.displayName` → `BCU Visa Signature ••4417`; `effectiveCreditLimit` = the typed-in limit, else the bank's.
   Balances are Plaid's cached ones, refreshed on every sync (null when the bank doesn't report them; credit `balance` =
   amount owed). Show them with `account.balanceDisplay()` (amount, "$4,587.62 available of $5,000.00" / "Over limit by …",
   credit-used fraction, TalkBack label) and `account.typeLabel`.
   `hidden` = "Show in QualitySpend" is off (stored on the server, `PATCH /v1/accounts/{id}`). A hidden account keeps
   syncing, but the server leaves its transactions out of the transaction list, review queue, Overview, budgets and
   rule "apply to past". Filters (e.g. the Account filter) should only offer accounts where `!hidden`.
+  `inOverview` = "Count in Overview & budgets": off keeps the account's transactions in Transactions (list, search,
+  review queue) but out of Overview and budgets (`TransactionFilter(overviewOnly = true)` mirrors that).
 - `Me(userId, email, displayName, deviceId)`, `Device(id, displayName, platform, lastActiveAt, current)`.
 - `BudgetMonth(month, lines: List<BudgetLine>, totalBudget, spentInBudgeted, totalSpent, uncategorized)`;
   `BudgetLine(categoryId, categoryName, budget: Money?, carryIn, spent, remaining: Money?, rollover)`.
@@ -163,15 +167,16 @@ interface ConnectionsRepository {
     suspend fun setAccountInOverview(accountId: String, inOverview: Boolean): ApiResult<Account>  // off = Transactions only
     suspend fun setCreditLimit(accountId: String, limit: Money?): ApiResult<Account>  // typed-in limit; null clears
     suspend fun devResetAndResync(removeRules: Boolean, removeLabels: Boolean): ApiResult<DevResetOutcome>
-        // DEBUG + LOCAL BACKEND ONLY (POST /v1/dev/reset): delete transactions (opt. rules, labels), re-sync from scratch
-        // optimistic (rolled back on failure); on success refreshes transactions, review queue, budgets, overview
+        // DEBUG + LOCAL BACKEND ONLY (POST /v1/dev/reset): delete transactions (opt. rules, labels), re-sync from scratch.
+        // Not optimistic: on success drops cached transactions, then reloads lists, review queue, budgets, overview
 }
 
 data class TransactionFilter(month: YearMonth? = null, from: LocalDate? = null, to: LocalDate? = null /*inclusive*/, categoryId: String? = null /*or UNCATEGORIZED_ID*/,
     accountId: String? = null, labelId: String? = null, needsReview: Boolean? = null, pending: Boolean? = null,
-    search: String? = null, pageSize: Int = 50)
+    search: String? = null, overviewOnly: Boolean = false /*only accounts counted on Overview*/, pageSize: Int = 50)
 
 interface TransactionPager {           // one per list/filter; rows come from the shared cache
+    val filter: TransactionFilter
     val state: StateFlow<PagedState>   // PagedState(items, loading, loadingMore, endReached, error, loaded)
                                        // hot while collected (WhileSubscribed 5s); create one per filter in the ViewModel
     suspend fun refresh()
@@ -194,6 +199,7 @@ interface TransactionsRepository {
     suspend fun setNote(id: String, note: String): ApiResult<Transaction>          // "" clears
     suspend fun setExcluded(id: String, excluded: Boolean): ApiResult<Transaction>
     suspend fun setSplits(id: String, splits: List<Split>): ApiResult<Transaction>  // empty = un-split; validates sum locally → SplitMismatch
+    suspend fun restore(previous: Transaction): ApiResult<Transaction>  // "Undo": puts a snapshot back (a non-manual category is re-decided by rules/bank)
     suspend fun bulkUpdate(ids: List<String>, categoryId: String? = null, addLabelIds: List<String> = emptyList(),
         markReviewed: Boolean = false): ApiResult<Int>
 }
@@ -254,7 +260,7 @@ default, removes the row from the queue immediately, and the detail screen opens
 `categoryId` when `categorySource` is `Plaid` or `Rule` (one-tap confirm = `markReviewed(id)`).
 
 ### Cross-repository freshness
-After any transaction/category/rule/budget mutation succeeds, the shared `CacheInvalidator` marks
+After any transaction/category/rule/budget mutation succeeds, the internal `CacheCoordinator` marks
 budgets and overview stale and refreshes the months that are currently observed (in the background).
 Optimistic local patches cover what the user sees immediately (review count, row category, chips).
 
