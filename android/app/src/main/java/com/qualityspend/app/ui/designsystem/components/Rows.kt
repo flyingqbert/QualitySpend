@@ -1,5 +1,9 @@
 package com.qualityspend.app.ui.designsystem.components
 
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.ui.draw.rotate
+import com.qualityspend.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -156,6 +160,43 @@ fun NavigationRow(
 }
 
 /**
+ * A [NavigationRow] that expands in place instead of navigating (Accounts: "Signed-in devices 2 ⌄").
+ * The chevron points down when collapsed and up when expanded; TalkBack reads "Expanded"/"Collapsed"
+ * and offers "Expand"/"Collapse". [content] shows under the row while [expanded].
+ */
+@Composable
+fun ExpandableNavigationRow(
+    title: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    trailing: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val c = QsTheme.colors
+    val state = stringResource(if (expanded) R.string.ds_expanded else R.string.ds_collapsed)
+    Column(modifier) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable(role = Role.Button, onClickLabel = stringResource(if (expanded) R.string.ds_collapse else R.string.ds_expand), onClick = onToggle)
+                .semantics(mergeDescendants = true) { stateDescription = state }
+                .padding(start = 16.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (icon != null) Icon(icon, contentDescription = null, tint = c.ink, modifier = Modifier.size(20.dp))
+            Text(title, style = QsTheme.type.bodyMedium, color = c.ink, modifier = Modifier.weight(1f))
+            if (trailing != null) Text(trailing, style = QsTheme.type.caption, color = c.muted)
+            Icon(QsIcons.ChevronDown, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp).rotate(if (expanded) 180f else 0f))
+        }
+        if (expanded) content()
+    }
+}
+
+/**
  * One option in a pick-one sheet (category picker). Tapping **commits and dismisses**: no Done
  * button (categorize stays ≤ 2 taps). [selected] = accent check + "Selected" state; [suggested] =
  * a neutral "Suggested" chip (the rule/bank pick, shown first), which is not the same as selected.
@@ -171,12 +212,13 @@ fun OptionRow(
     icon: ImageVector? = null,
 ) {
     val c = QsTheme.colors
+    val selectedState = stringResource(if (selected) R.string.ds_selected else R.string.ds_not_selected)
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .semantics(mergeDescendants = true) { stateDescription = if (selected) "Selected" else "Not selected" }
+            .semantics(mergeDescendants = true) { stateDescription = selectedState }
             .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

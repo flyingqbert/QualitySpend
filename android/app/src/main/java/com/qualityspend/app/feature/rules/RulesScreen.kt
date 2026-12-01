@@ -1,5 +1,6 @@
 package com.qualityspend.app.feature.rules
 
+import com.qualityspend.app.ui.designsystem.components.PickerList
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -120,11 +121,8 @@ fun RulesScreen(state: RulesUiState, onAction: (RulesAction) -> Unit, onBack: ()
                 else -> {
                     state.staleError?.let { InlineErrorBanner(it, onRetry = { onAction(RulesAction.Retry) }) }
                     val listLabel = stringResource(R.string.rules_list)
-                    QsListCard(Modifier.semantics { contentDescription = listLabel }) {
-                        state.rules.forEachIndexed { i, rule ->
-                            RuleRow(rule, state.reordering, onAction)
-                            if (i < state.rules.lastIndex) QsDivider()
-                        }
+                    QsListCard(state.rules, Modifier.semantics { contentDescription = listLabel }) { rule ->
+                        RuleRow(rule, state.reordering, onAction)
                     }
                     QsSecondaryButton(stringResource(R.string.rules_add), { onAction(RulesAction.Add) }, icon = QsIcons.Plus, emphasis = true, modifier = Modifier.fillMaxWidth())
                     QsSecondaryButton(
@@ -217,7 +215,7 @@ fun RuleEditorSheet(model: RuleEditorModel, onAction: (RulesAction) -> Unit, asS
         }),
     ) {
         if (pickingCategory) {
-            val none = CategoryOption(null, stringResource(R.string.rules_no_category), selected = e.categoryId == null, uncategorized = true)
+            val none = CategoryOption(null, stringResource(R.string.rules_no_category), selected = e.categoryId == null)
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     QsIconButton(QsIcons.ChevronLeft, stringResource(R.string.rule_pick_back), { pickingCategory = false })
@@ -244,7 +242,7 @@ fun RuleEditorSheet(model: RuleEditorModel, onAction: (RulesAction) -> Unit, asS
             if (e.field == RuleField.Account) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     FieldLabel(stringResource(R.string.rule_value_account))
-                    CategoryPickerList(model.accounts, onPick = { o -> o.id?.let { change(e.copy(value = it)) } })
+                    PickerList(model.accounts, onPick = { o -> change(e.copy(value = o.id)) })
                     e.valueError?.let { Text(it.asString(), style = QsTheme.type.captionMedium, color = QsTheme.colors.ink) }
                 }
             } else {

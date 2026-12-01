@@ -114,11 +114,8 @@ fun ManageCategoriesScreen(
                 else -> {
                     state.staleError?.let { InlineErrorBanner(it, onRetry = { onAction(ManageCategoriesAction.Retry) }) }
                     SectionHeader(stringResource(R.string.categories_active))
-                    QsListCard {
-                        state.active.forEachIndexed { i, row ->
-                            ActiveCategoryRow(row, state.reordering, onAction)
-                            if (i < state.active.lastIndex) QsDivider()
-                        }
+                    QsListCard(state.active) { row ->
+                        ActiveCategoryRow(row, state.reordering, onAction)
                     }
                     QsSecondaryButton(
                         stringResource(R.string.categories_new),
@@ -129,11 +126,8 @@ fun ManageCategoriesScreen(
                     )
                     if (state.archived.isNotEmpty()) {
                         SectionHeader(stringResource(R.string.categories_archived), Modifier.padding(top = 8.dp))
-                        QsListCard {
-                            state.archived.forEachIndexed { i, row ->
-                                ArchivedRow(row, onRestore = { onAction(ManageCategoriesAction.Restore(row.id)) })
-                                if (i < state.archived.lastIndex) QsDivider()
-                            }
+                        QsListCard(state.archived) { row ->
+                            ArchivedRow(row, onRestore = { onAction(ManageCategoriesAction.Restore(row.id)) })
                         }
                     }
                 }

@@ -1,5 +1,9 @@
 package com.qualityspend.app.ui.designsystem.catalog
 
+import com.qualityspend.app.ui.designsystem.components.QsSelectField
+import com.qualityspend.app.ui.designsystem.components.PickerOption
+import com.qualityspend.app.ui.designsystem.components.PickerList
+import com.qualityspend.app.ui.designsystem.components.ExpandableNavigationRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -154,17 +158,21 @@ fun CatalogChips() = CatalogPage("Chips & status") {
 @Composable
 fun CatalogRows() = CatalogPage("Rows") {
     Caption("Yesterday · Fri, Nov 27")
-    QsListCard {
-        sampleRows.forEachIndexed { i, r ->
-            TransactionRow(r, onClick = if (i == 0) null else ({}))
-            if (i < sampleRows.lastIndex) QsDivider()
-        }
+    QsListCard(sampleRows.withIndex().toList()) { (i, r) ->
+        TransactionRow(r, onClick = if (i == 0) null else ({}))
     }
     QsListCard {
         NavigationRow("Rules", {}, icon = QsIcons.Rules, trailing = "3")
         QsDivider()
+        ExpandableNavigationRow("Signed-in devices", expanded = false, onToggle = {}, icon = QsIcons.Devices, trailing = "2") {}
+        QsDivider()
         NavigationRow("Sign out of this device", {}, icon = QsIcons.SignOut, showChevron = false)
     }
+    Caption("Picker")
+    PickerList(
+        listOf(PickerOption("dining", "Dining out", suggested = true), PickerOption("groceries", "Groceries", selected = true), PickerOption("gas", "Gas")),
+        onPick = {},
+    )
 }
 
 @Composable
@@ -202,6 +210,10 @@ fun CatalogInputs() = CatalogPage("Inputs") {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         QsTextField("38.20", {}, label = "Amount", numeric = true, prefix = "$", modifier = Modifier.weight(1f))
         QsTextField("12.00", {}, label = "Amount (error)", numeric = true, prefix = "$", error = "$2.00 left to assign", modifier = Modifier.weight(1f))
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        QsSelectField("Category", "Groceries", {}, modifier = Modifier.weight(1f))
+        QsSelectField("Category (error)", "Choose a category", {}, placeholder = true, error = "Pick a category", modifier = Modifier.weight(1f))
     }
     QsListCard {
         QsLabeledSwitch("Rollover", checked = true, onCheckedChange = {}, description = "Unused budget carries forward", accessibilityLabel = "Rollover for Groceries", modifier = Modifier.padding(horizontal = 16.dp))

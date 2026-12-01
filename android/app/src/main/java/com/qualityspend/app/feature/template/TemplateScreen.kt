@@ -171,11 +171,8 @@ fun TemplateScreen(state: TemplateUiState, onAction: (TemplateAction) -> Unit, m
                     else -> {
                         state.staleError?.let { InlineErrorBanner(it, onRetry = { onAction(TemplateAction.Retry) }) }
                         SectionHeader("Needs review")
-                        QsListCard {
-                            state.rows.forEachIndexed { i, row ->
-                                TransactionRow(row, onClick = { onAction(TemplateAction.Open(row.id)) })
-                                if (i < state.rows.lastIndex) QsDivider()
-                            }
+                        QsListCard(state.rows) { row ->
+                            TransactionRow(row, onClick = { onAction(TemplateAction.Open(row.id)) })
                         }
                     }
                 }

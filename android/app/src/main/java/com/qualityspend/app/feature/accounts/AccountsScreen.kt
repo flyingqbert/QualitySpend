@@ -1,5 +1,6 @@
 package com.qualityspend.app.feature.accounts
 
+import com.qualityspend.app.ui.designsystem.components.ExpandableNavigationRow
 import com.qualityspend.app.R
 import androidx.compose.ui.res.stringResource
 import com.qualityspend.app.feature.common.MessageEffect
@@ -552,29 +553,13 @@ private fun SettingsCard(
         QsDivider()
         NavigationRow(stringResource(R.string.accounts_manage_categories), onOpenCategories, icon = QsIcons.Categories, trailing = state.categoriesCount?.toString())
         QsDivider()
-        // Expandable "Signed-in devices" row.
-        val devicesState = stringResource(if (state.devicesExpanded) R.string.accounts_expanded else R.string.accounts_collapsed)
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clickable(role = Role.Button, onClickLabel = stringResource(if (state.devicesExpanded) R.string.accounts_collapse else R.string.accounts_expand)) {
-                    onAction(AccountsAction.ToggleDevices)
-                }
-                .semantics(mergeDescendants = true) { stateDescription = devicesState }
-                .padding(start = 16.dp, end = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ExpandableNavigationRow(
+            title = stringResource(R.string.accounts_devices),
+            expanded = state.devicesExpanded,
+            onToggle = { onAction(AccountsAction.ToggleDevices) },
+            icon = QsIcons.Devices,
+            trailing = state.devices.takeIf { it.isNotEmpty() }?.size?.toString(),
         ) {
-            Icon(QsIcons.Devices, contentDescription = null, tint = c.ink, modifier = Modifier.size(20.dp))
-            Text(stringResource(R.string.accounts_devices), style = QsTheme.type.bodyMedium, color = c.ink, modifier = Modifier.weight(1f))
-            if (state.devices.isNotEmpty()) Text(state.devices.size.toString(), style = QsTheme.type.caption, color = c.muted)
-            Icon(
-                QsIcons.ChevronDown, contentDescription = null, tint = c.muted,
-                modifier = Modifier.size(18.dp).rotate(if (state.devicesExpanded) 180f else 0f),
-            )
-        }
-        if (state.devicesExpanded) {
             Column(Modifier.padding(start = 48.dp, end = 8.dp, bottom = 8.dp)) {
                 state.devices.forEachIndexed { i, d ->
                     // The current device has no button here: "Sign out of this device" is right below.

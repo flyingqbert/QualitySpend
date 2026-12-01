@@ -123,11 +123,8 @@ private fun SplitBody(state: SplitUiState, onAction: (SplitAction) -> Unit, onAd
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FieldLabel(stringResource(R.string.split_heading), Modifier.semantics { heading() })
-        QsListCard {
-            state.lines.forEachIndexed { i, line ->
-                SplitLineRow(i, line, onAction)
-                if (i < state.lines.lastIndex) QsDivider()
-            }
+        QsListCard(state.lines.withIndex().toList()) { (i, line) ->
+            SplitLineRow(i, line, onAction)
         }
         BalanceRow(state)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

@@ -82,6 +82,17 @@ fun QsListCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.(
     QsCard(modifier = modifier, contentPadding = PaddingValues(0.dp), content = content)
 }
 
+/** A [QsListCard] with one [row] per item and a hairline between rows (none after the last). */
+@Composable
+fun <T> QsListCard(items: List<T>, modifier: Modifier = Modifier, row: @Composable (T) -> Unit) {
+    QsListCard(modifier) {
+        items.forEachIndexed { i, item ->
+            row(item)
+            if (i < items.lastIndex) QsDivider()
+        }
+    }
+}
+
 @Composable
 fun QsDivider(modifier: Modifier = Modifier, startIndent: Dp = 0.dp) {
     Box(

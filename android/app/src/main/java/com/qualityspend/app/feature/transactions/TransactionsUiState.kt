@@ -1,5 +1,6 @@
 package com.qualityspend.app.feature.transactions
 
+import com.qualityspend.app.ui.designsystem.components.PickerOption
 import androidx.compose.runtime.Immutable
 import com.qualityspend.app.feature.categories.CategoryOption
 import com.qualityspend.app.feature.categories.categoryOptions
@@ -75,7 +76,7 @@ data class TransactionsUiState(
     val sheet: FilterSheet? = null,
     val categoryOptions: List<CategoryOption> = emptyList(),
     /** (account id or null for "Any", name, selected) */
-    val accountOptions: List<CategoryOption> = emptyList(),
+    val accountOptions: List<PickerOption<String?>> = emptyList(),
     val message: UiMessage? = null,
 ) {
     val isEmpty: Boolean get() = !loading && error == null && groups.isEmpty()
@@ -135,9 +136,9 @@ fun transactionsUiState(
         // "Any category" first (its name is filled in by the screen), then categories, then Uncategorized.
         categoryOptions = listOf(anyCategory) + categoryOptions(categories, selectedId = f.categoryId)
             .map { it.copy(selected = it.id == f.categoryId) } +
-            CategoryOption(Category.UNCATEGORIZED_ID, Category.UNCATEGORIZED_NAME, selected = f.categoryId == Category.UNCATEGORIZED_ID, uncategorized = true),
-        accountOptions = listOf(CategoryOption(null, "", selected = f.accountId == null)) +
+            CategoryOption(Category.UNCATEGORIZED_ID, Category.UNCATEGORIZED_NAME, selected = f.categoryId == Category.UNCATEGORIZED_ID),
+        accountOptions = listOf(PickerOption(null, "", selected = f.accountId == null)) +
             // Hidden accounts ("Show in QualitySpend" off) have no transactions to filter to.
-            accounts.filter { it.shown }.map { CategoryOption(it.id, it.displayName, selected = it.id == f.accountId) },
+            accounts.filter { it.shown }.map { PickerOption<String?>(it.id, it.displayName, selected = it.id == f.accountId) },
     )
 }

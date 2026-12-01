@@ -42,8 +42,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qualityspend.app.R
 import com.qualityspend.app.core.plaid.LinkTarget
 import com.qualityspend.app.core.plaid.rememberPlaidLinkLauncher
-import com.qualityspend.app.feature.categories.CategoryOption
-import com.qualityspend.app.feature.categories.CategoryPickerList
+import com.qualityspend.app.ui.designsystem.components.PickerList
+import com.qualityspend.app.ui.designsystem.components.PickerOption
 import com.qualityspend.app.feature.common.FeatureSheet
 import com.qualityspend.app.feature.common.MessageEffect
 import com.qualityspend.app.ui.designsystem.components.BudgetProgressBar
@@ -433,37 +433,34 @@ private fun TopCategoriesCard(
 private fun SyncCard(connections: List<SyncRowModel>, preparing: LinkTarget?, onOpenAccounts: () -> Unit, onFix: (String) -> Unit) {
     val c = QsTheme.colors
     val sectionLabel = stringResource(R.string.overview_sync_section)
-    QsListCard(Modifier.semantics { contentDescription = sectionLabel }) {
-        connections.forEachIndexed { i, conn ->
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Icon(QsIcons.Accounts, contentDescription = null, tint = c.muted, modifier = Modifier.size(22.dp))
-                Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-                    Text(conn.title, style = QsTheme.type.bodyMedium, color = c.ink)
-                    ConnectionStatusText(conn.state, detail = conn.detail, compact = true)
-                }
-                if (conn.state == ConnectionState.NeedsReauth) {
-                    QsSecondaryButton(
-                        stringResource(R.string.overview_fix),
-                        onClick = { onFix(conn.id) },
-                        size = QsButtonSize.Small,
-                        loading = preparing == LinkTarget.Fix(conn.id),
-                        loadingText = stringResource(R.string.overview_opening_plaid),
-                        accessibilityLabel = stringResource(R.string.overview_fix_a11y, conn.title),
-                    )
-                } else {
-                    QsIconButton(
-                        QsIcons.ChevronRight,
-                        contentDescription = stringResource(R.string.overview_manage_connection, conn.title),
-                        onClick = onOpenAccounts,
-                        outlined = true,
-                    )
-                }
+    QsListCard(connections, Modifier.semantics { contentDescription = sectionLabel }) { conn ->
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(QsIcons.Accounts, contentDescription = null, tint = c.muted, modifier = Modifier.size(22.dp))
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                Text(conn.title, style = QsTheme.type.bodyMedium, color = c.ink)
+                ConnectionStatusText(conn.state, detail = conn.detail, compact = true)
             }
-            if (i < connections.lastIndex) QsDivider()
+            if (conn.state == ConnectionState.NeedsReauth) {
+                QsSecondaryButton(
+                    stringResource(R.string.overview_fix),
+                    onClick = { onFix(conn.id) },
+                    size = QsButtonSize.Small,
+                    loading = preparing == LinkTarget.Fix(conn.id),
+                    loadingText = stringResource(R.string.overview_opening_plaid),
+                    accessibilityLabel = stringResource(R.string.overview_fix_a11y, conn.title),
+                )
+            } else {
+                QsIconButton(
+                    QsIcons.ChevronRight,
+                    contentDescription = stringResource(R.string.overview_manage_connection, conn.title),
+                    onClick = onOpenAccounts,
+                    outlined = true,
+                )
+            }
         }
     }
 }
@@ -472,9 +469,9 @@ private fun SyncCard(connections: List<SyncRowModel>, preparing: LinkTarget?, on
 fun MonthPickerSheet(state: OverviewUiState, onAction: (OverviewAction) -> Unit, asSheet: Boolean = true) {
     FeatureSheet(stringResource(R.string.overview_month_sheet), onDismiss = { onAction(OverviewAction.CloseMonthPicker) }, asSheet = asSheet) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            CategoryPickerList(
-                options = state.monthOptions.map { (m, title) -> CategoryOption(m.toString(), title, selected = m == state.month) },
-                onPick = { o -> state.monthOptions.firstOrNull { it.first.toString() == o.id }?.let { onAction(OverviewAction.PickMonth(it.first)) } },
+            PickerList(
+                options = state.monthOptions.map { (m, title) -> PickerOption(m, title, selected = m == state.month) },
+                onPick = { o -> onAction(OverviewAction.PickMonth(o.id)) },
             )
         }
     }
@@ -509,11 +506,8 @@ fun RecentTransactionsSheet(
                 )
                 else -> state.days.forEach { day ->
                     SectionHeader(day.header)
-                    QsListCard {
-                        day.rows.forEachIndexed { i, row ->
-                            TransactionRow(row, onClick = { onOpen(row.id) })
-                            if (i < day.rows.lastIndex) QsDivider()
-                        }
+                    QsListCard(day.rows) { row ->
+                        TransactionRow(row, onClick = { onOpen(row.id) })
                     }
                 }
             }

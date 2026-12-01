@@ -1,5 +1,6 @@
 package com.qualityspend.app.feature.rules
 
+import com.qualityspend.app.ui.designsystem.components.PickerOption
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -75,7 +76,7 @@ data class RuleEditorModel(
     val operators: List<RuleOp>,
     val categoryOptions: List<CategoryOption>,
     val labels: List<LabelToggle>,
-    val accounts: List<CategoryOption>,
+    val accounts: List<PickerOption<String>>,
 )
 
 @Immutable
@@ -142,7 +143,7 @@ fun rulesUiState(
                 operators = e.field.operators(),
                 categoryOptions = categoryOptions(categories, selectedId = e.categoryId),
                 labels = labels.map { LabelToggle(it.id, it.name, it.id in e.labelIds) },
-                accounts = accounts.map { CategoryOption(it.id, it.displayName, selected = it.id == e.value) },
+                accounts = accounts.map { PickerOption(it.id, it.displayName, selected = it.id == e.value) },
             )
         },
     )

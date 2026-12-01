@@ -1,5 +1,7 @@
 package com.qualityspend.app.feature.transactions
 
+import com.qualityspend.app.ui.designsystem.components.PickerRowMinHeight
+import com.qualityspend.app.ui.designsystem.components.PickerList
 import kotlinx.datetime.LocalDate
 import com.qualityspend.shared.display.Formatters
 import com.qualityspend.shared.display.DateFilter
@@ -226,11 +228,8 @@ private fun TransactionList(
         items(state.groups, key = { it.header }) { group ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionHeader(group.header)
-                QsListCard {
-                    group.rows.forEachIndexed { i, row ->
-                        SwipeableRow(row, onOpen = { onOpenTransaction(row.id, row.needsReview) }, onMarkReviewed = { onAction(TransactionsAction.MarkReviewed(row.id)) })
-                        if (i < group.rows.lastIndex) QsDivider()
-                    }
+                QsListCard(group.rows) { row ->
+                    SwipeableRow(row, onOpen = { onOpenTransaction(row.id, row.needsReview) }, onMarkReviewed = { onAction(TransactionsAction.MarkReviewed(row.id)) })
                 }
             }
         }
@@ -299,7 +298,7 @@ fun FilterSheetContent(state: TransactionsUiState, sheet: FilterSheet, onAction:
         val options = (if (sheet == FilterSheet.Category) state.categoryOptions else state.accountOptions)
             .map { if (it.id == null) it.copy(name = any) else it }
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            CategoryPickerList(options, onPick = { o ->
+            PickerList(options, onPick = { o ->
                 onAction(if (sheet == FilterSheet.Category) TransactionsAction.PickCategory(o.id) else TransactionsAction.PickAccount(o.id))
             })
         }
@@ -322,13 +321,13 @@ private fun DateFilterSheet(state: TransactionsUiState, onAction: (TransactionsA
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             QsListCard(Modifier.selectableGroup()) {
-                OptionRow(stringResource(R.string.txns_date_any), dates == null, { onAction(TransactionsAction.PickDates(null)) }, Modifier.heightIn(min = 52.dp))
+                OptionRow(stringResource(R.string.txns_date_any), dates == null, { onAction(TransactionsAction.PickDates(null)) }, Modifier.heightIn(min = PickerRowMinHeight))
                 QsDivider()
                 OptionRow(
                     stringResource(R.string.txns_date_range),
                     dates is DateFilter.Range,
                     { rangeOpen = true },
-                    Modifier.heightIn(min = 52.dp),
+                    Modifier.heightIn(min = PickerRowMinHeight),
                     subtitle = (dates as? DateFilter.Range)?.label ?: stringResource(R.string.txns_date_range_hint),
                     icon = QsIcons.Calendar,
                 )
@@ -340,11 +339,8 @@ private fun DateFilterSheet(state: TransactionsUiState, onAction: (TransactionsA
                 }
             }
             SectionHeader(stringResource(R.string.txns_date_month))
-            QsListCard(Modifier.selectableGroup()) {
-                state.monthOptions.forEachIndexed { i, m ->
-                    OptionRow(Formatters.monthTitle(m), dates == DateFilter.InMonth(m), { onAction(TransactionsAction.PickDates(DateFilter.InMonth(m))) }, Modifier.heightIn(min = 52.dp))
-                    if (i < state.monthOptions.lastIndex) QsDivider()
-                }
+            QsListCard(state.monthOptions, Modifier.selectableGroup()) { m ->
+                OptionRow(Formatters.monthTitle(m), dates == DateFilter.InMonth(m), { onAction(TransactionsAction.PickDates(DateFilter.InMonth(m))) }, Modifier.heightIn(min = PickerRowMinHeight))
             }
         }
     }

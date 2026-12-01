@@ -54,10 +54,6 @@
     <string name="accounts_link_note">Linked once for your whole account — your other devices see it automatically.</string>
     <string name="accounts_rules">Rules</string>
     <string name="accounts_manage_categories">Manage categories</string>
-    <string name="accounts_collapse">Collapse</string>
-    <string name="accounts_expand">Expand</string>
-    <string name="accounts_expanded">Expanded</string>
-    <string name="accounts_collapsed">Collapsed</string>
     <string name="accounts_devices">Signed-in devices</string>
     <string name="accounts_sign_out_this">Sign out of this device</string>
     <string name="accounts_sign_out_device">Sign out %1$s</string>
