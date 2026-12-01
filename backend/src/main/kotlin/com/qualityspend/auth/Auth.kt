@@ -1,5 +1,7 @@
 package com.qualityspend.auth
 
+import java.time.ZoneOffset
+import java.time.ZoneId
 import com.auth0.jwk.JwkProviderBuilder
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
@@ -35,7 +37,8 @@ data class AuthUser(
 )
 
 /** The signed-in user and the device they are calling from, resolved once per request. */
-data class UserContext(val userId: UUID, val deviceId: UUID, val auth: AuthUser)
+/** [zone] is the caller's time zone (X-Time-Zone), for anything that depends on "which month" it is. */
+data class UserContext(val userId: UUID, val deviceId: UUID, val auth: AuthUser, val zone: ZoneId = ZoneOffset.UTC)
 
 const val AUTH_FIREBASE = "firebase"
 const val AUTH_DEV = "dev"
@@ -97,7 +100,8 @@ private val UserContextKey = AttributeKey<UserContext>("UserContext")
 
 /**
  * After sign-in is checked: find or create the user, then record the calling device.
- * Clients send X-Device-Id (a random id made at install), X-Device-Name and X-Device-Platform.
+ * Clients send X-Device-Id (a random id made at install), X-Device-Name, X-Device-Platform and
+ * X-Time-Zone (an IANA id such as America/Chicago; UTC when missing or unknown).
  * A device that was signed out from another device is refused until the person signs in again.
  */
 fun userContextPlugin(users: UserService) = createRouteScopedPlugin("UserContext") {
@@ -108,11 +112,12 @@ fun userContextPlugin(users: UserService) = createRouteScopedPlugin("UserContext
         val name = call.request.headers["X-Device-Name"]?.trim()?.take(80)?.ifEmpty { null } ?: "Unknown device"
         val platform = call.request.headers["X-Device-Platform"]?.trim()?.lowercase()
             ?.takeIf { it in setOf("ios", "android", "web") } ?: "web"
+        val zone = call.request.headers["X-Time-Zone"]?.let { runCatching { ZoneId.of(it.trim()) }.getOrNull() } ?: ZoneOffset.UTC
 
         val userId = users.upsert(auth)
         val deviceId = users.touchDevice(userId, clientDeviceId, name, platform, auth.authTime)
             ?: throw ApiException(HttpStatusCode.Unauthorized, "device_signed_out", "This device was signed out. Sign in again.")
-        call.attributes.put(UserContextKey, UserContext(userId, deviceId, auth))
+        call.attributes.put(UserContextKey, UserContext(userId, deviceId, auth, zone))
     }
 }
 

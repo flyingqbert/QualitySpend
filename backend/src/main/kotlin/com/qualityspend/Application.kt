@@ -119,6 +119,7 @@ fun Application.module(services: Services) {
             allowHeader("X-Device-Id")
             allowHeader("X-Device-Name")
             allowHeader("X-Device-Platform")
+            allowHeader("X-Time-Zone")
         }
     }
     install(StatusPages) {

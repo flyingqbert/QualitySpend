@@ -1,5 +1,6 @@
 package com.qualityspend.shared.api
 
+import kotlinx.datetime.TimeZone
 import com.qualityspend.shared.auth.ApiConfig
 import com.qualityspend.shared.auth.AuthProvider
 import com.qualityspend.shared.auth.DeviceInfo
@@ -75,6 +76,7 @@ class QualitySpendApi(
             header("X-Device-Id", device.id)
             header("X-Device-Name", device.name)
             header("X-Device-Platform", device.platform.header)
+            header("X-Time-Zone", TimeZone.currentSystemDefault().id)
         }
     }
 

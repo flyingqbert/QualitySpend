@@ -1,5 +1,6 @@
 package com.qualityspend.service
 
+import java.time.ZoneId
 import com.qualityspend.badRequest
 import com.qualityspend.db.Db
 import com.qualityspend.db.date
@@ -19,7 +20,8 @@ class BudgetService(private val db: Db) {
      * (split transactions count by their split lines) and what's left. Excluded transactions
      * (card payments, transfers, income) and hidden accounts never count.
      */
-    suspend fun month(userId: UUID, month: YearMonth): BudgetMonthDto = db.tx {
+    /** [zone] decides which month a category was created in (rollover starts counting from that month). */
+    suspend fun month(userId: UUID, month: YearMonth, zone: ZoneId = ZoneOffset.UTC): BudgetMonthDto = db.tx {
         data class Cat(val id: UUID, val name: String, val defaultBudget: Long?, val rollover: Boolean, val archived: Boolean, val created: YearMonth)
 
         val cats = query(
@@ -33,7 +35,7 @@ class BudgetService(private val db: Db) {
                 defaultBudget = it.longOrNull("monthly_budget_cents"),
                 rollover = it.getBoolean("rollover"),
                 archived = it.getBoolean("archived"),
-                created = YearMonth.from(it.getTimestamp("created_at").toInstant().atZone(ZoneOffset.UTC)),
+                created = YearMonth.from(it.getTimestamp("created_at").toInstant().atZone(zone)),
             )
         }
 

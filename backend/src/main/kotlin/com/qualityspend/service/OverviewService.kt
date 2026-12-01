@@ -1,5 +1,6 @@
 package com.qualityspend.service
 
+import java.time.ZoneId
 import com.qualityspend.db.Db
 import com.qualityspend.shared.api.OVERVIEW_REVIEW_PREVIEW
 import com.qualityspend.shared.api.OverviewDto
@@ -16,7 +17,7 @@ class OverviewService(
     private val transactions: TransactionService,
     private val connections: ConnectionService,
 ) {
-    suspend fun month(userId: UUID, month: YearMonth): OverviewDto {
+    suspend fun month(userId: UUID, month: YearMonth, zone: ZoneId): OverviewDto {
         val (needsReview, uncategorized) = db.tx {
             val review = one(
                 "SELECT count(*) FROM $OVERVIEW_TRANSACTIONS t WHERE t.user_id = ? AND t.needs_review AND t.date >= ? AND t.date < ?",
@@ -32,7 +33,7 @@ class OverviewService(
         val preview = transactions.list(userId, TransactionFilter(month = month, needsReview = true, overviewOnly = true, limit = OVERVIEW_REVIEW_PREVIEW)).items
         return OverviewDto(
             month = month.toString(),
-            budget = budgets.month(userId, month),
+            budget = budgets.month(userId, month, zone),
             needsReviewCount = needsReview,
             uncategorizedCount = uncategorized,
             reviewPreview = preview,

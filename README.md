@@ -68,7 +68,7 @@ off whenever `APP_ENV` isn't `local`.
 
 All `/v1` endpoints need `Authorization: Bearer <Firebase ID token>` and these headers:
 `X-Device-Id` (a random id the app makes once per install and keeps), `X-Device-Name`
-(e.g. "Matt's iPhone") and `X-Device-Platform` (`ios`, `android` or `web`).
+(e.g. "Matt's iPhone") `X-Device-Platform` (`ios`, `android` or `web`) and `X-Time-Zone` (IANA id, e.g. `America/Chicago`; decides which month "now" is).
 Money is in integer cents: positive means spent, negative means a refund or payment. Months look like `2026-11`.
 
 | Method | Path | What it does |

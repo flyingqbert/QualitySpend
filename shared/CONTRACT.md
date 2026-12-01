@@ -42,7 +42,7 @@ enum class DevicePlatform { Android, Ios, Web }               // header values: 
 data class ApiConfig(val baseUrl: String)                     // e.g. "http://10.0.2.2:8080"
 ```
 
-Every request sends `Authorization: Bearer <token>`, `X-Device-Id`, `X-Device-Name`, `X-Device-Platform`.
+Every request sends `Authorization: Bearer <token>`, `X-Device-Id`, `X-Device-Name`, `X-Device-Platform`, `X-Time-Zone` (the device's IANA zone).
 On `401 unauthorized` the client retries once with `token(forceRefresh = true)`.
 
 ## Results and errors

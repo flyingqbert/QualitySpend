@@ -58,8 +58,9 @@ fun Route.apiRoutes(s: Services) {
                 post("/dev/reset") { call.respond(s.dev.resetAndResync(call.ctx.userId, call.receive<DevResetRequest>())) }
             }
             get("/overview") {
-                val month = call.request.queryParameters["month"]?.let(::parseMonth) ?: YearMonth.now()
-                call.respond(s.overview.month(call.ctx.userId, month))
+                // The client says which month: "this month" depends on its time zone, not the server's.
+                val month = call.request.queryParameters["month"]?.let(::parseMonth) ?: YearMonth.now(call.ctx.zone)
+                call.respond(s.overview.month(call.ctx.userId, month, call.ctx.zone))
             }
         }
     }
@@ -184,17 +185,17 @@ private fun Route.ruleRoutes(s: Services) {
 }
 
 private fun Route.budgetRoutes(s: Services) {
-    get("/budgets/{month}") { call.respond(s.budgets.month(call.ctx.userId, parseMonth(call.parameters["month"]!!))) }
+    get("/budgets/{month}") { call.respond(s.budgets.month(call.ctx.userId, parseMonth(call.parameters["month"]!!), call.ctx.zone)) }
     put("/budgets/{month}/{categoryId}") {
         val month = parseMonth(call.parameters["month"]!!)
         val categoryId = call.parameters["categoryId"]!!.toUuidOr400("categoryId")
         s.budgets.setMonthBudget(call.ctx.userId, categoryId, month, call.receive<SetBudgetRequest>().amountCents)
-        call.respond(s.budgets.month(call.ctx.userId, month))
+        call.respond(s.budgets.month(call.ctx.userId, month, call.ctx.zone))
     }
     delete("/budgets/{month}/{categoryId}") {
         val month = parseMonth(call.parameters["month"]!!)
         s.budgets.clearMonthBudget(call.ctx.userId, call.parameters["categoryId"]!!.toUuidOr400("categoryId"), month)
-        call.respond(s.budgets.month(call.ctx.userId, month))
+        call.respond(s.budgets.month(call.ctx.userId, month, call.ctx.zone))
     }
 }
 
