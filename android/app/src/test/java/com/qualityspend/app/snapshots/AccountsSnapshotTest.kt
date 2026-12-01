@@ -126,7 +126,7 @@ class AccountsSnapshotTest {
     @Test fun accountSettingsSheet() {
         val model = com.qualityspend.app.feature.accounts.AccountSettingsModel(
             accountId = "a", title = "Cash Rewards Visa Signature ••8072", typeLabel = "Credit card",
-            shown = true, canHide = true, inOverview = false, canSetLimit = true, bankLimit = null, savedLimit = null,
+            shown = true, inOverview = false, canSetLimit = true, bankLimit = null, savedLimit = null,
             form = com.qualityspend.app.feature.accounts.AccountSettingsForm("a", "30000"),
         )
         for (look in Look.entries) {

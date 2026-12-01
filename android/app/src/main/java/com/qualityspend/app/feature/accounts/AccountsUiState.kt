@@ -112,9 +112,8 @@ data class AccountSettingsModel(
     val title: String,
     /** "Credit card" */
     val typeLabel: String,
+    /** Only shown accounts have rows to tap, but a hide elsewhere can land while the sheet is open. */
     val shown: Boolean,
-    /** False for the last shown account. */
-    val canHide: Boolean,
     val inOverview: Boolean,
     /** Cards and credit lines: show the credit limit field. */
     val canSetLimit: Boolean,
@@ -135,7 +134,6 @@ fun accountSettingsModel(form: AccountSettingsForm, connections: List<Connection
         title = account.displayName,
         typeLabel = account.typeLabel,
         shown = !account.hidden,
-        canHide = account.hidden || connections.shownAccountCount() > 1,
         inOverview = account.inOverview,
         canSetLimit = account.canSetCreditLimit,
         bankLimit = account.creditLimit?.format(),

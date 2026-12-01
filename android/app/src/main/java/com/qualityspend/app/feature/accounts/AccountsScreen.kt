@@ -361,8 +361,8 @@ private fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Unit
 }
 
 /**
- * One account's settings, from tapping its row: Show in QualitySpend, Count in Overview & budgets, and
- * (cards and credit lines) a typed-in credit limit. Switches apply at once; the limit saves with
+ * One account's settings, from tapping its row: Count in Overview & budgets and (cards and credit lines)
+ * a typed-in credit limit. Show in QualitySpend lives in Manage Plaid accounts. Switches apply at once; the limit saves with
  * Save or the keyboard's Done. [asSheet] = false renders the inside inline for snapshots.
  */
 @Composable
@@ -377,16 +377,6 @@ fun AccountSettingsSheet(model: AccountSettingsModel, onAction: (AccountsAction)
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             QsListCard {
-                QsLabeledSwitch(
-                    label = "Show in QualitySpend",
-                    checked = model.shown,
-                    onCheckedChange = { onAction(AccountsAction.SetAccountShown(model.accountId, it)) },
-                    description = "Off: keeps syncing but is left out everywhere",
-                    enabled = model.canHide,
-                    stateDescription = if (!model.canHide) "On. At least one account has to stay shown" else null,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                )
-                QsDivider()
                 QsLabeledSwitch(
                     label = "Count in Overview & budgets",
                     checked = model.shown && model.inOverview,
