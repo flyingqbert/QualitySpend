@@ -31,6 +31,19 @@ class FakeRepositoriesTest {
         assertTrue(com.qualityspend.shared.repo.TransactionFilter(search = "spring break").matches(t))
     }
 
+    @Test fun `always categorize updates an existing merchant-is rule instead of duplicating it`() = runTest {
+        val b = FakeBackend()
+        val before = b.rulesRepo.rules.value.value!!
+        val schools = before.first { it.value == "Wayzata Public Schools" }
+        val r = b.rulesRepo.alwaysCategorize("wayzata public schools", FakeQualitySpendData.CAT_HOUSEHOLD)
+        assertIs<ApiResult.Ok<*>>(r)
+        val after = b.rulesRepo.rules.value.value!!
+        assertEquals(before.size, after.size)
+        val updated = after.first { it.id == schools.id }
+        assertEquals(FakeQualitySpendData.CAT_HOUSEHOLD, updated.categoryId)
+        assertEquals(schools.labelIds, updated.labelIds) // labels kept
+    }
+
     @Test fun `fake review flow advances and the overview follows`() = runTest {
         val b = FakeBackend()
         val overview = b.overview.overview(b.data.month)

@@ -106,3 +106,7 @@ internal fun OverviewDto.toDomain() = Overview(
     reviewPreview = reviewPreview.map { it.toDomain() },
     connections = items.map { it.toDomain() },
 )
+
+/** The rule with this exact condition (value compared trimmed, ignoring case), as the server's duplicate check does. */
+fun List<Rule>.sameCondition(field: RuleField, op: RuleOp, value: String, exceptId: String? = null): Rule? =
+    firstOrNull { it.id != exceptId && it.field == field && it.op == op && it.value.trim().equals(value.trim(), ignoreCase = true) }

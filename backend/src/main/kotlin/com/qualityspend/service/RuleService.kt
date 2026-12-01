@@ -1,6 +1,7 @@
 package com.qualityspend.service
 
 import com.qualityspend.badRequest
+import com.qualityspend.conflict
 import com.qualityspend.db.Db
 import com.qualityspend.db.Tx
 import com.qualityspend.db.uuid
@@ -18,6 +19,7 @@ class RuleService(private val db: Db, private val categorizer: Categorizer) {
     suspend fun create(userId: UUID, req: RuleRequest): Pair<RuleDto, ApplyRuleResult?> {
         val value = RuleEngine.validate(req.field, req.op, req.value)
         val id = db.tx {
+            requireNotDuplicate(userId, req.field, req.op, value, exceptId = null)
             val categoryId = req.categoryId?.toUuidOr400("categoryId")?.also { requireOwned(Owned.CATEGORY, it, userId) }
             val labelIds = requireAllOwned(Owned.LABEL, req.labelIds, userId, "labelIds")
             if (categoryId == null && labelIds.isEmpty()) throw badRequest("A rule needs a category or at least one label")
@@ -38,6 +40,7 @@ class RuleService(private val db: Db, private val categorizer: Categorizer) {
         val value = RuleEngine.validate(req.field, req.op, req.value)
         db.tx {
             requireOwned(Owned.RULE, id, userId)
+            requireNotDuplicate(userId, req.field, req.op, value, exceptId = id)
             val categoryId = req.categoryId?.toUuidOr400("categoryId")?.also { requireOwned(Owned.CATEGORY, it, userId) }
             val labelIds = requireAllOwned(Owned.LABEL, req.labelIds, userId, "labelIds")
             if (categoryId == null && labelIds.isEmpty()) throw badRequest("A rule needs a category or at least one label")
@@ -77,6 +80,16 @@ class RuleService(private val db: Db, private val categorizer: Categorizer) {
     suspend fun applyAll(userId: UUID): ApplyRuleResult = db.tx { categorizer.recategorizeAll(this, userId) }
 
     private suspend fun get(userId: UUID, id: UUID): RuleDto = db.tx { loadRules(userId).first { it.id == id }.toDto() }
+
+    /** One rule per condition: same field, operator and value (ignoring case) is a 409 `duplicate_rule`. */
+    private fun Tx.requireNotDuplicate(userId: UUID, field: String, op: String, value: String, exceptId: UUID?) {
+        val taken = one(
+            """SELECT 1 FROM rules WHERE user_id = ? AND field = ? AND op = ? AND lower(value) = lower(?)
+               AND (?::uuid IS NULL OR id <> ?::uuid) LIMIT 1""",
+            userId, field, op, value, exceptId, exceptId,
+        ) { true } ?: false
+        if (taken) throw conflict("You already have a rule for that. Edit it instead.", "duplicate_rule")
+    }
 
     private fun Tx.setLabels(ruleId: UUID, labelIds: List<UUID>) {
         update("DELETE FROM rule_labels WHERE rule_id = ?", ruleId)

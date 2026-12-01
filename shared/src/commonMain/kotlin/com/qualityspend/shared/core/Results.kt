@@ -43,6 +43,8 @@ sealed interface AppError {
         override val message = "The bank needs you to sign in again."
     }
     data class DuplicateName(override val message: String = "That name is already used.") : AppError
+    /** A rule with the same condition (field, operator, value) already exists. */
+    data class DuplicateRule(override val message: String = "You already have a rule for that. Edit it instead.") : AppError
     data class SplitMismatch(override val message: String) : AppError
     data class AlreadyLinked(override val message: String = "This bank login is already linked.") : AppError
     data class NotFound(override val message: String = "It's no longer there.") : AppError
@@ -59,6 +61,7 @@ sealed interface AppError {
             "device_signed_out" -> DeviceSignedOut
             "needs_reauth" -> NeedsReauth(itemId)
             "duplicate_name" -> DuplicateName(message ?: "That name is already used.")
+            "duplicate_rule" -> DuplicateRule(message ?: "You already have a rule for that. Edit it instead.")
             "split_mismatch" -> SplitMismatch(message ?: "Split lines must add up to the total.")
             "already_linked" -> AlreadyLinked(message ?: "This bank login is already linked.")
             "not_found" -> NotFound(message ?: "It's no longer there.")

@@ -602,6 +602,48 @@ class ApiFlowTest {
         }
     }
 
+    @Test fun `rules with the same condition are rejected, ignoring case`() {
+        apiTest { _ ->
+            val matt = clientFor("matt")
+            val dining = matt.categoryId("Dining out")
+            fun rule(value: String) = buildJsonObject { put("field", "merchant"); put("op", "is"); put("value", value); put("categoryId", dining) }
+            val first: JsonObject = matt.post("/v1/rules") { setBody(rule("Starbucks")) }.body()
+            val dup = matt.post("/v1/rules") { setBody(rule(" starbucks ")) }
+            assertEquals(HttpStatusCode.Conflict, dup.status)
+            assertTrue("duplicate_rule" in dup.bodyAsText())
+            // A different operator is a different rule; editing a rule onto another's condition is refused too.
+            val contains: JsonObject = matt.post("/v1/rules") {
+                setBody(buildJsonObject { put("field", "merchant"); put("op", "contains"); put("value", "Starbucks"); put("categoryId", dining) })
+            }.body()
+            val containsId = contains["rule"]!!.jsonObject["id"]!!.jsonPrimitive.content
+            assertEquals(HttpStatusCode.Conflict, matt.put("/v1/rules/$containsId") { setBody(rule("STARBUCKS")) }.status)
+            // Saving a rule unchanged is fine.
+            val firstId = first["rule"]!!.jsonObject["id"]!!.jsonPrimitive.content
+            assertEquals(HttpStatusCode.OK, matt.put("/v1/rules/$firstId") { setBody(rule("Starbucks")) }.status)
+        }
+    }
+
+    @Test fun `overview review count and preview cover only the month shown`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            plaid.page(
+                added = listOf(
+                    txn("n1", "Chipotle", 12.0, primary = "FOOD_AND_DRINK", date = "2026-11-10"),
+                    txn("o1", "Target", 30.0, primary = "GENERAL_MERCHANDISE", date = "2026-10-05"),
+                    txn("o2", "Costco", 80.0, primary = "GENERAL_MERCHANDISE", date = "2026-10-06"),
+                ),
+            )
+            matt.linkAndSync()
+            val nov: OverviewDto = matt.get("/v1/overview?month=2026-11").body()
+            assertEquals(1, nov.needsReviewCount)
+            assertEquals(listOf("Chipotle"), nov.reviewPreview.map { it.merchant })
+            val oct: OverviewDto = matt.get("/v1/overview?month=2026-10").body()
+            assertEquals(2, oct.needsReviewCount)
+            assertEquals(setOf("Target", "Costco"), oct.reviewPreview.map { it.merchant }.toSet())
+        }
+    }
+
     @Test fun `dev reset deletes transactions, optionally rules, and syncs from the beginning`() {
         val plaid = FakePlaid()
         apiTest(plaid) { _ ->

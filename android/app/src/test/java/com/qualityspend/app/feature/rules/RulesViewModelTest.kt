@@ -57,6 +57,20 @@ class RulesViewModelTest : VmTest() {
         assertEquals(UiText.Plural(R.plurals.rule_saved_applied, 0), vm.state.value.message?.text)
     }
 
+    @Test fun `a rule with the same condition is refused under the value field`() = runVm {
+        val vm = vm(); collect(vm.state)
+        val before = backend.rulesRepo.rules.value.value!!.size
+        vm.onAction(RulesAction.Add)
+        val e = vm.state.value.editor!!.editor
+        // The sample has "Merchant contains Costco".
+        vm.onAction(RulesAction.EditorChange(e.copy(field = RuleField.Merchant, op = RuleOp.Contains, value = "costco", categoryId = CAT_SHOPPING)))
+        vm.onAction(RulesAction.Save)
+        val open = assertNotNull(vm.state.value.editor).editor
+        assertEquals(UiText.res(R.string.rule_error_duplicate), open.valueError)
+        assertEquals(false, open.saving)
+        assertEquals(before, backend.rulesRepo.rules.value.value!!.size)
+    }
+
     @Test fun `delete asks first`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(RulesAction.Edit(RULE_COSTCO))

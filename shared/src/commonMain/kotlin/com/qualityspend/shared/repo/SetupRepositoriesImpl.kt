@@ -1,5 +1,6 @@
 package com.qualityspend.shared.repo
 
+import com.qualityspend.shared.model.sameCondition
 import com.qualityspend.shared.api.CreateCategoryRequest
 import com.qualityspend.shared.api.QualitySpendApi
 import com.qualityspend.shared.api.UpdateCategoryRequest
@@ -241,8 +242,16 @@ internal class RulesRepositoryImpl(
     override suspend fun applyAll(): ApiResult<ApplyResult> =
         api.applyAllRules().map { it.toDomain() }.also { r -> if (r is ApiResult.Ok) pastChanged() }
 
-    override suspend fun alwaysCategorize(merchant: String, categoryId: String): ApiResult<RuleSaved> =
-        create(RuleDraft(RuleField.Merchant, RuleOp.Is, merchant.trim(), categoryId), applyToPast = true)
+    /** Updates an existing "Merchant is X" rule (keeping its labels) instead of adding a duplicate. */
+    override suspend fun alwaysCategorize(merchant: String, categoryId: String): ApiResult<RuleSaved> {
+        if (_rules.value.value == null) refresh()
+        val existing = _rules.value.value?.sameCondition(RuleField.Merchant, RuleOp.Is, merchant)
+        return if (existing != null) {
+            update(existing.id, existing.toDraft().copy(categoryId = categoryId, enabled = true), applyToPast = true)
+        } else {
+            create(RuleDraft(RuleField.Merchant, RuleOp.Is, merchant.trim(), categoryId), applyToPast = true)
+        }
+    }
 
     private fun pastChanged() {
         store.markStale()

@@ -1,5 +1,6 @@
 package com.qualityspend.shared.fake
 
+import com.qualityspend.shared.model.sameCondition
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.Loadable
@@ -379,6 +380,7 @@ private class FakeRulesRepository(private val b: FakeBackend) : RulesRepository 
     override suspend fun refresh() = ok(b.rules.value).also { publish() }
     override suspend fun create(draft: RuleDraft, applyToPast: Boolean): ApiResult<RuleSaved> {
         b.takeFailure()?.let { return ApiResult.Err(it) }
+        if (b.rules.value.sameCondition(draft.field, draft.op, draft.value) != null) return ApiResult.Err(AppError.DuplicateRule())
         val r = Rule(b.newId("rule"), draft.field, draft.op, draft.value, draft.categoryId, draft.labelIds, b.rules.value.size, draft.enabled)
         b.rules.update { it + r }
         publish()
@@ -386,6 +388,7 @@ private class FakeRulesRepository(private val b: FakeBackend) : RulesRepository 
     }
     override suspend fun update(id: String, draft: RuleDraft, applyToPast: Boolean): ApiResult<RuleSaved> {
         val old = b.rules.value.firstOrNull { it.id == id } ?: return ApiResult.Err(AppError.NotFound())
+        if (b.rules.value.sameCondition(draft.field, draft.op, draft.value, exceptId = id) != null) return ApiResult.Err(AppError.DuplicateRule())
         val r = old.copy(field = draft.field, op = draft.op, value = draft.value, categoryId = draft.categoryId, labelIds = draft.labelIds, enabled = draft.enabled)
         b.rules.update { l -> l.map { if (it.id == id) r else it } }
         publish()
@@ -407,8 +410,11 @@ private class FakeRulesRepository(private val b: FakeBackend) : RulesRepository 
     }
     override suspend fun applyToPast(id: String) = ok(ApplyResult(0, 0))
     override suspend fun applyAll(): ApiResult<ApplyResult> = b.takeFailure()?.let { ApiResult.Err(it) } ?: ok(ApplyResult(0, 0))
-    override suspend fun alwaysCategorize(merchant: String, categoryId: String) =
-        create(RuleDraft(RuleField.Merchant, RuleOp.Is, merchant.trim(), categoryId), applyToPast = true)
+    override suspend fun alwaysCategorize(merchant: String, categoryId: String): ApiResult<RuleSaved> {
+        val existing = b.rules.value.sameCondition(RuleField.Merchant, RuleOp.Is, merchant)
+        return if (existing != null) update(existing.id, existing.toDraft().copy(categoryId = categoryId, enabled = true), applyToPast = true)
+        else create(RuleDraft(RuleField.Merchant, RuleOp.Is, merchant.trim(), categoryId), applyToPast = true)
+    }
 }
 
 private class FakeBudgetsRepository(private val b: FakeBackend) : BudgetsRepository {
@@ -445,7 +451,8 @@ private class FakeOverviewRepository(private val b: FakeBackend) : OverviewRepos
     }
 
     private fun compute(m: YearMonth): Overview {
-        val review = b.visibleTxns().filter { it.needsReview }
+        // Like the server: only the month on screen.
+        val review = b.visibleTxns().filter { it.needsReview && YearMonth(it.date.year, it.date.month) == m }
         return Overview(
             month = m,
             budget = b.budgetFor(m),

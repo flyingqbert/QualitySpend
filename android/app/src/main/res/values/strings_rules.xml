@@ -46,6 +46,7 @@
         <item quantity="one">Rule saved. %d past transaction updated.</item>
         <item quantity="other">Rule saved. %d past transactions updated.</item>
     </plurals>
+    <string name="rule_error_duplicate">You already have a rule for this. Edit that one instead.</string>
     <string name="rule_error_value">Enter what to match.</string>
     <string name="rule_error_amount">Enter an amount like 50 or 49.99.</string>
     <string name="rule_error_then">Choose a category or at least one label.</string>

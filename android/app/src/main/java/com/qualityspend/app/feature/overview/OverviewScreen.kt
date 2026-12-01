@@ -83,7 +83,8 @@ import com.qualityspend.shared.fake.FakeQualitySpendData
 @Composable
 fun OverviewRoute(
     onOpenTransaction: (id: String) -> Unit,
-    onOpenReviewList: () -> Unit,
+    /** "Review all": the Needs review list for the month on screen. */
+    onOpenReviewList: (YearMonth) -> Unit,
     onOpenBudgets: () -> Unit,
     onOpenAccounts: () -> Unit,
     onOpenCategory: (categoryId: String, month: YearMonth) -> Unit = { _, _ -> },
@@ -120,7 +121,8 @@ fun OverviewScreen(
     state: OverviewUiState,
     onAction: (OverviewAction) -> Unit,
     onOpenTransaction: (String) -> Unit,
-    onOpenReviewList: () -> Unit,
+    /** "Review all": the Needs review list for the month on screen. */
+    onOpenReviewList: (YearMonth) -> Unit,
     onOpenBudgets: () -> Unit,
     onOpenAccounts: () -> Unit,
     onOpenCategory: (categoryId: String, month: YearMonth) -> Unit = { _, _ -> },
@@ -150,7 +152,7 @@ fun OverviewScreen(
                         }
                         state.summary?.let { SummaryCard(it, onOpenRecent = if (state.isCurrentMonth) ({ onAction(OverviewAction.OpenRecent) }) else null) }
                         TopCategoriesCard(state, onOpenBudgets, onOpenCategory)
-                        ReviewCard(state, onAction, onOpenTransaction, onOpenReviewList)
+                        ReviewCard(state, onAction, onOpenTransaction, onOpenReviewList = { state.month?.let(onOpenReviewList) })
                         if (state.connections.isNotEmpty()) SyncCard(state.connections, state.linkPreparing, onOpenAccounts) { onAction(OverviewAction.FixConnection(it)) }
                     }
                 }

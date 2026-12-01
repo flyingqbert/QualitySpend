@@ -10,6 +10,7 @@ import com.qualityspend.app.feature.common.UiMessage
 import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.app.feature.detail.LabelToggle
 import com.qualityspend.shared.core.ApiResult
+import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.Category
@@ -250,7 +251,10 @@ class RulesViewModel(
         viewModelScope.launch {
             val r = if (e.ruleId == null) rulesRepo.create(draft, e.applyToPast) else rulesRepo.update(e.ruleId, draft, e.applyToPast)
             when (r) {
-                is ApiResult.Err -> {
+                // Same condition as another rule: say so under the value, where the fix is.
+                is ApiResult.Err -> if (r.error is AppError.DuplicateRule) {
+                    editor.update { it?.copy(saving = false, valueError = UiText.res(R.string.rule_error_duplicate)) }
+                } else {
                     editor.update { it?.copy(saving = false) }
                     local.update { it.copy(message = UiMessage.writeFailed(r.error)) }
                 }

@@ -33,7 +33,7 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
         composable<OverviewRoute> {
             OverviewScreenRoute(
                 onOpenTransaction = { id -> navController.navigate(TransactionDetailRoute(id, fromReview = true)) },
-                onOpenReviewList = { navController.navigateToTab(TransactionsRoute(needsReview = true), restore = false) },
+                onOpenReviewList = { month -> navController.navigateToTab(TransactionsRoute(needsReview = true, month = month.toArg()), restore = false) },
                 onOpenBudgets = { navController.navigateToTab(BudgetsRoute) },
                 onOpenAccounts = { navController.navigateToTab(AccountsRoute) },
                 // Same as Budgets: arguments must win over the Transactions tab's saved filters.
