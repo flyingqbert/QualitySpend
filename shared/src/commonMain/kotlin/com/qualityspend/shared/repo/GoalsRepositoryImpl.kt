@@ -45,7 +45,8 @@ internal fun GoalDraft.problem(): AppError? = when {
     name.isBlank() -> AppError.Validation("Give the goal a name.")
     name.trim().length > GoalMath.NAME_MAX -> AppError.Validation("Goal names can be up to ${GoalMath.NAME_MAX} characters.")
     !GoalMath.isValidAmount(goal) -> AppError.Validation("Enter the goal amount.")
-    !GoalMath.isValidAmount(contribution) -> AppError.Validation("Enter how much to set aside each month.")
+    autoSave && !GoalMath.isValidAmount(contribution) -> AppError.Validation("Enter how much to set aside each month.")
+    !autoSave && (paycheck != null || increase != null) -> AppError.Validation("Turn on Auto save to save from paychecks or increase automatically.")
     !GoalMath.isValidDay(scheduleDay) -> AppError.Validation("Pick a day from 1 to 28, or the last day.")
     paycheck != null && !GoalMath.isValidPaycheckEvery(paycheck.every) ->
         AppError.Validation("Save on every 1 to ${GoalMath.PAYCHECK_EVERY_MAX} paychecks.")
@@ -85,7 +86,7 @@ internal fun GoalDraft.changesFrom(before: SavingsGoal?): UpdateGoalRequest {
         name = name.takeIf { before == null || it != before.name },
         goalCents = goal.cents.takeIf { before == null || it != before.goal.cents },
         accountId = accountId?.takeIf { before == null || it != before.accountId },
-        contributionCents = contribution.cents.takeIf { before == null || it != before.contribution.cents },
+        contributionCents = contribution.cents.takeIf { autoSave && (before == null || it != before.contribution.cents) },
         scheduleDay = scheduleDay.takeIf { before == null || it != before.scheduleDay },
         schedule = (if (paycheck != null) GoalSchedule.Paycheck else GoalSchedule.DayOfMonth).wire
             .takeIf { before == null || it != before.schedule.wire },
@@ -96,6 +97,7 @@ internal fun GoalDraft.changesFrom(before: SavingsGoal?): UpdateGoalRequest {
             increase == null -> if (before == null) null else AutoIncreaseDto(INCREASE_OFF, 0, 0)
             else -> increase.toDto()
         },
+        autoSave = autoSave.takeIf { before == null || it != before.autoSave },
     )
 }
 
@@ -177,12 +179,13 @@ internal class GoalsRepositoryImpl(
         draft.problem()?.let { return ApiResult.Err(it) }
         val accountId = draft.accountId ?: return ApiResult.Err(AppError.Validation("Pick an account."))
         val req = CreateGoalRequest(
-            draft.name.trim(), draft.goal.cents, accountId, draft.contribution.cents,
+            draft.name.trim(), draft.goal.cents, accountId, if (draft.autoSave) draft.contribution.cents else 0,
             schedule = (if (draft.paycheck != null) GoalSchedule.Paycheck else GoalSchedule.DayOfMonth).wire,
             scheduleDay = draft.scheduleDay,
             paycheckPayer = draft.paycheck?.payer,
             paycheckEvery = draft.paycheck?.every ?: 1,
             autoIncrease = draft.increase?.toDto(),
+            autoSave = draft.autoSave,
         )
         return api.createGoal(req).map { it.toDomain() }.also { r ->
             if (r is ApiResult.Ok) _goals.update { it.copy(value = (it.value.orEmpty() + r.value).sorted()) }

@@ -136,6 +136,7 @@ internal fun com.qualityspend.shared.api.SavingsGoalDto.toDomain() = SavingsGoal
         AutoIncrease(IncreasePlan(kind, a.value, a.everyMonths), next, a.anchorOn?.let(LocalDate::parse) ?: next)
     },
     kept = kept,
+    autoSave = autoSave,
 )
 
 internal fun com.qualityspend.shared.api.PaycheckCandidateDto.toDomain() = PaycheckCandidate(

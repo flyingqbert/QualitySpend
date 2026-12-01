@@ -1,5 +1,11 @@
 package com.qualityspend.shared
 
+import kotlin.test.assertNotNull
+import com.qualityspend.shared.model.IncreasePlan
+import com.qualityspend.shared.model.IncreaseKind
+import com.qualityspend.shared.model.newGoal
+import com.qualityspend.shared.repo.problem
+import com.qualityspend.shared.repo.changesFrom
 import com.qualityspend.shared.api.GoalEntryResult
 import com.qualityspend.shared.api.PaidFromGoalDto
 import com.qualityspend.shared.api.PaidFromGoalResult
@@ -209,7 +215,7 @@ class GoalsTest {
         repo.refresh()
         server.on("PATCH /v1/goals/g1") { ok(json(goalDto(170_000).copy(name = "Sofa"))) }
         repo.update("g1", com.qualityspend.shared.model.GoalDraft("Sofa", Money(500_000), "acc", Money(20_000), 1))
-        assertEquals("""{"name":"Sofa","goalCents":null,"accountId":null,"contributionCents":null,"schedule":null,"scheduleDay":null,"status":null,"paycheckPayer":null,"paycheckEvery":null,"autoIncrease":null}""", server.bodyOf(server.requests.last()))
+        assertEquals("""{"name":"Sofa","goalCents":null,"accountId":null,"contributionCents":null,"schedule":null,"scheduleDay":null,"status":null,"paycheckPayer":null,"paycheckEvery":null,"autoIncrease":null,"autoSave":null}""", server.bodyOf(server.requests.last()))
 
         // Two adds in flight, each answered when the test says so (one handler, registered before either starts).
         val gateA = CompletableDeferred<Unit>()
@@ -267,6 +273,31 @@ class GoalsTest {
     }
 
     // ---------- Paid from savings ----------
+
+    @Test fun `with Auto save off a goal saves nothing on its own, and turning it on saves from today`() {
+        val couch = data.goals.first { it.name == "Couch" }
+        val draft = com.qualityspend.shared.model.GoalDraft(couch.name, couch.goal, couch.accountId, Money.ZERO, couch.scheduleDay, autoSave = false)
+        val off = couch.edited(draft, today)
+        assertEquals(false, off.autoSave)
+        assertEquals(couch.contribution, off.contribution) // kept for turning it back on
+        assertEquals(null, off.nextContribution(today))
+        assertEquals(null, off.projectionText(today))
+        assertEquals("Auto save off", off.display(today).statusText)
+        assertEquals("${off.left.formatShort()} to go", off.display(today).progressLine)
+        // Adding a bonus that meets the goal still reaches it.
+        assertEquals(GoalStatus.Reached, off.withSaved(off.left, today).status)
+        // Back on: saves from today, no catch-up.
+        val on = off.copy(scheduleStart = kotlinx.datetime.LocalDate(2026, 8, 1))
+            .edited(draft.copy(contribution = Money(20_000), autoSave = true), today)
+        assertEquals(true to today, on.autoSave to on.scheduleStart)
+        // A new goal without Auto save: no amount needed; with it off, a paycheck or increase isn't allowed.
+        assertEquals(false, draft.newGoal(today).autoSave)
+        assertEquals(null, draft.problem())
+        assertNotNull(draft.copy(increase = IncreasePlan(IncreaseKind.Percent, 500, 12)).problem())
+        assertNotNull(draft.copy(autoSave = true).problem())
+        val req = draft.changesFrom(couch)
+        assertEquals(false to null, req.autoSave to req.contributionCents)
+    }
 
     @Test fun `a kept goal stays reached until it's met again, its goal is raised, or it's reopened`() {
         val trip = data.goals.first { it.status == GoalStatus.Reached }

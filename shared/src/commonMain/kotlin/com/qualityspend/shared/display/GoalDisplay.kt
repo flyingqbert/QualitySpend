@@ -64,7 +64,7 @@ data class NextContribution(val date: LocalDate?, val amount: Money, val paychec
  * paid, completed, or paused ([isPaused] against [accounts]; null = accounts unknown, judged on the account id alone).
  */
 fun SavingsGoal.nextContribution(today: LocalDate, accounts: List<Account>? = null): NextContribution? {
-    if (status != GoalStatus.Active || paused(accounts)) return null
+    if (status != GoalStatus.Active || !autoSave || paused(accounts)) return null
     val p = paycheck
     val (date, raw) = GoalMath.upcoming(this, today).firstOrNull()
         ?: (null to (GoalMath.effectiveIncrease(this, today)?.first ?: contribution))
@@ -158,7 +158,7 @@ data class GoalDisplay(
 
 /** Paused per [isPaused]; without [accounts], only a goal with no account at all counts as paused. */
 private fun SavingsGoal.paused(accounts: List<Account>?): Boolean =
-    if (accounts != null) isPaused(accounts) else status == GoalStatus.Active && accountId == null
+    if (accounts != null) isPaused(accounts) else status == GoalStatus.Active && autoSave && accountId == null
 
 /** [accounts]: the person's accounts, to tell whether saving is paused ([isPaused]). */
 fun SavingsGoal.display(today: LocalDate, accounts: List<Account>? = null): GoalDisplay {
@@ -166,7 +166,11 @@ fun SavingsGoal.display(today: LocalDate, accounts: List<Account>? = null): Goal
     val progress = if (goal.cents <= 0) 1f else (saved.cents.toFloat() / goal.cents).coerceIn(0f, 1f)
     val paused = paused(accounts)
     val status = when (status) {
-        GoalStatus.Active -> if (paused) "Paused: pick an account" else scheduleText(today)
+        GoalStatus.Active -> when {
+            paused -> "Paused: pick an account"
+            !autoSave -> "Auto save off"
+            else -> scheduleText(today)
+        }
         GoalStatus.Reached -> if (kept) "Kept · not saving" else "Goal reached"
         GoalStatus.Paid -> "Paid"
         GoalStatus.Completed -> "Completed"

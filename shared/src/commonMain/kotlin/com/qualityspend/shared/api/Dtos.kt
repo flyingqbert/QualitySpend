@@ -345,6 +345,8 @@ data class SavingsGoalDto(
     val autoIncrease: AutoIncreaseDto? = null,
     /** Reached, paid from and kept below its target: saves nothing more (see SavingsGoal.kept). */
     val kept: Boolean = false,
+    /** Off: nothing is set aside on its own (only money added by hand); [contributionCents] is then 0 or the last amount. */
+    val autoSave: Boolean = true,
 )
 
 /** A goal's paycheck schedule. [counted]: paychecks seen since the schedule started (every [every]th one saves, starting with the first). */
@@ -390,7 +392,8 @@ data class CreateGoalRequest(
     val name: String,
     val goalCents: Long,
     val accountId: String,
-    val contributionCents: Long,
+    /** Required (> 0) with [autoSave]; ignored without it. */
+    val contributionCents: Long = 0,
     val schedule: String = "day_of_month",
     val scheduleDay: Int = 1,
     /** Required for schedule = paycheck: a candidate's payer, with how often to save (1 = every paycheck). */
@@ -398,6 +401,8 @@ data class CreateGoalRequest(
     val paycheckEvery: Int = 1,
     /** Null: off. The first increase is everyMonths from today ([AutoIncreaseDto.nextOn] is ignored). */
     val autoIncrease: AutoIncreaseDto? = null,
+    /** False: the goal only grows by money added by hand (no amount, paycheck schedule or auto increase). */
+    val autoSave: Boolean = true,
 )
 
 /** Only the fields that change. [status] "completed" is Mark complete, "active" reopens a completed goal. */
@@ -415,6 +420,11 @@ data class UpdateGoalRequest(
     val paycheckEvery: Int? = null,
     /** kind "off" turns it off; a new everyMonths (or turning it on) sets the next increase everyMonths from today. */
     val autoIncrease: AutoIncreaseDto? = null,
+    /**
+     * False turns Auto save off (clears the paycheck schedule and auto increase). True turns it back on: it needs an
+     * amount (sent, or the goal's last one) and saves from today, without catching up.
+     */
+    val autoSave: Boolean? = null,
 )
 
 /** One ledger line (removed lines aren't listed). [amountCents] is positive for money added, negative for money taken out. */

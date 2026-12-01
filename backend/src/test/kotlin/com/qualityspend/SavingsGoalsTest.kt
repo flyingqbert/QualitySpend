@@ -5,6 +5,7 @@ import com.qualityspend.plaid.PlaidAccount
 import com.qualityspend.service.SavingsJob
 import com.qualityspend.shared.api.AccountUpdate
 import com.qualityspend.shared.api.AddEntryRequest
+import com.qualityspend.shared.api.AutoIncreaseDto
 import com.qualityspend.shared.api.BudgetMonthDto
 import com.qualityspend.shared.api.CategoryDto
 import com.qualityspend.shared.api.OverviewDto
@@ -204,6 +205,36 @@ class SavingsGoalsTest {
         // Completed goals are left alone.
         matt.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(status = "completed")) }
         assertEquals(0, run("2027-06-01T12:00:00Z"))
+    }
+
+    @Test fun `with Auto save off the job sets nothing aside, and turning it on needs an amount and saves from today`() = services { s ->
+        val matt = clientFor("matt")
+        suspend fun run(at: String): Int { clock.set(at); return s.savingsJob.runAll() }
+        clock.set("2026-11-01T12:00:00Z")
+        val checking = matt.checking()
+        // No amount needed; a paycheck schedule or an auto increase isn't allowed while it's off.
+        val goal = matt.create(CreateGoalRequest("Bonus fund", 100_000, checking, scheduleDay = 1, autoSave = false))
+        assertEquals(false to 0L, goal.autoSave to goal.contributionCents)
+        assertEquals(0L, goal.savedCents) // not set aside on its scheduled day either
+        val withIncrease = CreateGoalRequest("Other", 100_000, checking, autoSave = false, autoIncrease = AutoIncreaseDto("percent", 500, 12))
+        assertEquals(HttpStatusCode.BadRequest, matt.post("/v1/goals") { setBody(withIncrease) }.status)
+        assertEquals(0, run("2027-01-02T12:00:00Z"))
+
+        // A bonus added by hand.
+        assertEquals(40_000, matt.add(goal.id, 40_000).body<GoalEntryResult>().goal.savedCents)
+
+        // Back on: an amount is required; it saves from today (Nov and Dec aren't caught up).
+        assertEquals(HttpStatusCode.BadRequest, matt.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(autoSave = true)) }.status)
+        val on: SavingsGoalDto = matt.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(autoSave = true, contributionCents = 20_000)) }.body()
+        assertEquals(true to "2027-01-02", on.autoSave to on.scheduleStart)
+        assertEquals(1, run("2027-02-01T12:00:00Z"))
+        assertEquals(60_000, matt.goals().single().savedCents)
+
+        // Off again: the auto increase goes, the amount is kept for next time, and nothing more is set aside.
+        matt.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(autoIncrease = AutoIncreaseDto("amount", 1_000, 6))) }
+        val off: SavingsGoalDto = matt.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(autoSave = false)) }.body()
+        assertEquals(Triple(false, 20_000L, null), Triple(off.autoSave, off.contributionCents, off.autoIncrease))
+        assertEquals(0, run("2027-03-01T12:00:00Z"))
     }
 
     @Test fun `last day of the month follows February`() = services { s ->

@@ -89,6 +89,14 @@ class GoalsSnapshotTest {
         }
     }
 
+    @Test fun newGoalAutoSaveOff() {
+        val editor = GoalEditorState(null, null, GoalForm(name = "Bonus fund", goalText = "2,000", accountId = ACCOUNT_SAMPLE, autoSave = false))
+        val state = previewGoalsState(data, GoalsLocal(editor = editor))
+        for (look in Look.entries) {
+            paparazzi.snap("goal_new_auto_save_off", look) { SheetFrame { GoalEditorSheet(state.editor!!, {}, asSheet = false) } }
+        }
+    }
+
     @Test fun newGoalNoAccounts() = paparazzi.snap("goal_new_no_accounts") {
         val noAccounts = FakeQualitySpendData(includeReauthExample = false)
         val state = previewGoalsState(noAccounts, GoalsLocal(editor = GoalEditorState(null, null, GoalForm())))

@@ -49,14 +49,16 @@ data class GoalRow(val id: String, val model: BudgetRowModel)
 data class GoalAccountOption(val id: String, val title: String, val subtitle: String?, val unavailable: Boolean = false)
 
 /**
- * The New / Edit goal form. When: day 1–28 or "last day of the month", or every N paychecks from a payer.
- * Auto increase: by a percent or a dollar amount, every N months.
+ * The New / Edit goal form. Auto save on: an amount, when (day 1–28 or "last day of the month", or every N paychecks
+ * from a payer) and an optional auto increase (a percent or a dollar amount, every N months). Off: none of those;
+ * money is added by hand (a bonus).
  */
 @Immutable
 data class GoalForm(
     val name: String = "",
     val goalText: String = "",
     val accountId: String? = null,
+    val autoSave: Boolean = true,
     val amountText: String = "",
     val schedule: GoalSchedule = GoalSchedule.DayOfMonth,
     val dayText: String = "1",
@@ -95,7 +97,8 @@ data class GoalForm(
             name = g.name,
             goalText = g.goal.plainShort(),
             accountId = g.accountId,
-            amountText = g.contribution.plainShort(),
+            autoSave = g.autoSave,
+            amountText = if (g.contribution.cents > 0) g.contribution.plainShort() else "",
             schedule = g.schedule,
             dayText = if (g.scheduleDay == GoalMath.LAST_DAY) "28" else g.scheduleDay.toString(),
             lastDay = g.scheduleDay == GoalMath.LAST_DAY,
@@ -129,10 +132,12 @@ private fun moneyError(text: String, empty: Int): UiText? {
  * is false only when editing a goal that already had no account (its bank was removed): it can still be renamed.
  */
 fun GoalForm.validate(accountRequired: Boolean = true): Pair<GoalForm, GoalDraft?> {
-    val onPaychecks = schedule == GoalSchedule.Paycheck
+    // Auto save off hides the amount, schedule and increase: none of them is checked or sent.
+    val onPaychecks = autoSave && schedule == GoalSchedule.Paycheck
+    val increaseOn = autoSave && increaseOn
     val typedDay = if (lastDay) GoalMath.LAST_DAY else dayText.trim().toIntOrNull()?.takeIf { it in 1..28 }
-    // On paychecks the day isn't used (it's kept for switching back), so a cleared day field doesn't block saving.
-    val day = if (onPaychecks) typedDay ?: 1 else typedDay
+    // On paychecks (or with Auto save off) the day isn't used (it's kept for switching back), so a cleared day field doesn't block saving.
+    val day = if (onPaychecks || !autoSave) typedDay ?: 1 else typedDay
     val every = everyText.trim().toIntOrNull()?.takeIf(GoalMath::isValidPaycheckEvery)
     // A percent reads like money: "5" → 500 basis points, "2.5" → 250.
     val increaseValue = Money.parse(increaseText)?.cents?.takeIf { v ->
@@ -147,7 +152,7 @@ fun GoalForm.validate(accountRequired: Boolean = true): Pair<GoalForm, GoalDraft
         },
         goalError = moneyError(goalText, R.string.goal_error_amount),
         accountError = if (accountId == null && accountRequired) UiText.res(R.string.goal_error_account) else null,
-        amountError = moneyError(amountText, R.string.goal_error_contribution),
+        amountError = if (autoSave) moneyError(amountText, R.string.goal_error_contribution) else null,
         dayError = if (day == null) UiText.res(R.string.goal_error_day) else null,
         paycheckError = if (onPaychecks && paycheck == null) UiText.res(R.string.goal_error_paycheck) else null,
         everyError = if (onPaychecks && every == null) UiText.res(R.string.goal_error_every, GoalMath.PAYCHECK_EVERY_MAX) else null,
@@ -161,9 +166,10 @@ fun GoalForm.validate(accountRequired: Boolean = true): Pair<GoalForm, GoalDraft
     val errors = with(checked) { listOf(nameError, goalError, accountError, amountError, dayError, paycheckError, everyError, increaseError, increaseMonthsError) }
     if (errors.any { it != null } || day == null) return checked to null
     return checked to GoalDraft(
-        name.trim(), Money.parse(goalText)!!, accountId, Money.parse(amountText)!!, day,
+        name.trim(), Money.parse(goalText)!!, accountId, if (autoSave) Money.parse(amountText)!! else Money.ZERO, day,
         paycheck = if (onPaychecks) paycheck!!.copy(every = every!!) else null,
         increase = if (increaseOn) IncreasePlan(increaseKind, increaseValue!!, months!!) else null,
+        autoSave = autoSave,
     )
 }
 

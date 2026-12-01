@@ -124,7 +124,9 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   scheduleDay /*1–28 or GoalMath.LAST_DAY = 31*/, status: GoalStatus /*Active, Reached, Paid, Completed*/, saved,
   scheduleStart, scheduledThrough /*schedule bookkeeping for nextContribution: never show these*/, paycheck: PaycheckSchedule?,
   increase: AutoIncrease?, kept /*"Keep $150 in Couch": reached below its target, saves nothing more until it's met again,
-  its goal amount is raised, or it's reopened; shows "Kept · not saving"*/)` with `left` and `schedule` (`GoalSchedule.DayOfMonth` / `Paycheck`, from `paycheck`).
+  its goal amount is raised, or it's reopened; shows "Kept · not saving"*/, autoSave /*off: grows only by money added by
+  hand (a bonus); no next contribution, projection, paycheck or increase; shows "Auto save off"; `contribution` keeps
+  the last amount (0 if never set) for turning it back on, which saves from today without catch-up*/)` with `left` and `schedule` (`GoalSchedule.DayOfMonth` / `Paycheck`, from `paycheck`).
   `PaycheckSchedule(payer /*the server's merchant key*/, payerName, every /*1 = every paycheck, 2 = every other*/, counted
   /*paychecks seen since the schedule started*/, lastOn, cadenceDays /*the payer's latest deposit and usual gap: null = unknown*/)`;
   `AutoIncrease(plan: IncreasePlan(kind: IncreaseKind /*Percent (value in basis points) or Amount (cents)*/, value, everyMonths), nextOn,

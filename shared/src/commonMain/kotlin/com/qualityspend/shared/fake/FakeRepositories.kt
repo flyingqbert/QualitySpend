@@ -552,7 +552,7 @@ private class FakeGoalsRepository(private val b: FakeBackend) : GoalsRepository 
         b.goalLedgers[g.id] = emptyList()
         // Like the server: a goal made on its scheduled day sets that day's amount aside straight away.
         val first = GoalMath.nextScheduledDate(g.scheduleDay, g.scheduleStart, null)
-        if (g.paycheck == null && first == today) {
+        if (g.autoSave && g.paycheck == null && first == today) {
             val amount = GoalMath.cappedContribution(g.contribution, g.saved, g.goal)
             b.goalLedgers[g.id] = listOf(SavingsEntry(b.newId("entry"), g.id, EntryKind.Scheduled, amount, today, createdAt = b.data.now))
             g = g.copy(scheduledThrough = today).withSaved(amount, today)

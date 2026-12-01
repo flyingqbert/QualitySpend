@@ -201,19 +201,27 @@ fun GoalEditorSheet(editor: GoalEditorState, onAction: (GoalsAction) -> Unit, as
                 imeAction = ImeAction.Next,
             )
             AccountField(editor, change, onLink = { onAction(GoalsAction.LinkAccount) })
-            val onPaychecks = form.schedule == GoalSchedule.Paycheck
-            QsTextField(
-                value = form.amountText,
-                onValueChange = { change(form.copy(amountText = it, amountError = null)) },
-                label = stringResource(if (onPaychecks) R.string.goal_contribution_paycheck else R.string.goal_contribution),
-                prefix = "$",
-                numeric = true,
-                error = form.amountError?.asString(),
-                imeAction = ImeAction.Next,
+            QsLabeledSwitch(
+                label = stringResource(R.string.goal_auto_save),
+                description = stringResource(if (form.autoSave) R.string.goal_auto_save_on else R.string.goal_auto_save_off),
+                checked = form.autoSave,
+                onCheckedChange = { change(form.copy(autoSave = it, amountError = null, paycheckError = null, everyError = null)) },
             )
-            ScheduleField(form, change, onAction)
-            IncreaseField(form, change)
-            EditorPreview(editor)
+            if (form.autoSave) {
+                val onPaychecks = form.schedule == GoalSchedule.Paycheck
+                QsTextField(
+                    value = form.amountText,
+                    onValueChange = { change(form.copy(amountText = it, amountError = null)) },
+                    label = stringResource(if (onPaychecks) R.string.goal_contribution_paycheck else R.string.goal_contribution),
+                    prefix = "$",
+                    numeric = true,
+                    error = form.amountError?.asString(),
+                    imeAction = ImeAction.Next,
+                )
+                ScheduleField(form, change, onAction)
+                IncreaseField(form, change)
+                EditorPreview(editor)
+            }
             if (!isNew) {
                 QsDivider()
                 QsTextButton(

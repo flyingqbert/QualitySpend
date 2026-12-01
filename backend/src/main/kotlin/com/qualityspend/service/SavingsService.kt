@@ -70,7 +70,7 @@ private const val GOAL_COLUMNS =
     """g.id, g.name, g.position, g.goal_cents, g.account_id, g.contribution_cents, g.schedule, g.schedule_day,
        g.status, g.schedule_start, g.scheduled_through, g.paycheck_payer, g.paycheck_payer_name, g.paycheck_every,
        g.paychecks_counted, g.paycheck_last_on, g.paycheck_cadence_days, g.increase_kind, g.increase_value,
-       g.increase_every_months, g.next_increase_on, g.increase_anchor, g.kept, $SAVED_SQL AS saved_cents"""
+       g.increase_every_months, g.next_increase_on, g.increase_anchor, g.kept, g.auto_save, $SAVED_SQL AS saved_cents"""
 
 private fun ResultSet.goalDto() = SavingsGoalDto(
     id = uuid("id").toString(),
@@ -84,6 +84,7 @@ private fun ResultSet.goalDto() = SavingsGoalDto(
     status = GoalStatus.fromWire(getString("status")).wire,
     savedCents = getLong("saved_cents"),
     kept = getBoolean("kept"),
+    autoSave = getBoolean("auto_save"),
     scheduleStart = date("schedule_start").toString(),
     scheduledThrough = getObject("scheduled_through", LocalDate::class.java)?.toString(),
     paycheck = getString("paycheck_payer")?.let { payer ->
@@ -134,13 +135,14 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
     suspend fun create(userId: UUID, zone: ZoneId, req: CreateGoalRequest): SavingsGoalDto {
         val name = cleanName(req.name)
         checkAmount(req.goalCents, "Goal amount")
-        checkAmount(req.contributionCents, "The amount to set aside")
+        if (req.autoSave) checkAmount(req.contributionCents, "The amount to set aside")
         checkSchedule(req.schedule, req.scheduleDay)
         if (req.schedule == PAYCHECK) {
             if (req.paycheckPayer.isNullOrBlank()) throw badRequest("Pick a paycheck.")
             checkEvery(req.paycheckEvery)
         }
         val plan = req.autoIncrease?.takeIf { it.kind != INCREASE_OFF }?.let(::checkPlan)
+        if (!req.autoSave) requireNothingAutomatic(req.schedule, plan)
         val accountId = req.accountId.toUuidOr400("accountId")
         val today = clock.today(zone)
         return db.tx {
@@ -151,12 +153,12 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
                 one(
                     """INSERT INTO savings_goals (user_id, name, position, goal_cents, account_id, contribution_cents, schedule, schedule_day, schedule_start,
                            paycheck_payer, paycheck_payer_name, paycheck_every, paycheck_last_on, paycheck_cadence_days,
-                           increase_kind, increase_value, increase_every_months, next_increase_on, increase_anchor)
-                       VALUES (?, ?, (SELECT coalesce(max(position) + 1, 0) FROM savings_goals WHERE user_id = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                           increase_kind, increase_value, increase_every_months, next_increase_on, increase_anchor, auto_save)
+                       VALUES (?, ?, (SELECT coalesce(max(position) + 1, 0) FROM savings_goals WHERE user_id = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                        RETURNING id""",
-                    userId, name, userId, req.goalCents, accountId, req.contributionCents, req.schedule, req.scheduleDay, today,
+                    userId, name, userId, req.goalCents, accountId, if (req.autoSave) req.contributionCents else 0L, req.schedule, req.scheduleDay, today,
                     payer?.key, payer?.name, if (payer != null) req.paycheckEvery else 1, payer?.deposits?.firstOrNull()?.date, payer?.cadenceDays,
-                    plan?.kind?.wire, plan?.value, plan?.everyMonths, first?.nextOn?.toJavaLocalDate(), first?.anchor?.toJavaLocalDate(),
+                    plan?.kind?.wire, plan?.value, plan?.everyMonths, first?.nextOn?.toJavaLocalDate(), first?.anchor?.toJavaLocalDate(), req.autoSave,
                 ) { it.uuid("id") }!!
             }
             // A goal made on its scheduled day sets that day's amount aside straight away.
@@ -198,7 +200,28 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
             }
             req.contributionCents?.let { update("UPDATE savings_goals SET contribution_cents = ? WHERE id = ?", it, id) }
             req.scheduleDay?.let { update("UPDATE savings_goals SET schedule_day = ? WHERE id = ?", it, id) }
-            applyScheduleEdit(id, current, req, plan, accountId ?: current.accountId, accountChanged, today)
+            val autoSave = req.autoSave ?: current.autoSave
+            when {
+                autoSave -> {
+                    if (!current.autoSave) {
+                        // Back on: it needs an amount, and saves from today (the months it was off aren't caught up).
+                        if ((req.contributionCents ?: current.contributionCents) <= 0) throw badRequest("Enter an amount to set aside.")
+                        update("UPDATE savings_goals SET auto_save = true, schedule_start = greatest(schedule_start, ?) WHERE id = ?", today, id)
+                    }
+                    applyScheduleEdit(id, current, req, plan, accountId ?: current.accountId, accountChanged, today)
+                }
+                else -> {
+                    requireNothingAutomatic(req.schedule, plan)
+                    if (req.paycheckPayer != null || req.paycheckEvery != null) throw badRequest("Turn on Auto save to save from paychecks.")
+                    if (current.autoSave) update(
+                        """UPDATE savings_goals SET auto_save = false, schedule = 'day_of_month', paycheck_payer = NULL, paycheck_payer_name = NULL,
+                           paycheck_every = 1, paychecks_counted = 0, paycheck_last_on = NULL, paycheck_cadence_days = NULL,
+                           increase_kind = NULL, increase_value = NULL, increase_every_months = NULL, next_increase_on = NULL, increase_anchor = NULL
+                           WHERE id = ?""",
+                        id,
+                    )
+                }
+            }
             update("UPDATE savings_goals SET updated_at = now() WHERE id = ?", id)
             when (status) {
                 GoalStatus.Completed -> if (current.status.holdsMoney) update("UPDATE savings_goals SET status = 'completed' WHERE id = ?", id)
@@ -475,6 +498,8 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
         val status: GoalStatus,
         val accountId: UUID?,
         val savedCents: Long,
+        val contributionCents: Long,
+        val autoSave: Boolean,
         val schedule: String,
         val payer: String?,
         val every: Int,
@@ -484,13 +509,14 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
     /** 404 unless the goal is [userId]'s; locks it for this transaction. */
     private fun Tx.lockGoal(userId: UUID, id: UUID): Locked =
         one(
-            """SELECT g.status, g.account_id, g.schedule, g.paycheck_payer, g.paycheck_every, g.increase_every_months, $SAVED_SQL AS saved_cents
+            """SELECT g.status, g.account_id, g.schedule, g.paycheck_payer, g.paycheck_every, g.increase_every_months, g.contribution_cents,
+                      g.auto_save, $SAVED_SQL AS saved_cents
                FROM savings_goals g WHERE g.id = ? AND g.user_id = ? FOR UPDATE OF g""",
             id, userId,
         ) {
             Locked(
                 GoalStatus.fromWire(it.getString("status")), it.uuidOrNull("account_id"), it.getLong("saved_cents"),
-                it.getString("schedule"), it.getString("paycheck_payer"), it.getInt("paycheck_every"), it.getObject("increase_every_months") as Int?,
+                it.getLong("contribution_cents"), it.getBoolean("auto_save"), it.getString("schedule"), it.getString("paycheck_payer"), it.getInt("paycheck_every"), it.getObject("increase_every_months") as Int?,
             )
         } ?: throw notFound("Goal")
 
@@ -514,6 +540,11 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
         val n = normalizeName(raw)
         if (n.isEmpty() || n.length > GoalMath.NAME_MAX) throw badRequest("Goal name must be 1–${GoalMath.NAME_MAX} characters")
         return n
+    }
+
+    /** Auto save off: nothing is set aside on its own, so no paycheck schedule or auto increase. */
+    private fun requireNothingAutomatic(schedule: String?, plan: IncreasePlan?) {
+        if (schedule == PAYCHECK || plan != null) throw badRequest("Turn on Auto save to save from paychecks or increase automatically.")
     }
 
     private fun checkAmount(cents: Long, what: String) {
@@ -642,10 +673,10 @@ internal fun Tx.userToday(userId: UUID, clock: Clock): LocalDate {
 open class SavingsJob(private val db: Db, internal val clock: Clock = Clock.systemUTC()) {
     private val log = LoggerFactory.getLogger(SavingsJob::class.java)
 
-    /** Goals the job may act on: active, in an account that can hold a goal (else paused). */
+    /** Goals the job may act on: active with Auto save on, in an account that can hold a goal (else paused). */
     private val dueSql =
         """SELECT g.id FROM savings_goals g JOIN accounts a ON a.id = g.account_id
-           WHERE g.status = 'active' AND ${canHoldGoalSql("a")}"""
+           WHERE g.status = 'active' AND g.auto_save AND ${canHoldGoalSql("a")}"""
 
     /** Every person's goals (the hourly run). Returns how many entries were added. */
     suspend fun runAll(): Int = runEach(db.tx { query("$dueSql ORDER BY g.id") { it.uuid("id") } })
@@ -673,7 +704,7 @@ open class SavingsJob(private val db: Db, internal val clock: Clock = Clock.syst
                       g.paycheck_payer, g.paycheck_every, g.paychecks_counted, g.increase_kind, g.increase_value, g.increase_every_months,
                       g.next_increase_on, g.increase_anchor, u.time_zone
                FROM savings_goals g JOIN users u ON u.id = g.user_id JOIN accounts a ON a.id = g.account_id
-               WHERE g.id = ? AND g.status = 'active' AND ${canHoldGoalSql("a")}
+               WHERE g.id = ? AND g.status = 'active' AND g.auto_save AND ${canHoldGoalSql("a")}
                FOR UPDATE OF g SKIP LOCKED""",
             goalId,
         ) { JobGoal(it) } ?: return 0
