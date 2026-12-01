@@ -1,5 +1,7 @@
 package com.qualityspend.shared
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharingStarted
 import com.qualityspend.shared.api.AccountDto
 import com.qualityspend.shared.api.AccountUpdate
 import com.qualityspend.shared.api.BudgetMonthDto
@@ -150,6 +152,25 @@ class RepositoryTest {
         pager.loadMore() // no-op at the end
         assertEquals(2, env.server.requests.size)
         assertEquals("2", env.server.requests[0].url.parameters["limit"])
+    }
+
+    @Test fun `a list reloads after a rule changed rows while nobody was watching it`() = test { env ->
+        var needsReview = true
+        env.server.on("GET /v1/transactions") { ok(json(TransactionPage(listOf(sampleTxnDto("dq", needsReview = needsReview)), null))) }
+        val pager = env.txns.pager(TransactionFilter(), SharingStarted.WhileSubscribed())
+        val watcher = backgroundScope.launch { pager.state.collect {} }
+        pager.refresh()
+        pager.state.await { it.loaded }
+        // Off screen (the detail screen is on top), so nobody watches; a rule files the row meanwhile.
+        watcher.cancel()
+        needsReview = false
+        env.store.markStale()
+        withContext(Dispatchers.Default) { delay(200) }
+        assertEquals(1, env.server.requests.size) // nothing reloads while unwatched
+        // Back on screen: it reloads instead of showing the old "Needs review".
+        backgroundScope.launch { pager.state.collect {} }
+        pager.state.await { s -> s.items.singleOrNull()?.needsReview == false }
+        assertEquals(2, env.server.requests.size)
     }
 
     @Test fun `categorize is instant, advances the queue, and the server row wins`() = test { env ->

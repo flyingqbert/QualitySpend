@@ -23,7 +23,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -42,7 +41,10 @@ internal class TransactionsRepositoryImpl(
         coordinator.onClear { store.clear() }
     }
 
-    override fun pager(filter: TransactionFilter): TransactionPager = Pager(filter, SharingStarted.WhileSubscribed(5_000))
+    override fun pager(filter: TransactionFilter): TransactionPager = pager(filter, SharingStarted.WhileSubscribed(5_000))
+
+    /** [started]: tests pass `WhileSubscribed()` to stop watching at once. */
+    internal fun pager(filter: TransactionFilter, started: SharingStarted): TransactionPager = Pager(filter, started)
 
     override fun observe(id: String): Flow<Transaction?> = store.cache.map { it[id] }.distinctUntilChanged()
 
@@ -203,6 +205,9 @@ internal class TransactionsRepositoryImpl(
         private val meta = MutableStateFlow(PagerMeta())
         private val mutex = Mutex()
 
+        /** The [TransactionStore.staleTicks] this list last loaded at: a bump it missed while unwatched still reloads it. */
+        private var seenStale = store.staleTicks.value
+
         /**
          * The row after [id] in list order (even if [id] itself was just filtered out), wrapping to the
          * top; never [id] itself. Keeps the review flow moving down the list.
@@ -228,16 +233,19 @@ internal class TransactionsRepositoryImpl(
         )
 
         override val state: StateFlow<PagedState> = channelFlow {
-            // While someone watches: reload after server-side changes to many rows (rules, sync, merge).
-            launch { store.staleTicks.drop(1).collect { if (meta.value.loaded) refresh() } }
+            // Reload after server-side changes to many rows (rules, sync, merge), including ones made while
+            // nobody watched (e.g. a rule saved from the detail screen): compared with the tick it last loaded at.
+            launch { store.staleTicks.collect { t -> if (meta.value.loaded && t != seenStale) refresh() } }
             // Read both sources fresh: either flow may emit before the other has been seen.
             combine(meta, store.cache) { _, _ -> build(meta.value, store.cache.value) }.collect { send(it) }
         }.stateIn(scope, started, build(meta.value, store.cache.value))
 
         override suspend fun refresh() = mutex.withLock {
+            val tick = store.staleTicks.value
             meta.update { it.copy(loading = true, error = null) }
             when (val r = api.transactions(query(null))) {
                 is ApiResult.Ok -> {
+                    seenStale = tick
                     val rows = r.value.items.map { it.toDomain() }
                     store.putAll(rows)
                     meta.value = PagerMeta(
