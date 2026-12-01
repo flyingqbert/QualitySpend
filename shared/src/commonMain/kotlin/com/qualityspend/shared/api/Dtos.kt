@@ -343,6 +343,8 @@ data class SavingsGoalDto(
     val paycheck: PaycheckScheduleDto? = null,
     /** Set while an auto increase is on. */
     val autoIncrease: AutoIncreaseDto? = null,
+    /** Reached, paid from and kept below its target: saves nothing more (see SavingsGoal.kept). */
+    val kept: Boolean = false,
 )
 
 /** A goal's paycheck schedule. [counted]: paychecks seen since the schedule started (every [every]th one saves, starting with the first). */

@@ -70,7 +70,7 @@ private const val GOAL_COLUMNS =
     """g.id, g.name, g.position, g.goal_cents, g.account_id, g.contribution_cents, g.schedule, g.schedule_day,
        g.status, g.schedule_start, g.scheduled_through, g.paycheck_payer, g.paycheck_payer_name, g.paycheck_every,
        g.paychecks_counted, g.paycheck_last_on, g.paycheck_cadence_days, g.increase_kind, g.increase_value,
-       g.increase_every_months, g.next_increase_on, g.increase_anchor, $SAVED_SQL AS saved_cents"""
+       g.increase_every_months, g.next_increase_on, g.increase_anchor, g.kept, $SAVED_SQL AS saved_cents"""
 
 private fun ResultSet.goalDto() = SavingsGoalDto(
     id = uuid("id").toString(),
@@ -83,6 +83,7 @@ private fun ResultSet.goalDto() = SavingsGoalDto(
     scheduleDay = getInt("schedule_day"),
     status = GoalStatus.fromWire(getString("status")).wire,
     savedCents = getLong("saved_cents"),
+    kept = getBoolean("kept"),
     scheduleStart = date("schedule_start").toString(),
     scheduledThrough = getObject("scheduled_through", LocalDate::class.java)?.toString(),
     paycheck = getString("paycheck_payer")?.let { payer ->
@@ -191,7 +192,10 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
                 if (wasPaused) resumeSaving(listOf(id), today)
             }
             uniqueName { if (name != null) update("UPDATE savings_goals SET name = ? WHERE id = ?", name, id) }
-            req.goalCents?.let { update("UPDATE savings_goals SET goal_cents = ? WHERE id = ?", it, id) }
+            req.goalCents?.let {
+                // A bigger goal amount on a kept goal (reached, below its target) means "save toward this": saving restarts.
+                update("UPDATE savings_goals SET kept = kept AND goal_cents >= ?, goal_cents = ? WHERE id = ?", it, it, id)
+            }
             req.contributionCents?.let { update("UPDATE savings_goals SET contribution_cents = ? WHERE id = ?", it, id) }
             req.scheduleDay?.let { update("UPDATE savings_goals SET schedule_day = ? WHERE id = ?", it, id) }
             applyScheduleEdit(id, current, req, plan, accountId ?: current.accountId, accountChanged, today)
@@ -397,8 +401,9 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
     /**
      * "Paid from savings": [transactionId] is paid from [goalId]. Writes a `paid` entry of −min(purchase, saved),
      * linked to the purchase, which leaves the purchase out of budgets and spending in full ([SPENDING_TRANSACTIONS]).
-     * A goal left with nothing becomes `paid` (closed). With money left it settles like a take-out (a reached goal
-     * below its target saves again from today) and the app asks whether to keep it or release it (PATCH status=paid).
+     * A goal left with nothing becomes `paid` (closed). With money left, a goal still saving keeps saving; a
+     * reached one is `kept` (stays reached below its target, saving nothing more) and the app asks whether to keep it
+     * or release it (PATCH status=paid).
      *
      * Edge cases: pending purchases can be paid (the link moves to the posted one, see SyncService; the amount
      * taken stays what it was). Split purchases can be paid: the whole purchase leaves budgets, every line included.
@@ -429,6 +434,9 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
         }
         if (g.savedCents == amount) {
             update("UPDATE savings_goals SET status = 'paid', updated_at = now() WHERE id = ?", goalId)
+        } else if (g.status == GoalStatus.Reached) {
+            // A reached goal keeps what's left and stays reached (saves nothing more) until the app's "Take $150 out".
+            update("UPDATE savings_goals SET kept = true, updated_at = now() WHERE id = ?", goalId)
         } else {
             settleStatus(goalId, clock.today(zone))
         }
@@ -527,10 +535,13 @@ internal fun Tx.savedCents(goalId: UUID): Long =
  * A goal that goes back to saving restarts its schedule from [today], so missed months aren't caught up.
  */
 internal fun Tx.settleStatus(goalId: UUID, today: LocalDate) {
-    val (status, goal) = one("SELECT status, goal_cents FROM savings_goals WHERE id = ?", goalId) {
-        GoalStatus.fromWire(it.getString("status")) to it.getLong("goal_cents")
+    data class Row(val status: GoalStatus, val goal: Long, val kept: Boolean)
+    val (status, goal, kept) = one("SELECT status, goal_cents, kept FROM savings_goals WHERE id = ?", goalId) {
+        Row(GoalStatus.fromWire(it.getString("status")), it.getLong("goal_cents"), it.getBoolean("kept"))
     } ?: return
-    val next = GoalMath.statusFor(status, Money(savedCents(goalId)), Money(goal))
+    val saved = Money(savedCents(goalId))
+    val next = GoalMath.statusFor(status, saved, Money(goal), kept)
+    if (kept && !GoalMath.staysKept(next, saved, Money(goal))) update("UPDATE savings_goals SET kept = false WHERE id = ?", goalId)
     when {
         next == status -> {}
         next == GoalStatus.Active ->
@@ -541,7 +552,7 @@ internal fun Tx.settleStatus(goalId: UUID, today: LocalDate) {
 
 /** Reopen a completed or paid goal: Reached when it's met, else saving again from [today] (missed months aren't caught up). */
 internal fun Tx.reopenGoal(id: UUID, today: LocalDate) {
-    update("UPDATE savings_goals SET status = 'reached' WHERE id = ?", id)
+    update("UPDATE savings_goals SET status = 'reached', kept = false WHERE id = ?", id)
     settleStatus(id, today)
 }
 

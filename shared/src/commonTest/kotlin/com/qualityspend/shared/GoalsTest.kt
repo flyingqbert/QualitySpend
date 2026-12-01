@@ -31,6 +31,8 @@ import com.qualityspend.shared.model.GoalStatus
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.SavingsGoal
 import com.qualityspend.shared.model.withSaved
+import com.qualityspend.shared.model.reopened
+import com.qualityspend.shared.model.edited
 import com.qualityspend.shared.repo.CacheCoordinator
 import com.qualityspend.shared.repo.GoalsRepositoryImpl
 import io.ktor.http.HttpStatusCode
@@ -266,6 +268,25 @@ class GoalsTest {
 
     // ---------- Paid from savings ----------
 
+    @Test fun `a kept goal stays reached until it's met again, its goal is raised, or it's reopened`() {
+        val trip = data.goals.first { it.status == GoalStatus.Reached }
+        val kept = trip.afterPaying(Money(10_000), today)
+        assertEquals("Kept · not saving", kept.display(today).statusText)
+        // Taking out more or adding some back (still below the goal) doesn't restart saving.
+        assertEquals(GoalStatus.Reached to true, kept.withSaved(Money(-100), today).let { it.status to it.kept })
+        assertEquals(GoalStatus.Reached to true, kept.withSaved(Money(100), today).let { it.status to it.kept })
+        // Met again: an ordinary reached goal (a later take-out restarts saving as usual).
+        val met = kept.withSaved(Money(10_000), today)
+        assertEquals(GoalStatus.Reached to false, met.status to met.kept)
+        assertEquals(GoalStatus.Active, met.withSaved(Money(-1), today).status)
+        // A bigger goal amount restarts saving from today; a rename or a smaller one doesn't.
+        val draft = com.qualityspend.shared.model.GoalDraft(kept.name, kept.goal, kept.accountId, kept.contribution, kept.scheduleDay)
+        assertEquals(GoalStatus.Active to false, kept.edited(draft.copy(goal = kept.goal + Money(1)), today).let { it.status to it.kept })
+        assertEquals(GoalStatus.Reached to true, kept.edited(draft.copy(name = "Trip 2", goal = kept.goal - Money(1)), today).let { it.status to it.kept })
+        // Reopened after Mark complete: no longer kept.
+        assertEquals(false, kept.copy(status = GoalStatus.Completed).reopened(today).kept)
+    }
+
     @Test fun `paying from a goal takes at most what's saved and closes an emptied goal`() {
         val couch = data.goals.first { it.name == "Couch" } // $1,700 saved, active
         assertEquals(Money(170_000), GoalMath.paidAmount(Money(250_000), couch.saved))
@@ -276,11 +297,14 @@ class GoalsTest {
         val partial = couch.afterPaying(Money(50_000), today)
         assertEquals(GoalStatus.Active, partial.status)
         assertEquals(Money(120_000), partial.saved)
-        // Undo: a paid goal reopens with its money; a reached one dropped below its goal saves again.
+        // Undo: a paid goal reopens with its money.
         assertEquals(GoalStatus.Active, emptied.afterUnpaying(Money(170_000), today).status)
+        // A reached goal keeps what's left and stays reached; undone, it's an ordinary reached goal again.
         val trip = data.goals.first { it.status == GoalStatus.Reached }
-        assertEquals(GoalStatus.Active, trip.afterPaying(Money(10_000), today).status)
-        assertEquals(GoalStatus.Reached, trip.afterPaying(Money(10_000), today).afterUnpaying(Money(10_000), today).status)
+        val kept = trip.afterPaying(Money(10_000), today)
+        assertEquals(GoalStatus.Reached to true, kept.status to kept.kept)
+        val undone = kept.afterUnpaying(Money(10_000), today)
+        assertEquals(GoalStatus.Reached to false, undone.status to undone.kept)
         assertEquals(false, emptied.canPayFrom)
         assertEquals(true, couch.canPayFrom)
         val left = GoalPayment(sampleTxnDto("t1").toDomain(), partial).moneyLeftDisplay()

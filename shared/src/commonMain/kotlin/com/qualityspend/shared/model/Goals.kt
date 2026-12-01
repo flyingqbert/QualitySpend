@@ -56,6 +56,11 @@ data class SavingsGoal(
     val paycheck: PaycheckSchedule? = null,
     /** Set: the contribution goes up on its own. */
     val increase: AutoIncrease? = null,
+    /**
+     * "Keep $150 in Couch" after paying from a reached goal: it stays [GoalStatus.Reached] below its target (holds what's
+     * left, saves nothing more) until it's met again, its goal amount is raised, or it's reopened.
+     */
+    val kept: Boolean = false,
 ) {
     /** What's still to save, never below zero. */
     val left: Money get() = Money((goal.cents - saved.cents).coerceAtLeast(0))
@@ -238,14 +243,17 @@ object GoalMath {
     /**
      * The status after the saved amount (or the goal) changes: reaching the goal turns an active goal
      * Reached; dropping below it (a withdrawal, a removed entry, a bigger goal) turns a reached goal
-     * Active again. Paid and Completed goals keep their status: their money is released and their
-     * ledger is closed (the server refuses new or removed entries with `goal_closed`).
+     * Active again, unless it's [kept] ([SavingsGoal.kept]: it stays Reached). Paid and Completed goals keep their
+     * status: their money is released and their ledger is closed (the server refuses new or removed entries with `goal_closed`).
      */
-    fun statusFor(current: GoalStatus, saved: Money, goal: Money): GoalStatus = when (current) {
+    fun statusFor(current: GoalStatus, saved: Money, goal: Money, kept: Boolean = false): GoalStatus = when (current) {
         GoalStatus.Active -> if (saved >= goal) GoalStatus.Reached else GoalStatus.Active
-        GoalStatus.Reached -> if (saved < goal) GoalStatus.Active else GoalStatus.Reached
+        GoalStatus.Reached -> if (saved < goal && !kept) GoalStatus.Active else GoalStatus.Reached
         else -> current
     }
+
+    /** A kept goal stays kept while it's Reached below its target; met again (or no longer reached), it's an ordinary goal. */
+    fun staysKept(status: GoalStatus, saved: Money, goal: Money): Boolean = status == GoalStatus.Reached && saved < goal
 
     /**
      * "Paid from savings" takes the purchase's amount from the goal, at most what's saved (never below $0).
@@ -403,11 +411,12 @@ object GoalMath {
  */
 fun SavingsGoal.withSaved(delta: Money, today: LocalDate): SavingsGoal {
     val saved = this.saved + delta
-    val status = GoalMath.statusFor(status, saved, goal)
+    val status = GoalMath.statusFor(status, saved, goal, kept)
+    val kept = kept && GoalMath.staysKept(status, saved, goal)
     return if (status == GoalStatus.Active && this.status != GoalStatus.Active) {
-        copy(saved = saved, status = status, scheduleStart = today)
+        copy(saved = saved, status = status, kept = kept, scheduleStart = today)
     } else {
-        copy(saved = saved, status = status)
+        copy(saved = saved, status = status, kept = kept)
     }
 }
 
@@ -431,10 +440,14 @@ data class GoalPayment(val transaction: Transaction, val goal: SavingsGoal, val 
 
 /**
  * The goal after paying [amount] (from [GoalMath.paidAmount]) for a purchase: emptied, it becomes [GoalStatus.Paid]
- * (closed, drops off Saving); with money left it settles like a take-out. Same rule as the server.
+ * (closed, drops off Saving); with money left, a reached goal is [SavingsGoal.kept] (stays reached, saves nothing
+ * more) and one still saving keeps saving. Same rule as the server.
  */
-fun SavingsGoal.afterPaying(amount: Money, today: LocalDate): SavingsGoal =
-    if (saved.cents - amount.cents <= 0) copy(saved = Money.ZERO, status = GoalStatus.Paid) else withSaved(-amount, today)
+fun SavingsGoal.afterPaying(amount: Money, today: LocalDate): SavingsGoal = when {
+    saved.cents - amount.cents <= 0 -> copy(saved = Money.ZERO, status = GoalStatus.Paid)
+    status == GoalStatus.Reached -> copy(saved = saved - amount, kept = true)
+    else -> withSaved(-amount, today)
+}
 
 /** The goal after a purchase's payment of [amount] is undone: a paid goal reopens, others settle. Same rule as the server. */
 fun SavingsGoal.afterUnpaying(amount: Money, today: LocalDate): SavingsGoal = when (status) {
@@ -452,8 +465,8 @@ fun SavingsGoal.isPaused(accounts: List<Account>): Boolean =
 
 /** Reopened after Mark complete: Reached when the goal is already met, else saving again from [today]. */
 fun SavingsGoal.reopened(today: LocalDate): SavingsGoal =
-    if (saved >= goal) copy(status = GoalStatus.Reached)
-    else copy(status = GoalStatus.Active, scheduleStart = today)
+    if (saved >= goal) copy(status = GoalStatus.Reached, kept = false)
+    else copy(status = GoalStatus.Active, kept = false, scheduleStart = today)
 
 /** The goal after an edit saves [draft] (the optimistic copy): resets per [GoalMath.scheduleEdit], the server's rule. */
 fun SavingsGoal.edited(draft: GoalDraft, today: LocalDate): SavingsGoal {
@@ -473,6 +486,7 @@ fun SavingsGoal.edited(draft: GoalDraft, today: LocalDate): SavingsGoal {
         name = draft.name.trim(), goal = draft.goal, accountId = draft.accountId ?: accountId, contribution = draft.contribution,
         scheduleDay = draft.scheduleDay, scheduleStart = if (e.restart) maxOf(scheduleStart, today) else scheduleStart,
         paycheck = paycheck, increase = increase,
+        kept = kept && draft.goal <= goal, // a bigger goal amount restarts saving
     ).withSaved(Money.ZERO, today)
 }
 

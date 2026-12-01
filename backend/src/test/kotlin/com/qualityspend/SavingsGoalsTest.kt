@@ -445,6 +445,35 @@ class SavingsGoalsTest {
         assertEquals(HttpStatusCode.NotFound, matt.pay(sofa.id, UUID.randomUUID().toString()).status)
     }
 
+    @Test fun `a reached goal paid from keeps what's left and stays reached until it's met or raised`() = services { _ ->
+        val matt = clientFor("matt")
+        plaid.page(added = listOf(txn("t-sofa", "IKEA", 850.0)))
+        val goal = matt.create(couch(matt.checking(), goal = 100_000))
+        assertEquals("reached", matt.add(goal.id, 100_000).body<GoalEntryResult>().goal.status)
+        val sofa = matt.byMerchant("IKEA")
+
+        // $850 from a reached $1,000 goal: $150 kept, still reached (saves nothing more).
+        val paid = matt.pay(sofa.id, goal.id).body<PaidFromGoalResult>().goal
+        assertEquals(15_000, paid.savedCents)
+        assertEquals("reached" to true, paid.status to paid.kept)
+
+        // A rename, a smaller goal amount and a take-out don't restart saving.
+        matt.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(name = "Sofa", goalCents = 90_000)) }.body<SavingsGoalDto>()
+            .also { assertEquals("reached" to true, it.status to it.kept) }
+        matt.post("/v1/goals/${goal.id}/entries") { setBody(AddEntryRequest("withdrawal", 5_000)) }.body<GoalEntryResult>().goal
+            .also { assertEquals("reached" to true, it.status to it.kept) }
+
+        // Undo: met again ($950 of $900), an ordinary reached goal.
+        val undone = matt.unpay(sofa.id).body<PaidFromGoalResult>().goal
+        assertEquals(95_000, undone.savedCents)
+        assertEquals("reached" to false, undone.status to undone.kept)
+
+        // Paid again, then a bigger goal amount: saving restarts from today.
+        matt.pay(sofa.id, goal.id).body<PaidFromGoalResult>().goal.also { assertEquals(true, it.kept) }
+        val raised: SavingsGoalDto = matt.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(goalCents = 120_000)) }.body()
+        assertEquals("active" to false, raised.status to raised.kept)
+    }
+
     @Test fun `paid from savings moves to the posted purchase when a pending one posts`() = services { _ ->
         val matt = clientFor("matt")
         plaid.page(added = listOf(txn("sofa-p", "IKEA", 900.0, pending = true)))

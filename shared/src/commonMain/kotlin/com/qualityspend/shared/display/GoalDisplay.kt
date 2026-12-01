@@ -167,7 +167,7 @@ fun SavingsGoal.display(today: LocalDate, accounts: List<Account>? = null): Goal
     val paused = paused(accounts)
     val status = when (status) {
         GoalStatus.Active -> if (paused) "Paused: pick an account" else scheduleText(today)
-        GoalStatus.Reached -> "Goal reached"
+        GoalStatus.Reached -> if (kept) "Kept · not saving" else "Goal reached"
         GoalStatus.Paid -> "Paid"
         GoalStatus.Completed -> "Completed"
     }

@@ -123,7 +123,8 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
 - `SavingsGoal(id, name, position, goal, accountId: String? /*null after its bank was removed: saving pauses*/, contribution,
   scheduleDay /*1–28 or GoalMath.LAST_DAY = 31*/, status: GoalStatus /*Active, Reached, Paid, Completed*/, saved,
   scheduleStart, scheduledThrough /*schedule bookkeeping for nextContribution: never show these*/, paycheck: PaycheckSchedule?,
-  increase: AutoIncrease?)` with `left` and `schedule` (`GoalSchedule.DayOfMonth` / `Paycheck`, from `paycheck`).
+  increase: AutoIncrease?, kept /*"Keep $150 in Couch": reached below its target, saves nothing more until it's met again,
+  its goal amount is raised, or it's reopened; shows "Kept · not saving"*/)` with `left` and `schedule` (`GoalSchedule.DayOfMonth` / `Paycheck`, from `paycheck`).
   `PaycheckSchedule(payer /*the server's merchant key*/, payerName, every /*1 = every paycheck, 2 = every other*/, counted
   /*paychecks seen since the schedule started*/, lastOn, cadenceDays /*the payer's latest deposit and usual gap: null = unknown*/)`;
   `AutoIncrease(plan: IncreasePlan(kind: IncreaseKind /*Percent (value in basis points) or Amount (cents)*/, value, everyMonths), nextOn,
@@ -150,8 +151,8 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   (percent rounded half up to the cent), `applyIncreases(contribution, increase, scheduleStart, upTo)` (increases due before
   `scheduleStart`, i.e. while reached/completed/paused, are skipped, not caught up), `effectiveIncrease(goal, today)`, `plusMonths`.
   An increase due today counts as applied (the job applies it on its first run today). `upcoming(goal, today)`: the coming (date, amount) contributions with increases applied, which `projectedReachDate` and
-  `nextContribution` use (empty for paychecks without a known cadence). `goal.canPayFrom` (holds money and has some), `goal.afterPaying(amount, today)` (emptied → Paid, else
-  settles like a take-out), `goal.afterUnpaying(amount, today)` (Paid reopens). `GoalPayment(transaction, goal, reachedBefore)` with
+  `nextContribution` use (empty for paychecks without a known cadence). `goal.canPayFrom` (holds money and has some), `goal.afterPaying(amount, today)` (emptied → Paid; a
+  reached goal with money left is `kept`; one still saving keeps saving), `goal.afterUnpaying(amount, today)` (Paid reopens). `GoalPayment(transaction, goal, reachedBefore)` with
   `moneyLeft` and `asksKeepOrTakeOut` (only a goal that had reached its target asks; one still saving keeps what's left).
 - Paused: `account.canHoldGoal` (shown checking/savings) and `goal.isPaused(accounts)` (active, and its account is missing,
   unknown or can't hold a goal). The server's job uses the same rule (`canHoldGoalSql`), so the apps show as paused exactly
