@@ -209,15 +209,18 @@ fun List<Connection>.shownAccountCount(): Int = sumOf { c -> c.accounts.count { 
 /** Pure mapping from repository state to UI models; shared by the ViewModel, previews and snapshot tests. */
 fun Connection.toCardModel(now: Instant, shownCount: Int = accounts.count { !it.hidden }): ConnectionCardModel {
     val rows = accounts.map { it.toRowModel(shownCount) }
-    val account = accounts.firstOrNull()
-    val title = account?.displayName ?: institutionName ?: "Bank account"
+    // The card is the connection (one bank login): a single account goes by its own name; several go by
+    // the bank's ("Target Credit Union", "via Plaid · 6 accounts"), not whichever account sorts first.
+    val single = accounts.singleOrNull()
     val institution = institutionName ?: "Bank"
+    val title = single?.displayName ?: institutionName ?: accounts.firstOrNull()?.displayName ?: "Bank account"
+    val source = if (single != null || institutionName == null) "$institution · via Plaid" else "via Plaid"
     val more = if (accounts.size > 1) " · ${accounts.size} accounts" else ""
     return when (status) {
         ConnectionStatus.Connected -> ConnectionCardModel(
             id = id,
             title = title,
-            subtitle = "$institution · via Plaid$more",
+            subtitle = "$source$more",
             name = institution,
             state = ConnectionState.Connected,
             detail = when {
@@ -231,7 +234,7 @@ fun Connection.toCardModel(now: Instant, shownCount: Int = accounts.count { !it.
         ConnectionStatus.NeedsReauth -> ConnectionCardModel(
             id = id,
             title = title,
-            subtitle = "$institution · via Plaid$more",
+            subtitle = "$source$more",
             name = institution,
             state = ConnectionState.NeedsReauth,
             detail = "Syncing is paused. Fix opens Plaid to sign in again; every device resumes.",

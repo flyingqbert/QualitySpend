@@ -175,6 +175,16 @@ class AccountsViewModelTest {
         assertNull(vm.state.value.accountSettings)
     }
 
+    @Test fun `a connection with several accounts is titled by its bank, one account by its own name`() {
+        val data = com.qualityspend.shared.fake.FakeQualitySpendData(includeBcuChecking = true)
+        val multi = data.bcu.toCardModel(data.now)
+        assertEquals("Baxter Credit Union", multi.title)
+        assertEquals("via Plaid · 2 accounts", multi.subtitle)
+        val one = data.sampleBank.toCardModel(data.now)
+        assertEquals("Checking ••0000", one.title)
+        assertTrue(one.subtitle.endsWith("· via Plaid"))
+    }
+
     @Test fun `active accounts summary`() {
         val s = AccountsUiState(activeAccountCount = 5, totalAccountCount = 9)
         assertEquals("5 of 9 accounts active", s.activeAccountsSummary)
