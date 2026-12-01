@@ -41,6 +41,14 @@ object QsIcons {
     // Objects & actions
     val Split = icon("Split", "M12 21v-6.5L6 8.5M12 14.5l6-6", "M6 13V8.5h4.5M18 13V8.5h-4.5")
     val Tag = icon("Tag", "M3 12.5V4h8.5L21 13.5 13.5 21z", circle(7.5f, 8f, 1.5f))
+    /** Money set aside in savings goals: a piggy bank (body, snout, ear, two legs, coin slot). */
+    val Savings = icon(
+        "Savings",
+        "M19 11.5c0 3.6-3.1 6-7 6s-7-2.4-7-6 3.1-6 7-6c1.5 0 2.9.3 4 .9l2-1.4v2.9c.6.8 1 1.6 1 2.6z",
+        "M19 10.5h1.5v2.5H19",
+        "M8.5 17v2.5M15.5 17v2.5",
+        "M10 8.5h4",
+    )
     val Plus = icon("Plus", "M12 5v14M5 12h14")
     val Search = icon("Search", circle(11f, 11f, 7f), "m20 20-3.5-3.5")
     val Sync = icon("Sync", "M20 12a8 8 0 1 1-2.34-5.66", "M20 4v5h-5")

@@ -18,6 +18,8 @@ data class PickerOption<out T>(
     val name: String,
     val selected: Boolean = false,
     val suggested: Boolean = false,
+    /** A muted second line ("$1,700 saved"). */
+    val subtitle: String? = null,
 )
 
 /**
@@ -34,7 +36,7 @@ fun <T> PickerList(
 ) {
     QsListCard(modifier.selectableGroup()) {
         options.forEachIndexed { i, o ->
-            OptionRow(title = o.name, selected = o.selected, onClick = { onPick(o) }, suggested = o.suggested, modifier = Modifier.heightIn(min = PickerRowMinHeight))
+            OptionRow(title = o.name, selected = o.selected, onClick = { onPick(o) }, suggested = o.suggested, subtitle = o.subtitle, modifier = Modifier.heightIn(min = PickerRowMinHeight))
             if (i < options.lastIndex || footer != null) QsDivider()
         }
         footer?.invoke(this)

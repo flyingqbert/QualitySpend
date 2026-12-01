@@ -7,17 +7,32 @@ import com.qualityspend.app.feature.categories.CategoryOption
 import com.qualityspend.app.feature.categories.categoryOptions
 import com.qualityspend.app.feature.common.UiMessage
 import com.qualityspend.app.feature.common.UiText
+import com.qualityspend.app.ui.designsystem.components.PickerOption
 import com.qualityspend.shared.display.Formatters
+import com.qualityspend.shared.display.accessibilityText
+import com.qualityspend.shared.display.amountText
+import com.qualityspend.shared.display.pickerSubtitle
+import com.qualityspend.shared.display.text
 import com.qualityspend.shared.display.overBudgetNote
 import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.BudgetMonth
 import com.qualityspend.shared.model.Category
 import com.qualityspend.shared.model.CategorySource
 import com.qualityspend.shared.model.Label
+import com.qualityspend.shared.model.SavingsGoal
+import com.qualityspend.shared.model.canPayFrom
 import com.qualityspend.shared.model.Transaction
 
 @Immutable
 data class LabelToggle(val id: String, val name: String, val checked: Boolean)
+
+/** "Paid from Couch" on the detail screen. [pending]: still saving, so it can't be removed yet. */
+@Immutable
+data class PaidFromRow(val title: String, val goalName: String, val amountText: String, val accessibilityText: String, val pending: Boolean)
+
+/** After paying from a reached goal with money left: "Keep $150 in Couch" / "Take $150 out". */
+@Immutable
+data class MoneyLeftPrompt(val goalId: String, val title: String, val keepText: String, val takeOutText: String)
 
 @Immutable
 data class TransactionDetailUiState(
@@ -42,6 +57,16 @@ data class TransactionDetailUiState(
     /** Split lines ("Household · $38.20"); empty when not split. */
     val splitLines: List<Pair<String, String>> = emptyList(),
     val note: String = "",
+    /** Paid from a savings goal ("Paid from Couch"), or null. */
+    val paidFrom: PaidFromRow? = null,
+    /** Offer "Paid from savings": a purchase, not paid yet, and some goal holds money. */
+    val canPayFromSavings: Boolean = false,
+    /** The goal picker sheet is open. */
+    val goalPickerOpen: Boolean = false,
+    /** Goals that hold money: "Couch", "$1,700 saved". */
+    val goalOptions: List<PickerOption<String>> = emptyList(),
+    /** Paid from a reached goal with money left: the Keep / Take out sheet. */
+    val moneyLeft: MoneyLeftPrompt? = null,
     /** "Always categorize Chipotle as Dining out" checkbox (null when not offered, e.g. split). */
     val ruleText: UiText? = null,
     val alwaysRule: Boolean = false,
@@ -81,7 +106,19 @@ sealed interface TransactionDetailAction {
     data object Retry : TransactionDetailAction
     data object MessageShown : TransactionDetailAction
     data class Undo(val token: Any) : TransactionDetailAction
+    data object OpenGoalPicker : TransactionDetailAction
+    data object DismissGoalPicker : TransactionDetailAction
+    data class PayFromGoal(val goalId: String) : TransactionDetailAction
+    data object RemovePaidFrom : TransactionDetailAction
+    data object KeepMoney : TransactionDetailAction
+    data object ReleaseMoney : TransactionDetailAction
 }
+
+/** Undo "Paid from savings" (puts the purchase back in budgets). */
+data class UndoPay(val transactionId: String)
+
+/** Undo removing "Paid from savings": pays it from [goalId] again. */
+data class UndoUnpay(val transactionId: String, val goalId: String)
 
 /** Undo for categorize / mark reviewed: puts the transaction back as it was and reopens it. */
 data class UndoReview(val previous: Transaction)
@@ -93,6 +130,8 @@ data class DetailLocal(
     val newCategory: CategoryForm? = null,
     val newLabel: String? = null,
     val categoryPickerOpen: Boolean = false,
+    val goalPickerOpen: Boolean = false,
+    val moneyLeft: MoneyLeftPrompt? = null,
     val finished: Boolean = false,
     val loadError: String? = null,
     val message: UiMessage? = null,
@@ -109,6 +148,8 @@ fun transactionDetailUiState(
     local: DetailLocal = DetailLocal(),
     /** Category id → how many recent transactions are filed there (see [categoryUsage]). */
     usage: Map<String, Int> = emptyMap(),
+    /** Every savings goal (the picker lists the ones that hold money). */
+    goals: List<SavingsGoal> = emptyList(),
 ): TransactionDetailUiState {
     val base = TransactionDetailUiState(
         loading = t == null && local.loadError == null && !local.finished,
@@ -116,6 +157,7 @@ fun transactionDetailUiState(
         newCategory = local.newCategory,
         newLabel = local.newLabel,
         categoryPickerOpen = local.categoryPickerOpen,
+        moneyLeft = local.moneyLeft,
         finished = local.finished,
         message = local.message,
     )
@@ -124,6 +166,8 @@ fun transactionDetailUiState(
     val categoryName = names[t.categoryId]
     val allOptions = categoryOptions(categories, selectedId = t.categoryId, suggestedId = t.suggestedCategoryId)
     val account = accounts.firstOrNull { it.id == t.accountId }?.displayName
+    val payable = goals.filter { it.canPayFrom }
+    val canPay = t.canPayFromSavings && t.paidFromGoal == null && payable.isNotEmpty()
     return base.copy(
         id = t.id,
         merchant = t.merchant,
@@ -143,6 +187,10 @@ fun transactionDetailUiState(
         labels = labels.map { LabelToggle(it.id, it.name, it.id in t.labelIds) },
         splitLines = t.splits.map { (names[it.categoryId] ?: Category.UNCATEGORIZED_NAME) to it.amount.format() },
         note = local.noteDraft ?: t.note.orEmpty(),
+        paidFrom = t.paidFromGoal?.let { PaidFromRow(it.text, it.goalName, it.amountText, it.accessibilityText, it.isPending) },
+        canPayFromSavings = canPay,
+        goalPickerOpen = local.goalPickerOpen && canPay,
+        goalOptions = payable.map { PickerOption(it.id, it.name, subtitle = it.pickerSubtitle(t.amount)) },
         ruleText = when {
             t.isSplit -> null
             categoryName != null -> UiText.res(R.string.detail_rule, t.merchant, categoryName)

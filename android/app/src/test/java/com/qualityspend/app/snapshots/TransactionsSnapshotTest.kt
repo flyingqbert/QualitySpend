@@ -34,6 +34,15 @@ class TransactionsSnapshotTest {
         }
     }
 
+    @Test fun paidFromSavings() {
+        val items = com.qualityspend.shared.fake.FakeQualitySpendData().transactions.map {
+            if (it.id == "txn-costco") it.copy(paidFromGoal = com.qualityspend.shared.model.PaidFromGoal("goal-couch", "Couch", "e1", it.amount)) else it
+        }
+        for (look in listOf(Look.Light, Look.Dark, Look.LargeFont)) {
+            paparazzi.snap("transactions_paid_from", look) { TransactionsScreen(previewTransactionsState(items = items), {}, { _, _ -> }) }
+        }
+    }
+
     @Test fun needsReview() {
         for (look in listOf(Look.Light, Look.Dark)) {
             paparazzi.snap("transactions_review", look) { TransactionsScreen(previewTransactionsState(TxnView.NeedsReview), {}, { _, _ -> }) }

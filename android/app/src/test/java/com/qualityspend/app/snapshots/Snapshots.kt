@@ -22,6 +22,9 @@ import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
  */
 val Phone: DeviceConfig = DeviceConfig.PIXEL_5
 
+/** A very tall phone, for rows far down a scrolling screen (the detail screen's "Paid from savings"). */
+val TallPhone: DeviceConfig = Phone.copy(screenHeight = 5200)
+
 fun phonePaparazzi() = Paparazzi(deviceConfig = Phone, maxPercentDifference = 0.1)
 
 enum class Look(val suffix: String, val dark: Boolean, val fontScale: Float) {
@@ -32,9 +35,12 @@ enum class Look(val suffix: String, val dark: Boolean, val fontScale: Float) {
 }
 
 /** Snapshot [content] inside the app theme with the given [look]. File name: `<name>_<look>`. */
-fun Paparazzi.snap(name: String, look: Look = Look.Light, content: @Composable () -> Unit) {
+fun Paparazzi.snap(name: String, look: Look = Look.Light, content: @Composable () -> Unit) = snap(name, look, Phone, content)
+
+/** [snap] on another [device] (e.g. [TallPhone]). */
+fun Paparazzi.snap(name: String, look: Look, device: DeviceConfig, content: @Composable () -> Unit) {
     unsafeUpdateConfig(
-        deviceConfig = Phone.copy(
+        deviceConfig = device.copy(
             nightMode = if (look.dark) NightMode.NIGHT else NightMode.NOTNIGHT,
             fontScale = look.fontScale,
         ),

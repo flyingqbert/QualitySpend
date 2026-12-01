@@ -137,7 +137,21 @@ data class TransactionDto(
     val note: String?,
     val labelIds: List<String>,
     val splits: List<SplitDto>,
+    /** Paid from a savings goal: left out of budgets and Overview spending in full. Null otherwise. */
+    val paidFromGoal: PaidFromGoalDto? = null,
 )
+
+/** A purchase paid from savings: which goal, and what the goal's `paid` ledger entry took (at most what was saved). */
+@Serializable
+data class PaidFromGoalDto(val goalId: String, val goalName: String, val entryId: String, val amountCents: Long)
+
+/** POST /v1/transactions/{id}/paid-from-goal */
+@Serializable
+data class PayFromGoalRequest(val goalId: String)
+
+/** The purchase and the goal after paying from it (or undoing that). */
+@Serializable
+data class PaidFromGoalResult(val transaction: TransactionDto, val goal: SavingsGoalDto)
 
 @Serializable
 data class TransactionPage(val items: List<TransactionDto>, val nextCursor: String?)

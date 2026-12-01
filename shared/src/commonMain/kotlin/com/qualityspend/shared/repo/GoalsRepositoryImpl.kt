@@ -11,7 +11,12 @@ import com.qualityspend.shared.core.map
 import com.qualityspend.shared.model.EntryKind
 import com.qualityspend.shared.model.GoalDraft
 import com.qualityspend.shared.model.GoalMath
+import com.qualityspend.shared.model.GoalPayment
 import com.qualityspend.shared.model.GoalStatus
+import com.qualityspend.shared.model.PaidFromGoal
+import com.qualityspend.shared.model.Transaction
+import com.qualityspend.shared.model.afterPaying
+import com.qualityspend.shared.model.afterUnpaying
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.SavingsEntry
 import com.qualityspend.shared.model.SavingsGoal
@@ -48,6 +53,15 @@ internal fun entryProblem(goal: SavingsGoal?, amount: Money, takeOut: Boolean): 
     else -> null
 }
 
+/** Why [txn] can't be paid from [goal] (the server checks the same); null when it can, or isn't cached. */
+internal fun payProblem(txn: Transaction?, goal: SavingsGoal?): AppError? = when {
+    txn != null && !txn.canPayFromSavings -> AppError.Validation("Only purchases can be paid from savings.")
+    txn?.paidFromGoal != null -> AppError.Validation("This purchase is already paid from ${txn.paidFromGoal.goalName}.")
+    goal != null && !goal.status.holdsMoney -> AppError.Validation("This goal is complete. Reopen it to change its history.")
+    goal != null && goal.saved.cents <= 0 -> AppError.Validation("Nothing is set aside in ${goal.name} yet.")
+    else -> null
+}
+
 /** Removing [entry] would leave less than $0 saved (a later take-out depends on it). */
 internal fun removeProblem(goal: SavingsGoal?, entry: SavingsEntry?): AppError? = when {
     goal == null || entry == null -> null
@@ -71,7 +85,9 @@ internal fun GoalDraft.changesFrom(before: SavingsGoal?): UpdateGoalRequest {
 internal class GoalsRepositoryImpl(
     private val api: QualitySpendApi,
     private val clock: AppClock,
-    coordinator: CacheCoordinator,
+    private val coordinator: CacheCoordinator,
+    /** The transactions cache, so "Paid from savings" updates the purchase everywhere it's shown. */
+    private val store: TransactionStore,
 ) : GoalsRepository {
     private val _goals = MutableStateFlow(Loadable<List<SavingsGoal>>())
     override val goals: StateFlow<Loadable<List<SavingsGoal>>> = _goals.asStateFlow()
@@ -160,8 +176,8 @@ internal class GoalsRepositoryImpl(
     override suspend fun setStatus(id: String, status: GoalStatus): ApiResult<SavingsGoal> =
         edit(id, UpdateGoalRequest(status = status.wire)) { g ->
             when {
-                status == GoalStatus.Active && g.status == GoalStatus.Completed -> g.reopened(clock.today())
-                status == GoalStatus.Active -> g // only completed goals reopen; anything else is the server's call
+                status == GoalStatus.Active && !g.status.holdsMoney -> g.reopened(clock.today())
+                status == GoalStatus.Active -> g // only completed and paid goals reopen; anything else is the server's call
                 else -> g.copy(status = status)
             }
         }
@@ -169,7 +185,15 @@ internal class GoalsRepositoryImpl(
     override suspend fun delete(id: String): ApiResult<Unit> {
         val before = _goals.value.value
         _goals.update { l -> l.copy(value = before?.filterNot { it.id == id }) }
-        return api.deleteGoal(id).also { r -> if (r is ApiResult.Err) _goals.update { it.copy(value = before) } }
+        return api.deleteGoal(id).also { r ->
+            if (r is ApiResult.Err) {
+                _goals.update { it.copy(value = before) }
+            } else {
+                // Its ledger went with it: purchases paid from it count in budgets again.
+                store.cache.value.values.filter { it.paidFromGoal?.goalId == id }.forEach { t -> store.replace(t, t.copy(paidFromGoal = null)) }
+                coordinator.dataChanged()
+            }
+        }
     }
 
     override suspend fun addMoney(goalId: String, amount: Money, note: String?): ApiResult<SavingsEntry> {
@@ -218,7 +242,12 @@ internal class GoalsRepositoryImpl(
             }
         }
         return when (val r = api.deleteGoalEntry(goalId, entryId).map { it.toDomain() }) {
-            is ApiResult.Ok -> { replace(r.value); r }
+            is ApiResult.Ok -> {
+                replace(r.value)
+                // A removed "Paid" line puts its purchase back in budgets.
+                entry?.transactionId?.let { tid -> setPaidFrom(tid, null, onlyEntryId = entryId) }
+                r
+            }
             is ApiResult.Err -> {
                 if (entry != null) {
                     changeSaved(goalId, entry.amount)
@@ -234,8 +263,11 @@ internal class GoalsRepositoryImpl(
         ledger(goalId).update { l -> l.copy(value = l.value?.let { (it + entry).sortedWith(ledgerOrder) }) }
         return when (val r = api.restoreGoalEntry(goalId, entry.id)) {
             is ApiResult.Ok -> {
-                replace(r.value.goal.toDomain())
-                ApiResult.Ok(r.value.entry.toDomain())
+                val goal = r.value.goal.toDomain()
+                val restored = r.value.entry.toDomain()
+                replace(goal)
+                restored.transactionId?.let { tid -> setPaidFrom(tid, PaidFromGoal(goalId, goal.name, restored.id, -restored.amount)) }
+                ApiResult.Ok(restored)
             }
             is ApiResult.Err -> {
                 changeSaved(goalId, -entry.amount)
@@ -243,6 +275,64 @@ internal class GoalsRepositoryImpl(
                 r
             }
         }
+    }
+
+    override suspend fun payFromGoal(transactionId: String, goalId: String): ApiResult<GoalPayment> {
+        val txn = store[transactionId]
+        val before = goal(goalId)
+        payProblem(txn, before)?.let { return ApiResult.Err(it) }
+        val amount = if (txn != null && before != null) GoalMath.paidAmount(txn.amount, before.saved) else null
+        val guessTxn = if (txn != null && before != null && amount != null) {
+            txn.copy(paidFromGoal = PaidFromGoal(goalId, before.name, "${SavingsEntry.PENDING_PREFIX}${tempIds.updateAndGet { it + 1 }}", amount))
+        } else null
+        val guessGoal = if (before != null && amount != null) before.afterPaying(amount, clock.today()) else null
+        if (guessTxn != null) store.replace(txn, guessTxn)
+        if (guessGoal != null) replace(guessGoal)
+        return when (val r = api.payFromGoal(transactionId, goalId)) {
+            is ApiResult.Ok -> ApiResult.Ok(
+                settlePayment(r.value.transaction.toDomain(), r.value.goal.toDomain()).copy(reachedBefore = before?.status == GoalStatus.Reached),
+            )
+            is ApiResult.Err -> {
+                if (guessTxn != null && store[transactionId] == guessTxn) store.replace(guessTxn, txn)
+                if (guessGoal != null && before != null && goal(goalId) == guessGoal) replace(before)
+                r
+            }
+        }
+    }
+
+    override suspend fun removePaidFromGoal(transactionId: String): ApiResult<GoalPayment> {
+        val txn = store[transactionId]
+        val paid = txn?.paidFromGoal
+        if (paid?.isPending == true) return ApiResult.Err(AppError.Validation("Still saving. Try again in a moment."))
+        val before = paid?.let { goal(it.goalId) }
+        val guessTxn = txn?.copy(paidFromGoal = null)
+        val guessGoal = if (paid != null) before?.afterUnpaying(paid.amount, clock.today()) else null
+        if (guessTxn != null && paid != null) store.replace(txn, guessTxn)
+        if (guessGoal != null) replace(guessGoal)
+        return when (val r = api.removePaidFromGoal(transactionId)) {
+            is ApiResult.Ok -> ApiResult.Ok(settlePayment(r.value.transaction.toDomain(), r.value.goal.toDomain()))
+            is ApiResult.Err -> {
+                if (guessTxn != null && store[transactionId] == guessTxn) store.replace(guessTxn, txn)
+                if (guessGoal != null && before != null && goal(before.id) == guessGoal) replace(before)
+                r
+            }
+        }
+    }
+
+    /** The server's purchase and goal win; budgets refresh, and an open ledger reloads (its "Paid" line came or went). */
+    private suspend fun settlePayment(txn: Transaction, goal: SavingsGoal): GoalPayment {
+        store.replace(store[txn.id], txn)
+        replace(goal)
+        coordinator.dataChanged()
+        if (ledgers.value[goal.id]?.value?.value != null) refreshEntries(goal.id)
+        return GoalPayment(txn, goal)
+    }
+
+    /** Sets the cached purchase's "Paid from" ([onlyEntryId]: only if it's still that ledger line) and refreshes budgets. */
+    private fun setPaidFrom(transactionId: String, paid: PaidFromGoal?, onlyEntryId: String? = null) {
+        val t = store[transactionId]
+        if (t != null && (onlyEntryId == null || t.paidFromGoal?.entryId == onlyEntryId)) store.replace(t, t.copy(paidFromGoal = paid))
+        coordinator.dataChanged()
     }
 
     private suspend fun edit(id: String, req: UpdateGoalRequest, optimistic: (SavingsGoal) -> SavingsGoal): ApiResult<SavingsGoal> {

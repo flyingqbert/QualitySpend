@@ -29,8 +29,19 @@ data class Transaction(
     val note: String?,
     val labelIds: List<String>,
     val splits: List<Split>,
+    /** Paid from a savings goal: left out of budgets and Overview spending in full. */
+    val paidFromGoal: PaidFromGoal? = null,
 ) {
     val isSplit: Boolean get() = splits.isNotEmpty()
+
+    /**
+     * Counts in budgets and Overview's spending totals (with the account rules): not paid from savings. Same rule as
+     * the server's SPENDING_TRANSACTIONS.
+     */
+    val countsInSpending: Boolean get() = paidFromGoal == null
+
+    /** Spending (not income, a refund, a card payment or a transfer) can be paid from savings. Same rule as the server. */
+    val canPayFromSavings: Boolean get() = amount.cents > 0 && !excluded
     val isUncategorized: Boolean get() = categoryId == null && !isSplit && !excluded
 
     /**
@@ -39,6 +50,15 @@ data class Transaction(
      */
     val suggestedCategoryId: String?
         get() = categoryId?.takeIf { categorySource == CategorySource.Plaid || categorySource == CategorySource.Rule }
+}
+
+/**
+ * A purchase paid from a savings goal: [amount] is what the goal's ledger gave (at most what it had saved;
+ * the purchase leaves budgets in full either way). [entryId] is that ledger line; it starts with
+ * [SavingsEntry.PENDING_PREFIX] while the payment is still being saved (optimistic).
+ */
+data class PaidFromGoal(val goalId: String, val goalName: String, val entryId: String, val amount: Money) {
+    val isPending: Boolean get() = entryId.startsWith(SavingsEntry.PENDING_PREFIX)
 }
 
 data class Category(

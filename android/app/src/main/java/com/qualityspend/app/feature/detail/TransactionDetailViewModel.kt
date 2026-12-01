@@ -17,6 +17,10 @@ import com.qualityspend.shared.model.Transaction
 import com.qualityspend.shared.repo.BudgetsRepository
 import com.qualityspend.shared.repo.CategoriesRepository
 import com.qualityspend.shared.repo.ConnectionsRepository
+import com.qualityspend.shared.repo.GoalsRepository
+import com.qualityspend.shared.display.moneyLeftDisplay
+import com.qualityspend.shared.display.text
+import com.qualityspend.shared.model.GoalStatus
 import com.qualityspend.shared.repo.LabelsRepository
 import com.qualityspend.shared.repo.RulesRepository
 import com.qualityspend.shared.repo.TransactionFilter
@@ -57,6 +61,7 @@ class TransactionDetailViewModel(
     private val rules: RulesRepository,
     private val budgets: BudgetsRepository,
     private val connections: ConnectionsRepository,
+    private val goals: GoalsRepository,
 ) : ViewModel() {
 
     private val currentId = MutableStateFlow(requireNotNull(savedStateHandle.get<String>("id")) { "TransactionDetailRoute.id" })
@@ -76,12 +81,12 @@ class TransactionDetailViewModel(
 
     val state: StateFlow<TransactionDetailUiState> = combine(
         combine(txn, categories.categories, labels.labels, transactions.reviewQueue) { t, c, l, q -> DetailSources(t, c.value.orEmpty(), l.value.orEmpty(), q.count) },
-        connections.connections,
+        combine(connections.connections, goals.goals) { c, g -> c.value.orEmpty().flatMap { it.accounts } to g.value.orEmpty() },
         budgetMonth,
         local,
         usage,
-    ) { src, conns, budget, l, u ->
-        transactionDetailUiState(src.t, src.categories, src.labels, src.queueCount, conns.value.orEmpty().flatMap { it.accounts }, budget.value, l, u)
+    ) { src, (accounts, goalList), budget, l, u ->
+        transactionDetailUiState(src.t, src.categories, src.labels, src.queueCount, accounts, budget.value, l, u, goalList)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TransactionDetailUiState(loading = true))
 
     /** The transaction plus the lists it is shown against (`combine` takes at most five flows). */
@@ -91,6 +96,8 @@ class TransactionDetailViewModel(
         load()
         viewModelScope.launch { categories.refresh() }
         viewModelScope.launch { labels.refresh() }
+        // "Paid from savings" lists the goals; load them once if no other screen has.
+        if (goals.goals.value.value == null) viewModelScope.launch { goals.refresh() }
     }
 
     private fun load() {
@@ -125,7 +132,77 @@ class TransactionDetailViewModel(
             TransactionDetailAction.DismissNewCategory -> local.update { it.copy(newCategory = null) }
             TransactionDetailAction.Retry -> load()
             TransactionDetailAction.MessageShown -> local.update { it.copy(message = null) }
-            is TransactionDetailAction.Undo -> (action.token as? UndoReview)?.let(::undo)
+            is TransactionDetailAction.Undo -> when (val u = action.token) {
+                is UndoReview -> undo(u)
+                is UndoPay -> unpay(u.transactionId, undo = false)
+                is UndoUnpay -> pay(u.transactionId, u.goalId, undo = true)
+                else -> {}
+            }
+            TransactionDetailAction.OpenGoalPicker -> local.update { it.copy(goalPickerOpen = true) }
+            TransactionDetailAction.DismissGoalPicker -> local.update { it.copy(goalPickerOpen = false) }
+            is TransactionDetailAction.PayFromGoal -> txn.value?.let { pay(it.id, action.goalId, undo = false) }
+            TransactionDetailAction.RemovePaidFrom -> txn.value?.let { unpay(it.id, undo = true) }
+            TransactionDetailAction.KeepMoney -> local.value.moneyLeft?.let { keepOrRelease(it, release = false) }
+            TransactionDetailAction.ReleaseMoney -> local.value.moneyLeft?.let { keepOrRelease(it, release = true) }
+        }
+    }
+
+    // ---- Paid from savings: open purchase, tap the row, tap a goal ----
+
+    /**
+     * Pays [transactionId] from [goalId] (optimistic). Emptied, the goal closes and the snackbar offers Undo. A reached
+     * goal with money left asks Keep / Take out first; a goal still saving keeps it ([undo]: an Undo of a removal never asks).
+     */
+    private fun pay(transactionId: String, goalId: String, undo: Boolean) {
+        local.update { it.copy(goalPickerOpen = false) }
+        viewModelScope.launch {
+            when (val r = goals.payFromGoal(transactionId, goalId)) {
+                is ApiResult.Err -> local.update { it.copy(message = UiMessage.writeFailed(r.error)) }
+                is ApiResult.Ok -> {
+                    val p = r.value
+                    val d = p.moneyLeftDisplay()
+                    when {
+                        p.asksKeepOrTakeOut && !undo -> local.update { it.copy(moneyLeft = MoneyLeftPrompt(goalId, d.title, d.keepText, d.takeOutText)) }
+                        // Still saving toward its target: what's left just stays, and the snackbar says so.
+                        p.moneyLeft -> local.update {
+                            it.copy(message = UiMessage(UiText.res(R.string.detail_paid_kept_msg, p.transaction.paidFromGoal?.text.orEmpty(), d.stillInText), undo = UndoPay(p.transaction.id)))
+                        }
+                        else -> local.update { it.copy(message = paidMessage(p.transaction)) }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun paidMessage(t: Transaction) =
+        UiMessage(UiText.res(R.string.detail_paid_msg, t.paidFromGoal?.text.orEmpty()), undo = UndoPay(t.id))
+
+    /** "Keep $150 in Couch" closes the sheet; "Take $150 out" marks the goal paid (its money is no longer set aside). */
+    private fun keepOrRelease(prompt: MoneyLeftPrompt, release: Boolean) {
+        local.update { it.copy(moneyLeft = null) }
+        val t = txn.value
+        if (!release) {
+            t?.let { local.update { l -> l.copy(message = paidMessage(it)) } }
+            return
+        }
+        viewModelScope.launch {
+            when (val r = goals.setStatus(prompt.goalId, GoalStatus.Paid)) {
+                is ApiResult.Err -> local.update { it.copy(message = UiMessage.writeFailed(r.error)) }
+                is ApiResult.Ok -> t?.let { local.update { l -> l.copy(message = paidMessage(it)) } }
+            }
+        }
+    }
+
+    /** Undo "Paid from savings": back in budgets ([undo]: offer to pay it from the same goal again). */
+    private fun unpay(transactionId: String, undo: Boolean) {
+        val goalId = txn.value?.takeIf { it.id == transactionId }?.paidFromGoal?.goalId
+        viewModelScope.launch {
+            when (val r = goals.removePaidFromGoal(transactionId)) {
+                is ApiResult.Err -> local.update { it.copy(message = UiMessage.writeFailed(r.error)) }
+                is ApiResult.Ok -> if (undo && goalId != null) {
+                    local.update { it.copy(message = UiMessage(UiText.res(R.string.detail_unpaid_msg), undo = UndoUnpay(transactionId, goalId))) }
+                }
+            }
         }
     }
 
@@ -191,7 +268,7 @@ class TransactionDetailViewModel(
     /** Shows [next] in place (auto-advance). Resets per-item state. */
     private fun advanceTo(next: Transaction) {
         noteJob?.cancel()
-        local.update { it.copy(noteDraft = null, alwaysRule = false, newCategory = null, newLabel = null, categoryPickerOpen = false) }
+        local.update { it.copy(noteDraft = null, alwaysRule = false, newCategory = null, newLabel = null, categoryPickerOpen = false, goalPickerOpen = false, moneyLeft = null) }
         currentId.value = next.id
     }
 

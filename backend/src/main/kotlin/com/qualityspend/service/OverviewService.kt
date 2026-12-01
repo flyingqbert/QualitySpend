@@ -24,7 +24,7 @@ class OverviewService(
                 userId, month.atDay(1), month.plusMonths(1).atDay(1),
             ) { it.getInt(1) }!!
             val uncat = one(
-                """SELECT count(*) FROM $OVERVIEW_TRANSACTIONS t
+                """SELECT count(*) FROM $SPENDING_TRANSACTIONS t
                    WHERE t.user_id = ? AND $IS_UNCATEGORIZED AND t.date >= ? AND t.date < ?""",
                 userId, month.atDay(1), month.plusMonths(1).atDay(1),
             ) { it.getInt(1) }!!

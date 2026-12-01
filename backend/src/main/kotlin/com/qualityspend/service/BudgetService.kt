@@ -51,12 +51,12 @@ class BudgetService(private val db: Db) {
         val spent = query(
             """WITH lines AS (
                    SELECT t.category_id, date_trunc('month', t.date)::date AS m, t.amount_cents
-                   FROM $OVERVIEW_TRANSACTIONS t
+                   FROM $SPENDING_TRANSACTIONS t
                    WHERE t.user_id = ? AND NOT t.excluded AND t.date >= ? AND t.date < ?
                      AND NOT EXISTS (SELECT 1 FROM splits s WHERE s.transaction_id = t.id)
                    UNION ALL
                    SELECT s.category_id, date_trunc('month', t.date)::date, s.amount_cents
-                   FROM splits s JOIN $OVERVIEW_TRANSACTIONS t ON t.id = s.transaction_id
+                   FROM splits s JOIN $SPENDING_TRANSACTIONS t ON t.id = s.transaction_id
                    WHERE t.user_id = ? AND NOT t.excluded AND t.date >= ? AND t.date < ?
                )
                SELECT category_id, m, sum(amount_cents) AS total FROM lines GROUP BY category_id, m""",

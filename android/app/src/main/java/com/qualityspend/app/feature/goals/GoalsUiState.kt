@@ -196,7 +196,8 @@ data class GoalMoneyState(
 }
 
 @Immutable
-data class ConfirmDeleteGoal(val goalId: String, val name: String)
+/** [paidPurchases]: purchases paid from this goal, which count in budgets again once it's deleted. */
+data class ConfirmDeleteGoal(val goalId: String, val name: String, val paidPurchases: Int = 0)
 
 @Immutable
 data class GoalsUiState(

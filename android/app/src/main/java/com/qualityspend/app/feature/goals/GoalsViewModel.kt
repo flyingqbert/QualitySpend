@@ -9,6 +9,7 @@ import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.model.GoalMath
+import com.qualityspend.shared.model.EntryKind
 import com.qualityspend.shared.model.GoalStatus
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.repo.AppClock
@@ -91,7 +92,9 @@ class GoalsViewModel(
             GoalsAction.AskDelete -> {
                 val e = local.value.editor ?: return
                 val id = e.goalId ?: return
-                local.update { it.copy(confirmDelete = ConfirmDeleteGoal(id, e.originalName.orEmpty())) }
+                // From the goal's history (loaded when its sheet opened): purchases that count in budgets again.
+                val paid = goals.entries(id).value.value.orEmpty().count { it.kind == EntryKind.Paid }
+                local.update { it.copy(confirmDelete = ConfirmDeleteGoal(id, e.originalName.orEmpty(), paid)) }
             }
             GoalsAction.ConfirmDelete -> delete()
             GoalsAction.DismissDelete -> local.update { it.copy(confirmDelete = null) }

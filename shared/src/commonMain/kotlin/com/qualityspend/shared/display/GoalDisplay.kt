@@ -2,6 +2,8 @@ package com.qualityspend.shared.display
 
 import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.EntryKind
+import com.qualityspend.shared.model.GoalPayment
+import com.qualityspend.shared.model.PaidFromGoal
 import com.qualityspend.shared.model.isPaused
 import com.qualityspend.shared.model.GoalMath
 import com.qualityspend.shared.model.GoalStatus
@@ -145,4 +147,33 @@ fun SavingsEntry.display(today: LocalDate): EntryDisplay {
         added = amount.cents > 0,
         accessibilityText = listOfNotNull(title, amountText, date, n).joinToString(", "),
     )
+}
+
+/** "Paid from Couch": the purchase's chip and its detail row. */
+val PaidFromGoal.text: String get() = "Paid from $goalName"
+
+/** "$212.63": what the goal gave (the detail row's caption adds "Left out of budgets"). */
+val PaidFromGoal.amountText: String get() = amount.format()
+
+/** "Paid from Couch, $212.63 from savings, left out of budgets" (TalkBack, detail row). */
+val PaidFromGoal.accessibilityText: String get() = "Paid from $goalName, ${amount.format()} from savings, left out of budgets"
+
+/**
+ * A goal in the "Pay from savings" picker for a [purchase]: "$1,700 saved", or when it has less than the purchase
+ * "$100 saved · covers $100 of $212.63" (the purchase still leaves budgets in full).
+ */
+fun SavingsGoal.pickerSubtitle(purchase: Money): String =
+    if (saved >= purchase) "${saved.formatShort()} saved"
+    else "${saved.formatShort()} saved · covers ${saved.formatShort()} of ${purchase.formatShort()}"
+
+/**
+ * After paying with money left. Asked only for a goal that had reached its target ([GoalPayment.asksKeepOrTakeOut]):
+ * [title] "$150 left in Couch", [keepText] "Keep $150 in Couch", [takeOutText] "Take $150 out". Otherwise the money
+ * stays and the snackbar says [stillInText] "$150 still in Couch".
+ */
+data class MoneyLeftDisplay(val title: String, val keepText: String, val takeOutText: String, val stillInText: String)
+
+fun GoalPayment.moneyLeftDisplay(): MoneyLeftDisplay {
+    val left = goal.saved.formatShort()
+    return MoneyLeftDisplay("$left left in ${goal.name}", "Keep $left in ${goal.name}", "Take $left out", "$left still in ${goal.name}")
 }

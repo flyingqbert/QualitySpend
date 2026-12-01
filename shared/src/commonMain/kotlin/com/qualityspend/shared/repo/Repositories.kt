@@ -15,6 +15,7 @@ import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.Overview
 import com.qualityspend.shared.model.ReviewQueue
 import com.qualityspend.shared.model.GoalDraft
+import com.qualityspend.shared.model.GoalPayment
 import com.qualityspend.shared.model.GoalStatus
 import com.qualityspend.shared.model.Rule
 import com.qualityspend.shared.model.RuleDraft
@@ -234,8 +235,12 @@ interface GoalsRepository {
     suspend fun create(draft: GoalDraft): ApiResult<SavingsGoal>
     /** Sends only what changed from the cached goal (so an untouched, no-longer-shown account isn't re-checked). */
     suspend fun update(id: String, draft: GoalDraft): ApiResult<SavingsGoal>
-    /** Mark complete ([GoalStatus.Completed]) or reopen a completed goal ([GoalStatus.Active]). */
+    /**
+     * Mark complete ([GoalStatus.Completed]), "Release it" after paying from a goal ([GoalStatus.Paid]), or reopen
+     * a completed or paid goal ([GoalStatus.Active]).
+     */
     suspend fun setStatus(id: String, status: GoalStatus): ApiResult<SavingsGoal>
+    /** Deletes the goal and its history; purchases paid from it count in budgets again. */
     suspend fun delete(id: String): ApiResult<Unit>
     /** One-time add; allowed past the goal. */
     suspend fun addMoney(goalId: String, amount: Money, note: String? = null): ApiResult<SavingsEntry>
@@ -245,5 +250,14 @@ interface GoalsRepository {
     suspend fun removeEntry(goalId: String, entryId: String): ApiResult<SavingsGoal>
     /** Puts a removed entry back as it was (same date and kind). */
     suspend fun restoreEntry(goalId: String, entry: SavingsEntry): ApiResult<SavingsEntry>
+    /**
+     * "Paid from savings": the purchase is paid from [goalId] (optimistic on the purchase and the goal; budgets
+     * refresh after). The goal gives at most what it has saved ([GoalMath.paidAmount]); the purchase leaves budgets
+     * in full. Emptied, the goal closes ([GoalStatus.Paid]); with money left ([GoalPayment.moneyLeft]) ask
+     * Keep / Release ([setStatus] Paid). A non-purchase, a paid purchase or an empty goal fails locally ([AppError.Validation]).
+     */
+    suspend fun payFromGoal(transactionId: String, goalId: String): ApiResult<GoalPayment>
+    /** Undo "Paid from savings" (optimistic): the purchase counts in budgets again and the goal reopens as needed. */
+    suspend fun removePaidFromGoal(transactionId: String): ApiResult<GoalPayment>
     fun goal(id: String): SavingsGoal? = goals.value.value?.firstOrNull { it.id == id }
 }

@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -114,7 +115,7 @@ fun GoalSheets(state: GoalsUiState, onAction: (GoalsAction) -> Unit) {
     state.confirmDelete?.let { c ->
         QsConfirmDialog(
             title = stringResource(R.string.goal_delete_title, c.name),
-            body = stringResource(R.string.goal_delete_body),
+            body = if (c.paidPurchases > 0) pluralStringResource(R.plurals.goal_delete_body_paid, c.paidPurchases, c.paidPurchases) else stringResource(R.string.goal_delete_body),
             confirmLabel = stringResource(R.string.goal_delete_confirm),
             onConfirm = { onAction(GoalsAction.ConfirmDelete) },
             onDismiss = { onAction(GoalsAction.DismissDelete) },
@@ -356,6 +357,8 @@ private fun Actions(detail: GoalDetailState, onAction: (GoalsAction) -> Unit) {
         detail.reached -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             pair({ m -> QsPrimaryButton(markComplete, { onAction(GoalsAction.MarkComplete) }, m, icon = QsIcons.Check, size = QsButtonSize.Medium) }, takeOutButton)
             HelperText(completeNote)
+            // Spent it? Paying for the purchase from this goal leaves it out of budgets (Transactions › purchase).
+            HelperText(stringResource(R.string.goal_reached_pay_hint), Modifier.padding(top = 4.dp))
         }
         else -> pair({ m -> QsPrimaryButton(addMoney, { onAction(GoalsAction.AddMoney) }, m, icon = QsIcons.Plus, size = QsButtonSize.Medium) }, takeOutButton)
     }

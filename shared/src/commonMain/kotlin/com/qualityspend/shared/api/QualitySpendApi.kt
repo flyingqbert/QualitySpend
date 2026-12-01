@@ -155,6 +155,12 @@ class QualitySpendApi(
     suspend fun overview(month: String): ApiResult<OverviewDto> = get("/v1/overview") { parameter("month", month) }
 
     // ---------- Savings goals ----------
+    /** "Paid from savings": returns the purchase and the goal after it. */
+    suspend fun payFromGoal(transactionId: String, goalId: String): ApiResult<PaidFromGoalResult> =
+        send(HttpMethod.Post, "/v1/transactions/${transactionId.p}/paid-from-goal", PayFromGoalRequest(goalId))
+    /** Undo "Paid from savings": the purchase counts in budgets again. */
+    suspend fun removePaidFromGoal(transactionId: String): ApiResult<PaidFromGoalResult> =
+        send(HttpMethod.Delete, "/v1/transactions/${transactionId.p}/paid-from-goal")
     suspend fun goals(): ApiResult<List<SavingsGoalDto>> = get("/v1/goals")
     suspend fun createGoal(req: CreateGoalRequest): ApiResult<SavingsGoalDto> = send(HttpMethod.Post, "/v1/goals", req)
     suspend fun updateGoal(id: String, req: UpdateGoalRequest): ApiResult<SavingsGoalDto> = send(HttpMethod.Patch, "/v1/goals/${id.p}", req)

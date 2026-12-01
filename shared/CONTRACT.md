@@ -98,7 +98,10 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
 - Dates: `kotlinx.datetime.LocalDate`, `YearMonth` (kotlinx-datetime), `kotlin.time.Instant`.
 - `Transaction(id, accountId, date, merchant, amount: Money, pending, categoryId: String? /*null = Uncategorized*/,
   categorySource: CategorySource /*Plaid, Rule, Manual, None*/, plaidCategory, excluded, needsReview, note,
-  labelIds, splits: List<Split(categoryId, amount)>)` with `isSplit`, `isUncategorized`.
+  labelIds, splits: List<Split(categoryId, amount)>, paidFromGoal: PaidFromGoal?)` with `isSplit`, `isUncategorized`,
+  `canPayFromSavings` (amount > 0 and not excluded), `countsInSpending` (not paid from savings; the server's
+  `SPENDING_TRANSACTIONS`, used by Overview's optimistic uncategorized count). `PaidFromGoal(goalId, goalName, entryId, amount /*what the goal gave*/)`
+  with `isPending`: paid from savings, so left out of budgets and Overview spending in full (still in Transactions).
 - `Category(id, name, position, monthlyBudget: Money? /*null = No budget (track only)*/, rollover, archived)`.
   `Category.UNCATEGORIZED_ID = "uncategorized"` for filters.
 - `Label(id, name)`.
@@ -129,7 +132,10 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   `scheduledDate(month, day)` (31 clamps to the last day), `nextScheduledDate(day, scheduleStart, scheduledThrough)` (one per
   calendar month; a goal that goes back to saving restarts from today, no catch-up), `periodKey(date)` → `"2026-12"`,
   `cappedContribution`, `statusFor(status, saved, goal)` (Paid/Completed never change: their ledger is closed),
-  `canWithdraw`, `projectedReachDate(goal, today)`; `goal.withSaved(delta, today)`, `goal.reopened(today)`.
+  `canWithdraw`, `projectedReachDate(goal, today)`, `paidAmount(purchase, saved)` (min of the two); `goal.withSaved(delta, today)`,
+  `goal.reopened(today)`, `goal.canPayFrom` (holds money and has some), `goal.afterPaying(amount, today)` (emptied → Paid, else
+  settles like a take-out), `goal.afterUnpaying(amount, today)` (Paid reopens). `GoalPayment(transaction, goal, reachedBefore)` with
+  `moneyLeft` and `asksKeepOrTakeOut` (only a goal that had reached its target asks; one still saving keeps what's left).
 - Paused: `account.canHoldGoal` (shown checking/savings) and `goal.isPaused(accounts)` (active, and its account is missing,
   unknown or can't hold a goal). The server's job uses the same rule (`canHoldGoalSql`), so the apps show as paused exactly
   the goals it skips. `goal.display(today, accounts)` / `nextContribution(today, accounts)` take the accounts for this;
@@ -161,7 +167,12 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   `goal.projectionText(today)` → `"Reaches $1,200 by Nov 2027"`; `goal.display(today, accountUsable)` → `GoalDisplay(savedText
   "$1,700", ofText "of $5,000", statusText (schedule | "Paused: pick an account" | "Goal reached" | "Completed"), progressLine
   "$3,300 to go · next $200 on Dec 1", progress, percent, reached, paused, accessibilityText, barLabel, barState)`;
-  `entry.display(today)` → `EntryDisplay(title "Monthly" | "Added" | "Taken out", amountText "+$500.00", dateText "Aug 14", note)`.
+  `entry.display(today)` → `EntryDisplay(title "Monthly" | "Added" | "Taken out" | "Paid", amountText "+$500.00", dateText "Aug 14", note)`.
+  Paid from savings: `paidFromGoal.text` → `"Paid from Couch"` (list chip, detail row), `.amountText` → `"$212.63"`,
+  `.accessibilityText` → `"Paid from Couch, $212.63 from savings, left out of budgets"`; `goal.pickerSubtitle(purchase)` →
+  `"$1,700 saved"` or, short of the purchase, `"$100 saved · covers $100 of $212.63"`; `payment.moneyLeftDisplay()` →
+  `MoneyLeftDisplay(title "$150 left in Couch", keepText "Keep $150 in Couch", takeOutText "Take $150 out", stillInText
+  "$150 still in Couch")` (amounts keep cents when not whole).
 - Set aside / Free to spend (`SetAsideDisplay.kt`): `account.spendable` (depository: `available ?: balance`; null for
   cards/loans), `account.goalsIn(goals)`, `account.setAsideIn(goals?)` (live from goals, else `account.setAside`),
   `account.freeToSpend(setAside)`, `Money.formatSigned()` ("−$120.00", true minus). `account.setAsideBreakdown(goals?)` →
@@ -297,12 +308,14 @@ interface GoalsRepository {
     suspend fun refreshEntries(goalId: String): ApiResult<List<SavingsEntry>>
     suspend fun create(draft: GoalDraft): ApiResult<SavingsGoal>     // not optimistic; DuplicateName for a used name
     suspend fun update(id: String, draft: GoalDraft): ApiResult<SavingsGoal>      // optimistic; sends only what changed
-    suspend fun setStatus(id: String, status: GoalStatus): ApiResult<SavingsGoal> // Completed = Mark complete, Active = reopen a completed goal
+    suspend fun setStatus(id: String, status: GoalStatus): ApiResult<SavingsGoal> // Completed = Mark complete, Paid = "Take $X out", Active = reopen a completed/paid goal
     suspend fun delete(id: String): ApiResult<Unit>                 // optimistic
     suspend fun addMoney(goalId: String, amount: Money, note: String? = null): ApiResult<SavingsEntry>  // optimistic
     suspend fun takeOut(goalId: String, amount: Money, note: String? = null): ApiResult<SavingsEntry>   // > saved → Validation, no request
     suspend fun removeEntry(goalId: String, entryId: String): ApiResult<SavingsGoal>                   // optimistic; "Remove this entry"
     suspend fun restoreEntry(goalId: String, entry: SavingsEntry): ApiResult<SavingsEntry>             // optimistic; undo a removal
+    suspend fun payFromGoal(transactionId: String, goalId: String): ApiResult<GoalPayment>  // optimistic on purchase + goal; budgets refresh
+    suspend fun removePaidFromGoal(transactionId: String): ApiResult<GoalPayment>            // optimistic undo; a paid goal reopens
     fun goal(id: String): SavingsGoal?
 }
 ```
@@ -310,7 +323,10 @@ interface GoalsRepository {
 Monthly contributions come only from the server (after each sync and hourly). Saving pauses while a goal's account is
 hidden or its bank removed, and resumes from that day with no catch-up: so hiding and showing the account again within one
 month, after that month's scheduled day passed while hidden, skips that month. Ledger writes on a goal that doesn't
-hold money fail (`goal_closed` → `Validation`; `already_paid` → `Validation`). The fake's `remove(itemId)` clears the
+hold money fail (`goal_closed` → `Validation`; `already_paid` → `Validation`). Paid from savings lives in `GoalsRepository`
+(it shares the transactions cache, so the purchase updates everywhere at once): a refund, an excluded row, a purchase already
+paid or an empty goal fails locally (`payProblem`). Removing or restoring a "Paid" ledger line from the goal sheet updates its
+purchase too, and deleting a goal clears "Paid from" on its cached purchases (budgets refresh). The fake leaves a paid purchase out of November's category spending and the uncategorized count. The fake's `remove(itemId)` clears the
 removed accounts from goals, like the server. Failed optimistic adds reverse only their own amount. Pull-to-refresh on
 Budgets refreshes goals (and open ledgers) after `syncAll()`. Fake data: "Couch" ($1,700 of $5,000, $200 on the 1st, 7 ledger lines) and "Summer trip"
 ($3,000 of $3,000, reached), both in "Checking ••0000" (`GOAL_COUCH`, `GOAL_TRIP`).

@@ -1,11 +1,16 @@
 package com.qualityspend.shared
 
 import com.qualityspend.shared.api.GoalEntryResult
+import com.qualityspend.shared.api.PaidFromGoalDto
+import com.qualityspend.shared.api.PaidFromGoalResult
 import com.qualityspend.shared.api.SavingsEntryDto
 import com.qualityspend.shared.api.SavingsGoalDto
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.display.display
+import com.qualityspend.shared.display.moneyLeftDisplay
+import com.qualityspend.shared.display.pickerSubtitle
+import com.qualityspend.shared.display.text
 import com.qualityspend.shared.display.nextContribution
 import com.qualityspend.shared.display.ordinal
 import com.qualityspend.shared.display.projectionText
@@ -14,6 +19,14 @@ import com.qualityspend.shared.fake.FakeAppClock
 import com.qualityspend.shared.fake.FakeBackend
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import com.qualityspend.shared.model.GoalMath
+import com.qualityspend.shared.model.GoalPayment
+import com.qualityspend.shared.model.PaidFromGoal
+import com.qualityspend.shared.model.afterPaying
+import com.qualityspend.shared.model.afterUnpaying
+import com.qualityspend.shared.model.canPayFrom
+import com.qualityspend.shared.model.toDomain
+import com.qualityspend.shared.repo.TransactionStore
+import kotlinx.datetime.yearMonth
 import com.qualityspend.shared.model.GoalStatus
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.SavingsGoal
@@ -149,7 +162,7 @@ class GoalsTest {
 
     @Test fun `adding money is instant and the server's entry replaces the pending one`() = runTest(UnconfinedTestDispatcher()) {
         val server = FakeServer()
-        val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), CacheCoordinator())
+        val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), CacheCoordinator(), TransactionStore())
         server.on("GET /v1/goals") { ok(json(listOf(goalDto(170_000)))) }
         server.on("GET /v1/goals/g1/entries") { ok(json(listOf(entryDto("e1", 20_000, "scheduled")))) }
         repo.refresh(); repo.refreshEntries("g1")
@@ -168,7 +181,7 @@ class GoalsTest {
 
     @Test fun `a failed take-out rolls back, and too much fails without a request`() = runTest(UnconfinedTestDispatcher()) {
         val server = FakeServer()
-        val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), CacheCoordinator())
+        val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), CacheCoordinator(), TransactionStore())
         server.on("GET /v1/goals") { ok(json(listOf(goalDto(170_000)))) }
         server.on("GET /v1/goals/g1/entries") { ok(json(listOf(entryDto("e1", 170_000)))) }
         repo.refresh(); repo.refreshEntries("g1")
@@ -189,7 +202,7 @@ class GoalsTest {
 
     @Test fun `edits send only what changed, and a failed add reverses only its own amount`() = runTest(UnconfinedTestDispatcher()) {
         val server = FakeServer()
-        val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), CacheCoordinator())
+        val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), CacheCoordinator(), TransactionStore())
         server.on("GET /v1/goals") { ok(json(listOf(goalDto(170_000)))) }
         repo.refresh()
         server.on("PATCH /v1/goals/g1") { ok(json(goalDto(170_000).copy(name = "Sofa"))) }
@@ -223,7 +236,7 @@ class GoalsTest {
 
     @Test fun `a restore the server refuses rolls back`() = runTest(UnconfinedTestDispatcher()) {
         val server = FakeServer()
-        val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), CacheCoordinator())
+        val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), CacheCoordinator(), TransactionStore())
         server.on("GET /v1/goals") { ok(json(listOf(goalDto(170_000)))) }
         server.on("GET /v1/goals/g1/entries") { ok(json(listOf(entryDto("e1", 170_000)))) }
         repo.refresh(); repo.refreshEntries("g1")
@@ -237,7 +250,7 @@ class GoalsTest {
 
     @Test fun `two refreshes at once send one request`() = runTest(UnconfinedTestDispatcher()) {
         val server = FakeServer()
-        val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), CacheCoordinator())
+        val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), CacheCoordinator(), TransactionStore())
         val gate = CompletableDeferred<Unit>()
         server.on("GET /v1/goals") { gate.await(); ok(json(listOf(goalDto(170_000)))) }
         val a = async { repo.refresh() }
@@ -249,5 +262,119 @@ class GoalsTest {
         // Once it's done, the next refresh sends a new request.
         repo.refresh()
         assertEquals(2, server.requests.count { it.url.encodedPath == "/v1/goals" })
+    }
+
+    // ---------- Paid from savings ----------
+
+    @Test fun `paying from a goal takes at most what's saved and closes an emptied goal`() {
+        val couch = data.goals.first { it.name == "Couch" } // $1,700 saved, active
+        assertEquals(Money(170_000), GoalMath.paidAmount(Money(250_000), couch.saved))
+        assertEquals(Money(50_000), GoalMath.paidAmount(Money(50_000), couch.saved))
+        val emptied = couch.afterPaying(Money(170_000), today)
+        assertEquals(GoalStatus.Paid, emptied.status)
+        assertEquals(Money.ZERO, emptied.saved)
+        val partial = couch.afterPaying(Money(50_000), today)
+        assertEquals(GoalStatus.Active, partial.status)
+        assertEquals(Money(120_000), partial.saved)
+        // Undo: a paid goal reopens with its money; a reached one dropped below its goal saves again.
+        assertEquals(GoalStatus.Active, emptied.afterUnpaying(Money(170_000), today).status)
+        val trip = data.goals.first { it.status == GoalStatus.Reached }
+        assertEquals(GoalStatus.Active, trip.afterPaying(Money(10_000), today).status)
+        assertEquals(GoalStatus.Reached, trip.afterPaying(Money(10_000), today).afterUnpaying(Money(10_000), today).status)
+        assertEquals(false, emptied.canPayFrom)
+        assertEquals(true, couch.canPayFrom)
+        val left = GoalPayment(sampleTxnDto("t1").toDomain(), partial).moneyLeftDisplay()
+        assertEquals("\$1,200 left in Couch", left.title)
+        assertEquals("Keep \$1,200 in Couch", left.keepText)
+        assertEquals("Take \$1,200 out", left.takeOutText)
+        assertEquals("\$1,200 still in Couch", left.stillInText)
+        assertEquals(false, GoalPayment(sampleTxnDto("t1").toDomain(), partial).asksKeepOrTakeOut) // still saving: no question
+        assertEquals(true, GoalPayment(sampleTxnDto("t1").toDomain(), partial, reachedBefore = true).asksKeepOrTakeOut)
+        assertEquals("Paid from Couch", PaidFromGoal("g", "Couch", "e", Money(1)).text)
+        assertEquals("\$1,700 saved", couch.pickerSubtitle(Money(21_263)))
+        assertEquals("\$1,700 saved · covers \$1,700 of \$2,500", couch.pickerSubtitle(Money(250_000)))
+    }
+
+    @Test fun `paying from a goal is instant on the purchase and the goal, and rolls back on failure`() = runTest(UnconfinedTestDispatcher()) {
+        val server = FakeServer()
+        val store = TransactionStore()
+        var changed = 0
+        val coordinator = CacheCoordinator().apply { onDataChanged { changed++ } }
+        val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), coordinator, store)
+        server.on("GET /v1/goals") { ok(json(listOf(goalDto(170_000)))) }
+        repo.refresh()
+        val sofa = sampleTxnDto("t1", "IKEA", cents = 90_000)
+        store.putAll(listOf(sofa.toDomain()))
+
+        // Refused locally: refunds, and a goal with nothing in it.
+        store.putAll(listOf(sampleTxnDto("t2", cents = -500).toDomain()))
+        assertIs<AppError.Validation>((repo.payFromGoal("t2", "g1") as ApiResult.Err).error)
+
+        val gate = CompletableDeferred<Unit>()
+        val paidDto = sofa.copy(paidFromGoal = PaidFromGoalDto("g1", "Couch", "e7", 90_000))
+        server.on("POST /v1/transactions/t1/paid-from-goal") {
+            gate.await()
+            ok(json(PaidFromGoalResult(paidDto, goalDto(80_000))))
+        }
+        val call = async { repo.payFromGoal("t1", "g1") }
+        repo.goals.await { it.value!!.single().saved == Money(80_000) }
+        assertEquals(true, store["t1"]!!.paidFromGoal!!.isPending)
+        gate.complete(Unit)
+        val payment = (call.await() as ApiResult.Ok).value
+        assertEquals("e7", store["t1"]!!.paidFromGoal!!.entryId)
+        assertEquals(true, payment.moneyLeft)
+        assertEquals(1, changed) // budgets refresh
+        assertEquals("""{"goalId":"g1"}""", server.bodyOf(server.requests.last()))
+
+        // Undo fails: the purchase stays paid and the goal keeps what it had.
+        server.on("DELETE /v1/transactions/t1/paid-from-goal") { error(HttpStatusCode.ServiceUnavailable, "internal") }
+        assertIs<ApiResult.Err>(repo.removePaidFromGoal("t1"))
+        assertEquals("e7", store["t1"]!!.paidFromGoal?.entryId)
+        assertEquals(Money(80_000), repo.goal("g1")!!.saved)
+        // Paying again fails locally (already paid).
+        assertIs<AppError.Validation>((repo.payFromGoal("t1", "g1") as ApiResult.Err).error)
+    }
+
+    @Test fun `the fake leaves a paid purchase out of the budget and puts it back on undo`() = runTest(UnconfinedTestDispatcher()) {
+        val b = FakeBackend()
+        val m = b.data.month
+        val t = b.txns.value.first { it.amount.cents > 0 && !it.excluded && it.categoryId != null && !it.isSplit && it.date.yearMonth == m }
+        val spent = b.budgets.refresh(m).let { (it as ApiResult.Ok).value.totalSpent }
+        val couch = b.goals.goals.value.value!!.first { it.name == "Couch" }
+        val paid = (b.goals.payFromGoal(t.id, couch.id) as ApiResult.Ok).value
+        assertEquals(spent - t.amount, (b.budgets.refresh(m) as ApiResult.Ok).value.totalSpent)
+        assertEquals(couch.saved - GoalMath.paidAmount(t.amount, couch.saved), paid.goal.saved)
+        assertEquals("Couch", paid.transaction.paidFromGoal?.goalName)
+        b.goals.removePaidFromGoal(t.id)
+        assertEquals(spent, (b.budgets.refresh(m) as ApiResult.Ok).value.totalSpent)
+        assertEquals(couch.saved, b.goals.goal(couch.id)!!.saved)
+        assertNull(b.txns.value.first { it.id == t.id }.paidFromGoal)
+    }
+
+    @Test fun `removing or restoring a Paid history line, or deleting the goal, updates its purchase`() = runTest(UnconfinedTestDispatcher()) {
+        val server = FakeServer()
+        val store = TransactionStore()
+        var changed = 0
+        val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), CacheCoordinator().apply { onDataChanged { changed++ } }, store)
+        server.on("GET /v1/goals") { ok(json(listOf(goalDto(80_000)))) }
+        val paidEntry = SavingsEntryDto("e7", "g1", "paid", -90_000, "2026-11-20", transactionId = "t1", createdAt = "2026-11-28T21:00:00Z")
+        server.on("GET /v1/goals/g1/entries") { ok(json(listOf(paidEntry, entryDto("e1", 170_000)))) }
+        repo.refresh(); repo.refreshEntries("g1")
+        store.putAll(listOf(sampleTxnDto("t1", "IKEA", cents = 90_000).copy(paidFromGoal = PaidFromGoalDto("g1", "Couch", "e7", 90_000)).toDomain()))
+
+        server.on("DELETE /v1/goals/g1/entries/e7") { ok(json(goalDto(170_000))) }
+        val removed = repo.entries("g1").value.value!!.first { it.id == "e7" }
+        assertIs<ApiResult.Ok<*>>(repo.removeEntry("g1", "e7"))
+        assertNull(store["t1"]!!.paidFromGoal)
+
+        server.on("POST /v1/goals/g1/entries/e7/restore") { ok(json(GoalEntryResult(goalDto(80_000), paidEntry))) }
+        assertIs<ApiResult.Ok<*>>(repo.restoreEntry("g1", removed))
+        assertEquals("e7", store["t1"]!!.paidFromGoal?.entryId)
+
+        val before = changed
+        server.on("DELETE /v1/goals/g1") { ok(json(Unit), HttpStatusCode.NoContent) }
+        assertIs<ApiResult.Ok<*>>(repo.delete("g1"))
+        assertNull(store["t1"]!!.paidFromGoal)
+        assertEquals(before + 1, changed) // budgets refresh
     }
 }

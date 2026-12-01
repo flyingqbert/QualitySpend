@@ -15,6 +15,10 @@ import com.qualityspend.shared.model.Connection
 import com.qualityspend.shared.model.ConnectionStatus
 import com.qualityspend.shared.model.Device
 import com.qualityspend.shared.model.withSaved
+import com.qualityspend.shared.model.afterPaying
+import com.qualityspend.shared.model.afterUnpaying
+import com.qualityspend.shared.model.GoalPayment
+import com.qualityspend.shared.model.PaidFromGoal
 import com.qualityspend.shared.model.reopened
 import com.qualityspend.shared.model.SavingsGoal
 import com.qualityspend.shared.model.SavingsEntry
@@ -44,6 +48,7 @@ import com.qualityspend.shared.repo.GoalsRepository
 import com.qualityspend.shared.repo.LabelsRepository
 import com.qualityspend.shared.repo.problem
 import com.qualityspend.shared.repo.entryProblem
+import com.qualityspend.shared.repo.payProblem
 import com.qualityspend.shared.repo.ledgerOrder
 import com.qualityspend.shared.repo.removeProblem
 import com.qualityspend.shared.repo.OverviewRepository
@@ -127,6 +132,19 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
     internal fun overviewTxns(): List<Transaction> {
         val off = connections.value.flatMap { c -> c.accounts.filter { !it.inOverview }.map { it.id } }.toSet()
         return visibleTxns().filterNot { it.accountId in off }
+    }
+
+    /** Like the server's SPENDING_TRANSACTIONS: purchases paid from savings are left out of spending. */
+    internal fun spendingTxns(): List<Transaction> = overviewTxns().filter { it.countsInSpending }
+
+    /**
+     * Adds [t] to (sign 1) or takes it out of (sign -1) November's per-category spending, split lines included.
+     * ("Paid from savings"; the brief's uncategorized total is fixed.)
+     */
+    internal fun countInBudget(t: Transaction, sign: Int) {
+        if (t.date.yearMonth != data.month || t.excluded) return
+        val parts = if (t.isSplit) t.splits.map { it.categoryId to it.amount.cents } else listOfNotNull(t.categoryId?.let { it to t.amount.cents })
+        parts.forEach { (c, cents) -> spentInMonth[c] = (spentInMonth[c] ?: 0L) + sign * cents }
     }
 
     internal fun visibleTxns(): List<Transaction> {
@@ -492,7 +510,7 @@ private class FakeOverviewRepository(private val b: FakeBackend) : OverviewRepos
             month = m,
             budget = b.budgetFor(m),
             needsReviewCount = review.size,
-            uncategorizedCount = b.overviewTxns().count { it.date.yearMonth == m && it.isUncategorized },
+            uncategorizedCount = b.spendingTxns().count { it.date.yearMonth == m && it.isUncategorized },
             reviewPreview = review.take(5),
             connections = b.connections.value,
         )
@@ -560,8 +578,11 @@ private class FakeGoalsRepository(private val b: FakeBackend) : GoalsRepository 
         b.takeFailure()?.let { return ApiResult.Err(it) }
         val g = find(id) ?: return ApiResult.Err(AppError.NotFound())
         val updated = when {
-            status == GoalStatus.Active && g.status == GoalStatus.Completed -> g.reopened(today)
+            status == GoalStatus.Active && !g.status.holdsMoney -> g.reopened(today)
             status == GoalStatus.Active -> g
+            status == GoalStatus.Paid && !g.status.holdsMoney -> g
+            status == GoalStatus.Paid && b.goalLedgers[id].orEmpty().none { it.kind == EntryKind.Paid } ->
+                return ApiResult.Err(AppError.Validation("Mark a purchase as paid from this goal first."))
             else -> g.copy(status = status)
         }
         put(updated); publish()
@@ -570,6 +591,8 @@ private class FakeGoalsRepository(private val b: FakeBackend) : GoalsRepository 
 
     override suspend fun delete(id: String): ApiResult<Unit> {
         b.takeFailure()?.let { return ApiResult.Err(it) }
+        // Its purchases count in budgets again (the server deletes the goal's ledger with it).
+        b.txns.value.filter { it.paidFromGoal?.goalId == id }.forEach { setPaidFrom(it.id, null) }
         b.goalList.update { l -> l.filterNot { it.id == id } }
         b.goalLedgers.remove(id)
         publish()
@@ -602,7 +625,9 @@ private class FakeGoalsRepository(private val b: FakeBackend) : GoalsRepository 
         b.takeFailure()?.let { return ApiResult.Err(it) }
         b.goalLedgers[goalId] = b.goalLedgers[goalId].orEmpty().filterNot { it.id == entryId }
         val updated = g.withSaved(-e.amount, today)
-        put(updated); publish()
+        put(updated)
+        e.transactionId?.let { setPaidFrom(it, null) }
+        publish()
         return ok(updated)
     }
 
@@ -610,8 +635,51 @@ private class FakeGoalsRepository(private val b: FakeBackend) : GoalsRepository 
         b.takeFailure()?.let { return ApiResult.Err(it) }
         val g = find(goalId) ?: return ApiResult.Err(AppError.NotFound())
         if (!g.status.holdsMoney) return ApiResult.Err(AppError.Validation("This goal is complete. Reopen it to change its history."))
+        if (entry.transactionId != null && b.txns.value.any { it.id == entry.transactionId && it.paidFromGoal != null }) {
+            return ApiResult.Err(AppError.Validation("That purchase is already paid from a goal."))
+        }
         b.goalLedgers[goalId] = (b.goalLedgers[goalId].orEmpty() + entry).sortedWith(ledgerOrder)
-        put(g.withSaved(entry.amount, today)); publish()
+        put(g.withSaved(entry.amount, today))
+        entry.transactionId?.let { setPaidFrom(it, PaidFromGoal(goalId, g.name, entry.id, -entry.amount)) }
+        publish()
         return ok(entry)
+    }
+
+    override suspend fun payFromGoal(transactionId: String, goalId: String): ApiResult<GoalPayment> {
+        val t = b.txns.value.firstOrNull { it.id == transactionId } ?: return ApiResult.Err(AppError.NotFound())
+        val g = find(goalId) ?: return ApiResult.Err(AppError.NotFound())
+        payProblem(t, g)?.let { return ApiResult.Err(it) }
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        val amount = GoalMath.paidAmount(t.amount, g.saved)
+        val e = SavingsEntry(b.newId("entry"), goalId, EntryKind.Paid, -amount, t.date, transactionId, t.merchant, b.data.now)
+        b.goalLedgers[goalId] = (b.goalLedgers[goalId].orEmpty() + e).sortedWith(ledgerOrder)
+        val goal = g.afterPaying(amount, today)
+        put(goal)
+        val paid = setPaidFrom(transactionId, PaidFromGoal(goalId, g.name, e.id, amount))!!
+        publish()
+        return ok(GoalPayment(paid, goal, reachedBefore = g.status == GoalStatus.Reached))
+    }
+
+    override suspend fun removePaidFromGoal(transactionId: String): ApiResult<GoalPayment> {
+        val t = b.txns.value.firstOrNull { it.id == transactionId } ?: return ApiResult.Err(AppError.NotFound())
+        val p = t.paidFromGoal ?: return ApiResult.Err(AppError.NotFound())
+        val g = find(p.goalId) ?: return ApiResult.Err(AppError.NotFound())
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        b.goalLedgers[g.id] = b.goalLedgers[g.id].orEmpty().filterNot { it.id == p.entryId }
+        val goal = g.afterUnpaying(p.amount, today)
+        put(goal)
+        val back = setPaidFrom(transactionId, null)!!
+        publish()
+        return ok(GoalPayment(back, goal))
+    }
+
+    /** The purchase's "Paid from", with November's budget following (left out while paid). */
+    private fun setPaidFrom(transactionId: String, paid: PaidFromGoal?): Transaction? {
+        val t = b.txns.value.firstOrNull { it.id == transactionId } ?: return null
+        if ((t.paidFromGoal == null) != (paid == null)) b.countInBudget(t, if (paid == null) 1 else -1)
+        val updated = t.copy(paidFromGoal = paid)
+        b.txns.update { l -> l.map { if (it.id == transactionId) updated else it } }
+        b.txnsChanged()
+        return updated
     }
 }

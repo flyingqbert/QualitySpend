@@ -64,6 +64,7 @@ import com.qualityspend.app.ui.designsystem.components.RollsOverChip
 import com.qualityspend.app.ui.designsystem.components.SectionHeader
 import com.qualityspend.app.ui.designsystem.components.SkeletonList
 import com.qualityspend.app.ui.designsystem.components.SplitChip
+import com.qualityspend.app.ui.designsystem.components.PaidFromChip
 import com.qualityspend.app.ui.designsystem.components.TransactionRow
 import com.qualityspend.app.ui.designsystem.components.TransactionRowModel
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
@@ -136,7 +137,7 @@ fun CatalogChips() = CatalogPage("Chips & status") {
     Caption("Status chips (R1 §1)")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         CategoryChip("Groceries"); CategoryChip("Uncategorized", uncategorized = true)
-        NeedsReviewChip(); PendingChip(); SplitChip(2); LabelChip("Kids"); ExampleStateChip(); RollsOverChip()
+        NeedsReviewChip(); PendingChip(); SplitChip(2); LabelChip("Kids"); PaidFromChip("Paid from Couch"); ExampleStateChip(); RollsOverChip()
     }
     Caption("Status text")
     ConnectionStatusText(ConnectionState.Connected, detail = null)

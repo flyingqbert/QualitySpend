@@ -7,8 +7,10 @@ import com.qualityspend.db.Tx
 import com.qualityspend.db.date
 import com.qualityspend.db.uuid
 import com.qualityspend.db.uuidOrNull
+import com.qualityspend.conflict
 import com.qualityspend.notFound
 import com.qualityspend.shared.api.BulkTransactionUpdate
+import com.qualityspend.shared.api.PaidFromGoalDto
 import com.qualityspend.shared.api.SplitDto
 import com.qualityspend.shared.api.TransactionDto
 import com.qualityspend.shared.api.TransactionPage
@@ -120,6 +122,10 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
                 val labels = requireAllOwned(Owned.LABEL, ids, userId, "labelIds")
                 update("DELETE FROM transaction_labels WHERE transaction_id = ?", id)
                 labels.forEach { addTransactionLabel(id, it) }
+            }
+            if (req.excluded == true && exists("SELECT 1 FROM savings_entries WHERE transaction_id = ? AND kind = 'paid' AND removed_at IS NULL", id)) {
+                // Excluded rows aren't spending, so they can't be paid from savings: undo that first.
+                throw conflict("Remove Paid from savings first.", "paid_from_savings")
             }
             req.excluded?.let { update("UPDATE transactions SET excluded = ?, updated_at = now() WHERE id = ?", it, id) }
             req.reviewed?.let { setReviewed(listOf(id), it) }
@@ -245,6 +251,13 @@ internal fun Tx.toDtos(rows: List<TxnRow>): List<TransactionDto> {
         uuids(rows.map { it.id }),
     ) { it.uuid("transaction_id") to SplitDto(it.uuid("category_id").toString(), it.getLong("amount_cents")) }
         .groupBy({ it.first }, { it.second })
+    val paid = query(
+        """SELECT e.transaction_id, e.id, e.amount_cents, g.id AS goal_id, g.name FROM savings_entries e
+           JOIN savings_goals g ON g.id = e.goal_id
+           WHERE e.transaction_id = ANY(?) AND e.kind = 'paid' AND e.removed_at IS NULL""",
+        uuids(rows.map { it.id }),
+    ) { it.uuid("transaction_id") to PaidFromGoalDto(it.uuid("goal_id").toString(), it.getString("name"), it.uuid("id").toString(), -it.getLong("amount_cents")) }
+        .toMap()
 
     return rows.map { r ->
         TransactionDto(
@@ -262,6 +275,7 @@ internal fun Tx.toDtos(rows: List<TxnRow>): List<TransactionDto> {
             note = r.note,
             labelIds = labels[r.id].orEmpty(),
             splits = splits[r.id].orEmpty(),
+            paidFromGoal = paid[r.id],
         )
     }
 }

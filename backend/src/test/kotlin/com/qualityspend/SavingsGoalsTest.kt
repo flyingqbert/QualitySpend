@@ -5,6 +5,16 @@ import com.qualityspend.plaid.PlaidAccount
 import com.qualityspend.service.SavingsJob
 import com.qualityspend.shared.api.AccountUpdate
 import com.qualityspend.shared.api.AddEntryRequest
+import com.qualityspend.shared.api.BudgetMonthDto
+import com.qualityspend.shared.api.CategoryDto
+import com.qualityspend.shared.api.OverviewDto
+import com.qualityspend.shared.api.SplitDto
+import com.qualityspend.shared.api.SplitsRequest
+import com.qualityspend.shared.api.PaidFromGoalResult
+import com.qualityspend.shared.api.PayFromGoalRequest
+import com.qualityspend.shared.api.TransactionDto
+import com.qualityspend.shared.api.TransactionPage
+import com.qualityspend.shared.api.TransactionUpdate
 import com.qualityspend.shared.api.ConnectionDto
 import com.qualityspend.shared.api.CreateGoalRequest
 import com.qualityspend.shared.api.ErrorResponse
@@ -26,12 +36,15 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.isSuccess
 import java.time.LocalDate
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class SavingsGoalsTest {
@@ -367,6 +380,212 @@ class SavingsGoalsTest {
         assertEquals(HttpStatusCode.Conflict, r.status)
         assertEquals("already_paid", r.body<ErrorResponse>().code)
         assertEquals(saved, matt.goals().single().savedCents)
+    }
+
+    private suspend fun HttpClient.txns(): List<TransactionDto> = get("/v1/transactions").body<TransactionPage>().items
+    private suspend fun HttpClient.byMerchant(m: String) = txns().single { it.merchant == m }
+    private suspend fun HttpClient.spentInNovember() = get("/v1/budgets/2026-11").body<BudgetMonthDto>().totalSpentCents
+    private suspend fun HttpClient.pay(txnId: String, goalId: String) = post("/v1/transactions/$txnId/paid-from-goal") { setBody(PayFromGoalRequest(goalId)) }
+    private suspend fun HttpClient.add(goalId: String, cents: Long) = post("/v1/goals/$goalId/entries") { setBody(AddEntryRequest("one_time", cents)) }
+
+    @Test fun `a purchase paid from savings leaves budgets in full, and removing that puts it back`() = services { _ ->
+        val matt = clientFor("matt")
+        plaid.page(added = listOf(txn("t-sofa", "IKEA", 900.0), txn("t-lamp", "Target", 40.0), txn("t-refund", "Costco", -20.0)))
+        val goal = matt.create(couch(matt.checking()))
+        val sofa = matt.byMerchant("IKEA")
+        val before = matt.spentInNovember()
+
+        // Nothing saved yet: refused.
+        assertEquals(HttpStatusCode.BadRequest, matt.pay(sofa.id, goal.id).status)
+        matt.add(goal.id, 60_000)
+
+        // $900 purchase, $600 saved: the goal gives what it has and is closed; the purchase leaves the budget in full.
+        val paid = matt.pay(sofa.id, goal.id).also { assertEquals(HttpStatusCode.OK, it.status) }.body<PaidFromGoalResult>()
+        assertEquals("paid", paid.goal.status)
+        assertEquals(0, paid.goal.savedCents)
+        assertEquals(60_000, paid.transaction.paidFromGoal?.amountCents)
+        assertEquals("Couch", paid.transaction.paidFromGoal?.goalName)
+        assertEquals(before - 90_000, matt.spentInNovember())
+        assertNotNull(matt.byMerchant("IKEA").paidFromGoal) // still in Transactions
+        matt.pay(sofa.id, goal.id).also {
+            assertEquals(HttpStatusCode.Conflict, it.status)
+            assertEquals("already_paid", it.body<ErrorResponse>().code)
+        }
+
+        // Undo: back in the budget, and the goal reopens with its money.
+        val undone = matt.delete("/v1/transactions/${sofa.id}/paid-from-goal").body<PaidFromGoalResult>()
+        assertNull(undone.transaction.paidFromGoal)
+        assertEquals("active", undone.goal.status)
+        assertEquals(60_000, undone.goal.savedCents)
+        assertEquals(before, matt.spentInNovember())
+        assertEquals(HttpStatusCode.NotFound, matt.delete("/v1/transactions/${sofa.id}/paid-from-goal").status)
+
+        // Money left: the goal keeps it until "Release it" (status paid), which can be undone (reopen).
+        matt.add(goal.id, 100_000)
+        val partial = matt.pay(sofa.id, goal.id).body<PaidFromGoalResult>()
+        assertEquals("active", partial.goal.status)
+        assertEquals(70_000, partial.goal.savedCents)
+        val lamp = matt.byMerchant("Target")
+        assertEquals(HttpStatusCode.OK, matt.pay(lamp.id, goal.id).status) // several purchases, one goal
+        assertEquals(66_000, matt.goals().single().savedCents)
+        val released: SavingsGoalDto = matt.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(status = "paid")) }.body()
+        assertEquals("paid", released.status)
+        assertEquals("goal_closed", matt.add(goal.id, 100).body<ErrorResponse>().code)
+        val reopened: SavingsGoalDto = matt.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(status = "active")) }.body()
+        assertEquals("active", reopened.status)
+
+        // Not spending: refunds and excluded rows. Someone else's purchase or goal: 404.
+        assertEquals(HttpStatusCode.BadRequest, matt.pay(matt.byMerchant("Costco").id, goal.id).status)
+        matt.delete("/v1/transactions/${lamp.id}/paid-from-goal")
+        matt.patch("/v1/transactions/${lamp.id}") { setBody(TransactionUpdate(excluded = true)) }
+        assertEquals(HttpStatusCode.BadRequest, matt.pay(lamp.id, goal.id).status)
+        val ana = clientFor("ana")
+        assertEquals(HttpStatusCode.NotFound, ana.pay(sofa.id, goal.id).status)
+        assertEquals(HttpStatusCode.NotFound, ana.delete("/v1/transactions/${sofa.id}/paid-from-goal").status)
+        assertEquals(HttpStatusCode.NotFound, matt.pay(sofa.id, UUID.randomUUID().toString()).status)
+    }
+
+    @Test fun `paid from savings moves to the posted purchase when a pending one posts`() = services { _ ->
+        val matt = clientFor("matt")
+        plaid.page(added = listOf(txn("sofa-p", "IKEA", 900.0, pending = true)))
+        val connection = matt.link()
+        val checking = connection.accounts.first { it.type == "depository" }.id
+        val goal = matt.create(couch(checking))
+        matt.add(goal.id, 100_000)
+        val pending = matt.byMerchant("IKEA")
+        assertEquals(HttpStatusCode.OK, matt.pay(pending.id, goal.id).status)
+        val before = matt.spentInNovember()
+
+        plaid.page(added = listOf(txn("sofa", "IKEA", 900.0, pendingId = "sofa-p")), removed = listOf("sofa-p"))
+        matt.post("/v1/connections/${connection.id}/sync")
+
+        val posted = matt.byMerchant("IKEA")
+        assertEquals(false, posted.pending)
+        assertEquals(goal.id, posted.paidFromGoal?.goalId)
+        assertEquals(90_000, posted.paidFromGoal?.amountCents)
+        assertEquals(posted.id, matt.entries(goal.id).first { it.kind == "paid" }.transactionId)
+        assertEquals(10_000, matt.goals().single().savedCents)
+        assertEquals(before, matt.spentInNovember()) // still out of the budget
+    }
+
+    private suspend fun HttpClient.budgetLine(name: String) =
+        get("/v1/budgets/2026-11").body<BudgetMonthDto>().lines.first { it.categoryName == name }.spentCents
+    private suspend fun HttpClient.unpay(txnId: String) = delete("/v1/transactions/$txnId/paid-from-goal")
+
+    @Test fun `a charge that posts for less takes only that from the goal`() = services { _ ->
+        val matt = clientFor("matt")
+        plaid.page(added = listOf(txn("sofa-p", "IKEA", 900.0, pending = true)))
+        val connection = matt.link()
+        val goal = matt.create(couch(connection.accounts.first { it.type == "depository" }.id))
+        matt.add(goal.id, 100_000)
+        matt.pay(matt.byMerchant("IKEA").id, goal.id)
+        assertEquals(10_000, matt.goals().single().savedCents)
+
+        plaid.page(added = listOf(txn("sofa", "IKEA", 850.0, pendingId = "sofa-p")), removed = listOf("sofa-p"))
+        matt.post("/v1/connections/${connection.id}/sync")
+        assertEquals(85_000, matt.byMerchant("IKEA").paidFromGoal?.amountCents)
+        assertEquals(15_000, matt.goals().single().savedCents)
+    }
+
+    @Test fun `a paid purchase the bank removes gives the goal its money back`() = services { s ->
+        val matt = clientFor("matt")
+        plaid.page(added = listOf(txn("sofa-p", "IKEA", 900.0, pending = true)))
+        val connection = matt.link()
+        val goal = matt.create(couch(connection.accounts.first { it.type == "depository" }.id))
+        matt.add(goal.id, 90_000)
+        assertEquals("paid", matt.pay(matt.byMerchant("IKEA").id, goal.id).body<PaidFromGoalResult>().goal.status)
+
+        // The hold is dropped: removed, nothing posted in its place.
+        plaid.page(removed = listOf("sofa-p"))
+        matt.post("/v1/connections/${connection.id}/sync")
+        val after = matt.goals().single()
+        assertEquals("active", after.status)
+        assertEquals(90_000, after.savedCents)
+        // Its "Paid" line can't come back: the purchase is gone.
+        val entry = s.db.tx { one("SELECT id FROM savings_entries WHERE kind = 'paid'") { it.getObject("id", UUID::class.java) }!! }
+        matt.post("/v1/goals/${goal.id}/entries/$entry/restore").also {
+            assertEquals(HttpStatusCode.Conflict, it.status)
+            assertEquals("purchase_removed", it.body<ErrorResponse>().code)
+        }
+    }
+
+    @Test fun `split, hidden, excluded, completed and uncategorized purchases paid from savings`() = services { _ ->
+        val matt = clientFor("matt")
+        plaid.page(added = listOf(txn("t-target", "Target", 100.0), txn("t-odd", "Odd shop", 30.0, primary = null)))
+        val checking = matt.checking()
+        val goal = matt.create(couch(checking))
+        matt.add(goal.id, 500_000)
+        val categories: List<CategoryDto> = matt.get("/v1/categories").body()
+        fun cat(name: String) = categories.first { it.name == name }.id
+
+        // Split: every line leaves the budget.
+        val target = matt.byMerchant("Target")
+        matt.put("/v1/transactions/${target.id}/splits") { setBody(SplitsRequest(listOf(SplitDto(cat("Household"), 6_000), SplitDto(cat("Kids & school"), 4_000)))) }
+        val household = matt.budgetLine("Household")
+        val kids = matt.budgetLine("Kids & school")
+        matt.pay(target.id, goal.id)
+        assertEquals(household - 6_000, matt.budgetLine("Household"))
+        assertEquals(kids - 4_000, matt.budgetLine("Kids & school"))
+
+        // Excluding a paid purchase is refused (excluded rows aren't spending).
+        matt.patch("/v1/transactions/${target.id}") { setBody(TransactionUpdate(excluded = true)) }.also {
+            assertEquals(HttpStatusCode.Conflict, it.status)
+            assertEquals("paid_from_savings", it.body<ErrorResponse>().code)
+        }
+
+        // Uncategorized: left out of Overview's uncategorized count too.
+        suspend fun uncategorized() = matt.get("/v1/overview?month=2026-11").body<OverviewDto>().uncategorizedCount
+        val odd = matt.byMerchant("Odd shop")
+        val before = uncategorized()
+        matt.pay(odd.id, goal.id)
+        assertEquals(before - 1, uncategorized())
+
+        // A completed goal stays completed when a payment is undone; the purchase counts again.
+        matt.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(status = "completed")) }
+        val undone = matt.unpay(odd.id).body<PaidFromGoalResult>()
+        assertEquals("completed", undone.goal.status)
+        assertEquals(before, uncategorized())
+
+        // Hidden account: 404 both ways.
+        val visa = matt.get("/v1/connections").body<List<ConnectionDto>>().single().accounts.first { it.type == "credit" }.id
+        matt.patch("/v1/accounts/$visa") { setBody(AccountUpdate(shown = false)) }
+        assertEquals(HttpStatusCode.NotFound, matt.unpay(target.id).status)
+        val other = matt.create(couch(checking).copy(name = "Rug"))
+        matt.add(other.id, 10_000)
+        assertEquals(HttpStatusCode.NotFound, matt.pay(odd.id, other.id).status)
+    }
+
+    @Test fun `the bank changing an amount caps the payment, and unlinking the bank undoes it`() = services { _ ->
+        val matt = clientFor("matt")
+        plaid.page(added = listOf(txn("t-sofa", "IKEA", 900.0)))
+        val connection = matt.link()
+        val goal = matt.create(couch(connection.accounts.first { it.type == "depository" }.id))
+        matt.add(goal.id, 100_000)
+        matt.pay(matt.byMerchant("IKEA").id, goal.id)
+
+        plaid.page(modified = listOf(txn("t-sofa", "IKEA", 850.0)))
+        matt.post("/v1/connections/${connection.id}/sync")
+        assertEquals(85_000, matt.byMerchant("IKEA").paidFromGoal?.amountCents)
+        assertEquals(15_000, matt.goals().single().savedCents)
+
+        assertEquals(true, matt.delete("/v1/connections/${connection.id}").status.isSuccess())
+        assertEquals(100_000, matt.goals().single().savedCents)
+    }
+
+    @Test fun `a removed purchase gives a completed goal its money back, and it stays completed`() = services { _ ->
+        val matt = clientFor("matt")
+        plaid.page(added = listOf(txn("sofa-p", "IKEA", 300.0, pending = true)))
+        val connection = matt.link()
+        val goal = matt.create(couch(connection.accounts.first { it.type == "depository" }.id))
+        matt.add(goal.id, 100_000)
+        matt.pay(matt.byMerchant("IKEA").id, goal.id)
+        matt.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(status = "completed")) }
+
+        plaid.page(removed = listOf("sofa-p"))
+        matt.post("/v1/connections/${connection.id}/sync")
+        val after = matt.goals().single()
+        assertEquals("completed", after.status)
+        assertEquals(100_000, after.savedCents)
     }
 
     @Test fun `accounts report what's set aside`() = services { _ ->

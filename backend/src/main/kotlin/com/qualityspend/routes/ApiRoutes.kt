@@ -10,6 +10,7 @@ import com.qualityspend.shared.api.AccountUpdate
 import com.qualityspend.shared.api.AddEntryRequest
 import com.qualityspend.shared.api.BulkTransactionUpdate
 import com.qualityspend.shared.api.CreateGoalRequest
+import com.qualityspend.shared.api.PayFromGoalRequest
 import com.qualityspend.shared.api.UpdateGoalRequest
 import com.qualityspend.shared.api.BulkUpdateResponse
 import com.qualityspend.shared.api.CreateCategoryRequest
@@ -134,6 +135,14 @@ private fun Route.transactionRoutes(s: Services) {
     post("/transactions/bulk") {
         val n = s.transactions.bulkUpdate(call.ctx.userId, call.receive<BulkTransactionUpdate>())
         call.respond(BulkUpdateResponse(n))
+    }
+    // Paid from savings: the purchase is left out of budgets; DELETE undoes it.
+    post("/transactions/{id}/paid-from-goal") {
+        val goalId = call.receive<PayFromGoalRequest>().goalId.toUuidOr400("goalId")
+        call.respond(s.savings.payFromGoal(call.ctx.userId, call.idParam(), goalId, call.ctx.zone))
+    }
+    delete("/transactions/{id}/paid-from-goal") {
+        call.respond(s.savings.unpayFromGoal(call.ctx.userId, call.idParam(), call.ctx.zone))
     }
     put("/transactions/{id}/splits") {
         call.respond(s.transactions.setSplits(call.ctx.userId, call.idParam(), call.receive<SplitsRequest>().splits))

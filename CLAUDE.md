@@ -57,7 +57,8 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
   linking a bank once shows it on every device. Apps only ever see our JWT.
 - Every user-owned query checks ownership (404, not 403, for other people's rows). Hidden accounts are
   filtered in one place: `backend/.../service/Visibility.kt` (`VISIBLE_TRANSACTIONS`; `OVERVIEW_TRANSACTIONS` for
-  Overview/budget totals, which also drops accounts with "Count in Overview" off); use them in new reads.
+  Overview counts and lists, which also drops accounts with "Count in Overview" off; `SPENDING_TRANSACTIONS` for
+  budget and spending totals, which also drops purchases paid from savings); use them in new reads.
 - A category picked by hand (`category_source = manual`) is never overwritten by rules or syncs.
 - A transaction a rule categorizes (sync, apply-to-past, Run all rules) skips Needs review.
 - Errors: `AppError.readMessage` for failed loads/refreshes/syncs, `.message` for failed saves.

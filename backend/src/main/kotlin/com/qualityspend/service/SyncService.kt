@@ -39,6 +39,8 @@ class SyncService(
     private val recurring: RecurringTagger = RecurringTagger(),
 ) {
     private val log = LoggerFactory.getLogger(SyncService::class.java)
+    /** The clock savings dates use (injected in tests). */
+    internal val clock get() = savings.clock
     private val locks = ConcurrentHashMap<UUID, Mutex>()
 
     suspend fun sync(itemId: UUID): SyncResultDto = locks.computeIfAbsent(itemId) { Mutex() }.withLock {
@@ -91,6 +93,11 @@ class SyncService(
             // the pending version is deleted (in "removed").
             added.forEach { applyAdded(ctx, it) }
             modified.forEach { applyModified(ctx, it) }
+            // A removed purchase that was paid from savings gives the goal its money back first.
+            if (removed.isNotEmpty()) {
+                val gone = removed.mapNotNull { one("SELECT id FROM transactions WHERE plaid_txn_id = ? AND user_id = ?", it, item.userId) { r -> r.uuid("id") } }
+                releasePaid(gone, userToday(item.userId, savings.clock))
+            }
             removed.forEach { update("DELETE FROM transactions WHERE plaid_txn_id = ? AND user_id = ?", it, item.userId) }
             update(
                 """UPDATE plaid_items SET sync_cursor = ?, last_synced_at = now(),
@@ -181,6 +188,9 @@ class SyncService(
             update("UPDATE transaction_labels SET transaction_id = ? WHERE transaction_id = ?", newId, prior.id)
             // Split lines only still add up if the amount didn't change between pending and posted.
             if (!amountChanged) update("UPDATE splits SET transaction_id = ? WHERE transaction_id = ?", newId, prior.id)
+            // "Paid from savings" carries over too; a charge that posted for less takes only that from the goal.
+            update("UPDATE savings_entries SET transaction_id = ? WHERE transaction_id = ?", newId, prior.id)
+            if (amount < prior.amount) fitPaidToAmount(newId, amount, userToday(ctx.userId, savings.clock))
             update("DELETE FROM transactions WHERE id = ?", prior.id)
         }
         decision?.labelIds?.forEach { addTransactionLabel(newId, it) }
@@ -204,6 +214,8 @@ class SyncService(
                    plaid_category_primary = ?, plaid_category_detailed = ?, updated_at = now() WHERE id = ?""",
             account.id, LocalDate.parse(t.date), merchantOf(t), amount, t.pending, pfc?.primary, pfc?.detailed, existing.id,
         )
+        // Paid from savings: the goal never gives more than the purchase now costs.
+        fitPaidToAmount(existing.id, amount, userToday(ctx.userId, savings.clock))
         if (existing.source != CategorySource.Manual) {
             val d = ctx.decide(t, account)
             update(

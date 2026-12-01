@@ -89,7 +89,14 @@ Rules:
 - A field whose error words don't fit under it (a narrow field inside a sentence) passes `showErrorText = false` to
   `QsTextField` (border + TalkBack state stay) and shows `FieldError(text)` below the group. Confirm dialogs for deletes
   pass `destructive = true` (danger-colored confirm).
-- Money set aside in savings goals: the piggy bank (`FeatureIcons.Savings`, accent) + words in ink ("$1,700.00 set aside";
+- Paid from savings (detail screen): open the purchase, tap "Pay from savings" (under Split), tap a goal in the sheet
+  (`GoalPickerSheet`, a `PickerList` of goals that hold money; `PickerOption.subtitle` "$1,700 saved", or "covers $100 of
+  $212.63" when short). Emptied goals close on their own; a goal still saving keeps what's left ("$1,487.37 still in Couch"
+  in the snackbar, with Undo); only a reached goal asks with `MoneyLeftSheet`: "Keep $150 in Couch" (primary; dismissing
+  keeps) or "Take $150 out" (marks the goal paid). Once paid the row reads "Paid from Couch" / "$212.63 · Left out of
+  budgets" with Remove (Undo pays it again). Lists show the neutral `PaidFromChip` ("Paid from Couch", piggy bank, like
+  Split / labels). The reached goal sheet hints at it; deleting a goal with paid purchases says they count again.
+- Money set aside in savings goals: the piggy bank (`QsIcons.Savings`, accent) + words in ink ("$1,700.00 set aside";
   accent text would read as a link). Free to spend below $0 uses the warning style with icon and words, like over budget
   (`OverByText`; `maxLines = Int.MAX_VALUE` where the sentence has its own line). Account rows with that line are one line
   taller than the others.

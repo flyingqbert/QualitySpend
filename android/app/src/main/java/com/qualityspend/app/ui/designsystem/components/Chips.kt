@@ -113,6 +113,13 @@ fun LabelChip(name: String, modifier: Modifier = Modifier) {
     StaticChip(name, c.surface, c.ink, c.hairline, ChipBorder.Solid, modifier, icon = QsIcons.Tag)
 }
 
+/** "Paid from Couch": a purchase paid from a savings goal. Neutral chip with the piggy bank (like Split / labels). */
+@Composable
+fun PaidFromChip(text: String, modifier: Modifier = Modifier) {
+    val c = QsTheme.colors
+    StaticChip(text, c.surface, c.ink, c.hairline, ChipBorder.Solid, modifier, icon = QsIcons.Savings)
+}
+
 /** "Example state" pill on placeholder cards. */
 @Composable
 fun ExampleStateChip(modifier: Modifier = Modifier) {

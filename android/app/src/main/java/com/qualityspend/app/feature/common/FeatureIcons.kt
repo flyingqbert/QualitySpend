@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
+import com.qualityspend.app.ui.designsystem.icons.QsIcons
 
 /**
  * Icons the feature screens need that `QsIcons` doesn't have yet. Same construction as QsIcons
@@ -19,14 +20,8 @@ object FeatureIcons {
     val Note = icon("Note", "M5 4h14v16H5z", "M8.5 9h7M8.5 13h7M8.5 17h4")
     val ArrowLeftRight = icon("ArrowLeftRight", "M4 8h16M16 4l4 4-4 4", "M20 16H4M8 12l-4 4 4 4")
     val Minus = icon("Minus", "M5 12h14")
-    /** Money set aside in savings goals: a piggy bank (body, snout, ear, two legs, coin slot). */
-    val Savings = icon(
-        "Savings",
-        "M19 11.5c0 3.6-3.1 6-7 6s-7-2.4-7-6 3.1-6 7-6c1.5 0 2.9.3 4 .9l2-1.4v2.9c.6.8 1 1.6 1 2.6z",
-        "M19 10.5h1.5v2.5H19",
-        "M8.5 17v2.5M15.5 17v2.5",
-        "M10 8.5h4",
-    )
+    /** Money set aside in savings goals: a piggy bank. Now in the design system (the "Paid from" chip uses it). */
+    val Savings = QsIcons.Savings
 }
 
 private fun icon(name: String, vararg paths: String): ImageVector =

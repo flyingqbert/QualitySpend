@@ -160,7 +160,12 @@ class ConnectionService(
         } catch (e: PlaidException) {
             if (e.errorCode != "ITEM_NOT_FOUND") throw e
         }
-        db.tx { update("DELETE FROM plaid_items WHERE id = ?", itemId) }
+        db.tx {
+            // Purchases paid from savings go with the bank: their goals get the money back.
+            val gone = query("SELECT t.id FROM transactions t JOIN accounts a ON a.id = t.account_id WHERE a.item_id = ?", itemId) { it.uuid("id") }
+            releasePaid(gone, userToday(userId, sync.clock))
+            update("DELETE FROM plaid_items WHERE id = ?", itemId)
+        }
     }
 
     /** Reacts to a (verified) Plaid webhook. Unknown items and webhook types are ignored. */

@@ -87,7 +87,7 @@ internal class OverviewRepositoryImpl(
         val overviewAccounts = o.connections.flatMap { it.accounts }.filter { it.shown && it.inOverview }.map { it.id }.toSet()
         fun inScope(t: Transaction) = t.date.yearMonth == o.month && t.accountId in overviewAccounts
         fun needsReviewHere(t: Transaction) = inScope(t) && t.needsReview
-        fun uncategorized(t: Transaction) = inScope(t) && t.isUncategorized
+        fun uncategorized(t: Transaction) = inScope(t) && t.countsInSpending && t.isUncategorized
         fun delta(test: (Transaction) -> Boolean) = (if (test(a)) 1 else 0) - (if (test(b)) 1 else 0)
         val reviewDelta = delta(::needsReviewHere)
         val uncatDelta = delta(::uncategorized)

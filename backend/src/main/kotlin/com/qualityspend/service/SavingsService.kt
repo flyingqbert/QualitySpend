@@ -11,6 +11,7 @@ import com.qualityspend.notFound
 import com.qualityspend.shared.api.AddEntryRequest
 import com.qualityspend.shared.api.CreateGoalRequest
 import com.qualityspend.shared.api.GoalEntryResult
+import com.qualityspend.shared.api.PaidFromGoalResult
 import com.qualityspend.shared.api.SavingsEntryDto
 import com.qualityspend.shared.api.SavingsGoalDto
 import com.qualityspend.shared.api.UpdateGoalRequest
@@ -130,8 +131,8 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
         req.schedule?.let { checkSchedule(it, req.scheduleDay ?: 1) }
         req.scheduleDay?.let { checkSchedule(DAY_OF_MONTH, it) }
         val status = req.status?.let { s ->
-            GoalStatus.entries.firstOrNull { it.wire == s }?.takeIf { it == GoalStatus.Active || it == GoalStatus.Completed }
-                ?: throw badRequest("status must be active or completed")
+            GoalStatus.entries.firstOrNull { it.wire == s }?.takeIf { it != GoalStatus.Reached }
+                ?: throw badRequest("status must be active, completed or paid")
         }
         val accountId = req.accountId?.toUuidOr400("accountId")
         val today = clock.today(zone)
@@ -152,10 +153,17 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
             update("UPDATE savings_goals SET updated_at = now() WHERE id = ?", id)
             when (status) {
                 GoalStatus.Completed -> if (current.status.holdsMoney) update("UPDATE savings_goals SET status = 'completed' WHERE id = ?", id)
+                // "Release it" after paying for something from the goal: what's left is released (no longer set aside).
+                GoalStatus.Paid -> if (current.status.holdsMoney) {
+                    if (!exists("SELECT 1 FROM savings_entries WHERE goal_id = ? AND kind = 'paid' AND removed_at IS NULL", id)) {
+                        throw badRequest("Mark a purchase as paid from this goal first.")
+                    }
+                    update("UPDATE savings_goals SET status = 'paid' WHERE id = ?", id)
+                }
+                // Reopen a completed goal, or undo "Release it" on a paid one.
                 GoalStatus.Active -> when (current.status) {
-                    GoalStatus.Completed -> reopen(id, today)
+                    GoalStatus.Completed, GoalStatus.Paid -> reopen(id, today)
                     GoalStatus.Active, GoalStatus.Reached -> {}
-                    GoalStatus.Paid -> throw conflict("A paid goal can't be reopened.", "goal_closed")
                 }
                 else -> {}
             }
@@ -221,9 +229,12 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
     /** Undo "Remove this entry": the entry comes back as it was. */
     suspend fun restoreEntry(userId: UUID, goalId: UUID, entryId: UUID, zone: ZoneId): GoalEntryResult = db.tx {
         val g = requireOpen(lockGoal(userId, goalId))
-        val amount = one("SELECT amount_cents FROM savings_entries WHERE id = ? AND goal_id = ? AND removed_at IS NOT NULL", entryId, goalId) {
-            it.getLong("amount_cents")
-        } ?: throw notFound("Entry")
+        val (amount, orphaned) = one(
+            "SELECT amount_cents, kind = 'paid' AND transaction_id IS NULL AS orphaned FROM savings_entries WHERE id = ? AND goal_id = ? AND removed_at IS NOT NULL",
+            entryId, goalId,
+        ) { it.getLong("amount_cents") to it.getBoolean("orphaned") } ?: throw notFound("Entry")
+        // Its purchase is gone (removed by the bank): there's nothing to pay for any more.
+        if (orphaned) throw conflict("That purchase is no longer in your transactions.", "purchase_removed")
         if (g.savedCents + amount < 0) throw badRequest("Saved can't go below \$0.")
         val entry = try {
             one("UPDATE savings_entries SET removed_at = NULL WHERE id = ? RETURNING $ENTRY_COLUMNS", entryId) { it.entryDto() }!!
@@ -234,6 +245,72 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
         settleStatus(goalId, clock.today(zone))
         GoalEntryResult(goal(goalId), entry)
     }
+
+    /**
+     * "Paid from savings": [transactionId] is paid from [goalId]. Writes a `paid` entry of −min(purchase, saved),
+     * linked to the purchase, which leaves the purchase out of budgets and spending in full ([SPENDING_TRANSACTIONS]).
+     * A goal left with nothing becomes `paid` (closed). With money left it settles like a take-out (a reached goal
+     * below its target saves again from today) and the app asks whether to keep it or release it (PATCH status=paid).
+     *
+     * Edge cases: pending purchases can be paid (the link moves to the posted one, see SyncService; the amount
+     * taken stays what it was). Split purchases can be paid: the whole purchase leaves budgets, every line included.
+     * Refused with 400: income/refunds (amount ≤ 0) and excluded rows (card payments, transfers: never in budgets),
+     * and a goal with nothing saved. 409 `already_paid` when the purchase is already paid from a goal, 409
+     * `goal_closed` when the goal is paid or completed. 404 for someone else's (or a hidden account's) purchase or goal.
+     */
+    suspend fun payFromGoal(userId: UUID, transactionId: UUID, goalId: UUID, zone: ZoneId): PaidFromGoalResult = db.tx {
+        val txn = one("SELECT t.* FROM $VISIBLE_TRANSACTIONS t WHERE t.id = ? AND t.user_id = ?", transactionId, userId) { it.toRow() }
+            ?: throw notFound("Transaction")
+        val g = lockGoal(userId, goalId)
+        if (txn.amountCents <= 0 || txn.excluded) throw badRequest("Only purchases can be paid from savings.")
+        if (paidEntry(transactionId) != null) throw conflict("That purchase is already paid from a goal.", "already_paid")
+        requireOpen(g)
+        if (g.savedCents <= 0) throw badRequest("Nothing is set aside in this goal yet.")
+        val amount = GoalMath.paidAmount(Money(txn.amountCents), Money(g.savedCents)).cents
+        try {
+            update(
+                "INSERT INTO savings_entries (goal_id, kind, amount_cents, on_date, transaction_id, note) VALUES (?, 'paid', ?, ?, ?, ?)",
+                goalId, -amount, txn.date, transactionId, txn.merchant.take(GoalMath.NOTE_MAX),
+            )
+        } catch (e: PSQLException) {
+            when (e.sqlState) {
+                "23505" -> throw conflict("That purchase is already paid from a goal.", "already_paid")
+                "23503" -> throw notFound("Transaction") // deleted by a sync meanwhile
+                else -> throw e
+            }
+        }
+        if (g.savedCents == amount) {
+            update("UPDATE savings_goals SET status = 'paid', updated_at = now() WHERE id = ?", goalId)
+        } else {
+            settleStatus(goalId, clock.today(zone))
+        }
+        PaidFromGoalResult(toDtos(listOf(txn)).single(), goal(goalId))
+    }
+
+    /**
+     * Undo "Paid from savings": the `paid` entry is removed (soft, so the goal's history can restore it), the
+     * purchase counts in budgets again, and the goal re-settles: a `paid` goal reopens (Reached when met, else
+     * saving again from today); an active/reached one may become Reached; a completed one stays completed
+     * (its money is released either way). 404 when the purchase isn't the person's or isn't paid from a goal.
+     */
+    suspend fun unpayFromGoal(userId: UUID, transactionId: UUID, zone: ZoneId): PaidFromGoalResult = db.tx {
+        val txn = one("SELECT t.* FROM $VISIBLE_TRANSACTIONS t WHERE t.id = ? AND t.user_id = ?", transactionId, userId) { it.toRow() }
+            ?: throw notFound("Transaction")
+        val (entryId, goalId) = paidEntry(transactionId) ?: throw notFound("Paid from savings")
+        lockGoal(userId, goalId)
+        // Two undos at once: only one removes the entry; the other finds nothing to undo.
+        if (update("UPDATE savings_entries SET removed_at = now() WHERE id = ? AND removed_at IS NULL", entryId) == 0) {
+            throw notFound("Paid from savings")
+        }
+        resettleAfterUnpay(goalId, clock.today(zone))
+        PaidFromGoalResult(toDtos(listOf(txn)).single(), goal(goalId))
+    }
+
+    /** The purchase's `paid` entry (id, goal id), if it's paid from a goal. */
+    private fun Tx.paidEntry(transactionId: UUID): Pair<UUID, UUID>? =
+        one("SELECT id, goal_id FROM savings_entries WHERE transaction_id = ? AND kind = 'paid' AND removed_at IS NULL", transactionId) {
+            it.uuid("id") to it.uuid("goal_id")
+        }
 
     private fun Tx.goal(id: UUID): SavingsGoalDto =
         one("SELECT $GOAL_COLUMNS FROM savings_goals g WHERE g.id = ?", id) { it.goalDto() } ?: throw notFound("Goal")
@@ -252,11 +329,7 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
         return g
     }
 
-    /** Reopen a completed goal: Reached when it's met, else saving again from [today] (missed months aren't caught up). */
-    private fun Tx.reopen(id: UUID, today: LocalDate) {
-        update("UPDATE savings_goals SET status = 'reached' WHERE id = ?", id)
-        settleStatus(id, today)
-    }
+    private fun Tx.reopen(id: UUID, today: LocalDate) = reopenGoal(id, today)
 
     /** The money sits in one of the person's shown checking or savings accounts. */
     private fun Tx.requireGoalAccount(userId: UUID, accountId: UUID) {
@@ -304,6 +377,66 @@ internal fun Tx.settleStatus(goalId: UUID, today: LocalDate) {
     }
 }
 
+/** Reopen a completed or paid goal: Reached when it's met, else saving again from [today] (missed months aren't caught up). */
+internal fun Tx.reopenGoal(id: UUID, today: LocalDate) {
+    update("UPDATE savings_goals SET status = 'reached' WHERE id = ?", id)
+    settleStatus(id, today)
+}
+
+/**
+ * After a `paid` entry came off [goalId] (undo, or its purchase went away): a `paid` goal reopens, an active or
+ * reached one re-settles, a completed one stays completed (its money is released either way).
+ */
+internal fun Tx.resettleAfterUnpay(goalId: UUID, today: LocalDate) {
+    val status = one("SELECT status FROM savings_goals WHERE id = ?", goalId) { GoalStatus.fromWire(it.getString("status")) } ?: return
+    when (status) {
+        GoalStatus.Paid -> reopenGoal(goalId, today)
+        GoalStatus.Active, GoalStatus.Reached -> settleStatus(goalId, today)
+        GoalStatus.Completed -> {}
+    }
+}
+
+/** Locks [goalIds] in id order (the order every multi-goal write uses, so two never deadlock). */
+private fun Tx.lockGoals(goalIds: Collection<UUID>) {
+    if (goalIds.isEmpty()) return
+    query("SELECT id FROM savings_goals WHERE id = ANY(?) ORDER BY id FOR UPDATE", uuids(goalIds)) { it.uuid("id") }
+}
+
+/**
+ * The bank removed these purchases (a dropped hold, a deleted transaction) or their bank was unlinked: their
+ * "Paid from savings" is undone like DELETE /paid-from-goal, so the goals get the money back. Call before deleting.
+ */
+internal fun Tx.releasePaid(transactionIds: Collection<UUID>, today: LocalDate) {
+    if (transactionIds.isEmpty()) return
+    val ids = uuids(transactionIds)
+    val goals = query(
+        "SELECT DISTINCT goal_id FROM savings_entries WHERE transaction_id = ANY(?) AND kind = 'paid' AND removed_at IS NULL", ids,
+    ) { it.uuid("goal_id") }
+    if (goals.isEmpty()) return
+    lockGoals(goals)
+    update("UPDATE savings_entries SET removed_at = now() WHERE transaction_id = ANY(?) AND kind = 'paid' AND removed_at IS NULL", ids)
+    goals.sorted().forEach { resettleAfterUnpay(it, today) }
+}
+
+/**
+ * A purchase paid from savings now costs [amountCents] (a pending charge posted for less, or the bank changed it):
+ * the goal gives at most that, and gets the difference back. Nothing left to pay (≤ 0): the payment is undone.
+ * Money that comes back to a paid or completed goal stays released (their status doesn't change).
+ */
+internal fun Tx.fitPaidToAmount(transactionId: UUID, amountCents: Long, today: LocalDate) {
+    if (amountCents <= 0) return releasePaid(listOf(transactionId), today)
+    val goalId = one(
+        "SELECT goal_id FROM savings_entries WHERE transaction_id = ? AND kind = 'paid' AND removed_at IS NULL AND amount_cents < ?",
+        transactionId, -amountCents,
+    ) { it.uuid("goal_id") } ?: return
+    lockGoals(listOf(goalId))
+    update(
+        "UPDATE savings_entries SET amount_cents = ? WHERE transaction_id = ? AND kind = 'paid' AND removed_at IS NULL AND amount_cents < ?",
+        -amountCents, transactionId, -amountCents,
+    )
+    settleStatus(goalId, today)
+}
+
 /**
  * A paused goal (its account was hidden or its bank removed) saves again from [today]: the months it was
  * paused aren't caught up. Call when a goal gets a usable account back (a new account picked, or its
@@ -332,7 +465,7 @@ internal fun Tx.userToday(userId: UUID, clock: Clock): LocalDate {
  * ([runForUser]) and hourly ([SavingsTicker] → [runAll]). Each goal runs in its own transaction, so one
  * bad goal never holds up or rolls back another.
  */
-open class SavingsJob(private val db: Db, private val clock: Clock = Clock.systemUTC()) {
+open class SavingsJob(private val db: Db, internal val clock: Clock = Clock.systemUTC()) {
     private val log = LoggerFactory.getLogger(SavingsJob::class.java)
 
     /** Goals the job may act on: active, monthly, in an account that can hold a goal (else paused). */

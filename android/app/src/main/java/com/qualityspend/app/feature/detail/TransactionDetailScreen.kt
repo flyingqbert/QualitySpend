@@ -25,6 +25,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -54,6 +55,13 @@ import com.qualityspend.app.ui.designsystem.components.QsDivider
 import com.qualityspend.app.ui.designsystem.components.QsListCard
 import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
 import com.qualityspend.app.ui.designsystem.components.QsTextField
+import com.qualityspend.app.ui.designsystem.components.PickerList
+import com.qualityspend.app.ui.designsystem.components.QsButtonSize
+import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
+import com.qualityspend.app.ui.designsystem.components.QsTextButton
+import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import com.qualityspend.app.ui.designsystem.components.QsToggleChip
 import com.qualityspend.app.ui.designsystem.components.QsTopBar
 import com.qualityspend.app.ui.designsystem.components.SkeletonList
@@ -61,6 +69,7 @@ import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
 import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
 import com.qualityspend.shared.fake.FakeQualitySpendData
+import com.qualityspend.shared.model.PaidFromGoal
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -77,6 +86,8 @@ fun TransactionDetailRoute(
     if (state.categoryPickerOpen) AllCategoriesSheet(state, vm::onAction)
     state.newCategory?.let { NewCategorySheet(state, vm::onAction) }
     state.newLabel?.let { NewLabelSheet(it, vm::onAction) }
+    if (state.goalPickerOpen) GoalPickerSheet(state, vm::onAction)
+    state.moneyLeft?.let { MoneyLeftSheet(it, vm::onAction) }
 }
 
 /** m-txn-detail. Stateless. */
@@ -177,15 +188,30 @@ private fun DetailBody(state: TransactionDetailUiState, onAction: (TransactionDe
         }
     }
 
-    // Split entry
-    if (!state.isSplit) {
+    // Split entry, and "Paid from savings" (open purchase, tap the row, tap a goal)
+    val savingsRow = state.paidFrom != null || state.canPayFromSavings
+    if (!state.isSplit || savingsRow) {
         QsListCard {
-            NavigationRow(
-                title = stringResource(R.string.detail_split),
-                subtitle = stringResource(R.string.detail_split_caption, state.amount),
-                icon = QsIcons.Split,
-                onClick = { onOpenSplit(state.id) },
-            )
+            if (!state.isSplit) {
+                NavigationRow(
+                    title = stringResource(R.string.detail_split),
+                    subtitle = stringResource(R.string.detail_split_caption, state.amount),
+                    icon = QsIcons.Split,
+                    onClick = { onOpenSplit(state.id) },
+                )
+                if (savingsRow) QsDivider()
+            }
+            val paid = state.paidFrom
+            if (paid != null) {
+                PaidFromSavingsRow(paid, onRemove = { onAction(TransactionDetailAction.RemovePaidFrom) })
+            } else if (state.canPayFromSavings) {
+                NavigationRow(
+                    title = stringResource(R.string.detail_paid_from_savings),
+                    subtitle = stringResource(R.string.detail_paid_from_savings_caption),
+                    icon = QsIcons.Savings,
+                    onClick = { onAction(TransactionDetailAction.OpenGoalPicker) },
+                )
+            }
         }
     }
 
@@ -197,6 +223,79 @@ private fun DetailBody(state: TransactionDetailUiState, onAction: (TransactionDe
         placeholder = stringResource(R.string.detail_note_placeholder),
         onImeAction = { onAction(TransactionDetailAction.SaveNote) },
     )
+}
+
+/** "Paid from Couch", "$212.63 · Left out of budgets", with Remove (stacked at large font sizes). */
+@Composable
+private fun PaidFromSavingsRow(row: PaidFromRow, onRemove: () -> Unit) {
+    val c = QsTheme.colors
+    val text = @Composable { m: Modifier ->
+        Row(m.semantics(mergeDescendants = true) { contentDescription = row.accessibilityText }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(QsIcons.Savings, contentDescription = null, tint = c.ink, modifier = Modifier.size(20.dp))
+            Column(Modifier.weight(1f)) {
+                Text(row.title, style = QsTheme.type.bodyMedium, color = c.ink)
+                Text(stringResource(R.string.detail_paid_caption, row.amountText), style = QsTheme.type.caption, color = c.muted)
+            }
+        }
+    }
+    val button = @Composable {
+        QsTextButton(
+            stringResource(if (row.pending) R.string.detail_paid_saving else R.string.detail_paid_remove),
+            onClick = onRemove,
+            enabled = !row.pending,
+            accessibilityLabel = stringResource(R.string.detail_paid_remove_label, row.goalName),
+        )
+    }
+    if (isLargeFontScale()) {
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 4.dp)) {
+            text(Modifier.fillMaxWidth())
+            Row(Modifier.padding(start = 20.dp)) { button() }
+        }
+    } else {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            text(Modifier.weight(1f))
+            button()
+        }
+    }
+}
+
+/** "Pay from a goal": the goals that hold money; a tap pays (no Done button). */
+@Composable
+fun GoalPickerSheet(state: TransactionDetailUiState, onAction: (TransactionDetailAction) -> Unit, asSheet: Boolean = true) {
+    FeatureSheet(
+        title = stringResource(R.string.detail_pay_sheet_title),
+        subtitle = stringResource(R.string.detail_pay_sheet_subtitle),
+        onDismiss = { onAction(TransactionDetailAction.DismissGoalPicker) },
+        asSheet = asSheet,
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            PickerList(state.goalOptions, onPick = { onAction(TransactionDetailAction.PayFromGoal(it.id)) })
+        }
+    }
+}
+
+/** Paid from a reached goal with money left: "Keep $150 in Couch" (primary) or "Take $150 out". Dismissing keeps it. */
+@Composable
+fun MoneyLeftSheet(prompt: MoneyLeftPrompt, onAction: (TransactionDetailAction) -> Unit, asSheet: Boolean = true) {
+    FeatureSheet(
+        title = prompt.title,
+        onDismiss = { onAction(TransactionDetailAction.KeepMoney) },
+        asSheet = asSheet,
+        footer = {
+            QsPrimaryButton(prompt.keepText, onClick = { onAction(TransactionDetailAction.KeepMoney) }, modifier = Modifier.fillMaxWidth())
+            QsSecondaryButton(
+                prompt.takeOutText,
+                onClick = { onAction(TransactionDetailAction.ReleaseMoney) },
+                size = QsButtonSize.Large,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+    ) {
+        Text(stringResource(R.string.detail_money_left_body), style = QsTheme.type.body, color = QsTheme.colors.muted)
+    }
 }
 
 @Composable
@@ -321,11 +420,14 @@ fun previewDetailState(
     id: String = "txn-chipotle",
     data: FakeQualitySpendData = FakeQualitySpendData(),
     local: DetailLocal = DetailLocal(),
+    /** Shows it paid from this goal (amount: what the goal gave, at most what it saved). */
+    paidFrom: PaidFromGoal? = null,
+    goals: List<com.qualityspend.shared.model.SavingsGoal> = data.goals,
 ): TransactionDetailUiState {
-    val t = data.transactions.first { it.id == id }
+    val t = data.transactions.first { it.id == id }.let { if (paidFrom != null) it.copy(paidFromGoal = paidFrom) else it }
     return transactionDetailUiState(
         t, data.categories, data.labels, data.transactions.count { it.needsReview },
-        data.connections.flatMap { it.accounts }, data.budget, local, categoryUsage(data.transactions),
+        data.connections.flatMap { it.accounts }, data.budget, local, categoryUsage(data.transactions), goals,
     )
 }
 

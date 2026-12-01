@@ -37,4 +37,17 @@
     <string name="detail_caught_up">All caught up. Nothing left to review.</string>
     <string name="detail_new_category_title">New category</string>
     <string name="detail_all_categories_title">All categories</string>
+    <!-- Paid from savings -->
+    <string name="detail_paid_from_savings">Pay from savings</string>
+    <string name="detail_paid_from_savings_caption">Pay it from a goal. It\'s left out of budgets.</string>
+    <string name="detail_paid_caption">%1$s · Left out of budgets</string>
+    <string name="detail_paid_saving">Saving…</string>
+    <string name="detail_paid_remove">Remove</string>
+    <string name="detail_paid_remove_label">Remove payment from %1$s</string>
+    <string name="detail_pay_sheet_title">Pay from a goal</string>
+    <string name="detail_pay_sheet_subtitle">The purchase is left out of budgets in full.</string>
+    <string name="detail_money_left_body">Keep it for more purchases, or take it out so it\'s free to spend.</string>
+    <string name="detail_paid_msg">%1$s. Left out of budgets.</string>
+    <string name="detail_paid_kept_msg">%1$s. %2$s.</string>
+    <string name="detail_unpaid_msg">Back in your budget.</string>
 </resources>

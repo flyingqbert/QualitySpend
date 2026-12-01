@@ -147,6 +147,12 @@ object GoalMath {
         else -> current
     }
 
+    /**
+     * "Paid from savings" takes the purchase's amount from the goal, at most what's saved (never below $0).
+     * The purchase leaves budgets in full either way.
+     */
+    fun paidAmount(purchase: Money, saved: Money): Money = Money(minOf(purchase.cents, saved.cents).coerceAtLeast(0))
+
     /** Withdrawals never go below $0 saved. */
     fun canWithdraw(amount: Money, saved: Money): Boolean = amount.cents in 1..saved.cents
 
@@ -180,6 +186,38 @@ fun SavingsGoal.withSaved(delta: Money, today: LocalDate): SavingsGoal {
     } else {
         copy(saved = saved, status = status)
     }
+}
+
+/** A goal a purchase can be paid from: it still holds money, and has some. The "Paid from savings" picker lists these. */
+val SavingsGoal.canPayFrom: Boolean get() = status.holdsMoney && saved.cents > 0
+
+/**
+ * The purchase and its goal after "Paid from savings" (or undoing it). [reachedBefore]: the goal had reached its
+ * target before paying (only then is the person asked what to do with what's left).
+ */
+data class GoalPayment(val transaction: Transaction, val goal: SavingsGoal, val reachedBefore: Boolean = false) {
+    /** The goal still holds money (emptied goals close on their own). */
+    val moneyLeft: Boolean get() = goal.status.holdsMoney && goal.saved.cents > 0
+
+    /**
+     * Ask "Keep $150 in Couch" / "Take $150 out": a reached goal paid for its purchase with money left over. A goal
+     * still saving just keeps what's left (it's still saving toward its target).
+     */
+    val asksKeepOrTakeOut: Boolean get() = reachedBefore && moneyLeft
+}
+
+/**
+ * The goal after paying [amount] (from [GoalMath.paidAmount]) for a purchase: emptied, it becomes [GoalStatus.Paid]
+ * (closed, drops off Saving); with money left it settles like a take-out. Same rule as the server.
+ */
+fun SavingsGoal.afterPaying(amount: Money, today: LocalDate): SavingsGoal =
+    if (saved.cents - amount.cents <= 0) copy(saved = Money.ZERO, status = GoalStatus.Paid) else withSaved(-amount, today)
+
+/** The goal after a purchase's payment of [amount] is undone: a paid goal reopens, others settle. Same rule as the server. */
+fun SavingsGoal.afterUnpaying(amount: Money, today: LocalDate): SavingsGoal = when (status) {
+    GoalStatus.Paid -> copy(saved = saved + amount).reopened(today)
+    GoalStatus.Completed -> copy(saved = saved + amount)
+    else -> withSaved(amount, today)
 }
 
 /**

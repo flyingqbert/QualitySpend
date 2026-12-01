@@ -69,5 +69,5 @@ fun sharedModule(engine: (() -> HttpClientEngine)? = null): Module = module {
     single<RulesRepository> { RulesRepositoryImpl(get(), get(), get()) }
     single<BudgetsRepository> { BudgetsRepositoryImpl(get(), get(), get(SharedScope)) }
     single<OverviewRepository> { OverviewRepositoryImpl(get(), get(), get(), get(SharedScope)) }
-    single<GoalsRepository> { GoalsRepositoryImpl(get(), get(), get()) }
+    single<GoalsRepository> { GoalsRepositoryImpl(get(), get(), get(), get()) }
 }

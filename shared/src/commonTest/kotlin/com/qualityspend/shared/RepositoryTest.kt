@@ -33,6 +33,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.YearMonth
+import com.qualityspend.shared.model.toDomain
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -238,6 +239,24 @@ class RepositoryTest {
         val after = env.overview.overview(nov).value.value!!
         assertEquals(6, after.needsReviewCount)
         assertEquals(reviewIds, after.reviewPreview.map { it.id })
+    }
+
+    @Test fun `paying an uncategorized purchase from savings takes it out of the uncategorized count at once`() = test { env ->
+        val month = BudgetMonthDto("2026-11", emptyList(), 0, 0, 0)
+        env.server.on("GET /v1/overview") {
+            val bank = ConnectionDto("item-1", "BCU", "connected", null, false, listOf(AccountDto("acc-1", "Visa", "4417", "credit", "credit card")))
+            ok(json(OverviewDto("2026-11", month, 0, 1, emptyList(), listOf(bank))))
+        }
+        val nov = YearMonth(2026, 11)
+        env.overview.refresh(nov)
+        val odd = sampleTxnDto("odd", categoryId = null, source = "none").toDomain()
+        env.store.putAll(listOf(odd))
+        assertTrue(odd.countsInSpending)
+        val paid = odd.copy(paidFromGoal = com.qualityspend.shared.model.PaidFromGoal("g1", "Couch", "e1", odd.amount))
+        env.store.replace(odd, paid)
+        assertEquals(0, env.overview.overview(nov).value.value!!.uncategorizedCount)
+        env.store.replace(paid, odd)
+        assertEquals(1, env.overview.overview(nov).value.value!!.uncategorizedCount)
     }
 
     @Test fun `undo restores a bank suggestion by letting the server decide again`() = test { env ->

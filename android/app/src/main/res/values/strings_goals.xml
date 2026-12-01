@@ -84,6 +84,11 @@
     <!-- Delete -->
     <string name="goal_delete_title">Delete %1$s?</string>
     <string name="goal_delete_body">Its history goes too. Nothing moves at the bank.</string>
+    <plurals name="goal_delete_body_paid">
+        <item quantity="one">Its history goes too, and %d purchase paid from it will count in your budget again. Nothing moves at the bank.</item>
+        <item quantity="other">Its history goes too, and %d purchases paid from it will count in your budget again. Nothing moves at the bank.</item>
+    </plurals>
     <string name="goal_delete_confirm">Delete</string>
     <string name="goal_deleted_msg">%1$s deleted.</string>
+    <string name="goal_reached_pay_hint">Bought it? Open the purchase and tap Pay from savings.</string>
 </resources>

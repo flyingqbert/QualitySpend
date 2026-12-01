@@ -1,6 +1,7 @@
 package com.qualityspend.app.feature.common
 
 import com.qualityspend.app.ui.designsystem.components.TransactionRowModel
+import com.qualityspend.shared.display.text
 import com.qualityspend.shared.model.Category
 import com.qualityspend.shared.model.Transaction
 import kotlinx.datetime.YearMonth
@@ -21,6 +22,7 @@ fun Transaction.toRowModel(categoryName: (String?) -> String, labelName: (String
         splitCategories = if (isSplit) splits.joinToString(" · ") { categoryName(it.categoryId) } else null,
         splitCount = splits.size,
         labels = labelIds.mapNotNull(labelName),
+        paidFrom = paidFromGoal?.text,
         note = note,
     )
 

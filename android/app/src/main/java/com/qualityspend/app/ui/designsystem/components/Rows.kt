@@ -55,6 +55,8 @@ data class TransactionRowModel(
     val splitCategories: String? = null,
     val splitCount: Int = 0,
     val labels: List<String> = emptyList(),
+    /** "Paid from Couch" (shared `PaidFromGoal.chipText`) when paid from a savings goal. */
+    val paidFrom: String? = null,
     /** The transaction's note: one muted line under the chips, ellipsized. */
     val note: String? = null,
 )
@@ -99,6 +101,7 @@ fun TransactionRow(
                 }
                 if (model.pending) PendingChip()
                 if (model.needsReview) NeedsReviewChip()
+                model.paidFrom?.let { PaidFromChip(it) }
                 model.labels.forEach { LabelChip(it) }
             }
             model.note?.takeIf { it.isNotBlank() }?.let { note ->
