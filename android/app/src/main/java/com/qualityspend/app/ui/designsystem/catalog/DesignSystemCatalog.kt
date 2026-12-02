@@ -70,6 +70,20 @@ import com.qualityspend.app.ui.designsystem.components.TransactionRowModel
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
 import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
+import com.qualityspend.app.ui.designsystem.components.MonthGridPicker
+import com.qualityspend.app.ui.designsystem.components.MonthGridPickerSheet
+import com.qualityspend.app.ui.designsystem.components.QsSlider
+import com.qualityspend.app.ui.designsystem.components.sliderSteps
+import com.qualityspend.app.ui.designsystem.components.PersonSwatch
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import com.qualityspend.shared.display.RetirementDisplay
+import kotlinx.datetime.YearMonth
+import kotlin.math.roundToInt
 
 /*
  * The design-system catalog: every component in its real states, with the brief's sample data.
@@ -278,6 +292,79 @@ fun CatalogFeedback() = CatalogPage("First run & feedback") {
     QsSnackbarContent("Dining out · Chipotle categorized.", actionLabel = "Undo")
 }
 
+/** Retirement's return sliders (0–15% and 0–12% in 0.5% steps) and the person colors. */
+@Composable
+fun CatalogSliders() = CatalogPage("Sliders & person colors") {
+    Caption("Returns")
+    ReturnSlider("Before retirement", initialBp = 700, maxBp = 1500)
+    ReturnSlider("After retirement", initialBp = 500, maxBp = 1200)
+    QsSlider(
+        label = "Disabled",
+        value = 2.5f,
+        valueText = RetirementDisplay.percent(250),
+        onValueChange = {},
+        valueRange = 0f..12f,
+        steps = sliderSteps(0, 1200, 50),
+        startLabel = "0%",
+        endLabel = "12%",
+        enabled = false,
+    )
+    Caption("Person colors")
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        listOf("Matt", "Kelly").forEachIndexed { slot, name ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PersonSwatch(slot)
+                Text(name, style = QsTheme.type.body, color = QsTheme.colors.ink)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReturnSlider(label: String, initialBp: Int, maxBp: Int) {
+    var bp by remember { mutableFloatStateOf(initialBp / 100f) }
+    val text = RetirementDisplay.percent((bp * 100).roundToInt())
+    QsSlider(
+        label = label,
+        value = bp,
+        valueText = text,
+        onValueChange = { bp = it },
+        valueRange = 0f..maxBp / 100f,
+        steps = sliderSteps(0, maxBp, 50),
+        startLabel = "0%",
+        endLabel = RetirementDisplay.percent(maxBp),
+        accessibilityValue = "$text a year",
+    )
+}
+
+private val catalogToday = YearMonth(2026, 12)
+
+/** Month grid inline (the wizard's birth date): months after Dec 2008 (under 18) are off. */
+@Composable
+fun CatalogMonthPicker() = CatalogPage("Month picker") {
+    Caption("Birth month and year")
+    var picked by remember { mutableStateOf(YearMonth(2008, 9)) }
+    MonthGridPicker(selected = picked, onPick = { picked = it }, isEnabled = { it <= YearMonth(2008, 12) })
+}
+
+/** Month grid in a sheet (stop-working editor): months before this month or after withdrawals start are off. */
+@Composable
+fun CatalogMonthPickerSheet() = Column(Modifier.fillMaxSize().background(QsTheme.colors.scrim)) {
+    Column(Modifier.weight(1f)) {}
+    var picked by remember { mutableStateOf(YearMonth(2026, 12)) }
+    MonthGridPickerSheet(
+        title = "Matt stops working",
+        subtitle = "Now Dec 2026 · tapping a month saves",
+        selected = picked,
+        onPick = { picked = it },
+        onDismiss = {},
+        isEnabled = { it >= catalogToday && it <= YearMonth(2039, 9) },
+        asSheet = false,
+    ) {
+        Text("Latest: Sep 2039, when withdrawals start at 60.", style = QsTheme.type.caption, color = QsTheme.colors.muted)
+    }
+}
+
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P1() = QualitySpendTheme { CatalogButtons() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P2() = QualitySpendTheme { CatalogChips() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P3() = QualitySpendTheme { CatalogRows() }
@@ -285,3 +372,6 @@ fun CatalogFeedback() = CatalogPage("First run & feedback") {
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P5() = QualitySpendTheme { CatalogInputs() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P6() = QualitySpendTheme { CatalogStates() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P7() = QualitySpendTheme(darkTheme = true) { CatalogRows() }
+@Preview(widthDp = 390, heightDp = 844) @Composable private fun P8() = QualitySpendTheme { CatalogSliders() }
+@Preview(widthDp = 390, heightDp = 844) @Composable private fun P9() = QualitySpendTheme { CatalogMonthPicker() }
+@Preview(widthDp = 390, heightDp = 844) @Composable private fun P10() = QualitySpendTheme { CatalogMonthPickerSheet() }

@@ -1,0 +1,21 @@
+package com.qualityspend.app.snapshots
+
+import androidx.compose.runtime.Composable
+import com.qualityspend.app.ui.designsystem.catalog.CatalogMonthPicker
+import com.qualityspend.app.ui.designsystem.catalog.CatalogMonthPickerSheet
+import com.qualityspend.app.ui.designsystem.catalog.CatalogSliders
+import org.junit.Rule
+import org.junit.Test
+
+/** QsSlider, MonthGridPicker (inline and in its sheet) and the person colors: light, dark and 150% font. */
+class DesignSystemControlsSnapshotTest {
+    @get:Rule val paparazzi = phonePaparazzi()
+
+    private fun allLooks(name: String, content: @Composable () -> Unit) {
+        Look.entries.forEach { paparazzi.snap(name, it, content) }
+    }
+
+    @Test fun sliders() = allLooks("ds_sliders") { CatalogSliders() }
+    @Test fun monthPicker() = allLooks("ds_month_picker") { CatalogMonthPicker() }
+    @Test fun monthPickerSheet() = allLooks("ds_month_picker_sheet") { CatalogMonthPickerSheet() }
+}

@@ -138,6 +138,12 @@ fun CategorySwatch(slot: Int?, modifier: Modifier = Modifier) {
     Box(modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(QsTheme.colors.category(slot)))
 }
 
+/** The small square tying a retirement person's name to their chart line and timeline (decorative: the name is there). */
+@Composable
+fun PersonSwatch(slot: Int, modifier: Modifier = Modifier) {
+    Box(modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(QsTheme.colors.person(slot)))
+}
+
 /**
  * One category row from m-home / m-budgets: name (+ "Rolls over"), "$742.18 of $900",
  * bar, and "$157.82 left" / "Over by $39.40". Use inside a [QsListCard].

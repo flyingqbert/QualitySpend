@@ -53,9 +53,17 @@ data class QsColors(
     val series: List<Color>,
     /** "Other": every category without a slot. */
     val seriesOther: Color,
+    /**
+     * Retirement person colors by person slot (0, 1): violet and green from [series]; dark mode lifts the green so it
+     * keeps 3:1 on the surface. Only for the Retirement chart, timeline and the squares tying a person to them.
+     */
+    val people: List<Color> = listOf(series[5], series[1]),
 ) {
     /** The color for a category's slot; null (or out of range) is [seriesOther]. */
     fun category(slot: Int?): Color = slot?.let(series::getOrNull) ?: seriesOther
+
+    /** The color for a retirement person's slot (0 or 1); anything else is [seriesOther]. */
+    fun person(slot: Int): Color = people.getOrNull(slot) ?: seriesOther
 }
 
 val LightQsColors = QsColors(
@@ -111,6 +119,8 @@ val DarkQsColors = QsColors(
     // The same hues stepped for #1B1C1F: CVD ΔE ≥ 8.4, all ≥ 3:1 on the surface.
     series = listOf(Color(0xFF3987E5), Color(0xFF199E70), Color(0xFFC98500), Color(0xFFD55181), Color(0xFF0CA30C), Color(0xFF9085E9)),
     seriesOther = Color(0xFF6E7075),
+    // Person 1 = series violet #9085E9; person 2's green lifted from #199E70 to #2DBA86 for 3:1 on the surface.
+    people = listOf(Color(0xFF9085E9), Color(0xFF2DBA86)),
 )
 
 val LocalQsColors = staticCompositionLocalOf { LightQsColors }

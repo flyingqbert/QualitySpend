@@ -8,4 +8,7 @@
     <string name="ds_collapse">Collapse</string>
     <string name="ds_expanded">Expanded</string>
     <string name="ds_collapsed">Collapsed</string>
+    <!-- MonthGridPicker -->
+    <string name="ds_previous_year">Previous year</string>
+    <string name="ds_next_year">Next year</string>
 </resources>
