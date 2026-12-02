@@ -1,5 +1,6 @@
 package com.qualityspend.app.feature.rules
 
+import androidx.compose.ui.layout.FirstBaseline
 import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.TextStyle
@@ -179,12 +180,14 @@ private fun RuleRow(rule: RuleRowModel, reordering: Boolean, onAction: (RulesAct
             maxLines = 1,
             softWrap = false,
             textAlign = TextAlign.End,
-            modifier = Modifier.width(numberWidth).clearAndSetSemantics { },
+            // On the rule's first line (shares its baseline), not centred on the whole card.
+            modifier = Modifier.width(numberWidth).alignBy(FirstBaseline).clearAndSetSemantics { },
         )
         // The rule's text opens the editor (like Manage categories rows); the switch stays its own target.
         Column(
             Modifier
                 .weight(1f)
+                .alignBy(FirstBaseline)
                 .heightIn(min = 48.dp)
                 .then(if (!reordering) Modifier.clickable(role = Role.Button, onClickLabel = editLabel) { onAction(RulesAction.Edit(rule.id)) } else Modifier)
                 .semantics(mergeDescendants = true) { customActions = moves },
