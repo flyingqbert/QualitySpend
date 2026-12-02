@@ -4,13 +4,19 @@ import com.qualityspend.shared.model.BillCard
 import com.qualityspend.shared.model.BillPoint
 import com.qualityspend.shared.model.Money
 
+/** The card's second line: who was paid ("AT&T"), or "From last month" for carried withholding; null for neither. */
+val BillCard.subtitle: String? get() = when {
+    carried -> "From last month"
+    else -> payee?.takeIf { !it.equals(name, ignoreCase = true) }
+}
+
 /** "$169.02", "$0.00", or "—" for a month without an amount. */
 val BillCard.amountText: String get() = amount?.format() ?: "—"
 
 /** TalkBack / VoiceOver for a card: "Phone, AT&T, $162.55, paid". */
 val BillCard.accessibilityText: String get() = listOfNotNull(
     name,
-    payee?.takeIf { it != name },
+    subtitle,
     amount?.format() ?: "no amount this month",
     if (paid && amount != null) "paid" else null,
 ).joinToString(", ")

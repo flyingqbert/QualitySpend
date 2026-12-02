@@ -17,6 +17,13 @@
     <string name="bills_label_help">Transactions with this label fill in this card from now on, in months the bill sheet doesn\'t cover.</string>
     <string name="bills_chart">%1$s, last 12 months</string>
     <string name="bills_average">12-mo average</string>
+    <string name="bills_balance_placeholder">Enter this month\'s balance</string>
+    <string name="bills_balance_help">Your account balance before this month\'s bills. The math below uses it.</string>
+    <string name="bills_amount_for">Amount for %1$s</string>
+    <string name="bills_amount_help">Next month starts from this amount until you change it.</string>
+    <string name="bills_amount_error">Enter an amount, like 835.19</string>
+    <string name="bills_save">Save</string>
+    <string name="bills_saving">Saving…</string>
     <string name="bills_high">High</string>
     <string name="bills_low">Low</string>
 </resources>

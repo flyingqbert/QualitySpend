@@ -489,6 +489,7 @@ data class BillCardDto(
     /** Who was paid ("AT&T"), when the sheet named one, or the labeled transactions' merchant. */
     val payee: String? = null,
     val paid: Boolean = false,
+    /** entry | label | carried (withholding: last month's amount, until this month's is set). */
     val source: String? = null,
     val labelId: String? = null,
     val labelName: String? = null,
@@ -510,4 +511,12 @@ data class BillPointDto(val month: String, val amountCents: Long? = null, val pa
 /** Ties a bill card to a label (null clears it). */
 @Serializable
 data class BillTypeUpdate(val labelId: String? = null, val clearLabel: Boolean = false)
+
+/** A card's amount for one month (withholding: what to hold back; it carries to the next month). */
+@Serializable
+data class BillAmountUpdate(val amountCents: Long)
+
+/** The month's "Balance before" (null clears it: the month's math is hidden). */
+@Serializable
+data class BillBalanceUpdate(val balanceBeforeCents: Long? = null)
 

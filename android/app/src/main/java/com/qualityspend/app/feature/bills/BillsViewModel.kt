@@ -1,5 +1,9 @@
 package com.qualityspend.app.feature.bills
 
+import com.qualityspend.shared.model.GoalMath
+import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.display.subtitle
+import com.qualityspend.app.feature.goals.plainShort
 import com.qualityspend.shared.display.formatSigned
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -60,6 +64,14 @@ data class BillSheetState(
     val stats: BillHistoryStats = BillHistoryStats("—", "—", "—"),
     /** Index of the month the payee changed in to "Verizon → AT&T". */
     val changes: Map<Int, String> = emptyMap(),
+    /** Withholding: set by hand here ("Amount for November 2026"), and it carries to the next month; no label. */
+    val withholding: Boolean = false,
+    /** "November 2026" */
+    val monthTitle: String = "",
+    /** What's typed in the amount field ("835.19"). */
+    val amountText: String = "",
+    val amountError: Boolean = false,
+    val saving: Boolean = false,
 ) {
     val caption: String? get() = points.getOrNull(selected)?.caption()
 }
@@ -84,6 +96,9 @@ data class BillsUiState(
     val sheet: BillSheetState? = null,
     val labelPicker: LabelPickerState? = null,
     val message: UiMessage? = null,
+    /** The "Balance before" field ("5005.75"; empty when the month has none). */
+    val balanceText: String = "",
+    val balanceError: Boolean = false,
 ) {
     val empty: Boolean get() = !loading && error == null && bills.isEmpty() && withholding.isEmpty()
 }
@@ -98,21 +113,38 @@ sealed interface BillsAction {
     data class PickLabel(val labelId: String?) : BillsAction
     data object Retry : BillsAction
     data object MessageShown : BillsAction
+    /** The withholding amount field in the sheet. */
+    data class EditAmount(val text: String) : BillsAction
+    data object SaveAmount : BillsAction
+    /** The "Balance before" field (saved on Done or when it loses focus). */
+    data class EditBalance(val text: String) : BillsAction
+    data object SaveBalance : BillsAction
 }
 
 private data class BillsLocal(
     val sheet: BillSheetState? = null,
     val picker: Boolean = false,
     val message: UiMessage? = null,
+    /** Typed but not saved; null shows the month's saved balance. */
+    val balanceDraft: String? = null,
+    val balanceError: Boolean = false,
 )
 
 fun BillCard.model() = BillCardModel(
     typeId, name, amountText, quiet = amount == null || amount!!.cents == 0L,
-    payee = payee?.takeIf { !it.equals(name, ignoreCase = true) }, paid = paid && amount != null, accessibilityText = accessibilityText,
+    payee = subtitle, paid = paid && amount != null && kind == com.qualityspend.shared.model.BillKind.Bill, accessibilityText = accessibilityText,
 )
 
 /** Pure mapper: one month of Bills, the open sheet, the label picker. */
-fun billsUiState(source: Loadable<BillMonth>, labels: List<Label>, sheet: BillSheetState?, picker: Boolean, message: UiMessage? = null): BillsUiState {
+fun billsUiState(
+    source: Loadable<BillMonth>,
+    labels: List<Label>,
+    sheet: BillSheetState?,
+    picker: Boolean,
+    message: UiMessage? = null,
+    balanceDraft: String? = null,
+    balanceError: Boolean = false,
+): BillsUiState {
     val m = source.value
     val openCard = sheet?.let { s -> m?.cards?.firstOrNull { it.typeId == s.typeId } }
     return BillsUiState(
@@ -129,6 +161,8 @@ fun billsUiState(source: Loadable<BillMonth>, labels: List<Label>, sheet: BillSh
         sheet = sheet?.copy(labelName = if (openCard != null) openCard.labelName else sheet.labelName),
         labelPicker = if (picker && openCard != null) LabelPickerState(openCard.typeId, openCard.name, openCard.labelId, labels) else null,
         message = message,
+        balanceText = balanceDraft ?: m?.balanceBefore?.plainShort().orEmpty(),
+        balanceError = balanceError,
     )
 }
 
@@ -144,14 +178,14 @@ class BillsViewModel(
         month.filterNotNull().flatMapLatest { bills.month(it) },
         labels.labels,
         local,
-    ) { b, l, loc -> billsUiState(b, l.value.orEmpty(), loc.sheet, loc.picker, loc.message) }
+    ) { b, l, loc -> billsUiState(b, l.value.orEmpty(), loc.sheet, loc.picker, loc.message, loc.balanceDraft, loc.balanceError) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BillsUiState())
 
     /** The month Budgets shows (its month switcher drives Bills too). */
     fun setMonth(m: YearMonth) {
         if (month.value == m) return
         month.value = m
-        local.update { it.copy(sheet = null, picker = false) }
+        local.update { it.copy(sheet = null, picker = false, balanceDraft = null, balanceError = false) }
         viewModelScope.launch { bills.refresh(m) }
     }
 
@@ -168,13 +202,68 @@ class BillsViewModel(
             is BillsAction.PickLabel -> pickLabel(action.labelId)
             BillsAction.Retry -> month.value?.let { m -> viewModelScope.launch { bills.refresh(m) } }
             BillsAction.MessageShown -> local.update { it.copy(message = null) }
+            is BillsAction.EditAmount -> local.update { l -> l.copy(sheet = l.sheet?.copy(amountText = action.text, amountError = false)) }
+            BillsAction.SaveAmount -> saveAmount()
+            is BillsAction.EditBalance -> local.update { it.copy(balanceDraft = action.text, balanceError = false) }
+            BillsAction.SaveBalance -> saveBalance()
+        }
+    }
+
+    /** Saves the open withholding card's amount for this month (it carries to the next month). */
+    private fun saveAmount() {
+        val m = month.value ?: return
+        val s = local.value.sheet ?: return
+        // $0 is allowed (nothing held back this month); negative or too large isn't.
+        val amount = Money.parse(s.amountText)?.takeIf { it.cents == 0L || GoalMath.isValidAmount(it) }
+        if (amount == null) {
+            local.update { l -> l.copy(sheet = l.sheet?.copy(amountError = true)) }
+            return
+        }
+        local.update { l -> l.copy(sheet = l.sheet?.copy(saving = true)) }
+        viewModelScope.launch {
+            when (val r = bills.setAmount(s.typeId, m, amount)) {
+                is ApiResult.Ok -> local.update { it.copy(sheet = null) }
+                is ApiResult.Err -> local.update { l -> l.copy(sheet = l.sheet?.copy(saving = false), message = UiMessage.writeFailed(r.error)) }
+            }
+        }
+    }
+
+    /** Saves "Balance before" (blank clears it). Unchanged text saves nothing. */
+    private fun saveBalance() {
+        val m = month.value ?: return
+        val draft = local.value.balanceDraft ?: return
+        val saved = bills.month(m).value.value?.balanceBefore
+        val amount = if (draft.isBlank()) null else Money.parse(draft)
+        if (draft.isNotBlank() && (amount == null || !GoalMath.isValidAmount(amount.abs))) {
+            local.update { it.copy(balanceError = true) }
+            return
+        }
+        if (amount == saved) {
+            local.update { it.copy(balanceDraft = null) }
+            return
+        }
+        viewModelScope.launch {
+            when (val r = bills.setBalanceBefore(m, amount)) {
+                is ApiResult.Ok -> local.update { it.copy(balanceDraft = null) }
+                is ApiResult.Err -> local.update { it.copy(message = UiMessage.writeFailed(r.error)) }
+            }
         }
     }
 
     private fun open(typeId: String) {
         val m = month.value ?: return
         val card = bills.month(m).value.value?.cards?.firstOrNull { it.typeId == typeId } ?: return
-        local.update { it.copy(sheet = BillSheetState(typeId, card.name, card.payee, card.labelName)) }
+        val withholding = card.kind == com.qualityspend.shared.model.BillKind.Withholding
+        local.update {
+            it.copy(
+                sheet = BillSheetState(
+                    typeId, card.name, card.payee, card.labelName,
+                    withholding = withholding,
+                    monthTitle = com.qualityspend.shared.display.Formatters.monthTitle(m),
+                    amountText = card.amount?.plainShort().orEmpty(),
+                ),
+            )
+        }
         viewModelScope.launch {
             val r = bills.history(typeId, m)
             local.update { l ->
@@ -206,7 +295,12 @@ fun previewBillsState(sheetFor: String? = null, picker: Boolean = false): BillsU
     val sheet = sheetFor?.let { id ->
         val card = fake.november.cards.first { it.typeId == id }
         val points = fake.history(id, fake.month)
-        BillSheetState(id, card.name, card.payee, card.labelName, points, loading = false, selected = points.lastIndex, stats = points.stats(), changes = points.payeeChanges())
+        BillSheetState(
+            id, card.name, card.payee, card.labelName, points, loading = false, selected = points.lastIndex, stats = points.stats(), changes = points.payeeChanges(),
+            withholding = card.kind == com.qualityspend.shared.model.BillKind.Withholding,
+            monthTitle = com.qualityspend.shared.display.Formatters.monthTitle(fake.month),
+            amountText = card.amount?.plainShort().orEmpty(),
+        )
     }
     val labels = listOf(Label("label-bill-electric", "Bill: Electric"), Label("label-bill-phone", "Bill: Phone"), Label("label-kids", "Kids"))
     return billsUiState(Loadable(fake.november), labels, sheet, picker)

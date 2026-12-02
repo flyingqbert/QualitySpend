@@ -285,7 +285,11 @@ interface BillsRepository {
     suspend fun refresh(month: kotlinx.datetime.YearMonth): ApiResult<com.qualityspend.shared.model.BillMonth>
     /** The 12 months up to [month] for one card (oldest first). Not cached. */
     suspend fun history(typeId: String, month: kotlinx.datetime.YearMonth): ApiResult<List<com.qualityspend.shared.model.BillPoint>>
-    /** Ties a card to a label (null clears it); its transactions fill months without an entry. */
+    /** Ties a bill card to a label (null clears it); its transactions fill months without an entry. */
     suspend fun setLabel(typeId: String, labelId: String?): ApiResult<Unit>
+    /** One card's amount for [month] (withholding: saves the month's whole set, so the next month carries from it). */
+    suspend fun setAmount(typeId: String, month: kotlinx.datetime.YearMonth, amount: com.qualityspend.shared.model.Money): ApiResult<com.qualityspend.shared.model.BillMonth>
+    /** The month's "Balance before" (null clears it and hides the month's math). */
+    suspend fun setBalanceBefore(month: kotlinx.datetime.YearMonth, balance: com.qualityspend.shared.model.Money?): ApiResult<com.qualityspend.shared.model.BillMonth>
 }
 

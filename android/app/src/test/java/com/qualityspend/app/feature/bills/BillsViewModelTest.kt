@@ -49,4 +49,31 @@ class BillsViewModelTest : VmTest() {
         assertNull(vm.state.value.labelPicker)
         assertNull(vm.state.value.sheet!!.labelName)
     }
+
+    @Test fun `withholding is set in its sheet, and Balance before is typed in`() = runVm {
+        val vm = vm(); collect(vm.state)
+        vm.setMonth(FakeBills.month)
+        vm.onAction(BillsAction.Open("bill-mortgage"))
+        val sheet = vm.state.value.sheet!!
+        assertTrue(sheet.withholding)
+        assertEquals("850", sheet.amountText)
+        assertEquals("November 2026", sheet.monthTitle)
+        vm.onAction(BillsAction.EditAmount("abc"))
+        vm.onAction(BillsAction.SaveAmount)
+        assertTrue(vm.state.value.sheet!!.amountError)
+        vm.onAction(BillsAction.EditAmount("900"))
+        vm.onAction(BillsAction.SaveAmount)
+        assertNull(vm.state.value.sheet) // saved and closed
+        assertEquals("\$900.00", vm.state.value.withholding.first { it.name == "Mortgage holdout" }.amount)
+
+        assertEquals("4600", vm.state.value.balanceText)
+        vm.onAction(BillsAction.EditBalance("5,000.50"))
+        vm.onAction(BillsAction.SaveBalance)
+        assertEquals("\$5,000.50", vm.state.value.balanceBefore)
+        // Blank clears it, and the math goes away.
+        vm.onAction(BillsAction.EditBalance(""))
+        vm.onAction(BillsAction.SaveBalance)
+        assertNull(vm.state.value.balanceBefore)
+        assertNull(vm.state.value.left)
+    }
 }

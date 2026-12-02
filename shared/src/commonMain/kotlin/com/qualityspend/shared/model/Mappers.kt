@@ -86,7 +86,7 @@ internal fun DeviceDto.toDomain() = Device(id, displayName, platform, Instant.pa
 
 internal fun com.qualityspend.shared.api.BillCardDto.toDomain() = BillCard(
     typeId = typeId, name = name, kind = BillKind.parse(kind), amount = amountCents?.let(::Money), payee = payee,
-    paid = paid, fromLabel = source == "label", labelId = labelId, labelName = labelName,
+    paid = paid, fromLabel = source == "label", labelId = labelId, labelName = labelName, carried = source == "carried",
 )
 
 internal fun com.qualityspend.shared.api.BillMonthDto.toDomain() =

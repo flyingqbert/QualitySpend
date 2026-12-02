@@ -64,7 +64,8 @@ def main():
            f"CREATE TEMP TABLE u AS SELECT id FROM users WHERE firebase_uid = {q(a.uid)};",
            "DO $$ BEGIN IF (SELECT count(*) FROM u) <> 1 THEN RAISE EXCEPTION 'unknown user'; END IF; END $$;"]
     for pos, t in enumerate(order):
-        label = links.get(t) or (f"Bill: {t}" if t in recent and t not in a.skip_label else None)
+        # Only bills fill in from labels; withholding is set by hand in the app (and can't have one).
+        label = None if kinds[t] == "withholding" else links.get(t) or (f"Bill: {t}" if t in recent and t not in a.skip_label else None)
         sql.append(
             f"INSERT INTO bill_types (user_id, name, kind, position) SELECT id, {q(t)}, {q(kinds[t])}, {pos} FROM u "
             f"ON CONFLICT (user_id, name) DO UPDATE SET kind = EXCLUDED.kind, position = EXCLUDED.position;")

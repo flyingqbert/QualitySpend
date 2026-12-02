@@ -1,5 +1,9 @@
 package com.qualityspend
 
+import kotlin.test.assertTrue
+import io.ktor.client.request.put
+import com.qualityspend.shared.api.BillBalanceUpdate
+import com.qualityspend.shared.api.BillAmountUpdate
 import com.qualityspend.shared.api.BillMonthDto
 import com.qualityspend.shared.api.BillPointDto
 import com.qualityspend.shared.api.BillTypeUpdate
@@ -25,6 +29,46 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class BillsTest {
+
+    @Test fun `withholding carries to the next month until it's set, and Balance before is the person's own`() {
+        apiTest { s ->
+            val matt = clientFor("matt")
+            matt.get("/v1/me")
+            val userId = s.db.tx { one("SELECT id FROM users WHERE firebase_uid = 'dev-matt'") { it.getObject("id", UUID::class.java) } }!!
+            val (minimum, mortgage, spring) = s.db.tx {
+                fun type(name: String, pos: Int) =
+                    one("INSERT INTO bill_types (user_id, name, kind, position) VALUES (?, ?, 'withholding', ?) RETURNING id", userId, name, pos) { it.getObject("id", UUID::class.java) }!!
+                fun entry(t: UUID, month: String, cents: Long) =
+                    update("INSERT INTO bill_entries (type_id, month, amount_cents) VALUES (?, ?, ?)", t, LocalDate.parse("$month-01"), cents)
+                val mn = type("Account Min Balance", 0); val mo = type("Mortgage holdout", 1); val sp = type("Spring ball", 2)
+                // History: Spring ball only in October; each month has its own set.
+                entry(mn, "2026-10", 20000); entry(mo, "2026-10", 80000); entry(sp, "2026-10", 170000)
+                entry(mn, "2026-11", 20000); entry(mo, "2026-11", 85000)
+                Triple(mn, mo, sp)
+            }
+            suspend fun month(m: String): BillMonthDto = matt.get("/v1/bills/$m").body()
+            // November is history: Spring ball doesn't carry into it.
+            assertEquals(listOf("Account Min Balance" to 20000L, "Mortgage holdout" to 85000L), month("2026-11").cards.filter { it.amountCents != null }.map { it.name to it.amountCents })
+            // December and January show November's set until it's changed.
+            assertEquals(listOf(20000L, 85000L), month("2027-01").cards.filter { it.amountCents != null }.map { it.amountCents })
+            // Setting December's mortgage saves the whole set for December; January now carries December's.
+            val dec: BillMonthDto = matt.put("/v1/bills/2026-12/types/$mortgage") { setBody(BillAmountUpdate(90000)) }.body()
+            assertEquals(listOf("entry" to 20000L, "entry" to 90000L), dec.cards.filter { it.amountCents != null }.map { it.source to it.amountCents })
+            assertEquals(listOf("carried" to 20000L, "carried" to 90000L), month("2027-01").cards.filter { it.amountCents != null }.map { it.source to it.amountCents })
+            assertTrue(month("2026-12").cards.none { it.typeId == spring.toString() }) // not in the set: not shown
+            assertEquals(HttpStatusCode.BadRequest, matt.put("/v1/bills/2026-12/types/$minimum") { setBody(BillAmountUpdate(-1)) }.status)
+
+            // Balance before: the person's own number, per month; null clears it.
+            assertEquals(null, month("2026-12").balanceBeforeCents)
+            assertEquals(480000L, matt.put("/v1/bills/2026-12/balance") { setBody(BillBalanceUpdate(480000)) }.body<BillMonthDto>().balanceBeforeCents)
+            assertEquals(null, month("2027-01").balanceBeforeCents) // doesn't carry
+            assertEquals(null, matt.put("/v1/bills/2026-12/balance") { setBody(BillBalanceUpdate(null)) }.body<BillMonthDto>().balanceBeforeCents)
+
+            // Withholding is set by hand, never from a label.
+            val label: LabelDto = matt.post("/v1/labels") { setBody(CreateLabelRequest("Mortgage")) }.body()
+            assertEquals(HttpStatusCode.BadRequest, matt.patch("/v1/bill-types/$mortgage") { setBody(BillTypeUpdate(labelId = label.id)) }.status)
+        }
+    }
 
     @Test fun `bill cards keep their order, imported entries win, and labeled transactions fill later months`() {
         val plaid = FakePlaid()
@@ -71,14 +115,15 @@ class BillsTest {
             assertEquals("AT&T", nov.cards[1].payee)
             assertEquals(460000L, nov.balanceBeforeCents)
 
-            // December: no entries, so Electric comes from its label; Phone and Mortgage keep their places, empty.
+            // December: no entries, so Electric comes from its label, Phone keeps its place empty, and Mortgage carries November's.
             val dec: BillMonthDto = matt.get("/v1/bills/2026-12").body()
             assertEquals(listOf("Electric", "Phone", "Mortgage holdout"), dec.cards.map { it.name })
             assertEquals(Triple(18025L, "label", "City Power"), Triple(dec.cards[0].amountCents, dec.cards[0].source, dec.cards[0].payee))
             assertEquals(null, dec.cards[1].amountCents)
+            assertEquals(85000L to "carried", dec.cards[2].amountCents to dec.cards[2].source)
             assertEquals(null, dec.balanceBeforeCents)
-            // A month with nothing before or in it shows no cards.
-            assertEquals(0, matt.get("/v1/bills/2027-06").body<BillMonthDto>().cards.size)
+            // Months later: bills without an amount drop off; withholding keeps carrying until it's changed.
+            assertEquals(listOf("Mortgage holdout" to "carried"), matt.get("/v1/bills/2027-06").body<BillMonthDto>().cards.map { it.name to it.source })
 
             // History: 12 months ending at the one asked for; the payee follows the month.
             val history: List<BillPointDto> = matt.get("/v1/bill-types/$phone/history?month=2026-11").body()

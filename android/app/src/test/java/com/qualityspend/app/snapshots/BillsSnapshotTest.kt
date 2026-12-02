@@ -1,5 +1,8 @@
 package com.qualityspend.app.snapshots
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import com.qualityspend.app.feature.bills.BillsContent
 import com.qualityspend.app.feature.bills.BillSheet
 import com.qualityspend.app.feature.bills.BillsSheets
 import com.qualityspend.app.feature.bills.previewBillsState
@@ -23,6 +26,22 @@ class BillsSnapshotTest {
     @Test fun sheet() {
         for (look in Look.entries) paparazzi.snap("bills_sheet", look) {
             SheetFrame { BillSheet(previewBillsState(sheetFor = "bill-phone").sheet!!, {}, asSheet = false) }
+        }
+    }
+
+    /** Withholding: the amount for this month (carries to the next), no label. */
+    @Test fun withholdingSheet() {
+        for (look in listOf(Look.Light, Look.LargeFont)) paparazzi.snap("bills_withholding_sheet", look) {
+            SheetFrame { BillSheet(previewBillsState(sheetFor = "bill-mortgage").sheet!!, {}, asSheet = false) }
+        }
+    }
+
+    /** The bottom of Bills: withholding, the "Balance before" field and the month's math. */
+    @Test fun balance() {
+        for (look in listOf(Look.Light, Look.Dark, Look.LargeFont)) paparazzi.snap("bills_balance", look) {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
+                BillsContent(previewBillsState().copy(bills = emptyList()), {})
+            }
         }
     }
 

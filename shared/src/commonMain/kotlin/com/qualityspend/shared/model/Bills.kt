@@ -27,6 +27,8 @@ data class BillCard(
     val fromLabel: Boolean,
     val labelId: String?,
     val labelName: String?,
+    /** Withholding shown from last month (this month's isn't set yet). */
+    val carried: Boolean = false,
 )
 
 /** Budgets › Bills for one month: cards in their fixed order, and the balance they come out of (if known). */

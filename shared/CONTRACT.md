@@ -177,7 +177,10 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   month before (keeps its place while the bill is due). `BillsRepository`: `month(m)` / `refresh(m)` (cached; reloads on
   data changes), `history(typeId, month)` (12 months, not cached), `setLabel(typeId, labelId?)`. Display (`BillsDisplay.kt`):
   `amountText`, `accessibilityText`, `List<BillPoint>.stats()` (average/high/low over months above $0), `payeeChanges()`,
-  `BillPoint.caption()`. The sheet's history is imported once with `backend/dev/import-bills.py`.
+  `BillPoint.caption()`, `subtitle` (payee, or "From last month"). Withholding is set by hand (`setAmount`) and never from
+  a label: a month without any withholding entries shows the latest earlier month's set (`carried`), and setting one saves
+  that month's whole set. `setBalanceBefore(month, money?)` is the person's own snapshot; the math (`left`) needs it.
+  The sheet's history is imported once with `backend/dev/import-bills.py`.
 
 ## Display logic (`shared.display`) — pure functions, unit-tested; use them so iOS matches
 

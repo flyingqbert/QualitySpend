@@ -1,5 +1,12 @@
 package com.qualityspend.app.feature.bills
 
+import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
+import com.qualityspend.app.ui.designsystem.components.QsTextField
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -76,6 +83,8 @@ fun BillsContent(state: BillsUiState, onAction: (BillsAction) -> Unit) {
                 SectionTotal(stringResource(R.string.bills_withholding), state.withholdingTotal)
                 CardGrid(state.withholding, onAction)
             }
+            BalanceBeforeField(state, onAction)
+            // The math needs this month's "Balance before" (imported months have one; new months, once it's typed).
             if (state.balanceBefore != null && state.left != null) MonthMath(state)
         }
     }
@@ -154,6 +163,32 @@ private fun BillCardView(card: BillCardModel, onAction: (BillsAction) -> Unit, m
     }
 }
 
+/**
+ * The month's "Balance before": the person's own snapshot of the account (not the bank's). Saves on the keyboard's
+ * Done or when the field loses focus; blank clears it.
+ */
+@Composable
+private fun BalanceBeforeField(state: BillsUiState, onAction: (BillsAction) -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        QsTextField(
+            value = state.balanceText,
+            onValueChange = { onAction(BillsAction.EditBalance(it)) },
+            label = stringResource(R.string.bills_balance_before),
+            placeholder = stringResource(R.string.bills_balance_placeholder),
+            prefix = "$",
+            numeric = true,
+            error = if (state.balanceError) stringResource(R.string.bills_amount_error) else null,
+            onImeAction = { onAction(BillsAction.SaveBalance) },
+            modifier = Modifier.onFocusChanged { f ->
+                if (focused && !f.isFocused) onAction(BillsAction.SaveBalance)
+                focused = f.isFocused
+            },
+        )
+        Text(stringResource(R.string.bills_balance_help), style = QsTheme.type.caption, color = QsTheme.colors.muted)
+    }
+}
+
 /** "Balance before − Bills − Withholding = Left" (left below $0: warning color with its icon, never color alone). */
 @Composable
 private fun MonthMath(state: BillsUiState) {
@@ -200,6 +235,26 @@ fun BillSheet(sheet: BillSheetState, onAction: (BillsAction) -> Unit, asSheet: B
         asSheet = asSheet,
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (sheet.withholding) {
+                // Set by hand for this month; the next month starts from it.
+                QsTextField(
+                    value = sheet.amountText,
+                    onValueChange = { onAction(BillsAction.EditAmount(it)) },
+                    label = stringResource(R.string.bills_amount_for, sheet.monthTitle),
+                    prefix = "$",
+                    numeric = true,
+                    error = if (sheet.amountError) stringResource(R.string.bills_amount_error) else null,
+                    onImeAction = { onAction(BillsAction.SaveAmount) },
+                )
+                QsPrimaryButton(
+                    stringResource(R.string.bills_save),
+                    onClick = { onAction(BillsAction.SaveAmount) },
+                    loading = sheet.saving,
+                    loadingText = stringResource(R.string.bills_saving),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(stringResource(R.string.bills_amount_help), style = QsTheme.type.caption, color = c.muted)
+            }
             when {
                 sheet.loading -> SkeletonList(rows = 2)
                 sheet.error != null -> Text(sheet.error, style = QsTheme.type.small, color = c.muted)
@@ -214,15 +269,18 @@ fun BillSheet(sheet: BillSheetState, onAction: (BillsAction) -> Unit, asSheet: B
                     Stats(sheet)
                 }
             }
-            QsListCard {
-                NavigationRow(
-                    stringResource(R.string.bills_label),
-                    onClick = { onAction(BillsAction.OpenLabelPicker) },
-                    icon = QsIcons.Tag,
-                    trailing = sheet.labelName ?: stringResource(R.string.bills_no_label),
-                )
+            // Bills fill in from their label's transactions; withholding is set by hand above.
+            if (!sheet.withholding) {
+                QsListCard {
+                    NavigationRow(
+                        stringResource(R.string.bills_label),
+                        onClick = { onAction(BillsAction.OpenLabelPicker) },
+                        icon = QsIcons.Tag,
+                        trailing = sheet.labelName ?: stringResource(R.string.bills_no_label),
+                    )
+                }
+                Text(stringResource(R.string.bills_label_help), style = QsTheme.type.caption, color = c.muted)
             }
-            Text(stringResource(R.string.bills_label_help), style = QsTheme.type.caption, color = c.muted)
         }
     }
 }

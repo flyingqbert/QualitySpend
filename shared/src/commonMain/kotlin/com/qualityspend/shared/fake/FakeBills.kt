@@ -40,8 +40,8 @@ object FakeBills {
             card("bill-citi", "Citi", 4000),
             card("bill-target", "Target Card", 12000),
             card("bill-min", "Account Min Balance", 20000, label = null, kind = BillKind.Withholding),
-            card("bill-mortgage", "Mortgage holdout", 85000, label = "Mortgage", kind = BillKind.Withholding),
-            card("bill-loan", "Loan Payment", 45000, kind = BillKind.Withholding),
+            card("bill-mortgage", "Mortgage holdout", 85000, label = null, kind = BillKind.Withholding),
+            card("bill-loan", "Loan Payment", 45000, label = null, kind = BillKind.Withholding),
         ),
         Money(460000),
     )
@@ -81,6 +81,16 @@ class FakeBillsRepository(private val failNext: () -> AppError? = { null }) : Bi
     }
 
     override suspend fun history(typeId: String, month: YearMonth): ApiResult<List<BillPoint>> = ApiResult.Ok(FakeBills.history(typeId, month))
+
+    override suspend fun setAmount(typeId: String, month: YearMonth, amount: Money): ApiResult<BillMonth> {
+        if (month == FakeBills.month) current = current.copy(cards = current.cards.map { if (it.typeId == typeId) it.copy(amount = amount, carried = false) else it })
+        return ApiResult.Ok(data(month)).also { flow(month).value = Loadable(it.value) }
+    }
+
+    override suspend fun setBalanceBefore(month: YearMonth, balance: Money?): ApiResult<BillMonth> {
+        if (month == FakeBills.month) current = current.copy(balanceBefore = balance)
+        return ApiResult.Ok(data(month)).also { flow(month).value = Loadable(it.value) }
+    }
 
     override suspend fun setLabel(typeId: String, labelId: String?): ApiResult<Unit> {
         current = current.copy(cards = current.cards.map { if (it.typeId == typeId) it.copy(labelId = labelId, labelName = labelId?.let { id -> "Label $id" }) else it })

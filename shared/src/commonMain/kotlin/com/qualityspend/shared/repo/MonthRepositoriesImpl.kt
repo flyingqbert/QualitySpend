@@ -118,5 +118,17 @@ internal class BillsRepositoryImpl(
             .map { }
             // Every loaded month may change (label sums): reload them.
             .also { if (it is ApiResult.Ok) coordinator.dataChanged() }
+
+    override suspend fun setAmount(typeId: String, month: YearMonth, amount: com.qualityspend.shared.model.Money) =
+        api.setBillAmount(month.toString(), typeId, amount.cents).map { it.toDomain() }.also { r ->
+            if (r is ApiResult.Ok) {
+                flowFor(month).loaded(r.value)
+                // Later months carry this month's withholding: reload the ones already shown.
+                months.keys.filter { it > month }.forEach { m -> if (months[m]?.value?.value != null) fetch(m) }
+            }
+        }
+
+    override suspend fun setBalanceBefore(month: YearMonth, balance: com.qualityspend.shared.model.Money?) =
+        api.setBillBalance(month.toString(), balance?.cents).map { it.toDomain() }.also { r -> if (r is ApiResult.Ok) flowFor(month).loaded(r.value) }
 }
 

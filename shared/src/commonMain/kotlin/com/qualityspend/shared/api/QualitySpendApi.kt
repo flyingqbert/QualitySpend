@@ -152,6 +152,10 @@ class QualitySpendApi(
     /** The 12 months up to [month] for one bill card. */
     suspend fun billHistory(typeId: String, month: String): ApiResult<List<BillPointDto>> = get("/v1/bill-types/${typeId.p}/history?month=${month.p}")
     suspend fun updateBillType(typeId: String, req: BillTypeUpdate): ApiResult<BillCardDto> = send(HttpMethod.Patch, "/v1/bill-types/${typeId.p}", req)
+    suspend fun setBillAmount(month: String, typeId: String, cents: Long): ApiResult<BillMonthDto> =
+        send(HttpMethod.Put, "/v1/bills/${month.p}/types/${typeId.p}", BillAmountUpdate(cents))
+    suspend fun setBillBalance(month: String, cents: Long?): ApiResult<BillMonthDto> =
+        send(HttpMethod.Put, "/v1/bills/${month.p}/balance", BillBalanceUpdate(cents))
     suspend fun setMonthBudget(month: String, categoryId: String, amountCents: Long?): ApiResult<BudgetMonthDto> =
         send(HttpMethod.Put, "/v1/budgets/${month.p}/${categoryId.p}", SetBudgetRequest(amountCents))
     suspend fun clearMonthBudget(month: String, categoryId: String): ApiResult<BudgetMonthDto> =
