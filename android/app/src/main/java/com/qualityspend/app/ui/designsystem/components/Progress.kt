@@ -316,3 +316,17 @@ private fun BudgetRowHeightStandIn() {
         }
     }
 }
+
+/**
+ * A flow's progress: [total] 4dp pill segments, the first [done] in accent, the rest hairline (the Add person wizard's
+ * "Step 2 of 5"). Decorative for TalkBack: the step count is said in words next to it.
+ */
+@Composable
+fun QsStepProgress(done: Int, total: Int, modifier: Modifier = Modifier) {
+    val c = QsTheme.colors
+    Row(modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        repeat(total) { i ->
+            Box(Modifier.weight(1f).height(4.dp).background(if (i < done) c.accent else c.hairline, RoundedCornerShape(2.dp)))
+        }
+    }
+}

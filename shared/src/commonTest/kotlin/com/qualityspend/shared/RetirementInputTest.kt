@@ -97,6 +97,54 @@ class RetirementInputTest {
         assertNull(RetirementInput.withdrawalFixAge(kelly.copy(stopWorkMonth = YearMonth(2026, 3), withdrawalAge = 30), today))
     }
 
+    @Test fun `wizard ranges and defaults`() {
+        assertEquals(YearMonth(1926, 12)..YearMonth(2008, 12), RetirementInput.birthRange(today))
+        assertEquals(1986, RetirementInput.birthStartYear(today))
+        // Withdrawals start the month Kelly turns 60; a person already past it stops this month.
+        assertEquals(YearMonth(2041, 7), RetirementInput.defaultStopMonth(kelly.birthMonth, 60, today))
+        assertEquals(today, RetirementInput.defaultStopMonth(YearMonth(1960, 1), 60, today))
+        assertEquals(today..YearMonth(2101, 7), RetirementInput.wizardStopRange(kelly.birthMonth, today))
+        assertEquals(45..120, RetirementInput.wizardAgeRange(kelly.birthMonth, today))
+        assertEquals("Enter a name.", RetirementInput.nameProblem("  "))
+        assertNotNull(RetirementInput.nameProblem("x".repeat(41)))
+        assertNull(RetirementInput.nameProblem(" Kelly "))
+    }
+
+    @Test fun `wizard range boundaries`() {
+        // birthRange(today): exactly 18 and 100 today, never before 1900.
+        assertEquals(YearMonth(1926, 1)..YearMonth(2008, 1), RetirementInput.birthRange(YearMonth(2026, 1)))
+        assertEquals(RetirementMath.MIN_BIRTH_MONTH..YearMonth(1972, 6), RetirementInput.birthRange(YearMonth(1990, 6)))
+        // defaultStopMonth: the month they turn the age, or this month once that's past (equal counts as now).
+        assertEquals(today, RetirementInput.defaultStopMonth(YearMonth(1966, 12), 60, today))
+        assertEquals(YearMonth(2027, 1), RetirementInput.defaultStopMonth(YearMonth(1967, 1), 60, today))
+        assertEquals(today, RetirementInput.defaultStopMonth(YearMonth(1966, 11), 60, today))
+        // wizardStopRange: this month to turning 120; the oldest birth month offered still has room.
+        assertEquals(today..YearMonth(2046, 12), RetirementInput.wizardStopRange(YearMonth(1926, 12), today))
+        // Already past 120 (only reachable through stale data): this month only.
+        assertEquals(today..today, RetirementInput.wizardStopRange(YearMonth(1900, 1), today))
+        // wizardAgeRange: from today's age (birthday this month counts), never below 1.
+        assertEquals(60..120, RetirementInput.wizardAgeRange(YearMonth(1966, 12), today))
+        assertEquals(59..120, RetirementInput.wizardAgeRange(YearMonth(1967, 1), today))
+        assertEquals(1..120, RetirementInput.wizardAgeRange(today, today))
+    }
+
+    @Test fun `wizard sentences`() {
+        val r = RetirementMath.project(kelly, RetirementSettings(), today)
+        assertEquals("Stops at 56 in Jul 2037 · withdrawals start Jul 2041 at 60, 4 yrs later", RetirementDisplay.wizardStopSummary(r))
+        val now = RetirementMath.project(kelly.copy(withdrawalAge = 56), RetirementSettings(), today)
+        assertEquals("Stops at 56 in Jul 2037 · withdrawals start Jul 2037 at 56", RetirementDisplay.wizardStopSummary(now))
+
+        val review = RetirementDisplay.review(kelly.toDraft(), RetirementSettings(), today)
+        assertEquals("Kelly, Jul 1981 (45)", review.nameAndBirth)
+        assertEquals("$102,948 · 4%, employer 75% up to 4%", review.pay)
+        assertEquals("$416,672.81", review.balance)
+        assertEquals("Jul 2037 · withdrawals Jul 2041 at 60", review.stop)
+        assertEquals("40 years", review.years)
+        assertEquals("At 7% / 5%: $1,258,855 in Jul 2041, $4,402/mo after tax if spent down.", review.projection)
+        assertEquals(listOf("$1,258,855", "$4,402/mo"), review.projectionEmphasis)
+        assertEquals("1 year", RetirementDisplay.review(kelly.toDraft().copy(retirementYears = 1), RetirementSettings(), today).years)
+    }
+
     @Test fun `visit message names the newest change`() {
         val d = kelly.toDraft()
         assertEquals("Kelly's withdrawals now start at 61", RetirementDisplay.visitMessage("Kelly", d, d.copy(withdrawalAge = 61, stopWorkMonth = YearMonth(2042, 7))))

@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -35,6 +36,8 @@ fun QsTopBar(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     backLabel: String = "Back",
+    /** [QsIcons.Close] for the first step of a flow (it leaves instead of going back). */
+    backIcon: ImageVector = QsIcons.ChevronLeft,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     // At large text the actions (status chip, "Reorder", "Edit budgets") drop below the title, so the
@@ -48,7 +51,7 @@ fun QsTopBar(
         ) {
             if (onBack != null) {
                 QsIconButton(
-                    icon = QsIcons.ChevronLeft,
+                    icon = backIcon,
                     contentDescription = backLabel,
                     onClick = onBack,
                     modifier = Modifier.offset(x = (-12).dp),

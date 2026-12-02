@@ -142,6 +142,8 @@ fun NavigationRow(
     accent: Boolean = false,
     /** Destructive rows ("Delete account"): danger icon and title. Wins over [accent]. */
     destructive: Boolean = false,
+    /** What TalkBack says the tap does ("Edit"), when it isn't obvious from the title. */
+    onClickLabel: String? = null,
 ) {
     val c = QsTheme.colors
     val tint = when {
@@ -153,7 +155,7 @@ fun NavigationRow(
         modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
             .semantics(mergeDescendants = true) {}
             .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

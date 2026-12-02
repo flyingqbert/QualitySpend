@@ -4,6 +4,7 @@ import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.Retirement
 import com.qualityspend.shared.model.RetirementChart
 import com.qualityspend.shared.model.RetirementHousehold
+import com.qualityspend.shared.model.RetirementInput
 import com.qualityspend.shared.model.RetirementMath
 import com.qualityspend.shared.model.RetirementParts
 import com.qualityspend.shared.model.RetirementPayForm
@@ -11,6 +12,7 @@ import com.qualityspend.shared.model.RetirementPerson
 import com.qualityspend.shared.model.RetirementPersonDraft
 import com.qualityspend.shared.model.RetirementProjection
 import com.qualityspend.shared.model.RetirementSettings
+import com.qualityspend.shared.model.asPerson
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.toLocalDateTime
@@ -156,6 +158,13 @@ object RetirementDisplay {
     /** "Start at 62". */
     fun withdrawalFixButton(fixAge: Int): String = "Start at $fixAge"
 
+    /** The one-tap fix when withdrawals would start before a future stop month (birth editor, wizard step 4); null when none is needed. */
+    fun withdrawalFix(p: RetirementPerson, today: YearMonth): RetirementWithdrawalFix? =
+        RetirementInput.withdrawalFixAge(p, today)?.let { RetirementWithdrawalFix(withdrawalFixText(p, it), withdrawalFixButton(it), it) }
+
+    /** "1 yr", "40 yrs" (the years chips and stepper). */
+    fun yearsShort(n: Int): String = if (n == 1) "1 yr" else "$n yrs"
+
     /**
      * The snackbar after a tap-save editor closes: what changed, newest field first (withdrawal age, stop month, birth
      * month, years). "Kelly stops working Jul 2038".
@@ -165,6 +174,31 @@ object RetirementDisplay {
         now.stopWorkMonth != before.stopWorkMonth -> "$name stops working ${Formatters.monthShort(now.stopWorkMonth)}"
         now.birthMonth != before.birthMonth -> "$name's birth date is now ${Formatters.monthShort(now.birthMonth)}"
         else -> "$name's money now lasts ${now.retirementYears} years"
+    }
+
+    // ---------- Add person wizard ----------
+
+    /** Step 4: "Stops at 56 in Jul 2037 · withdrawals start Jul 2041 at 60, 4 yrs later" (no "later" part without a wait). */
+    fun wizardStopSummary(r: RetirementProjection): String =
+        stopSummary(r) + if (r.yearsWaiting > 0.04) ", ${yearsMonths(r.yearsWaiting)} later" else ""
+
+    /** The review: one value per step (the titles are the app's) and the projection at today's returns and tax. */
+    fun review(d: RetirementPersonDraft, settings: RetirementSettings, today: YearMonth): RetirementReview {
+        val p = d.asPerson()
+        val r = RetirementMath.project(p, settings, today)
+        val monthly = RetirementMath.household(listOf(p), settings, today).spendDown.afterTax
+        val atWithdrawal = dollars(r.atWithdrawal)
+        val perMonth = "${dollars(monthly)}/mo"
+        return RetirementReview(
+            nameAndBirth = "${p.name}, ${Formatters.monthShort(p.birthMonth)} (${age(p, today)})",
+            pay = payText(d),
+            balance = d.balance.format(),
+            stop = "${Formatters.monthShort(d.stopWorkMonth)} · withdrawals ${Formatters.monthShort(r.withdrawalMonth)} at ${r.withdrawalStartAge}",
+            years = if (d.retirementYears == 1) "1 year" else "${d.retirementYears} years",
+            projection = "At ${percent(settings.roiBeforeBp)} / ${percent(settings.roiAfterBp)}: $atWithdrawal in " +
+                "${Formatters.monthShort(r.withdrawalMonth)}, $perMonth after tax if spent down.",
+            projectionEmphasis = listOf(atWithdrawal, perMonth),
+        )
     }
 
     // ---------- Household ----------
@@ -324,6 +358,26 @@ data class RetirementPersonCard(
     val atWithdrawalLabel: String,
     val atWithdrawal: String,
     val parts: List<RetirementPartDisplay>,
+)
+
+/** Withdrawals would start before the stop month: the reason, "Start at 62" and the age it sets. */
+data class RetirementWithdrawalFix(val text: String, val button: String, val age: Int)
+
+/** The Add person wizard's review: a value per step, then the projection ([projectionEmphasis] are the bold parts). */
+data class RetirementReview(
+    /** "Kelly, Jul 1981 (45)" */
+    val nameAndBirth: String,
+    /** "$102,948 · 4%, employer 75% up to 4%" */
+    val pay: String,
+    /** "$416,672.81" */
+    val balance: String,
+    /** "Jul 2037 · withdrawals Jul 2041 at 60" */
+    val stop: String,
+    /** "40 years" */
+    val years: String,
+    /** "At 7% / 5%: $1,635,190 in Jul 2041, $5,066/mo after tax if spent down." */
+    val projection: String,
+    val projectionEmphasis: List<String>,
 )
 
 data class RetirementTogether(

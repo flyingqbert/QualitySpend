@@ -35,6 +35,7 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModelOf
 import com.qualityspend.app.feature.goals.GoalsViewModel
 import com.qualityspend.app.feature.retirement.RetirementViewModel
+import com.qualityspend.app.feature.retirement.wizard.AddRetirementPersonViewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
@@ -89,4 +90,5 @@ val viewModelsModule = module {
     viewModelOf(::ManageCategoriesViewModel)
     viewModelOf(::NewCategoryViewModel)
     viewModel { RetirementViewModel(get(), get()) }
+    viewModel { AddRetirementPersonViewModel(get(), get()) }
 }

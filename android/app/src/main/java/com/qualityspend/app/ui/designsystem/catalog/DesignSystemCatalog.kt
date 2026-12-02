@@ -74,6 +74,7 @@ import com.qualityspend.app.ui.designsystem.components.MonthGridPicker
 import com.qualityspend.app.ui.designsystem.components.MonthGridPickerSheet
 import com.qualityspend.app.ui.designsystem.components.QsConfirmDialog
 import com.qualityspend.app.ui.designsystem.components.QsSlider
+import com.qualityspend.app.ui.designsystem.components.QsStepProgress
 import com.qualityspend.app.ui.designsystem.components.QsStepper
 import com.qualityspend.app.ui.designsystem.components.sliderSteps
 import com.qualityspend.app.ui.designsystem.components.PersonSwatch
@@ -367,13 +368,15 @@ fun CatalogMonthPickerSheet() = Column(Modifier.fillMaxSize().background(QsTheme
     }
 }
 
-/** QsStepper (Retirement's withdrawal age and years), the dock's compact slider and the inline confirm dialog. */
+/** QsStepProgress (the Add person wizard), QsStepper (Retirement's withdrawal age and years), the dock's compact slider and the inline confirm dialog. */
 @Composable
 fun CatalogStepper() = CatalogPage("Stepper & dialog") {
+    Caption("Step progress (2 of 5)")
+    QsStepProgress(done = 2, total = 5)
     Caption("Stepper")
     var age by remember { mutableStateOf(60) }
     QsStepper(value = age.toString(), label = "Age", onDecrement = { age-- }, onIncrement = { age++ }, canDecrement = age > 56, valueDescription = "$age years old")
-    QsStepper(value = "1 yrs", label = "Years", onDecrement = {}, onIncrement = {}, canDecrement = false)
+    QsStepper(value = "1 yr", label = "Years", onDecrement = {}, onIncrement = {}, canDecrement = false)
     Caption("Compact slider (side label)")
     QsSlider(
         label = "Before retirement",

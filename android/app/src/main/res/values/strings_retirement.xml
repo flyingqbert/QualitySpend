@@ -78,7 +78,6 @@
     <string name="retirement_start_label">%1$s, at %2$d</string>
     <string name="retirement_start_label_stop">%1$s, at the stop date</string>
     <string name="retirement_not_before_stop">Not before the stop date (%1$s, age %2$d).</string>
-    <string name="retirement_years_chip">%1$d yrs</string>
     <string name="retirement_years_any">Or any number</string>
     <string name="retirement_years_until">until %1$s, at %2$d</string>
     <plurals name="retirement_years_count">
@@ -93,4 +92,24 @@
     <string name="retirement_of_pay">of pay</string>
     <string name="retirement_of_contribution">of the contribution</string>
     <string name="retirement_of_pay_optional">of pay, optional</string>
+
+    <!-- Add person wizard (5 steps + review). Copy rule: the name appears only in a step's title. -->
+    <string name="retirement_wizard_title">Add a person</string>
+    <string name="retirement_wizard_step">Step %1$d of %2$d</string>
+    <string name="retirement_wizard_review">Review</string>
+    <string name="retirement_wizard_close">Close</string>
+    <string name="retirement_wizard_next">Next</string>
+    <string name="retirement_wizard_saving">Saving…</string>
+    <string name="retirement_wizard_q_who">Who are you adding?</string>
+    <string name="retirement_wizard_birth_label">Birth month and year</string>
+    <string name="retirement_wizard_day_not_needed">The day isn\'t needed.</string>
+    <string name="retirement_wizard_age_today">%1$s. The day isn\'t needed.</string>
+    <string name="retirement_wizard_q_balance">Retirement balance today</string>
+    <string name="retirement_wizard_balance_help">All retirement accounts together. Update it every month or so from the Retirement screen.</string>
+    <string name="retirement_wizard_q_stop">When does %1$s stop working?</string>
+    <string name="retirement_wizard_q_years">How long should the money last?</string>
+    <string name="retirement_wizard_q_review">Check the answers</string>
+    <string name="retirement_wizard_name_birth">Name and birth date</string>
+    <string name="retirement_wizard_money_lasts">Money lasts</string>
+    <string name="retirement_wizard_edit">Edit</string>
 </resources>

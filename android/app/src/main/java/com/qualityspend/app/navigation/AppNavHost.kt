@@ -17,6 +17,7 @@ import com.qualityspend.app.feature.common.toArg
 import com.qualityspend.app.feature.detail.TransactionDetailRoute as TransactionDetailScreenRoute
 import com.qualityspend.app.feature.overview.OverviewRoute as OverviewScreenRoute
 import com.qualityspend.app.feature.retirement.RetirementRoute as RetirementScreenRoute
+import com.qualityspend.app.feature.retirement.wizard.AddRetirementPersonRoute as AddRetirementPersonScreenRoute
 import com.qualityspend.app.feature.rules.RulesRoute as RulesScreenRoute
 import com.qualityspend.app.feature.split.SplitRoute as SplitScreenRoute
 import com.qualityspend.app.feature.transactions.TransactionsRoute as TransactionsScreenRoute
@@ -80,8 +81,14 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
         composable<RetirementRoute> {
             RetirementScreenRoute(
                 onBack = { navController.popBackStack() },
-                // The Add person wizard (AddRetirementPersonRoute) comes in phase 4.
-                onAddPerson = {},
+                onAddPerson = { navController.navigate(AddRetirementPersonRoute) },
+            )
+        }
+        composable<AddRetirementPersonRoute> {
+            AddRetirementPersonScreenRoute(
+                onClose = { navController.popBackStack() },
+                // Back to Retirement, which shows the new person.
+                onSaved = { navController.popBackStack(RetirementRoute, inclusive = false) },
             )
         }
         composable<ManageCategoriesRoute> { entry ->

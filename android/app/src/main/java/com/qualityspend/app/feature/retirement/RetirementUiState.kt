@@ -11,6 +11,7 @@ import com.qualityspend.shared.display.RetirementIncome
 import com.qualityspend.shared.display.RetirementPersonCard
 import com.qualityspend.shared.display.RetirementTable
 import com.qualityspend.shared.display.RetirementTogether
+import com.qualityspend.shared.display.RetirementWithdrawalFix
 import com.qualityspend.shared.model.Retirement
 import com.qualityspend.shared.model.RetirementMath
 import com.qualityspend.shared.model.RetirementPerson
@@ -147,7 +148,7 @@ sealed interface RetirementSheetUi {
         val earliest: YearMonth,
         val latest: YearMonth,
         /** Withdrawals would start before the stop month: the one-tap fix. */
-        val fix: WithdrawalFix?,
+        val fix: RetirementWithdrawalFix?,
     ) : RetirementSheetUi
     data class Pay(val form: RetirementPayForm, val summary: String?) : RetirementSheetUi
     data class Stop(
@@ -182,8 +183,6 @@ sealed interface RetirementSheetUi {
 
 @Immutable data class TaxOption(val bp: Int, val text: String, val selected: Boolean)
 
-/** Withdrawals would start before the stop month: the reason and the one-tap "Start at 62" (from shared). */
-@Immutable data class WithdrawalFix(val text: String, val button: String, val age: Int)
 
 // ---------------------------------------------------------------------------------------------
 // Screen-local state and actions
@@ -259,7 +258,6 @@ sealed interface RetirementAction {
 }
 
 val TAX_PRESETS_BP = listOf(1500, 2000, 2200, 2500, 2800, 3200)
-val YEARS_PRESETS = listOf(25, 30, 35, 40)
 
 // ---------------------------------------------------------------------------------------------
 // Pure mapper: repository values → UI state. Used by the VM, previews and snapshot tests
@@ -383,7 +381,7 @@ private fun sheetUi(sheet: RetirementSheet, r: Retirement, settings: RetirementS
             val proj = RetirementMath.project(p, settings, today)
             RetirementSheetUi.Years(
                 years = p.retirementYears,
-                presets = YEARS_PRESETS,
+                presets = RetirementInput.YEARS_PRESETS,
                 untilText = UiText.res(R.string.retirement_years_until, Formatters.monthShort(proj.endMonth), proj.endAge),
                 canDecrease = p.retirementYears > 1,
                 canIncrease = p.retirementYears < RetirementMath.RETIREMENT_YEARS_MAX,
@@ -422,9 +420,6 @@ private fun settingsUi(p: RetirementPerson, settings: RetirementSettings, today:
     return RetirementSheetUi.Settings(p.id, UiText.res(R.string.retirement_person_settings, p.name), rows)
 }
 
-/** The one-tap fix, when withdrawals would start before a future stop month. */
-internal fun withdrawalFix(p: RetirementPerson, today: YearMonth): WithdrawalFix? =
-    RetirementInput.withdrawalFixAge(p, today)?.let { WithdrawalFix(RetirementDisplay.withdrawalFixText(p, it), RetirementDisplay.withdrawalFixButton(it), it) }
 
 private fun birthUi(p: RetirementPerson, today: YearMonth): RetirementSheetUi.Birth {
     val range = RetirementInput.birthRange(p, today)
@@ -436,7 +431,7 @@ private fun birthUi(p: RetirementPerson, today: YearMonth): RetirementSheetUi.Bi
         selected = p.birthMonth,
         earliest = earliest,
         latest = latest,
-        fix = withdrawalFix(p, today),
+        fix = RetirementDisplay.withdrawalFix(p, today),
     )
 }
 

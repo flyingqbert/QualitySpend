@@ -24,6 +24,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.qualityspend.app.R
+import com.qualityspend.shared.display.RetirementDisplay
 import com.qualityspend.shared.model.RetirementPayForm
 import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.app.feature.common.asString
@@ -64,14 +65,24 @@ fun RetirementNameField(text: String, onChange: (String) -> Unit, error: UiText?
     )
 }
 
-/** Birth month and year: the month grid, months outside [earliest]..[latest] off. Tapping a month picks it. */
+/**
+ * Birth month and year: the month grid, months outside [earliest]..[latest] off. Tapping a month picks it. The grid opens
+ * on [initialYear] (the wizard passes a year near a typical age, so nothing picked doesn't mean 20+ taps back).
+ */
 @Composable
-fun RetirementBirthField(selected: YearMonth?, earliest: YearMonth, latest: YearMonth, onPick: (YearMonth) -> Unit, modifier: Modifier = Modifier) {
+fun RetirementBirthField(
+    selected: YearMonth?,
+    earliest: YearMonth,
+    latest: YearMonth,
+    onPick: (YearMonth) -> Unit,
+    modifier: Modifier = Modifier,
+    initialYear: Int = selected?.year ?: latest.year,
+) {
     MonthGridPicker(
         selected = selected,
         onPick = onPick,
         modifier = modifier,
-        initialYear = selected?.year ?: latest.year,
+        initialYear = initialYear,
         isEnabled = { it in earliest..latest },
     )
 }
@@ -230,13 +241,13 @@ fun RetirementYearsField(
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             presets.forEach { n ->
-                QsFilterChip(stringResource(R.string.retirement_years_chip, n), selected = n == years, onClick = { onSet(n) }, role = Role.RadioButton)
+                QsFilterChip(RetirementDisplay.yearsShort(n), selected = n == years, onClick = { onSet(n) }, role = Role.RadioButton)
             }
         }
         StepperRow(
             title = stringResource(R.string.retirement_years_any),
             subtitle = untilText,
-            value = stringResource(R.string.retirement_years_chip, years),
+            value = RetirementDisplay.yearsShort(years),
             valueDescription = pluralStringResource(R.plurals.retirement_years_count, years, years),
             canDecrease = canDecrease,
             canIncrease = canIncrease,

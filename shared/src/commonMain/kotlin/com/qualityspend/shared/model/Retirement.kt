@@ -66,6 +66,12 @@ fun RetirementPerson.toDraft() = RetirementPersonDraft(
     name, birthMonth, salary, contributionBp, matchBp, matchUpToBp, pensionBp, balance, stopWorkMonth, withdrawalAge, retirementYears,
 )
 
+/** This draft as a person not saved yet (the Add person wizard's projection): no id, balance dated [balanceUpdatedAt]. */
+fun RetirementPersonDraft.asPerson(position: Int = 0, balanceUpdatedAt: Instant = Instant.DISTANT_PAST) = RetirementPerson(
+    "", position, name.trim(), birthMonth, salary, contributionBp, matchBp, matchUpToBp, pensionBp, balance, balanceUpdatedAt,
+    stopWorkMonth, withdrawalAge, retirementYears,
+)
+
 /** [draft] applied to this person (the repositories' optimistic copy). A new balance is stamped [now]. */
 fun RetirementPerson.edited(draft: RetirementPersonDraft, now: Instant) = copy(
     name = draft.name.trim(),
@@ -312,8 +318,7 @@ object RetirementMath {
 
     /** Why [d] can't be saved, as a sentence; null when it can. [today] bounds the birth month. */
     fun problem(d: RetirementPersonDraft, today: YearMonth): String? = when {
-        d.name.isBlank() -> "Enter a name."
-        d.name.trim().length > NAME_MAX -> "Names can be up to $NAME_MAX characters."
+        RetirementInput.nameProblem(d.name) != null -> RetirementInput.nameProblem(d.name)
         d.birthMonth < MIN_BIRTH_MONTH || d.birthMonth > today -> "Check the birth date."
         d.salary.cents !in 0..MAX_CENTS -> "Check the salary."
         d.balance.cents !in 0..MAX_CENTS -> "Check the balance."

@@ -13,6 +13,20 @@ object RetirementInput {
     const val MAX_AGE_YEARS = 100
 
     const val AMOUNT_PROBLEM = "Enter an amount."
+    const val BIRTH_PROBLEM = "Pick the birth month."
+
+    /** How long the money lasts: the quick picks (the years editor and the wizard), plus a stepper for any number. */
+    val YEARS_PRESETS = listOf(25, 30, 35, 40)
+
+    /** The Add person wizard's birth grid opens on the year someone this old was born (fewer taps than starting at 18). */
+    const val BIRTH_START_AGE = 40
+
+    /** "Enter a name." / "Names can be up to 40 characters."; null when [name] is fine. */
+    fun nameProblem(name: String): String? = when {
+        name.isBlank() -> "Enter a name."
+        name.trim().length > RetirementMath.NAME_MAX -> "Names can be up to ${RetirementMath.NAME_MAX} characters."
+        else -> null
+    }
 
     /** "Enter a percent from 0 to 100%." */
     fun percentProblem(maxBp: Int) = "Enter a percent from 0 to ${RetirementDisplay.percent(maxBp)}."
@@ -39,10 +53,34 @@ object RetirementInput {
 
     /** Birth months the editor offers: 18 to 100 years old today (never before 1900), and not after the stop month. */
     fun birthRange(p: RetirementPerson, today: YearMonth): ClosedRange<YearMonth> {
-        val earliest = maxOf(YearMonth(today.year - MAX_AGE_YEARS, today.month), RetirementMath.MIN_BIRTH_MONTH)
-        val latest = minOf(YearMonth(today.year - MIN_AGE_YEARS, today.month), p.stopWorkMonth)
-        return earliest..latest
+        val all = birthRange(today)
+        return all.start..minOf(all.endInclusive, p.stopWorkMonth)
     }
+
+    /** Birth months the Add person wizard offers (no stop month yet): 18 to 100 years old today, never before 1900. */
+    fun birthRange(today: YearMonth): ClosedRange<YearMonth> =
+        maxOf(YearMonth(today.year - MAX_AGE_YEARS, today.month), RetirementMath.MIN_BIRTH_MONTH)..YearMonth(today.year - MIN_AGE_YEARS, today.month)
+
+    /** The year the wizard's birth grid opens on before a month is picked. */
+    fun birthStartYear(today: YearMonth): Int = today.year - BIRTH_START_AGE
+
+    /**
+     * The wizard's stop month before one is picked: when withdrawals start (the month the person turns the withdrawal
+     * age), or this month when that's past.
+     */
+    fun defaultStopMonth(birth: YearMonth, withdrawalAge: Int, today: YearMonth): YearMonth =
+        maxOf(RetirementMath.turns(birth, withdrawalAge), today)
+
+    /**
+     * Stop months the wizard offers: from this month to the latest the server accepts. Unlike [stopRange], months after
+     * withdrawals would start are allowed: picking one shows the one-tap fix ([withdrawalFixAge]) and blocks Next.
+     */
+    fun wizardStopRange(birth: YearMonth, today: YearMonth): ClosedRange<YearMonth> =
+        today..maxOf(RetirementMath.turns(birth, RetirementMath.WITHDRAWAL_AGE_MAX), today)
+
+    /** The wizard's withdrawal-age stepper: from today's age (at least 1) to 120. */
+    fun wizardAgeRange(birth: YearMonth, today: YearMonth): IntRange =
+        maxOf(RetirementMath.ageAt(birth, today), RetirementMath.WITHDRAWAL_AGE_MIN)..RetirementMath.WITHDRAWAL_AGE_MAX
 
     /** Stop months the editor offers: from this month to when withdrawals start (this month at least). */
     fun stopRange(p: RetirementPerson, today: YearMonth): ClosedRange<YearMonth> =
