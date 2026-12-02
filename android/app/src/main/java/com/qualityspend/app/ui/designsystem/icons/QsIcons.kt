@@ -70,6 +70,10 @@ object QsIcons {
     val Merge = icon("Merge", "M6 4v4.5a5 5 0 0 0 5 5h7", "M6 20v-5", "m15 10.5 3 3-3 3")
     val Note = icon("Note", "M5 4h14v16H5z", "M8.5 9h7M8.5 13h7M8.5 17h4")
     val ArrowLeftRight = icon("ArrowLeftRight", "M4 8h16M16 4l4 4-4 4", "M20 16H4M8 12l-4 4 4 4")
+    /** Bills: a past month, locked against edits. */
+    val Lock = icon("Lock", rect(5f, 11f, 14f, 10f, 2f), "M8 11V7a4 4 0 0 1 8 0v4")
+    /** Bills: a past month opened for edits. */
+    val Unlock = icon("Unlock", rect(5f, 11f, 14f, 10f, 2f), "M8 11V7a4 4 0 0 1 7.75-1.4")
     val Bank = icon("Bank", "M3 10h18L12 4z", "M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18")
 }
 

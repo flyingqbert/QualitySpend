@@ -45,6 +45,27 @@ class BillsSnapshotTest {
         }
     }
 
+    /** A past month, locked: the lock on Withholding, no "Balance before" field; the math stays. */
+    @Test fun locked() {
+        for (look in listOf(Look.Light, Look.Dark, Look.LargeFont)) paparazzi.snap("bills_locked", look) {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
+                BillsContent(previewBillsState(locked = true).copy(bills = emptyList()), {})
+            }
+        }
+    }
+
+    /** A past month, unlocked: the open lock, and the field is back. */
+    @Test fun unlocked() = paparazzi.snap("bills_unlocked") {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
+            BillsContent(previewBillsState(locked = false).copy(bills = emptyList()), {})
+        }
+    }
+
+    /** A locked month's withholding sheet: just the chart, no amount field. */
+    @Test fun lockedWithholdingSheet() = paparazzi.snap("bills_withholding_sheet_locked") {
+        SheetFrame { BillSheet(previewBillsState(sheetFor = "bill-mortgage", locked = true).sheet!!, {}, asSheet = false) }
+    }
+
     @Test fun labelPicker() = paparazzi.snap("bills_label_picker") {
         BillsSheets(previewBillsState(sheetFor = "bill-electric", picker = true)) {}
     }

@@ -4,7 +4,10 @@ import com.qualityspend.app.feature.common.VmTest
 import com.qualityspend.shared.fake.FakeBackend
 import com.qualityspend.shared.fake.FakeBills
 import com.qualityspend.shared.fake.FakeBillsRepository
+import com.qualityspend.shared.fake.FakeAppClock
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import kotlin.time.Instant
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -13,7 +16,8 @@ import kotlin.test.assertTrue
 
 class BillsViewModelTest : VmTest() {
     private val backend = FakeBackend()
-    private fun vm() = BillsViewModel(FakeBillsRepository(), backend.labelsRepo)
+    private fun vm(today: LocalDate = LocalDate(2026, 11, 28)) =
+        BillsViewModel(FakeBillsRepository(), backend.labelsRepo, FakeAppClock(Instant.parse("${today}T12:00:00Z"), today))
 
     @Test fun `maps the month's cards, totals and math`() = runVm {
         val vm = vm(); collect(vm.state)
@@ -75,5 +79,31 @@ class BillsViewModelTest : VmTest() {
         vm.onAction(BillsAction.SaveBalance)
         assertNull(vm.state.value.balanceBefore)
         assertNull(vm.state.value.left)
+    }
+
+    @Test fun `past months are locked until tapped open`() = runVm {
+        val vm = vm(today = LocalDate(2026, 12, 1)); collect(vm.state)
+        vm.setMonth(FakeBills.month)
+        assertTrue(vm.state.value.lockable && vm.state.value.locked)
+        assertEquals("November 2026", vm.state.value.monthTitle)
+        // Locked: the withholding sheet has no amount field, and saving does nothing.
+        vm.onAction(BillsAction.Open("bill-mortgage"))
+        assertTrue(vm.state.value.sheet!!.locked)
+        vm.onAction(BillsAction.EditAmount("900"))
+        vm.onAction(BillsAction.SaveAmount)
+        assertEquals("\$850.00", vm.state.value.withholding.first { it.name == "Mortgage holdout" }.amount)
+        vm.onAction(BillsAction.DismissSheet)
+
+        vm.onAction(BillsAction.ToggleLock)
+        assertTrue(!vm.state.value.locked)
+        vm.onAction(BillsAction.Open("bill-mortgage"))
+        assertTrue(!vm.state.value.sheet!!.locked)
+        vm.onAction(BillsAction.DismissSheet)
+        vm.onAction(BillsAction.ToggleLock)
+        assertTrue(vm.state.value.locked)
+
+        // This month has no lock.
+        vm.setMonth(YearMonth(2026, 12))
+        assertTrue(!vm.state.value.lockable && !vm.state.value.locked)
     }
 }

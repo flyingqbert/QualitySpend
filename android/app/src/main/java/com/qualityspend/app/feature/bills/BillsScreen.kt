@@ -1,6 +1,7 @@
 package com.qualityspend.app.feature.bills
 
 import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
+import com.qualityspend.app.ui.designsystem.components.QsIconButton
 import com.qualityspend.app.ui.designsystem.components.QsTextField
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.remember
@@ -79,11 +80,14 @@ fun BillsContent(state: BillsUiState, onAction: (BillsAction) -> Unit) {
                 SectionTotal(stringResource(R.string.bills_section), state.billsTotal)
                 CardGrid(state.bills, onAction)
             }
-            if (state.withholding.isNotEmpty()) {
-                SectionTotal(stringResource(R.string.bills_withholding), state.withholdingTotal)
+            // A past month's lock sits on the Withholding heading (it locks withholding and "Balance before").
+            if (state.withholding.isNotEmpty() || state.lockable) {
+                SectionTotal(stringResource(R.string.bills_withholding), state.withholdingTotal) {
+                    if (state.lockable) LockButton(state, onAction)
+                }
                 CardGrid(state.withholding, onAction)
             }
-            BalanceBeforeField(state, onAction)
+            if (!state.locked) BalanceBeforeField(state, onAction)
             // The math needs this month's "Balance before" (imported months have one; new months, once it's typed).
             if (state.balanceBefore != null && state.left != null) MonthMath(state)
         }
@@ -91,12 +95,28 @@ fun BillsContent(state: BillsUiState, onAction: (BillsAction) -> Unit) {
 }
 
 @Composable
-private fun SectionTotal(title: String, total: String) {
+private fun SectionTotal(title: String, total: String, action: @Composable () -> Unit = {}) {
     val c = QsTheme.colors
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp).semantics(mergeDescendants = true) { heading() }, verticalAlignment = Alignment.Bottom) {
-        Text(title, style = QsTheme.type.cardTitle, color = c.ink, modifier = Modifier.weight(1f))
-        Text(total, style = QsTheme.type.bodyMedium.copy(fontFeatureSettings = TabularNumbers), color = c.ink)
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }, verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = QsTheme.type.cardTitle, color = c.ink)
+            action()
+            Spacer(Modifier.weight(1f))
+            Text(total, style = QsTheme.type.bodyMedium.copy(fontFeatureSettings = TabularNumbers), color = c.ink)
+        }
     }
+}
+
+/** A past month's lock: locked (muted lock) until tapped; open shows the open lock in accent. */
+@Composable
+private fun LockButton(state: BillsUiState, onAction: (BillsAction) -> Unit) {
+    val c = QsTheme.colors
+    QsIconButton(
+        icon = if (state.locked) QsIcons.Lock else QsIcons.Unlock,
+        contentDescription = stringResource(if (state.locked) R.string.bills_unlock else R.string.bills_lock, state.monthTitle),
+        onClick = { onAction(BillsAction.ToggleLock) },
+        tint = if (state.locked) c.muted else c.accent,
+    )
 }
 
 @Composable
@@ -235,7 +255,7 @@ fun BillSheet(sheet: BillSheetState, onAction: (BillsAction) -> Unit, asSheet: B
         asSheet = asSheet,
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (sheet.withholding) {
+            if (sheet.withholding && !sheet.locked) {
                 // Set by hand for this month; the next month starts from it.
                 QsTextField(
                     value = sheet.amountText,

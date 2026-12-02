@@ -21,6 +21,7 @@ import com.qualityspend.shared.model.BillCard
 import com.qualityspend.shared.model.BillMonth
 import com.qualityspend.shared.model.BillPoint
 import com.qualityspend.shared.model.Label
+import com.qualityspend.shared.repo.AppClock
 import com.qualityspend.shared.repo.BillsRepository
 import com.qualityspend.shared.repo.LabelsRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -72,6 +73,8 @@ data class BillSheetState(
     val amountText: String = "",
     val amountError: Boolean = false,
     val saving: Boolean = false,
+    /** A locked past month: the amount can't be changed here (the chart still shows). */
+    val locked: Boolean = false,
 ) {
     val caption: String? get() = points.getOrNull(selected)?.caption()
 }
@@ -99,6 +102,12 @@ data class BillsUiState(
     /** The "Balance before" field ("5005.75"; empty when the month has none). */
     val balanceText: String = "",
     val balanceError: Boolean = false,
+    /** A past month: it has a lock, locked until tapped open. */
+    val lockable: Boolean = false,
+    /** Locked: no "Balance before" field and no withholding amount field. */
+    val locked: Boolean = false,
+    /** "November 2026" (the lock's TalkBack label). */
+    val monthTitle: String = "",
 ) {
     val empty: Boolean get() = !loading && error == null && bills.isEmpty() && withholding.isEmpty()
 }
@@ -119,6 +128,8 @@ sealed interface BillsAction {
     /** The "Balance before" field (saved on Done or when it loses focus). */
     data class EditBalance(val text: String) : BillsAction
     data object SaveBalance : BillsAction
+    /** A past month's lock: unlock it for changes, or lock it again. */
+    data object ToggleLock : BillsAction
 }
 
 private data class BillsLocal(
@@ -128,6 +139,8 @@ private data class BillsLocal(
     /** Typed but not saved; null shows the month's saved balance. */
     val balanceDraft: String? = null,
     val balanceError: Boolean = false,
+    /** Past months unlocked by hand (they lock again next time Bills opens). */
+    val unlocked: Set<YearMonth> = emptySet(),
 )
 
 fun BillCard.model() = BillCardModel(
@@ -144,6 +157,8 @@ fun billsUiState(
     message: UiMessage? = null,
     balanceDraft: String? = null,
     balanceError: Boolean = false,
+    lockable: Boolean = false,
+    locked: Boolean = false,
 ): BillsUiState {
     val m = source.value
     val openCard = sheet?.let { s -> m?.cards?.firstOrNull { it.typeId == s.typeId } }
@@ -158,11 +173,14 @@ fun billsUiState(
         left = m?.left?.formatSigned(),
         leftNegative = (m?.left?.cents ?: 0) < 0,
         // The sheet follows the card (a new label shows at once).
-        sheet = sheet?.copy(labelName = if (openCard != null) openCard.labelName else sheet.labelName),
+        sheet = sheet?.copy(labelName = if (openCard != null) openCard.labelName else sheet.labelName, locked = locked),
         labelPicker = if (picker && openCard != null) LabelPickerState(openCard.typeId, openCard.name, openCard.labelId, labels) else null,
         message = message,
         balanceText = balanceDraft ?: m?.balanceBefore?.plainShort().orEmpty(),
         balanceError = balanceError,
+        lockable = lockable,
+        locked = locked,
+        monthTitle = m?.month?.let { com.qualityspend.shared.display.Formatters.monthTitle(it) }.orEmpty(),
     )
 }
 
@@ -170,6 +188,7 @@ fun billsUiState(
 class BillsViewModel(
     private val bills: BillsRepository,
     private val labels: LabelsRepository,
+    private val clock: AppClock,
 ) : ViewModel() {
     private val month = MutableStateFlow<YearMonth?>(null)
     private val local = MutableStateFlow(BillsLocal())
@@ -178,7 +197,12 @@ class BillsViewModel(
         month.filterNotNull().flatMapLatest { bills.month(it) },
         labels.labels,
         local,
-    ) { b, l, loc -> billsUiState(b, l.value.orEmpty(), loc.sheet, loc.picker, loc.message, loc.balanceDraft, loc.balanceError) }
+        month,
+    ) { b, l, loc, m ->
+        // Months before this one are locked until tapped open.
+        val past = m != null && m < clock.currentMonth()
+        billsUiState(b, l.value.orEmpty(), loc.sheet, loc.picker, loc.message, loc.balanceDraft, loc.balanceError, lockable = past, locked = past && m !in loc.unlocked)
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BillsUiState())
 
     /** The month Budgets shows (its month switcher drives Bills too). */
@@ -206,13 +230,16 @@ class BillsViewModel(
             BillsAction.SaveAmount -> saveAmount()
             is BillsAction.EditBalance -> local.update { it.copy(balanceDraft = action.text, balanceError = false) }
             BillsAction.SaveBalance -> saveBalance()
+            BillsAction.ToggleLock -> month.value?.let { m ->
+                local.update { l -> l.copy(unlocked = if (m in l.unlocked) l.unlocked - m else l.unlocked + m, balanceDraft = null, balanceError = false) }
+            }
         }
     }
 
     /** Saves the open withholding card's amount for this month (it carries to the next month). */
     private fun saveAmount() {
         val m = month.value ?: return
-        val s = local.value.sheet ?: return
+        val s = state.value.sheet?.takeIf { !it.locked } ?: return
         // $0 is allowed (nothing held back this month); negative or too large isn't.
         val amount = Money.parse(s.amountText)?.takeIf { it.cents == 0L || GoalMath.isValidAmount(it) }
         if (amount == null) {
@@ -290,7 +317,7 @@ class BillsViewModel(
 }
 
 /** Previews and snapshots: the sample November ([com.qualityspend.shared.fake.FakeBills]). */
-fun previewBillsState(sheetFor: String? = null, picker: Boolean = false): BillsUiState {
+fun previewBillsState(sheetFor: String? = null, picker: Boolean = false, locked: Boolean? = null): BillsUiState {
     val fake = com.qualityspend.shared.fake.FakeBills
     val sheet = sheetFor?.let { id ->
         val card = fake.november.cards.first { it.typeId == id }
@@ -303,6 +330,6 @@ fun previewBillsState(sheetFor: String? = null, picker: Boolean = false): BillsU
         )
     }
     val labels = listOf(Label("label-bill-electric", "Bill: Electric"), Label("label-bill-phone", "Bill: Phone"), Label("label-kids", "Kids"))
-    return billsUiState(Loadable(fake.november), labels, sheet, picker)
+    return billsUiState(Loadable(fake.november), labels, sheet, picker, lockable = locked != null, locked = locked == true)
 }
 
