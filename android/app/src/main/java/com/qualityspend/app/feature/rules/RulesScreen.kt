@@ -1,5 +1,11 @@
 package com.qualityspend.app.feature.rules
 
+import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import com.qualityspend.app.ui.designsystem.components.PickerList
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.mutableStateOf
@@ -121,8 +127,15 @@ fun RulesScreen(state: RulesUiState, onAction: (RulesAction) -> Unit, onBack: ()
                 else -> {
                     state.staleError?.let { InlineErrorBanner(it, onRetry = { onAction(RulesAction.Retry) }) }
                     val listLabel = stringResource(R.string.rules_list)
+                    // One width for every number, fitted to the longest ("24"), so numbers never wrap and rows line up.
+                    val numberStyle = QsTheme.type.captionStrong.copy(fontFeatureSettings = TabularNumbers)
+                    val measurer = rememberTextMeasurer()
+                    val density = LocalDensity.current
+                    val numberWidth = with(density) {
+                        measurer.measure(state.rules.size.toString(), numberStyle).size.width.toDp()
+                    }
                     QsListCard(state.rules, Modifier.semantics { contentDescription = listLabel }) { rule ->
-                        RuleRow(rule, state.reordering, onAction)
+                        RuleRow(rule, state.reordering, onAction, numberWidth, numberStyle)
                     }
                     QsSecondaryButton(stringResource(R.string.rules_add), { onAction(RulesAction.Add) }, icon = QsIcons.Plus, emphasis = true, modifier = Modifier.fillMaxWidth())
                     QsSecondaryButton(
@@ -143,7 +156,7 @@ fun RulesScreen(state: RulesUiState, onAction: (RulesAction) -> Unit, onBack: ()
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RuleRow(rule: RuleRowModel, reordering: Boolean, onAction: (RulesAction) -> Unit) {
+private fun RuleRow(rule: RuleRowModel, reordering: Boolean, onAction: (RulesAction) -> Unit, numberWidth: Dp, numberStyle: TextStyle) {
     val c = QsTheme.colors
     val target = rule.categoryName ?: rule.labels.joinToString().ifEmpty { stringResource(R.string.rules_no_category) }
     val name = stringResource(R.string.rules_enabled_a11y, rule.number, rule.condition, target)
@@ -159,7 +172,15 @@ private fun RuleRow(rule: RuleRowModel, reordering: Boolean, onAction: (RulesAct
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("${rule.number}", style = QsTheme.type.captionStrong, color = c.muted, modifier = Modifier.width(16.dp).clearAndSetSemantics { })
+        Text(
+            "${rule.number}",
+            style = numberStyle,
+            color = c.muted,
+            maxLines = 1,
+            softWrap = false,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(numberWidth).clearAndSetSemantics { },
+        )
         // The rule's text opens the editor (like Manage categories rows); the switch stays its own target.
         Column(
             Modifier

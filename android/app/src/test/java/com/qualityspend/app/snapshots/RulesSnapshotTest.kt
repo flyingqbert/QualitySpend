@@ -19,6 +19,15 @@ class RulesSnapshotTest {
         for (look in Look.entries) paparazzi.snap("rules", look) { RulesScreen(previewRulesState(), {}, {}) }
     }
 
+    /** Two-digit numbers (rules 10 to 21 on screen) stay on one line. */
+    @Test fun manyRules() {
+        val base = previewRulesState()
+        val many = (0 until 12).map { i -> base.rules[i % base.rules.size].copy(id = "r$i", number = i + 10) }
+        for (look in listOf(Look.Light, Look.LargeFont)) {
+            paparazzi.snap("rules_many", look) { RulesScreen(base.copy(rules = many), {}, {}) }
+        }
+    }
+
     @Test fun reorder() = paparazzi.snap("rules_reorder") { RulesScreen(previewRulesState().copy(reordering = true), {}, {}) }
 
     @Test fun empty() = paparazzi.snap("rules_empty") { RulesScreen(RulesUiState(), {}, {}) }
