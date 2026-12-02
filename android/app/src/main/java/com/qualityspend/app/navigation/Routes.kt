@@ -18,7 +18,8 @@ import kotlin.reflect.KClass
  * [categoryId] + [month] ("YYYY-MM") open it filtered to one category's month (a Budgets row).
  */
 @Serializable data class TransactionsRoute(val needsReview: Boolean = false, val categoryId: String? = null, val month: String? = null)
-@Serializable data object BudgetsRoute
+/** [saving]: open on Budgets › Saving (the Overview Saving card's "All goals"). */
+@Serializable data class BudgetsRoute(val saving: Boolean = false)
 @Serializable data object AccountsRoute
 
 // ---- Pushed screens ----
@@ -36,7 +37,7 @@ import kotlin.reflect.KClass
 enum class TopLevelDestination(val label: String, val icon: ImageVector, val routeClass: KClass<*>, val route: Any) {
     Overview("Overview", QsIcons.Overview, OverviewRoute::class, OverviewRoute),
     Transactions("Transactions", QsIcons.Transactions, TransactionsRoute::class, TransactionsRoute()),
-    Budgets("Budgets", QsIcons.Budgets, BudgetsRoute::class, BudgetsRoute),
+    Budgets("Budgets", QsIcons.Budgets, BudgetsRoute::class, BudgetsRoute()),
     Accounts("Accounts", QsIcons.Accounts, AccountsRoute::class, AccountsRoute),
 }
 

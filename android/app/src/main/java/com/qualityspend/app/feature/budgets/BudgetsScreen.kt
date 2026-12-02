@@ -1,5 +1,7 @@
 package com.qualityspend.app.feature.budgets
 
+import com.qualityspend.app.feature.goals.SetAsideSummary
+import com.qualityspend.app.ui.designsystem.components.QsSegmentedControl
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -110,13 +112,30 @@ fun BudgetsScreen(
 ) {
     Column(modifier.fillMaxSize()) {
         QsTopBar(stringResource(R.string.budgets_title)) {
-            QsTextButton(stringResource(R.string.budgets_edit), onEditBudgets)
+            // Edit budgets is about the month's categories: only on Spending.
+            if (!state.saving) QsTextButton(stringResource(R.string.budgets_edit), onEditBudgets)
         }
+        QsSegmentedControl(
+            options = listOf(stringResource(R.string.budgets_view_spending), stringResource(R.string.budgets_view_saving)),
+            selectedIndex = if (state.saving) 1 else 0,
+            onSelect = { onAction(BudgetsAction.ShowSaving(it == 1)) },
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+        )
         SyncRefreshBox(syncing = state.syncing, onSync = { onAction(BudgetsAction.Sync) }, modifier = Modifier.weight(1f)) {
+            // Each side keeps its own scroll position.
+            val spendingScroll = rememberScrollState()
+            val savingScroll = rememberScrollState()
+            val scroll = if (state.saving) savingScroll else spendingScroll
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (state.saving) {
+                    // Goals aren't tied to a month: no month switcher here.
+                    SetAsideSummary(goals.setAside)
+                    SavingSection(goals, onGoalAction, showHeader = false)
+                    return@Column
+                }
                 MonthSwitcher(state, onAction)
                 when {
                     state.loading -> SkeletonList(rows = 7)
@@ -141,8 +160,6 @@ fun BudgetsScreen(
                         }
                     }
                 }
-                // Goals load on their own and aren't tied to the month: they stay while budgets load or fail.
-                SavingSection(goals, onGoalAction)
             }
         }
     }

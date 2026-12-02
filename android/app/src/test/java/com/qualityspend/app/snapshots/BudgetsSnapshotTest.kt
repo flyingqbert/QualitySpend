@@ -17,6 +17,13 @@ class BudgetsSnapshotTest {
         for (look in Look.entries) paparazzi.snap("budgets", look) { BudgetsScreen(previewBudgetsState(), {}, {}, {}, {}, goals = previewGoalsState()) }
     }
 
+    /** Budgets › Saving: the set-aside summary, then the goals (no month switcher). */
+    @Test fun saving() {
+        for (look in Look.entries) paparazzi.snap("budgets_saving", look) {
+            BudgetsScreen(previewBudgetsState().copy(saving = true), {}, {}, {}, {}, goals = previewGoalsState())
+        }
+    }
+
     @Test fun loading() = paparazzi.snap("budgets_loading") {
         BudgetsScreen(BudgetsUiState(monthTitle = "November 2026", prevTitle = "October 2026", nextTitle = "December 2026", loading = true), {}, {}, {}, {})
     }

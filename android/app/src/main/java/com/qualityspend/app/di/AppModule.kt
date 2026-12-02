@@ -1,5 +1,6 @@
 package com.qualityspend.app.di
 
+import org.koin.core.module.dsl.viewModel
 import com.qualityspend.app.core.auth.DeleteAccount
 import com.qualityspend.app.BuildConfig
 import com.qualityspend.app.core.auth.AuthManager
@@ -78,7 +79,7 @@ val viewModelsModule = module {
     viewModelOf(::TransactionsViewModel)
     viewModelOf(::TransactionDetailViewModel)
     viewModelOf(::SplitViewModel)
-    viewModelOf(::BudgetsViewModel)
+    viewModel { BudgetsViewModel(get(), get(), get(), get(), get(), get(), get<AppPreferences>()) }
     viewModelOf(::GoalsViewModel)
     viewModelOf(::BudgetEditViewModel)
     viewModelOf(::RulesViewModel)

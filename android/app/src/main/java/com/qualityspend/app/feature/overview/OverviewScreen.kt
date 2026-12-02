@@ -93,6 +93,8 @@ fun OverviewRoute(
     onOpenBudgets: () -> Unit,
     onOpenAccounts: () -> Unit,
     onOpenCategory: (categoryId: String, month: YearMonth) -> Unit = { _, _ -> },
+    /** The Saving card's "All goals": Budgets › Saving. */
+    onOpenSaving: () -> Unit = onOpenBudgets,
     vm: OverviewViewModel = koinViewModel(),
     goalsVm: GoalsViewModel = koinViewModel(),
 ) {
@@ -111,6 +113,7 @@ fun OverviewRoute(
     OverviewScreen(
         state, vm::onAction, onOpenTransaction, onOpenReviewList, onOpenBudgets, onOpenAccounts, onOpenCategory,
         onOpenGoal = { goalsVm.onAction(GoalsAction.Open(it)) },
+        onOpenSaving = onOpenSaving,
     )
     GoalSheets(goals, goalsVm::onAction)
     if (state.monthPickerOpen) MonthPickerSheet(state, vm::onAction)
@@ -142,6 +145,8 @@ fun OverviewScreen(
     modifier: Modifier = Modifier,
     /** A row on the Saving card: that goal's sheet. */
     onOpenGoal: (goalId: String) -> Unit = {},
+    /** The Saving card's "All goals": Budgets › Saving. */
+    onOpenSaving: () -> Unit = onOpenBudgets,
 ) {
     Column(modifier.fillMaxSize()) {
         QsTopBar(stringResource(R.string.overview_title)) {
@@ -167,7 +172,7 @@ fun OverviewScreen(
                         }
                         state.summary?.let { SummaryCard(it, onOpenRecent = if (state.isCurrentMonth) ({ onAction(OverviewAction.OpenRecent) }) else null) }
                         TopCategoriesCard(state, onOpenBudgets, onOpenCategory)
-                        if (state.goals.isNotEmpty()) SavingCard(state.goals, onOpenBudgets, onOpenGoal)
+                        if (state.goals.isNotEmpty()) SavingCard(state.goals, onOpenSaving, onOpenGoal)
                         ReviewCard(state, onAction, onOpenTransaction, onOpenReviewList = { state.month?.let(onOpenReviewList) })
                         if (state.connections.isNotEmpty()) SyncCard(state.connections, state.linkPreparing, onOpenAccounts) { onAction(OverviewAction.FixConnection(it)) }
                     }
@@ -446,7 +451,7 @@ private fun TopCategoriesCard(
 
 /** Savings goals that hold money, after Top categories: tap a row for its sheet; "All goals" is Budgets › Saving. */
 @Composable
-internal fun SavingCard(goals: List<GoalRow>, onOpenBudgets: () -> Unit, onOpenGoal: (String) -> Unit) {
+internal fun SavingCard(goals: List<GoalRow>, onOpenSaving: () -> Unit, onOpenGoal: (String) -> Unit) {
     QsListCard {
         val title = @Composable { m: Modifier ->
             Text(stringResource(R.string.overview_saving), style = QsTheme.type.cardTitle, color = QsTheme.colors.ink, modifier = m.semantics { heading() })
@@ -455,12 +460,12 @@ internal fun SavingCard(goals: List<GoalRow>, onOpenBudgets: () -> Unit, onOpenG
             // Large text: the title, then "All goals" under it (lined up with the text: the button's padding is pulled back).
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
                 title(Modifier)
-                QsTextButton(stringResource(R.string.overview_all_goals), onOpenBudgets, modifier = Modifier.offset(x = (-12).dp))
+                QsTextButton(stringResource(R.string.overview_all_goals), onOpenSaving, modifier = Modifier.offset(x = (-12).dp))
             }
         } else {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 title(Modifier.weight(1f))
-                QsTextButton(stringResource(R.string.overview_all_goals), onOpenBudgets)
+                QsTextButton(stringResource(R.string.overview_all_goals), onOpenSaving)
             }
         }
         goals.forEachIndexed { i, row ->

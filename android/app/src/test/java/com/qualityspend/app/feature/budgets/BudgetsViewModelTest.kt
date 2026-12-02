@@ -32,6 +32,29 @@ class BudgetsViewModelTest : VmTest() {
         assertTrue(s.canGoNext)
     }
 
+    @Test fun `opens on the side shown last, and a link to Saving wins`() = runVm {
+        val memory = object : BudgetsViewMemory {
+            var saving = false
+            override suspend fun showsSaving() = saving
+            override suspend fun setShowsSaving(saving: Boolean) { this.saving = saving }
+        }
+        fun vm(link: Boolean = false) = BudgetsViewModel(
+            backend.budgets, backend.overview, backend.connectionsRepo, backend.clock, backend.goals,
+            SavedStateHandle(if (link) mapOf("saving" to true) else emptyMap()), memory,
+        )
+        val first = vm(); collect(first.state)
+        assertFalse(first.state.value.saving)
+        first.onAction(BudgetsAction.ShowSaving(true))
+        assertTrue(first.state.value.saving)
+        assertTrue(memory.saving) // remembered
+        val again = vm(); collect(again.state)
+        assertTrue(again.state.value.saving) // opens on Saving next time
+        again.onAction(BudgetsAction.ShowSaving(false))
+        val linked = vm(link = true); collect(linked.state)
+        assertTrue(linked.state.value.saving) // "All goals" opens Saving even after leaving it on Spending
+        assertTrue(memory.saving)
+    }
+
     @Test fun `month switcher`() = runVm {
         val vm = BudgetsViewModel(backend.budgets, backend.overview, backend.connectionsRepo, backend.clock, backend.goals); collect(vm.state)
         vm.onAction(BudgetsAction.PrevMonth)

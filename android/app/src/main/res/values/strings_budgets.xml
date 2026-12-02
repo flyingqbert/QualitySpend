@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="budgets_title">Budgets</string>
+    <string name="budgets_view_spending">Spending</string>
+    <string name="budgets_view_saving">Saving</string>
     <string name="budgets_edit">Edit budgets</string>
     <string name="budgets_prev">Previous month, %1$s</string>
     <string name="budgets_next">Next month, %1$s</string>

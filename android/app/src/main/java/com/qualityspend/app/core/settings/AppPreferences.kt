@@ -1,5 +1,7 @@
 package com.qualityspend.app.core.settings
 
+import com.qualityspend.app.feature.budgets.BudgetsViewMemory
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -21,8 +23,9 @@ private val Context.qsDataStore: DataStore<Preferences> by preferencesDataStore(
  * - **Dev user** (debug only): the `<name>` in `Bearer dev-<name>`.
  * - **Server URL override** (debug only): replaces `BuildConfig.API_BASE_URL` (e.g. a LAN machine).
  * - **Pending email**: the address an email sign-in link was sent to, needed to finish the sign-in.
+ * - **Budgets view**: Spending or Saving, whichever was shown last.
  */
-class AppPreferences(context: Context) {
+class AppPreferences(context: Context) : BudgetsViewMemory {
     private val store = context.applicationContext.qsDataStore
 
     /** Returns the persisted device id, creating it on first call. */
@@ -45,7 +48,11 @@ class AppPreferences(context: Context) {
     suspend fun pendingEmail(): String? = store.data.first()[PENDING_EMAIL]
     suspend fun setPendingEmail(email: String?) = store.edit { if (email == null) it.remove(PENDING_EMAIL) else it[PENDING_EMAIL] = email }
 
+    override suspend fun showsSaving(): Boolean = store.data.first()[BUDGETS_SAVING] ?: false
+    override suspend fun setShowsSaving(saving: Boolean) { store.edit { it[BUDGETS_SAVING] = saving } }
+
     private companion object {
+        val BUDGETS_SAVING = booleanPreferencesKey("budgets_shows_saving")
         val DEVICE_ID = stringPreferencesKey("device_id")
         val DEV_USER = stringPreferencesKey("dev_user")
         val BASE_URL = stringPreferencesKey("base_url_override")

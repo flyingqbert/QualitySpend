@@ -33,7 +33,9 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
             OverviewScreenRoute(
                 onOpenTransaction = { id -> navController.navigate(TransactionDetailRoute(id, fromReview = true)) },
                 onOpenReviewList = { month -> navController.navigateToTab(TransactionsRoute(needsReview = true, month = month.toArg()), restore = false) },
-                onOpenBudgets = { navController.navigateToTab(BudgetsRoute) },
+                onOpenBudgets = { navController.navigateToTab(BudgetsRoute()) },
+                // "All goals": Budgets on its Saving side, even if the tab was left on Spending.
+                onOpenSaving = { navController.navigateToTab(BudgetsRoute(saving = true), restore = false) },
                 onOpenAccounts = { navController.navigateToTab(AccountsRoute) },
                 // Same as Budgets: arguments must win over the Transactions tab's saved filters.
                 onOpenCategory = { id, month ->

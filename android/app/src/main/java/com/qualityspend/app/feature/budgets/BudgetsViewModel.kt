@@ -1,5 +1,6 @@
 package com.qualityspend.app.feature.budgets
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -59,6 +60,8 @@ data class BudgetsUiState(
     val staleError: String? = null,
     val syncing: Boolean = false,
     val message: UiMessage? = null,
+    /** Budgets › Saving (goals) instead of Spending (the month's categories). */
+    val saving: Boolean = false,
 )
 
 sealed interface BudgetsAction {
@@ -67,6 +70,8 @@ sealed interface BudgetsAction {
     data object Sync : BudgetsAction
     data object Retry : BudgetsAction
     data object MessageShown : BudgetsAction
+    /** The Spending / Saving switch. */
+    data class ShowSaving(val saving: Boolean) : BudgetsAction
 }
 
 /** Pure mapper (m-budgets). */
@@ -113,9 +118,14 @@ class BudgetsViewModel(
     private val clock: AppClock,
     /** Sync now also sets aside savings contributions on the server: refresh goals after it. */
     private val goals: GoalsRepository,
+    /** `saving = true` from the Overview Saving card's "All goals". */
+    savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    /** Which side was shown last (opens there next time). */
+    private val viewMemory: BudgetsViewMemory = BudgetsViewMemory.None,
 ) : ViewModel() {
     private val month = MutableStateFlow(clock.currentMonth())
-    private val local = MutableStateFlow(BudgetsUiState())
+    private val openSaving = savedStateHandle.get<Boolean>("saving") == true
+    private val local = MutableStateFlow(BudgetsUiState(saving = openSaving))
 
     val state: StateFlow<BudgetsUiState> = combine(
         month.flatMapLatest { budgets.month(it) },
@@ -127,6 +137,9 @@ class BudgetsViewModel(
 
     init {
         refresh()
+        // A link to Saving wins; otherwise open on the side shown last.
+        if (openSaving) viewModelScope.launch { viewMemory.setShowsSaving(true) }
+        else viewModelScope.launch { val s = viewMemory.showsSaving(); local.update { it.copy(saving = s) } }
     }
 
     private fun refresh() {
@@ -151,9 +164,25 @@ class BudgetsViewModel(
             }
             BudgetsAction.Retry -> refresh()
             BudgetsAction.MessageShown -> local.update { it.copy(message = null) }
+            is BudgetsAction.ShowSaving -> {
+                local.update { it.copy(saving = action.saving) }
+                viewModelScope.launch { viewMemory.setShowsSaving(action.saving) }
+            }
         }
     }
 
     /** The month on screen, for "Edit budgets". */
     fun currentMonth(): YearMonth = month.value
+}
+
+/** Remembers the Budgets side (Spending / Saving) between launches; [AppPreferences] in the app. */
+interface BudgetsViewMemory {
+    suspend fun showsSaving(): Boolean
+    suspend fun setShowsSaving(saving: Boolean)
+
+    /** Nothing remembered (previews, tests). */
+    object None : BudgetsViewMemory {
+        override suspend fun showsSaving() = false
+        override suspend fun setShowsSaving(saving: Boolean) {}
+    }
 }

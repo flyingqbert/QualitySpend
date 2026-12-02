@@ -1,5 +1,10 @@
 package com.qualityspend.app.feature.goals
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalDensity
+import com.qualityspend.shared.display.AccountBalanceDisplay
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -72,10 +77,16 @@ import com.qualityspend.shared.model.IncreaseKind
 
 /** Budgets › Saving: one progress row per active / reached goal, "Completed  N", then "+ New goal". */
 @Composable
-fun SavingSection(state: GoalsUiState, onAction: (GoalsAction) -> Unit, modifier: Modifier = Modifier) {
+fun SavingSection(
+    state: GoalsUiState,
+    onAction: (GoalsAction) -> Unit,
+    modifier: Modifier = Modifier,
+    /** False under Budgets' Saving switch, which already names it. */
+    showHeader: Boolean = true,
+) {
     val listLabel = stringResource(R.string.goals_list)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionHeader(stringResource(R.string.goals_section), Modifier.padding(top = 4.dp))
+        if (showHeader) SectionHeader(stringResource(R.string.goals_section), Modifier.padding(top = 4.dp))
         when {
             state.error != null -> InlineErrorBanner(state.error, onRetry = { onAction(GoalsAction.Retry) })
             !state.loaded -> SkeletonList(rows = 1)
@@ -98,6 +109,52 @@ fun SavingSection(state: GoalsUiState, onAction: (GoalsAction) -> Unit, modifier
                 }
                 if (state.rows.isEmpty()) HelperText(stringResource(R.string.goals_empty, stringResource(R.string.goal_on_paper)))
             }
+        }
+    }
+}
+
+/**
+ * Budgets › Saving's summary: per account, "piggy $4,700.00 set aside" over the account's name, with
+ * "$2,434.07 free to spend" on the right (warning icon and color below $0). Stacks at large text.
+ */
+@Composable
+fun SetAsideSummary(accounts: List<AccountBalanceDisplay>, modifier: Modifier = Modifier) {
+    if (accounts.isEmpty()) return
+    val c = QsTheme.colors
+    val stacked = isLargeFontScale()
+    QsListCard(modifier) {
+        accounts.forEachIndexed { i, a ->
+            val spoken = listOfNotNull(a.title, a.setAsideText, a.detailText).joinToString(", ")
+            val free = @Composable {
+                a.detailText?.let { text ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (a.freeOver) Icon(QsIcons.Warning, contentDescription = null, tint = c.warning, modifier = Modifier.size(14.dp))
+                        Text(text, style = QsTheme.type.caption.copy(fontFeatureSettings = TabularNumbers), color = if (a.freeOver) c.warning else c.muted)
+                    }
+                }
+            }
+            val left = @Composable { m: Modifier ->
+                Column(m, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(QsIcons.Savings, contentDescription = null, tint = c.accent, modifier = Modifier.size(with(LocalDensity.current) { 16.sp.toDp() }))
+                        Text(a.setAsideText.orEmpty(), style = QsTheme.type.bodyMedium.copy(fontFeatureSettings = TabularNumbers), color = c.ink)
+                    }
+                    Text(a.title, style = QsTheme.type.caption, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            val rowModifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .clearAndSetSemantics { contentDescription = spoken }
+            if (stacked) {
+                Column(rowModifier, verticalArrangement = Arrangement.spacedBy(4.dp)) { left(Modifier); free() }
+            } else {
+                Row(rowModifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    left(Modifier.weight(1f)); free()
+                }
+            }
+            if (i < accounts.lastIndex) QsDivider()
         }
     }
 }
