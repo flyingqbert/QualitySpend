@@ -11,6 +11,9 @@ import com.qualityspend.shared.api.AccountUpdate
 import com.qualityspend.shared.api.AddEntryRequest
 import com.qualityspend.shared.api.BulkTransactionUpdate
 import com.qualityspend.shared.api.CreateGoalRequest
+import com.qualityspend.shared.api.CreateRetirementPersonRequest
+import com.qualityspend.shared.api.UpdateRetirementPersonRequest
+import com.qualityspend.shared.api.UpdateRetirementSettingsRequest
 import com.qualityspend.shared.api.PayFromGoalRequest
 import com.qualityspend.shared.api.UpdateGoalRequest
 import com.qualityspend.shared.api.BulkUpdateResponse
@@ -59,6 +62,7 @@ fun Route.apiRoutes(s: Services) {
             ruleRoutes(s)
             budgetRoutes(s)
             goalRoutes(s)
+            retirementRoutes(s)
             // LOCAL ONLY: dev sign-in is never on unless APP_ENV=local, so elsewhere this is a 404.
             if (s.devAuthEnabled) {
                 post("/dev/reset") { call.respond(s.dev.resetAndResync(call.ctx.userId, call.receive<DevResetRequest>())) }
@@ -256,6 +260,21 @@ private fun Route.goalRoutes(s: Services) {
     post("/goals/{id}/entries/{entryId}/restore") {
         val entryId = call.parameters["entryId"]!!.toUuidOr400("entryId")
         call.respond(s.savings.restoreEntry(call.ctx.userId, call.idParam(), entryId, call.ctx.zone))
+    }
+}
+
+private fun Route.retirementRoutes(s: Services) {
+    get("/retirement") { call.respond(s.retirement.get(call.ctx.userId)) }
+    patch("/retirement/settings") { call.respond(s.retirement.updateSettings(call.ctx.userId, call.receive<UpdateRetirementSettingsRequest>())) }
+    post("/retirement/people") {
+        call.respond(HttpStatusCode.Created, s.retirement.create(call.ctx.userId, call.ctx.zone, call.receive<CreateRetirementPersonRequest>()))
+    }
+    patch("/retirement/people/{id}") {
+        call.respond(s.retirement.update(call.ctx.userId, call.idParam(), call.ctx.zone, call.receive<UpdateRetirementPersonRequest>()))
+    }
+    delete("/retirement/people/{id}") {
+        s.retirement.delete(call.ctx.userId, call.idParam())
+        call.respond(HttpStatusCode.NoContent)
     }
 }
 

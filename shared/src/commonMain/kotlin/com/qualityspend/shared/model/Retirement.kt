@@ -1,0 +1,449 @@
+package com.qualityspend.shared.model
+
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.number
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
+import kotlin.time.Instant
+
+// ---------- Domain ----------
+
+/** Household-wide assumptions, in basis points (700 = 7%). */
+data class RetirementSettings(
+    val roiBeforeBp: Int = RetirementMath.DEFAULT_ROI_BEFORE_BP,
+    val roiAfterBp: Int = RetirementMath.DEFAULT_ROI_AFTER_BP,
+    val taxRateBp: Int = RetirementMath.DEFAULT_TAX_BP,
+)
+
+/** One person (at most [RetirementMath.MAX_PEOPLE]). Everything is typed in by hand. */
+data class RetirementPerson(
+    val id: String,
+    /** 0 or 1: the order on screen and the chart color slot. */
+    val position: Int,
+    val name: String,
+    val birthMonth: YearMonth,
+    /** Yearly. */
+    val salary: Money,
+    /** What the person puts in, of salary. */
+    val contributionBp: Int,
+    /** What the employer adds, of what the person puts in (10000 = dollar for dollar)... */
+    val matchBp: Int,
+    /** ...on contributions up to this share of salary. */
+    val matchUpToBp: Int,
+    val pensionBp: Int,
+    /** All retirement accounts together, today. */
+    val balance: Money,
+    val balanceUpdatedAt: Instant,
+    /** Stops working (may be in the past). */
+    val stopWorkMonth: YearMonth,
+    /** Withdrawals start the month the person turns this age (never before they stop working). */
+    val withdrawalAge: Int,
+    /** How many years the money must last. */
+    val retirementYears: Int,
+)
+
+/** Every answer about a person, for create and edit (the wizard and person settings). */
+data class RetirementPersonDraft(
+    val name: String,
+    val birthMonth: YearMonth,
+    val salary: Money,
+    val contributionBp: Int = 0,
+    val matchBp: Int = 0,
+    val matchUpToBp: Int = 0,
+    val pensionBp: Int = 0,
+    val balance: Money,
+    val stopWorkMonth: YearMonth,
+    val withdrawalAge: Int = RetirementMath.DEFAULT_WITHDRAWAL_AGE,
+    val retirementYears: Int = RetirementMath.DEFAULT_RETIREMENT_YEARS,
+)
+
+fun RetirementPerson.toDraft() = RetirementPersonDraft(
+    name, birthMonth, salary, contributionBp, matchBp, matchUpToBp, pensionBp, balance, stopWorkMonth, withdrawalAge, retirementYears,
+)
+
+/** [draft] applied to this person (the repositories' optimistic copy). A new balance is stamped [now]. */
+fun RetirementPerson.edited(draft: RetirementPersonDraft, now: Instant) = copy(
+    name = draft.name.trim(),
+    birthMonth = draft.birthMonth,
+    salary = draft.salary,
+    contributionBp = draft.contributionBp,
+    matchBp = draft.matchBp,
+    matchUpToBp = draft.matchUpToBp,
+    pensionBp = draft.pensionBp,
+    balance = draft.balance,
+    balanceUpdatedAt = if (draft.balance != balance) now else balanceUpdatedAt,
+    stopWorkMonth = draft.stopWorkMonth,
+    withdrawalAge = draft.withdrawalAge,
+    retirementYears = draft.retirementYears,
+)
+
+data class Retirement(
+    val settings: RetirementSettings = RetirementSettings(),
+    /** By position. */
+    val people: List<RetirementPerson> = emptyList(),
+) {
+    val canAddPerson: Boolean get() = people.size < RetirementMath.MAX_PEOPLE
+    fun person(id: String): RetirementPerson? = people.firstOrNull { it.id == id }
+}
+
+enum class RetirementPhase { Working, Waiting, Drawing }
+
+/** Where the money at withdrawals comes from. */
+data class RetirementParts(val today: Money, val added: Money, val growth: Money)
+
+data class RetirementContribution(val you: Money, val match: Money, val pension: Money, val total: Money)
+
+/**
+ * One person's plan. Phases: working (today → [stopMonth], grows at the return before retirement plus the yearly
+ * contribution), waiting ([stopMonth] → [withdrawalMonth], still growing, nothing added), drawing ([retirementYears]
+ * from [withdrawalMonth] at the return after retirement).
+ */
+data class RetirementProjection(
+    val personId: String,
+    val yearsWorking: Double,
+    val yearsWaiting: Double,
+    val retirementYears: Int,
+    /** The stop month, or today's month when it's already past. */
+    val stopMonth: YearMonth,
+    val withdrawalMonth: YearMonth,
+    /** When the money runs out spending it down ([withdrawalMonth] + [retirementYears]). */
+    val endMonth: YearMonth,
+    val stopAge: Int,
+    /** Age when withdrawals start (above the withdrawal age when the stop month is later). */
+    val withdrawalStartAge: Int,
+    val endAge: Int,
+    val yearlyContribution: Money,
+    val atStopWork: Money,
+    val atWithdrawal: Money,
+    val parts: RetirementParts,
+    /** "Spend it down": a level yearly amount that ends at $0 after [retirementYears]. */
+    val spendDownYearly: Money,
+    /** "Keep the principal": the yearly return only. */
+    val keepPrincipalYearly: Money,
+    /** Fractional calendar year withdrawals start (chart x position): today's year + working + waiting. */
+    val withdrawalStartYear: Double,
+) {
+    /** Working + waiting + drawing, in years (the person-card timeline's length). */
+    val span: Double get() = yearsWorking + yearsWaiting + retirementYears
+}
+
+data class MonthlyIncome(val beforeTax: Money, val afterTax: Money)
+
+data class RetirementHousehold(
+    val people: List<RetirementProjection>,
+    val spendDown: MonthlyIncome,
+    val keepPrincipal: MonthlyIncome,
+    /** When the full household amount starts (everyone drawing); null with nobody. */
+    val fullFrom: YearMonth?,
+    /** "Together": everyone's balance today. */
+    val balanceToday: Money,
+    /** "Sum at each start": each person's amount on their own withdrawal month (a sum across dates, not a balance). */
+    val sumAtStarts: Money,
+    val parts: RetirementParts,
+)
+
+/** One point of a person's balance-over-time line (spend-it-down path). [year] is a fractional calendar year. */
+data class RetirementPoint(val year: Double, val balance: Money, val phase: RetirementPhase)
+
+/**
+ * The stacked balance-over-time chart: per-person values at each whole calendar year from today's to [endYear],
+ * their totals, and the exact peak (at one of the series' own points, e.g. a withdrawal start).
+ */
+data class RetirementChart(
+    val series: List<List<RetirementPoint>>,
+    val years: List<Int>,
+    /** [values][person][yearIndex]. */
+    val values: List<List<Money>>,
+    val totals: List<Money>,
+    val peak: Money,
+    val peakMonth: YearMonth,
+    val endYear: Int,
+    /** Chart markers: where each person stops (null when already stopped) and starts drawing, as fractional years. */
+    val stopYears: List<Double?>,
+    val withdrawalYears: List<Double>,
+) {
+    /** Person [i]'s balance at fractional [year] (straight lines between the series' points; $0 after the last). */
+    fun valueAt(i: Int, year: Double): Money = Money(RetirementMath.interp(series[i], year).roundToLong())
+    /** The top of person [i]'s band in the stacked chart (everyone up to and including [i]). */
+    fun stackedAt(i: Int, year: Double): Money = Money((0..i).sumOf { RetirementMath.interp(series[it], year) }.roundToLong())
+}
+
+// ---------- Math ----------
+
+/**
+ * A port of the reference calc.js, which reproduces Matt's "temp retirement" sheet to the cent. Works in Double
+ * cents and returns [Money]. Month math is the sheet's: ((Y2-Y1)*12 + (M2-M1)) / 12, so only months count.
+ */
+object RetirementMath {
+    const val MAX_PEOPLE = 2
+    const val NAME_MAX = 40
+    const val DEFAULT_ROI_BEFORE_BP = 700
+    const val DEFAULT_ROI_AFTER_BP = 500
+    const val DEFAULT_TAX_BP = 2800
+    const val ROI_BEFORE_MAX_BP = 1500
+    const val ROI_AFTER_MAX_BP = 1200
+    const val TAX_MAX_BP = 9900
+    /** Slider step: 0.5%. */
+    const val ROI_STEP_BP = 50
+    const val DEFAULT_WITHDRAWAL_AGE = 60
+    const val DEFAULT_RETIREMENT_YEARS = 30
+    const val WITHDRAWAL_AGE_MIN = 1
+    const val WITHDRAWAL_AGE_MAX = 120
+    const val RETIREMENT_YEARS_MAX = 80
+    const val PERCENT_MAX_BP = 10_000
+    const val MATCH_MAX_BP = 20_000
+    /** $1B: salary and balance. */
+    const val MAX_CENTS = 100_000_000_000L
+    val MIN_BIRTH_MONTH = YearMonth(1900, 1)
+
+    /** Excel FV(rate, nper, -pmt, -pv): end of period, fractional years allowed (as in the sheet). */
+    fun fv(rate: Double, years: Double, payment: Double, present: Double): Double {
+        val g = (1 + rate).pow(years)
+        return present * g + if (rate == 0.0) payment * years else payment * (g - 1) / rate
+    }
+
+    /** Excel PMT(rate, nper, -pv): the level yearly withdrawal that ends at $0. */
+    fun pmt(rate: Double, years: Double, present: Double): Double = when {
+        years <= 0 -> 0.0
+        rate == 0.0 -> present / years
+        else -> present * rate / (1 - (1 + rate).pow(-years))
+    }
+
+    /** The sheet's month math, in years (negative when [to] is before [from]). */
+    fun yearsBetween(from: YearMonth, to: YearMonth): Double = (to.index - from.index) / 12.0
+
+    /** Whole years old in [month]. */
+    fun ageAt(birth: YearMonth, month: YearMonth): Int = (month.index - birth.index).floorDiv(12)
+
+    /** The month the person turns [age]. */
+    fun turns(birth: YearMonth, age: Int): YearMonth = YearMonth(birth.year + age, birth.month.number)
+
+    /** Employer match is capped at what the person puts in: salary × min(contribution, matchUpTo) × match. */
+    fun yearlyContribution(p: RetirementPerson): RetirementContribution {
+        val r = rawContribution(p.salary, p.contributionBp, p.matchBp, p.matchUpToBp, p.pensionBp)
+        return RetirementContribution(r[0].money, r[1].money, r[2].money, (r[0] + r[1] + r[2]).money)
+    }
+
+    private fun rawContribution(salary: Money, contributionBp: Int, matchBp: Int, matchUpToBp: Int, pensionBp: Int): DoubleArray {
+        val s = salary.cents.toDouble()
+        return doubleArrayOf(
+            s * contributionBp.rate,
+            s * min(contributionBp, matchUpToBp).rate * matchBp.rate,
+            s * pensionBp.rate,
+        )
+    }
+
+    fun project(p: RetirementPerson, settings: RetirementSettings, today: YearMonth): RetirementProjection =
+        raw(p, settings, today).toProjection()
+
+    fun household(people: List<RetirementPerson>, settings: RetirementSettings, today: YearMonth): RetirementHousehold {
+        val rs = people.map { raw(it, settings, today) }
+        val tax = settings.taxRateBp.rate
+        fun monthly(yearly: Double) = MonthlyIncome((yearly / 12).money, (yearly * (1 - tax) / 12).money)
+        return RetirementHousehold(
+            people = rs.map { it.toProjection() },
+            spendDown = monthly(rs.sumOf { it.spendDown }),
+            keepPrincipal = monthly(rs.sumOf { it.keepPrincipal }),
+            fullFrom = rs.maxOfOrNull { it.withdrawalMonth },
+            balanceToday = Money(people.sumOf { it.balance.cents }),
+            sumAtStarts = rs.sumOf { it.atWithdrawal }.money,
+            parts = RetirementParts(
+                Money(people.sumOf { it.balance.cents }),
+                rs.sumOf { it.contributed }.money,
+                rs.sumOf { it.growth }.money,
+            ),
+        )
+    }
+
+    /** Year-by-year balance for the chart (spend-it-down path); the last point is $0. */
+    fun series(p: RetirementPerson, settings: RetirementSettings, today: YearMonth): List<RetirementPoint> =
+        rawSeries(raw(p, settings, today), p, settings, today).map { (y, b, ph) -> RetirementPoint(y, b.money, ph) }
+
+    fun chart(people: List<RetirementPerson>, settings: RetirementSettings, today: YearMonth): RetirementChart {
+        val raws = people.map { raw(it, settings, today) }
+        val series = people.mapIndexed { i, p -> rawSeries(raws[i], p, settings, today).map { (y, b, ph) -> RetirementPoint(y, b.money, ph) } }
+        val start = today.year
+        val end = ceil(series.maxOfOrNull { it.last().year } ?: start.toDouble()).toInt()
+        val years = (start..end).toList()
+        val values = series.map { s -> years.map { y -> Money(interp(s, y.toDouble()).roundToLong()) } }
+        val totals = years.indices.map { k -> Money(values.sumOf { it[k].cents }) }
+        // The stacked total is piecewise linear, so it peaks at one of the series' own points.
+        var peak = 0.0
+        var peakAt = start.toDouble()
+        for (y in series.flatMap { s -> s.map { it.year } }) {
+            val v = series.sumOf { interp(it, y) }
+            if (v > peak) { peak = v; peakAt = y }
+        }
+        // Series years count from today's month (today = its calendar year), so map back to a month for the label.
+        val peakMonth = monthAt(today.index + ((peakAt - start) * 12).roundToInt())
+        return RetirementChart(
+            series = series,
+            years = years,
+            values = values,
+            totals = totals,
+            peak = peak.money,
+            peakMonth = peakMonth,
+            endYear = end,
+            stopYears = raws.map { r -> if (r.yearsWorking > 0) start + r.yearsWorking else null },
+            withdrawalYears = raws.map { it.withdrawalStartYear },
+        )
+    }
+
+    // ---------- Validation (the server checks the same) ----------
+
+    /** Why [d] can't be saved, as a sentence; null when it can. [today] bounds the birth month. */
+    fun problem(d: RetirementPersonDraft, today: YearMonth): String? = when {
+        d.name.isBlank() -> "Enter a name."
+        d.name.trim().length > NAME_MAX -> "Names can be up to $NAME_MAX characters."
+        d.birthMonth < MIN_BIRTH_MONTH || d.birthMonth > today -> "Check the birth date."
+        d.salary.cents !in 0..MAX_CENTS -> "Check the salary."
+        d.balance.cents !in 0..MAX_CENTS -> "Check the balance."
+        d.contributionBp !in 0..PERCENT_MAX_BP || d.matchUpToBp !in 0..PERCENT_MAX_BP || d.pensionBp !in 0..PERCENT_MAX_BP ||
+            d.matchBp !in 0..MATCH_MAX_BP -> "Check the contribution percentages."
+        d.stopWorkMonth < d.birthMonth || d.stopWorkMonth > turns(d.birthMonth, WITHDRAWAL_AGE_MAX) -> "Check the stop date."
+        d.withdrawalAge !in WITHDRAWAL_AGE_MIN..WITHDRAWAL_AGE_MAX -> "Withdrawals can start at ages $WITHDRAWAL_AGE_MIN to $WITHDRAWAL_AGE_MAX."
+        d.retirementYears !in 1..RETIREMENT_YEARS_MAX -> "The money can last 1 to $RETIREMENT_YEARS_MAX years."
+        else -> null
+    }
+
+    fun problem(s: RetirementSettings): String? = when {
+        s.roiBeforeBp !in 0..ROI_BEFORE_MAX_BP -> "Returns before retirement can be 0% to ${ROI_BEFORE_MAX_BP / 100}%."
+        s.roiAfterBp !in 0..ROI_AFTER_MAX_BP -> "Returns after retirement can be 0% to ${ROI_AFTER_MAX_BP / 100}%."
+        s.taxRateBp !in 0..TAX_MAX_BP -> "Tax can be 0% to ${TAX_MAX_BP / 100}%."
+        else -> null
+    }
+
+    // ---------- internals ----------
+
+    internal class Raw(
+        val personId: String,
+        val retirementYears: Int,
+        val yearsWorking: Double,
+        val yearsWaiting: Double,
+        val stopMonth: YearMonth,
+        val withdrawalMonth: YearMonth,
+        val birth: YearMonth,
+        val yearlyContribution: Double,
+        val atStopWork: Double,
+        val atWithdrawal: Double,
+        val balance: Double,
+        val contributed: Double,
+        val spendDown: Double,
+        val keepPrincipal: Double,
+        val withdrawalStartYear: Double,
+    ) {
+        val growth: Double get() = atWithdrawal - balance - contributed
+
+        fun toProjection(): RetirementProjection {
+            val end = monthAt(withdrawalMonth.index + retirementYears * 12)
+            return RetirementProjection(
+                personId = personId,
+                yearsWorking = yearsWorking,
+                yearsWaiting = yearsWaiting,
+                retirementYears = retirementYears,
+                stopMonth = stopMonth,
+                withdrawalMonth = withdrawalMonth,
+                endMonth = end,
+                stopAge = ageAt(birth, stopMonth),
+                withdrawalStartAge = ageAt(birth, withdrawalMonth),
+                endAge = ageAt(birth, end),
+                yearlyContribution = yearlyContribution.money,
+                atStopWork = atStopWork.money,
+                atWithdrawal = atWithdrawal.money,
+                parts = RetirementParts(balance.money, contributed.money, growth.money),
+                spendDownYearly = spendDown.money,
+                keepPrincipalYearly = keepPrincipal.money,
+                withdrawalStartYear = withdrawalStartYear,
+            )
+        }
+    }
+
+    internal fun raw(p: RetirementPerson, s: RetirementSettings, today: YearMonth): Raw {
+        val before = s.roiBeforeBp.rate
+        val after = s.roiAfterBp.rate
+        val yearsWorking = max(0.0, yearsBetween(today, p.stopWorkMonth))
+        // Withdrawals start the month they turn the withdrawal age, never before they stop working (or today).
+        val stopped = maxOf(p.stopWorkMonth, today)
+        val turns = turns(p.birthMonth, p.withdrawalAge)
+        val withdrawal = maxOf(turns, stopped)
+        val yearsWaiting = max(0.0, yearsBetween(stopped, turns))
+        val c = rawContribution(p.salary, p.contributionBp, p.matchBp, p.matchUpToBp, p.pensionBp).sum()
+        val balance = p.balance.cents.toDouble()
+        val atStop = fv(before, yearsWorking, 0.0, balance) + fv(before, yearsWorking, c, 0.0)
+        val atWithdrawal = fv(before, yearsWaiting, 0.0, atStop)
+        return Raw(
+            personId = p.id,
+            retirementYears = p.retirementYears,
+            yearsWorking = yearsWorking,
+            yearsWaiting = yearsWaiting,
+            stopMonth = stopped,
+            withdrawalMonth = withdrawal,
+            birth = p.birthMonth,
+            yearlyContribution = c,
+            atStopWork = atStop,
+            atWithdrawal = atWithdrawal,
+            balance = balance,
+            contributed = c * yearsWorking,
+            spendDown = pmt(after, p.retirementYears.toDouble(), atWithdrawal),
+            keepPrincipal = atWithdrawal * after,
+            withdrawalStartYear = today.year + yearsWorking + yearsWaiting,
+        )
+    }
+
+    private fun rawSeries(r: Raw, p: RetirementPerson, s: RetirementSettings, today: YearMonth): List<Triple<Double, Double, RetirementPhase>> {
+        val before = s.roiBeforeBp.rate
+        val after = s.roiAfterBp.rate
+        val out = ArrayList<Triple<Double, Double, RetirementPhase>>()
+        var y = today.year.toDouble()
+        val w = r.yearsWorking
+        val g = r.yearsWaiting
+        out += Triple(y, r.balance, RetirementPhase.Working)
+        var t = 1
+        while (t < w + g) {
+            val working = t <= w
+            val b = if (working) fv(before, t.toDouble(), r.yearlyContribution, r.balance) else fv(before, t - w, 0.0, r.atStopWork)
+            y += 1
+            out += Triple(y, b, if (working) RetirementPhase.Working else RetirementPhase.Waiting)
+            t++
+        }
+        out += Triple(round1(r.withdrawalStartYear), r.atWithdrawal, RetirementPhase.Waiting)
+        var bal = r.atWithdrawal
+        var yy = r.withdrawalStartYear
+        repeat(p.retirementYears) {
+            bal = max(0.0, bal * (1 + after) - r.spendDown)
+            yy += 1
+            out += Triple(round1(yy), bal, RetirementPhase.Drawing)
+        }
+        return out
+    }
+
+    internal fun interp(series: List<RetirementPoint>, year: Double): Double {
+        if (series.isEmpty()) return 0.0
+        if (year <= series[0].year) return series[0].balance.cents.toDouble()
+        for (i in 1 until series.size) {
+            val a = series[i - 1]
+            val b = series[i]
+            if (year <= b.year) {
+                val ac = a.balance.cents.toDouble()
+                return ac + (b.balance.cents - ac) * (year - a.year) / (b.year - a.year)
+            }
+        }
+        return 0.0
+    }
+
+    /** JS Math.round(x * 10) / 10. */
+    private fun round1(x: Double) = floor(x * 10 + 0.5) / 10
+
+    private val Int.rate: Double get() = this / 10_000.0
+    private val Double.money: Money get() = Money(roundToLong())
+}
+
+/** Months since year 0: the sheet's month math. */
+internal val YearMonth.index: Int get() = year * 12 + month.number - 1
+
+internal fun monthAt(index: Int): YearMonth = YearMonth(index.floorDiv(12), index.mod(12) + 1)

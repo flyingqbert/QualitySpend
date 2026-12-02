@@ -21,6 +21,7 @@ import com.qualityspend.service.ConnectionService
 import com.qualityspend.service.LabelService
 import com.qualityspend.service.OverviewService
 import com.qualityspend.service.RuleService
+import com.qualityspend.service.RetirementService
 import com.qualityspend.service.SavingsJob
 import com.qualityspend.service.SavingsService
 import com.qualityspend.service.SavingsTicker
@@ -77,6 +78,7 @@ class Services(
     val bills = BillsService(db)
     val savingsJob = savingsJobFactory(db, clock)
     val savings = SavingsService(db, savingsJob, clock)
+    val retirement = RetirementService(db, clock)
     val sync = SyncService(db, plaid, cipher, categorizer, savingsJob)
     val savingsTicker = SavingsTicker(savingsJob)
     val scheduler = schedulerFactory(sync)

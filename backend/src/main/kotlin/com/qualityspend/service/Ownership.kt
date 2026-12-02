@@ -17,6 +17,7 @@ internal enum class Owned(val table: String, val label: String) {
     ACCOUNT("accounts", "Account"),
     GOAL("savings_goals", "Goal"),
     BILL_TYPE("bill_types", "Bill"),
+    RETIREMENT_PERSON("retirement_people", "Person"),
 }
 
 /** 404s unless [id] exists and belongs to [userId] (other people's rows look exactly like missing ones). */

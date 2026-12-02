@@ -188,6 +188,16 @@ class QualitySpendApi(
     suspend fun restoreGoalEntry(id: String, entryId: String): ApiResult<GoalEntryResult> =
         send(HttpMethod.Post, "/v1/goals/${id.p}/entries/${entryId.p}/restore")
 
+    // ---------- Retirement ----------
+    suspend fun retirement(): ApiResult<RetirementDto> = get("/v1/retirement")
+    suspend fun updateRetirementSettings(req: UpdateRetirementSettingsRequest): ApiResult<RetirementSettingsDto> =
+        send(HttpMethod.Patch, "/v1/retirement/settings", req)
+    suspend fun createRetirementPerson(req: CreateRetirementPersonRequest): ApiResult<RetirementPersonDto> =
+        send(HttpMethod.Post, "/v1/retirement/people", req)
+    suspend fun updateRetirementPerson(id: String, req: UpdateRetirementPersonRequest): ApiResult<RetirementPersonDto> =
+        send(HttpMethod.Patch, "/v1/retirement/people/${id.p}", req)
+    suspend fun deleteRetirementPerson(id: String): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/retirement/people/${id.p}")
+
     // ---------- plumbing ----------
 
     private val String.p get() = encodeURLPathPart()

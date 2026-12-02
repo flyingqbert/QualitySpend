@@ -527,3 +527,76 @@ data class BillAmountUpdate(val amountCents: Long)
 @Serializable
 data class BillBalanceUpdate(val balanceBeforeCents: Long? = null)
 
+
+// ---------- Retirement (typed in by hand; the math is the shared RetirementMath) ----------
+
+/** GET /v1/retirement: the household's assumptions and its 0–2 people (by position). */
+@Serializable
+data class RetirementDto(val settings: RetirementSettingsDto, val people: List<RetirementPersonDto>)
+
+/** Household-wide, in basis points: returns before (0–1500) and after (0–1200) retirement, flat tax (0–9900). */
+@Serializable
+data class RetirementSettingsDto(val roiBeforeBp: Int, val roiAfterBp: Int, val taxRateBp: Int)
+
+/** PATCH /v1/retirement/settings: only the fields that change. */
+@Serializable
+data class UpdateRetirementSettingsRequest(
+    val roiBeforeBp: Int? = null,
+    val roiAfterBp: Int? = null,
+    val taxRateBp: Int? = null,
+)
+
+/**
+ * One person. Months are "YYYY-MM"; rates are basis points of salary ([matchBp]: of what the person puts in, on
+ * contributions up to [matchUpToBp] of salary). [balanceUpdatedAt] is an ISO instant.
+ */
+@Serializable
+data class RetirementPersonDto(
+    val id: String,
+    /** 0 or 1. */
+    val position: Int,
+    val name: String,
+    val birthMonth: String,
+    val salaryCents: Long,
+    val contributionBp: Int,
+    val matchBp: Int,
+    val matchUpToBp: Int,
+    val pensionBp: Int,
+    val balanceCents: Long,
+    val balanceUpdatedAt: String,
+    val stopWorkMonth: String,
+    val withdrawalAge: Int,
+    val retirementYears: Int,
+)
+
+/** POST /v1/retirement/people. A third person is a 400 ("Two people max"). */
+@Serializable
+data class CreateRetirementPersonRequest(
+    val name: String,
+    val birthMonth: String,
+    val salaryCents: Long,
+    val contributionBp: Int = 0,
+    val matchBp: Int = 0,
+    val matchUpToBp: Int = 0,
+    val pensionBp: Int = 0,
+    val balanceCents: Long,
+    val stopWorkMonth: String,
+    val withdrawalAge: Int,
+    val retirementYears: Int,
+)
+
+/** PATCH /v1/retirement/people/{id}: only the fields that change. Sending [balanceCents] (even unchanged) stamps balanceUpdatedAt. */
+@Serializable
+data class UpdateRetirementPersonRequest(
+    val name: String? = null,
+    val birthMonth: String? = null,
+    val salaryCents: Long? = null,
+    val contributionBp: Int? = null,
+    val matchBp: Int? = null,
+    val matchUpToBp: Int? = null,
+    val pensionBp: Int? = null,
+    val balanceCents: Long? = null,
+    val stopWorkMonth: String? = null,
+    val withdrawalAge: Int? = null,
+    val retirementYears: Int? = null,
+)

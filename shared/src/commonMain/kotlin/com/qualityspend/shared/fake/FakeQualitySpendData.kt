@@ -14,6 +14,9 @@ import com.qualityspend.shared.model.Device
 import com.qualityspend.shared.model.Label
 import com.qualityspend.shared.model.Me
 import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.Retirement
+import com.qualityspend.shared.model.RetirementPerson
+import com.qualityspend.shared.model.RetirementSettings
 import com.qualityspend.shared.model.Rule
 import com.qualityspend.shared.model.RuleField
 import com.qualityspend.shared.model.RuleOp
@@ -189,6 +192,19 @@ class FakeQualitySpendData(
     )
     val goalEntries: Map<String, List<SavingsEntry>> = mapOf(GOAL_COUCH to couchEntries, GOAL_TRIP to tripEntries)
 
+    // ---------- Retirement (the v4 fixture: Matt and Kelly, default returns 7% / 5%, tax 28%) ----------
+    val retirementMatt = RetirementPerson(
+        PERSON_MATT, 0, "Matt", birthMonth = YearMonth(1979, 9), salary = Money(18_219_900), contributionBp = 0, matchBp = 10_000,
+        matchUpToBp = 0, pensionBp = 0, balance = Money(100_770_058), balanceUpdatedAt = Instant.parse("2026-11-03T18:00:00Z"),
+        stopWorkMonth = YearMonth(2035, 9), withdrawalAge = 60, retirementYears = 40,
+    )
+    val retirementKelly = RetirementPerson(
+        PERSON_KELLY, 1, "Kelly", birthMonth = YearMonth(1981, 7), salary = Money(10_294_800), contributionBp = 400, matchBp = 7_500,
+        matchUpToBp = 400, pensionBp = 0, balance = Money(41_667_281), balanceUpdatedAt = Instant.parse("2026-11-03T18:00:00Z"),
+        stopWorkMonth = YearMonth(2037, 7), withdrawalAge = 60, retirementYears = 40,
+    )
+    val retirement = Retirement(RetirementSettings(), listOf(retirementMatt, retirementKelly))
+
     // ---------- Account & devices (this app runs on the Pixel) ----------
     val me = Me(userId = "user-matt", email = "matt@example.com", displayName = "Matt", deviceId = DEVICE_PIXEL)
     val devices: List<Device> = listOf(
@@ -214,6 +230,8 @@ class FakeQualitySpendData(
         const val ACCOUNT_BCU_CHECKING = "acc-bcu-checking-0921"
         const val GOAL_COUCH = "goal-couch"
         const val GOAL_TRIP = "goal-trip"
+        const val PERSON_MATT = "person-matt"
+        const val PERSON_KELLY = "person-kelly"
         const val PAYER_ACME = "acme corp payroll"
         const val RULE_HOLIDAY = "rule-holiday"
         const val RULE_SCHOOLS = "rule-schools"

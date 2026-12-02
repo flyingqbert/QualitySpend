@@ -37,6 +37,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.YearMonth
 import com.qualityspend.shared.model.toDomain
+import com.qualityspend.shared.model.toDraft
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -328,5 +329,84 @@ class RepositoryTest {
         assertEquals("cat-kids", body.categoryId)
         assertEquals(false, body.autoCategory)
         assertEquals(true, body.reviewed)
+    }
+
+    // ---------- Retirement ----------
+
+    private val retirementClock = com.qualityspend.shared.fake.FakeAppClock(kotlin.time.Instant.parse("2026-12-02T18:00:00Z"), kotlinx.datetime.LocalDate(2026, 12, 2))
+
+    private fun personDto(id: String, position: Int, name: String, balanceCents: Long = 100_000_00) = com.qualityspend.shared.api.RetirementPersonDto(
+        id, position, name, "1979-09", 18_219_900, 0, 10_000, 0, 0, balanceCents, "2026-11-03T18:00:00Z", "2035-09", 60, 40,
+    )
+
+    private fun Env.retirementRepo(people: List<com.qualityspend.shared.api.RetirementPersonDto>): com.qualityspend.shared.repo.RetirementRepositoryImpl {
+        server.on("GET /v1/retirement") {
+            ok(json(com.qualityspend.shared.api.RetirementDto(com.qualityspend.shared.api.RetirementSettingsDto(700, 500, 2800), people)))
+        }
+        return com.qualityspend.shared.repo.RetirementRepositoryImpl(api, retirementClock, coordinator)
+    }
+
+    @Test fun `retirement edits are instant, send only what changed, and roll back on failure`() = test { env ->
+        val repo = env.retirementRepo(listOf(personDto("p1", 0, "Matt")))
+        repo.refresh()
+        val gate = CompletableDeferred<Unit>()
+        env.server.on("PATCH /v1/retirement/people/p1") {
+            gate.await()
+            error(HttpStatusCode.ServiceUnavailable, "internal")
+        }
+        val before = repo.person("p1")!!
+        val call = async { repo.updatePerson("p1", before.toDraft().copy(stopWorkMonth = YearMonth(2037, 9))) }
+        repo.retirement.await { it.value!!.people.single().stopWorkMonth == YearMonth(2037, 9) }
+        gate.complete(Unit)
+        assertIs<ApiResult.Err>(call.await())
+        assertEquals(before, repo.person("p1"))
+        val body = QualitySpendJson.decodeFromString(
+            com.qualityspend.shared.api.UpdateRetirementPersonRequest.serializer(), env.server.bodyOf(env.server.requests.last()),
+        )
+        assertEquals(com.qualityspend.shared.api.UpdateRetirementPersonRequest(stopWorkMonth = "2037-09"), body)
+
+        // The balance sheet always sends the balance (so "updated" moves) and stamps it now, optimistically.
+        env.server.on("PATCH /v1/retirement/people/p1") { ok(json(personDto("p1", 0, "Matt", 100_000_00).copy(balanceUpdatedAt = "2026-12-02T18:00:01Z"))) }
+        assertIs<ApiResult.Ok<*>>(repo.setBalance("p1", before.balance))
+        assertEquals(
+            com.qualityspend.shared.api.UpdateRetirementPersonRequest(balanceCents = 100_000_00),
+            QualitySpendJson.decodeFromString(com.qualityspend.shared.api.UpdateRetirementPersonRequest.serializer(), env.server.bodyOf(env.server.requests.last())),
+        )
+        assertEquals(kotlin.time.Instant.parse("2026-12-02T18:00:01Z"), repo.person("p1")!!.balanceUpdatedAt)
+
+        // Settings: optimistic, then back on failure; out of range fails without a request.
+        env.server.on("PATCH /v1/retirement/settings") { error(HttpStatusCode.ServiceUnavailable, "internal") }
+        val settings = repo.retirement.value.value!!.settings
+        assertIs<ApiResult.Err>(repo.updateSettings(settings.copy(roiBeforeBp = 900)))
+        assertEquals(settings, repo.retirement.value.value!!.settings)
+        val sent = env.server.requests.size
+        assertIs<AppError.Validation>((repo.updateSettings(settings.copy(roiAfterBp = 1250)) as ApiResult.Err).error)
+        assertEquals(sent, env.server.requests.size)
+    }
+
+    @Test fun `adding a person waits for the server, a third fails locally, and a failed delete restores the person`() = test { env ->
+        val repo = env.retirementRepo(listOf(personDto("p1", 0, "Matt")))
+        repo.refresh()
+        env.server.on("POST /v1/retirement/people") { ok(json(personDto("p2", 1, "Kelly")), HttpStatusCode.Created) }
+        val kelly = com.qualityspend.shared.model.RetirementPersonDraft(
+            "Kelly", YearMonth(1981, 7), Money(10_294_800), 400, 7_500, 400, 0, Money(41_667_281), YearMonth(2037, 7), 60, 40,
+        )
+        assertIs<ApiResult.Ok<*>>(repo.addPerson(kelly))
+        assertEquals(listOf("Matt", "Kelly"), repo.retirement.value.value!!.people.map { it.name })
+
+        val sent = env.server.requests.size
+        assertEquals("Two people max.", (repo.addPerson(kelly.copy(name = "Sam")) as ApiResult.Err).error.message)
+        assertEquals(sent, env.server.requests.size)
+
+        val gate = CompletableDeferred<Unit>()
+        env.server.on("DELETE /v1/retirement/people/p1") {
+            gate.await()
+            error(HttpStatusCode.ServiceUnavailable, "internal")
+        }
+        val call = async { repo.deletePerson("p1") }
+        repo.retirement.await { it.value!!.people.map { p -> p.id } == listOf("p2") }
+        gate.complete(Unit)
+        assertIs<ApiResult.Err>(call.await())
+        assertEquals(listOf("p1", "p2"), repo.retirement.value.value!!.people.map { it.id })
     }
 }

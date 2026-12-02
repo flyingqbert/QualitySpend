@@ -295,3 +295,26 @@ interface BillsRepository {
     suspend fun setBalanceBefore(month: kotlinx.datetime.YearMonth, balance: com.qualityspend.shared.model.Money?): ApiResult<com.qualityspend.shared.model.BillMonth>
 }
 
+
+/**
+ * The manual retirement calculator: household assumptions and 0–2 people, typed in by hand. The projection is
+ * computed on device by [com.qualityspend.shared.model.RetirementMath]. Edits are optimistic and roll back on failure.
+ */
+interface RetirementRepository {
+    val retirement: StateFlow<Loadable<com.qualityspend.shared.model.Retirement>>
+    suspend fun refresh(): ApiResult<com.qualityspend.shared.model.Retirement>
+    /** Returns and tax (slider values save on release). Optimistic; out-of-range values fail locally. */
+    suspend fun updateSettings(settings: com.qualityspend.shared.model.RetirementSettings): ApiResult<com.qualityspend.shared.model.RetirementSettings>
+    /** Not optimistic (the server assigns the id); added on success. A third person fails locally ("Two people max"). */
+    suspend fun addPerson(draft: com.qualityspend.shared.model.RetirementPersonDraft): ApiResult<com.qualityspend.shared.model.RetirementPerson>
+    /**
+     * Sends only what changed from the cached person (optimistic). Undo is this call with the snapshot taken when the
+     * editor opened (`person.toDraft()`).
+     */
+    suspend fun updatePerson(id: String, draft: com.qualityspend.shared.model.RetirementPersonDraft): ApiResult<com.qualityspend.shared.model.RetirementPerson>
+    /** The balance sheet's Save: always sent, so "updated" moves to now even when the amount didn't change. Optimistic. */
+    suspend fun setBalance(id: String, balance: Money): ApiResult<com.qualityspend.shared.model.RetirementPerson>
+    /** Optimistic: the person disappears at once and comes back if the delete fails. */
+    suspend fun deletePerson(id: String): ApiResult<Unit>
+    fun person(id: String): com.qualityspend.shared.model.RetirementPerson? = retirement.value.value?.person(id)
+}

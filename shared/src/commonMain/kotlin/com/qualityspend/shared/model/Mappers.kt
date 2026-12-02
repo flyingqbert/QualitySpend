@@ -173,3 +173,64 @@ internal fun com.qualityspend.shared.api.SavingsEntryDto.toDomain() = SavingsEnt
     createdAt = Instant.parse(createdAt),
     fromPaycheck = fromPaycheck,
 )
+
+// ---------- Retirement ----------
+
+internal fun com.qualityspend.shared.api.RetirementSettingsDto.toDomain() = RetirementSettings(roiBeforeBp, roiAfterBp, taxRateBp)
+
+internal fun com.qualityspend.shared.api.RetirementPersonDto.toDomain() = RetirementPerson(
+    id = id,
+    position = position,
+    name = name,
+    birthMonth = kotlinx.datetime.YearMonth.parse(birthMonth),
+    salary = Money(salaryCents),
+    contributionBp = contributionBp,
+    matchBp = matchBp,
+    matchUpToBp = matchUpToBp,
+    pensionBp = pensionBp,
+    balance = Money(balanceCents),
+    balanceUpdatedAt = kotlin.time.Instant.parse(balanceUpdatedAt),
+    stopWorkMonth = kotlinx.datetime.YearMonth.parse(stopWorkMonth),
+    withdrawalAge = withdrawalAge,
+    retirementYears = retirementYears,
+)
+
+internal fun com.qualityspend.shared.api.RetirementDto.toDomain() =
+    Retirement(settings.toDomain(), people.map { it.toDomain() }.sortedBy { it.position })
+
+internal fun RetirementPersonDraft.toCreateRequest() = com.qualityspend.shared.api.CreateRetirementPersonRequest(
+    name = name.trim(),
+    birthMonth = birthMonth.toString(),
+    salaryCents = salary.cents,
+    contributionBp = contributionBp,
+    matchBp = matchBp,
+    matchUpToBp = matchUpToBp,
+    pensionBp = pensionBp,
+    balanceCents = balance.cents,
+    stopWorkMonth = stopWorkMonth.toString(),
+    withdrawalAge = withdrawalAge,
+    retirementYears = retirementYears,
+)
+
+/** Only the fields of this draft that differ from [before]. */
+internal fun RetirementPersonDraft.changesFrom(before: RetirementPerson) = com.qualityspend.shared.api.UpdateRetirementPersonRequest(
+    name = name.trim().takeIf { it != before.name },
+    birthMonth = birthMonth.takeIf { it != before.birthMonth }?.toString(),
+    salaryCents = salary.cents.takeIf { it != before.salary.cents },
+    contributionBp = contributionBp.takeIf { it != before.contributionBp },
+    matchBp = matchBp.takeIf { it != before.matchBp },
+    matchUpToBp = matchUpToBp.takeIf { it != before.matchUpToBp },
+    pensionBp = pensionBp.takeIf { it != before.pensionBp },
+    balanceCents = balance.cents.takeIf { it != before.balance.cents },
+    stopWorkMonth = stopWorkMonth.takeIf { it != before.stopWorkMonth }?.toString(),
+    withdrawalAge = withdrawalAge.takeIf { it != before.withdrawalAge },
+    retirementYears = retirementYears.takeIf { it != before.retirementYears },
+)
+
+/** Every field (when nothing is cached to compare with). */
+internal fun RetirementPersonDraft.toUpdateRequest() = toCreateRequest().let {
+    com.qualityspend.shared.api.UpdateRetirementPersonRequest(
+        it.name, it.birthMonth, it.salaryCents, it.contributionBp, it.matchBp, it.matchUpToBp, it.pensionBp,
+        it.balanceCents, it.stopWorkMonth, it.withdrawalAge, it.retirementYears,
+    )
+}

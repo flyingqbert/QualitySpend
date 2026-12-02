@@ -7,6 +7,7 @@ import com.qualityspend.shared.repo.ConnectionsRepository
 import com.qualityspend.shared.repo.GoalsRepository
 import com.qualityspend.shared.repo.LabelsRepository
 import com.qualityspend.shared.repo.OverviewRepository
+import com.qualityspend.shared.repo.RetirementRepository
 import com.qualityspend.shared.repo.RulesRepository
 import com.qualityspend.shared.repo.SessionRepository
 import com.qualityspend.shared.repo.TransactionsRepository
@@ -26,4 +27,5 @@ fun fakeSharedModule(backend: FakeBackend = FakeBackend()): Module = module {
     single<BudgetsRepository> { backend.budgets }
     single<OverviewRepository> { backend.overview }
     single<GoalsRepository> { backend.goals }
+    single<RetirementRepository> { backend.retirement }
 }

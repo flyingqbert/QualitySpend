@@ -224,6 +224,11 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   set aside. `account.balanceDisplay(setAside)` adds `setAsideText` "$1,700.00 set aside" and swaps the detail for "$434.07
   free to spend" (`freeOver` below $0).
 - `BudgetLine.overBudgetNote()` → `"Dining out is over by $39.40 this month"`; `uncategorizedCaption(1)` → `"Not in any budget · 1 transaction"`.
+- Retirement (`RetirementDisplay`): `personCard(person, projection, today, zone)` (age, "Balance today", "Works to Sep 2035 ·
+  waits 4 yrs · draws 40 yrs", timeline TalkBack, "At withdrawals, Sep 2039", Today / Added / Growth in compact money),
+  `together(people, household)` (2 people only), `income(household, settings)` (the dock: both views before/after tax, the
+  "28% tax" link), `overview(retirement, today)` ("Retirement savings today", "$12,751/mo after tax starting in 2041"; null with
+  nobody), `chartReadout` / `chartScrubReadout` / `chartDescription` / `chartTable`, `stopSummary`, `ageTodayText`.
 
 ## Repositories (`shared.repo`)
 
@@ -381,6 +386,18 @@ removed accounts from goals, like the server. Failed optimistic adds reverse onl
 Budgets refreshes goals (and open ledgers) after `syncAll()`. Fake data: "Couch" ($1,700 of $5,000, $200 on the 1st, 7 ledger lines) and "Summer trip"
 ($3,000 of $3,000, reached), both in "Checking ••0000" (`GOAL_COUCH`, `GOAL_TRIP`); paycheck candidates for that account:
 "Acme Corp Payroll" (`PAYER_ACME`, every 2 weeks, last $2,150 on Nov 27) and "Venmo" (2 deposits, no cadence).
+
+### Retirement
+`RetirementRepository.retirement: StateFlow<Loadable<Retirement>>` (`settings` + 0–2 `people` by position); `refresh()`,
+`updateSettings(settings)` and `updatePerson(id, draft)` (optimistic, sends only what changed, rolls back unless something
+newer replaced it; Undo = `updatePerson(id, snapshot.toDraft())`), `setBalance(id, balance)` (always sent, so "updated" moves),
+`addPerson(draft)` (on `Ok`; a third fails locally "Two people max."), `deletePerson(id)` (optimistic, restored on failure).
+Validation is `RetirementMath.problem(...)`, shared with the server. The math (`RetirementMath`, a port of the reference calc.js
+that reproduces Matt's sheet to the cent) runs on device: `project(person, settings, today)`, `household(...)` (both income
+views, `fullFrom` = when everyone draws, Together sums), `series(...)` / `chart(...)`. Withdrawals start the month the person
+turns `withdrawalAge`, never before the stop month (or today); the employer match is capped at the contribution %. Fake data:
+Matt (born Sep 1979, stops Sep 2035) and Kelly (born Jul 1981, stops Jul 2037), 7% / 5%, 28% tax (`PERSON_MATT`,
+`PERSON_KELLY`); `FakeBackend.setRetirement(...)` for the empty and one-person states.
 
 ### Review queue (the "≤ 2 taps" flow)
 `reviewQueue.items` = transactions with `needsReview`, newest first. `categorize(id, cat)` marks reviewed by
