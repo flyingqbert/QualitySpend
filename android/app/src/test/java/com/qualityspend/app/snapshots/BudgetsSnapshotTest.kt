@@ -1,5 +1,6 @@
 package com.qualityspend.app.snapshots
 
+import com.qualityspend.app.feature.budgets.ColorsInfoSheet
 import com.qualityspend.app.feature.budgets.BudgetEditScreen
 import com.qualityspend.app.feature.budgets.BudgetsScreen
 import com.qualityspend.app.feature.budgets.BudgetsUiState
@@ -22,6 +23,11 @@ class BudgetsSnapshotTest {
         for (look in Look.entries) paparazzi.snap("budgets_saving", look) {
             BudgetsScreen(previewBudgetsState().copy(saving = true), {}, {}, {}, {}, goals = previewGoalsState())
         }
+    }
+
+    /** The chart card's info button: why colors stay put. */
+    @Test fun colorsInfo() {
+        for (look in listOf(Look.Light, Look.Dark, Look.LargeFont)) paparazzi.snap("budgets_colors_info", look) { SheetFrame { ColorsInfoSheet({}, asSheet = false) } }
     }
 
     @Test fun loading() = paparazzi.snap("budgets_loading") {

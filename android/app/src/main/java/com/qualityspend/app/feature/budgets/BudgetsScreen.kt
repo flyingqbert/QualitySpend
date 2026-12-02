@@ -1,5 +1,8 @@
 package com.qualityspend.app.feature.budgets
 
+import androidx.compose.foundation.layout.offset
+import com.qualityspend.app.feature.common.FeatureSheet
+import com.qualityspend.app.feature.common.FeatureIcons
 import androidx.compose.foundation.layout.Box
 import kotlinx.coroutines.launch
 import com.qualityspend.app.ui.designsystem.components.CategorySwatch
@@ -166,6 +169,8 @@ fun BudgetsScreen(
                 MonthSwitcher(state, onAction)
                 // The piece of the spending bar that's selected (its category id, or "other"); cleared on a new month.
                 var selected by rememberSaveable(state.month?.toString()) { mutableStateOf<String?>(null) }
+                var colorsInfo by rememberSaveable { mutableStateOf(false) }
+                if (colorsInfo) ColorsInfoSheet(onDismiss = { colorsInfo = false })
                 val finders = remember(state.lines.map { it.categoryId }) { state.lines.associate { it.categoryId to BringIntoViewRequester() } }
                 val scope = rememberCoroutineScope()
                 when {
@@ -174,11 +179,15 @@ fun BudgetsScreen(
                     else -> {
                         state.staleError?.let { InlineErrorBanner(it, onRetry = { onAction(BudgetsAction.Retry) }) }
                         if (state.segments.isNotEmpty()) {
-                            SpendingBar(state, selected) { key ->
-                                selected = key
-                                val first = state.lines.firstOrNull { it.segmentKey == key }?.categoryId
-                                first?.let { id -> scope.launch { finders[id]?.bringIntoView() } }
-                            }
+                            SpendingBar(
+                                state, selected,
+                                onSelect = { key ->
+                                    selected = key
+                                    val first = state.lines.firstOrNull { it.segmentKey == key }?.categoryId
+                                    first?.let { id -> scope.launch { finders[id]?.bringIntoView() } }
+                                },
+                                onColorsInfo = { colorsInfo = true },
+                            )
                         }
                         state.uncategorizedAmount?.let { UncategorizedCard(it, state.uncategorizedCaption, onReviewUncategorized) }
                         if (state.rows.isEmpty() && state.trackOnly.isEmpty()) {
@@ -258,12 +267,14 @@ private fun UncategorizedCard(amount: String, caption: String, onReview: () -> U
  * Tapping it again clears. Pieces resize smoothly when the month changes.
  */
 @Composable
-private fun SpendingBar(state: BudgetsUiState, selected: String?, onSelect: (String?) -> Unit) {
+private fun SpendingBar(state: BudgetsUiState, selected: String?, onSelect: (String?) -> Unit, onColorsInfo: () -> Unit) {
     val c = QsTheme.colors
     val findLabel = stringResource(R.string.budgets_bar_find)
     QsCard {
+      Box {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.Bottom) {
+            // Room on the right for the info button in the corner.
+            FlowRow(Modifier.padding(end = 28.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.Bottom) {
                 Text(state.spentText, style = QsTheme.type.monthTitle.copy(fontFeatureSettings = TabularNumbers), color = c.ink)
                 Text(stringResource(R.string.budgets_spent_in, state.monthTitle), style = QsTheme.type.caption, color = c.muted, modifier = Modifier.padding(bottom = 2.dp))
             }
@@ -299,6 +310,27 @@ private fun SpendingBar(state: BudgetsUiState, selected: String?, onSelect: (Str
                 color = if (selected != null) c.ink else c.muted,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
+        }
+        // "About the colors": in the card's corner, a full 48dp target pulled into the card's padding.
+        QsIconButton(
+            FeatureIcons.Info,
+            stringResource(R.string.budgets_colors_title),
+            onColorsInfo,
+            modifier = Modifier.align(Alignment.TopEnd).offset(x = 12.dp, y = (-12).dp),
+            tint = c.muted,
+        )
+      }
+    }
+}
+
+/** Why the bar's colors stay put: the 12-month look back. */
+@Composable
+fun ColorsInfoSheet(onDismiss: () -> Unit, asSheet: Boolean = true) {
+    val c = QsTheme.colors
+    FeatureSheet(stringResource(R.string.budgets_colors_title), onDismiss = onDismiss, asSheet = asSheet) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+            Text(stringResource(R.string.budgets_colors_body), style = QsTheme.type.body, color = c.ink)
+            Text(stringResource(R.string.budgets_colors_other), style = QsTheme.type.body, color = c.muted)
         }
     }
 }

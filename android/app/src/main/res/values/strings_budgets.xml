@@ -7,6 +7,9 @@
     <string name="budgets_bar_label">Spending by category</string>
     <string name="budgets_bar_hint">Tap a color to find its category</string>
     <string name="budgets_bar_find">Find in list</string>
+    <string name="budgets_colors_title">About the colors</string>
+    <string name="budgets_colors_body">Your 6 biggest categories over the last 12 months each get their own color, so a category keeps the same color in every month you look at.</string>
+    <string name="budgets_colors_other">Everything else shares gray (Other). The 12 months move forward with time, so a category can slowly gain or lose a color.</string>
     <string name="budgets_edit">Edit budgets</string>
     <string name="budgets_prev">Previous month, %1$s</string>
     <string name="budgets_next">Next month, %1$s</string>
