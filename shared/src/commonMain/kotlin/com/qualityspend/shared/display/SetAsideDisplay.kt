@@ -107,13 +107,13 @@ fun Account.setAsideBreakdown(goals: List<SavingsGoal>?): SetAsideBreakdown? {
     val free = freeToSpend(setAside)
     val over = free?.isNegative == true
     spoken += "free to spend " + (free?.formatSigned() ?: "not reported yet")
-    if (over) spoken += overSetAsideText(free!!)
+    if (over) spoken += overSetAsideText(free)
     return SetAsideBreakdown(
         lines = lines,
         freeText = free?.formatSigned() ?: "Not reported yet",
         free = free,
         over = over,
-        overText = if (over) overSetAsideText(free!!) else null,
+        overText = if (over) overSetAsideText(free) else null,
         accessibilityText = spoken.joinToString(", "),
     )
 }
