@@ -26,6 +26,6 @@
     <string name="bills_saving">Saving…</string>
     <string name="bills_high">High</string>
     <string name="bills_low">Low</string>
-    <string name="bills_unlock">Unlock %1$s for changes</string>
+    <string name="bills_unlock">Unlock %1$s</string>
     <string name="bills_lock">Lock %1$s</string>
 </resources>
