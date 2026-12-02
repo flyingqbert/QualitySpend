@@ -180,7 +180,6 @@ fun BudgetsScreen(
                                 first?.let { id -> scope.launch { finders[id]?.bringIntoView() } }
                             }
                         }
-                        if (state.rows.isNotEmpty()) RolloverNote(state.rolloverText)
                         state.uncategorizedAmount?.let { UncategorizedCard(it, state.uncategorizedCaption, onReviewUncategorized) }
                         if (state.rows.isEmpty() && state.trackOnly.isEmpty()) {
                             EmptyState(
@@ -221,23 +220,6 @@ private fun MonthSwitcher(state: BudgetsUiState, onAction: (BudgetsAction) -> Un
             outlined = true,
             enabled = state.canGoNext,
             tint = if (state.canGoNext) c.ink else c.hairline,
-        )
-    }
-}
-
-@Composable
-private fun RolloverNote(text: String) {
-    val c = QsTheme.colors
-    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(QsIcons.Sync, contentDescription = null, tint = c.muted, modifier = Modifier.padding(top = 1.dp).size(16.dp))
-        Text(
-            buildAnnotatedString {
-                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = c.ink)) { append(text) }
-                append(" ")
-                append(stringResource(R.string.budgets_rollover_note))
-            },
-            style = QsTheme.type.caption,
-            color = c.muted,
         )
     }
 }

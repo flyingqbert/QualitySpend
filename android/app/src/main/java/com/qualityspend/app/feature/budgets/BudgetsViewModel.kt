@@ -65,8 +65,6 @@ data class BudgetsUiState(
     val canGoNext: Boolean = false,
     /** "$2,184.37 of $2,800 · 78% · 2 days left" */
     val summaryLine: String = "",
-    /** "3 of 7 roll over." */
-    val rolloverText: String = "",
     /** "$34.99", null when nothing is uncategorized. */
     val uncategorizedAmount: String? = null,
     /** "Not in any budget · 1 transaction" */
@@ -130,7 +128,6 @@ fun budgetsUiState(
     val trackOnly = b.lines.filter { it.budget == null }.map { TrackOnlyRow(it.categoryId, it.categoryName, it.spent.format(), it.colorSlot) }
     return base.copy(
         summaryLine = s.line,
-        rolloverText = s.rolloverText,
         uncategorizedAmount = b.uncategorized.takeIf { !it.isZero }?.format(),
         uncategorizedCaption = uncategorizedCaption(uncategorizedCount ?: 0),
         rows = rows,

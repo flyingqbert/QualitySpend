@@ -10,7 +10,6 @@
     <string name="budgets_edit">Edit budgets</string>
     <string name="budgets_prev">Previous month, %1$s</string>
     <string name="budgets_next">Next month, %1$s</string>
-    <string name="budgets_rollover_note">Unused budget carries forward; overspend reduces next month.</string>
     <string name="budgets_uncategorized">Uncategorized</string>
     <string name="budgets_review">Review</string>
     <string name="budgets_review_a11y">Review %1$s uncategorized</string>

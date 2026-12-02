@@ -20,7 +20,6 @@ class BudgetsViewModelTest : VmTest() {
         val s = vm.state.value
         assertEquals("November 2026", s.monthTitle)
         assertEquals("\$2,184.37 of \$2,800 · 78% · 2 days left", s.summaryLine)
-        assertEquals("3 of 7 roll over.", s.rolloverText)
         assertEquals("\$34.99", s.uncategorizedAmount)
         assertEquals("Not in any budget · 1 transaction", s.uncategorizedCaption)
         assertEquals(7, s.rows.size)
