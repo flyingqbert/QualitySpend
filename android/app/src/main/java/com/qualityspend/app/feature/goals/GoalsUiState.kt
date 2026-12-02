@@ -1,8 +1,5 @@
 package com.qualityspend.app.feature.goals
 
-import com.qualityspend.shared.display.setAsideIn
-import com.qualityspend.shared.display.balanceDisplay
-import com.qualityspend.shared.display.AccountBalanceDisplay
 import androidx.compose.runtime.Immutable
 import com.qualityspend.app.R
 import com.qualityspend.app.core.plaid.PendingPlaidLink
@@ -319,11 +316,6 @@ data class GoalsUiState(
      * own state carries the same flow, so it skips this to avoid a second snackbar.
      */
     val plaidMessage: UiMessage? = null,
-    /**
-     * Budgets › Saving's summary: each shown account whose goals hold money, with what's set aside and what's
-     * free to spend (the Accounts row's numbers). Empty while accounts or goals aren't loaded.
-     */
-    val setAside: List<AccountBalanceDisplay> = emptyList(),
 )
 
 /** Undo tokens handed to the snackbar. */
@@ -478,9 +470,6 @@ fun goalsUiState(
     // One sheet at a time: a sheet opened from the goal sheet replaces it until it closes.
     val overlay = editor != null || local.money != null || entry != null
     return GoalsUiState(
-        setAside = if (list == null) emptyList() else accounts.orEmpty().filter { it.shown }.mapNotNull { a ->
-            a.setAsideIn(list).takeIf { it.cents > 0 }?.let { a.balanceDisplay(it) }
-        },
         rows = list.orEmpty().filter { it.status.holdsMoney }.map(::row),
         completed = list.orEmpty().filter { it.status == GoalStatus.Completed }.map(::row),
         loaded = list != null,

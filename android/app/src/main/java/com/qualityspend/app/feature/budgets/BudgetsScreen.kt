@@ -30,7 +30,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.animateBounds
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import com.qualityspend.app.feature.goals.SetAsideSummary
 import com.qualityspend.app.ui.designsystem.components.QsSegmentedControl
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -162,7 +161,6 @@ fun BudgetsScreen(
             ) {
                 if (state.saving) {
                     // Goals aren't tied to a month: no month switcher here.
-                    SetAsideSummary(goals.setAside)
                     SavingSection(goals, onGoalAction, showHeader = false)
                     return@Column
                 }

@@ -113,52 +113,6 @@ fun SavingSection(
     }
 }
 
-/**
- * Budgets › Saving's summary: per account, "piggy $4,700.00 set aside" over the account's name, with
- * "$2,434.07 free to spend" on the right (warning icon and color below $0). Stacks at large text.
- */
-@Composable
-fun SetAsideSummary(accounts: List<AccountBalanceDisplay>, modifier: Modifier = Modifier) {
-    if (accounts.isEmpty()) return
-    val c = QsTheme.colors
-    val stacked = isLargeFontScale()
-    QsListCard(modifier) {
-        accounts.forEachIndexed { i, a ->
-            val spoken = listOfNotNull(a.title, a.setAsideText, a.detailText).joinToString(", ")
-            val free = @Composable {
-                a.detailText?.let { text ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (a.freeOver) Icon(QsIcons.Warning, contentDescription = null, tint = c.warning, modifier = Modifier.size(14.dp))
-                        Text(text, style = QsTheme.type.caption.copy(fontFeatureSettings = TabularNumbers), color = if (a.freeOver) c.warning else c.muted)
-                    }
-                }
-            }
-            val left = @Composable { m: Modifier ->
-                Column(m, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(QsIcons.Savings, contentDescription = null, tint = c.accent, modifier = Modifier.size(with(LocalDensity.current) { 16.sp.toDp() }))
-                        Text(a.setAsideText.orEmpty(), style = QsTheme.type.bodyMedium.copy(fontFeatureSettings = TabularNumbers), color = c.ink)
-                    }
-                    Text(a.title, style = QsTheme.type.caption, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            val rowModifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-                .clearAndSetSemantics { contentDescription = spoken }
-            if (stacked) {
-                Column(rowModifier, verticalArrangement = Arrangement.spacedBy(4.dp)) { left(Modifier); free() }
-            } else {
-                Row(rowModifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    left(Modifier.weight(1f)); free()
-                }
-            }
-            if (i < accounts.lastIndex) QsDivider()
-        }
-    }
-}
-
 @Composable
 private fun GoalProgressRow(row: GoalRow, onAction: (GoalsAction) -> Unit) {
     BudgetProgressRow(
