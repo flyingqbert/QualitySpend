@@ -317,7 +317,8 @@ private fun SpendingBar(state: BudgetsUiState, selected: String?, onSelect: (Str
             stringResource(R.string.budgets_colors_title),
             onColorsInfo,
             modifier = Modifier.align(Alignment.TopEnd).offset(x = 12.dp, y = (-12).dp),
-            tint = c.muted,
+            // Quieter than other icons (still ≥ 3:1 on the card): a footnote, not an action.
+            tint = c.muted.copy(alpha = 0.7f),
         )
       }
     }

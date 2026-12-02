@@ -1,5 +1,9 @@
 package com.qualityspend.app.ui.designsystem.components
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -69,15 +73,24 @@ fun QsSegmentedControl(
                 options.forEachIndexed { i, label ->
                     val selected = i == selectedIndex
                     val color by animateColorAsState(if (selected) c.accent else c.muted, label = "segment text")
-                    // The whole 48dp cell is the tap target.
+                    // The whole 48dp cell is the tap target, but the press shows as a pill the shape of the highlight
+                    // (inset 4dp, rounded at both ends) instead of the default square ripple.
+                    val interaction = remember { MutableInteractionSource() }
+                    val pressed by interaction.collectIsPressedAsState()
                     Box(
                         Modifier
                             .width(cell)
                             .heightIn(min = 48.dp)
-                            .selectable(selected = selected, onClick = { onSelect(i) }, role = Role.Tab)
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                            .selectable(selected = selected, onClick = { onSelect(i) }, role = Role.Tab, interactionSource = interaction, indication = null),
                         contentAlignment = Alignment.Center,
                     ) {
+                        Box(
+                            Modifier
+                                .matchParentSize()
+                                .padding(4.dp)
+                                .clip(QsTheme.shapes.pill)
+                                .background(if (pressed) c.ink.copy(alpha = 0.08f) else Color.Transparent),
+                        )
                         Text(
                             label,
                             style = if (selected) QsTheme.type.labelStrong else QsTheme.type.label,
@@ -85,6 +98,7 @@ fun QsSegmentedControl(
                             textAlign = TextAlign.Center,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                         )
                     }
                 }
