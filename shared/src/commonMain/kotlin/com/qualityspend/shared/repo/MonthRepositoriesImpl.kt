@@ -128,6 +128,9 @@ internal class BillsRepositoryImpl(
             }
         }
 
+    override suspend fun removeAmount(typeId: String, month: YearMonth) =
+        api.removeBillAmount(month.toString(), typeId).map { it.toDomain() }.also { r -> if (r is ApiResult.Ok) flowFor(month).loaded(r.value) }
+
     override suspend fun setBalanceBefore(month: YearMonth, balance: com.qualityspend.shared.model.Money?) =
         api.setBillBalance(month.toString(), balance?.cents).map { it.toDomain() }.also { r -> if (r is ApiResult.Ok) flowFor(month).loaded(r.value) }
 }

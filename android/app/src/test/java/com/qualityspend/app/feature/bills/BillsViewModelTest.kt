@@ -118,6 +118,12 @@ class BillsViewModelTest : VmTest() {
         val phone = vm.state.value.bills.first { it.name == "Phone" }
         assertEquals("\$170.00" to "Not posted yet", phone.amount to phone.payee)
         assertTrue(!phone.paid)
+        // Removing it: the card shows "—" again.
+        vm.onAction(BillsAction.Open("bill-phone"))
+        assertTrue(vm.state.value.sheet!!.typed)
+        vm.onAction(BillsAction.RemoveAmount)
+        assertNull(vm.state.value.sheet)
+        assertEquals("—", vm.state.value.bills.first { it.name == "Phone" }.amount)
 
         // Electric's transaction has posted: no amount field, and saving does nothing.
         vm.onAction(BillsAction.Open("bill-electric"))

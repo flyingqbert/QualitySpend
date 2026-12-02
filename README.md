@@ -107,6 +107,7 @@ Money is in integer cents: positive means spent, negative means a refund or paym
 | GET | `/v1/bill-types/{id}/history?month=YYYY-MM` | A bill card's 12 months up to `month` |
 | PATCH | `/v1/bill-types/{id}` | Tie a bill card to a label (`labelId`) or clear it (`clearLabel`); not withholding |
 | PUT | `/v1/bills/{month}/types/{id}` | Set a card's amount for a month (withholding: saves the month's set; later months carry it) |
+| DELETE | `/v1/bills/{month}/types/{id}` | Remove a bill amount typed in for the month (the card shows "—" again) |
 | PUT | `/v1/bills/{month}/balance` | Set or clear (`null`) the month's "Balance before" |
 | GET / POST | `/v1/goals` | Savings goals (money set aside on paper in a shown checking/savings account; nothing moves at the bank) / create one (`name`, `goalCents`, `accountId`, `contributionCents`, `schedule` `day_of_month` with `scheduleDay` 1–28 or 31 = last day, or `paycheck` with `paycheckPayer` (a candidate's `payer`) and `paycheckEvery` 1–26; optional `autoIncrease` {`kind` `percent` (value in basis points, ≤ 10,000) or `amount` (cents), `value`, `everyMonths` 1–120}, first increase `everyMonths` from today) |
 | GET | `/v1/goals/paycheck-candidates?accountId=` | Paychecks to save on: posted deposits into the account from the last 180 days, by payer (2+ deposits), newest payer first, each with `cadenceDays` (null until steady) and its last 4 deposits; 404 for an unknown or someone else's account, 400 for one that can't hold a goal |

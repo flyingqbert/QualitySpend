@@ -269,6 +269,16 @@ fun BillSheet(sheet: BillSheetState, onAction: (BillsAction) -> Unit, asSheet: B
                     loadingText = stringResource(R.string.bills_saving),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (sheet.typed) {
+                    QsSecondaryButton(
+                        stringResource(R.string.bills_remove_amount),
+                        onClick = { onAction(BillsAction.RemoveAmount) },
+                        enabled = !sheet.saving,
+                        loading = sheet.removing,
+                        loadingText = stringResource(R.string.bills_removing),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 Text(
                     when {
                         sheet.withholding -> stringResource(R.string.bills_amount_help)

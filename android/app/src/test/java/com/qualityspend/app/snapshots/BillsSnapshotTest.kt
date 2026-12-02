@@ -29,6 +29,12 @@ class BillsSnapshotTest {
         }
     }
 
+    /** Phone, with an amount typed in while paying: Remove amount under Save. */
+    @Test fun typedSheet() = paparazzi.snap("bills_typed_sheet") {
+        val s = previewBillsState(sheetFor = "bill-phone").sheet!!
+        SheetFrame { BillSheet(s.copy(typed = true), {}, asSheet = false) }
+    }
+
     /** Electric's labeled transaction has posted: a note instead of the amount field. */
     @Test fun postedSheet() {
         for (look in listOf(Look.Light, Look.Dark, Look.LargeFont)) paparazzi.snap("bills_posted_sheet", look) {

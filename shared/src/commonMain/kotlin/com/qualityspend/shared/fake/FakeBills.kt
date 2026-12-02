@@ -87,6 +87,11 @@ class FakeBillsRepository(private val failNext: () -> AppError? = { null }) : Bi
         return ApiResult.Ok(data(month)).also { flow(month).value = Loadable(it.value) }
     }
 
+    override suspend fun removeAmount(typeId: String, month: YearMonth): ApiResult<BillMonth> {
+        if (month == FakeBills.month) current = current.copy(cards = current.cards.map { if (it.typeId == typeId && it.manual) it.copy(amount = null, manual = false, paid = false, payee = null) else it })
+        return ApiResult.Ok(data(month)).also { flow(month).value = Loadable(it.value) }
+    }
+
     override suspend fun setBalanceBefore(month: YearMonth, balance: Money?): ApiResult<BillMonth> {
         if (month == FakeBills.month) current = current.copy(balanceBefore = balance)
         return ApiResult.Ok(data(month)).also { flow(month).value = Loadable(it.value) }

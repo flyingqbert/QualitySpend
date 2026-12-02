@@ -18,6 +18,7 @@ import com.qualityspend.support.apiTest
 import com.qualityspend.support.clientFor
 import com.qualityspend.support.txn
 import io.ktor.client.call.body
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
@@ -90,6 +91,9 @@ class BillsTest {
             // Paying it: the typed amount shows (not paid), and a pending labeled charge doesn't replace it.
             matt.put("/v1/bills/2026-12/types/$electric") { setBody(BillAmountUpdate(17000)) }
             assertEquals(Triple(17000L, "manual", false), card().let { Triple(it.amountCents, it.source, it.paid) })
+            // Removing it: the card is empty again; typing it back works.
+            assertEquals(null, matt.delete("/v1/bills/2026-12/types/$electric").body<BillMonthDto>().cards.singleOrNull()?.amountCents)
+            matt.put("/v1/bills/2026-12/types/$electric") { setBody(BillAmountUpdate(17000)) }
 
             // It posts: the card flips to the transaction, paid, and the amount can't be typed over.
             s.db.tx { update("UPDATE transactions SET pending = false WHERE id = ?", UUID.fromString(pending.id)) }

@@ -77,6 +77,9 @@ data class BillSheetState(
     val locked: Boolean = false,
     /** A bill whose labeled transaction has posted: the card shows its amount, which can't be typed over. */
     val posted: Boolean = false,
+    /** A bill amount typed in this month: it can be removed (the card shows "—" again). */
+    val typed: Boolean = false,
+    val removing: Boolean = false,
 ) {
     /** The amount field: withholding, or a bill being paid until its transaction posts (never in a locked month). */
     val editable: Boolean get() = !locked && !posted
@@ -129,6 +132,8 @@ sealed interface BillsAction {
     /** The withholding amount field in the sheet. */
     data class EditAmount(val text: String) : BillsAction
     data object SaveAmount : BillsAction
+    /** Removes the bill amount typed in for this month. */
+    data object RemoveAmount : BillsAction
     /** The "Balance before" field (saved on Done or when it loses focus). */
     data class EditBalance(val text: String) : BillsAction
     data object SaveBalance : BillsAction
@@ -180,6 +185,7 @@ fun billsUiState(
         sheet = sheet?.copy(
             labelName = if (openCard != null) openCard.labelName else sheet.labelName,
             posted = openCard?.fromLabel ?: sheet.posted,
+            typed = openCard?.manual ?: sheet.typed,
             locked = locked,
         ),
         labelPicker = if (picker && openCard != null) LabelPickerState(openCard.typeId, openCard.name, openCard.labelId, labels) else null,
@@ -236,6 +242,7 @@ class BillsViewModel(
             BillsAction.MessageShown -> local.update { it.copy(message = null) }
             is BillsAction.EditAmount -> local.update { l -> l.copy(sheet = l.sheet?.copy(amountText = action.text, amountError = false)) }
             BillsAction.SaveAmount -> saveAmount()
+            BillsAction.RemoveAmount -> removeAmount()
             is BillsAction.EditBalance -> local.update { it.copy(balanceDraft = action.text, balanceError = false) }
             BillsAction.SaveBalance -> saveBalance()
             BillsAction.ToggleLock -> month.value?.let { m ->
@@ -259,6 +266,19 @@ class BillsViewModel(
             when (val r = bills.setAmount(s.typeId, m, amount)) {
                 is ApiResult.Ok -> local.update { it.copy(sheet = null) }
                 is ApiResult.Err -> local.update { l -> l.copy(sheet = l.sheet?.copy(saving = false), message = UiMessage.writeFailed(r.error)) }
+            }
+        }
+    }
+
+    /** Removes this month's typed bill amount and closes the sheet; the card shows "—" again. */
+    private fun removeAmount() {
+        val m = month.value ?: return
+        val s = state.value.sheet?.takeIf { it.editable && it.typed } ?: return
+        local.update { l -> l.copy(sheet = l.sheet?.copy(removing = true)) }
+        viewModelScope.launch {
+            when (val r = bills.removeAmount(s.typeId, m)) {
+                is ApiResult.Ok -> local.update { it.copy(sheet = null) }
+                is ApiResult.Err -> local.update { l -> l.copy(sheet = l.sheet?.copy(removing = false), message = UiMessage.writeFailed(r.error)) }
             }
         }
     }
@@ -297,6 +317,7 @@ class BillsViewModel(
                     monthTitle = com.qualityspend.shared.display.Formatters.monthTitle(m),
                     amountText = card.amount?.takeIf { !card.fromLabel }?.plainShort().orEmpty(),
                     posted = card.fromLabel,
+                    typed = card.manual,
                 ),
             )
         }

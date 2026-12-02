@@ -108,6 +108,13 @@ class BillsService(private val db: Db) {
         monthIn(userId, month)
     }
 
+    /** Removes a bill amount typed in for [month], so the card shows "—" again (imported entries and withholding stay). */
+    suspend fun removeAmount(userId: UUID, month: YearMonth, typeId: UUID): BillMonthDto = db.tx {
+        requireOwned(Owned.BILL_TYPE, typeId, userId)
+        update("DELETE FROM bill_entries WHERE type_id = ? AND month = ? AND manual AND ? = 'bill'", typeId, month.atDay(1), kindOf(typeId))
+        monthIn(userId, month)
+    }
+
     /** The month's "Balance before" (null clears it). */
     suspend fun setBalanceBefore(userId: UUID, month: YearMonth, cents: Long?): BillMonthDto = db.tx {
         if (cents == null) {

@@ -213,6 +213,9 @@ private fun Route.budgetRoutes(s: Services) {
     put("/bills/{month}/types/{id}") {
         call.respond(s.bills.setAmount(call.ctx.userId, parseMonth(call.parameters["month"]!!), call.idParam(), call.receive<com.qualityspend.shared.api.BillAmountUpdate>().amountCents))
     }
+    delete("/bills/{month}/types/{id}") {
+        call.respond(s.bills.removeAmount(call.ctx.userId, parseMonth(call.parameters["month"]!!), call.idParam()))
+    }
     put("/bills/{month}/balance") {
         call.respond(s.bills.setBalanceBefore(call.ctx.userId, parseMonth(call.parameters["month"]!!), call.receive<com.qualityspend.shared.api.BillBalanceUpdate>().balanceBeforeCents))
     }

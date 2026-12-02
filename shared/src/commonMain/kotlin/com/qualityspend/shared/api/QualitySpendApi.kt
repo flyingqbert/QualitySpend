@@ -154,6 +154,9 @@ class QualitySpendApi(
     suspend fun updateBillType(typeId: String, req: BillTypeUpdate): ApiResult<BillCardDto> = send(HttpMethod.Patch, "/v1/bill-types/${typeId.p}", req)
     suspend fun setBillAmount(month: String, typeId: String, cents: Long): ApiResult<BillMonthDto> =
         send(HttpMethod.Put, "/v1/bills/${month.p}/types/${typeId.p}", BillAmountUpdate(cents))
+    /** Removes a bill amount typed in for [month]. */
+    suspend fun removeBillAmount(month: String, typeId: String): ApiResult<BillMonthDto> =
+        send(HttpMethod.Delete, "/v1/bills/${month.p}/types/${typeId.p}")
     suspend fun setBillBalance(month: String, cents: Long?): ApiResult<BillMonthDto> =
         send(HttpMethod.Put, "/v1/bills/${month.p}/balance", BillBalanceUpdate(cents))
     suspend fun setMonthBudget(month: String, categoryId: String, amountCents: Long?): ApiResult<BudgetMonthDto> =

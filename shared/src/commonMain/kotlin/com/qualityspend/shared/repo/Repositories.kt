@@ -289,6 +289,8 @@ interface BillsRepository {
     suspend fun setLabel(typeId: String, labelId: String?): ApiResult<Unit>
     /** One card's amount for [month] (withholding: saves the month's whole set, so the next month carries from it). */
     suspend fun setAmount(typeId: String, month: kotlinx.datetime.YearMonth, amount: com.qualityspend.shared.model.Money): ApiResult<com.qualityspend.shared.model.BillMonth>
+    /** Removes a bill amount typed in for [month] (the card shows "—" again). */
+    suspend fun removeAmount(typeId: String, month: kotlinx.datetime.YearMonth): ApiResult<com.qualityspend.shared.model.BillMonth>
     /** The month's "Balance before" (null clears it and hides the month's math). */
     suspend fun setBalanceBefore(month: kotlinx.datetime.YearMonth, balance: com.qualityspend.shared.model.Money?): ApiResult<com.qualityspend.shared.model.BillMonth>
 }

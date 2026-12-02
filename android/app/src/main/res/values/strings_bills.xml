@@ -32,4 +32,6 @@
     <string name="bills_paying_help_no_label">Enter what you\'re paying. Pick a label below so the posted transaction replaces it.</string>
     <string name="bills_posted">The %1$s transaction has posted, so this card shows its amount. It can\'t be changed here.</string>
     <string name="bills_posted_no_label">The transaction has posted, so this card shows its amount. It can\'t be changed here.</string>
+    <string name="bills_remove_amount">Remove amount</string>
+    <string name="bills_removing">Removing…</string>
 </resources>
