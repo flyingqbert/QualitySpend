@@ -32,7 +32,10 @@ phase brief and the builder's report. Skip `ux-reviewer` when the phase has no U
    Only `ux-reviewer` opens snapshots, and only new or changed ones.
 4. Stop after 4 rounds and report to Matt what's still disputed instead of looping further.
 
-Nice-to-haves are not fixed in the loop; collect them for the final report.
+**Nice-to-have ledger.** Nice-to-haves are not fixed in the loop. Keep a running ledger across the whole run: after
+every review reply, add each nice-to-have as `[phase] [SE|UX|Arch] item (path:line if given)`. Merge duplicates into one
+entry listing every reviewer that raised it. Remove an entry only if a later fix actually resolved it (say which commit).
+Never drop or summarize entries to save space.
 
 ## 3. Verify and commit the phase
 - Run yourself: `./gradlew :shared:jvmTest :shared:testDebugUnitTest :backend:test` and
@@ -46,4 +49,7 @@ Nice-to-haves are not fixed in the loop; collect them for the final report.
 
 ## 4. Report
 Per phase, one line: commit hash, final scores (SE / UX / Arch), rounds taken. Then: migrations Matt's local DB needs
-(restart the backend), nice-to-haves not done, known limits. Keep it short.
+(restart the backend) and known limits. Keep those parts short.
+
+Always end with **Nice-to-haves not done**: the full ledger, every entry, grouped by phase, in the ledger format above.
+If it is empty, say "none". This list is never shortened, even when the rest of the report is.
