@@ -4,9 +4,13 @@ import com.qualityspend.shared.model.BillCard
 import com.qualityspend.shared.model.BillPoint
 import com.qualityspend.shared.model.Money
 
-/** The card's second line: who was paid ("AT&T"), or "From last month" for carried withholding; null for neither. */
+/**
+ * The card's second line: who was paid ("AT&T"), "From last month" for carried withholding, "Not posted yet" for a
+ * typed bill amount; null for none of these.
+ */
 val BillCard.subtitle: String? get() = when {
     carried -> "From last month"
+    manual -> "Not posted yet"
     else -> payee?.takeIf { !it.equals(name, ignoreCase = true) }
 }
 

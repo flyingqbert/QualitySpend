@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -249,8 +250,9 @@ fun BillSheet(sheet: BillSheetState, onAction: (BillsAction) -> Unit, asSheet: B
         asSheet = asSheet,
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (sheet.withholding && !sheet.locked) {
-                // Set by hand for this month; the next month starts from it.
+            if (sheet.editable) {
+                // Withholding: set by hand, and the next month starts from it. A bill: what's being paid, until its
+                // labeled transaction posts and replaces it.
                 QsTextField(
                     value = sheet.amountText,
                     onValueChange = { onAction(BillsAction.EditAmount(it)) },
@@ -267,8 +269,17 @@ fun BillSheet(sheet: BillSheetState, onAction: (BillsAction) -> Unit, asSheet: B
                     loadingText = stringResource(R.string.bills_saving),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Text(stringResource(R.string.bills_amount_help), style = QsTheme.type.caption, color = c.muted)
+                Text(
+                    when {
+                        sheet.withholding -> stringResource(R.string.bills_amount_help)
+                        sheet.labelName != null -> stringResource(R.string.bills_paying_help, sheet.labelName)
+                        else -> stringResource(R.string.bills_paying_help_no_label)
+                    },
+                    style = QsTheme.type.caption,
+                    color = c.muted,
+                )
             }
+            if (sheet.posted) PostedNote(sheet.labelName)
             when {
                 sheet.loading -> SkeletonList(rows = 2)
                 sheet.error != null -> Text(sheet.error, style = QsTheme.type.small, color = c.muted)
@@ -296,6 +307,29 @@ fun BillSheet(sheet: BillSheetState, onAction: (BillsAction) -> Unit, asSheet: B
                 Text(stringResource(R.string.bills_label_help), style = QsTheme.type.caption, color = c.muted)
             }
         }
+    }
+}
+
+/** A bill whose labeled transaction posted: the amount comes from it and can't be changed here. */
+@Composable
+private fun PostedNote(labelName: String?) {
+    val c = QsTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(QsTheme.shapes.control)
+            .background(c.surface)
+            .border(1.dp, c.hairline, QsTheme.shapes.control)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(QsIcons.CheckCircle, contentDescription = null, tint = c.muted, modifier = Modifier.padding(top = 1.dp).size(16.dp))
+        Text(
+            if (labelName != null) stringResource(R.string.bills_posted, labelName) else stringResource(R.string.bills_posted_no_label),
+            style = QsTheme.type.small,
+            color = c.ink,
+        )
     }
 }
 

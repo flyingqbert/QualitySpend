@@ -17,8 +17,9 @@ import java.util.UUID
 /**
  * Budgets › Bills: the person's monthly bill sheet as cards. Each card keeps its place every month.
  *
- * - A bill's amount is its entry (imported from the sheet, or typed in) or, without one, the sum of that month's
- *   transactions carrying the card's label, so linked bills fill themselves in from then on.
+ * - A bill's amount is its imported entry (the sheet's months); else the sum of the month's posted transactions
+ *   carrying the card's label; else what the person typed while paying it ("manual"). So a typed amount holds the
+ *   bill's place until its transaction posts, then flips to the real one and can't be typed over.
  * - Withholding is what the person sets aside for later in the month. A month without any withholding entries shows
  *   the latest earlier month's set ("carried"); setting one amount saves the whole set for that month, so the next
  *   month carries from it. Past months each have their own, so nothing old carries into them.
@@ -86,7 +87,11 @@ class BillsService(private val db: Db) {
         requireOwned(Owned.BILL_TYPE, typeId, userId)
         if (cents < 0) throw badRequest("Enter an amount of \$0 or more.")
         val first = month.atDay(1)
-        val latest = if (kindOf(typeId) == WITHHOLDING) withholdingMonths(userId, month).lastOrNull() else null
+        val kind = kindOf(typeId)
+        if (kind != WITHHOLDING && values(userId, month, month)[typeId to month]?.source == LABEL) {
+            throw badRequest("This bill's transaction has posted, so its amount comes from the transaction.")
+        }
+        val latest = if (kind == WITHHOLDING) withholdingMonths(userId, month).lastOrNull() else null
         if (latest != null && latest != month) {
             update(
                 """INSERT INTO bill_entries (type_id, month, amount_cents, payee, paid)
@@ -96,8 +101,8 @@ class BillsService(private val db: Db) {
             )
         }
         update(
-            """INSERT INTO bill_entries (type_id, month, amount_cents, paid) VALUES (?, ?, ?, false)
-               ON CONFLICT (type_id, month) DO UPDATE SET amount_cents = EXCLUDED.amount_cents""",
+            """INSERT INTO bill_entries (type_id, month, amount_cents, paid, manual) VALUES (?, ?, ?, false, true)
+               ON CONFLICT (type_id, month) DO UPDATE SET amount_cents = EXCLUDED.amount_cents, paid = false, manual = true""",
             typeId, first, cents,
         )
         monthIn(userId, month)
@@ -134,34 +139,39 @@ class BillsService(private val db: Db) {
     ) { BillType(it.uuid("id"), it.getString("name"), it.getString("kind"), it.uuidOrNull("label_id"), it.getString("label_name")) }
 
     /**
-     * Each card's amount per month in [from]..[to]: its entry; else, for a bill, the sum of the month's visible
-     * transactions with its label (paid once none is pending; the payee is the biggest one's merchant); else, for
-     * withholding in a month without any, the latest earlier month's set (carried).
+     * Each card's amount per month in [from]..[to]. A bill: its imported entry; else the sum of the month's posted,
+     * visible transactions with its label (paid; the payee is the biggest one's merchant); else its typed ("manual")
+     * entry. Pending transactions don't count, so a typed amount holds until the real one posts. Withholding: its
+     * entry; else, in a month without any, the latest earlier month's set (carried).
      */
     private fun Tx.values(userId: UUID, from: YearMonth, to: YearMonth): Map<Pair<UUID, YearMonth>, Value> {
         val start = from.atDay(1)
         val end = to.plusMonths(1).atDay(1)
         val labeled = query(
             """SELECT bt.id, date_trunc('month', t.date)::date AS m, sum(t.amount_cents) AS total,
-                      (array_agg(t.merchant ORDER BY t.amount_cents DESC))[1] AS payee, bool_and(NOT t.pending) AS paid
+                      (array_agg(t.merchant ORDER BY t.amount_cents DESC))[1] AS payee
                FROM bill_types bt
                JOIN transaction_labels tl ON tl.label_id = bt.label_id
                JOIN $VISIBLE_TRANSACTIONS t ON t.id = tl.transaction_id
-               WHERE bt.user_id = ? AND bt.kind = 'bill' AND t.date >= ? AND t.date < ?
+               WHERE bt.user_id = ? AND bt.kind = 'bill' AND NOT t.pending AND t.date >= ? AND t.date < ?
                GROUP BY bt.id, m""",
             userId, start, end,
-        ) { (it.uuid("id") to YearMonth.from(it.date("m"))) to Value(it.getLong("total"), it.getString("payee"), it.getBoolean("paid"), "label") }
+        ) { (it.uuid("id") to YearMonth.from(it.date("m"))) to Value(it.getLong("total"), it.getString("payee"), true, LABEL) }
         // Bills in range, and all withholding up to [to] (a month may carry from long before [from]).
         data class Row(val type: UUID, val month: YearMonth, val kind: String, val value: Value)
         val rows = query(
-            """SELECT e.type_id, e.month, bt.kind, e.amount_cents, e.payee, e.paid FROM bill_entries e
+            """SELECT e.type_id, e.month, bt.kind, e.amount_cents, e.payee, e.paid, e.manual FROM bill_entries e
                JOIN bill_types bt ON bt.id = e.type_id
                WHERE bt.user_id = ? AND e.month < ? AND (e.month >= ? OR bt.kind = 'withholding')""",
             userId, end, start,
-        ) { Row(it.uuid("type_id"), YearMonth.from(it.date("month")), it.getString("kind"), Value(it.getLong("amount_cents"), it.getString("payee"), it.getBoolean("paid"), "entry")) }
+        ) { Row(it.uuid("type_id"), YearMonth.from(it.date("month")), it.getString("kind"), Value(it.getLong("amount_cents"), it.getString("payee"), it.getBoolean("paid"), if (it.getBoolean("manual") && it.getString("kind") != WITHHOLDING) MANUAL else "entry")) }
         val out = HashMap<Pair<UUID, YearMonth>, Value>()
         labeled.forEach { (k, v) -> out[k] = v }
-        rows.filter { it.month >= from }.forEach { out[it.type to it.month] = it.value } // an entry wins over the label's sum
+        rows.filter { it.month >= from }.forEach { r ->
+            // An imported entry wins over the label's sum; a typed one only until the transaction posts.
+            val key = r.type to r.month
+            if (r.kind == WITHHOLDING || r.value.source != MANUAL || out[key]?.source != LABEL) out[key] = r.value
+        }
         val withholding = rows.filter { it.kind == WITHHOLDING }.groupBy { it.month }.toSortedMap()
         var m = from
         while (m <= to) {
@@ -176,5 +186,7 @@ class BillsService(private val db: Db) {
 
     private companion object {
         const val WITHHOLDING = "withholding"
+        const val LABEL = "label"
+        const val MANUAL = "manual"
     }
 }

@@ -75,7 +75,11 @@ data class BillSheetState(
     val saving: Boolean = false,
     /** A locked past month: the amount can't be changed here (the chart still shows). */
     val locked: Boolean = false,
+    /** A bill whose labeled transaction has posted: the card shows its amount, which can't be typed over. */
+    val posted: Boolean = false,
 ) {
+    /** The amount field: withholding, or a bill being paid until its transaction posts (never in a locked month). */
+    val editable: Boolean get() = !locked && !posted
     val caption: String? get() = points.getOrNull(selected)?.caption()
 }
 
@@ -173,7 +177,11 @@ fun billsUiState(
         left = m?.left?.formatSigned(),
         leftNegative = (m?.left?.cents ?: 0) < 0,
         // The sheet follows the card (a new label shows at once).
-        sheet = sheet?.copy(labelName = if (openCard != null) openCard.labelName else sheet.labelName, locked = locked),
+        sheet = sheet?.copy(
+            labelName = if (openCard != null) openCard.labelName else sheet.labelName,
+            posted = openCard?.fromLabel ?: sheet.posted,
+            locked = locked,
+        ),
         labelPicker = if (picker && openCard != null) LabelPickerState(openCard.typeId, openCard.name, openCard.labelId, labels) else null,
         message = message,
         balanceText = balanceDraft ?: m?.balanceBefore?.plainShort().orEmpty(),
@@ -236,10 +244,10 @@ class BillsViewModel(
         }
     }
 
-    /** Saves the open withholding card's amount for this month (it carries to the next month). */
+    /** Saves the open card's amount for this month (withholding carries to the next month; a bill holds until it posts). */
     private fun saveAmount() {
         val m = month.value ?: return
-        val s = state.value.sheet?.takeIf { !it.locked } ?: return
+        val s = state.value.sheet?.takeIf { it.editable } ?: return
         // $0 is allowed (nothing held back this month); negative or too large isn't.
         val amount = Money.parse(s.amountText)?.takeIf { it.cents == 0L || GoalMath.isValidAmount(it) }
         if (amount == null) {
@@ -287,7 +295,8 @@ class BillsViewModel(
                     typeId, card.name, card.payee, card.labelName,
                     withholding = withholding,
                     monthTitle = com.qualityspend.shared.display.Formatters.monthTitle(m),
-                    amountText = card.amount?.plainShort().orEmpty(),
+                    amountText = card.amount?.takeIf { !card.fromLabel }?.plainShort().orEmpty(),
+                    posted = card.fromLabel,
                 ),
             )
         }
@@ -326,7 +335,8 @@ fun previewBillsState(sheetFor: String? = null, picker: Boolean = false, locked:
             id, card.name, card.payee, card.labelName, points, loading = false, selected = points.lastIndex, stats = points.stats(), changes = points.payeeChanges(),
             withholding = card.kind == com.qualityspend.shared.model.BillKind.Withholding,
             monthTitle = com.qualityspend.shared.display.Formatters.monthTitle(fake.month),
-            amountText = card.amount?.plainShort().orEmpty(),
+            amountText = card.amount?.takeIf { !card.fromLabel }?.plainShort().orEmpty(),
+            posted = card.fromLabel,
         )
     }
     val labels = listOf(Label("label-bill-electric", "Bill: Electric"), Label("label-bill-phone", "Bill: Phone"), Label("label-kids", "Kids"))

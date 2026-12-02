@@ -106,4 +106,25 @@ class BillsViewModelTest : VmTest() {
         vm.setMonth(YearMonth(2026, 12))
         assertTrue(!vm.state.value.lockable && !vm.state.value.locked)
     }
+
+    @Test fun `a bill's amount is typed while paying it, until its transaction posts`() = runVm {
+        val vm = vm(); collect(vm.state)
+        vm.setMonth(FakeBills.month)
+        vm.onAction(BillsAction.Open("bill-phone"))
+        assertTrue(vm.state.value.sheet!!.editable)
+        vm.onAction(BillsAction.EditAmount("170"))
+        vm.onAction(BillsAction.SaveAmount)
+        assertNull(vm.state.value.sheet)
+        val phone = vm.state.value.bills.first { it.name == "Phone" }
+        assertEquals("\$170.00" to "Not posted yet", phone.amount to phone.payee)
+        assertTrue(!phone.paid)
+
+        // Electric's transaction has posted: no amount field, and saving does nothing.
+        vm.onAction(BillsAction.Open("bill-electric"))
+        val sheet = vm.state.value.sheet!!
+        assertTrue(sheet.posted && !sheet.editable)
+        vm.onAction(BillsAction.EditAmount("1"))
+        vm.onAction(BillsAction.SaveAmount)
+        assertEquals("\$142.10", vm.state.value.bills.first { it.name == "Electric" }.amount)
+    }
 }

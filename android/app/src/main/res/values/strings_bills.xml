@@ -14,7 +14,7 @@
     <string name="bills_label">Label</string>
     <string name="bills_no_label">None</string>
     <string name="bills_label_for">Label for %1$s</string>
-    <string name="bills_label_help">Transactions with this label fill in this card from now on, in months the bill sheet doesn\'t cover.</string>
+    <string name="bills_label_help">Posted transactions with this label fill in this card, replacing an amount you typed, in months the bill sheet doesn\'t cover.</string>
     <string name="bills_chart">%1$s, last 12 months</string>
     <string name="bills_average">12-mo average</string>
     <string name="bills_balance_placeholder">Enter this month\'s balance</string>
@@ -28,4 +28,8 @@
     <string name="bills_low">Low</string>
     <string name="bills_unlock">Unlock %1$s</string>
     <string name="bills_lock">Lock %1$s</string>
+    <string name="bills_paying_help">Enter what you\'re paying. When the %1$s transaction posts, the card switches to its amount.</string>
+    <string name="bills_paying_help_no_label">Enter what you\'re paying. Pick a label below so the posted transaction replaces it.</string>
+    <string name="bills_posted">The %1$s transaction has posted, so this card shows its amount. It can\'t be changed here.</string>
+    <string name="bills_posted_no_label">The transaction has posted, so this card shows its amount. It can\'t be changed here.</string>
 </resources>

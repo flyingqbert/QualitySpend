@@ -15,7 +15,8 @@ enum class BillKind(val wire: String) {
 
 /**
  * One bill card for a month. [amount] null: nothing that month ("—"). [fromLabel]: the amount is the sum of the
- * month's transactions with [labelId] (not an entry from the sheet). [payee]: who was paid ("AT&T").
+ * month's posted transactions with [labelId], so it can't be typed over. [manual]: typed in while paying, until the
+ * transaction posts. [payee]: who was paid ("AT&T").
  */
 data class BillCard(
     val typeId: String,
@@ -29,6 +30,8 @@ data class BillCard(
     val labelName: String?,
     /** Withholding shown from last month (this month's isn't set yet). */
     val carried: Boolean = false,
+    /** A bill amount typed in while paying it; the posted transaction replaces it. */
+    val manual: Boolean = false,
 )
 
 /** Budgets › Bills for one month: cards in their fixed order, and the balance they come out of (if known). */

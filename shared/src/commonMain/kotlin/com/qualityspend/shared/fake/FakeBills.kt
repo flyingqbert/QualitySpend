@@ -22,13 +22,13 @@ object FakeBills {
     private val electric = listOf(11000L, 20500, 22000, 13000, 12500, 13500, 19000, 32000, 45500, 38000, 34000, 14210)
     private val phone = listOf(9500L, 30000, 30000, 25000, null, 31000, 26500, 26500, 26500, 0, 0, 15500)
 
-    private fun card(id: String, name: String, cents: Long?, payee: String? = null, label: String? = "Bill: $name", kind: BillKind = BillKind.Bill) =
-        BillCard(id, name, kind, cents?.let(::Money), payee, cents != null, fromLabel = false, labelId = label?.let { "label-$id" }, labelName = label)
+    private fun card(id: String, name: String, cents: Long?, payee: String? = null, label: String? = "Bill: $name", kind: BillKind = BillKind.Bill, posted: Boolean = false) =
+        BillCard(id, name, kind, cents?.let(::Money), payee, cents != null, fromLabel = posted, labelId = label?.let { "label-$id" }, labelName = label)
 
     val november = BillMonth(
         month,
         listOf(
-            card("bill-electric", "Electric", 14210, "City Power"),
+            card("bill-electric", "Electric", 14210, "City Power", posted = true),
             card("bill-gas", "Gas", 3850, "Metro Gas"),
             card("bill-internet", "Internet", 6000, "Fiber Net"),
             card("bill-phone", "Phone", 15500, "AT&T"),
@@ -83,7 +83,7 @@ class FakeBillsRepository(private val failNext: () -> AppError? = { null }) : Bi
     override suspend fun history(typeId: String, month: YearMonth): ApiResult<List<BillPoint>> = ApiResult.Ok(FakeBills.history(typeId, month))
 
     override suspend fun setAmount(typeId: String, month: YearMonth, amount: Money): ApiResult<BillMonth> {
-        if (month == FakeBills.month) current = current.copy(cards = current.cards.map { if (it.typeId == typeId) it.copy(amount = amount, carried = false) else it })
+        if (month == FakeBills.month) current = current.copy(cards = current.cards.map { if (it.typeId == typeId) it.copy(amount = amount, carried = false, manual = it.kind == BillKind.Bill, paid = it.kind != BillKind.Bill && it.paid) else it })
         return ApiResult.Ok(data(month)).also { flow(month).value = Loadable(it.value) }
     }
 

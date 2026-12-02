@@ -70,6 +70,34 @@ class BillsTest {
         }
     }
 
+    @Test fun `a typed bill amount holds until its labeled transaction posts, then can't be changed`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { s ->
+            val matt = clientFor("matt")
+            plaid.page(added = listOf(txn("p-1", "City Power", 175.40, date = "2026-12-04", pending = true)))
+            val item: ConnectionDto = matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub1", institutionName = "BCU")) }.body()
+            matt.post("/v1/connections/${item.id}/sync")
+            val userId = s.db.tx { one("SELECT id FROM users WHERE firebase_uid = 'dev-matt'") { it.getObject("id", UUID::class.java) } }!!
+            val electric = s.db.tx {
+                one("INSERT INTO bill_types (user_id, name, kind, position) VALUES (?, 'Electric', 'bill', 0) RETURNING id", userId) { it.getObject("id", UUID::class.java) }!!
+            }
+            val label: LabelDto = matt.post("/v1/labels") { setBody(CreateLabelRequest("Bill: Electric")) }.body()
+            matt.patch("/v1/bill-types/$electric") { setBody(BillTypeUpdate(labelId = label.id)) }
+            val pending = matt.get("/v1/transactions").body<TransactionPage>().items.single()
+            matt.patch("/v1/transactions/${pending.id}") { setBody(TransactionUpdate(labelIds = listOf(label.id))) }
+            suspend fun card() = matt.get("/v1/bills/2026-12").body<BillMonthDto>().cards.single()
+
+            // Paying it: the typed amount shows (not paid), and a pending labeled charge doesn't replace it.
+            matt.put("/v1/bills/2026-12/types/$electric") { setBody(BillAmountUpdate(17000)) }
+            assertEquals(Triple(17000L, "manual", false), card().let { Triple(it.amountCents, it.source, it.paid) })
+
+            // It posts: the card flips to the transaction, paid, and the amount can't be typed over.
+            s.db.tx { update("UPDATE transactions SET pending = false WHERE id = ?", UUID.fromString(pending.id)) }
+            assertEquals(Triple(17540L, "label", true), card().let { Triple(it.amountCents, it.source, it.paid) })
+            assertEquals(HttpStatusCode.BadRequest, matt.put("/v1/bills/2026-12/types/$electric") { setBody(BillAmountUpdate(18000)) }.status)
+        }
+    }
+
     @Test fun `bill cards keep their order, imported entries win, and labeled transactions fill later months`() {
         val plaid = FakePlaid()
         apiTest(plaid) { s ->

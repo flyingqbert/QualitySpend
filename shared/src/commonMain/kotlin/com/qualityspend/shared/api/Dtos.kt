@@ -477,7 +477,7 @@ data class GoalEntryResult(val goal: SavingsGoalDto, val entry: SavingsEntryDto)
 
 /**
  * One bill card for a month. [amountCents] null: nothing that month (shown as "—"). [source]: "entry" (imported from
- * the sheet or typed in) or "label" (the month's transactions with [labelId]); null with no amount.
+ * the sheet), "manual" (typed in), "label" (posted transactions with [labelId]) or "carried"; null with no amount.
  */
 @Serializable
 data class BillCardDto(
@@ -489,7 +489,11 @@ data class BillCardDto(
     /** Who was paid ("AT&T"), when the sheet named one, or the labeled transactions' merchant. */
     val payee: String? = null,
     val paid: Boolean = false,
-    /** entry | label | carried (withholding: last month's amount, until this month's is set). */
+    /**
+     * entry (imported from the sheet) | manual (typed in while paying; replaced once the labeled transaction posts) |
+     * label (the month's posted transactions with [labelId]; can't be typed over) | carried (withholding: last
+     * month's amount, until this month's is set).
+     */
     val source: String? = null,
     val labelId: String? = null,
     val labelName: String? = null,
@@ -512,7 +516,10 @@ data class BillPointDto(val month: String, val amountCents: Long? = null, val pa
 @Serializable
 data class BillTypeUpdate(val labelId: String? = null, val clearLabel: Boolean = false)
 
-/** A card's amount for one month (withholding: what to hold back; it carries to the next month). */
+/**
+ * A card's amount for one month. Withholding: what to hold back (it carries to the next month). A bill: what's being
+ * paid, until its labeled transaction posts (400 after that).
+ */
 @Serializable
 data class BillAmountUpdate(val amountCents: Long)
 

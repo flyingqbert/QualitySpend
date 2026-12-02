@@ -29,6 +29,13 @@ class BillsSnapshotTest {
         }
     }
 
+    /** Electric's labeled transaction has posted: a note instead of the amount field. */
+    @Test fun postedSheet() {
+        for (look in listOf(Look.Light, Look.Dark, Look.LargeFont)) paparazzi.snap("bills_posted_sheet", look) {
+            SheetFrame { BillSheet(previewBillsState(sheetFor = "bill-electric").sheet!!, {}, asSheet = false) }
+        }
+    }
+
     /** Withholding: the amount for this month (carries to the next), no label. */
     @Test fun withholdingSheet() {
         for (look in listOf(Look.Light, Look.LargeFont)) paparazzi.snap("bills_withholding_sheet", look) {
