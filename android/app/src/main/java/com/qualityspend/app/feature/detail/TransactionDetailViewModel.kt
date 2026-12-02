@@ -227,7 +227,8 @@ class TransactionDetailViewModel(
         if (!t.needsReview) return
         saveNote()
         val rule = local.value.alwaysRule && t.categoryId != null
-        val next = transactions.nextToReview(t.id)
+        // With "Always", the rule files this merchant's other purchases and reviews them: don't open one of those next.
+        val next = transactions.nextToReview(t.id) { rule && it.filedByMerchantRule(t.merchant) }
         if (next != null) advanceTo(next)
         viewModelScope.launch {
             val r = transactions.markReviewed(t.id)

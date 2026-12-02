@@ -45,6 +45,14 @@ data class Transaction(
     val isUncategorized: Boolean get() = categoryId == null && !isSplit && !excluded
 
     /**
+     * An "Always categorize [merchant]" rule (Merchant is, applied to past) files this one and takes it out of
+     * Needs review: same merchant (the server compares trimmed, ignoring case), unless its category was picked by
+     * hand (rules never overwrite those).
+     */
+    fun filedByMerchantRule(merchant: String): Boolean =
+        categorySource != CategorySource.Manual && this.merchant.trim().equals(merchant.trim(), ignoreCase = true)
+
+    /**
      * The one-tap "confirm" suggestion on a needs-review row: the category the bank data or a rule
      * picked. Null when the person already chose (manual) or nothing matched.
      */

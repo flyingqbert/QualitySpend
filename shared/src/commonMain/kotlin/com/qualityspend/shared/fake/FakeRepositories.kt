@@ -304,8 +304,8 @@ private class FakeTransactionsRepository(private val b: FakeBackend) : Transacti
         b.txns.value.firstOrNull { it.id == id }?.let { ok(it) } ?: ApiResult.Err(AppError.NotFound())
 
     override suspend fun refreshReviewQueue() = publish()
-    override fun nextToReview(afterId: String): Transaction? {
-        val visible = queueFlow.value.items.filter { it.id != afterId }
+    override fun nextToReview(afterId: String, skip: (Transaction) -> Boolean): Transaction? {
+        val visible = queueFlow.value.items.filter { it.id != afterId && !skip(it) }
         if (visible.isEmpty()) return null
         val pos = order.indexOf(afterId)
         return visible.firstOrNull { order.indexOf(it.id) > pos } ?: visible.first()

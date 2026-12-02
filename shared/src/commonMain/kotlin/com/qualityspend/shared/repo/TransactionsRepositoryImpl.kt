@@ -61,7 +61,7 @@ internal class TransactionsRepositoryImpl(
 
     override suspend fun refreshReviewQueue() = reviewPager.refresh()
 
-    override fun nextToReview(afterId: String): Transaction? = reviewPager.nextAfter(afterId)
+    override fun nextToReview(afterId: String, skip: (Transaction) -> Boolean): Transaction? = reviewPager.nextAfter(afterId, skip)
 
     // ---------- edits (optimistic) ----------
 
@@ -212,9 +212,9 @@ internal class TransactionsRepositoryImpl(
          * The row after [id] in list order (even if [id] itself was just filtered out), wrapping to the
          * top; never [id] itself. Keeps the review flow moving down the list.
          */
-        fun nextAfter(id: String): Transaction? {
+        fun nextAfter(id: String, skip: (Transaction) -> Boolean = { false }): Transaction? {
             val ids = meta.value.ids
-            val visible = build(meta.value, store.cache.value).items.filter { it.id != id }
+            val visible = build(meta.value, store.cache.value).items.filter { it.id != id && !skip(it) }
             if (visible.isEmpty()) return null
             val pos = ids.indexOf(id)
             if (pos < 0) return visible.first()

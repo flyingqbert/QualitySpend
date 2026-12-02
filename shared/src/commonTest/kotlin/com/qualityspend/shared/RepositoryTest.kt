@@ -1,5 +1,6 @@
 package com.qualityspend.shared
 
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import com.qualityspend.shared.api.AccountDto
@@ -163,6 +164,7 @@ class RepositoryTest {
         pager.state.await { it.loaded }
         // Off screen (the detail screen is on top), so nobody watches; a rule files the row meanwhile.
         watcher.cancel()
+        advanceUntilIdle() // the list stops watching before the rule lands
         needsReview = false
         env.store.markStale()
         withContext(Dispatchers.Default) { delay(200) }
@@ -171,6 +173,25 @@ class RepositoryTest {
         backgroundScope.launch { pager.state.collect {} }
         pager.state.await { s -> s.items.singleOrNull()?.needsReview == false }
         assertEquals(2, env.server.requests.size)
+    }
+
+    @Test fun `with Always on, mark reviewed skips purchases the rule will file`() = test { env ->
+        // Two Dairy Queen rows first (one picked by hand), then a Culver's.
+        env.server.on("GET /v1/transactions") {
+            ok(json(TransactionPage(listOf(
+                sampleTxnDto("dq1", merchant = "Dairy Queen", date = "2026-11-27"),
+                sampleTxnDto("dq2", merchant = "DAIRY QUEEN ", date = "2026-11-26"),
+                sampleTxnDto("dq3", merchant = "Dairy Queen", date = "2026-11-25", source = "manual"),
+                sampleTxnDto("culvers", merchant = "Culver's", date = "2026-11-24"),
+            ), null)))
+        }
+        env.txns.refreshReviewQueue()
+        env.txns.reviewQueue.await { it.count == 4 }
+        val dq1 = env.txns.reviewQueue.value.items.first()
+        // Without a rule: the next Dairy Queen. With one: skip it (same merchant, any case), but not the one picked by hand.
+        assertEquals("dq2", env.txns.nextToReview("dq1")?.id)
+        assertEquals("dq3", env.txns.nextToReview("dq1") { it.filedByMerchantRule(dq1.merchant) }?.id)
+        assertEquals("culvers", env.txns.nextToReview("dq1") { it.filedByMerchantRule(dq1.merchant) || it.id == "dq3" }?.id)
     }
 
     @Test fun `categorize is instant, advances the queue, and the server row wins`() = test { env ->

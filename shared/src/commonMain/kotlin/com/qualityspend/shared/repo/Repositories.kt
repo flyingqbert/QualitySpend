@@ -146,8 +146,11 @@ interface TransactionsRepository {
     /** Needs-review transactions, newest first. */
     val reviewQueue: StateFlow<ReviewQueue>
     suspend fun refreshReviewQueue()
-    /** The item to open after [afterId] is handled; null when the queue is empty. */
-    fun nextToReview(afterId: String): Transaction?
+    /**
+     * The item to open after [afterId] is handled, passing over ones [skip] says are taken care of (e.g. a rule
+     * being saved will file them: [Transaction.filedByMerchantRule]); null when nothing is left.
+     */
+    fun nextToReview(afterId: String, skip: (Transaction) -> Boolean = { false }): Transaction?
 
     suspend fun categorize(id: String, categoryId: String?, markReviewed: Boolean = true): ApiResult<Transaction>
     suspend fun markReviewed(id: String, reviewed: Boolean = true): ApiResult<Transaction>
