@@ -129,6 +129,49 @@ fun BudgetMonth.topCategories(n: Int = 4): List<BudgetLine> =
 /** True when at least one category has a monthly budget, so budget totals and bars mean something. */
 val BudgetMonth.hasBudgets: Boolean get() = totalBudget.cents > 0
 
+/** Chart colors for categories: [SLOTS] colors, given by the server ([BudgetLine.colorSlot]); the rest share "Other". */
+object CategoryColors {
+    const val SLOTS = 6
+}
+
+/** The month's categories, most spent first (the order of the spending bar and the rows under it); ties by name. */
+fun BudgetMonth.linesBySpent(): List<BudgetLine> =
+    lines.sortedWith(compareByDescending<BudgetLine> { it.spent.cents }.thenBy { it.categoryName.lowercase() })
+
+/**
+ * One piece of the month's spending bar. [key] is the category id, or [OTHER] for the categories without a color
+ * (one gray piece). [share] is of everything spent in categories this month (0..1). [text]: "Groceries · $742.18 ·
+ * 34% of spending", shown when the piece is tapped and read by TalkBack / VoiceOver.
+ */
+data class SpendSegment(val key: String, val colorSlot: Int?, val spent: Money, val share: Float, val text: String) {
+    companion object {
+        const val OTHER = "other"
+    }
+}
+
+/** The spending bar: one piece per colored category that spent money, biggest first, then one gray "Other". */
+fun BudgetMonth.spendingSegments(): List<SpendSegment> {
+    val spending = linesBySpent().filter { it.spent.cents > 0 }
+    val total = spending.sumOf { it.spent.cents }
+    if (total <= 0) return emptyList()
+    fun pct(cents: Long): String {
+        val p = cents * 100.0 / total
+        return if (p < 0.5) "<1%" else "${p.roundToInt()}%"
+    }
+    val (colored, rest) = spending.partition { it.colorSlot != null }
+    val pieces = colored.map { l ->
+        SpendSegment(l.categoryId, l.colorSlot, l.spent, l.spent.cents.toFloat() / total, "${l.categoryName} · ${l.spent.format()} · ${pct(l.spent.cents)} of spending")
+    }
+    if (rest.isEmpty()) return pieces
+    val other = rest.sumOf { it.spent.cents }
+    val names = Formatters.count(rest.size, "category", "categories")
+    return pieces + SpendSegment(SpendSegment.OTHER, null, Money(other), other.toFloat() / total, "Other · ${Money(other).format()} · ${pct(other)} of spending · $names")
+}
+
+/** Total spent in categories this month (the bar's whole): "$2,184.37". */
+fun BudgetMonth.categoriesSpentText(): String = Money(lines.filter { it.spent.cents > 0 }.sumOf { it.spent.cents }).formatShort()
+
+
 /** The Uncategorized row on Budgets: "$34.99", "Not in any budget · 1 transaction". */
 fun uncategorizedCaption(count: Int): String = "Not in any budget · ${Formatters.count(count, "transaction")}"
 

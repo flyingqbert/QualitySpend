@@ -115,7 +115,7 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
             if (c.archived && spent == 0L) return@mapNotNull null
             val budget = if ((m to c.id) in overrides) overrides[m to c.id] else c.monthlyBudget
             BudgetLine(c.id, c.name, budget, Money.ZERO, Money(spent), budget?.let { Money(it.cents - spent) }, c.rollover)
-        }
+        }.withColorSlots(rank = data.budget.lines)
         val uncategorized = if (nov) data.budget.uncategorized else Money.ZERO
         return BudgetMonth(
             month = m,

@@ -46,7 +46,17 @@ data class QsColors(
     /** Scrim behind bottom sheets. */
     val scrim: Color,
     val isDark: Boolean,
-)
+    /**
+     * Category chart colors, by the server's color slot (the categories with the most spending get 0..5). Only for
+     * the spending bar and the squares that tie a row to it; never for state, never for text.
+     */
+    val series: List<Color>,
+    /** "Other": every category without a slot. */
+    val seriesOther: Color,
+) {
+    /** The color for a category's slot; null (or out of range) is [seriesOther]. */
+    fun category(slot: Int?): Color = slot?.let(series::getOrNull) ?: seriesOther
+}
 
 val LightQsColors = QsColors(
     ground = Color(0xFFF6F6F3),
@@ -67,6 +77,10 @@ val LightQsColors = QsColors(
     onInverse = Color(0xFFFFFFFF),
     scrim = Color(0x6617181A),
     isDark = false,
+    // Validated (dataviz six checks) on #FFFFFF: CVD ΔE ≥ 9.1 between neighbours. Orange and red are left out:
+    // they'd read as warning (over budget) and danger.
+    series = listOf(Color(0xFF2A78D6), Color(0xFF1BAF7A), Color(0xFFEDA100), Color(0xFFE87BA4), Color(0xFF008300), Color(0xFF6250D6)),
+    seriesOther = Color(0xFF9C9A92),
 )
 
 /*
@@ -94,6 +108,9 @@ val DarkQsColors = QsColors(
     onInverse = Color(0xFF17181A),
     scrim = Color(0x99000000),
     isDark = true,
+    // The same hues stepped for #1B1C1F: CVD ΔE ≥ 8.4, all ≥ 3:1 on the surface.
+    series = listOf(Color(0xFF3987E5), Color(0xFF199E70), Color(0xFFC98500), Color(0xFFD55181), Color(0xFF0CA30C), Color(0xFF9085E9)),
+    seriesOther = Color(0xFF6E7075),
 )
 
 val LocalQsColors = staticCompositionLocalOf { LightQsColors }

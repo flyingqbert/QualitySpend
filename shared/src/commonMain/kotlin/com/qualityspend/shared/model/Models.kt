@@ -234,6 +234,8 @@ data class BudgetLine(
     /** budget + carry-in − spent; negative is over budget. Null without a budget. */
     val remaining: Money?,
     val rollover: Boolean,
+    /** Chart color 0..5 (most spending over the last 12 months, same in every month); null = the gray "Other". */
+    val colorSlot: Int? = null,
 )
 
 data class BudgetMonth(

@@ -1,5 +1,6 @@
 package com.qualityspend.service
 
+import java.time.Clock
 import java.time.ZoneId
 import com.qualityspend.badRequest
 import com.qualityspend.db.Db
@@ -13,7 +14,7 @@ import java.time.YearMonth
 import java.time.ZoneOffset
 import java.util.UUID
 
-class BudgetService(private val db: Db) {
+class BudgetService(private val db: Db, private val clock: Clock = Clock.systemUTC()) {
 
     /**
      * The Budgets screen for one month: each category's budget, carry-in from rollover, spending
@@ -48,21 +49,15 @@ class BudgetService(private val db: Db) {
             .associate { (c, m, a) -> (c to m) to a }
 
         // Spending per (category, month); a null category is Uncategorized.
-        val spent = query(
-            """WITH lines AS (
-                   SELECT t.category_id, date_trunc('month', t.date)::date AS m, t.amount_cents
-                   FROM $SPENDING_TRANSACTIONS t
-                   WHERE t.user_id = ? AND NOT t.excluded AND t.date >= ? AND t.date < ?
-                     AND NOT EXISTS (SELECT 1 FROM splits s WHERE s.transaction_id = t.id)
-                   UNION ALL
-                   SELECT s.category_id, date_trunc('month', t.date)::date, s.amount_cents
-                   FROM splits s JOIN $SPENDING_TRANSACTIONS t ON t.id = s.transaction_id
-                   WHERE t.user_id = ? AND NOT t.excluded AND t.date >= ? AND t.date < ?
-               )
-               SELECT category_id, m, sum(amount_cents) AS total FROM lines GROUP BY category_id, m""",
-            userId, from.atDay(1), month.plusMonths(1).atDay(1),
-            userId, from.atDay(1), month.plusMonths(1).atDay(1),
-        ) { (it.uuidOrNull("category_id") to YearMonth.from(it.date("m"))) to it.getLong("total") }.toMap()
+        val spent = spending(userId, from, month)
+        // Chart colors: the categories with the most spending over the 12 months up to today, whichever month is
+        // shown, so a category keeps its color as the person moves between months.
+        val current = YearMonth.from(clock.instant().atZone(zone))
+        val slots = spending(userId, current.minusMonths(11), current).entries
+            .filter { (k, v) -> k.first != null && v > 0 }
+            .groupBy({ it.key.first!! }, { it.value }).mapValues { it.value.sum() }
+            .entries.sortedWith(compareByDescending<Map.Entry<UUID, Long>> { it.value }.thenBy { it.key })
+            .take(CHART_COLORS).withIndex().associate { (i, e) -> e.key to i }
 
         fun budgetFor(c: Cat, m: YearMonth): Long? =
             if ((c.id to m) in overrides) overrides[c.id to m] else c.defaultBudget
@@ -83,6 +78,7 @@ class BudgetService(private val db: Db) {
                 spentCents = s,
                 remainingCents = budget?.let { it + carry - s },
                 rollover = c.rollover,
+                colorSlot = slots[c.id],
             )
         }
         val uncategorized = spent[null to month] ?: 0
@@ -94,6 +90,23 @@ class BudgetService(private val db: Db) {
             uncategorizedCents = uncategorized,
         )
     }
+
+    /** Spending per (category, month) for months [from]..[to]; a null category is Uncategorized. Splits count by line. */
+    private fun com.qualityspend.db.Tx.spending(userId: UUID, from: YearMonth, to: YearMonth): Map<Pair<UUID?, YearMonth>, Long> = query(
+        """WITH lines AS (
+               SELECT t.category_id, date_trunc('month', t.date)::date AS m, t.amount_cents
+               FROM $SPENDING_TRANSACTIONS t
+               WHERE t.user_id = ? AND NOT t.excluded AND t.date >= ? AND t.date < ?
+                 AND NOT EXISTS (SELECT 1 FROM splits s WHERE s.transaction_id = t.id)
+               UNION ALL
+               SELECT s.category_id, date_trunc('month', t.date)::date, s.amount_cents
+               FROM splits s JOIN $SPENDING_TRANSACTIONS t ON t.id = s.transaction_id
+               WHERE t.user_id = ? AND NOT t.excluded AND t.date >= ? AND t.date < ?
+           )
+           SELECT category_id, m, sum(amount_cents) AS total FROM lines GROUP BY category_id, m""",
+        userId, from.atDay(1), to.plusMonths(1).atDay(1),
+        userId, from.atDay(1), to.plusMonths(1).atDay(1),
+    ) { (it.uuidOrNull("category_id") to YearMonth.from(it.date("m"))) to it.getLong("total") }.toMap()
 
     /** Overrides one category's budget for one month (null = "No budget" that month). */
     suspend fun setMonthBudget(userId: UUID, categoryId: UUID, month: YearMonth, amountCents: Long?) = db.tx {
@@ -112,3 +125,7 @@ class BudgetService(private val db: Db) {
         update("DELETE FROM budgets WHERE category_id = ? AND month = ?", categoryId, month.atDay(1))
     }
 }
+
+/** How many categories get a chart color (the shared `CategoryColors` slots); the rest share "Other". */
+private const val CHART_COLORS = 6
+

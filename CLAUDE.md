@@ -70,7 +70,9 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
 - Visual language: Space Grotesk 600 headings, Inter body (bundled fonts). Ground `#F6F6F3`, surface
   `#FFFFFF`, ink `#17181A`, muted `#55575C`, hairline `#DADBD6`, accent `#2153C4`, accent-soft `#E6ECFA`,
   warning `#A9480A`/`#FBEBDD` **only** for over budget, needs re-auth and Free to spend below $0, danger `#B3261E` **only** for
-  actions that can't be undone (Delete account: `destructive = true` on `NavigationRow` / `QsPrimaryButton`). 1px hairlines, radii 12/8/pill,
+  actions that can't be undone (Delete account: `destructive = true` on `NavigationRow` / `QsPrimaryButton`),
+  chart colors (`QsColors.series`, 6 + gray "Other", server-assigned `colorSlot`) **only** for the Budgets spending bar
+  and the squares tying rows to it. 1px hairlines, radii 12/8/pill,
   no gradients, no emoji, no heavy shadows. Light and dark themes (≥ 4.5:1 contrast).
 - Use the design system in `ui/designsystem/` (rows, chips, `BudgetProgressRow`, `OptionRow`, sheets, buttons
   with `loadingText`); don't hand-roll look-alikes. Status chips: Needs review = accent-soft + dot;

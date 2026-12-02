@@ -1,5 +1,32 @@
 package com.qualityspend.app.feature.budgets
 
+import androidx.compose.foundation.layout.Box
+import kotlinx.coroutines.launch
+import com.qualityspend.app.ui.designsystem.components.CategorySwatch
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.layout.LookaheadScope
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.background
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.animateBounds
+import androidx.compose.animation.ExperimentalSharedTransitionApi
 import com.qualityspend.app.feature.goals.SetAsideSummary
 import com.qualityspend.app.ui.designsystem.components.QsSegmentedControl
 import androidx.compose.foundation.layout.Arrangement
@@ -137,11 +164,22 @@ fun BudgetsScreen(
                     return@Column
                 }
                 MonthSwitcher(state, onAction)
+                // The piece of the spending bar that's selected (its category id, or "other"); cleared on a new month.
+                var selected by rememberSaveable(state.month?.toString()) { mutableStateOf<String?>(null) }
+                val finders = remember(state.lines.map { it.categoryId }) { state.lines.associate { it.categoryId to BringIntoViewRequester() } }
+                val scope = rememberCoroutineScope()
                 when {
                     state.loading -> SkeletonList(rows = 7)
                     state.error != null -> ErrorState(state.error, onRetry = { onAction(BudgetsAction.Retry) })
                     else -> {
                         state.staleError?.let { InlineErrorBanner(it, onRetry = { onAction(BudgetsAction.Retry) }) }
+                        if (state.segments.isNotEmpty()) {
+                            SpendingBar(state, selected) { key ->
+                                selected = key
+                                val first = state.lines.firstOrNull { it.segmentKey == key }?.categoryId
+                                first?.let { id -> scope.launch { finders[id]?.bringIntoView() } }
+                            }
+                        }
                         if (state.rows.isNotEmpty()) RolloverNote(state.rolloverText)
                         state.uncategorizedAmount?.let { UncategorizedCard(it, state.uncategorizedCaption, onReviewUncategorized) }
                         if (state.rows.isEmpty() && state.trackOnly.isEmpty()) {
@@ -153,7 +191,7 @@ fun BudgetsScreen(
                                 onAction = onEditBudgets,
                             )
                         } else {
-                            CategoryBudgets(state, onOpenCategory)
+                            CategoryBudgets(state, selected, finders, onOpenCategory)
                         }
                         QsListCard {
                             NavigationRow(stringResource(R.string.budgets_manage_categories), onManageCategories, icon = QsIcons.Categories)
@@ -232,43 +270,117 @@ private fun UncategorizedCard(amount: String, caption: String, onReview: () -> U
     }
 }
 
+/**
+ * The month's spending as one bar, most spent first (the rows below follow the same order). Tapping a piece finds
+ * its category: the piece and its rows stay, the rest fade, the list scrolls to it, and the caption names it.
+ * Tapping it again clears. Pieces resize smoothly when the month changes.
+ */
 @Composable
-private fun CategoryBudgets(state: BudgetsUiState, onOpenCategory: (String) -> Unit) {
+private fun SpendingBar(state: BudgetsUiState, selected: String?, onSelect: (String?) -> Unit) {
     val c = QsTheme.colors
-    val listLabel = stringResource(R.string.budgets_category_list)
-    QsListCard(Modifier.semantics { contentDescription = listLabel }) {
-        state.rows.forEachIndexed { i, row ->
-            val id = row.categoryId
-            BudgetProgressRow(
-                row,
-                onClick = id?.let { { onOpenCategory(it) } },
-                onClickLabel = stringResource(R.string.budgets_show_transactions, row.categoryName),
-            )
-            if (i < state.rows.lastIndex || state.trackOnly.isNotEmpty()) QsDivider()
-        }
-        state.trackOnly.forEachIndexed { i, row ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .clickable(
-                        onClickLabel = stringResource(R.string.budgets_show_transactions, row.name),
-                        role = Role.Button,
-                        onClick = { onOpenCategory(row.categoryId) },
-                    )
-                    .padding(start = 16.dp, end = 6.dp, top = 10.dp, bottom = 10.dp)
-                    .semantics(mergeDescendants = true) {},
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(row.name, style = QsTheme.type.bodyMedium, color = c.ink)
-                    Text(stringResource(R.string.budgets_track_only), style = QsTheme.type.caption, color = c.muted)
-                }
-                MoneyText(row.spent)
-                Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.padding(start = 2.dp).size(16.dp))
+    val findLabel = stringResource(R.string.budgets_bar_find)
+    QsCard {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.Bottom) {
+                Text(state.spentText, style = QsTheme.type.monthTitle.copy(fontFeatureSettings = TabularNumbers), color = c.ink)
+                Text(stringResource(R.string.budgets_spent_in, state.monthTitle), style = QsTheme.type.caption, color = c.muted, modifier = Modifier.padding(bottom = 2.dp))
             }
-            if (i < state.trackOnly.lastIndex) QsDivider()
+            val barLabel = stringResource(R.string.budgets_bar_label)
+            // 48dp tall to tap; the colored bar inside is 28dp.
+            Row(Modifier.fillMaxWidth().height(48.dp).semantics { contentDescription = barLabel }, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                state.segments.forEachIndexed { i, seg ->
+                    key(seg.key) {
+                        val weight by animateFloatAsState(seg.weight.coerceAtLeast(0.004f), animationSpec = spring(stiffness = Spring.StiffnessMediumLow), label = "segment")
+                        val alpha by animateFloatAsState(if (selected == null || selected == seg.key) 1f else 0.3f, label = "segment fade")
+                        val shape = RoundedCornerShape(
+                            topStart = if (i == 0) 6.dp else 0.dp, bottomStart = if (i == 0) 6.dp else 0.dp,
+                            topEnd = if (i == state.segments.lastIndex) 6.dp else 0.dp, bottomEnd = if (i == state.segments.lastIndex) 6.dp else 0.dp,
+                        )
+                        val toggle = { onSelect(if (selected == seg.key) null else seg.key) }
+                        Box(
+                            Modifier
+                                .weight(weight)
+                                .fillMaxHeight()
+                                .clickable(onClickLabel = findLabel, role = Role.Button, onClick = toggle)
+                                .semantics { contentDescription = seg.text; this.selected = selected == seg.key },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(Modifier.fillMaxWidth().height(28.dp).alpha(alpha).clip(shape).background(c.category(seg.colorSlot)))
+                        }
+                    }
+                }
+            }
+            val caption = state.segments.firstOrNull { it.key == selected }?.text ?: stringResource(R.string.budgets_bar_hint)
+            Text(
+                caption,
+                style = QsTheme.type.caption.copy(fontFeatureSettings = TabularNumbers),
+                color = if (selected != null) c.ink else c.muted,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
         }
+    }
+}
+
+/**
+ * The categories, most spent first, each with its bar color. Rows slide to their new places when the month
+ * changes; a row whose bar piece isn't the [selected] one fades. Tapping a row opens its transactions.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun CategoryBudgets(state: BudgetsUiState, selected: String?, finders: Map<String, BringIntoViewRequester>, onOpenCategory: (String) -> Unit) {
+    val listLabel = stringResource(R.string.budgets_category_list)
+    LookaheadScope {
+        QsListCard(Modifier.semantics { contentDescription = listLabel }) {
+            state.lines.forEachIndexed { i, line ->
+                key(line.categoryId) {
+                    val alpha by animateFloatAsState(if (selected == null || selected == line.segmentKey) 1f else 0.35f, label = "row fade")
+                    Column(
+                        Modifier
+                            .animateBounds(this@LookaheadScope)
+                            .alpha(alpha)
+                            .then(finders[line.categoryId]?.let { Modifier.bringIntoViewRequester(it) } ?: Modifier),
+                    ) {
+                        if (i > 0) QsDivider()
+                        line.budget?.let { row ->
+                            BudgetProgressRow(
+                                row,
+                                onClick = { onOpenCategory(line.categoryId) },
+                                onClickLabel = stringResource(R.string.budgets_show_transactions, row.categoryName),
+                            )
+                        }
+                        line.trackOnly?.let { TrackOnlyRowView(it, onOpenCategory) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrackOnlyRowView(row: TrackOnlyRow, onOpenCategory: (String) -> Unit) {
+    val c = QsTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clickable(
+                onClickLabel = stringResource(R.string.budgets_show_transactions, row.name),
+                role = Role.Button,
+                onClick = { onOpenCategory(row.categoryId) },
+            )
+            .padding(start = 16.dp, end = 6.dp, top = 10.dp, bottom = 10.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CategorySwatch(row.swatchSlot)
+            Column {
+                Text(row.name, style = QsTheme.type.bodyMedium, color = c.ink)
+                Text(stringResource(R.string.budgets_track_only), style = QsTheme.type.caption, color = c.muted)
+            }
+        }
+        MoneyText(row.spent)
+        Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.padding(start = 2.dp).size(16.dp))
     }
 }
 

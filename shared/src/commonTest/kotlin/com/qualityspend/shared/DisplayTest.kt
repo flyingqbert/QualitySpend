@@ -1,5 +1,9 @@
 package com.qualityspend.shared
 
+import com.qualityspend.shared.display.SpendSegment
+import com.qualityspend.shared.display.categoriesSpentText
+import com.qualityspend.shared.display.linesBySpent
+import com.qualityspend.shared.display.spendingSegments
 import com.qualityspend.shared.display.BudgetStatus
 import com.qualityspend.shared.display.balanceDisplay
 import com.qualityspend.shared.display.typeLabel
@@ -253,5 +257,17 @@ class BudgetInputTest {
         val none = acct("depository", "checking", null).balanceDisplay()
         kotlin.test.assertNull(none.balanceText)
         kotlin.test.assertEquals("Balance not reported yet", none.detailText)
+    }
+
+    @Test fun `the spending bar is biggest first with six colors and the rest in Other`() {
+        val b = FakeQualitySpendData().budget
+        assertEquals(listOf("Groceries", "Dining out", "Shopping", "Kids & school", "Household", "Gas & transit", "Entertainment"), b.linesBySpent().map { it.categoryName })
+        val segs = b.spendingSegments()
+        assertEquals(listOf(0, 1, 2, 3, 4, 5, null), segs.map { it.colorSlot })
+        assertEquals(SpendSegment.OTHER, segs.last().key)
+        assertEquals("Groceries · \$742.18 · 34% of spending", segs.first().text)
+        assertEquals("Other · \$97.48 · 4% of spending · 1 category", segs.last().text)
+        assertEquals(1f, segs.sumOf { it.share.toDouble() }.toFloat(), 0.001f)
+        assertEquals("\$2,184.37", b.categoriesSpentText())
     }
 }

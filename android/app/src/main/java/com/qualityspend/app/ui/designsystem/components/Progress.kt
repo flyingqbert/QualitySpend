@@ -1,5 +1,10 @@
 package com.qualityspend.app.ui.designsystem.components
 
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
@@ -64,6 +69,8 @@ fun BudgetProgressBar(
 ) {
     val c = QsTheme.colors
     val clamped = progress.coerceIn(0f, 1f)
+    // Fills to a new amount (another month, an edit) instead of jumping. Snapshots draw the end value.
+    val shown by animateFloatAsState(if (over) 1f else clamped, animationSpec = spring(stiffness = Spring.StiffnessMediumLow), label = "budget bar")
     Box(
         modifier
             .fillMaxWidth()
@@ -76,11 +83,11 @@ fun BudgetProgressBar(
                 progressBarRangeInfo = ProgressBarRangeInfo(current = clamped, range = 0f..1f)
             },
     ) {
-        if (clamped > 0f) {
+        if (shown > 0f) {
             Box(
                 Modifier
                     .fillMaxHeight()
-                    .fillMaxWidth(if (over) 1f else clamped)
+                    .fillMaxWidth(shown)
                     .clip(QsTheme.shapes.pill)
                     .background(if (over) c.warning else c.accent),
             )
@@ -115,7 +122,17 @@ data class BudgetRowModel(
     /** Replaces the bar's TalkBack name and state ("Couch goal", "34% saved"). */
     val barLabel: String? = null,
     val barState: String? = null,
+    /** Shows a square in its chart color before the name (Budgets, under the spending bar). */
+    val swatch: Boolean = false,
+    /** The category's chart color slot ([QsColors.category]); null with [swatch] is the gray "Other". */
+    val swatchSlot: Int? = null,
 )
+
+/** The small square tying a row to its piece of the spending bar (decorative: the row names the category). */
+@Composable
+fun CategorySwatch(slot: Int?, modifier: Modifier = Modifier) {
+    Box(modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(QsTheme.colors.category(slot)))
+}
 
 /**
  * One category row from m-home / m-budgets: name (+ "Rolls over"), "$742.18 of $900",
@@ -189,6 +206,7 @@ fun BudgetProgressRow(
         if (isLargeFontScale()) {
             // Large text: name + chip wrap freely, then the amounts, then the bar, then the status. Nothing truncates.
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                if (model.swatch) CategorySwatch(model.swatchSlot)
                 Text(model.categoryName, style = QsTheme.type.bodyMedium, color = c.ink)
                 if (showRollover && model.rollsOver) RollsOverChip(Modifier.wrapContentWidth())
             }
@@ -197,8 +215,17 @@ fun BudgetProgressRow(
             status()
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(model.categoryName, style = QsTheme.type.bodyMedium, color = c.ink, maxLines = 1)
+                // The chip wraps under the name when both don't fit (the color square takes some room): never cut off.
+                FlowRow(
+                    Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (model.swatch) CategorySwatch(model.swatchSlot)
+                        Text(model.categoryName, style = QsTheme.type.bodyMedium, color = c.ink, maxLines = 1)
+                    }
                     if (showRollover && model.rollsOver) RollsOverChip(Modifier.wrapContentWidth())
                 }
                 Text(amounts, style = amountStyle, maxLines = 1)
@@ -241,6 +268,7 @@ private fun SpentOnlyRow(model: BudgetRowModel, modifier: Modifier, onClick: (()
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             BudgetRowHeightStandIn()
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (model.swatch) CategorySwatch(model.swatchSlot)
                 Text(model.categoryName, style = QsTheme.type.bodyMedium, color = c.ink, modifier = Modifier.weight(1f))
                 Text(
                     model.spent,

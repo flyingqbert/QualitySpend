@@ -1,5 +1,6 @@
 package com.qualityspend
 
+import com.qualityspend.support.TestClock
 import com.qualityspend.shared.api.LinkedAccountDto
 import kotlin.test.assertNotEquals
 import com.qualityspend.auth.AuthUser
@@ -326,6 +327,31 @@ class ApiFlowTest {
             assertEquals(2599, budget.lines.first { it.categoryName == "Kids & school" }.spentCents)
             assertEquals(0, budget.lines.first { it.categoryName == "Shopping" }.spentCents)
             assertEquals(6419, budget.totalSpentCents)
+        }
+    }
+
+    @Test fun `chart colors go to the most spending over the last 12 months, the same in every month`() {
+        val plaid = FakePlaid()
+        apiTest(plaid, TestClock()) { _ ->
+            val matt = clientFor("matt")
+            plaid.page(
+                added = listOf(
+                    txn("g-oct", "Cub Foods", 850.00, date = "2026-10-15", primary = "FOOD_AND_DRINK", detailed = "FOOD_AND_DRINK_GROCERIES"),
+                    txn("g-nov", "Costco", 742.18, date = "2026-11-25", primary = "FOOD_AND_DRINK", detailed = "FOOD_AND_DRINK_GROCERIES"),
+                    txn("d-nov", "Chipotle", 389.40, date = "2026-11-27", primary = "FOOD_AND_DRINK", detailed = "FOOD_AND_DRINK_FAST_FOOD"),
+                    // More than 12 months back: doesn't count toward colors.
+                    txn("s-old", "Target", 5000.00, date = "2025-10-01", primary = "GENERAL_MERCHANDISE", detailed = "GENERAL_MERCHANDISE_SUPERSTORES"),
+                ),
+            )
+            matt.linkAndSync()
+            fun BudgetMonthDto.slot(name: String) = lines.first { it.categoryName == name }.colorSlot
+            val nov: BudgetMonthDto = matt.get("/v1/budgets/2026-11").body()
+            val oct: BudgetMonthDto = matt.get("/v1/budgets/2026-10").body()
+            for (m in listOf(nov, oct)) {
+                assertEquals(0, m.slot("Groceries"))
+                assertEquals(1, m.slot("Dining out"))
+            }
+            assertEquals(null, nov.lines.firstOrNull { it.spentCents == 0L && it.categoryName != "Groceries" && it.categoryName != "Dining out" }?.colorSlot)
         }
     }
 

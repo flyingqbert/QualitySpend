@@ -278,6 +278,11 @@ data class BudgetLineDto(
     /** budget + carry-in − spent; negative means over budget. Null when there is no budget. */
     val remainingCents: Long?,
     val rollover: Boolean,
+    /**
+     * Its chart color, 0–5: the categories with the most spending over the last 12 months (counting from today, so
+     * the same in every month shown), biggest first. Null: it shares the gray "Other".
+     */
+    val colorSlot: Int? = null,
 )
 
 @Serializable

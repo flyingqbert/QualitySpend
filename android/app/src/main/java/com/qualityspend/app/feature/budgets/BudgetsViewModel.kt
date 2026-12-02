@@ -1,5 +1,9 @@
 package com.qualityspend.app.feature.budgets
 
+import com.qualityspend.shared.display.categoriesSpentText
+import com.qualityspend.shared.display.spendingSegments
+import com.qualityspend.shared.display.linesBySpent
+import com.qualityspend.shared.display.SpendSegment
 import androidx.lifecycle.SavedStateHandle
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -35,7 +39,21 @@ import kotlinx.datetime.minusMonth
 import kotlinx.datetime.plusMonth
 
 @Immutable
-data class TrackOnlyRow(val categoryId: String, val name: String, val spent: String)
+data class TrackOnlyRow(val categoryId: String, val name: String, val spent: String, val swatchSlot: Int? = null)
+
+/** One row under the spending bar, in bar order (most spent first): a budgeted row or a no-budget one. */
+@Immutable
+data class BudgetsLine(
+    val categoryId: String,
+    /** Its piece of the bar: the category id, or [SpendSegment.OTHER] for the gray piece. */
+    val segmentKey: String,
+    val budget: BudgetRowModel? = null,
+    val trackOnly: TrackOnlyRow? = null,
+)
+
+/** One piece of the spending bar. [weight] is its share (0..1). */
+@Immutable
+data class SpendSegmentModel(val key: String, val colorSlot: Int?, val weight: Float, val text: String)
 
 @Immutable
 data class BudgetsUiState(
@@ -55,6 +73,12 @@ data class BudgetsUiState(
     val uncategorizedCaption: String = "",
     val rows: List<BudgetRowModel> = emptyList(),
     val trackOnly: List<TrackOnlyRow> = emptyList(),
+    /** [rows] and [trackOnly] together, most spent first: what the screen lists, in the spending bar's order. */
+    val lines: List<BudgetsLine> = emptyList(),
+    /** The spending bar, most spent first; empty when nothing was spent. */
+    val segments: List<SpendSegmentModel> = emptyList(),
+    /** "$2,184" spent in categories this month. */
+    val spentText: String = "",
     val loading: Boolean = false,
     val error: String? = null,
     val staleError: String? = null,
@@ -96,16 +120,27 @@ fun budgetsUiState(
     )
     b ?: return base
     val s = b.summary(today)
+    val rows = b.budgetedLines.map { line ->
+        val d = line.display()
+        BudgetRowModel(
+            d.name, d.spentText, d.ofText.orEmpty(), d.statusText, d.status == BudgetStatus.Over, d.progress, d.percent ?: 0, d.rollover,
+            categoryId = line.categoryId, swatch = true, swatchSlot = line.colorSlot,
+        )
+    }
+    val trackOnly = b.lines.filter { it.budget == null }.map { TrackOnlyRow(it.categoryId, it.categoryName, it.spent.format(), it.colorSlot) }
     return base.copy(
         summaryLine = s.line,
         rolloverText = s.rolloverText,
         uncategorizedAmount = b.uncategorized.takeIf { !it.isZero }?.format(),
         uncategorizedCaption = uncategorizedCaption(uncategorizedCount ?: 0),
-        rows = b.budgetedLines.map { line ->
-            val d = line.display()
-            BudgetRowModel(d.name, d.spentText, d.ofText.orEmpty(), d.statusText, d.status == BudgetStatus.Over, d.progress, d.percent ?: 0, d.rollover, categoryId = line.categoryId)
+        rows = rows,
+        trackOnly = trackOnly,
+        lines = b.linesBySpent().map { line ->
+            val key = if (line.colorSlot != null) line.categoryId else SpendSegment.OTHER
+            BudgetsLine(line.categoryId, key, budget = rows.firstOrNull { it.categoryId == line.categoryId }, trackOnly = trackOnly.firstOrNull { it.categoryId == line.categoryId })
         },
-        trackOnly = b.lines.filter { it.budget == null }.map { TrackOnlyRow(it.categoryId, it.categoryName, it.spent.format()) },
+        segments = b.spendingSegments().map { SpendSegmentModel(it.key, it.colorSlot, it.share, it.text) },
+        spentText = b.categoriesSpentText(),
     )
 }
 

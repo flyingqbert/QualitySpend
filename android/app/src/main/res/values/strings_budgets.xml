@@ -3,6 +3,10 @@
     <string name="budgets_title">Budgets</string>
     <string name="budgets_view_spending">Spending</string>
     <string name="budgets_view_saving">Saving</string>
+    <string name="budgets_spent_in">spent in %1$s</string>
+    <string name="budgets_bar_label">Spending by category</string>
+    <string name="budgets_bar_hint">Tap a color to find its category</string>
+    <string name="budgets_bar_find">Find in list</string>
     <string name="budgets_edit">Edit budgets</string>
     <string name="budgets_prev">Previous month, %1$s</string>
     <string name="budgets_next">Next month, %1$s</string>

@@ -1,5 +1,6 @@
 package com.qualityspend.shared.fake
 
+import com.qualityspend.shared.display.CategoryColors
 import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.BudgetLine
 import com.qualityspend.shared.model.BudgetMonth
@@ -131,7 +132,7 @@ class FakeQualitySpendData(
         lines = listOf(
             line(groceries, 74218), line(dining, 38940), line(gas, 16822), line(household, 21105),
             line(kids, 28690), line(entertainment, 9748), line(shopping, 28914),
-        ),
+        ).withColorSlots(),
         totalBudget = Money(280000),
         totalSpent = Money(221936),
         uncategorized = Money(3499),
@@ -222,3 +223,11 @@ class FakeQualitySpendData(
         const val DEVICE_CHROME = "device-chrome"
     }
 }
+
+/** Sample color slots like the server's: the 6 biggest by spending (here, November's) get 0..5, the rest share "Other". */
+internal fun List<BudgetLine>.withColorSlots(rank: List<BudgetLine> = this): List<BudgetLine> {
+    val slots = rank.filter { it.spent.cents > 0 }.sortedByDescending { it.spent.cents }.take(CategoryColors.SLOTS)
+        .withIndex().associate { (i, l) -> l.categoryId to i }
+    return map { it.copy(colorSlot = slots[it.categoryId]) }
+}
+

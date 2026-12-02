@@ -92,6 +92,7 @@ internal fun BudgetLineDto.toDomain() = BudgetLine(
     spent = Money(spentCents),
     remaining = remainingCents?.let(::Money),
     rollover = rollover,
+    colorSlot = colorSlot,
 )
 
 internal fun BudgetMonthDto.toDomain() = BudgetMonth(
