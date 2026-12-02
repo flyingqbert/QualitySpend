@@ -361,6 +361,8 @@ data class SavingsGoalDto(
     val kept: Boolean = false,
     /** Off: nothing is set aside on its own (only money added by hand); [contributionCents] is then 0 or the last amount. */
     val autoSave: Boolean = true,
+    /** "Pause saving": nothing is set aside until it's resumed (only with [autoSave]). */
+    val paused: Boolean = false,
 )
 
 /** A goal's paycheck schedule. [counted]: paychecks seen since the schedule started (every [every]th one saves, starting with the first). */
@@ -439,6 +441,8 @@ data class UpdateGoalRequest(
      * amount (sent, or the goal's last one) and saves from today, without catching up.
      */
     val autoSave: Boolean? = null,
+    /** True pauses saving (an active goal with Auto save on); false resumes it from today, without catching up. */
+    val paused: Boolean? = null,
 )
 
 /** One ledger line (removed lines aren't listed). [amountCents] is positive for money added, negative for money taken out. */

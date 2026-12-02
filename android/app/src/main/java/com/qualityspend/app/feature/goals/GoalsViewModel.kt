@@ -136,6 +136,7 @@ class GoalsViewModel(
             GoalsAction.SaveMoney -> saveMoney()
             GoalsAction.DismissMoney -> local.update { it.copy(money = null) }
             GoalsAction.MarkComplete -> setStatus(GoalStatus.Completed)
+            GoalsAction.TogglePause -> togglePause()
             GoalsAction.Reopen -> setStatus(GoalStatus.Active)
             is GoalsAction.OpenEntry -> local.update { it.copy(entryId = action.entryId) }
             GoalsAction.RemoveEntry -> removeEntry()
@@ -263,6 +264,21 @@ class GoalsViewModel(
         }
     }
 
+    /** "Pause saving" / "Resume saving" (resuming saves again from today); the snackbar offers Undo. */
+    private fun togglePause() {
+        val id = local.value.detailGoalId ?: return
+        val g = goals.goal(id) ?: return
+        val pause = !g.savingPaused
+        viewModelScope.launch {
+            when (val r = goals.setSavingPaused(id, pause)) {
+                is ApiResult.Err -> say(UiMessage.writeFailed(r.error))
+                is ApiResult.Ok -> say(
+                    UiMessage(UiText.res(if (pause) R.string.goal_paused_msg else R.string.goal_resumed_msg, g.name), undo = UndoPause(id, !pause)),
+                )
+            }
+        }
+    }
+
     private fun removeEntry() {
         val goalId = local.value.detailGoalId ?: return
         val entryId = local.value.entryId ?: return
@@ -283,6 +299,7 @@ class GoalsViewModel(
                 is UndoAddEntry -> goals.removeEntry(token.goalId, token.entryId)
                 is UndoRemoveEntry -> goals.restoreEntry(token.goalId, token.entry)
                 is UndoComplete -> goals.setStatus(token.goalId, GoalStatus.Active)
+                is UndoPause -> goals.setSavingPaused(token.goalId, token.paused)
                 else -> return@launch
             }
             if (r is ApiResult.Err) say(UiMessage.writeFailed(r.error))

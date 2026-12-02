@@ -126,7 +126,10 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   increase: AutoIncrease?, kept /*"Keep $150 in Couch": reached below its target, saves nothing more until it's met again,
   its goal amount is raised, or it's reopened; shows "Kept · not saving"*/, autoSave /*off: grows only by money added by
   hand (a bonus); no next contribution, projection, paycheck or increase; shows "Auto save off"; `contribution` keeps
-  the last amount (0 if never set) for turning it back on, which saves from today without catch-up*/)` with `left` and `schedule` (`GoalSchedule.DayOfMonth` / `Paycheck`, from `paycheck`).
+  the last amount (0 if never set) for turning it back on, which saves from today without catch-up*/, savingPaused /*"Pause
+  saving" (only `canPause`: active with Auto save on): the job sets nothing aside, no next contribution or projection,
+  shows "Paused"; `setSavingPaused(id, false)` resumes from today (`withSavingPaused`), no catch-up. Not `isPaused`
+  (a missing account)*/)` with `left` and `schedule` (`GoalSchedule.DayOfMonth` / `Paycheck`, from `paycheck`).
   `PaycheckSchedule(payer /*the server's merchant key*/, payerName, every /*1 = every paycheck, 2 = every other*/, counted
   /*paychecks seen since the schedule started*/, lastOn, cadenceDays /*the payer's latest deposit and usual gap: null = unknown*/)`;
   `AutoIncrease(plan: IncreasePlan(kind: IncreaseKind /*Percent (value in basis points) or Amount (cents)*/, value, everyMonths), nextOn,

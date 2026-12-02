@@ -33,6 +33,10 @@ object QsIcons {
 
     // Status
     val Check = icon("Check", "m5 12.5 4.5 4.5L19 7")
+    /** Savings goal: "Pause saving" / paused. */
+    val Pause = icon("Pause", "M9 6v12", "M15 6v12")
+    /** Savings goal: "Resume saving". */
+    val Play = icon("Play", "M8 5.5v13a.6.6 0 0 0 .9.5l10.2-6.5a.6.6 0 0 0 0-1L8.9 5a.6.6 0 0 0-.9.5z")
     val CheckCircle = icon("CheckCircle", circle(12f, 12f, 9f), "m8 12.5 2.8 2.8L16 10")
     val Calendar = icon("Calendar", "M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z", "M4 10h16", "M8 4v4", "M16 4v4")
     val Clock = icon("Clock", circle(12f, 12f, 9f), "M12 7.5V12l3 2")

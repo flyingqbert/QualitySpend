@@ -66,6 +66,8 @@ fun BudgetProgressBar(
     stateDescription: String,
     modifier: Modifier = Modifier,
     height: Dp = 6.dp,
+    /** A paused savings goal: the fill is muted gray (always shown with "Paused" and its icon, never color alone). */
+    muted: Boolean = false,
 ) {
     val c = QsTheme.colors
     val clamped = progress.coerceIn(0f, 1f)
@@ -89,7 +91,7 @@ fun BudgetProgressBar(
                     .fillMaxHeight()
                     .fillMaxWidth(shown)
                     .clip(QsTheme.shapes.pill)
-                    .background(if (over) c.warning else c.accent),
+                    .background(if (over) c.warning else if (muted) c.muted else c.accent),
             )
         }
     }
@@ -122,6 +124,8 @@ data class BudgetRowModel(
     /** Replaces the bar's TalkBack name and state ("Couch goal", "34% saved"). */
     val barLabel: String? = null,
     val barState: String? = null,
+    /** A savings goal paused by the person: "Paused" with a pause icon, the bar muted. */
+    val paused: Boolean = false,
     /** Shows a square in its chart color before the name (Budgets, under the spending bar). */
     val swatch: Boolean = false,
     /** The category's chart color slot ([QsColors.category]); null with [swatch] is the gray "Other". */
@@ -191,11 +195,16 @@ fun BudgetProgressRow(
                 label = model.barLabel ?: "${model.categoryName} budget",
                 stateDescription = state,
                 modifier = m,
+                muted = model.paused,
             )
         }
         val status = @Composable {
             when {
                 model.over -> OverByText(model.status)
+                model.paused -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(QsIcons.Pause, contentDescription = null, tint = c.muted, modifier = Modifier.size(14.dp))
+                    Text(model.status, style = QsTheme.type.captionMedium, color = c.muted)
+                }
                 model.done -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Icon(QsIcons.Check, contentDescription = null, tint = c.accent, modifier = Modifier.size(14.dp))
                     Text(model.status, style = QsTheme.type.captionMedium, color = c.accent)

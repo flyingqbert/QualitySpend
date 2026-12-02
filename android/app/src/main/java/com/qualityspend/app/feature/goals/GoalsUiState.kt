@@ -252,6 +252,10 @@ data class GoalDetailState(
     val barState: String,
     /** "Increases 5% every 3 months · next on Mar 1" while saving with an auto increase. */
     val increaseText: String? = null,
+    /** Shows "Pause saving" / "Resume saving" (saving on its own, or paused by the person). */
+    val canPause: Boolean = false,
+    /** Paused by the person: the note replaces what's next, the bar is muted, the button says Resume. */
+    val savingPaused: Boolean = false,
     /** The lines shown: the newest [HISTORY_PREVIEW], or all after "Show all". */
     val history: List<HistoryRow> = emptyList(),
     /** How many lines there are in all (for "Show all (N)"); 0 when everything is shown. */
@@ -322,6 +326,8 @@ data class GoalsUiState(
 data class UndoAddEntry(val goalId: String, val entryId: String)
 data class UndoRemoveEntry(val goalId: String, val entry: SavingsEntry)
 data class UndoComplete(val goalId: String)
+/** Undo "Pause saving" / "Resume saving": set it back to [paused]. */
+data class UndoPause(val goalId: String, val paused: Boolean)
 
 sealed interface GoalsAction {
     data object Retry : GoalsAction
@@ -350,6 +356,8 @@ sealed interface GoalsAction {
     data object SaveMoney : GoalsAction
     data object DismissMoney : GoalsAction
     data object MarkComplete : GoalsAction
+    /** "Pause saving" / "Resume saving" on the open goal. */
+    data object TogglePause : GoalsAction
     data object Reopen : GoalsAction
     data class OpenEntry(val entryId: String) : GoalsAction
     data object RemoveEntry : GoalsAction
@@ -404,6 +412,7 @@ fun SavingsGoal.rowModel(today: LocalDate, accounts: List<Account>?): BudgetRowM
         progress = d.progress,
         percent = d.percent,
         done = d.reached,
+        paused = d.savingPaused,
         accessibilityText = d.accessibilityText,
         barLabel = d.barLabel,
         barState = d.barState,
@@ -448,6 +457,8 @@ fun goalsUiState(
             barLabel = d.barLabel,
             barState = d.barState,
             increaseText = d.increaseText,
+            canPause = g.canPause && !d.paused,
+            savingPaused = d.savingPaused,
             history = shown,
             historyMore = if (shown.size < history.size) history.size else 0,
             historyLoading = entries.value == null && entries.error == null,

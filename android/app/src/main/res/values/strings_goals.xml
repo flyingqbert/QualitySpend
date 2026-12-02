@@ -23,6 +23,11 @@
     <string name="goal_no_accounts">Link a checking or savings account to save toward a goal.</string>
     <string name="goal_link_account">Link an account</string>
     <string name="goal_opening_plaid">Opening Plaid…</string>
+    <string name="goal_pause">Pause saving</string>
+    <string name="goal_resume">Resume saving</string>
+    <string name="goal_paused_note">Saving is paused. Nothing is set aside until you resume, and missed months aren\'t made up. Your amount and schedule are kept.</string>
+    <string name="goal_paused_msg">%1$s paused</string>
+    <string name="goal_resumed_msg">Saving resumed for %1$s</string>
     <string name="goal_auto_save">Auto save</string>
     <string name="goal_auto_save_on">Sets money aside on a schedule</string>
     <string name="goal_auto_save_off">Off: add money yourself, like a bonus</string>

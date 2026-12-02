@@ -60,6 +60,20 @@ class GoalsViewModelTest : VmTest() {
         assertEquals(Money(120_000), bike.goal)
     }
 
+    @Test fun `pause and resume from the goal sheet, with undo`() = runVm {
+        val vm = vm(); collect(vm.state)
+        vm.onAction(GoalsAction.Open(GOAL_COUCH))
+        assertTrue(vm.state.value.detail!!.canPause)
+        vm.onAction(GoalsAction.TogglePause)
+        assertTrue(vm.state.value.detail!!.savingPaused)
+        assertEquals("Paused", vm.state.value.rows.first { it.id == GOAL_COUCH }.model.status)
+        assertTrue(vm.state.value.rows.first { it.id == GOAL_COUCH }.model.paused)
+        val msg = vm.state.value.message!!
+        assertEquals(UiText.res(R.string.goal_paused_msg, "Couch"), msg.text)
+        vm.onAction(GoalsAction.Undo(msg.undo!!))
+        assertFalse(vm.state.value.detail!!.savingPaused)
+    }
+
     @Test fun `form edge cases`() {
         assertEquals("28", GoalForm(dayText = "").withLastDay(false).dayText)
         assertEquals("28", GoalForm.from(FakeQualitySpendData().couch.copy(scheduleDay = GoalMath.LAST_DAY)).withLastDay(false).dayText)

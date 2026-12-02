@@ -55,6 +55,17 @@ class GoalsSnapshotTest {
         SheetFrame { CompletedGoalsSheet(previewGoalsState(data, goals = withCompleted).completed, {}, asSheet = false) }
     }
 
+    /** Paused by the person: the note, a muted bar and "Resume saving"; the row says Paused. */
+    @Test fun paused() {
+        val goals = data.goals.map { if (it.id == GOAL_COUCH) it.copy(savingPaused = true) else it }
+        for (look in listOf(Look.Light, Look.LargeFont)) {
+            paparazzi.snap("goal_paused", look) {
+                SheetFrame { GoalDetailSheet(previewGoalsState(data, GoalsLocal(detailGoalId = GOAL_COUCH), goals = goals).detail!!, {}, asSheet = false) }
+            }
+        }
+        paparazzi.snap("goals_paused_row") { SavingSection(previewGoalsState(data, goals = goals), {}, androidx.compose.ui.Modifier.padding(16.dp)) }
+    }
+
     @Test fun detail() {
         for (look in Look.entries) {
             paparazzi.snap("goal_detail", look) {

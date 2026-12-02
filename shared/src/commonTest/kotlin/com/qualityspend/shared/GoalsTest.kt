@@ -1,5 +1,7 @@
 package com.qualityspend.shared
 
+import kotlin.test.assertTrue
+import com.qualityspend.shared.model.withSavingPaused
 import kotlin.test.assertNotNull
 import com.qualityspend.shared.model.IncreasePlan
 import com.qualityspend.shared.model.IncreaseKind
@@ -215,7 +217,7 @@ class GoalsTest {
         repo.refresh()
         server.on("PATCH /v1/goals/g1") { ok(json(goalDto(170_000).copy(name = "Sofa"))) }
         repo.update("g1", com.qualityspend.shared.model.GoalDraft("Sofa", Money(500_000), "acc", Money(20_000), 1))
-        assertEquals("""{"name":"Sofa","goalCents":null,"accountId":null,"contributionCents":null,"schedule":null,"scheduleDay":null,"status":null,"paycheckPayer":null,"paycheckEvery":null,"autoIncrease":null,"autoSave":null}""", server.bodyOf(server.requests.last()))
+        assertEquals("""{"name":"Sofa","goalCents":null,"accountId":null,"contributionCents":null,"schedule":null,"scheduleDay":null,"status":null,"paycheckPayer":null,"paycheckEvery":null,"autoIncrease":null,"autoSave":null,"paused":null}""", server.bodyOf(server.requests.last()))
 
         // Two adds in flight, each answered when the test says so (one handler, registered before either starts).
         val gateA = CompletableDeferred<Unit>()
@@ -273,6 +275,19 @@ class GoalsTest {
     }
 
     // ---------- Paid from savings ----------
+
+    @Test fun `a paused goal shows Paused, has no next contribution, and resumes from today`() {
+        val couch = data.goals.first { it.name == "Couch" }
+        assertTrue(couch.canPause)
+        val paused = couch.copy(scheduleStart = kotlinx.datetime.LocalDate(2026, 8, 1)).withSavingPaused(true, today)
+        assertEquals("Paused", paused.display(today).statusText)
+        assertEquals(true, paused.display(today).savingPaused)
+        assertEquals(null, paused.nextContribution(today))
+        assertEquals(null, paused.projectionText(today))
+        val resumed = paused.withSavingPaused(false, today)
+        assertEquals(false to today, resumed.savingPaused to resumed.scheduleStart)
+        assertEquals(false, data.goals.first { it.status == GoalStatus.Reached }.canPause)
+    }
 
     @Test fun `with Auto save off a goal saves nothing on its own, and turning it on saves from today`() {
         val couch = data.goals.first { it.name == "Couch" }

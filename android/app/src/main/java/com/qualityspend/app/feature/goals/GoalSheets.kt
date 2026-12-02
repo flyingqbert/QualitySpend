@@ -504,6 +504,7 @@ fun GoalDetailSheet(detail: GoalDetailState, onAction: (GoalsAction) -> Unit, as
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Progress(detail)
+            if (detail.savingPaused) InfoNote(stringResource(R.string.goal_paused_note), QsIcons.Pause)
             detail.increaseText?.let { InfoNote(it, QsIcons.Sync) }
             Actions(detail, onAction)
             History(detail, onAction)
@@ -526,7 +527,7 @@ private fun Progress(detail: GoalDetailState) {
             },
             style = QsTheme.type.monthTitle.copy(fontFeatureSettings = TabularNumbers),
         )
-        BudgetProgressBar(progress = detail.progress, over = false, label = detail.barLabel, stateDescription = detail.barState, height = 8.dp)
+        BudgetProgressBar(progress = detail.progress, over = false, label = detail.barLabel, stateDescription = detail.barState, height = 8.dp, muted = detail.savingPaused)
         if (detail.reached) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(QsIcons.CheckCircle, contentDescription = null, tint = c.accent, modifier = Modifier.size(18.dp))
@@ -567,7 +568,17 @@ private fun Actions(detail: GoalDetailState, onAction: (GoalsAction) -> Unit) {
             // Spent it? Paying for the purchase from this goal leaves it out of budgets (Transactions › purchase).
             HelperText(stringResource(R.string.goal_reached_pay_hint), Modifier.padding(top = 4.dp))
         }
-        else -> pair({ m -> QsPrimaryButton(addMoney, { onAction(GoalsAction.AddMoney) }, m, icon = QsIcons.Plus, size = QsButtonSize.Medium) }, takeOutButton)
+        else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            pair({ m -> QsPrimaryButton(addMoney, { onAction(GoalsAction.AddMoney) }, m, icon = QsIcons.Plus, size = QsButtonSize.Medium) }, takeOutButton)
+            if (detail.canPause) {
+                QsSecondaryButton(
+                    stringResource(if (detail.savingPaused) R.string.goal_resume else R.string.goal_pause),
+                    { onAction(GoalsAction.TogglePause) },
+                    Modifier.fillMaxWidth(),
+                    icon = if (detail.savingPaused) QsIcons.Play else QsIcons.Pause,
+                )
+            }
+        }
     }
     QsListCard {
         if (detail.paused) {

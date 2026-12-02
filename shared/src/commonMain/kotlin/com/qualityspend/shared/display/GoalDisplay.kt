@@ -64,7 +64,7 @@ data class NextContribution(val date: LocalDate?, val amount: Money, val paychec
  * paid, completed, or paused ([isPaused] against [accounts]; null = accounts unknown, judged on the account id alone).
  */
 fun SavingsGoal.nextContribution(today: LocalDate, accounts: List<Account>? = null): NextContribution? {
-    if (status != GoalStatus.Active || !autoSave || paused(accounts)) return null
+    if (status != GoalStatus.Active || !autoSave || savingPaused || paused(accounts)) return null
     val p = paycheck
     val (date, raw) = GoalMath.upcoming(this, today).firstOrNull()
         ?: (null to (GoalMath.effectiveIncrease(this, today)?.first ?: contribution))
@@ -98,7 +98,7 @@ fun IncreasePlan.text(): String {
 
 /** "Increases 5% every 3 months · next on Mar 1"; null without an auto increase, or once the goal stopped saving. */
 fun SavingsGoal.increaseText(today: LocalDate): String? {
-    if (status != GoalStatus.Active) return null
+    if (status != GoalStatus.Active || savingPaused) return null
     val (_, inc) = GoalMath.effectiveIncrease(this, today) ?: return null
     return "${inc.plan.text()} · next on ${aheadDateText(inc.nextOn, today)}"
 }
@@ -154,6 +154,8 @@ data class GoalDisplay(
     val barState: String,
     /** "Increases 5% every 3 months · next on Mar 1" while saving with an auto increase, else null. */
     val increaseText: String? = null,
+    /** "Pause saving" is on (the person's own pause): "Paused" with a pause icon, the bar in gray. */
+    val savingPaused: Boolean = false,
 )
 
 /** Paused per [isPaused]; without [accounts], only a goal with no account at all counts as paused. */
@@ -169,6 +171,7 @@ fun SavingsGoal.display(today: LocalDate, accounts: List<Account>? = null): Goal
         GoalStatus.Active -> when {
             paused -> "Paused: pick an account"
             !autoSave -> "Auto save off"
+            savingPaused -> "Paused"
             else -> scheduleText(today)
         }
         GoalStatus.Reached -> if (kept) "Kept · not saving" else "Goal reached"
@@ -191,6 +194,7 @@ fun SavingsGoal.display(today: LocalDate, accounts: List<Account>? = null): Goal
         percent = pct,
         reached = this.status == GoalStatus.Reached,
         paused = paused,
+        savingPaused = this.status == GoalStatus.Active && savingPaused,
         accessibilityText = "$name, ${saved.formatShort()} of ${goal.formatShort()} saved, $pct%, ${status.replaceFirstChar { it.lowercase() }}",
         barLabel = "$name goal",
         barState = "$pct% saved",

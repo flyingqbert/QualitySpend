@@ -63,7 +63,14 @@ data class SavingsGoal(
     val kept: Boolean = false,
     /** Off: nothing is set aside on its own; it grows only by money added by hand (a bonus). No paycheck or increase then. */
     val autoSave: Boolean = true,
+    /**
+     * "Pause saving" (the person's choice; not [isPaused], which is a missing account): nothing is set aside until it's
+     * resumed, which saves again from that day.
+     */
+    val savingPaused: Boolean = false,
 ) {
+    /** Shows "Pause saving" / "Resume saving": saving on its own (or paused by the person). */
+    val canPause: Boolean get() = status == GoalStatus.Active && autoSave
     /** What's still to save, never below zero. */
     val left: Money get() = Money((goal.cents - saved.cents).coerceAtLeast(0))
     val schedule: GoalSchedule get() = if (paycheck != null) GoalSchedule.Paycheck else GoalSchedule.DayOfMonth
@@ -354,7 +361,7 @@ object GoalMath {
      * empty when the payer's cadence isn't known.
      */
     fun upcoming(goal: SavingsGoal, today: LocalDate): Sequence<Pair<LocalDate, Money>> = sequence {
-        if (!goal.autoSave) return@sequence
+        if (!goal.autoSave || goal.savingPaused) return@sequence
         var contribution = goal.contribution
         var increase = goal.increase
         fun amountOn(date: LocalDate): Money {
@@ -390,7 +397,7 @@ object GoalMath {
      * next one, or null when it's already reached, the paycheck cadence isn't known, or it would take more than 50 years.
      */
     fun projectedReachDate(goal: SavingsGoal, today: LocalDate): LocalDate? {
-        if (!goal.autoSave || goal.saved >= goal.goal || goal.contribution.cents <= 0) return null
+        if (!goal.autoSave || goal.savingPaused || goal.saved >= goal.goal || goal.contribution.cents <= 0) return null
         var saved = goal.saved
         val limit = today.plus(50, DateTimeUnit.YEAR)
         for ((date, amount) in upcoming(goal, today)) {
@@ -495,7 +502,7 @@ fun SavingsGoal.edited(draft: GoalDraft, today: LocalDate): SavingsGoal {
     ).let { g ->
         when {
             // Auto save off keeps the last amount (for turning it back on); back on, it saves from today.
-            !draft.autoSave -> g.copy(autoSave = false, contribution = contribution, paycheck = null, increase = null)
+            !draft.autoSave -> g.copy(autoSave = false, savingPaused = false, contribution = contribution, paycheck = null, increase = null)
             !autoSave -> g.copy(autoSave = true, scheduleStart = maxOf(g.scheduleStart, today))
             else -> g
         }
@@ -509,3 +516,8 @@ fun GoalDraft.newGoal(today: LocalDate, id: String = "new"): SavingsGoal = Savin
     increase = increase?.let { GoalMath.startIncrease(it, today) },
     autoSave = autoSave,
 )
+
+/** The goal after "Pause saving" ([paused]) or "Resume saving": resuming saves again from [today] (no catch-up). Same rule as the server. */
+fun SavingsGoal.withSavingPaused(paused: Boolean, today: LocalDate): SavingsGoal =
+    if (paused) copy(savingPaused = true) else copy(savingPaused = false, scheduleStart = if (savingPaused) maxOf(scheduleStart, today) else scheduleStart)
+

@@ -237,6 +237,26 @@ class SavingsGoalsTest {
         assertEquals(0, run("2027-03-01T12:00:00Z"))
     }
 
+    @Test fun `a paused goal sets nothing aside, and resuming saves from that day without catching up`() = services { s ->
+        val matt = clientFor("matt")
+        suspend fun run(at: String): Int { clock.set(at); return s.savingsJob.runAll() }
+        clock.set("2026-11-02T12:00:00Z")
+        val goal = matt.create(couch(matt.checking(), goal = 100_000, contribution = 10_000, day = 1))
+        suspend fun patch(req: UpdateGoalRequest) = matt.patch("/v1/goals/${goal.id}") { setBody(req) }
+        assertEquals(true, patch(UpdateGoalRequest(paused = true)).body<SavingsGoalDto>().paused)
+        assertEquals(0, run("2027-01-02T12:00:00Z")) // Dec 1 and Jan 1 skipped
+        // Money can still be added by hand while paused.
+        assertEquals(5_000, matt.add(goal.id, 5_000).body<GoalEntryResult>().goal.savedCents)
+        val resumed: SavingsGoalDto = patch(UpdateGoalRequest(paused = false)).body()
+        assertEquals(false to "2027-01-02", resumed.paused to resumed.scheduleStart)
+        assertEquals(1, run("2027-02-01T12:00:00Z")) // Feb 1 only: Dec and Jan aren't made up
+        // Auto save off can't be paused, and turning it off clears a pause.
+        patch(UpdateGoalRequest(paused = true))
+        val off: SavingsGoalDto = patch(UpdateGoalRequest(autoSave = false)).body()
+        assertEquals(false, off.paused)
+        assertEquals(HttpStatusCode.BadRequest, patch(UpdateGoalRequest(paused = true)).status)
+    }
+
     @Test fun `last day of the month follows February`() = services { s ->
         val matt = clientFor("matt")
         val goal = matt.create(couch(matt.checking(), day = 31))

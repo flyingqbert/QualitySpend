@@ -138,6 +138,7 @@ internal fun com.qualityspend.shared.api.SavingsGoalDto.toDomain() = SavingsGoal
     },
     kept = kept,
     autoSave = autoSave,
+    savingPaused = paused,
 )
 
 internal fun com.qualityspend.shared.api.PaycheckCandidateDto.toDomain() = PaycheckCandidate(

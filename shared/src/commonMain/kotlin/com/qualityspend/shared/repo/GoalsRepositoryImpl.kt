@@ -1,5 +1,6 @@
 package com.qualityspend.shared.repo
 
+import com.qualityspend.shared.model.withSavingPaused
 import com.qualityspend.shared.api.AddEntryRequest
 import com.qualityspend.shared.api.CreateGoalRequest
 import com.qualityspend.shared.api.QualitySpendApi
@@ -208,6 +209,12 @@ internal class GoalsRepositoryImpl(
                 else -> g.copy(status = status)
             }
         }
+
+    override suspend fun setSavingPaused(id: String, paused: Boolean): ApiResult<SavingsGoal> {
+        val g = goal(id)
+        if (g != null && !g.canPause) return ApiResult.Err(AppError.Validation("Only a goal that's saving on its own can be paused."))
+        return edit(id, UpdateGoalRequest(paused = paused)) { it.withSavingPaused(paused, clock.today()) }
+    }
 
     override suspend fun paycheckCandidates(accountId: String): ApiResult<List<PaycheckCandidate>> =
         api.paycheckCandidates(accountId).map { l -> l.map { it.toDomain() } }

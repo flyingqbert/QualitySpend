@@ -250,6 +250,8 @@ interface GoalsRepository {
      * a completed or paid goal ([GoalStatus.Active]).
      */
     suspend fun setStatus(id: String, status: GoalStatus): ApiResult<SavingsGoal>
+    /** "Pause saving" ([paused]) / "Resume saving" (saves again from today, no catch-up). Only goals that [SavingsGoal.canPause]. */
+    suspend fun setSavingPaused(id: String, paused: Boolean): ApiResult<SavingsGoal>
     /** Repeating deposits into [accountId] to save on ("Every [N] paychecks"), newest payer first. Not cached. */
     suspend fun paycheckCandidates(accountId: String): ApiResult<List<PaycheckCandidate>>
     /** Deletes the goal and its history; purchases paid from it count in budgets again. */

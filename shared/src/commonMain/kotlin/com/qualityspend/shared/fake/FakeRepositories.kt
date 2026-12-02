@@ -1,5 +1,6 @@
 package com.qualityspend.shared.fake
 
+import com.qualityspend.shared.model.withSavingPaused
 import com.qualityspend.shared.model.sameCondition
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
@@ -580,6 +581,15 @@ private class FakeGoalsRepository(private val b: FakeBackend) : GoalsRepository 
     override suspend fun paycheckCandidates(accountId: String): ApiResult<List<PaycheckCandidate>> {
         b.takeFailure()?.let { return ApiResult.Err(it) }
         return ok(b.data.paycheckCandidates[accountId].orEmpty())
+    }
+
+    override suspend fun setSavingPaused(id: String, paused: Boolean): ApiResult<SavingsGoal> {
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        val g = find(id) ?: return ApiResult.Err(AppError.NotFound())
+        if (!g.canPause) return ApiResult.Err(AppError.Validation("Only a goal that's saving on its own can be paused."))
+        val updated = g.withSavingPaused(paused, today)
+        put(updated); publish()
+        return ok(updated)
     }
 
     override suspend fun setStatus(id: String, status: GoalStatus): ApiResult<SavingsGoal> {
