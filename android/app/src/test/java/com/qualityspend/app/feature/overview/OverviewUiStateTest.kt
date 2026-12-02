@@ -7,6 +7,10 @@ import com.qualityspend.shared.model.GoalStatus
 import kotlinx.datetime.YearMonth
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import com.qualityspend.shared.model.Retirement
 
 /** The Saving card's rows come only from the goals repository (P8); the mapper decides which and how they read. */
 class OverviewUiStateTest {
@@ -34,5 +38,16 @@ class OverviewUiStateTest {
 
     @Test fun `the card is about now, so it is hidden on other months`() {
         assertEquals(emptyList(), state(data.goals, month = YearMonth(2026, 10)).goals)
+    }
+
+    @Test fun `Retirement card is hidden until loaded, set-up with nobody, else the household`() {
+        assertNull(state(goals = null).retirement)
+        val empty = overviewUiState(overview, data.month, data.today, data.now, backend.categories::nameOf, retirement = Retirement())
+        assertEquals(RetirementCardModel.SetUp, empty.retirement)
+        val full = overviewUiState(overview, data.month, data.today, data.now, backend.categories::nameOf, retirement = data.retirement)
+        val card = assertIs<RetirementCardModel.Summary>(full.retirement).overview
+        assertEquals("\$1,424,373.39", card.balance)
+        assertTrue(card.description.startsWith("Retirement savings today \$1,424,373.39. "), card.description)
+        assertTrue(card.description.endsWith(" a month after tax starting in 2041. Open Retirement"), card.description)
     }
 }

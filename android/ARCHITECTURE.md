@@ -17,11 +17,12 @@ for the repository interfaces.
 | `core/settings/`, `core/device/` | DataStore prefs (device id, dev user, server override), device name |
 | `ui/designsystem/theme/` | `QsColors` (light/dark), `QsTypography`, `QsShapes`, `QsSpacing`, `QualitySpendTheme`, `QsTheme.*` accessors |
 | `ui/designsystem/icons/` | `QsIcons`: the wireframes' stroke icons as ImageVectors |
-| `ui/designsystem/components/` | Every reusable piece: buttons, cards, rows, chips, progress, inputs, sheets, states, tab bar, pull-to-refresh |
+| `ui/designsystem/components/` | Every reusable piece: buttons, cards, rows, chips, progress, inputs, sheets, states, tab bar, pull-to-refresh. Added for Retirement: `QsSlider` (labeled slider: value on the right, range labels under it, one TalkBack stop; save in `onValueChangeFinished`), `MonthGridPicker` / `MonthGridPickerSheet` (year stepper over a 4 × 3 month grid; tap picks, `isEnabled` dims months), `QsStepper` (− value +, 48dp buttons, each tap saves), `QsStepProgress` (a flow's pill segments, decorative) |
 | `ui/designsystem/catalog/` | Catalog pages of all components (previews + snapshots) |
 | `feature/common/` | Shared by screens: `UiText` / `UiMessage` (snackbar text from resources), `MessageEffect`, `syncMessage()` (Sync now results), `FeatureSheet`, nav-arg helpers (`toArg` / `parseMonthArg`) |
 | `feature/<name>/` | One folder per screen: `XUiState.kt` (state, actions, pure mapper), `XViewModel.kt`, `XScreen.kt` (Route + Screen + previews) |
 | `feature/goals/` | Savings goals, not a screen: `SavingSection` (Budgets › Saving rows, "Completed N", "+ New goal") and `GoalSheets` (goal sheet, history entry, New / Edit goal with its paycheck picker, Add money / Take money out, Completed goals, delete dialog), driven by `GoalsViewModel`. One sheet at a time: a sheet opened from the goal sheet replaces it until it closes. A host Route (Budgets, Overview) collects that VM next to its own and renders `GoalSheets`. The "Link an account" flow is the shared `PlaidLinkController`: a host that already runs it (Overview) skips `GoalsUiState.pendingPlaidLink` / `plaidMessage` so nothing shows twice |
+| `feature/retirement/` | Retirement calculator (everything typed in, 1–2 people; numbers from shared `RetirementMath` / `RetirementDisplay`): `RetirementScreen` (person cards, stacked balance chart + "Show as table", timeline, Together card, income dock with the return sliders), `RetirementSheets` (balance, person settings and their editors, tax, delete dialog), `RetirementFields` (fields shared with the wizard), `RetirementCharts`. `wizard/`: Add person (`AddRetirementPersonScreen`, 5 steps + review; Save lands on Retirement). Entry: Overview's `RetirementCard`, just above the account card ("Retirement savings today", combined balance, "$12,751/mo after tax starting in 2041"; before setup, "Add a person" opens the wizard). Overview reads `RetirementRepository` in `OverviewViewModel` (no second VM: the card has no sheets) and hides the card until the plan loads. Wireframe: `v5` on the design canvas |
 | `feature/template/` | **Copy this to start a screen.** Compiles; registered nowhere |
 
 ## How a screen is built
@@ -110,6 +111,8 @@ Rules:
 - Savings goals reuse `BudgetProgressRow`: set `done` (check + accent "Goal reached") and the `accessibilityText` /
   `barLabel` / `barState` overrides so TalkBack says "saved", not "of budget". Goals are never categories: keep them
   out of category pickers, rules and spending totals.
+- Person colors: `QsColors.person(slot)` (violet, green; from `series`) **only** for the Retirement chart, timeline and the
+  squares tying a person to them. Category colors stay `QsColors.category(colorSlot)`.
 - Budget bars: `BudgetProgressBar` caps the a11y range at 100% and puts the meaning in
   `stateDescription` ("Over by $39.40, 111% of budget").
 - Large text: read `isLargeFontScale()` (≥ 1.3×, `STACK_AT_FONT_SCALE`) to stack rows instead of

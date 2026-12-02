@@ -23,6 +23,9 @@ import com.qualityspend.shared.model.ConnectionStatus
 import com.qualityspend.shared.model.Overview
 import com.qualityspend.shared.model.Transaction
 import com.qualityspend.shared.model.SavingsGoal
+import com.qualityspend.shared.model.Retirement
+import com.qualityspend.shared.display.RetirementDisplay
+import com.qualityspend.shared.display.RetirementOverview
 import com.qualityspend.app.feature.goals.GoalRow
 import com.qualityspend.app.feature.goals.rowModel
 import kotlinx.datetime.LocalDate
@@ -79,6 +82,20 @@ data class SyncRowModel(
     val detail: String?,
 )
 
+/** The Retirement card, just above the account card. */
+@Immutable
+sealed interface RetirementCardModel {
+    /** Nobody added yet: "Retirement", one line, "Add a person" (opens the wizard). */
+    data object SetUp : RetirementCardModel
+
+    /** "Retirement savings today", the combined balance, "$12,751/mo after tax starting in 2041"; tap opens Retirement. */
+    data class Summary(val overview: RetirementOverview) : RetirementCardModel
+}
+
+/** Pure mapper: the plan → the card; null (no card) until it has loaded, so a failed load never shows a broken card. */
+fun retirementCard(r: Retirement?, today: LocalDate): RetirementCardModel? =
+    r?.let { RetirementDisplay.overview(it, today)?.let(RetirementCardModel::Summary) ?: RetirementCardModel.SetUp }
+
 /** One day in the "Recent transactions" sheet. */
 @Immutable
 data class RecentDayModel(val header: String, val rows: List<TransactionRowModel>)
@@ -120,6 +137,8 @@ data class OverviewUiState(
     val topCategories: List<BudgetRowModel> = emptyList(),
     /** Savings goals that hold money (the Saving card, current month only); empty hides the card. */
     val goals: List<GoalRow> = emptyList(),
+    /** Not tied to the month on screen ("today"); null hides the card (still loading, or the load failed). */
+    val retirement: RetirementCardModel? = null,
     val connections: List<SyncRowModel> = emptyList(),
     val loading: Boolean = false,
     val error: String? = null,
@@ -170,6 +189,8 @@ fun overviewUiState(
     local: OverviewUiState = OverviewUiState(),
     /** Savings goals, from the goals repository (the one source; null until loaded). */
     goals: List<SavingsGoal>? = null,
+    /** The retirement plan, from the retirement repository (null until loaded). */
+    retirement: Retirement? = null,
 ): OverviewUiState {
     val o = source.value
     val base = local.copy(
@@ -221,6 +242,7 @@ fun overviewUiState(
             val accounts = o.connections.flatMap { it.accounts }
             list.map { g -> GoalRow(g.id, g.rowModel(today, accounts)) }
         },
+        retirement = retirementCard(retirement, today),
         connections = o.connections.map { c ->
             SyncRowModel(
                 id = c.id,

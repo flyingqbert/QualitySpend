@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -81,6 +83,7 @@ import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.fake.FakeBackend
 import kotlinx.datetime.YearMonth
 import com.qualityspend.shared.fake.FakeQualitySpendData
+import com.qualityspend.shared.model.Retirement
 import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
 import org.koin.compose.viewmodel.koinViewModel
 import com.qualityspend.shared.repo.PagedState
@@ -95,6 +98,10 @@ fun OverviewRoute(
     onOpenCategory: (categoryId: String, month: YearMonth) -> Unit = { _, _ -> },
     /** The Saving card's "All goals": Budgets › Saving. */
     onOpenSaving: () -> Unit = onOpenBudgets,
+    /** The Retirement card. */
+    onOpenRetirement: () -> Unit = {},
+    /** The Retirement card before setup: "Add a person" (the wizard). */
+    onAddRetirementPerson: () -> Unit = {},
     vm: OverviewViewModel = koinViewModel(),
     goalsVm: GoalsViewModel = koinViewModel(),
 ) {
@@ -114,6 +121,8 @@ fun OverviewRoute(
         state, vm::onAction, onOpenTransaction, onOpenReviewList, onOpenBudgets, onOpenAccounts, onOpenCategory,
         onOpenGoal = { goalsVm.onAction(GoalsAction.Open(it)) },
         onOpenSaving = onOpenSaving,
+        onOpenRetirement = onOpenRetirement,
+        onAddRetirementPerson = onAddRetirementPerson,
     )
     GoalSheets(goals, goalsVm::onAction)
     if (state.monthPickerOpen) MonthPickerSheet(state, vm::onAction)
@@ -147,6 +156,8 @@ fun OverviewScreen(
     onOpenGoal: (goalId: String) -> Unit = {},
     /** The Saving card's "All goals": Budgets › Saving. */
     onOpenSaving: () -> Unit = onOpenBudgets,
+    onOpenRetirement: () -> Unit = {},
+    onAddRetirementPerson: () -> Unit = {},
 ) {
     Column(modifier.fillMaxSize()) {
         QsTopBar(stringResource(R.string.overview_title)) {
@@ -174,6 +185,7 @@ fun OverviewScreen(
                         TopCategoriesCard(state, onOpenBudgets, onOpenCategory)
                         if (state.goals.isNotEmpty()) SavingCard(state.goals, onOpenSaving, onOpenGoal)
                         ReviewCard(state, onAction, onOpenTransaction, onOpenReviewList = { state.month?.let(onOpenReviewList) })
+                        state.retirement?.let { RetirementCard(it, onOpenRetirement, onAddRetirementPerson) }
                         if (state.connections.isNotEmpty()) SyncCard(state.connections, state.linkPreparing, onOpenAccounts) { onAction(OverviewAction.FixConnection(it)) }
                     }
                 }
@@ -475,6 +487,50 @@ internal fun SavingCard(goals: List<GoalRow>, onOpenSaving: () -> Unit, onOpenGo
     }
 }
 
+/**
+ * Retirement, just above the account card: today's combined balance and the household's monthly income after tax
+ * (one tap target that opens Retirement). Before anyone is added: one line and "Add a person".
+ */
+@Composable
+internal fun RetirementCard(card: RetirementCardModel, onOpen: () -> Unit, onAddPerson: () -> Unit) {
+    val c = QsTheme.colors
+    when (card) {
+        is RetirementCardModel.Summary -> {
+            val o = card.overview
+            QsCard(Modifier.semantics { contentDescription = o.description }, onClick = onOpen) {
+                // The card reads as one sentence (the shared description); the parts below are visual only.
+                Column(Modifier.clearAndSetSemantics {}) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(o.title, style = QsTheme.type.captionMedium, color = c.muted, modifier = Modifier.weight(1f))
+                        Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
+                    }
+                    MoneyText(o.balance, style = QsTheme.type.detailTitle, modifier = Modifier.padding(top = 2.dp))
+                    Text(
+                        buildAnnotatedString {
+                            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = c.ink)) { append(o.monthly) }
+                            withStyle(SpanStyle(color = c.muted)) { append(" ${o.rest}") }
+                        },
+                        style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers),
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
+        }
+        RetirementCardModel.SetUp -> QsCard(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)) {
+            Text(stringResource(R.string.overview_retirement_title), style = QsTheme.type.cardTitle, color = c.ink, modifier = Modifier.semantics { heading() })
+            Text(stringResource(R.string.overview_retirement_body), style = QsTheme.type.small, color = c.muted, modifier = Modifier.padding(top = 4.dp))
+            // Pulled left by the button's own 12dp padding so the icon lines up with the card's text.
+            QsTextButton(
+                stringResource(R.string.retirement_add_person),
+                onAddPerson,
+                icon = QsIcons.Plus,
+                modifier = Modifier.offset(x = (-12).dp),
+                accessibilityLabel = stringResource(R.string.overview_retirement_add_a11y),
+            )
+        }
+    }
+}
+
 @Composable
 private fun SyncCard(connections: List<SyncRowModel>, preparing: LinkTarget?, onOpenAccounts: () -> Unit, onFix: (String) -> Unit) {
     val c = QsTheme.colors
@@ -566,6 +622,8 @@ fun previewOverviewState(
     data: FakeQualitySpendData = FakeQualitySpendData(includeReauthExample = false),
     /** The Saving card: the sample goals, kept in the first checking/savings account [data] has. */
     withGoals: Boolean = false,
+    /** The Retirement card (null = no card, as while it loads). */
+    retirement: Retirement? = null,
 ): OverviewUiState {
     val backend = FakeBackend(data)
     val home = data.connections.flatMap { it.accounts }.firstOrNull { it.canHoldGoal }?.id
@@ -573,6 +631,7 @@ fun previewOverviewState(
         Loadable(backend.overview.overview(data.month).value.value),
         data.month, data.today, data.now, backend.categories::nameOf,
         goals = if (withGoals) data.goals.map { it.copy(accountId = home) } else null,
+        retirement = retirement,
     )
 }
 

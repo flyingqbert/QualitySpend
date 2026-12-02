@@ -18,6 +18,7 @@ import com.qualityspend.shared.repo.CategoriesRepository
 import com.qualityspend.shared.repo.ConnectionsRepository
 import com.qualityspend.shared.repo.GoalsRepository
 import com.qualityspend.shared.repo.OverviewRepository
+import com.qualityspend.shared.repo.RetirementRepository
 import com.qualityspend.shared.repo.TransactionsRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,6 +50,8 @@ class OverviewViewModel(
     private val clock: AppClock,
     /** The Saving card: goals come only from here (edits show at once). */
     private val goals: GoalsRepository,
+    /** The Retirement card: read-only here, so no second view model (the goals one exists for its sheets). */
+    private val retirement: RetirementRepository,
 ) : ViewModel() {
 
     private val month = MutableStateFlow(clock.currentMonth())
@@ -59,12 +62,13 @@ class OverviewViewModel(
         month,
         categories.categories,
         local,
-        combine(plaid.state, goals.goals) { p, g -> p to g.value },
-    ) { o, m, _, l, (p, g) ->
+        combine(plaid.state, goals.goals, retirement.retirement) { p, g, r -> Triple(p, g.value, r.value) },
+    ) { o, m, _, l, (p, g, r) ->
         overviewUiState(
             o, m, clock.today(), clock.now(), categories::nameOf,
             l.copy(linkPreparing = p.preparing, pendingPlaidLink = p.pending, message = l.message ?: p.message),
             goals = g,
+            retirement = r,
         )
     }
         .stateIn(
@@ -89,6 +93,7 @@ class OverviewViewModel(
         refresh()
         // Goals aren't tied to a month: on load and pull-to-refresh only (a second asker shares the request).
         viewModelScope.launch { goals.refresh() }
+        viewModelScope.launch { retirement.refresh() }
         viewModelScope.launch { categories.refresh() }
     }
 
@@ -141,6 +146,8 @@ class OverviewViewModel(
             overview.refresh(month.value)
             // A sync also sets savings contributions aside on the server.
             goals.refresh()
+            // Typed in by hand, but another device may have changed it.
+            retirement.refresh()
             local.update { it.copy(syncing = false, message = r.syncMessage()) }
         }
     }

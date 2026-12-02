@@ -11,6 +11,10 @@ import com.qualityspend.shared.fake.FakeQualitySpendData
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import org.junit.Rule
+import com.qualityspend.app.feature.overview.RetirementCard
+import com.qualityspend.app.feature.overview.RetirementCardModel
+import com.qualityspend.shared.model.Retirement
+import kotlin.test.assertNotNull
 import org.junit.Test
 
 /** m-home from the November 2026 sample data. */
@@ -35,6 +39,36 @@ class OverviewSnapshotTest {
             paparazzi.snap("overview_saving_card", look) {
                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
                     com.qualityspend.app.feature.overview.SavingCard(previewOverviewState(withAccountForGoals, withGoals = true).goals, {}, {})
+                }
+            }
+        }
+    }
+
+    /** Tall enough to reach the account card at the bottom of Overview (taller still at 150%). */
+    private fun tall(look: Look) = Phone.copy(screenHeight = if (look == Look.LargeFont) 4300 else 3000)
+
+    /** The Retirement card just above the account card. */
+    @Test fun retirement() {
+        val state = previewOverviewState(retirement = FakeQualitySpendData().retirement).copy(reviewCount = 0, reviewRows = emptyList())
+        for (look in Look.entries) paparazzi.snap("overview_retirement", look, tall(look)) { OverviewScreen(state, {}, {}, {}, {}, {}) }
+    }
+
+    /** Before anyone is added: "Retirement", one line, "Add a person". */
+    @Test fun retirementSetUp() {
+        val state = previewOverviewState(retirement = Retirement()).copy(reviewCount = 0, reviewRows = emptyList())
+        for (look in Look.entries) paparazzi.snap("overview_retirement_setup", look, tall(look)) { OverviewScreen(state, {}, {}, {}, {}, {}) }
+    }
+
+    /** Both Retirement cards on their own, so they're fully visible at 150%. */
+    @Test fun retirementCards() {
+        for (look in Look.entries) {
+            paparazzi.snap("overview_retirement_cards", look) {
+                androidx.compose.foundation.layout.Column(
+                    androidx.compose.ui.Modifier.padding(16.dp),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                ) {
+                    RetirementCard(assertNotNull(previewOverviewState(retirement = FakeQualitySpendData().retirement).retirement), {}, {})
+                    RetirementCard(RetirementCardModel.SetUp, {}, {})
                 }
             }
         }

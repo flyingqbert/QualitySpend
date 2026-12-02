@@ -39,6 +39,9 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
                 // "All goals": Budgets on its Saving side, even if the tab was left on Spending.
                 onOpenSaving = { navController.navigateToTab(BudgetsRoute(saving = true), restore = false) },
                 onOpenAccounts = { navController.navigateToTab(AccountsRoute) },
+                onOpenRetirement = { navController.navigate(RetirementRoute) },
+                // Before setup: straight to the wizard (Cancel comes back here; Save lands on Retirement).
+                onAddRetirementPerson = { navController.navigate(AddRetirementPersonRoute) },
                 // Same as Budgets: arguments must win over the Transactions tab's saved filters.
                 onOpenCategory = { id, month ->
                     navController.navigateToTab(TransactionsRoute(categoryId = id, month = month.toArg()), restore = false)
@@ -87,8 +90,12 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
         composable<AddRetirementPersonRoute> {
             AddRetirementPersonScreenRoute(
                 onClose = { navController.popBackStack() },
-                // Back to Retirement, which shows the new person.
-                onSaved = { navController.popBackStack(RetirementRoute, inclusive = false) },
+                // Back to Retirement, which shows the new person; from Overview's card, Retirement replaces the wizard.
+                onSaved = {
+                    if (!navController.popBackStack(RetirementRoute, inclusive = false)) {
+                        navController.navigate(RetirementRoute) { popUpTo<AddRetirementPersonRoute> { inclusive = true } }
+                    }
+                },
             )
         }
         composable<ManageCategoriesRoute> { entry ->

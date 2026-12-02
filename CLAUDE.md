@@ -96,3 +96,5 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
 - Not started: iOS app (SwiftUI on `shared`; add SKIE for Swift-friendly Flows/sealed types), web app,
   Google Cloud deployment (Cloud Run, Cloud SQL, Cloud Tasks, KMS), push notifications.
 - Plaid production (real BCU card) uses the free Trial plan; switching to paid Production ends Trial.
+- Retirement calculator: done (typed in by hand, 1–2 people; wireframe v5). Its Overview card sits directly above
+  the account card (Matt's call; keep it there) and opens Retirement. Pulling balances from Plaid is not built.

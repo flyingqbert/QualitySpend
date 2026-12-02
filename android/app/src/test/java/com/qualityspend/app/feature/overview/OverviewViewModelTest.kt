@@ -9,13 +9,14 @@ import com.qualityspend.shared.fake.FakeBackend
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class OverviewViewModelTest : VmTest() {
     private val backend = FakeBackend()
-    private fun vm() = OverviewViewModel(backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, backend.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), backend.clock, backend.goals)
+    private fun vm() = OverviewViewModel(backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, backend.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), backend.clock, backend.goals, backend.retirement)
 
     @Test fun `maps the November sample like m-home`() = runVm {
         val vm = vm(); collect(vm.state)
@@ -102,7 +103,7 @@ class OverviewViewModelTest : VmTest() {
         val data = FakeQualitySpendData(includeReauthExample = false)
         val b = FakeBackend(data)
         b.connectionsRepo.remove(FakeQualitySpendData.ITEM_BCU)
-        val vm = OverviewViewModel(b.overview, b.transactions, b.connectionsRepo, b.categories, b.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(b.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), b.clock, b.goals); collect(vm.state)
+        val vm = OverviewViewModel(b.overview, b.transactions, b.connectionsRepo, b.categories, b.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(b.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), b.clock, b.goals, b.retirement); collect(vm.state)
         b.overview.refresh(data.month)
         assertTrue(vm.state.value.noConnections)
     }
@@ -118,5 +119,24 @@ class OverviewViewModelTest : VmTest() {
         assertEquals(listOf("Couch"), vm.state.value.goals.map { it.model.categoryName })
         vm.onAction(OverviewAction.PickMonth(kotlinx.datetime.YearMonth(2026, 10)))
         assertEquals(emptyList(), vm.state.value.goals)
+    }
+
+    @Test fun `Retirement card shows the household and follows edits`() = runVm {
+        val vm = vm(); collect(vm.state)
+        val card = assertIs<RetirementCardModel.Summary>(vm.state.value.retirement).overview
+        assertEquals("Retirement savings today", card.title)
+        assertEquals("\$1,424,373.39", card.balance)
+        assertTrue(card.line.endsWith("/mo after tax starting in 2041"), card.line)
+        backend.retirement.setBalance(FakeQualitySpendData.PERSON_KELLY, com.qualityspend.shared.model.Money(50_000_000))
+        assertEquals("\$1,507,700.58", assertIs<RetirementCardModel.Summary>(vm.state.value.retirement).overview.balance)
+        // Not tied to the month on screen: still there on October.
+        vm.onAction(OverviewAction.PickMonth(kotlinx.datetime.YearMonth(2026, 10)))
+        assertIs<RetirementCardModel.Summary>(vm.state.value.retirement)
+    }
+
+    @Test fun `Retirement card before setup`() = runVm {
+        backend.setRetirement(com.qualityspend.shared.model.Retirement())
+        val vm = vm(); collect(vm.state)
+        assertEquals(RetirementCardModel.SetUp, vm.state.value.retirement)
     }
 }
