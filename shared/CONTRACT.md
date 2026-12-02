@@ -228,7 +228,15 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   waits 4 yrs · draws 40 yrs", timeline TalkBack, "At withdrawals, Sep 2039", Today / Added / Growth in compact money),
   `together(people, household)` (2 people only), `income(household, settings)` (the dock: both views before/after tax, the
   "28% tax" link), `overview(retirement, today)` ("Retirement savings today", "$12,751/mo after tax starting in 2041"; null with
-  nobody), `chartReadout` / `chartScrubReadout` / `chartDescription` / `chartTable`, `stopSummary`, `ageTodayText`.
+  nobody), `chartReadout` / `chartScrubReadout` / `chartDescription` / `chartTable`, `chartValueAxis` (round gridlines:
+  "$0", "$2M", "$0.5M", "$250K") / `chartYearTicks` (today's year, then every 20th; a wider gap at large text),
+  `chartSeries` (stacked band tops, stop / withdrawal markers, drag readouts), `stopSummary`, `ageTodayText`, and the
+  editors' sentences: `payText` ("$102,948 · 4%, employer 75% up to 4%"), `paySummary(form)` ("$7,206 a year goes in: …"),
+  `withdrawalFixText` / `withdrawalFixButton` ("Start at 62"), `visitMessage` (the Undo snackbar: "Kelly stops working Jul 2038").
+- Retirement input (`model/RetirementInput.kt`, shared by person settings and the Add person wizard, same limits as
+  `RetirementMath.problem`): `parseAmount` / `parsePercent` ("2.5" → 250 bp), `amountText` / `percentText`, `birthRange`
+  (18 to 100 today, not after the stop month), `stopRange` (this month to when withdrawals start), `withdrawalFixAge`,
+  and `RetirementPayForm` (typed pay fields → `validate()` with an error sentence per field, `values()` → `RetirementPay`).
 
 ## Repositories (`shared.repo`)
 
@@ -394,7 +402,8 @@ newer replaced it; Undo = `updatePerson(id, snapshot.toDraft())`), `setBalance(i
 `addPerson(draft)` (on `Ok`; a third fails locally "Two people max."), `deletePerson(id)` (optimistic, restored on failure).
 Validation is `RetirementMath.problem(...)`, shared with the server. The math (`RetirementMath`, a port of the reference calc.js
 that reproduces Matt's sheet to the cent) runs on device: `project(person, settings, today)`, `household(...)` (both income
-views, `fullFrom` = when everyone draws, Together sums), `series(...)` / `chart(...)`. Withdrawals start the month the person
+views, `fullFrom` = when everyone draws, Together sums), `series(...)` / `chart(...)`, `yearlyContribution(...)` (also for
+typed answers not saved yet: the pay editor's live sum), `earliestWithdrawalAge(birth, stop)` (the "Start at 62" fix). Withdrawals start the month the person
 turns `withdrawalAge`, never before the stop month (or today); the employer match is capped at the contribution %. Fake data:
 Matt (born Sep 1979, stops Sep 2035) and Kelly (born Jul 1981, stops Jul 2037), 7% / 5%, 28% tax (`PERSON_MATT`,
 `PERSON_KELLY`); `FakeBackend.setRetirement(...)` for the empty and one-person states.

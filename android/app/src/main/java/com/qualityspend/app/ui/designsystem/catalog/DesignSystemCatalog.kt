@@ -72,7 +72,9 @@ import com.qualityspend.app.ui.designsystem.theme.QsTheme
 import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
 import com.qualityspend.app.ui.designsystem.components.MonthGridPicker
 import com.qualityspend.app.ui.designsystem.components.MonthGridPickerSheet
+import com.qualityspend.app.ui.designsystem.components.QsConfirmDialog
 import com.qualityspend.app.ui.designsystem.components.QsSlider
+import com.qualityspend.app.ui.designsystem.components.QsStepper
 import com.qualityspend.app.ui.designsystem.components.sliderSteps
 import com.qualityspend.app.ui.designsystem.components.PersonSwatch
 import androidx.compose.runtime.getValue
@@ -365,6 +367,36 @@ fun CatalogMonthPickerSheet() = Column(Modifier.fillMaxSize().background(QsTheme
     }
 }
 
+/** QsStepper (Retirement's withdrawal age and years), the dock's compact slider and the inline confirm dialog. */
+@Composable
+fun CatalogStepper() = CatalogPage("Stepper & dialog") {
+    Caption("Stepper")
+    var age by remember { mutableStateOf(60) }
+    QsStepper(value = age.toString(), label = "Age", onDecrement = { age-- }, onIncrement = { age++ }, canDecrement = age > 56, valueDescription = "$age years old")
+    QsStepper(value = "1 yrs", label = "Years", onDecrement = {}, onIncrement = {}, canDecrement = false)
+    Caption("Compact slider (side label)")
+    QsSlider(
+        label = "Before retirement",
+        value = 7f,
+        valueText = "7%",
+        onValueChange = {},
+        valueRange = 0f..15f,
+        steps = sliderSteps(0, 1500, 50),
+        sideLabelWidth = 118.dp,
+        valueNote = "of 15%",
+    )
+    Caption("Confirm dialog")
+    QsConfirmDialog(
+        title = "Delete Matt?",
+        body = "Household income drops to \$4,402 a month after tax (spend it down). This can't be undone.",
+        confirmLabel = "Delete",
+        onConfirm = {},
+        onDismiss = {},
+        destructive = true,
+        inline = true,
+    )
+}
+
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P1() = QualitySpendTheme { CatalogButtons() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P2() = QualitySpendTheme { CatalogChips() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P3() = QualitySpendTheme { CatalogRows() }
@@ -375,3 +407,4 @@ fun CatalogMonthPickerSheet() = Column(Modifier.fillMaxSize().background(QsTheme
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P8() = QualitySpendTheme { CatalogSliders() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P9() = QualitySpendTheme { CatalogMonthPicker() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P10() = QualitySpendTheme { CatalogMonthPickerSheet() }
+@Preview(widthDp = 390, heightDp = 844) @Composable private fun P11() = QualitySpendTheme { CatalogStepper() }

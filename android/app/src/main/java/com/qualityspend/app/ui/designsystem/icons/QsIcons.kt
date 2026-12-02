@@ -54,6 +54,11 @@ object QsIcons {
         "M10 8.5h4",
     )
     val Plus = icon("Plus", "M12 5v14M5 12h14")
+    val Minus = icon("Minus", "M5 12h14")
+    /** Retirement: a person's settings (the gear next to the name). */
+    val Settings = icon("Settings", circle(12f, 12f, 3f), "M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7")
+    /** Retirement: a person in the plan ("Add a person", "Two people max"). */
+    val Person = icon("Person", circle(12f, 8f, 4f), "M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6")
     val Search = icon("Search", circle(11f, 11f, 7f), "m20 20-3.5-3.5")
     val Sync = icon("Sync", "M20 12a8 8 0 1 1-2.34-5.66", "M20 4v5h-5")
     val Devices = icon("Devices", rect(2f, 4f, 14f, 10f, 1.5f), "M6 18h6", rect(17f, 8f, 5f, 12f, 1f))

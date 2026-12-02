@@ -6,7 +6,9 @@ import com.qualityspend.shared.model.RetirementChart
 import com.qualityspend.shared.model.RetirementHousehold
 import com.qualityspend.shared.model.RetirementMath
 import com.qualityspend.shared.model.RetirementParts
+import com.qualityspend.shared.model.RetirementPayForm
 import com.qualityspend.shared.model.RetirementPerson
+import com.qualityspend.shared.model.RetirementPersonDraft
 import com.qualityspend.shared.model.RetirementProjection
 import com.qualityspend.shared.model.RetirementSettings
 import kotlinx.datetime.TimeZone
@@ -14,6 +16,8 @@ import kotlinx.datetime.YearMonth
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.yearMonth
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.max
 import kotlin.math.roundToLong
 
 /**
@@ -121,6 +125,48 @@ object RetirementDisplay {
         parts = parts(r.parts),
     )
 
+    // ---------- Editors (person settings and the Add person wizard) ----------
+
+    /** "$102,948 · 4%, employer 75% up to 4%" (", pension 3%"); "$182,199 · no contributions". */
+    fun payText(d: RetirementPersonDraft): String {
+        val contributions = when {
+            d.contributionBp == 0 && d.pensionBp == 0 -> "no contributions"
+            d.contributionBp == 0 -> "pension ${percent(d.pensionBp)}"
+            else -> "${percent(d.contributionBp)}, employer ${percent(d.matchBp)} up to ${percent(d.matchUpToBp)}" +
+                if (d.pensionBp > 0) ", pension ${percent(d.pensionBp)}" else ""
+        }
+        return "${dollars(d.salary)} · $contributions"
+    }
+
+    /** The live sum under the pay fields: "$7,206 a year goes in: $4,118 contribution + $3,088 match."; null while a field is wrong. */
+    fun paySummary(form: RetirementPayForm): String? {
+        val c = form.values()?.contribution ?: return null
+        return when {
+            c.total.cents < 50 -> "Nothing goes in while working."
+            c.pension.cents >= 50 -> "${dollars(c.total)} a year goes in: ${dollars(c.you)} contribution + ${dollars(c.match)} match + ${dollars(c.pension)} pension."
+            else -> "${dollars(c.total)} a year goes in: ${dollars(c.you)} contribution + ${dollars(c.match)} match."
+        }
+    }
+
+    /** "Turns 60 in Jul 2041, before stopping work in Jul 2043. Move the stop date or start withdrawals at 62." */
+    fun withdrawalFixText(p: RetirementPerson, fixAge: Int): String =
+        "Turns ${p.withdrawalAge} in ${Formatters.monthShort(RetirementMath.turns(p.birthMonth, p.withdrawalAge))}, before stopping work in " +
+            "${Formatters.monthShort(p.stopWorkMonth)}. Move the stop date or start withdrawals at $fixAge."
+
+    /** "Start at 62". */
+    fun withdrawalFixButton(fixAge: Int): String = "Start at $fixAge"
+
+    /**
+     * The snackbar after a tap-save editor closes: what changed, newest field first (withdrawal age, stop month, birth
+     * month, years). "Kelly stops working Jul 2038".
+     */
+    fun visitMessage(name: String, before: RetirementPersonDraft, now: RetirementPersonDraft): String = when {
+        now.withdrawalAge != before.withdrawalAge -> "$name's withdrawals now start at ${now.withdrawalAge}"
+        now.stopWorkMonth != before.stopWorkMonth -> "$name stops working ${Formatters.monthShort(now.stopWorkMonth)}"
+        now.birthMonth != before.birthMonth -> "$name's birth date is now ${Formatters.monthShort(now.birthMonth)}"
+        else -> "$name's money now lasts ${now.retirementYears} years"
+    }
+
     // ---------- Household ----------
 
     /** The read-only "Together" card (2 people only; null otherwise). */
@@ -192,6 +238,51 @@ object RetirementDisplay {
     fun chartDescription(c: RetirementChart, people: List<RetirementPerson>): String =
         "Stacked balance over time for ${people.joinToString(" and ") { it.name }}. Peaks at ${compact(c.peak)} in " +
             "${Formatters.monthShort(c.peakMonth)}, reaches \$0 by ${c.endYear}."
+
+    /**
+     * What the stacked chart draws: each person's band top at every whole year (everyone up to and including them), a
+     * marker where each stops working (hollow; none when already stopped) and where withdrawals start (filled), on top of
+     * their band, and the drag readout for each year.
+     */
+    fun chartSeries(c: RetirementChart, people: List<RetirementPerson>): RetirementChartSeries = RetirementChartSeries(
+        tops = people.indices.map { i -> c.years.indices.map { k -> Money((0..i).sumOf { c.values[it][k].cents }) } },
+        markers = people.indices.flatMap { i ->
+            listOfNotNull(
+                c.stopYears[i]?.let { y -> RetirementChartMarker(y, c.stackedAt(i, y), people[i].position, stop = true) },
+                c.withdrawalYears[i].let { y -> RetirementChartMarker(y, c.stackedAt(i, y), people[i].position, stop = false) },
+            )
+        },
+        scrubReadouts = c.years.map { chartScrubReadout(c, people, it) },
+    )
+
+    /**
+     * The chart's value axis: a round step that fits the peak in about 3 gridlines, the top a step above the peak (+5%),
+     * labeled "$0", "$2M", "$0.5M", "$250K".
+     */
+    fun chartValueAxis(c: RetirementChart): RetirementAxis {
+        val peakDollars = c.peak.cents / 100.0
+        val step = AXIS_STEPS.firstOrNull { peakDollars / it <= 3.2 } ?: (ceil(peakDollars / 3.2 / 10_000_000) * 10_000_000).toLong()
+        val top = max(step, ceil(peakDollars * 1.05 / step).toLong() * step)
+        val ticks = (0..top / step).map { k -> Money.dollars(k * step).let { RetirementTick(it, axisLabel(k * step)) } }
+        return RetirementAxis(Money.dollars(top), ticks)
+    }
+
+    /**
+     * The year axis: today's year, then every 20th year (2040, 2060, …) up to the chart's end, skipping any closer than
+     * [minGapYears] to today's (a wider gap at large text, so labels don't collide).
+     */
+    fun chartYearTicks(c: RetirementChart, minGapYears: Int = 10): List<Int> {
+        val start = c.years.first()
+        return listOf(start) + (((start / 20) + 1) * 20..c.endYear step 20).filter { it - start >= minGapYears }
+    }
+
+    private val AXIS_STEPS = listOf(10_000L, 25_000L, 50_000L, 100_000L, 250_000L, 500_000L, 1_000_000L, 2_000_000L, 5_000_000L)
+
+    private fun axisLabel(dollars: Long): String = when {
+        dollars == 0L -> "$0"
+        dollars >= 250_000 -> "$" + percentText(dollars / 10_000).removeSuffix("%") + "M" // hundredths of a million read like basis points
+        else -> "$${dollars / 1000}K"
+    }
 
     /** "Show as table": Year, each person, Together (2 people). Rows: today's year, then every 5th year, then the last. */
     fun chartTable(c: RetirementChart, people: List<RetirementPerson>): RetirementTable {
@@ -268,5 +359,17 @@ data class RetirementOverview(
 ) {
     val line: String get() = "$monthly $rest"
 }
+
+/** [tops]: [person][yearIndex]; [scrubReadouts]: by year index. */
+data class RetirementChartSeries(val tops: List<List<Money>>, val markers: List<RetirementChartMarker>, val scrubReadouts: List<String>)
+
+/** A phase marker on a person's band ([position] = their color slot): [stop] = stops working, else withdrawals start. */
+data class RetirementChartMarker(val year: Double, val value: Money, val position: Int, val stop: Boolean)
+
+/** A value-axis gridline: where it sits and its label ("$2M"). */
+data class RetirementTick(val value: Money, val label: String)
+
+/** The chart's value axis: [max] is the top of the plot. */
+data class RetirementAxis(val max: Money, val ticks: List<RetirementTick>)
 
 data class RetirementTable(val header: List<String>, val rows: List<List<String>>)

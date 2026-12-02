@@ -237,4 +237,30 @@ class RetirementMathTest {
         assertNotNull(RetirementMath.problem(RetirementSettings(1550, 500, 2800)))
         assertNotNull(RetirementMath.problem(RetirementSettings(700, 1250, 2800)))
     }
+
+    @Test fun `earliest withdrawal age that doesn't start before the stop month`() {
+        // Kelly (Jul 1981) stopping Jul 2043 turns 62 that month; stopping Aug 2043 needs 63.
+        assertEquals(62, RetirementMath.earliestWithdrawalAge(YearMonth(1981, 7), YearMonth(2043, 7)))
+        assertEquals(63, RetirementMath.earliestWithdrawalAge(YearMonth(1981, 7), YearMonth(2043, 8)))
+        assertEquals(62, RetirementMath.earliestWithdrawalAge(YearMonth(1981, 7), YearMonth(2043, 1)))
+        // Typed answers: Kelly's $102,948 at 4% with a 75% match up to 4% is $7,206 a year.
+        val c = RetirementMath.yearlyContribution(Money.dollars(102_948), 400, 7_500, 400, 0)
+        assertEquals(RetirementMath.yearlyContribution(kelly), c)
+        assertEquals("\$7,206", RetirementDisplay.dollars(c.total))
+    }
+
+    @Test fun `chart axes`() {
+        val chart = RetirementMath.chart(both, rates(700, 500), today)
+        val axis = RetirementDisplay.chartValueAxis(chart)
+        assertEquals(listOf("\$0", "\$2M", "\$4M"), axis.ticks.map { it.label })
+        assertEquals(Money.dollars(4_000_000), axis.max)
+        val one = RetirementDisplay.chartValueAxis(RetirementMath.chart(listOf(matt), rates(700, 500), today))
+        assertEquals(listOf("\$0", "\$1M", "\$2M", "\$3M"), one.ticks.map { it.label })
+        val small = RetirementDisplay.chartValueAxis(RetirementMath.chart(listOf(matt.copy(balance = Money.dollars(1_000), salary = Money(0))), rates(0, 0), today))
+        assertEquals(listOf("\$0", "\$10K"), small.ticks.map { it.label })
+        val half = RetirementDisplay.chartValueAxis(RetirementMath.chart(listOf(matt.copy(balance = Money.dollars(1_000_000), salary = Money(0))), rates(0, 0), today))
+        assertEquals("\$0.5M", half.ticks[1].label)
+        assertEquals(listOf(2026, 2040, 2060, 2080), RetirementDisplay.chartYearTicks(chart))
+        assertEquals(listOf(2026, 2060, 2080), RetirementDisplay.chartYearTicks(chart, minGapYears = 25))
+    }
 }

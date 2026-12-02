@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Retirement screen (wireframe v5). Numbers, dates and the phase / income lines come from shared RetirementDisplay. -->
+    <string name="retirement_title">Retirement</string>
+    <string name="retirement_empty_title">See what your savings pay each month</string>
+    <string name="retirement_empty_body">Type in each person\'s balance, contributions and dates. Up to 2 people.</string>
+    <string name="retirement_add_person">Add a person</string>
+    <string name="retirement_two_max">A plan covers up to 2 people</string>
+    <string name="retirement_settings_description">%1$s\'s settings</string>
+    <string name="retirement_balance_today">Balance today</string>
+    <string name="retirement_together">Together</string>
+    <string name="retirement_sum_at_starts">Sum at each start</string>
+    <string name="retirement_where_from">Where it comes from</string>
+    <string name="retirement_where_from_together">Where it comes from, together</string>
+    <string name="retirement_assumptions">Changes save as you make them: returns for the household, answers per person. Spend it down ends at $0 after the years you set; keep the principal lives on returns only. Returns are yearly averages; contributions stop when someone stops working; no raises, inflation or Social Security.</string>
+    <string name="retirement_reset_returns">Reset returns to %1$s / %2$s</string>
+
+    <string name="retirement_now">Now</string>
+
+    <!-- Chart -->
+    <string name="retirement_chart_stops">Stops</string>
+    <string name="retirement_chart_draws">Draws</string>
+    <string name="retirement_chart_table">Table</string>
+    <string name="retirement_chart_hide_table">Hide table</string>
+    <string name="retirement_chart_show_table_description">Show as table</string>
+
+    <!-- Dock -->
+    <string name="retirement_spend_down">Spend it down</string>
+    <string name="retirement_keep_principal">Keep the principal</string>
+    <string name="retirement_before_retirement">Before retirement</string>
+    <string name="retirement_after_retirement">After retirement</string>
+    <string name="retirement_return_description">Return %1$s</string>
+    <string name="retirement_return_value">%1$s a year</string>
+    <string name="retirement_returns">Returns</string>
+    <string name="retirement_return_of">of %1$s</string>
+
+    <!-- Balance sheet -->
+    <string name="retirement_balance_title">%1$s\'s balance</string>
+    <string name="retirement_balance_updated">Updated %1$s</string>
+    <string name="retirement_balance_label">All retirement accounts, today</string>
+    <string name="retirement_balance_field">Balance in dollars</string>
+
+    <!-- Person settings -->
+    <string name="retirement_person_settings">%1$s\'s settings</string>
+    <string name="retirement_name">Name</string>
+    <string name="retirement_birth_date">Birth date</string>
+    <string name="retirement_pay">Pay and contributions</string>
+    <string name="retirement_stops_working">Stops working</string>
+    <string name="retirement_withdrawals_start_at">Withdrawals start at</string>
+    <string name="retirement_money_lasts">Money needs to last</string>
+    <string name="retirement_delete_person">Delete person</string>
+    <string name="retirement_birth_value">%1$s · %2$s</string>
+    <string name="retirement_withdrawal_value">%1$d · %2$s</string>
+    <string name="retirement_years_value">%1$d years · to %2$s</string>
+
+    <!-- Delete -->
+    <string name="retirement_delete_title">Delete %1$s?</string>
+    <string name="retirement_delete_body">Household income drops to %1$s a month after tax (spend it down). This can\'t be undone.</string>
+    <string name="retirement_delete_body_last">The plan will be empty. This can\'t be undone.</string>
+    <string name="retirement_delete">Delete</string>
+
+    <!-- Tax -->
+    <string name="retirement_tax_title">Tax in retirement</string>
+    <string name="retirement_tax_subtitle">One flat rate on withdrawals, for both people</string>
+    <string name="retirement_tax_other">Other</string>
+    <string name="retirement_tax_field">Tax rate in percent</string>
+
+    <!-- Field editors (also the Add person wizard's steps) -->
+    <string name="retirement_tapping_saves">Tapping saves</string>
+    <string name="retirement_birth_title">%1$s\'s birth date</string>
+    <string name="retirement_birth_subtitle">%1$s · tapping a month saves</string>
+    <string name="retirement_stop_title">%1$s stops working</string>
+    <string name="retirement_stop_subtitle">Now %1$s · tapping a month saves</string>
+    <string name="retirement_stop_latest">Latest: %1$s, when withdrawals start at %2$d.</string>
+    <string name="retirement_work_longer">Work longer: start withdrawals at %1$d</string>
+    <string name="retirement_age">Age</string>
+    <string name="retirement_age_value">%1$d years old</string>
+    <string name="retirement_start_label">%1$s, at %2$d</string>
+    <string name="retirement_start_label_stop">%1$s, at the stop date</string>
+    <string name="retirement_not_before_stop">Not before the stop date (%1$s, age %2$d).</string>
+    <string name="retirement_years_chip">%1$d yrs</string>
+    <string name="retirement_years_any">Or any number</string>
+    <string name="retirement_years_until">until %1$s, at %2$d</string>
+    <plurals name="retirement_years_count">
+        <item quantity="one">%1$d year</item>
+        <item quantity="other">%1$d years</item>
+    </plurals>
+    <string name="retirement_salary">Salary, per year</string>
+    <string name="retirement_puts_in">Puts in</string>
+    <string name="retirement_employer_adds">Employer adds</string>
+    <string name="retirement_match_stops_at">Match stops at</string>
+    <string name="retirement_pension">Pension</string>
+    <string name="retirement_of_pay">of pay</string>
+    <string name="retirement_of_contribution">of the contribution</string>
+    <string name="retirement_of_pay_optional">of pay, optional</string>
+</resources>

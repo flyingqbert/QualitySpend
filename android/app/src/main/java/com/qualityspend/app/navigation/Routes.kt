@@ -32,6 +32,8 @@ import kotlin.reflect.KClass
 @Serializable data object ManageCategoriesRoute
 /** [assignToTransactionId]: after creating, assign the new category to this transaction ("+ New category" in the picker). */
 @Serializable data class NewCategoryRoute(val assignToTransactionId: String? = null)
+/** The retirement calculator: chart, person cards and the docked income + return sliders (the dock replaces the tab bar). */
+@Serializable data object RetirementRoute
 
 /** The four bottom tabs, in order. */
 enum class TopLevelDestination(val label: String, val icon: ImageVector, val routeClass: KClass<*>, val route: Any) {
@@ -41,5 +43,5 @@ enum class TopLevelDestination(val label: String, val icon: ImageVector, val rou
     Accounts("Accounts", QsIcons.Accounts, AccountsRoute::class, AccountsRoute),
 }
 
-/** Full-screen editors with their own Cancel/Save bar hide the tab bar. */
-val routesWithoutBottomBar: Set<KClass<*>> = setOf(BudgetEditRoute::class, NewCategoryRoute::class)
+/** Full-screen editors with their own Cancel/Save bar (and Retirement, whose dock is its bottom bar) hide the tab bar. */
+val routesWithoutBottomBar: Set<KClass<*>> = setOf(BudgetEditRoute::class, NewCategoryRoute::class, RetirementRoute::class)

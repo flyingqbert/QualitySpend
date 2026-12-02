@@ -4,10 +4,11 @@ import androidx.compose.runtime.Composable
 import com.qualityspend.app.ui.designsystem.catalog.CatalogMonthPicker
 import com.qualityspend.app.ui.designsystem.catalog.CatalogMonthPickerSheet
 import com.qualityspend.app.ui.designsystem.catalog.CatalogSliders
+import com.qualityspend.app.ui.designsystem.catalog.CatalogStepper
 import org.junit.Rule
 import org.junit.Test
 
-/** QsSlider, MonthGridPicker (inline and in its sheet) and the person colors: light, dark and 150% font. */
+/** QsSlider, MonthGridPicker (inline and in its sheet), the person colors, QsStepper and the confirm dialog: light, dark and 150% font. */
 class DesignSystemControlsSnapshotTest {
     @get:Rule val paparazzi = phonePaparazzi()
 
@@ -18,4 +19,5 @@ class DesignSystemControlsSnapshotTest {
     @Test fun sliders() = allLooks("ds_sliders") { CatalogSliders() }
     @Test fun monthPicker() = allLooks("ds_month_picker") { CatalogMonthPicker() }
     @Test fun monthPickerSheet() = allLooks("ds_month_picker_sheet") { CatalogMonthPickerSheet() }
+    @Test fun stepper() = allLooks("ds_stepper") { CatalogStepper() }
 }

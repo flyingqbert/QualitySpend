@@ -223,9 +223,23 @@ object RetirementMath {
     /** The month the person turns [age]. */
     fun turns(birth: YearMonth, age: Int): YearMonth = YearMonth(birth.year + age, birth.month.number)
 
+    /**
+     * The youngest withdrawal age that doesn't start before [stop] (the "Start at 62" fix when withdrawals would land
+     * before the stop month): the age the person turns in or after [stop].
+     */
+    fun earliestWithdrawalAge(birth: YearMonth, stop: YearMonth): Int = ceilDiv(stop.index - birth.index, 12)
+
+    private fun ceilDiv(a: Int, b: Int): Int = -(-a).floorDiv(b)
+
     /** Employer match is capped at what the person puts in: salary × min(contribution, matchUpTo) × match. */
     fun yearlyContribution(p: RetirementPerson): RetirementContribution {
         val r = rawContribution(p.salary, p.contributionBp, p.matchBp, p.matchUpToBp, p.pensionBp)
+        return RetirementContribution(r[0].money, r[1].money, r[2].money, (r[0] + r[1] + r[2]).money)
+    }
+
+    /** The same for typed answers not saved yet (the pay editor's and the wizard's live sum). */
+    fun yearlyContribution(salary: Money, contributionBp: Int, matchBp: Int, matchUpToBp: Int, pensionBp: Int): RetirementContribution {
+        val r = rawContribution(salary, contributionBp, matchBp, matchUpToBp, pensionBp)
         return RetirementContribution(r[0].money, r[1].money, r[2].money, (r[0] + r[1] + r[2]).money)
     }
 

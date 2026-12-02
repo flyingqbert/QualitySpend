@@ -34,6 +34,7 @@ import kotlinx.coroutines.runBlocking
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModelOf
 import com.qualityspend.app.feature.goals.GoalsViewModel
+import com.qualityspend.app.feature.retirement.RetirementViewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
@@ -87,4 +88,5 @@ val viewModelsModule = module {
     viewModelOf(::RulesViewModel)
     viewModelOf(::ManageCategoriesViewModel)
     viewModelOf(::NewCategoryViewModel)
+    viewModel { RetirementViewModel(get(), get()) }
 }

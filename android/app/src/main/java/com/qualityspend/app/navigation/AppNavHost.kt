@@ -16,6 +16,7 @@ import com.qualityspend.app.feature.categories.NewCategoryRoute as NewCategorySc
 import com.qualityspend.app.feature.common.toArg
 import com.qualityspend.app.feature.detail.TransactionDetailRoute as TransactionDetailScreenRoute
 import com.qualityspend.app.feature.overview.OverviewRoute as OverviewScreenRoute
+import com.qualityspend.app.feature.retirement.RetirementRoute as RetirementScreenRoute
 import com.qualityspend.app.feature.rules.RulesRoute as RulesScreenRoute
 import com.qualityspend.app.feature.split.SplitRoute as SplitScreenRoute
 import com.qualityspend.app.feature.transactions.TransactionsRoute as TransactionsScreenRoute
@@ -76,6 +77,13 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
         composable<SplitRoute> { SplitScreenRoute(onBack = { navController.popBackStack() }) }
         composable<BudgetEditRoute> { BudgetEditScreenRoute(onBack = { navController.popBackStack() }) }
         composable<RulesRoute> { RulesScreenRoute(onBack = { navController.popBackStack() }) }
+        composable<RetirementRoute> {
+            RetirementScreenRoute(
+                onBack = { navController.popBackStack() },
+                // The Add person wizard (AddRetirementPersonRoute) comes in phase 4.
+                onAddPerson = {},
+            )
+        }
         composable<ManageCategoriesRoute> { entry ->
             // Set by New category's "Use Groceries": open that category's editor on return.
             val openCategoryId by entry.savedStateHandle.getStateFlow<String?>(OPEN_CATEGORY_KEY, null).collectAsState()

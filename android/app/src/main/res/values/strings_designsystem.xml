@@ -11,4 +11,7 @@
     <!-- MonthGridPicker -->
     <string name="ds_previous_year">Previous year</string>
     <string name="ds_next_year">Next year</string>
+    <!-- QsStepper: "Fewer, Age" / "More, Age" -->
+    <string name="ds_stepper_less">Fewer, %1$s</string>
+    <string name="ds_stepper_more">More, %1$s</string>
 </resources>
