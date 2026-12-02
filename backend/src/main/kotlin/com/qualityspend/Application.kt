@@ -1,5 +1,6 @@
 package com.qualityspend
 
+import com.qualityspend.service.BillsService
 import com.qualityspend.auth.installAuth
 import com.qualityspend.config.AppConfig
 import com.qualityspend.crypto.AesGcmTokenCipher
@@ -73,6 +74,7 @@ class Services(
     val rules = RuleService(db, categorizer)
     val transactions = TransactionService(db, categorizer)
     val budgets = BudgetService(db, clock)
+    val bills = BillsService(db)
     val savingsJob = savingsJobFactory(db, clock)
     val savings = SavingsService(db, savingsJob, clock)
     val sync = SyncService(db, plaid, cipher, categorizer, savingsJob)

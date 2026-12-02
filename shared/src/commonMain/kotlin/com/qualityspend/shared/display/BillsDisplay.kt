@@ -1,0 +1,45 @@
+package com.qualityspend.shared.display
+
+import com.qualityspend.shared.model.BillCard
+import com.qualityspend.shared.model.BillPoint
+import com.qualityspend.shared.model.Money
+
+/** "$169.02", "$0.00", or "—" for a month without an amount. */
+val BillCard.amountText: String get() = amount?.format() ?: "—"
+
+/** TalkBack / VoiceOver for a card: "Phone, AT&T, $162.55, paid". */
+val BillCard.accessibilityText: String get() = listOfNotNull(
+    name,
+    payee?.takeIf { it != name },
+    amount?.format() ?: "no amount this month",
+    if (paid && amount != null) "paid" else null,
+).joinToString(", ")
+
+/** The bar chart sheet's numbers, over the months with an amount above $0. */
+data class BillHistoryStats(val average: String, val high: String, val low: String)
+
+fun List<BillPoint>.stats(): BillHistoryStats {
+    val real = mapNotNull { it.amount?.cents?.takeIf { c -> c > 0 } }
+    if (real.isEmpty()) return BillHistoryStats("—", "—", "—")
+    return BillHistoryStats(Money(real.sum() / real.size).format(), Money(real.max()).format(), Money(real.min()).format())
+}
+
+/**
+ * Where the payee changed between months that both name one: index of the month it changed in to "Verizon → AT&T".
+ * The chart marks these so a jump that's really a new company reads as one.
+ */
+fun List<BillPoint>.payeeChanges(): Map<Int, String> {
+    val out = mutableMapOf<Int, String>()
+    var last: String? = null
+    forEachIndexed { i, p ->
+        val payee = p.payee ?: return@forEachIndexed
+        if (last != null && !payee.equals(last, ignoreCase = true)) out[i] = "$last → $payee"
+        last = payee
+    }
+    return out
+}
+
+/** One bar's caption: "Aug 2026 · $455.00 · City Power", or "Aug 2026 · no amount". */
+fun BillPoint.caption(): String {
+    return listOfNotNull(Formatters.monthShort(month), amount?.format() ?: "no amount", payee).joinToString(" · ")
+}

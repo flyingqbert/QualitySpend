@@ -170,6 +170,15 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   connections: List<Connection>)` — one call (`GET /v1/overview`). Savings goals are not in it: Overview's Saving card reads
   `GoalsRepository.goals` (the one source), and Overview refreshes goals on load and pull-to-refresh.
 
+- Bills (`Bills.kt`): `BillMonth(month, cards, balanceBefore?)` with `bills`, `withholding`, `billsTotal`,
+  `withholdingTotal`, `left` (null without a balance). `BillCard(typeId, name, kind: BillKind /*Bill, Withholding*/, amount?
+  /*null: nothing that month, "—"*/, payee?, paid, fromLabel /*the month's transactions with labelId, not the sheet*/,
+  labelId?, labelName?)`. `BillPoint(month, amount?, payee?)`. A card shows in a month that has an amount, or had one the
+  month before (keeps its place while the bill is due). `BillsRepository`: `month(m)` / `refresh(m)` (cached; reloads on
+  data changes), `history(typeId, month)` (12 months, not cached), `setLabel(typeId, labelId?)`. Display (`BillsDisplay.kt`):
+  `amountText`, `accessibilityText`, `List<BillPoint>.stats()` (average/high/low over months above $0), `payeeChanges()`,
+  `BillPoint.caption()`. The sheet's history is imported once with `backend/dev/import-bills.py`.
+
 ## Display logic (`shared.display`) — pure functions, unit-tested; use them so iOS matches
 
 - `BudgetLine.display(): BudgetLineDisplay(spentText "$389.40", ofText "of $350", statusText "Over by $39.40" |

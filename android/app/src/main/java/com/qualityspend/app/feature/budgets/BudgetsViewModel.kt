@@ -82,8 +82,8 @@ data class BudgetsUiState(
     val staleError: String? = null,
     val syncing: Boolean = false,
     val message: UiMessage? = null,
-    /** Budgets › Saving (goals) instead of Spending (the month's categories). */
-    val saving: Boolean = false,
+    /** Which side of Budgets: Spending (the month's categories), Saving (goals) or Bills (the bill sheet). */
+    val view: BudgetsView = BudgetsView.Spending,
 )
 
 sealed interface BudgetsAction {
@@ -92,8 +92,8 @@ sealed interface BudgetsAction {
     data object Sync : BudgetsAction
     data object Retry : BudgetsAction
     data object MessageShown : BudgetsAction
-    /** The Spending / Saving switch. */
-    data class ShowSaving(val saving: Boolean) : BudgetsAction
+    /** The Spending / Saving / Bills switch. */
+    data class ShowView(val view: BudgetsView) : BudgetsAction
 }
 
 /** Pure mapper (m-budgets). */
@@ -157,7 +157,7 @@ class BudgetsViewModel(
 ) : ViewModel() {
     private val month = MutableStateFlow(clock.currentMonth())
     private val openSaving = savedStateHandle.get<Boolean>("saving") == true
-    private val local = MutableStateFlow(BudgetsUiState(saving = openSaving))
+    private val local = MutableStateFlow(BudgetsUiState(view = if (openSaving) BudgetsView.Saving else BudgetsView.Spending))
 
     val state: StateFlow<BudgetsUiState> = combine(
         month.flatMapLatest { budgets.month(it) },
@@ -170,8 +170,8 @@ class BudgetsViewModel(
     init {
         refresh()
         // A link to Saving wins; otherwise open on the side shown last.
-        if (openSaving) viewModelScope.launch { viewMemory.setShowsSaving(true) }
-        else viewModelScope.launch { val s = viewMemory.showsSaving(); local.update { it.copy(saving = s) } }
+        if (openSaving) viewModelScope.launch { viewMemory.setView(BudgetsView.Saving) }
+        else viewModelScope.launch { val v = viewMemory.view(); local.update { it.copy(view = v) } }
     }
 
     private fun refresh() {
@@ -196,9 +196,9 @@ class BudgetsViewModel(
             }
             BudgetsAction.Retry -> refresh()
             BudgetsAction.MessageShown -> local.update { it.copy(message = null) }
-            is BudgetsAction.ShowSaving -> {
-                local.update { it.copy(saving = action.saving) }
-                viewModelScope.launch { viewMemory.setShowsSaving(action.saving) }
+            is BudgetsAction.ShowView -> {
+                local.update { it.copy(view = action.view) }
+                viewModelScope.launch { viewMemory.setView(action.view) }
             }
         }
     }
@@ -207,14 +207,17 @@ class BudgetsViewModel(
     fun currentMonth(): YearMonth = month.value
 }
 
-/** Remembers the Budgets side (Spending / Saving) between launches; [AppPreferences] in the app. */
+/** The sides of Budgets, in switch order. */
+enum class BudgetsView { Spending, Saving, Bills }
+
+/** Remembers the Budgets side between launches; [AppPreferences] in the app. */
 interface BudgetsViewMemory {
-    suspend fun showsSaving(): Boolean
-    suspend fun setShowsSaving(saving: Boolean)
+    suspend fun view(): BudgetsView
+    suspend fun setView(view: BudgetsView)
 
     /** Nothing remembered (previews, tests). */
     object None : BudgetsViewMemory {
-        override suspend fun showsSaving() = false
-        override suspend fun setShowsSaving(saving: Boolean) {}
+        override suspend fun view() = BudgetsView.Spending
+        override suspend fun setView(view: BudgetsView) {}
     }
 }

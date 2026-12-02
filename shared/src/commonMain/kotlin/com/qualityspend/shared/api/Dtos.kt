@@ -472,3 +472,42 @@ data class AddEntryRequest(
 /** The new entry and the goal after it (saved amount, status). */
 @Serializable
 data class GoalEntryResult(val goal: SavingsGoalDto, val entry: SavingsEntryDto)
+
+// ---------- Bills ----------
+
+/**
+ * One bill card for a month. [amountCents] null: nothing that month (shown as "—"). [source]: "entry" (imported from
+ * the sheet or typed in) or "label" (the month's transactions with [labelId]); null with no amount.
+ */
+@Serializable
+data class BillCardDto(
+    val typeId: String,
+    val name: String,
+    /** bill | withholding */
+    val kind: String,
+    val amountCents: Long? = null,
+    /** Who was paid ("AT&T"), when the sheet named one, or the labeled transactions' merchant. */
+    val payee: String? = null,
+    val paid: Boolean = false,
+    val source: String? = null,
+    val labelId: String? = null,
+    val labelName: String? = null,
+)
+
+/** Budgets › Bills for one month: cards in their fixed order (bills, then withholding). */
+@Serializable
+data class BillMonthDto(
+    val month: String,
+    val cards: List<BillCardDto>,
+    /** The balance the month's bills come out of (from the sheet); null when there isn't one. */
+    val balanceBeforeCents: Long? = null,
+)
+
+/** One month of a bill type's history (the bar chart). */
+@Serializable
+data class BillPointDto(val month: String, val amountCents: Long? = null, val payee: String? = null)
+
+/** Ties a bill card to a label (null clears it). */
+@Serializable
+data class BillTypeUpdate(val labelId: String? = null, val clearLabel: Boolean = false)
+

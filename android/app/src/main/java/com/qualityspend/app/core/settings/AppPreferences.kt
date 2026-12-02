@@ -1,5 +1,6 @@
 package com.qualityspend.app.core.settings
 
+import com.qualityspend.app.feature.budgets.BudgetsView
 import com.qualityspend.app.feature.budgets.BudgetsViewMemory
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import android.content.Context
@@ -23,7 +24,7 @@ private val Context.qsDataStore: DataStore<Preferences> by preferencesDataStore(
  * - **Dev user** (debug only): the `<name>` in `Bearer dev-<name>`.
  * - **Server URL override** (debug only): replaces `BuildConfig.API_BASE_URL` (e.g. a LAN machine).
  * - **Pending email**: the address an email sign-in link was sent to, needed to finish the sign-in.
- * - **Budgets view**: Spending or Saving, whichever was shown last.
+ * - **Budgets view**: Spending, Saving or Bills, whichever was shown last.
  */
 class AppPreferences(context: Context) : BudgetsViewMemory {
     private val store = context.applicationContext.qsDataStore
@@ -48,11 +49,17 @@ class AppPreferences(context: Context) : BudgetsViewMemory {
     suspend fun pendingEmail(): String? = store.data.first()[PENDING_EMAIL]
     suspend fun setPendingEmail(email: String?) = store.edit { if (email == null) it.remove(PENDING_EMAIL) else it[PENDING_EMAIL] = email }
 
-    override suspend fun showsSaving(): Boolean = store.data.first()[BUDGETS_SAVING] ?: false
-    override suspend fun setShowsSaving(saving: Boolean) { store.edit { it[BUDGETS_SAVING] = saving } }
+    override suspend fun view(): BudgetsView {
+        val prefs = store.data.first()
+        return prefs[BUDGETS_VIEW]?.let { v -> BudgetsView.entries.firstOrNull { it.name == v } }
+            // Before Bills: the Saving yes/no.
+            ?: if (prefs[BUDGETS_SAVING] == true) BudgetsView.Saving else BudgetsView.Spending
+    }
+    override suspend fun setView(view: BudgetsView) { store.edit { it[BUDGETS_VIEW] = view.name } }
 
     private companion object {
         val BUDGETS_SAVING = booleanPreferencesKey("budgets_shows_saving")
+        val BUDGETS_VIEW = stringPreferencesKey("budgets_view")
         val DEVICE_ID = stringPreferencesKey("device_id")
         val DEV_USER = stringPreferencesKey("dev_user")
         val BASE_URL = stringPreferencesKey("base_url_override")

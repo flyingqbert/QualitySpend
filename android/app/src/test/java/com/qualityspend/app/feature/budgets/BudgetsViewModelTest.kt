@@ -33,25 +33,24 @@ class BudgetsViewModelTest : VmTest() {
 
     @Test fun `opens on the side shown last, and a link to Saving wins`() = runVm {
         val memory = object : BudgetsViewMemory {
-            var saving = false
-            override suspend fun showsSaving() = saving
-            override suspend fun setShowsSaving(saving: Boolean) { this.saving = saving }
+            var view = BudgetsView.Spending
+            override suspend fun view() = view
+            override suspend fun setView(view: BudgetsView) { this.view = view }
         }
         fun vm(link: Boolean = false) = BudgetsViewModel(
             backend.budgets, backend.overview, backend.connectionsRepo, backend.clock, backend.goals,
             SavedStateHandle(if (link) mapOf("saving" to true) else emptyMap()), memory,
         )
         val first = vm(); collect(first.state)
-        assertFalse(first.state.value.saving)
-        first.onAction(BudgetsAction.ShowSaving(true))
-        assertTrue(first.state.value.saving)
-        assertTrue(memory.saving) // remembered
+        assertEquals(BudgetsView.Spending, first.state.value.view)
+        first.onAction(BudgetsAction.ShowView(BudgetsView.Bills))
+        assertEquals(BudgetsView.Bills, first.state.value.view)
+        assertEquals(BudgetsView.Bills, memory.view) // remembered
         val again = vm(); collect(again.state)
-        assertTrue(again.state.value.saving) // opens on Saving next time
-        again.onAction(BudgetsAction.ShowSaving(false))
+        assertEquals(BudgetsView.Bills, again.state.value.view) // opens on Bills next time
         val linked = vm(link = true); collect(linked.state)
-        assertTrue(linked.state.value.saving) // "All goals" opens Saving even after leaving it on Spending
-        assertTrue(memory.saving)
+        assertEquals(BudgetsView.Saving, linked.state.value.view) // "All goals" opens Saving
+        assertEquals(BudgetsView.Saving, memory.view)
     }
 
     @Test fun `month switcher`() = runVm {

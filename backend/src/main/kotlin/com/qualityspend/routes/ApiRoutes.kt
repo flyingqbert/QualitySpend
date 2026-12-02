@@ -1,5 +1,6 @@
 package com.qualityspend.routes
 
+import com.qualityspend.shared.api.BillTypeUpdate
 import com.qualityspend.Services
 import com.qualityspend.auth.authProviders
 import com.qualityspend.auth.ctx
@@ -203,6 +204,12 @@ private fun Route.ruleRoutes(s: Services) {
 }
 
 private fun Route.budgetRoutes(s: Services) {
+    get("/bills/{month}") { call.respond(s.bills.month(call.ctx.userId, parseMonth(call.parameters["month"]!!))) }
+    get("/bill-types/{id}/history") {
+        val month = parseMonth(call.request.queryParameters["month"] ?: throw com.qualityspend.badRequest("month is required"))
+        call.respond(s.bills.history(call.ctx.userId, call.idParam(), month))
+    }
+    patch("/bill-types/{id}") { call.respond(s.bills.update(call.ctx.userId, call.idParam(), call.receive<BillTypeUpdate>())) }
     get("/budgets/{month}") { call.respond(s.budgets.month(call.ctx.userId, parseMonth(call.parameters["month"]!!), call.ctx.zone)) }
     put("/budgets/{month}/{categoryId}") {
         val month = parseMonth(call.parameters["month"]!!)

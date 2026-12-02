@@ -1,5 +1,7 @@
 package com.qualityspend.shared.di
 
+import com.qualityspend.shared.repo.BillsRepositoryImpl
+import com.qualityspend.shared.repo.BillsRepository
 import com.qualityspend.shared.api.QualitySpendApi
 import com.qualityspend.shared.repo.AppClock
 import com.qualityspend.shared.repo.BudgetsRepository
@@ -70,4 +72,5 @@ fun sharedModule(engine: (() -> HttpClientEngine)? = null): Module = module {
     single<BudgetsRepository> { BudgetsRepositoryImpl(get(), get(), get(SharedScope)) }
     single<OverviewRepository> { OverviewRepositoryImpl(get(), get(), get(), get(SharedScope)) }
     single<GoalsRepository> { GoalsRepositoryImpl(get(), get(), get(), get()) }
+    single<BillsRepository> { BillsRepositoryImpl(get(), get(), get(SharedScope)) }
 }

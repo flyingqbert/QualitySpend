@@ -21,7 +21,7 @@ class BudgetsSnapshotTest {
     /** Budgets › Saving: the set-aside summary, then the goals (no month switcher). */
     @Test fun saving() {
         for (look in Look.entries) paparazzi.snap("budgets_saving", look) {
-            BudgetsScreen(previewBudgetsState().copy(saving = true), {}, {}, {}, {}, goals = previewGoalsState())
+            BudgetsScreen(previewBudgetsState().copy(view = com.qualityspend.app.feature.budgets.BudgetsView.Saving), {}, {}, {}, {}, goals = previewGoalsState())
         }
     }
 

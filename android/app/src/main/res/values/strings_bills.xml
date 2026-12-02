@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="budgets_view_bills">Bills</string>
+    <string name="bills_section">Bills</string>
+    <string name="bills_withholding">Withholding</string>
+    <string name="bills_empty_title">No bills this month</string>
+    <string name="bills_empty_body">Bills show up here from the bill sheet, and from transactions with a bill\'s label.</string>
+    <string name="bills_open">Show %1$s for the last 12 months</string>
+    <string name="bills_balance_before">Balance before</string>
+    <string name="bills_minus_bills">− Bills</string>
+    <string name="bills_minus_withholding">− Withholding</string>
+    <string name="bills_left">Left</string>
+    <string name="bills_now">Now: %1$s</string>
+    <string name="bills_label">Label</string>
+    <string name="bills_no_label">None</string>
+    <string name="bills_label_for">Label for %1$s</string>
+    <string name="bills_label_help">Transactions with this label fill in this card from now on, in months the bill sheet doesn\'t cover.</string>
+    <string name="bills_chart">%1$s, last 12 months</string>
+    <string name="bills_average">12-mo average</string>
+    <string name="bills_high">High</string>
+    <string name="bills_low">Low</string>
+</resources>

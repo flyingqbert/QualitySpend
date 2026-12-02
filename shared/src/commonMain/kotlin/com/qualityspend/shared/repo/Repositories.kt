@@ -275,3 +275,17 @@ interface GoalsRepository {
     suspend fun removePaidFromGoal(transactionId: String): ApiResult<GoalPayment>
     fun goal(id: String): SavingsGoal? = goals.value.value?.firstOrNull { it.id == id }
 }
+
+/**
+ * Budgets › Bills: the monthly bill sheet as cards. A month's card amounts come from the imported sheet or, from then
+ * on, the month's transactions carrying each card's label. Months are cached and reload after edits elsewhere.
+ */
+interface BillsRepository {
+    fun month(month: kotlinx.datetime.YearMonth): StateFlow<Loadable<com.qualityspend.shared.model.BillMonth>>
+    suspend fun refresh(month: kotlinx.datetime.YearMonth): ApiResult<com.qualityspend.shared.model.BillMonth>
+    /** The 12 months up to [month] for one card (oldest first). Not cached. */
+    suspend fun history(typeId: String, month: kotlinx.datetime.YearMonth): ApiResult<List<com.qualityspend.shared.model.BillPoint>>
+    /** Ties a card to a label (null clears it); its transactions fill months without an entry. */
+    suspend fun setLabel(typeId: String, labelId: String?): ApiResult<Unit>
+}
+

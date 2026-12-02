@@ -100,3 +100,23 @@ internal class OverviewRepositoryImpl(
         )
     }
 }
+
+internal class BillsRepositoryImpl(
+    private val api: QualitySpendApi,
+    private val coordinator: CacheCoordinator,
+    scope: CoroutineScope,
+) : MonthCache<com.qualityspend.shared.model.BillMonth>(coordinator, scope), BillsRepository {
+    override fun month(month: YearMonth): StateFlow<Loadable<com.qualityspend.shared.model.BillMonth>> = flowFor(month).asStateFlow()
+    override suspend fun refresh(month: YearMonth) = fetch(month)
+    override suspend fun load(m: YearMonth) = api.bills(m.toString()).map { it.toDomain() }
+
+    override suspend fun history(typeId: String, month: YearMonth) =
+        api.billHistory(typeId, month.toString()).map { l -> l.map { it.toDomain() } }
+
+    override suspend fun setLabel(typeId: String, labelId: String?): ApiResult<Unit> =
+        api.updateBillType(typeId, com.qualityspend.shared.api.BillTypeUpdate(labelId = labelId, clearLabel = labelId == null))
+            .map { }
+            // Every loaded month may change (label sums): reload them.
+            .also { if (it is ApiResult.Ok) coordinator.dataChanged() }
+}
+

@@ -84,6 +84,16 @@ internal fun SyncResultDto.toDomain() = SyncResult(added, modified, removed)
 internal fun MeResponse.toDomain() = Me(userId, email, displayName, deviceId)
 internal fun DeviceDto.toDomain() = Device(id, displayName, platform, Instant.parse(lastActiveAt), current)
 
+internal fun com.qualityspend.shared.api.BillCardDto.toDomain() = BillCard(
+    typeId = typeId, name = name, kind = BillKind.parse(kind), amount = amountCents?.let(::Money), payee = payee,
+    paid = paid, fromLabel = source == "label", labelId = labelId, labelName = labelName,
+)
+
+internal fun com.qualityspend.shared.api.BillMonthDto.toDomain() =
+    BillMonth(YearMonth.parse(month), cards.map { it.toDomain() }, balanceBeforeCents?.let(::Money))
+
+internal fun com.qualityspend.shared.api.BillPointDto.toDomain() = BillPoint(YearMonth.parse(month), amountCents?.let(::Money), payee)
+
 internal fun BudgetLineDto.toDomain() = BudgetLine(
     categoryId = categoryId,
     categoryName = categoryName,

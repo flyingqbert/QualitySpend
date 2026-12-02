@@ -1,5 +1,10 @@
 package com.qualityspend.app.feature.budgets
 
+import com.qualityspend.app.feature.bills.BillsSheets
+import com.qualityspend.app.feature.bills.BillsContent
+import com.qualityspend.app.feature.bills.BillsAction
+import com.qualityspend.app.feature.bills.BillsUiState
+import com.qualityspend.app.feature.bills.BillsViewModel
 import androidx.compose.foundation.layout.offset
 import com.qualityspend.app.feature.common.FeatureSheet
 import com.qualityspend.app.feature.common.FeatureIcons
@@ -101,9 +106,14 @@ fun BudgetsRoute(
     onOpenCategory: (categoryId: String, month: YearMonth) -> Unit,
     vm: BudgetsViewModel = org.koin.compose.viewmodel.koinViewModel(),
     goalsVm: GoalsViewModel = org.koin.compose.viewmodel.koinViewModel(),
+    billsVm: BillsViewModel = org.koin.compose.viewmodel.koinViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val goals by goalsVm.state.collectAsStateWithLifecycle()
+    val bills by billsVm.state.collectAsStateWithLifecycle()
+    // Bills follows the month switcher.
+    LaunchedEffect(state.month) { state.month?.let(billsVm::setMonth) }
+    MessageEffect(bills.message, onShown = { billsVm.onAction(BillsAction.MessageShown) })
     MessageEffect(state.message, onShown = { vm.onAction(BudgetsAction.MessageShown) })
     MessageEffect(goals.message, onShown = { goalsVm.onAction(GoalsAction.MessageShown) }, onUndo = { goalsVm.onAction(GoalsAction.Undo(it)) })
     MessageEffect(goals.plaidMessage, onShown = { goalsVm.onAction(GoalsAction.PlaidMessageShown) })
@@ -120,8 +130,11 @@ fun BudgetsRoute(
         onOpenCategory = { id -> onOpenCategory(id, vm.currentMonth()) },
         goals = goals,
         onGoalAction = goalsVm::onAction,
+        bills = bills,
+        onBillsAction = billsVm::onAction,
     )
     GoalSheets(goals, goalsVm::onAction)
+    if (state.view == BudgetsView.Bills) BillsSheets(bills, billsVm::onAction)
 }
 
 /** m-budgets. Stateless. */
@@ -138,28 +151,41 @@ fun BudgetsScreen(
     /** Budgets › Saving (savings goals); their sheets are shown by the Route. */
     goals: GoalsUiState = GoalsUiState(),
     onGoalAction: (GoalsAction) -> Unit = {},
+    /** Budgets › Bills (the bill sheet); its sheets are shown by the Route. */
+    bills: BillsUiState = BillsUiState(),
+    onBillsAction: (BillsAction) -> Unit = {},
 ) {
     Column(modifier.fillMaxSize()) {
         QsTopBar(stringResource(R.string.budgets_title)) {
             // Edit budgets is about the month's categories: only on Spending.
-            if (!state.saving) QsTextButton(stringResource(R.string.budgets_edit), onEditBudgets)
+            if (state.view == BudgetsView.Spending) QsTextButton(stringResource(R.string.budgets_edit), onEditBudgets)
         }
         QsSegmentedControl(
-            options = listOf(stringResource(R.string.budgets_view_spending), stringResource(R.string.budgets_view_saving)),
-            selectedIndex = if (state.saving) 1 else 0,
-            onSelect = { onAction(BudgetsAction.ShowSaving(it == 1)) },
+            options = listOf(stringResource(R.string.budgets_view_spending), stringResource(R.string.budgets_view_saving), stringResource(R.string.budgets_view_bills)),
+            selectedIndex = state.view.ordinal,
+            onSelect = { onAction(BudgetsAction.ShowView(BudgetsView.entries[it])) },
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
         )
         SyncRefreshBox(syncing = state.syncing, onSync = { onAction(BudgetsAction.Sync) }, modifier = Modifier.weight(1f)) {
             // Each side keeps its own scroll position.
             val spendingScroll = rememberScrollState()
             val savingScroll = rememberScrollState()
-            val scroll = if (state.saving) savingScroll else spendingScroll
+            val billsScroll = rememberScrollState()
+            val scroll = when (state.view) {
+                BudgetsView.Spending -> spendingScroll
+                BudgetsView.Saving -> savingScroll
+                BudgetsView.Bills -> billsScroll
+            }
             Column(
                 Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (state.saving) {
+                if (state.view == BudgetsView.Bills) {
+                    MonthSwitcher(state, onAction, showSummary = false)
+                    BillsContent(bills, onBillsAction)
+                    return@Column
+                }
+                if (state.view == BudgetsView.Saving) {
                     // Goals aren't tied to a month: no month switcher here.
                     SavingSection(goals, onGoalAction, showHeader = false)
                     return@Column
@@ -210,13 +236,13 @@ fun BudgetsScreen(
 }
 
 @Composable
-private fun MonthSwitcher(state: BudgetsUiState, onAction: (BudgetsAction) -> Unit) {
+private fun MonthSwitcher(state: BudgetsUiState, onAction: (BudgetsAction) -> Unit, showSummary: Boolean = true) {
     val c = QsTheme.colors
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         QsIconButton(QsIcons.ChevronLeft, stringResource(R.string.budgets_prev, state.prevTitle), { onAction(BudgetsAction.PrevMonth) }, outlined = true)
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(state.monthTitle, style = QsTheme.type.monthTitle, color = c.ink, modifier = Modifier.semantics { heading() })
-            if (state.summaryLine.isNotEmpty()) {
+            if (showSummary && state.summaryLine.isNotEmpty()) {
                 Text(state.summaryLine, style = QsTheme.type.caption.copy(fontFeatureSettings = TabularNumbers), color = c.muted, textAlign = TextAlign.Center)
             }
         }
