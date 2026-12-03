@@ -44,7 +44,15 @@ class Endpoint(
     val pathParams: List<String> get() = Regex("""\{(\w+)}""").findAll(path).map { it.groupValues[1] }.toList()
 }
 
-class Param(val name: String, val type: ParamType, val required: Boolean = false, val description: String? = null)
+/** [values]: the allowed values (an enum). [repeated]: may be given more than once (`?category=a&category=b`), an array. */
+class Param(
+    val name: String,
+    val type: ParamType,
+    val required: Boolean = false,
+    val description: String? = null,
+    val values: List<String>? = null,
+    val repeated: Boolean = false,
+)
 
 enum class ParamType { String, Uuid, Month, Date, Boolean, Int }
 
@@ -83,6 +91,9 @@ object OpenApi {
         put("AddEntryRequest.kind", listOf(EntryKind.OneTime, EntryKind.Withdrawal).map { it.wire })
         put("GoalDerivedDto.statusKey", GoalStatusKey.entries.map { it.wire })
         put("GoalPreviewRequest.schedule", GoalSchedule.entries.map { it.wire })
+        put("TransactionFilterDto.categorySource", CategorySource.entries.map { it.wire })
+        put("TransactionSnapshotDto.categorySource", CategorySource.entries.map { it.wire })
+        put("LinkTokenRequest.platform", CLIENT_PLATFORMS)
     }
 
     fun generate(endpoints: List<Endpoint> = API_ENDPOINTS): String {
@@ -124,7 +135,8 @@ object OpenApi {
             "components" to linkedMapOf(
                 "securitySchemes" to mapOf("bearer" to linkedMapOf("type" to "http", "scheme" to "bearer", "description" to "Firebase ID token (local dev: `dev-<name>`).")),
                 "parameters" to HEADERS.associate { (name, required, description) ->
-                    name.replace("-", "") to linkedMapOf("name" to name, "in" to "header", "required" to required, "description" to description, "schema" to mapOf("type" to "string"))
+                    val schema = HEADER_VALUES[name]?.let { mapOf("type" to "string", "enum" to it) } ?: mapOf("type" to "string")
+                    name.replace("-", "") to linkedMapOf("name" to name, "in" to "header", "required" to required, "description" to description, "schema" to schema)
                 },
                 "responses" to ERRORS.entries.associate { (code, description) ->
                     "E$code" to linkedMapOf("description" to description, "content" to json(ref("ErrorResponse")))
@@ -147,7 +159,8 @@ object OpenApi {
         e.query.forEach { p ->
             params += linkedMapOf<String, Any?>("name" to p.name, "in" to "query", "required" to p.required).apply {
                 p.description?.let { put("description", it) }
-                put("schema", paramSchema(p.type))
+                val one = paramSchema(p.type).let { base -> p.values?.let { base + ("enum" to it) } ?: base }
+                put("schema", if (p.repeated) linkedMapOf("type" to "array", "items" to one) else one)
             }
         }
         HEADERS.forEach { (name) -> params += ref(name.replace("-", ""), "parameters") }
@@ -244,7 +257,14 @@ object OpenApi {
                 var schema = schemaFor(d.getElementDescriptor(i))
                 enumValues["$name.$prop"]?.let { values ->
                     usedEnumKeys += "$name.$prop"
-                    schema = schema + ("enum" to if (d.getElementDescriptor(i).isNullable) values + listOf(null) else values)
+                    val element = d.getElementDescriptor(i)
+                    schema = if (element.kind == StructureKind.LIST) {
+                        // A list of such strings: the values go on the items.
+                        @Suppress("UNCHECKED_CAST")
+                        schema + ("items" to (schema["items"] as Map<String, Any?>) + ("enum" to values))
+                    } else {
+                        schema + ("enum" to if (element.isNullable) values + listOf(null) else values)
+                    }
                 }
                 when {
                     prop.endsWith("Cents") -> schema = schema + ("description" to "Integer cents.")
@@ -302,8 +322,20 @@ object OpenApi {
         Triple("X-Device-Platform", false, "ios, android or web."),
         Triple("X-Time-Zone", false, "IANA zone id (America/Chicago); decides which month \"now\" is."),
         Triple("X-Client-Version", false, "The app's version name (0.1.0)."),
-        Triple("X-Client-Platform", false, "ios, android or web; with X-Client-Version, checked against the minimum client version."),
+        Triple(
+            "X-Client-Platform", false,
+            "ios, android or web; with X-Client-Version, checked against that platform's minimum client version " +
+                "(MIN_CLIENT_VERSION_IOS/ANDROID/WEB). The server accepts any other value as \"other\" (never checked, never " +
+                "rejected); without this header and X-Device-Platform nothing is checked.",
+        ),
     )
+
+    /** The platforms clients send (X-Client-Platform, LinkTokenRequest.platform); a getter, as [enumValues] is built first. */
+    private val CLIENT_PLATFORMS: List<String>
+        get() = com.qualityspend.ClientPlatform.entries.filter { it != com.qualityspend.ClientPlatform.Other }.map { it.wire }
+
+    /** Headers with a fixed set of values (the server is lenient: see each description). */
+    private val HEADER_VALUES = mapOf("X-Client-Platform" to CLIENT_PLATFORMS)
 
     private val ERRORS = linkedMapOf(
         400 to "Bad request (validation; `field` names the property or parameter when known)",

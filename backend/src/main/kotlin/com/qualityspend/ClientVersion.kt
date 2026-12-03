@@ -12,9 +12,26 @@ const val CLIENT_VERSION_HEADER = "X-Client-Version"
 const val CLIENT_PLATFORM_HEADER = "X-Client-Platform"
 
 /**
- * Turns away app builds older than the minimum for their platform (`MIN_CLIENT_VERSION_<PLATFORM>`) with
+ * X-Client-Platform as an open enum: `ios`, `android`, `web`, and [Other] for anything else (a newer client, a
+ * script). An unknown platform is never rejected: it just has no minimum version.
+ */
+enum class ClientPlatform(val wire: String) {
+    Ios("ios"), Android("android"), Web("web"), Other("other");
+
+    companion object {
+        /** Null when the header is missing or blank; an unknown value is [Other]. */
+        fun parse(raw: String?): ClientPlatform? {
+            val v = raw?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
+            return entries.firstOrNull { it != Other && it.wire == v } ?: Other
+        }
+    }
+}
+
+/**
+ * Turns away app builds older than the minimum for their platform (`MIN_CLIENT_VERSION_ANDROID`, `_IOS`, `_WEB`) with
  * 426 `upgrade_required`, before sign-in is checked. The platform is X-Client-Platform, else X-Device-Platform
  * (builds from before the version header send only that one, and count as too old when a minimum is set).
+ * A request with neither header, or an unknown platform ([ClientPlatform.Other]), is never checked.
  * Only `/v1` is checked: webhooks and /health never are.
  */
 fun Application.installMinClientVersion(minimums: Map<String, String>) {
@@ -22,8 +39,9 @@ fun Application.installMinClientVersion(minimums: Map<String, String>) {
     intercept(ApplicationCallPipeline.Plugins) {
         if (!call.request.path().startsWith("/v1/")) return@intercept
         val headers = call.request.headers
-        val platform = (headers[CLIENT_PLATFORM_HEADER] ?: headers["X-Device-Platform"])?.trim()?.lowercase() ?: return@intercept
-        val min = minimums[platform] ?: return@intercept
+        val platform = ClientPlatform.parse(headers[CLIENT_PLATFORM_HEADER] ?: headers["X-Device-Platform"]) ?: return@intercept
+        if (platform == ClientPlatform.Other) return@intercept
+        val min = minimums[platform.wire] ?: return@intercept
         val version = headers[CLIENT_VERSION_HEADER]?.trim()
         if (version == null || isOlderVersion(version, min)) {
             call.respond(

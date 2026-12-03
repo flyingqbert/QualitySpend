@@ -3,6 +3,8 @@ package com.qualityspend.routes
 import com.qualityspend.openapi.Endpoint
 import com.qualityspend.openapi.Param
 import com.qualityspend.openapi.ParamType
+import com.qualityspend.service.TransactionSort
+import com.qualityspend.shared.model.CategorySource
 import com.qualityspend.shared.api.AccountDto
 import com.qualityspend.shared.api.AccountUpdate
 import com.qualityspend.shared.api.AddEntryRequest
@@ -39,6 +41,8 @@ import com.qualityspend.shared.api.PaidFromGoalResult
 import com.qualityspend.shared.api.PayFromGoalRequest
 import com.qualityspend.shared.api.PaycheckCandidateDto
 import com.qualityspend.shared.api.ReorderRequest
+import com.qualityspend.shared.api.RestoreTransactionsRequest
+import com.qualityspend.shared.api.RestoreTransactionsResponse
 import com.qualityspend.shared.api.RetirementDto
 import com.qualityspend.shared.api.RetirementPersonDto
 import com.qualityspend.shared.api.RetirementPreviewRequest
@@ -75,13 +79,32 @@ private val transactionFilters = listOf(
     Param("month", ParamType.Month, description = "Only this month (YYYY-MM)."),
     Param("from", ParamType.Date, description = "From this date, inclusive (YYYY-MM-DD)."),
     Param("to", ParamType.Date, description = "Up to this date, inclusive (YYYY-MM-DD)."),
-    Param("category", ParamType.String, description = "A category id, or `uncategorized`."),
+    Param(
+        "category", ParamType.String, repeated = true,
+        description = "Category ids and/or `uncategorized`; repeat for several (a row matching any). A split matches each of its categories.",
+    ),
     Param("accountId", ParamType.Uuid),
     Param("labelId", ParamType.Uuid),
     Param("needsReview", ParamType.Boolean),
     Param("pending", ParamType.Boolean),
-    Param("search", ParamType.String, description = "Matches the merchant or note."),
+    Param("excluded", ParamType.Boolean, description = "true: only card payments, transfers and income; false: only spending."),
+    Param(
+        "categorySource", ParamType.String, repeated = true, values = CategorySource.entries.map { it.wire },
+        description = "How the category was set; repeat for several (a row matching any).",
+    ),
+    Param("search", ParamType.String, description = "Matches the merchant, note or a label name."),
     Param("overview", ParamType.Boolean, description = "Only accounts counted on Overview."),
+)
+
+private val sorting = listOf(
+    Param(
+        "sort", ParamType.String, values = TransactionSort.entries.map { it.wire },
+        description = "Order by date (default), amount or merchant; ties go newest first (date, then id). The cursor carries the order.",
+    ),
+    Param(
+        "order", ParamType.String, values = listOf("asc", "desc"),
+        description = "Default: desc for date and amount, asc for merchant (A to Z).",
+    ),
 )
 
 private val paging = listOf(
@@ -100,7 +123,7 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
     // ---------- Plaid connections
     Endpoint("GET", "/v1/connections", "Linked banks, their accounts (with Free to spend) and status", response = serializer<List<ConnectionDto>>()),
     Endpoint(
-        "POST", "/v1/plaid/link-token", "Token for opening Plaid Link (itemId set: fix a connection)",
+        "POST", "/v1/plaid/link-token", "Token for opening Plaid Link (itemId set: fix a connection; platform web: adds the server's OAuth redirect URI)",
         request = serializer<LinkTokenRequest>(), response = serializer<LinkTokenResponse>(), plaid = true,
     ),
     Endpoint(
@@ -114,7 +137,11 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
     Endpoint("DELETE", "/v1/connections/{id}", "Unlink a bank and delete its data"),
 
     // ---------- Transactions
-    Endpoint("GET", "/v1/transactions", "Transactions, newest first, paged", response = serializer<TransactionPage>(), query = transactionFilters + paging),
+    Endpoint(
+        "GET", "/v1/transactions",
+        "Transactions, newest first unless sorted, paged (limit up to 200). The review queue is needsReview=true in the default order.",
+        response = serializer<TransactionPage>(), query = transactionFilters + sorting + paging,
+    ),
     Endpoint(
         "GET", "/v1/transactions/summary", "Totals over every transaction matching the same filters",
         response = serializer<TransactionSummaryDto>(), query = transactionFilters,
@@ -125,8 +152,13 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
         request = serializer<TransactionUpdate>(), response = serializer<TransactionDto>(), conflicts = listOf("paid_from_savings"),
     ),
     Endpoint(
-        "POST", "/v1/transactions/bulk", "Set category / add labels / mark reviewed on many",
-        request = serializer<BulkTransactionUpdate>(), response = serializer<BulkUpdateResponse>(),
+        "POST", "/v1/transactions/bulk",
+        "Set category, add/remove labels, reviewed or excluded on ids or on every row a filter matches (1,000 max); returns the rows' previous state",
+        request = serializer<BulkTransactionUpdate>(), response = serializer<BulkUpdateResponse>(), conflicts = listOf("paid_from_savings"),
+    ),
+    Endpoint(
+        "POST", "/v1/transactions/restore", "Undo a bulk change: put snapshots back (rows that are gone, hidden or not yours are skipped and counted)",
+        request = serializer<RestoreTransactionsRequest>(), response = serializer<RestoreTransactionsResponse>(),
     ),
     Endpoint(
         "POST", "/v1/transactions/{id}/paid-from-goal", "Paid from savings",

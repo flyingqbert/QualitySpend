@@ -7,6 +7,13 @@ import com.qualityspend.shared.api.BudgetMonthDto
 import com.qualityspend.shared.api.BillCardDto
 import com.qualityspend.shared.api.BillMonthDto
 import com.qualityspend.shared.api.BillPointDto
+import com.qualityspend.shared.api.BulkTransactionUpdate
+import com.qualityspend.shared.api.BulkUpdateResponse
+import com.qualityspend.shared.api.LinkTokenRequest
+import com.qualityspend.shared.api.RestoreTransactionsRequest
+import com.qualityspend.shared.api.RestoreTransactionsResponse
+import com.qualityspend.shared.api.TransactionFilterDto
+import com.qualityspend.shared.api.TransactionSnapshotDto
 import com.qualityspend.shared.api.ConnectionDto
 import com.qualityspend.shared.api.ErrorResponse
 import com.qualityspend.shared.api.GoalPreviewRequest
@@ -64,6 +71,11 @@ class DtoGoldenJsonTest {
     @Test fun retirement() = golden("retirement", retirement)
     @Test fun billMonth() = golden("bill-month", billMonth)
     @Test fun billChart() = golden("bill-chart", billChart)
+    @Test fun bulkRequest() = golden("bulk-request", bulkRequest)
+    @Test fun bulkResponse() = golden("bulk-response", BulkUpdateResponse(updated = 1, previous = listOf(snapshot)))
+    @Test fun restoreRequest() = golden("restore-request", RestoreTransactionsRequest(listOf(snapshot)))
+    @Test fun restoreResponse() = golden("restore-response", RestoreTransactionsResponse(restored = 1, skipped = 2, items = listOf(transaction)))
+    @Test fun linkTokenRequest() = golden("link-token-request", LinkTokenRequest(platform = "web"))
     @Test fun error() = golden("error", ErrorResponse("bad_request", "Goal must be more than $0", field = "goalCents"))
 
     private inline fun <reified T> golden(name: String, value: T) = golden(name, value, serializer<T>())
@@ -98,6 +110,20 @@ class DtoGoldenJsonTest {
             needsReview = true, note = "Thanksgiving", labelIds = listOf("lbl-kids"),
             splits = listOf(SplitDto("cat-groceries", 3_000), SplitDto("cat-household", 1_217)),
             paidFromGoal = PaidFromGoalDto(goalId = "goal-1", goalName = "Vacation", entryId = "entry-9", amountCents = -4_217),
+        )
+
+        /** "Select all matching": the list's filters as a body, with every new bulk change. */
+        val bulkRequest = BulkTransactionUpdate(
+            filter = TransactionFilterDto(
+                month = "2026-11", category = listOf("cat-dining", "uncategorized"), needsReview = true, excluded = false,
+                categorySource = listOf("plaid", "rule"), search = "coffee",
+            ),
+            categoryId = "cat-dining", addLabelIds = listOf("lbl-kids"), removeLabelIds = listOf("lbl-trip"), reviewed = false, excluded = false,
+        )
+
+        val snapshot = TransactionSnapshotDto(
+            id = "txn-1", categoryId = "cat-groceries", categorySource = "rule", ruleId = "rule-1", excluded = false, needsReview = true,
+            labelIds = listOf("lbl-kids"),
         )
 
         val goal = SavingsGoalDto(

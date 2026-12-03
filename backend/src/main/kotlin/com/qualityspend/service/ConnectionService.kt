@@ -37,6 +37,8 @@ class ConnectionService(
     private val sync: SyncService,
     private val webhookUrl: String?,
     private val clock: java.time.Clock = java.time.Clock.systemUTC(),
+    /** PLAID_WEB_REDIRECT_URIS: the only redirect URIs a web link token can carry. */
+    private val webRedirectUris: List<String> = emptyList(),
 ) {
     private val log = LoggerFactory.getLogger(ConnectionService::class.java)
 
@@ -89,7 +91,13 @@ class ConnectionService(
     }
 
     /** A short-lived token the app uses to open Plaid Link — or, with an itemId, to fix a connection (update mode). */
-    suspend fun createLinkToken(userId: UUID, req: LinkTokenRequest): LinkTokenResponse {
+    suspend fun createLinkToken(userId: UUID, req: LinkTokenRequest, origin: String? = null): LinkTokenResponse {
+        val platform = req.platform?.trim()?.lowercase()
+        if (platform != null && platform !in LINK_PLATFORMS) {
+            throw badRequest("platform must be one of ${LINK_PLATFORMS.joinToString(", ")}", field = "platform")
+        }
+        val web = platform == "web"
+        val redirectUri = if (web) webRedirectUri(origin) else null
         val accessToken = req.itemId?.let { raw ->
             val itemId = raw.toUuidOr400("itemId")
             db.tx {
@@ -104,10 +112,30 @@ class ConnectionService(
                 transactions = if (accessToken == null) com.qualityspend.plaid.LinkTransactionsOptions() else null,
                 webhook = webhookUrl,
                 accessToken = accessToken,
-                androidPackageName = req.androidPackageName,
+                // Plaid takes a package name or a redirect URI, not both; only Android (or an older client) sends one.
+                androidPackageName = req.androidPackageName.takeIf { platform == null || platform == "android" },
+                redirectUri = redirectUri,
             ),
         )
         return LinkTokenResponse(created.linkToken, created.expiration)
+    }
+
+    /**
+     * The web app's OAuth return page, from this environment's allow-list only: the entry on the caller's origin
+     * (the browser's Origin header) when there is one, else the first. The client never supplies the URI itself.
+     * With no allow-list configured, the token has no redirect URI: Link still works for banks without OAuth.
+     */
+    private fun webRedirectUri(origin: String?): String? {
+        if (webRedirectUris.isEmpty()) {
+            log.warn("Web link token without a redirect_uri: PLAID_WEB_REDIRECT_URIS isn't set, so OAuth banks can't finish linking")
+            return null
+        }
+        fun originOf(u: String) = runCatching { java.net.URI(u) }.getOrNull()?.let { uri ->
+            val port = if (uri.port == -1) "" else ":${uri.port}"
+            "${uri.scheme}://${uri.host}$port".lowercase()
+        }
+        val wanted = origin?.trim()?.lowercase()?.trimEnd('/')
+        return webRedirectUris.firstOrNull { wanted != null && originOf(it) == wanted } ?: webRedirectUris.first()
     }
 
     /** Finishes linking: swaps Link's public_token for an access token, stores it encrypted, and starts the first sync. */
@@ -237,3 +265,4 @@ class ConnectionService(
 
 private const val MAX_INSTITUTION_NAME = 100
 private const val MAX_INPUT_ID = 64
+private val LINK_PLATFORMS = listOf("android", "ios", "web")

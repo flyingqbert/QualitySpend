@@ -44,6 +44,8 @@ data class LinkTokenCreate(
     val webhook: String? = null,
     @SerialName("access_token") val accessToken: String? = null,
     @SerialName("android_package_name") val androidPackageName: String? = null,
+    /** Web OAuth return page; always one of the server's PLAID_WEB_REDIRECT_URIS. */
+    @SerialName("redirect_uri") val redirectUri: String? = null,
     val transactions: LinkTransactionsOptions? = LinkTransactionsOptions(),
 )
 

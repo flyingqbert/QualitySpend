@@ -1456,7 +1456,7 @@ paths:
   "/v1/plaid/link-token":
     post:
       operationId: postPlaidLinkToken
-      summary: "Token for opening Plaid Link (itemId set: fix a connection)"
+      summary: "Token for opening Plaid Link (itemId set: fix a connection; platform web: adds the server's OAuth redirect URI)"
       tags: [plaid]
       parameters:
         - "$ref": "#/components/parameters/XDeviceId"
@@ -1899,7 +1899,7 @@ paths:
   "/v1/transactions":
     get:
       operationId: getTransactions
-      summary: Transactions, newest first, paged
+      summary: "Transactions, newest first unless sorted, paged (limit up to 200). The review queue is needsReview=true in the default order."
       tags: [transactions]
       parameters:
         - name: month
@@ -1927,9 +1927,11 @@ paths:
         - name: category
           in: query
           required: false
-          description: "A category id, or `uncategorized`."
+          description: "Category ids and/or `uncategorized`; repeat for several (a row matching any). A split matches each of its categories."
           schema:
-            type: string
+            type: array
+            items:
+              type: string
         - name: accountId
           in: query
           required: false
@@ -1952,10 +1954,25 @@ paths:
           required: false
           schema:
             type: boolean
+        - name: excluded
+          in: query
+          required: false
+          description: "true: only card payments, transfers and income; false: only spending."
+          schema:
+            type: boolean
+        - name: categorySource
+          in: query
+          required: false
+          description: "How the category was set; repeat for several (a row matching any)."
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [plaid, rule, manual, none]
         - name: search
           in: query
           required: false
-          description: Matches the merchant or note.
+          description: Matches the merchant, note or a label name.
           schema:
             type: string
         - name: overview
@@ -1964,6 +1981,20 @@ paths:
           description: Only accounts counted on Overview.
           schema:
             type: boolean
+        - name: sort
+          in: query
+          required: false
+          description: "Order by date (default), amount or merchant; ties go newest first (date, then id). The cursor carries the order."
+          schema:
+            type: string
+            enum: [date, amount, merchant]
+        - name: order
+          in: query
+          required: false
+          description: "Default: desc for date and amount, asc for merchant (A to Z)."
+          schema:
+            type: string
+            enum: [asc, desc]
         - name: limit
           in: query
           required: false
@@ -1999,7 +2030,7 @@ paths:
   "/v1/transactions/bulk":
     post:
       operationId: postTransactionsBulk
-      summary: Set category / add labels / mark reviewed on many
+      summary: "Set category, add/remove labels, reviewed or excluded on ids or on every row a filter matches (1,000 max); returns the rows' previous state"
       tags: [transactions]
       parameters:
         - "$ref": "#/components/parameters/XDeviceId"
@@ -2021,6 +2052,43 @@ paths:
             "application/json":
               schema:
                 "$ref": "#/components/schemas/BulkUpdateResponse"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "409":
+          description: "Conflict: paid_from_savings"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        "426":
+          "$ref": "#/components/responses/E426"
+  "/v1/transactions/restore":
+    post:
+      operationId: postTransactionsRestore
+      summary: "Undo a bulk change: put snapshots back (rows that are gone, hidden or not yours are skipped and counted)"
+      tags: [transactions]
+      parameters:
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/RestoreTransactionsRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/RestoreTransactionsResponse"
         "400":
           "$ref": "#/components/responses/E400"
         "401":
@@ -2058,9 +2126,11 @@ paths:
         - name: category
           in: query
           required: false
-          description: "A category id, or `uncategorized`."
+          description: "Category ids and/or `uncategorized`; repeat for several (a row matching any). A split matches each of its categories."
           schema:
-            type: string
+            type: array
+            items:
+              type: string
         - name: accountId
           in: query
           required: false
@@ -2083,10 +2153,25 @@ paths:
           required: false
           schema:
             type: boolean
+        - name: excluded
+          in: query
+          required: false
+          description: "true: only card payments, transfers and income; false: only spending."
+          schema:
+            type: boolean
+        - name: categorySource
+          in: query
+          required: false
+          description: "How the category was set; repeat for several (a row matching any)."
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [plaid, rule, manual, none]
         - name: search
           in: query
           required: false
-          description: Matches the merchant or note.
+          description: Matches the merchant, note or a label name.
           schema:
             type: string
         - name: overview
@@ -2359,9 +2444,10 @@ components:
       name: X-Client-Platform
       in: header
       required: false
-      description: "ios, android or web; with X-Client-Version, checked against the minimum client version."
+      description: "ios, android or web; with X-Client-Version, checked against that platform's minimum client version (MIN_CLIENT_VERSION_IOS/ANDROID/WEB). The server accepts any other value as \"other\" (never checked, never rejected); without this header and X-Device-Platform nothing is checked."
       schema:
         type: string
+        enum: [ios, android, web]
   responses:
     E400:
       description: "Bad request (validation; `field` names the property or parameter when known)"
@@ -2699,27 +2785,42 @@ components:
           format: int32
     BulkTransactionUpdate:
       type: object
-      required: [ids]
       properties:
         ids:
           type: array
           items:
             type: string
+        filter:
+          oneOf:
+            - "$ref": "#/components/schemas/TransactionFilterDto"
+            - type: "null"
         categoryId:
           type: [string, "null"]
         addLabelIds:
           type: array
           items:
             type: string
+        removeLabelIds:
+          type: array
+          items:
+            type: string
         markReviewed:
           type: boolean
+        reviewed:
+          type: [boolean, "null"]
+        excluded:
+          type: [boolean, "null"]
     BulkUpdateResponse:
       type: object
-      required: [updated]
+      required: [updated, previous]
       properties:
         updated:
           type: integer
           format: int32
+        previous:
+          type: array
+          items:
+            "$ref": "#/components/schemas/TransactionSnapshotDto"
     CategoryDto:
       type: object
       required: [id, name, position, monthlyBudgetCents, rollover, archived]
@@ -3028,6 +3129,9 @@ components:
           type: [string, "null"]
         androidPackageName:
           type: [string, "null"]
+        platform:
+          type: [string, "null"]
+          enum: [ios, android, web, null]
     LinkTokenResponse:
       type: object
       required: [linkToken, expiration]
@@ -3194,6 +3298,28 @@ components:
           type: array
           items:
             type: string
+    RestoreTransactionsRequest:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/TransactionSnapshotDto"
+    RestoreTransactionsResponse:
+      type: object
+      required: [restored, skipped, items]
+      properties:
+        restored:
+          type: integer
+          format: int32
+        skipped:
+          type: integer
+          format: int32
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/TransactionDto"
     RetirementChartDto:
       type: object
       required: [series, years, valuesCents, totalsCents, peakCents, peakMonth, endYear, stopYears, withdrawalYears]
@@ -3715,6 +3841,38 @@ components:
           oneOf:
             - "$ref": "#/components/schemas/PaidFromGoalDto"
             - type: "null"
+    TransactionFilterDto:
+      type: object
+      properties:
+        month:
+          type: [string, "null"]
+        from:
+          type: [string, "null"]
+        to:
+          type: [string, "null"]
+        category:
+          type: array
+          items:
+            type: string
+        accountId:
+          type: [string, "null"]
+        labelId:
+          type: [string, "null"]
+        needsReview:
+          type: [boolean, "null"]
+        pending:
+          type: [boolean, "null"]
+        excluded:
+          type: [boolean, "null"]
+        categorySource:
+          type: array
+          items:
+            type: string
+            enum: [plaid, rule, manual, none]
+        search:
+          type: [string, "null"]
+        overview:
+          type: boolean
     TransactionPage:
       type: object
       required: [items, nextCursor]
@@ -3725,6 +3883,27 @@ components:
             "$ref": "#/components/schemas/TransactionDto"
         nextCursor:
           type: [string, "null"]
+    TransactionSnapshotDto:
+      type: object
+      required: [id, categoryId, categorySource, excluded, needsReview, labelIds]
+      properties:
+        id:
+          type: string
+        categoryId:
+          type: [string, "null"]
+        categorySource:
+          type: string
+          enum: [plaid, rule, manual, none]
+        ruleId:
+          type: [string, "null"]
+        excluded:
+          type: boolean
+        needsReview:
+          type: boolean
+        labelIds:
+          type: array
+          items:
+            type: string
     TransactionSummaryDto:
       type: object
       required: [count, totalCents, excludedCount]

@@ -150,7 +150,7 @@ internal class TransactionsRepositoryImpl(
             )
         }
         before.zip(after).forEach { (b, a) -> store.replace(b, a) }
-        val result = api.bulkUpdate(BulkTransactionUpdate(ids, categoryId, addLabelIds, markReviewed))
+        val result = api.bulkUpdate(BulkTransactionUpdate(ids = ids, categoryId = categoryId, addLabelIds = addLabelIds, markReviewed = markReviewed))
         return when (result) {
             is ApiResult.Ok -> {
                 coordinator.dataChanged()

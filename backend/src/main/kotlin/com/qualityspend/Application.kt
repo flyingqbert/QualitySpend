@@ -64,6 +64,8 @@ class Services(
     val corsOrigins: List<String>,
     /** Oldest app version each platform may call with ("android" → "1.4.0"); a platform not in it isn't checked. */
     val minClientVersions: Map<String, String> = emptyMap(),
+    /** PLAID_WEB_REDIRECT_URIS: the web OAuth redirect URIs this environment may hand to Plaid. */
+    plaidWebRedirectUris: List<String> = emptyList(),
     schedulerFactory: (SyncService) -> SyncScheduler = ::InProcessSyncScheduler,
     /** "Today" for savings goals; tests pin it. */
     val clock: java.time.Clock = java.time.Clock.systemUTC(),
@@ -85,7 +87,7 @@ class Services(
     val sync = SyncService(db, plaid, cipher, categorizer, savingsJob)
     val savingsTicker = SavingsTicker(savingsJob)
     val scheduler = schedulerFactory(sync)
-    val connections = ConnectionService(db, plaid, cipher, scheduler, sync, plaidWebhookUrl, clock)
+    val connections = ConnectionService(db, plaid, cipher, scheduler, sync, plaidWebhookUrl, clock, plaidWebRedirectUris)
     val overview = OverviewService(db, budgets, transactions, connections, savings)
     val dev = DevService(db, sync)
     val accountDeletion = AccountDeletionService(db, plaid, cipher)
@@ -119,6 +121,7 @@ fun main() {
         devAuthEnabled = config.devAuthEnabled,
         corsOrigins = config.corsOrigins,
         minClientVersions = config.minClientVersions,
+        plaidWebRedirectUris = config.plaidWebRedirectUris,
         runSavingsTicker = true,
     )
     val log = LoggerFactory.getLogger("QualitySpend")

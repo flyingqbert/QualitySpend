@@ -70,8 +70,10 @@ All `/v1` endpoints need `Authorization: Bearer <Firebase ID token>` and these h
 `X-Device-Id` (a random id the app makes once per install and keeps), `X-Device-Name`
 (e.g. "Matt's iPhone"), `X-Device-Platform` (`ios`, `android` or `web`) and `X-Time-Zone` (IANA id, e.g. `America/Chicago`; decides which month "now" is).
 Apps also send `X-Client-Version` (their version name, e.g. `0.1.0`) and `X-Client-Platform` (same values as
-`X-Device-Platform`). With `MIN_CLIENT_VERSION_ANDROID` set (unset = no check), every `/v1` call from an older
-Android build, or one that sends no version, gets 426 `upgrade_required` before sign-in is checked.
+`X-Device-Platform`). With `MIN_CLIENT_VERSION_ANDROID`, `_IOS` or `_WEB` set (unset = no check), every `/v1` call
+from an older build of that platform, or one that sends no version, gets 426 `upgrade_required` before sign-in is
+checked. Any other platform value counts as `other` and is never checked or refused; a call with neither platform
+header isn't checked.
 Money is in integer cents: positive means spent, negative means a refund or payment. Months look like `2026-11`.
 Errors are `{"code", "message", "field"}`: `field` names the request field a 400 is about (`goalCents`, `name`,
 `month`, `cursor`…) when the server knows it, else null. Lists that page take `limit` and `cursor` and return
@@ -90,18 +92,19 @@ and request changes are additive only (new fields with defaults); anything break
 | GET | `/v1/devices` | Signed-in devices |
 | DELETE | `/v1/devices/{id}` | Sign one device out |
 | POST | `/v1/devices/sign-out-others` | Sign out every other device |
-| POST | `/v1/plaid/link-token` | Token for opening Plaid Link (`itemId` set = fix a connection) |
+| POST | `/v1/plaid/link-token` | Token for opening Plaid Link (`itemId` set = fix a connection). `platform: "web"` adds Plaid's OAuth `redirect_uri`, picked by the server from its `PLAID_WEB_REDIRECT_URIS` allow-list (the entry on the caller's `Origin`, else the first; never a client value; none configured = no redirect URI, non-OAuth banks only). Android sends `androidPackageName` as before |
 | POST | `/v1/plaid/exchange` | Finish linking with Link's `publicToken` |
 | GET | `/v1/connections` | Linked banks, their accounts and status (`connected` / `needs_reauth`); each account's `setAsideCents` is what its active and reached savings goals hold (paused ones too), plus server-computed `spendableCents` (checking/savings: available, else balance), `freeToSpendCents` (spendable − set aside) and `breakdown` (the Free to spend lines: `balance`/`available`, `pending`/`adjustment`, one `goal` line per goal; null when nothing is set aside). `PATCH /v1/accounts/{id}` and Overview's connections carry the same |
 | POST | `/v1/connections/{id}/sync` | Sync now |
 | POST | `/v1/connections/{id}/reauth-complete` | Call after Plaid Link update mode succeeds |
 | DELETE | `/v1/connections/{id}` | Unlink a bank and delete its data |
 | PATCH | `/v1/accounts/{id}` | Any of: `shown` (Show in QualitySpend), `inOverview` (count in Overview & budgets; off = Transactions only), `creditLimitCents` / `clearCreditLimit` (typed-in limit, kept through syncs) |
-| GET | `/v1/transactions` | Filters: `month`, `from`/`to` (inclusive ISO dates), `category` (id or `uncategorized`), `accountId`, `labelId`, `needsReview`, `pending`, `search`, `overview` (only accounts counted on Overview), `limit`, `cursor` |
+| GET | `/v1/transactions` | Filters: `month`, `from`/`to` (inclusive ISO dates), `category` (id or `uncategorized`; repeat for any of several), `accountId`, `labelId`, `needsReview`, `pending`, `excluded`, `categorySource` (`plaid`/`rule`/`manual`/`none`; repeatable), `search`, `overview` (only accounts counted on Overview). `sort` = `date` (default) / `amount` / `merchant`, `order` = `asc` / `desc` (default desc, merchant asc); ties newest first, and the cursor carries the order (a cursor from another order is 400). `limit` (max 200), `cursor`. The review queue is `needsReview=true` in the default order (date, then id, newest first: the apps' queue order), `limit=200` |
 | GET | `/v1/transactions/summary` | Same filters; totals over every match: `count`, `totalCents` (purchases minus refunds), `excludedCount` (payments/transfers/income, not added) |
 | POST | `/v1/dev/reset` | **Local only** (dev sign-in on): delete your transactions (`removeRules`, `removeLabels` optional), clear sync cursors and re-sync |
 | GET / PATCH | `/v1/transactions/{id}` | Read; set category, note, labels, reviewed or excluded |
-| POST | `/v1/transactions/bulk` | Set category / add labels / mark reviewed on many |
+| POST | `/v1/transactions/bulk` | On `ids`, or on every visible row a `filter` matches (the list's filters as a body; not both; 1,000 rows max, 400 above): `categoryId` (by hand), `addLabelIds`, `removeLabelIds`, `markReviewed` / `reviewed` (false = back to Needs review), `excluded` (409 `paid_from_savings` if any is). Returns `{updated, previous}`: each row as it was (category, `categorySource`, `ruleId`, excluded, needsReview, labels) |
+| POST | `/v1/transactions/restore` | Undo a bulk change: send `previous` back as `items`; each row is put back exactly (`manual` stays manual). Ownership per row: gone, hidden or other people's rows (and rows whose category is gone, or now paid from savings while the snapshot says excluded) are skipped and counted. Returns `{restored, skipped, items}` |
 | PUT | `/v1/transactions/{id}/splits` | Split across categories (lines must add up; empty list un-splits) |
 | POST / DELETE | `/v1/transactions/{id}/paid-from-goal` | Paid from savings (`goalId`): a `paid` ledger entry of −min(purchase, saved) linked to the purchase; the purchase is left out of budgets and Overview spending **in full** (`SPENDING_TRANSACTIONS`), stays in Transactions. A goal left at $0 becomes `paid`; with money left it settles like a take-out (the app asks Keep / Take out only for a goal that had reached its target). Pending and split purchases are fine: the link follows pending → posted, and a charge that posts (or changes) for less takes only that from the goal (money that comes back to a paid or completed goal stays released). If the bank removes the purchase, or its bank is unlinked, the payment is undone (the goal gets its money back; that ledger line can't be restored: 409 `purchase_removed`). Refunds/income and excluded rows are 400; excluding a paid purchase is 409 `paid_from_savings`; 409 `already_paid` / `goal_closed`; 404 for someone else's or a hidden account's purchase, or someone else's goal. DELETE soft-removes the entry: back in budgets, a `paid` goal reopens, a completed one stays completed. Both return `{transaction, goal}` |
 | GET / POST | `/v1/categories` | List (`includeArchived=true` for all) / create your own |

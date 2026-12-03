@@ -129,6 +129,9 @@ class QualitySpendApi(
     suspend fun updateTransaction(id: String, update: TransactionUpdate): ApiResult<TransactionDto> =
         send(HttpMethod.Patch, "/v1/transactions/${id.p}", update)
     suspend fun bulkUpdate(req: BulkTransactionUpdate): ApiResult<BulkUpdateResponse> = send(HttpMethod.Post, "/v1/transactions/bulk", req)
+    /** Undo a bulk change: puts each snapshot back; rows that are gone, hidden or not the caller's are skipped and counted. */
+    suspend fun restoreTransactions(req: RestoreTransactionsRequest): ApiResult<RestoreTransactionsResponse> =
+        send(HttpMethod.Post, "/v1/transactions/restore", req)
     suspend fun setSplits(id: String, splits: List<SplitDto>): ApiResult<TransactionDto> =
         send(HttpMethod.Put, "/v1/transactions/${id.p}/splits", SplitsRequest(splits))
 

@@ -1,0 +1,16 @@
+{
+  "updated": 1,
+  "previous": [
+    {
+      "id": "txn-1",
+      "categoryId": "cat-groceries",
+      "categorySource": "rule",
+      "ruleId": "rule-1",
+      "excluded": false,
+      "needsReview": true,
+      "labelIds": [
+        "lbl-kids"
+      ]
+    }
+  ]
+}

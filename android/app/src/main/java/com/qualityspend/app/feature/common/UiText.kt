@@ -46,7 +46,7 @@ data class UiMessage(val text: UiText, val undo: Any? = null) {
         fun error(message: String) = UiMessage(UiText.Plain(message))
         /** A failed edit (rolled back): "Changes weren't saved"-style text. */
         fun writeFailed(error: AppError) = UiMessage(UiText.Plain(error.writeMessage))
-        /** A failed load / refresh: "Pull down to try again"-style text. */
+        /** A failed load / refresh: "Couldn't load. Try again."-style text. */
         fun readFailed(error: AppError) = UiMessage(UiText.Plain(error.readMessage))
     }
 }

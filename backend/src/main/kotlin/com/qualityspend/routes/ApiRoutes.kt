@@ -8,6 +8,7 @@ import com.qualityspend.auth.userContextPlugin
 import com.qualityspend.badRequest
 import com.qualityspend.service.ENTRIES_PAGE
 import com.qualityspend.service.TransactionFilter
+import com.qualityspend.service.TransactionSort
 import com.qualityspend.shared.api.AccountUpdate
 import com.qualityspend.shared.api.AddEntryRequest
 import com.qualityspend.shared.api.BulkTransactionUpdate
@@ -19,7 +20,7 @@ import com.qualityspend.shared.api.UpdateRetirementPersonRequest
 import com.qualityspend.shared.api.UpdateRetirementSettingsRequest
 import com.qualityspend.shared.api.PayFromGoalRequest
 import com.qualityspend.shared.api.UpdateGoalRequest
-import com.qualityspend.shared.api.BulkUpdateResponse
+import com.qualityspend.shared.api.RestoreTransactionsRequest
 import com.qualityspend.shared.api.CreateCategoryRequest
 import com.qualityspend.shared.api.CreateLabelRequest
 import com.qualityspend.shared.api.ExchangeRequest
@@ -105,7 +106,10 @@ private fun Route.accountRoutes(s: Services) {
 
 private fun Route.connectionRoutes(s: Services) {
     get("/connections") { call.respond(s.connections.list(call.ctx.userId)) }
-    post("/plaid/link-token") { call.respond(s.connections.createLinkToken(call.ctx.userId, call.receive<LinkTokenRequest>())) }
+    post("/plaid/link-token") {
+        // Origin only picks among the server's allow-listed redirect URIs (web); it's never used as one.
+        call.respond(s.connections.createLinkToken(call.ctx.userId, call.receive<LinkTokenRequest>(), call.request.headers[HttpHeaders.Origin]))
+    }
     post("/plaid/exchange") {
         call.respond(HttpStatusCode.Created, s.connections.exchange(call.ctx.userId, call.receive<ExchangeRequest>()))
     }
@@ -128,10 +132,9 @@ private fun Route.transactionRoutes(s: Services) {
     patch("/transactions/{id}") {
         call.respond(s.transactions.update(call.ctx.userId, call.idParam(), call.receive<TransactionUpdate>()))
     }
-    post("/transactions/bulk") {
-        val n = s.transactions.bulkUpdate(call.ctx.userId, call.receive<BulkTransactionUpdate>())
-        call.respond(BulkUpdateResponse(n))
-    }
+    post("/transactions/bulk") { call.respond(s.transactions.bulkUpdate(call.ctx.userId, call.receive<BulkTransactionUpdate>())) }
+    // Undo for bulk: ownership is checked per row; others' or hidden rows are skipped and counted.
+    post("/transactions/restore") { call.respond(s.transactions.restore(call.ctx.userId, call.receive<RestoreTransactionsRequest>())) }
     // Paid from savings: the purchase is left out of budgets; DELETE undoes it.
     post("/transactions/{id}/paid-from-goal") {
         val goalId = call.receive<PayFromGoalRequest>().goalId.toUuidOr400("goalId")
@@ -151,13 +154,23 @@ private fun ApplicationCall.transactionFilter(): TransactionFilter {
         month = q["month"]?.let(::parseMonth),
         from = q["from"]?.let { parseDate(it, "from") },
         to = q["to"]?.let { parseDate(it, "to") },
-        category = q["category"],
+        categories = q.getAll("category").orEmpty(),
         accountId = q["accountId"]?.toUuidOr400("accountId"),
         labelId = q["labelId"]?.toUuidOr400("labelId"),
         needsReview = q["needsReview"]?.toBooleanStrictOrNull(),
         pending = q["pending"]?.toBooleanStrictOrNull(),
+        excluded = q["excluded"]?.let { it.toBooleanStrictOrNull() ?: throw badRequest("excluded must be true or false", field = "excluded") },
+        categorySources = q.getAll("categorySource").orEmpty(),
         search = q["search"],
         overviewOnly = q["overview"]?.toBooleanStrictOrNull() ?: false,
+        sort = q["sort"]?.let(TransactionSort::parse) ?: TransactionSort.Date,
+        descending = q["order"]?.let {
+            when (it) {
+                "asc" -> false
+                "desc" -> true
+                else -> throw badRequest("order must be asc or desc", field = "order")
+            }
+        },
         limit = q["limit"]?.toIntOrNull() ?: 50,
         cursor = q["cursor"],
     )

@@ -225,7 +225,9 @@ class AccountsSnapshotTest {
 
     @Test fun loading() = paparazzi.snap("accounts_loading") { AccountsScreen(AccountsUiState(loading = true), {}, {}, {}) }
 
-    @Test fun error() = paparazzi.snap("accounts_error") {
-        AccountsScreen(AccountsUiState(error = com.qualityspend.shared.core.AppError.Offline.readMessage), {}, {}, {})
+    @Test fun error() {
+        for (look in Look.entries) paparazzi.snap("accounts_error", look) {
+            AccountsScreen(AccountsUiState(error = com.qualityspend.shared.core.AppError.Offline.readMessage), {}, {}, {})
+        }
     }
 }

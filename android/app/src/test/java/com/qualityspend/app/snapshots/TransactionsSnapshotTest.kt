@@ -62,8 +62,10 @@ class TransactionsSnapshotTest {
 
     @Test fun loading() = paparazzi.snap("transactions_loading") { TransactionsScreen(TransactionsUiState(loading = true), {}, { _, _ -> }) }
 
-    @Test fun error() = paparazzi.snap("transactions_error") {
-        TransactionsScreen(TransactionsUiState(error = AppError.Offline.readMessage), {}, { _, _ -> })
+    @Test fun error() {
+        for (look in Look.entries) paparazzi.snap("transactions_error", look) {
+            TransactionsScreen(TransactionsUiState(error = AppError.Offline.readMessage), {}, { _, _ -> })
+        }
     }
 
     @Test fun dateFilterSheet() {

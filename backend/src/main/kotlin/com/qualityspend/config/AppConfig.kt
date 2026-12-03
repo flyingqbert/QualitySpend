@@ -23,8 +23,16 @@ data class AppConfig(
     val plaidWebhookUrl: String?,
     val plaidWebhookVerify: Boolean,
     val tokenEncryptionKey: ByteArray,
-    /** MIN_CLIENT_VERSION_ANDROID: older Android apps get 426 upgrade_required. Unset = no check. */
+    /**
+     * MIN_CLIENT_VERSION_ANDROID / _IOS / _WEB: older builds of that platform get 426 upgrade_required. Unset = no check.
+     * Keyed by [com.qualityspend.ClientPlatform.wire].
+     */
     val minClientVersions: Map<String, String> = emptyMap(),
+    /**
+     * PLAID_WEB_REDIRECT_URIS: this environment's allow-list of Plaid OAuth redirect URIs for the web app (comma-separated,
+     * each registered in the Plaid dashboard). A web link token gets one of these, never a URI the client sent.
+     */
+    val plaidWebRedirectUris: List<String> = emptyList(),
 ) {
     companion object {
         /**
@@ -67,9 +75,29 @@ data class AppConfig(
                 // Turning webhook verification off is a local-testing switch only.
                 plaidWebhookVerify = !isLocal || opt("PLAID_WEBHOOK_VERIFY")?.toBoolean() != false,
                 tokenEncryptionKey = key,
-                minClientVersions = buildMap { opt("MIN_CLIENT_VERSION_ANDROID")?.let { put("android", it) } },
+                minClientVersions = buildMap {
+                    for (p in com.qualityspend.ClientPlatform.entries) {
+                        if (p == com.qualityspend.ClientPlatform.Other) continue
+                        opt("MIN_CLIENT_VERSION_${p.name.uppercase()}")?.let { put(p.wire, it) }
+                    }
+                },
+                plaidWebRedirectUris = redirectUris(opt("PLAID_WEB_REDIRECT_URIS"), isLocal),
             )
         }
+
+        /**
+         * Parses the comma-separated allow-list. Each entry must be an absolute https URL with no query or fragment
+         * (http only for localhost, and only when local), so a typo fails at start-up instead of at Plaid.
+         */
+        internal fun redirectUris(raw: String?, isLocal: Boolean): List<String> =
+            raw?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty().onEach { u ->
+                val uri = runCatching { java.net.URI(u) }.getOrNull()
+                val host = uri?.host
+                val localHttp = isLocal && uri?.scheme == "http" && (host == "localhost" || host == "127.0.0.1")
+                require(uri != null && host != null && (uri.scheme == "https" || localHttp) && uri.rawQuery == null && uri.rawFragment == null) {
+                    "PLAID_WEB_REDIRECT_URIS: \"$u\" must be an https URL without a query (http only for localhost with APP_ENV=local)"
+                }
+            }.distinct()
 
         internal fun readDotEnv(file: File): Map<String, String> {
             if (!file.isFile) return emptyMap()

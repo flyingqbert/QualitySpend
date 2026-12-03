@@ -143,6 +143,7 @@ fun testServices(
     clock: java.time.Clock = java.time.Clock.systemUTC(),
     savingsJobFactory: (com.qualityspend.db.Db, java.time.Clock) -> com.qualityspend.service.SavingsJob = ::SavingsJob,
     minClientVersions: Map<String, String> = emptyMap(),
+    plaidWebRedirectUris: List<String> = emptyList(),
 ) = Services(
     db = TestDb.db,
     plaid = plaid,
@@ -153,6 +154,7 @@ fun testServices(
     devAuthEnabled = true,
     corsOrigins = emptyList(),
     minClientVersions = minClientVersions,
+    plaidWebRedirectUris = plaidWebRedirectUris,
     schedulerFactory = { RecordingScheduler() },
     clock = clock,
     savingsJobFactory = savingsJobFactory,
@@ -164,10 +166,14 @@ fun apiTest(
     clock: java.time.Clock = java.time.Clock.systemUTC(),
     savingsJobFactory: (com.qualityspend.db.Db, java.time.Clock) -> com.qualityspend.service.SavingsJob = ::SavingsJob,
     minClientVersions: Map<String, String> = emptyMap(),
+    plaidWebRedirectUris: List<String> = emptyList(),
     block: suspend ApplicationTestBuilder.(Services) -> Unit,
 ) {
     TestDb.reset()
-    val services = testServices(plaid, clock = clock, savingsJobFactory = savingsJobFactory, minClientVersions = minClientVersions)
+    val services = testServices(
+        plaid, clock = clock, savingsJobFactory = savingsJobFactory, minClientVersions = minClientVersions,
+        plaidWebRedirectUris = plaidWebRedirectUris,
+    )
     testApplication {
         application { module(services) }
         block(services)

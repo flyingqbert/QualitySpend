@@ -47,6 +47,11 @@ data class LinkTokenRequest(
     val itemId: String? = null,
     /** Android needs the app's package name; iOS/web leave this null. */
     val androidPackageName: String? = null,
+    /**
+     * `android` | `ios` | `web` (null = as before: Android or iOS). `web`: the server adds Plaid's OAuth `redirect_uri`,
+     * chosen from its own per-environment allow-list (`PLAID_WEB_REDIRECT_URIS`), never from the client.
+     */
+    val platform: String? = null,
 )
 
 @Serializable
@@ -217,13 +222,70 @@ data class TransactionUpdate(
     val excluded: Boolean? = null,
 )
 
+/**
+ * `POST /v1/transactions/bulk`: the rows are either [ids] or everything [filter] matches (resolved by the server over
+ * visible transactions; 1,000 rows at most, 400 above), not both. Every change is optional.
+ */
 @Serializable
 data class BulkTransactionUpdate(
-    val ids: List<String>,
+    val ids: List<String> = emptyList(),
+    val filter: TransactionFilterDto? = null,
+    /** Files every row under this category by hand (`category_source = manual`). */
     val categoryId: String? = null,
     val addLabelIds: List<String> = emptyList(),
+    val removeLabelIds: List<String> = emptyList(),
     val markReviewed: Boolean = false,
+    /** true = mark reviewed (same as [markReviewed]), false = back to Needs review. */
+    val reviewed: Boolean? = null,
+    /** Not spending (card payment, transfer, income) or back to spending. */
+    val excluded: Boolean? = null,
 )
+
+/** The `GET /v1/transactions` filters as a body (bulk "Select all N matching"). Same meaning as the query parameters. */
+@Serializable
+data class TransactionFilterDto(
+    val month: String? = null,
+    val from: String? = null,
+    val to: String? = null,
+    /** Category ids and/or `uncategorized`; a row matching any of them. */
+    val category: List<String> = emptyList(),
+    val accountId: String? = null,
+    val labelId: String? = null,
+    val needsReview: Boolean? = null,
+    val pending: Boolean? = null,
+    val excluded: Boolean? = null,
+    /** plaid | rule | manual | none; a row matching any of them. */
+    val categorySource: List<String> = emptyList(),
+    val search: String? = null,
+    val overview: Boolean = false,
+)
+
+/**
+ * What a bulk change can touch on one row, as it was before (bulk response) or as it should be again (restore).
+ * [ruleId] is the rule that filed it when [categorySource] is `rule`.
+ */
+@Serializable
+data class TransactionSnapshotDto(
+    val id: String,
+    val categoryId: String?,
+    /** plaid | rule | manual | none */
+    val categorySource: String,
+    val ruleId: String? = null,
+    val excluded: Boolean,
+    val needsReview: Boolean,
+    val labelIds: List<String>,
+)
+
+/** `POST /v1/transactions/restore` (Undo a bulk change): send back the bulk response's [BulkUpdateResponse.previous]. */
+@Serializable
+data class RestoreTransactionsRequest(val items: List<TransactionSnapshotDto>)
+
+/**
+ * [restored] rows put back (returned in [items]); [skipped]: rows that weren't restored because they're gone, hidden,
+ * someone else's, or now paid from savings while the snapshot says excluded.
+ */
+@Serializable
+data class RestoreTransactionsResponse(val restored: Int, val skipped: Int, val items: List<TransactionDto>)
 
 @Serializable
 data class SplitsRequest(val splits: List<SplitDto>)
@@ -350,8 +412,9 @@ data class SetBudgetRequest(val amountCents: Long?)
 @Serializable
 data class SignOutOthersResponse(val signedOut: Int)
 
+/** [previous]: each updated row as it was before the change, for Undo (`POST /v1/transactions/restore`). */
 @Serializable
-data class BulkUpdateResponse(val updated: Int)
+data class BulkUpdateResponse(val updated: Int, val previous: List<TransactionSnapshotDto> = emptyList())
 
 @Serializable
 data class RuleWithResult(val rule: RuleDto, val applied: ApplyRuleResult?)

@@ -80,9 +80,10 @@ What every app (and the web) can rely on; `shared.api` DTOs are the source of tr
 - **After the first store release, DTO changes are additive only**: new fields get a default (so an older server's
   response still decodes) and apps ignore unknown keys (so a newer server doesn't break older apps). Renaming, removing
   or changing a field's meaning needs a new field or path, or a minimum client version bump (below) in the same release.
-- **Minimum client version**: the server can refuse old builds per platform (`MIN_CLIENT_VERSION_ANDROID`) with
-  426 `upgrade_required` → `AppError.UpgradeRequired` ("This version of QualitySpend is out of date. Update the app to keep
-  going." for both `readMessage` and `message`).
+- **Minimum client version**: the server can refuse old builds per platform (`MIN_CLIENT_VERSION_ANDROID`, `_IOS`,
+  `_WEB`) with 426 `upgrade_required` → `AppError.UpgradeRequired` ("This version of QualitySpend is out of date. Update the app to keep
+  going." for both `readMessage` and `message`). `X-Client-Platform` is an open enum (`ios`, `android`, `web` in the
+  spec): any other value is "other" and never checked or refused; a request with no platform header isn't checked.
 
 ### Machine-readable contract (`api/openapi.yaml`)
 
@@ -96,11 +97,34 @@ every property as required (the server writes defaults and nulls); request schem
   `OpenApiSpecTest` (`:backend:test`) fails when the checked-in spec differs from a fresh generation, or when a registered
   `/v1` route isn't in `ApiSpec.kt` (or the table lists one the server doesn't have).
 - **Golden JSON** (`shared/src/jvmTest/resources/golden/`): `DtoGoldenJsonTest` (`:shared:jvmTest`) serializes fixture
-  overview, transaction, goal (with `derived`), goal-entries page, goal and retirement preview requests and error DTOs and compares them to the checked-in files (and decodes them
+  overview, transaction, goal (with `derived`), goal-entries page, goal and retirement preview requests, bulk request/response,
+  restore request/response, link-token request and error DTOs and compares them to the checked-in files (and decodes them
   back), so a rename or removal fails loudly. For an intended change: `UPDATE_GOLDEN=1 ./gradlew :shared:jvmTest --tests
   '*DtoGoldenJsonTest*'`, review the diff, and regenerate the spec.
 - **Web types**: the web app generates TypeScript from the spec, e.g. `npx openapi-typescript ../api/openapi.yaml -o
   src/api/schema.d.ts` (then a typed fetch such as `openapi-fetch`), and CI regenerates and fails on a diff. Not set up yet.
+
+### Web-facing transaction endpoints (W0.5)
+
+Used by the web client through `api/openapi.yaml`; Android doesn't call them (its `TransactionsRepository` is unchanged).
+DTOs are in `shared.api` (`QualitySpendApi.bulkUpdate` / `restoreTransactions`).
+- `GET /v1/transactions` (and `/summary`): `category` repeats (any of several, `uncategorized` included), `excluded`,
+  `categorySource` (repeats). List only: `sort=date|amount|merchant`, `order=asc|desc` (default desc; merchant asc,
+  case-insensitive); ties go newest first (date, then id), and the opaque cursor carries the order (a cursor from another
+  order is 400 `field = "cursor"`).
+- **Review queue** = `needsReview=true` in the default order, `limit=200` (the max page): date desc, then id desc, which is
+  exactly `transactionOrder` here (UUID text order = Postgres uuid order). `ReviewQueue.count` is the loaded rows; the
+  true total is Overview's `needsReviewCount` or `/summary?needsReview=true`.
+- `POST /v1/transactions/bulk` (`BulkTransactionUpdate`): `ids` **or** `filter: TransactionFilterDto` (the list's filters as a
+  body, resolved server-side over visible rows; 1,000 max, 400 `field = "filter"` above); changes `categoryId` (manual),
+  `addLabelIds`, `removeLabelIds`, `markReviewed`/`reviewed` (`false` = back to Needs review), `excluded` (409
+  `paid_from_savings` if any row is paid from savings). Response `{updated, previous: [TransactionSnapshotDto]}`.
+- `POST /v1/transactions/restore` (`RestoreTransactionsRequest(items = previous)`): Undo. Each row is put back exactly
+  (category, `categorySource`, `ruleId`, excluded, needsReview, labels), so a `manual` category stays manual. Rows that
+  are gone, hidden or someone else's are **skipped and counted** (`{restored, skipped, items}`), never an error.
+- `POST /v1/plaid/link-token` with `platform: "web"`: the server adds Plaid's OAuth `redirect_uri` from its
+  `PLAID_WEB_REDIRECT_URIS` allow-list (per environment); the client never sends a URI. Android keeps sending
+  `androidPackageName` (no `platform` needed).
 
 ## Derived values are server-computed
 
@@ -161,8 +185,9 @@ sealed interface ApiResult<out T> {
 sealed interface AppError {
     val message: String       // = writeMessage (kept for existing callers)
     val writeMessage: String  // an edit failed: Offline → "You're offline. Changes weren't saved."
-    val readMessage: String   // a load/refresh/sync failed: Offline → "You're offline. Pull down to try again.",
-                              //   Server → "Couldn't load. Pull down to try again."; others same as message
+    val readMessage: String   // a load/refresh/sync failed: Offline → "You're offline. Try again.",
+                              //   Server → "Couldn't load. Try again."; others same as message
+                              //   (platform-neutral: the same words on Android, iOS and web)
 }
   Offline              // no connection / timeout ("You're offline. Changes weren't saved.")
   Unauthorized         // token rejected after refresh → go to Sign in

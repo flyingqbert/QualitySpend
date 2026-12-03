@@ -92,7 +92,9 @@ class TransactionDetailSnapshotTest {
         }
     }
 
-    @Test fun error() = paparazzi.snap("detail_error") {
-        TransactionDetailScreen(TransactionDetailUiState(error = AppError.Offline.readMessage), {}, {}, {})
+    @Test fun error() {
+        for (look in Look.entries) paparazzi.snap("detail_error", look) {
+            TransactionDetailScreen(TransactionDetailUiState(error = AppError.Offline.readMessage), {}, {}, {})
+        }
     }
 }

@@ -1,0 +1,33 @@
+{
+  "ids": [],
+  "filter": {
+    "month": "2026-11",
+    "from": null,
+    "to": null,
+    "category": [
+      "cat-dining",
+      "uncategorized"
+    ],
+    "accountId": null,
+    "labelId": null,
+    "needsReview": true,
+    "pending": null,
+    "excluded": false,
+    "categorySource": [
+      "plaid",
+      "rule"
+    ],
+    "search": "coffee",
+    "overview": false
+  },
+  "categoryId": "cat-dining",
+  "addLabelIds": [
+    "lbl-kids"
+  ],
+  "removeLabelIds": [
+    "lbl-trip"
+  ],
+  "markReviewed": false,
+  "reviewed": false,
+  "excluded": false
+}

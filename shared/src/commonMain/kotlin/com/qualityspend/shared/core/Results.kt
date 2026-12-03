@@ -31,7 +31,7 @@ sealed interface AppError {
 
     data object Offline : AppError {
         override val message = "You're offline. Changes weren't saved."
-        override val readMessage = "You're offline. Pull down to try again."
+        override val readMessage = "You're offline. Try again."
     }
     data object Unauthorized : AppError {
         override val message = "Sign in again to continue."
@@ -60,7 +60,7 @@ sealed interface AppError {
     }
     data class Plaid(override val message: String = "The bank connection had a problem. Try again.") : AppError
     data class Server(val code: String, override val message: String = "Something went wrong. Try again.") : AppError {
-        override val readMessage: String get() = "Couldn't load. Pull down to try again."
+        override val readMessage: String get() = "Couldn't load. Try again."
     }
 
     companion object {

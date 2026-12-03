@@ -129,8 +129,10 @@ class OverviewSnapshotTest {
         for (look in Look.entries) paparazzi.snap("overview_loading", look) { OverviewScreen(state, {}, {}, {}, {}, {}) }
     }
 
-    @Test fun error() = paparazzi.snap("overview_error") {
-        OverviewScreen(OverviewUiState(monthLabel = "Nov 2026", monthTitle = "November 2026", error = AppError.Offline.readMessage), {}, {}, {}, {}, {})
+    @Test fun error() {
+        for (look in Look.entries) paparazzi.snap("overview_error", look) {
+            OverviewScreen(OverviewUiState(monthLabel = "Nov 2026", monthTitle = "November 2026", error = AppError.Offline.readMessage), {}, {}, {}, {}, {})
+        }
     }
 
     @Test fun monthPicker() = paparazzi.snap("overview_month_sheet") {

@@ -1,0 +1,39 @@
+{
+  "restored": 1,
+  "skipped": 2,
+  "items": [
+    {
+      "id": "txn-1",
+      "accountId": "acc-1",
+      "date": "2026-11-20",
+      "merchant": "Hy-Vee",
+      "amountCents": 4217,
+      "pending": false,
+      "categoryId": "cat-groceries",
+      "categorySource": "manual",
+      "plaidCategory": "FOOD_AND_DRINK_GROCERIES",
+      "excluded": false,
+      "needsReview": true,
+      "note": "Thanksgiving",
+      "labelIds": [
+        "lbl-kids"
+      ],
+      "splits": [
+        {
+          "categoryId": "cat-groceries",
+          "amountCents": 3000
+        },
+        {
+          "categoryId": "cat-household",
+          "amountCents": 1217
+        }
+      ],
+      "paidFromGoal": {
+        "goalId": "goal-1",
+        "goalName": "Vacation",
+        "entryId": "entry-9",
+        "amountCents": -4217
+      }
+    }
+  ]
+}
