@@ -1,0 +1,376 @@
+# QualitySpend web: build plan
+
+The web client is a third app on the same backend, at **full parity with Android** (`android/ARCHITECTURE.md`), and
+the place where triage at volume is fastest. Wireframes: [`design/wireframes.html`](design/wireframes.html) (desktop
+1280px + one phone view, light theme).
+
+## 1. Decisions (Matt's, plus what follows from them)
+
+| Decision | Consequence |
+|---|---|
+| Next.js App Router, TypeScript (strict) | One `web/` package (pnpm). Next is the router/bundler/shell; data is per user behind a bearer token, so screens fetch on the client (no RSC data fetching, no server-side session). |
+| Calls the same backend | Browser → backend directly, `Authorization: Bearer <Firebase ID token>`, via the backend's CORS (§7). |
+| Types from `api/openapi.yaml` | `openapi-typescript` → `src/api/schema.d.ts`, `openapi-fetch` for typed calls. CI regenerates and fails on a diff. |
+| Server computes derived values | **Rule: every derived value ships in the response**: percents, statuses, totals, "left", projections, next dates, and the sentences that carry a rule (status text, "Over by", goal schedule/progress lines) where the server can word them. The web only formats raw values (money, dates). §9 gaps 3–8 ship in W0.5, before any screen needs them. |
+| Full parity incl. Plaid Link | Plaid's web Link (`link-initialize.js` from `cdn.plaid.com`, never bundled) + an OAuth return route. |
+| Hosting undecided | Stay **static-exportable** (`output: 'export'`: no API routes, no middleware, no `[id]` segments that need a server). Cloud Run, Firebase Hosting and Vercel all work (§11). |
+| Display strings (was open Q1) | **Port the formatters to TypeScript**, golden-tested against JSON exported from `:shared`. No Kotlin/JS: it would add a toolchain to the web build, ~300–500 KB of JS, and a second pinned Kotlin target. Revisit only if the port grows past ~30 functions. |
+| Read-error wording (was open Q2) | Shared `AppError.readMessage` becomes platform-neutral ("…Try again.", not "Pull down to try again.") in W0.5, for Android, iOS and web alike. |
+
+**Pinned versions** (repo policy: exact pins, no upgrades without asking; initial pins, checked at scaffold time):
+Node 22 LTS (`.nvmrc`, `engines`), pnpm 10, Next 15.5.x + React 19.1.x (Next 15 is built for React 19), TypeScript
+5.9, TanStack Query 5.90.x, openapi-typescript 7.x + openapi-fetch 0.14.x, Radix primitives (`@radix-ui/react-*`
+pinned per package), Firebase JS 12.x, Vitest 3.2, Testing Library 16, MSW 2, Playwright 1.55, `@axe-core/playwright`
+4.10. Exact versions go in `package.json` without `^`, with `pnpm-lock.yaml` committed; Renovate off.
+
+Stack: TanStack Query (cache, optimistic updates), openapi-fetch, Radix primitives (Dialog, Popover, DropdownMenu,
+Tooltip, Slider, Switch: focus trapping and ARIA), CSS Modules on CSS custom-property tokens (no Tailwind, no MUI),
+hand-drawn SVG for the two charts, Firebase JS SDK (modular), Vitest, Testing Library, MSW, Playwright, axe-core.
+
+## 2. What the big screen does better (and the tap-count guarantee)
+
+Rule: **every mobile flow takes the same number of clicks or fewer on web**, and has a keyboard path.
+
+| Flow | Android | Web (mouse) | Web (keyboard) |
+|---|---|---|---|
+| Categorize one | open row, tap category, Mark reviewed (3) | category, Mark reviewed (2): the queue's first row is already open | digit, then `Enter` |
+| Confirm a suggestion | Confirm on Overview card (1) | "Confirm Dining out" (1) | `C` (files, reviews, advances) |
+| Next item | auto-advance | auto-advance | auto; `J`/`K` to move |
+| Categorize 20 similar | 20 × 3 | select (shift-click range) → Set category → pick (≈4) | `X` per row, `Shift+X` range, `B` bulk menu |
+| Always categorize merchant | checkbox + category | same, in the detail pane | `A` toggles it |
+| Find a transaction | Search field | Search, plus sortable columns | `/` focuses search |
+| Sync now | pull to refresh | Sync button in the top bar; refetch on window focus | `Shift+R` |
+
+Big-screen patterns:
+- **List + detail split** (Review, Transactions ≥ 1200px): selecting a row fills the right pane; the list keeps its
+  scroll and selection. Below 1200px the detail is a full route (phone) or a right drawer (tablet).
+- **Review is a first-class nav item** (badge = needs-review count). Phone width keeps Android's 4 tabs (Review via the
+  Overview card and the "Needs review" chip).
+- **Transactions as a table** at ≥ 1024px: Date · Merchant · Category · Labels · Account · Amount, sortable, sticky
+  header, summary footer from `/v1/transactions/summary`.
+- **Bulk actions** (`POST /v1/transactions/bulk`): checkbox column, bulk bar (Set category, Add label, Mark reviewed,
+  Clear), Undo in the toast. Web-only power; same server rules.
+- **Inline edits**: the category cell opens the category popover in place; Edit budgets amounts edit inline.
+- **Side-by-side**: Budgets + selected category's transactions; goal list + goal panel; Retirement chart, people and
+  income dock in columns.
+- Bottom sheets become **popovers** (pickers), **side panels** (goal, account settings) or **dialogs** (forms,
+  confirmations): same content and order as the Android sheet, never an extra screen.
+- **Shortcuts help** (`?`) and a **command palette** (`Cmd/Ctrl+K`, P5).
+
+**Keyboard model.** Review/Transactions have two key scopes: the **list** (a `ul` with roving tabindex) and the
+**detail container** (the `aside`'s own focusable heading/region). The single-key shortcuts (`J`/`K`, digits, `C`,
+`A`, `X`, `L`, `N`, `S`) and the global `Enter` = Mark reviewed fire **only when focus is on a list row or on the
+detail container itself**, never when a control (button, checkbox, chip, link), text field, menu or dialog has focus:
+there `Enter`/`Space` activate that control as usual. Digits map to the category picker's visible order, which is
+Android's: the suggested category first (`1`), then the rest in display order; with no suggestion, display order
+from `1`. `0` = Uncategorized, `M` = More categories…. A digit **files only** (as a click does); on an Uncategorized
+row, digit + `Enter` files it and marks it reviewed (2 keys, same as a suggested row). `C` exists only when the row
+has a suggestion (the button "Confirm Dining out" shows `C`); otherwise it's inert and the hint isn't shown.
+Keys are shown next to their buttons (`kbd`); Accounts › **Keyboard shortcuts: on/off** (WCAG 2.1.4); browser and
+screen-reader keys are never taken.
+
+## 3. Information architecture and routes
+
+| Nav | Route | Contents (Android source) |
+|---|---|---|
+| Overview | `/?month=2026-11` | Spent hero, Top categories, Review card, Saving card, Retirement card (above the account card), account card (`feature/overview`) |
+| Review `6` | `/review?id=` | Needs-review queue + detail pane; "All caught up" (`TransactionsRoute(needsReview)` + detail `fromReview`) |
+| Transactions | `/transactions?q=&month=&from=&to=&category=&account=&label=&review=&pending=&sort=&tx=` | Table/list, filters, bulk; `tx` opens the detail pane |
+| Budgets | `/budgets?view=spending\|saving\|bills&month=&goal=` | Spending, Saving (goals), Bills (`feature/budgets`, `goals`, `bills`) |
+| Rules | `/rules` | List, editor dialog, reorder, Run all rules |
+| Retirement | `/retirement` | Chart/table, people, income dock, editors |
+| Accounts | `/accounts` | Connections, Plaid Link, accounts, set aside, categories & labels, devices, sign out, delete account, appearance, shortcuts, dev tools |
+
+Secondary: `/sign-in` (also the Firebase email-link continue URL), `/transaction?id=` (phone detail),
+`/transaction/split?id=` (phone; dialog on desktop), `/budgets/edit?month=`, `/categories`, `/retirement/add`,
+`/plaid/oauth` (Plaid OAuth return). Ids are query params, so static export needs no `generateStaticParams`.
+URL is state (filters, month, selected row, open panel), so back/forward, reload and links work.
+
+## 4. Responsive breakpoints
+
+| Name | Width | Layout |
+|---|---|---|
+| phone | < 640 | Android layout: 16px gutter, bottom tab bar, bottom sheets, full-page detail with Mark reviewed docked. 48px targets. |
+| tablet | 640–1023 | 72px icon rail with labels; one content column (max 720); detail/goal panels as 480px right drawers. |
+| desktop | 1024–1439 | 232px sidebar; content max 1200; split panes from 1200 (list 440px, detail ≥ 520px). |
+| wide | ≥ 1440 | Same, content max 1360, centered. |
+
+Container queries decide row stacking, so a 440px pane renders rows like a phone. No clipping at **200% zoom** or
+**150% text** (root 24px): rows stack where Android uses `isLargeFontScale()`. Sizes in `rem`.
+**Target sizes:** 48px on `pointer: coarse`. On fine pointers every control has a **≥ 32×32px hit area** even when it
+draws smaller: checkboxes (18px box), row checkboxes, filter chips, month arrows, chip remove buttons and icon buttons
+get it from a centered `::after` (`.hit::after{content:"";position:absolute;inset:50% auto auto 50%;width:max(100%,32px);height:max(100%,32px);transform:translate(-50%,-50%)}`), with ≥ 8px between targets; the focus ring always fits.
+
+## 5. Design system on the web
+
+Source of truth stays `ui/designsystem/` + CLAUDE.md. `web/src/ui/tokens.css`:
+
+```css
+:root {                         /* light */
+  --ground:#F6F6F3; --surface:#FFFFFF; --ink:#17181A; --muted:#55575C; --hairline:#DADBD6;
+  --accent:#2153C4; --accent-soft:#E6ECFA; --on-accent:#FFFFFF; --success:#1E6B45;
+  --warning:#A9480A; --warning-soft:#FBEBDD; --danger:#B3261E; --on-danger:#FFFFFF; --scrim:#17181A66;
+  --series-1:#2A78D6; --series-2:#1BAF7A; --series-3:#EDA100; --series-4:#E87BA4; --series-5:#008300;
+  --series-6:#6250D6; --series-other:#9C9A92;          /* person 0 = series-6, person 1 = series-2 */
+  --r-card:12px; --r-control:8px; --r-pill:999px; --r-sheet:16px;
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px;
+}
+/* dark: same names; values from DarkQsColors (ground #111214, surface #1B1C1F, ink #ECECEA, muted #A4A6AB,
+   hairline #35373B, accent #8FADF2, accent-soft #1F2B4A, on-accent #0F1A33, warning #F2A46E/#3A2416,
+   danger #F2B8B5/#601410, success #6FCB9B, series #3987E5 #199E70 #C98500 #D55181 #0CA30C #9085E9, other #6E7075) */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { /* dark values */ } }
+:root[data-theme="dark"] { /* dark values */ }
+```
+
+`--success` is Android's existing `Color.kt` token, used **only** where Android uses it ("Connected", "Fully
+allocated"), always with an icon + words. CLAUDE.md's palette doesn't list it yet: **Matt to decide whether to add it
+there** (this plan doesn't edit CLAUDE.md). Theme: System / Light / Dark in Accounts › Appearance. A token test asserts
+≥ 4.5:1 for every text/background pair in both themes.
+
+Usage rules carry over verbatim: warning only for over budget, needs re-auth and Free to spend below $0; danger only
+for irreversible actions; series colors only for the Budgets spending bar + its squares and Retirement; 1px
+hairlines; no gradients, emoji or text glyphs as icons (✓, ↻ are SVG icons); popovers/dialogs get one soft shadow
+`0 8px 24px rgb(0 0 0 / .12)`, the only one. Never color alone.
+
+Type (`next/font/local`, the OFL files from `android/app/src/main/res/font`): Space Grotesk 600 headings, Inter
+400/500/600 body, `tabular-nums` on amounts. Scale 1:1 from `QsTypography` (screenTitle 26, heroAmount 34,
+detailTitle 24, monthTitle 18, cardTitle 17, body 15, label 14, caption 13, amount 15/600); desktop adds pageTitle 28
+and table text 14.
+
+Components (`web/src/ui/`), named after their Compose twins: `Button` (primary/secondary/text/destructive,
+`loadingText`), `IconButton` (requires `label`), `Card`, `ListCard`, `TransactionRow`, `NavigationRow`, `OptionRow`,
+`CheckboxRow`, `Switch`/`LabeledSwitch`, chips (`NeedsReviewChip` accent-soft + dot, `PendingChip` dashed + clock,
+`SuggestedChip` **neutral variant**: surface fill, hairline border, no dot, so it never reads as Needs review;
+`SplitChip`, `LabelChip`, `PaidFromChip`, `CategoryChip` (uncategorized = dashed), `RollsOverChip`),
+`BudgetProgressRow`/`Bar`, `SpendingBar`, `SegmentedControl`, `MonthSwitcher`/`MonthGridPicker`, `Stepper`,
+`Slider`, `TextField`/`MoneyField`/`SelectField`, `PickerList`/`CategoryPicker`, `Sheet` (dialog / side panel /
+bottom sheet by breakpoint, one API), `ConfirmDialog` (`destructive`), `Toast` (Undo), `InlineErrorBanner`,
+`ErrorState`, `EmptyState`, `CaughtUpState`, `Skeleton`, `OverByText`, `ConnectionStatusText`, `Kbd`, and web-only
+`DataTable`, `BulkBar`, `SplitPane`, `SideNav`, `ShortcutHelp`. Icons: `QsIcons` exported to SVG (`currentColor`).
+
+Accessibility rules (each enforced by a test in §8):
+- Focus: `:focus-visible` ring 2px `--accent`, 2px offset, on every interactive element.
+- Landmarks: `nav`, `main`, `aside` ("Transaction details"); skip link; one `h1`; card titles `h2`.
+- Lists: transaction lists and the review queue are `ul`/`li` with **roving tabindex** (arrows/`J`/`K` move, `Enter`
+  opens) and `aria-current="true"` on the open row; not `role="listbox"`. Tables are real `<table>`s, sortable
+  headers are buttons with `aria-sort`; checkboxes labelled "Select Chipotle, $23.85".
+- One accessible name per one-thing row (Android's TalkBack sentence).
+- Live regions: toasts `role="status"`; after Mark reviewed one polite region announces "Filed Chipotle as Dining out.
+  Next: Amazon, $34.99. 4 left." and focus moves to the new detail heading.
+- Bars: `role="meter"` + `aria-valuetext` (Android's `stateDescription`); the spending bar and retirement chart have
+  table alternatives.
+- Dialogs trap focus, close on Esc, return focus. `prefers-reduced-motion` draws final states.
+
+## 6. Auth and security
+
+- **Firebase web** (project `qualityspend`): Google and Apple via `signInWithPopup` (redirect fallback where popups are
+  blocked), email link (continue URL `/sign-in`). `browserLocalPersistence` (Firebase keeps its refresh token in
+  IndexedDB; we store no token). `getIdToken()` per request.
+- **401 handling**: on `401 unauthorized`, one **single-flight** `getIdToken(true)` (concurrent 401s await the same
+  promise), then each failed request retries once. A mutation that gets 401 is retried once after the refresh; if the
+  retry fails, its optimistic patch rolls back and the session ends. **Terminal codes are never retried**:
+  `device_signed_out` and `account_deleted` (401 codes in `api/openapi.yaml`), and `unauthorized` after the retry →
+  cancel in-flight queries, clear the query cache and `sessionStorage`, Firebase sign-out, `/sign-in?reason=…`.
+  Tests: N parallel 401s cause one refresh; `device_signed_out` causes zero refreshes and one sign-out.
+- **Dev user**: only when `NEXT_PUBLIC_DEV_AUTH=1` **and** the API base is local (`localhost`, `127.0.0.1`,
+  `*.localhost`); `dev-<name>` in `sessionStorage`; optional API URL override. Build-time flag, so prod tree-shakes it;
+  **CI greps the production bundle and fails if it contains `dev-` auth code or the dev sheet's strings**. The server
+  refuses `dev-` outside `APP_ENV=local` anyway.
+- **Device**: `X-Device-Id` = random UUID in `localStorage`; `X-Device-Name` "Chrome on Mac"; platform `web`.
+  `GET /v1/me` registers it; "Sign out of this device" = `DELETE /v1/devices/{self}` + Firebase sign-out.
+- **XSS is the main risk** (it would expose the Firebase refresh token in IndexedDB). Mitigations: CSP with
+  `script-src 'self'` + **per-file SHA-256 hashes** for Next's inline bootstrap (static export can't use nonces; a
+  build step writes the hashes into the host's header config), `https://cdn.plaid.com/link/v2/stable/link-initialize.js`
+  as the only third-party script (exact URL; Plaid doesn't version-pin it, so it's allowed by full path), `apis.google.com`
+  only if the popup flow needs it; `require-trusted-types-for 'script'` with one default policy; `frame-src`
+  Plaid + `<project>.firebaseapp.com` + appleid; `connect-src` API origin + `*.googleapis.com`; `object-src 'none'`;
+  `base-uri 'none'`; `frame-ancestors 'none'`; `Referrer-Policy: strict-origin`. No `dangerouslySetInnerHTML`
+  (lint ban). No third-party analytics. CSP must be an HTTP **header** from the host (§11 names where).
+- **Plaid**: the browser holds only a short-lived `link_token` and Link's `public_token` (exchanged at once by the
+  server, which validates it with Plaid). Access tokens never leave the server. OAuth: the server picks
+  `redirect_uri` from its **config allow-list per environment**, never from a client value; the `link_token` kept in
+  `sessionStorage` for the OAuth round trip is **removed on use** (and on any Link exit).
+
+## 7. Data layer
+
+```
+openapi-fetch client (headers, 401 single-flight, 426, error mapping)
+        ▼
+src/data/<area>.ts   query keys + hooks, mirroring shared repos
+        ▼
+TanStack Query cache  (staleTime 30s, refetchOnWindowFocus, refetch after Sync now)
+        ▼
+screens (format with src/display/*, never compute)
+```
+
+- **Headers**: `Authorization`, `Content-Type`, `X-Device-Id`, `X-Device-Name`, `X-Device-Platform: web`,
+  `X-Client-Platform: web`, `X-Client-Version` (package version + git sha), `X-Time-Zone`. **CORS contract**:
+  `Application.kt` installs CORS only when `CORS_ORIGINS` is set, and allows exactly these headers (explicit list:
+  Authorization, Content-Type, X-Device-Id, X-Device-Name, X-Device-Platform, X-Time-Zone, X-Client-Version,
+  X-Client-Platform) and GET/POST/PUT/PATCH/DELETE. The web sends nothing else. A backend test sends a preflight with
+  every header the web uses from an allowed origin and expects success (and a disallowed origin gets none).
+- **Versions**: `MIN_CLIENT_VERSION_WEB` (gap 2); `X-Client-Platform` is the enum `ios|android|web` in the spec; the
+  server keeps letting unknown platforms through (today's `ClientVersion.kt` skips platforms without a minimum).
+  426 `upgrade_required` → blocking banner with **Reload**. `/version.json` is a static file written at build time
+  (no auth, no API call), polled on window focus to prompt a reload before a 426.
+- **Query keys** mirror the repositories: `['me']`, `['devices']`, `['connections']`, `['overview', month]`,
+  `['budgets', month]`, `['transactions', filter]` (infinite, cursor), `['transactions','summary', filter]`,
+  `['transaction', id]`, `['reviewQueue']`, `['categories', {archived}]`, `['labels']`, `['rules']`, `['goals']`,
+  `['goal', id, 'entries']` (infinite), `['bills', month]`, `['bills','history', typeId, month]`, `['retirement']`.
+- **Optimistic updates** (the set Android has: categorize, review, labels, note, excluded, splits, bulk, rule
+  enabled/reorder, category reorder, goal edits/ledger/pay from goal, retirement edits, sign out device):
+  - `onMutate` first `cancelQueries` for every key it will patch, then applies **per-row patches**: the transaction
+    is replaced in place inside every cached infinite page (`setQueriesData({queryKey:['transactions']})` maps
+    `pages[].items`; cursors and page boundaries are never touched), in `['transaction', id]`, the review queue and
+    Overview's preview/count.
+  - Membership: a row that stops matching a filtered list (reviewed in `review=1`, filed out of the filtered
+    category) is **removed at once** from that list (that's the Review flow's collapse-out); a row whose month or
+    sort position would change is kept in place until settle. Removal from a page may leave it short; the next
+    `loadMore` uses the server cursor as is.
+  - Writes are **serialized per transaction id** (a small per-id promise queue), so a quick category + Mark reviewed
+    land in order and a rollback can't undo a later write.
+  - `onError` applies the row's **inverse patch** (the row as it was before this mutation) only if no newer write
+    touched that row; otherwise it invalidates the affected keys. No whole-snapshot restore. Then `.message`.
+  - `onSettled` invalidates per the freshness map. Optimistic numbers (review count, Overview counts, a goal's saved
+    amount) are **transient**: always replaced by the server's values on settle.
+- **Freshness map** (= `CacheCoordinator`): transaction/category/rule/budget write → `overview` + `budgets` for observed
+  months; goal writes → `goals`, `overview`, `connections`; a sync → everything except `me`/`devices`/`retirement`.
+- **Errors**: `src/api/errors.ts` maps `ErrorResponse.code`/status to the `AppError` cases (`offline`, `unauthorized`,
+  `device_signed_out`, `account_deleted`, `needs_reauth`, `duplicate_name`, `duplicate_rule`, `split_mismatch`,
+  `already_linked`, `not_found`, `validation(message, field)`, `upgrade_required`, `plaid`, `server`) with
+  `readMessage` for loads/refreshes/syncs and `message` for saves, word for word from the `:shared` golden JSON.
+  Offline = `fetch` TypeError or a 15s timeout.
+- **Display**: `src/display/` ports only formatters (money, `dayHeader`, `ago`, `monthTitle`, `connectionSubtitle`,
+  `deviceSubtitle`, chip and accessibility sentences), tested against `:shared`'s golden JSON. Anything that decides a
+  number or status comes from the server.
+- **Plaid Link**: script loaded once; link (`link-token` → Link → `exchange`), fix (`itemId` → update mode →
+  `reauth-complete`), OAuth return on `/plaid/oauth`. Messages from Android's `PlaidLinkController`.
+- **Loading/error states** as Android: `Skeleton`; `ErrorState` + Try again; `InlineErrorBanner` over cached data.
+
+## 8. Testing
+
+| Layer | Tool | What |
+|---|---|---|
+| Golden parity | Vitest + `:shared` export | formatters, error messages and fixture screens' expected strings equal `web/test/golden/*.json` |
+| Unit | Vitest | error mapping, single-flight refresh, per-id write queue, inverse patches, filter ⇄ URL, keyboard scopes |
+| Component | Testing Library + MSW (typed from `schema.d.ts`) | each screen's states; optimistic write → failure → row restored in every list; Undo; live-region text asserted after Mark reviewed |
+| Visual | Playwright screenshots | every screen in light, dark, 150% text at 1280 and 390; fixtures = November 2026 fake data |
+| A11y | `@axe-core/playwright` + scripted keyboard runs + manual VoiceOver per phase | zero serious/critical; keyboard-only queue clearing |
+| Contract | CI: spec regen + `git diff --exit-code`; `tsc`; spec-typed MSW handlers; backend CORS preflight test | |
+| Security | Playwright against the built export served with the host's header config | CSP/Trusted Types/frame-ancestors headers present; no CSP violations on any screen; dev-auth bundle grep |
+| E2E (local) | Playwright vs `./gradlew :backend:run` + `sandbox-link.sh` | sign in, link Sandbox bank, triage, budget, rule |
+
+**`:shared` golden export** (P0 deliverable, required CI step): a `:shared` task writes `FakeQualitySpendData` as wire
+JSON (`web/test/fixtures/`) and, for those fixtures, the display tests' expected strings plus `AppError` messages
+(`web/test/golden/`). CI runs it and fails on a diff, so Android and web can't drift silently.
+
+## 9. API gaps (list only; built in W0.5 unless noted)
+
+1. **Plaid web OAuth**: link-token gains `platform: web`; the server chooses `redirect_uri` from a per-environment
+   allow-list (config), registered in the Plaid dashboard.
+2. **Minimum web version**: `MIN_CLIENT_VERSION_WEB` (and IOS); `X-Client-Platform` as an enum in the spec.
+3. **Goals derived**: next contribution (date + amount after increases), projected reach month, effective
+   contribution, paused-by-account, `canPause`/`canWithdraw`/`canPayFrom`, schedule/progress text.
+4. **Goal editor preview** `POST /v1/goals/preview`.
+5. **Retirement preview** `POST /v1/retirement/preview` (settings/person overrides → `projection`).
+6. **Free to spend**: `AccountDto.spendableCents`, `freeToSpendCents`, breakdown lines.
+7. **Budget month**: `spentInBudgetedCents`, percent, days left; `BudgetLineDto.status` + `percent`.
+8. **Bills**: `billsTotalCents`, `withholdingTotalCents`, `leftCents`; history `average/high/low`.
+9. **Transactions table**: `sort` (`date|amount|merchant`, `asc|desc`), filters `excluded`, `categorySource`, multiple
+   `category`.
+10. **Bulk**: `removeLabelIds`, `excluded`, `reviewed: false`; `filter` instead of `ids` ("Select all 214 matching");
+    response returns each row's previous state; `POST /v1/transactions/restore` for Undo.
+11. **Review queue**: confirm `needsReview=true` order equals the app queue and allows `limit=200`, or add
+    `/v1/review-queue` with `count`.
+12. **Config only**: `CORS_ORIGINS` per environment; Firebase authorized domains; email-link continue URL.
+
+Rules for the new endpoints:
+- **Previews (4, 5)** are pure: stateless POSTs with the draft as the body, **no writes**, owner-scoped (a draft that
+  names an account or person must be the caller's: 404 otherwise), rate-limited per user (e.g. 10/s), and the web
+  debounces (~150ms while dragging, immediate on release). They run the same `GoalMath`/`RetirementMath` the server's
+  writes use. **Android keeps its shared local math for previews**: it is the same `:shared` code the server runs,
+  never a forked implementation, so no Android change is needed.
+- **Bulk (10)**: filter-based bulk resolves ids server-side through `VISIBLE_TRANSACTIONS` + ownership, with a hard
+  cap (e.g. 1,000 rows; above it 400 with a message). Restore/Undo checks ownership **per row** (others' or hidden rows
+  are skipped and counted, never 403-leaked) and restores `category_source` exactly, so a `manual` category stays
+  `manual` and rules never overwrite it.
+
+**Android local math that remains (optimistic or typing only)**: review counts and Overview counts after a write,
+a goal's saved amount after add/take out/pay, split balance while typing, Edit budgets' typed total, goal editor and
+retirement editor/wizard/slider previews (shared `GoalMath`/`RetirementMath`). Everything else Android shows moves to
+the W0.5 fields.
+
+## 10. Build phases (each shippable; done = criteria met + tests green)
+
+**P0 Foundations.** Needs gaps: none. `web/` scaffold with the pins in §1, TS strict, static export
+(`trailingSlash: true` so `/plaid/oauth/` and `/sign-in/` are real `index.html` files any static host serves; no
+rewrites needed except the host's SPA fallback for unknown paths → `404.html`); every page that reads
+`useSearchParams` sits under a `<Suspense>` boundary (static export build fails otherwise); tokens, fonts, icons,
+core components + `/_catalog` (dev only); API client, generated types, contract CI; error mapping, headers, 401
+single-flight, 426 banner, `/version.json`; dev-user sign-in; app shell; theme switch; **`:shared` golden export
+task + CI step**.
+*Done:* dev user signs in locally; devices list shows "Chrome on Mac · web"; `next build` passes with Suspense rules;
+`/plaid/oauth/?oauth_state_id=x` and `/sign-in/?apiKey=x` load from the export on a plain static server; golden
+parity tests pass; catalog snapshots (light/dark/150%) have zero axe serious/critical issues.
+
+**W0.5 Backend (before P1).** Ships gaps 2, 3, 6, 7, 8, 9, 10, 11 (and 1, 4, 5, ready for P2/P4/P5), the
+platform-neutral `readMessage` in `:shared`, and the server-computed fields' adoption **in the same change** on
+Android (its display reads the new fields; local math only where §9 lists it). `CONTRACT.md`, README API table and
+`api/openapi.yaml` (`:backend:openApi`) updated together; golden DTO JSON updated.
+*Done:* `:backend:test` (incl. spec freshness + CORS preflight), `:shared:jvmTest`, Android unit + `verifyPaparazziDebug`
+green with no snapshot changes beyond the read-error wording; new fields covered by backend tests.
+
+**P1 Triage.** Needs gaps 3, 7, 9, 10, 11 (Overview's Saving card and budgets use 3 and 7; Retirement card uses the
+`projection` already in `GET /v1/retirement` since f6f173c). Overview (all cards, month picker), Review split pane +
+keyboard model + Confirm, Transactions list/table with filters, sort, search, summary, infinite scroll, detail pane
+(category, Always categorize, labels incl. new label, note, exclude, Undo), bulk select + bulk bar.
+*Done:* categorize = 2 clicks or digit + `Enter` (Playwright counts input events); clearing the 6-item fixture queue
+keyboard-only passes, with the live-region text asserted after each item; a failed write restores the row in every
+cached list (component test); screen strings equal the golden JSON.
+
+**P2 Accounts and real sign-in.** Needs gaps 1, 6. Firebase Google/Apple/email; connections (status, Sync now, Fix),
+Plaid Link (new, fix, OAuth return), Manage Plaid accounts, account settings (shown, count in Overview, credit limit,
+set aside breakdown), devices, sign out, delete account (destructive dialog), dev tools (local only), appearance,
+shortcuts setting.
+*Done:* a Sandbox bank links and fixes from the browser and shows on the emulator; `sessionStorage` holds no link token
+after the OAuth return (test); terminal-code test passes.
+
+**P3 Budgets and categories.** Needs gaps 7, 8. Budgets Spending (bar + table alternative, uncategorized, rows),
+month switcher, Edit budgets, month override, Manage categories (incl. keyboard reorder), split editor, Bills.
+*Done:* budget and bills numbers equal the golden JSON for November 2026; keyboard reorder test; **lint rule bans
+arithmetic on `*Cents`, `*Bp`, goal and retirement fields** outside `src/display` formatters and the split-balance
+helper.
+
+**P4 Rules, savings goals, pay from savings.** Needs gaps 3, 4. Rules (editor with `RuleDraft.problems` rules, enable,
+reorder, apply to past, Run all rules); goals (panel, new/edit incl. paycheck picker + auto increase, add/take out,
+history paging, completed, pause, delete); Pay from savings + Keep/Take out.
+*Done:* goal panel strings equal the golden JSON for Couch and Summer trip; rule-filed rows leave Review (E2E).
+
+**P5 Retirement and polish.** Needs gap 5. Retirement (chart + table, people, dock with sliders, editors, tax, delete,
+Add person wizard), command palette, `?` help, performance, production hosting.
+*Done:* chart table and readouts equal the golden JSON for Matt + Kelly; preview requests are debounced (test);
+security header test passes against the chosen host's config; Lighthouse JS < 250 KB gz, LCP < 2s on Overview.
+
+Parity checklist: Sign in P0/P2 · Overview, Transactions, Detail, Review P1 · Accounts, devices, delete, dev reset P2 ·
+Budgets, Edit budgets, Bills, Categories, Split P3 · Rules, Goals, Pay from savings P4 · Retirement + wizard P5.
+
+## 11. Hosting (undecided; the plan works on all three)
+
+| | Cloud Run (nginx/Caddy serving the export) | Firebase Hosting (static export) | Vercel |
+|---|---|---|---|
+| Fit | Same GCP project/IAM/billing as the API | Same Firebase project as Auth | Separate vendor |
+| CDN | Load balancer + Cloud CDN (fixed cost) or single region | Global CDN built in | Global edge built in |
+| Preview per PR | Build it (tagged revisions) | Preview channels | Built in, best DX |
+| Cost at family scale | Low; cold starts mostly avoided by static files | Free tier | Hobby is non-commercial; Pro per seat |
+| CSP / headers from | `nginx.conf` / `Caddyfile` `add_header` (generated with the script hashes) | `firebase.json` `hosting.headers` | `vercel.json` `headers` |
+| 404 / fallback | `try_files $uri $uri/index.html /404.html` | default `404.html` | default |
+| Gotchas | Most setup | No SSR (not needed) | Changing preview URLs: CORS, Firebase domains and Plaid redirect allow-list need a fixed preview domain |
+
+## 12. Open questions for Matt
+
+1. Review as its own desktop sidebar item (phone keeps 4 tabs): OK?
+2. Bulk actions are web-only. Should Android get multi-select later?
+3. Domain (e.g. `app.qualityspend.com`), and is web sign-up open or invite-only before the first store release?
+4. One tokens source (`design/tokens.json` → Kotlin + CSS), or keep `Color.kt` as the source and copy?
+5. Add `success #1E6B45` (Connected, Fully allocated) to CLAUDE.md's palette?
+6. W0.5 changes Android in the same commit (new fields, neutral read-error text): OK to schedule before web P1?

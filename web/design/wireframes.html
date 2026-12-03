@@ -1,0 +1,868 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QualitySpend web wireframes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#F6F6F3;--surface:#FFFFFF;--ink:#17181A;--muted:#55575C;--hairline:#DADBD6;
+  --accent:#2153C4;--accent-soft:#E6ECFA;--on-accent:#fff;--success:#1E6B45;
+  --warning:#A9480A;--warning-soft:#FBEBDD;--danger:#B3261E;
+  --s1:#2A78D6;--s2:#1BAF7A;--s3:#EDA100;--s4:#E87BA4;--s5:#008300;--s6:#6250D6;--so:#9C9A92;
+  --note:#7A2E8E;--note-soft:#F6ECF8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:#E9E9E4;color:var(--ink);font:400 15px/1.4 Inter,system-ui,sans-serif}
+h1,h2,h3,.h{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;margin:0}
+.num{font-variant-numeric:tabular-nums}
+.doc{max-width:1340px;margin:0 auto;padding:32px 30px 80px}
+.doc>header h1{font-size:30px}
+.doc>header p{color:var(--muted);max-width:900px}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 8px;padding:0;list-style:none}
+.toc a{display:inline-block;padding:4px 10px;border:1px solid var(--hairline);border-radius:999px;background:#fff;color:var(--ink);text-decoration:none;font-size:13px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+section.frame{margin-top:56px}
+.frame-label{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}
+.frame-label h2{font-size:22px}
+.frame-label span{color:var(--muted);font-size:14px}
+/* browser chrome */
+.browser{width:1280px;border:1px solid #C9CAC4;border-radius:10px;overflow:hidden;background:var(--ground);box-shadow:0 1px 0 #0000000d}
+.bar{height:34px;background:#ECECE8;border-bottom:1px solid #D2D3CD;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:12px;color:var(--muted)}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:#CFCFC9;display:block}
+.url{margin-left:12px;background:#fff;border:1px solid #D6D7D1;border-radius:6px;padding:3px 10px;width:520px}
+.app{display:flex;min-height:800px}
+/* sidebar */
+.side{width:232px;flex:none;border-right:1px solid var(--hairline);background:var(--surface);padding:18px 12px;display:flex;flex-direction:column;gap:2px}
+.brand{font-family:"Space Grotesk";font-weight:600;font-size:19px;padding:4px 10px 16px}
+.nav{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--ink);font-weight:500;font-size:14px}
+.nav svg{width:18px;height:18px;color:var(--muted)}
+.nav.on{background:var(--accent-soft);color:var(--accent);font-weight:600}.nav.on svg{color:var(--accent)}
+.nav .badge{margin-left:auto;background:var(--accent);color:#fff;border-radius:999px;font-size:12px;padding:1px 8px;font-weight:600}
+.nav .k{margin-left:auto}
+.side .spacer{flex:1}
+.side .me{border-top:1px solid var(--hairline);padding:12px 10px 0;font-size:13px;color:var(--muted)}
+/* main */
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:12px;padding:18px 28px 14px}
+.top h1{font-size:28px;margin-right:auto}
+.content{padding:0 28px 28px}
+.split{display:flex;flex:1;min-height:0;border-top:1px solid var(--hairline)}
+.pane-list{width:440px;flex:none;border-right:1px solid var(--hairline);background:var(--surface)}
+.pane-detail{flex:1;min-width:0;padding:22px 28px;background:var(--ground)}
+/* building blocks */
+.card{background:var(--surface);border:1px solid var(--hairline);border-radius:12px}
+.pad{padding:18px 20px}
+.row{display:flex;align-items:center;gap:12px}
+.between{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.col{display:flex;flex-direction:column}
+.muted{color:var(--muted)}.small{font-size:13px}.lbl{font-size:14px;font-weight:500}
+.strong{font-weight:600}
+.grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:20px}
+.stack>*+*{margin-top:16px}
+.hr{border-top:1px solid var(--hairline)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:8px;font-weight:600;font-size:14px;border:1px solid var(--hairline);background:var(--surface);color:var(--ink);white-space:nowrap}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.text{border-color:transparent;background:none;color:var(--accent);padding:0 6px}
+.btn.danger{color:var(--danger);border-color:var(--hairline)}
+.btn.big{height:48px;font-size:16px;width:100%}
+.btn svg{width:16px;height:16px}
+.focus{outline:2px solid var(--accent);outline-offset:2px}
+kbd,.kbd{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border:1px solid var(--hairline);border-bottom-width:2px;border-radius:5px;background:var(--surface);font:500 11px/1 Inter;color:var(--muted)}
+.btn.primary kbd{background:transparent;border-color:#ffffff80;color:#fff}
+.chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;border:1px solid var(--hairline);background:#F1F1EE;font-size:12.5px;font-weight:500;color:var(--ink);white-space:nowrap}
+.chip svg{width:13px;height:13px}
+.chip.review{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+.chip.review::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.chip.pending{background:transparent;border-style:dashed;color:var(--muted)}
+.chip.uncat{background:transparent;border-style:dashed}
+.chip.filter{height:34px;padding:0 13px;font-size:13.5px;background:var(--surface)}
+.chip.filter.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.field{display:flex;align-items:center;gap:8px;height:40px;border:1px solid var(--hairline);border-radius:8px;background:var(--surface);padding:0 12px;color:var(--muted);font-size:14px}
+.field svg{width:16px;height:16px}
+.seg{display:inline-flex;border:1px solid var(--hairline);border-radius:999px;padding:3px;background:var(--surface)}
+.seg span{padding:6px 18px;border-radius:999px;font-weight:500;font-size:14px}
+.seg span.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.month{display:inline-flex;align-items:center;gap:6px}
+.month .btn{width:36px;padding:0;height:36px}
+.bar-track{height:8px;border-radius:999px;background:#DADBD6;overflow:hidden}
+.bar-fill{height:100%;background:var(--accent);border-radius:999px}
+.bar-fill.over{background:var(--warning)}
+.over-text{color:var(--warning);font-weight:500;display:inline-flex;align-items:center;gap:4px}
+.over-text svg{width:14px;height:14px}
+.sq{display:inline-block;width:10px;height:10px;border-radius:2px;flex:none}
+.amount{font-weight:600;font-variant-numeric:tabular-nums}
+.switch{width:40px;height:24px;border-radius:999px;background:var(--accent);position:relative;flex:none}
+.switch::after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.switch.off{background:#C5C6C0}.switch.off::after{right:auto;left:3px}
+.checkbox{width:18px;height:18px;border:1.5px solid var(--muted);border-radius:4px;flex:none;display:inline-flex;align-items:center;justify-content:center;background:var(--surface)}
+.checkbox.on{background:var(--accent);border-color:var(--accent)}
+.checkbox.on::after{content:"";width:9px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+.dashed{border:1px dashed var(--hairline)}
+/* list rows */
+.li{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--hairline)}
+.li .t{flex:1;min-width:0}
+.li .m{font-weight:500}
+.li .chips{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
+.li.sel{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.daygrp{padding:10px 18px 6px;font-size:13px;font-weight:600;color:var(--muted);background:var(--ground);border-bottom:1px solid var(--hairline)}
+/* table */
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-size:12.5px;font-weight:600;color:var(--muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--hairline);background:var(--surface);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--hairline);vertical-align:middle}
+td.r,th.r{text-align:right}
+tr.sel td{background:var(--accent-soft)}
+th .sort{color:var(--ink)}
+/* annotations */
+.ann{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--note);color:#fff;font:600 11px/1 Inter;flex:none;vertical-align:middle}
+.notes{width:1280px;margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:6px 28px;font-size:13.5px;color:#3C3D40}
+.notes div{display:flex;gap:10px;align-items:flex-start}
+.callout{border:1px dashed var(--note);background:var(--note-soft);color:var(--note);border-radius:8px;padding:8px 10px;font-size:12.5px}
+/* dialogs / panels */
+.scrim{position:absolute;inset:0;background:#17181A33}
+.dialog{position:absolute;background:var(--surface);border-radius:12px;border:1px solid var(--hairline);box-shadow:0 8px 24px rgb(0 0 0 / .12)}
+.panel{background:var(--surface);border-left:1px solid var(--hairline)}
+.sec-h{font-size:13px;font-weight:600;color:var(--muted);margin:18px 0 8px}
+.opt{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--hairline);font-weight:500}
+.opt:last-child{border-bottom:0}
+.opt kbd{margin-left:auto}
+.opt.on{background:var(--accent-soft)}
+.opt .check{color:var(--accent);width:16px;height:16px}
+.gi{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+.chip.suggested{background:var(--surface);border-color:var(--hairline);color:var(--muted)}
+.hit{position:relative}
+.checkbox,.chip.filter,.month .btn,.btn.text{position:relative}
+.checkbox::before,.chip.filter::before,.month .btn::before,.btn.text::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,32px);height:max(100%,32px);transform:translate(-50%,-50%)}
+.checkbox.on::after{position:static}
+/* phone */
+.phone{width:390px;border:1px solid #C9CAC4;border-radius:28px;overflow:hidden;background:var(--ground);position:relative}
+.icon{width:18px;height:18px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-overview" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+    <symbol id="i-review" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></symbol>
+    <symbol id="i-budgets" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></symbol>
+    <symbol id="i-rules" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 6h10M4 12h16M4 18h7"/><path d="M17 4l3 2-3 2"/></symbol>
+    <symbol id="i-retire" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 20h18"/><path d="M4 16l5-5 4 3 7-8"/></symbol>
+    <symbol id="i-bank" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 9l9-5 9 5"/><path d="M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-chevl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8" r="1.2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-split" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 21v-8M12 13L5 5M12 13l7-8M5 5v4M5 5h4M19 5v4M19 5h-4"/></symbol>
+    <symbol id="i-piggy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M5 11a6 5 0 0 1 11-3h2l-1 3 2 1v3l-2 1-1 3h-3v-2h-4v2H6l-1-4a4 4 0 0 1 0-4z"/><circle cx="15" cy="11" r=".8"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></symbol>
+    <symbol id="i-device" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="4" width="14" height="11" rx="1.5"/><rect x="15" y="9" width="6" height="11" rx="1.5"/><path d="M7 19h6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M5 4h14v12l-4 4H5z"/><path d="M9 9h6M9 13h4"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+    <symbol id="i-cmd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z"/></symbol>
+  </defs>
+</svg>
+
+<div class="doc">
+<header>
+  <h1>QualitySpend web: desktop wireframes</h1>
+  <p>Mid-fidelity, 1280px, light theme (dark uses the same layout with the DarkQsColors tokens; see <code>web/PLAN.md</code> §5).
+  Real palette and type from CLAUDE.md, November 2026 sample data ("today" is Sat, Nov 28). Purple numbered dots and
+  dashed purple boxes are <strong>annotations</strong>, not UI.</p>
+  <ul class="toc">
+    <li><a href="#overview">1 Shell + Overview</a></li><li><a href="#review">2 Review (triage)</a></li>
+    <li><a href="#transactions">3 Transactions table</a></li><li><a href="#detail">4 Transaction detail + split</a></li>
+    <li><a href="#budgets">5 Budgets</a></li><li><a href="#rules">6 Rules</a></li><li><a href="#goals">7 Savings goals</a></li>
+    <li><a href="#retirement">8 Retirement</a></li><li><a href="#accounts">9 Accounts + bank linking</a></li><li><a href="#phone">10 Phone width</a></li>
+  </ul>
+  <div class="legend"><span><span class="ann">1</span> annotation</span><span><kbd>J</kbd> keyboard shortcut shown in UI</span><span><span class="focus" style="padding:0 6px;border-radius:4px">focus ring</span> = 2px accent, 2px offset</span></div>
+</header>
+
+<!-- ============ 1 OVERVIEW ============ -->
+<section class="frame" id="overview">
+  <div class="frame-label"><h2>1 · App shell + Overview</h2><span>/ ?month=2026-11 · desktop ≥ 1024px</span></div>
+  <div class="browser">
+    <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div class="url">app.qualityspend.com/?month=2026-11</div></div>
+    <div class="app">
+      <nav class="side" aria-label="Main">
+        <div class="brand">QualitySpend</div>
+        <div class="nav on"><svg><use href="#i-overview"/></svg>Overview</div>
+        <div class="nav"><svg><use href="#i-review"/></svg>Review<span class="badge">6</span></div>
+        <div class="nav"><svg><use href="#i-list"/></svg>Transactions</div>
+        <div class="nav"><svg><use href="#i-budgets"/></svg>Budgets</div>
+        <div class="nav"><svg><use href="#i-rules"/></svg>Rules</div>
+        <div class="nav"><svg><use href="#i-retire"/></svg>Retirement</div>
+        <div class="nav"><svg><use href="#i-bank"/></svg>Accounts</div>
+        <div class="spacer"></div>
+        <div class="nav"><svg><use href="#i-cmd"/></svg>Jump to…<span class="k"><kbd>⌘K</kbd></span></div>
+        <div class="me">Matt · Chrome on Mac<br><span class="small">Shortcuts <kbd>?</kbd></span></div>
+      </nav>
+      <main class="main">
+        <div class="top">
+          <h1>Overview <span class="ann">1</span></h1>
+          <div class="field" style="width:280px"><svg><use href="#i-search"/></svg>Search transactions<span style="margin-left:auto"><kbd>/</kbd></span></div>
+          <div class="month"><span class="btn"><svg><use href="#i-chevl"/></svg></span><span class="btn" style="width:auto">Nov 2026 <svg><use href="#i-down"/></svg></span><span class="btn"><svg><use href="#i-chev"/></svg></span></div>
+          <span class="btn"><svg><use href="#i-sync"/></svg>Sync now</span><span class="ann">2</span>
+        </div>
+        <div class="content grid2">
+          <div class="stack">
+            <div class="card pad">
+              <div class="between"><span class="muted lbl">Spent in November</span><span class="muted small">2 days left</span></div>
+              <div class="row" style="margin:6px 0 14px;align-items:flex-end"><span class="h num" style="font-size:40px">$2,219.36</span><span class="muted small" style="padding-bottom:8px">total, incl. $34.99 uncategorized</span></div>
+              <div class="bar-track" style="height:10px"><div class="bar-fill" style="width:78%"></div></div>
+              <div class="between" style="margin-top:10px"><span><b class="num">$2,184.37</b> <span class="muted">of $2,800 · 78%</span></span><span class="muted num">$615.63 left</span></div>
+              <div style="margin-top:14px"><span class="btn text"><svg><use href="#i-clock"/></svg>Recent transactions</span></div>
+            </div>
+            <div class="card">
+              <div class="between pad" style="padding-bottom:6px"><h2 style="font-size:17px">Top categories</h2><span class="btn text">See all budgets</span></div>
+              <div class="col">
+                <div class="between" style="padding:12px 20px;border-bottom:1px solid var(--hairline)"><div style="flex:1"><div class="lbl">Groceries</div><div class="bar-track" style="margin-top:8px;width:85%"><div class="bar-fill" style="width:82%"></div></div></div><div style="text-align:right;width:180px"><span class="amount">$742.18</span> <span class="muted">of $900</span><div class="muted small">$157.82 left</div></div></div>
+                <div class="between" style="padding:12px 20px;border-bottom:1px solid var(--hairline)"><div style="flex:1"><div class="lbl">Dining out</div><div class="bar-track" style="margin-top:8px;width:85%"><div class="bar-fill over" style="width:100%"></div></div></div><div style="text-align:right;width:180px"><span class="amount">$389.40</span> <span class="muted">of $350</span><div class="small over-text"><svg><use href="#i-warn"/></svg>Over by $39.40</div></div></div>
+                <div class="between" style="padding:12px 20px;border-bottom:1px solid var(--hairline)"><div style="flex:1"><div class="lbl">Shopping</div><div class="bar-track" style="margin-top:8px;width:85%"><div class="bar-fill" style="width:64%"></div></div></div><div style="text-align:right;width:180px"><span class="amount">$289.14</span> <span class="muted">of $450</span><div class="muted small">$160.86 left</div></div></div>
+                <div class="between" style="padding:12px 20px"><div style="flex:1"><div class="lbl">Kids &amp; school</div><div class="bar-track" style="margin-top:8px;width:85%"><div class="bar-fill" style="width:72%"></div></div></div><div style="text-align:right;width:180px"><span class="amount">$286.90</span> <span class="muted">of $400</span><div class="muted small">$113.10 left</div></div></div>
+              </div>
+            </div>
+            <div class="card pad"><div class="between"><div><div class="muted lbl">Retirement savings today</div><div class="h num" style="font-size:24px;margin-top:4px">$1,612,940</div><div class="muted small">$12,751/mo after tax starting in 2041</div></div><svg class="icon muted"><use href="#i-chev"/></svg></div></div>
+            <div class="card pad"><div class="between"><div class="row"><svg class="icon"><use href="#i-card"/></svg><div><div class="strong">BCU Visa Signature ••4417</div><div class="small" style="color:var(--success)"><svg class="gi"><use href="#i-check"/></svg>Connected · <span class="muted">synced 2 min ago</span></div></div></div><span class="btn text">Accounts</span></div>
+              <div class="hr" style="margin:12px 0"></div>
+              <div class="between"><div class="row"><span style="color:var(--warning)"><svg class="icon"><use href="#i-warn"/></svg></span><div><div class="strong">Checking ••0000</div><div class="small over-text">Needs re-auth</div></div></div><span class="btn">Fix connection</span></div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="card" style="overflow:hidden">
+              <div class="row pad" style="background:var(--accent-soft)">
+                <svg class="icon" style="color:var(--accent);width:28px;height:28px"><use href="#i-review"/></svg>
+                <div style="flex:1"><div class="strong">6 transactions need review</div><div class="muted small">Confirm categories, including 1 uncategorized</div></div>
+                <span class="btn primary">Review all <kbd>G</kbd><kbd>R</kbd></span>
+              </div>
+              <div class="between" style="padding:12px 20px;border-bottom:1px solid var(--hairline)"><div><div class="m lbl">Chipotle</div><div class="muted small">Suggested: Dining out · Fri, Nov 27</div></div><span class="amount">$23.85</span><span class="btn"><svg><use href="#i-check"/></svg>Confirm</span></div>
+              <div class="between" style="padding:12px 20px;border-bottom:1px solid var(--hairline)"><div><div class="m lbl">Amazon</div><div class="muted small">Uncategorized · Tue, Nov 24</div></div><span class="amount">$34.99</span><span class="btn">Choose <svg><use href="#i-down"/></svg></span></div>
+              <div class="between" style="padding:12px 20px;border-bottom:1px solid var(--hairline)"><div><div class="m lbl">Caribou Coffee</div><div class="muted small">Suggested: Dining out · Thu, Nov 12</div></div><span class="amount">$6.45</span><span class="btn"><svg><use href="#i-check"/></svg>Confirm</span></div>
+              <div class="between" style="padding:12px 20px"><div><div class="m lbl">Walgreens</div><div class="muted small">Suggested: Household · Tue, Nov 10</div></div><span class="amount">$18.27</span><span class="btn"><svg><use href="#i-check"/></svg>Confirm</span></div>
+            </div>
+            <div class="card">
+              <div class="between pad" style="padding-bottom:4px"><h2 style="font-size:17px">Saving</h2><span class="muted small"><svg class="icon" style="width:14px;vertical-align:-2px;color:var(--accent)"><use href="#i-piggy"/></svg> $4,700 saved of $8,000</span></div>
+              <div class="between" style="padding:12px 20px;border-bottom:1px solid var(--hairline)"><div style="flex:1"><div class="lbl">Couch</div><div class="bar-track" style="margin-top:8px;width:80%"><div class="bar-fill" style="width:34%"></div></div></div><div style="text-align:right"><span class="amount">$1,700</span> <span class="muted">of $5,000</span><div class="muted small">$200 on the 1st</div></div></div>
+              <div class="between" style="padding:12px 20px"><div style="flex:1"><div class="lbl">Summer trip</div><div class="bar-track" style="margin-top:8px;width:80%"><div class="bar-fill" style="width:100%"></div></div></div><div style="text-align:right"><span class="amount">$3,000</span> <span class="muted">of $3,000</span><div class="small" style="color:var(--accent)"><svg class="gi"><use href="#i-check"/></svg>Goal reached</div></div></div>
+            </div>
+            <div class="callout"><span class="ann">3</span> Right column holds the "act now" cards (Review, Saving). Same cards and order as Android; on tablet/phone they collapse into Android's single column: Spent · Top categories · Review · Saving · Retirement · account.</div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <div class="notes">
+    <div><span class="ann">1</span>Sidebar 232px: Review is a first-class item with the needs-review badge (phone keeps Android's 4 tabs). Active item = accent-soft + accent text + icon (never color alone: weight + icon too).</div>
+    <div><span class="ann">2</span>Sync now replaces pull-to-refresh (also <kbd>⇧</kbd><kbd>R</kbd>); data also refetches on window focus. Month switcher writes <code>?month=</code>.</div>
+    <div><span class="ann">3</span>Confirm on a row = 1 click (files the suggestion, marks reviewed). "Choose" opens the category popover anchored to the button: still no navigation.</div>
+    <div><span class="ann">·</span>Warning color only on "Over by" and "Needs re-auth", always with icon + words. Retirement card stays directly above the account card (Matt's call).</div>
+  </div>
+</section>
+
+<!-- ============ 2 REVIEW ============ -->
+<section class="frame" id="review">
+  <div class="frame-label"><h2>2 · Review (triage): list + detail with keyboard</h2><span>/review?id=chipotle · split pane ≥ 1200px</span></div>
+  <div class="browser">
+    <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div class="url">app.qualityspend.com/review?id=tx_chipotle_1127</div></div>
+    <div class="app">
+      <nav class="side">
+        <div class="brand">QualitySpend</div>
+        <div class="nav"><svg><use href="#i-overview"/></svg>Overview</div>
+        <div class="nav on"><svg><use href="#i-review"/></svg>Review<span class="badge">6</span></div>
+        <div class="nav"><svg><use href="#i-list"/></svg>Transactions</div>
+        <div class="nav"><svg><use href="#i-budgets"/></svg>Budgets</div>
+        <div class="nav"><svg><use href="#i-rules"/></svg>Rules</div>
+        <div class="nav"><svg><use href="#i-retire"/></svg>Retirement</div>
+        <div class="nav"><svg><use href="#i-bank"/></svg>Accounts</div>
+      </nav>
+      <main class="main">
+        <div class="top"><h1>Review</h1><span class="muted">6 to review · newest first</span><span class="btn"><svg><use href="#i-sync"/></svg>Sync now</span></div>
+        <div class="split">
+          <ul class="pane-list" aria-label="Needs review" style="margin:0;padding:0;list-style:none">
+            <li class="between" style="padding:10px 18px;border-bottom:1px solid var(--hairline)"><span class="row small muted"><span class="checkbox"></span>Select</span><span class="small muted"><kbd>J</kbd> <kbd>K</kbd> move · <kbd>X</kbd> select</span></li>
+            <li class="li sel focus" tabindex="0" aria-current="true" style="outline-offset:-2px"><div class="t"><div class="m">Chipotle</div><div class="chips"><span class="chip">Dining out</span><span class="chip suggested">Suggested</span></div></div><div style="text-align:right"><div class="amount">$23.85</div><div class="muted small">Nov 27</div></div></li>
+            <li class="li" tabindex="-1"><div class="t"><div class="m">Amazon</div><div class="chips"><span class="chip uncat">Uncategorized</span></div></div><div style="text-align:right"><div class="amount">$34.99</div><div class="muted small">Nov 24</div></div></li>
+            <li class="li" tabindex="-1"><div class="t"><div class="m">Speedway</div><div class="chips"><span class="chip">Gas &amp; transit</span><span class="chip suggested">Suggested</span></div></div><div style="text-align:right"><div class="amount">$38.10</div><div class="muted small">Nov 14</div></div></li>
+            <li class="li" tabindex="-1"><div class="t"><div class="m">Caribou Coffee</div><div class="chips"><span class="chip">Dining out</span><span class="chip suggested">Suggested</span></div></div><div style="text-align:right"><div class="amount">$6.45</div><div class="muted small">Nov 12</div></div></li>
+            <li class="li" tabindex="-1"><div class="t"><div class="m">Walgreens</div><div class="chips"><span class="chip">Household</span><span class="chip suggested">Suggested</span></div></div><div style="text-align:right"><div class="amount">$18.27</div><div class="muted small">Nov 10</div></div></li>
+            <li class="li" tabindex="-1"><div class="t"><div class="m">Barnes &amp; Noble</div><div class="chips"><span class="chip">Kids &amp; school</span><span class="chip suggested">Suggested</span></div></div><div style="text-align:right"><div class="amount">$27.54</div><div class="muted small">Nov 6</div></div></li>
+            <li style="padding:16px 18px"><div class="callout"><span class="ann">1</span> The first row is open on arrival, so categorizing is 2 clicks (category, Mark reviewed) or 2 keys. After Mark reviewed the row collapses out and the next one opens.</div></li>
+          </ul>
+          <aside class="pane-detail" tabindex="-1" aria-label="Transaction details">
+            <div class="between"><span class="chip review" style="height:28px">Needs review</span><span class="muted small">1 of 6</span></div>
+            <div class="card pad" style="margin-top:12px"><div class="between"><h2 style="font-size:26px">Chipotle</h2><span class="h num" style="font-size:26px">$23.85</span></div><div class="muted" style="margin-top:4px">Fri, Nov 27 · BCU Visa Signature ••4417 · Posted</div></div>
+            <div class="between" style="margin-top:18px;padding:12px 14px;border:1px solid var(--hairline);border-radius:12px;background:var(--surface)"><div><div class="lbl">Suggested: Dining out</div><div class="muted small">From bank data · one click files it, marks it reviewed and opens the next</div></div><span class="btn primary"><svg><use href="#i-check"/></svg>Confirm Dining out <kbd>C</kbd></span></div>
+            <div class="between" style="margin-top:16px"><span class="sec-h" style="margin:0">Or pick a category <span class="ann">2</span></span><span class="muted small">Suggested first, then your order</span></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+              <div class="card" style="overflow:hidden">
+                <div class="opt on">Dining out <span class="chip suggested" style="margin-left:8px">Suggested</span><kbd>1</kbd><svg class="check"><use href="#i-check"/></svg></div>
+                <div class="opt">Groceries<kbd>2</kbd></div>
+                <div class="opt">Gas &amp; transit<kbd>3</kbd></div>
+                <div class="opt">Household<kbd>4</kbd></div>
+                <div class="opt">Kids &amp; school<kbd>5</kbd></div>
+              </div>
+              <div class="card" style="overflow:hidden">
+                <div class="opt">Shopping<kbd>6</kbd></div>
+                <div class="opt">Entertainment<kbd>7</kbd></div>
+                <div class="opt">More categories…<kbd>M</kbd></div>
+                <div class="opt" style="color:var(--accent)"><svg class="icon"><use href="#i-plus"/></svg>New category</div>
+                <div class="opt" style="color:var(--muted);font-weight:400">Uncategorized<kbd>0</kbd></div>
+              </div>
+            </div>
+            <div class="row" style="margin-top:12px"><span class="checkbox"></span><div><div class="lbl">Always categorize Chipotle as Dining out <kbd>A</kbd></div><div class="muted small">Creates a rule for future purchases. Manage it in Rules.</div></div></div>
+            <div class="small over-text" style="margin-top:10px"><svg><use href="#i-warn"/></svg>Dining out is over by $39.40 this month</div>
+            <div class="row" style="margin-top:16px;gap:8px">
+              <span class="btn"><svg><use href="#i-tag"/></svg>Labels <kbd>L</kbd></span>
+              <span class="btn"><svg><use href="#i-note"/></svg>Note <kbd>N</kbd></span>
+              <span class="btn"><svg><use href="#i-split"/></svg>Split <kbd>S</kbd></span>
+              <span class="btn"><svg><use href="#i-piggy"/></svg>Pay from savings</span>
+            </div>
+            <div class="hr" style="margin:20px 0 16px"></div>
+            <div class="row"><span class="btn big" style="width:auto;flex:1;border-color:var(--accent);color:var(--accent)"><svg><use href="#i-check"/></svg>Mark reviewed <kbd>↵</kbd></span><span class="btn" style="height:48px">Skip <kbd>J</kbd></span></div>
+            <div class="muted small" style="text-align:center;margin-top:8px">Next: Amazon, $34.99 · 5 more to review <span class="ann">3</span></div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+  <div class="notes">
+    <div><span class="ann">1</span>List = <code>ul</code> with roving tabindex and <code>aria-current</code> on the open row (<kbd>J</kbd>/<kbd>K</kbd> or arrows). <kbd>X</kbd> selects, <kbd>⇧</kbd><kbd>X</kbd> extends: with a selection the detail pane becomes the bulk bar (see frame 3).</div>
+    <div><span class="ann">2</span>Digits follow the picker order (suggestion = <kbd>1</kbd>, then display order; no suggestion → display order from <kbd>1</kbd>) and file only, like a click. <kbd>C</kbd> exists only on suggested rows (the Confirm button). On an Uncategorized row: digit + <kbd>Enter</kbd>. Keys fire only when focus is on a row or this pane, never on a focused control (there <kbd>Enter</kbd> activates the control).</div>
+    <div><span class="ann">3</span><kbd>Enter</kbd> (focus on a row or the pane) = Mark reviewed → auto-advance. On a suggested row Confirm is the primary button; once another category is picked, Mark reviewed becomes primary. Live region says "Filed Chipotle as Dining out. Next: Amazon, $34.99. 4 left." Focus moves to the next heading. Toast offers Undo (<kbd>⌘Z</kbd>).</div>
+    <div><span class="ann">·</span>Single-key shortcuts are off inside text fields and can be turned off in Accounts › Keyboard shortcuts. Empty queue → "All caught up" (check in accent-soft circle, one sentence).</div>
+  </div>
+</section>
+
+<!-- ============ 3 TRANSACTIONS ============ -->
+<section class="frame" id="transactions">
+  <div class="frame-label"><h2>3 · Transactions table with bulk actions</h2><span>/transactions?month=2026-11 · table ≥ 1024px, list below</span></div>
+  <div class="browser">
+    <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div class="url">app.qualityspend.com/transactions?month=2026-11</div></div>
+    <div class="app">
+      <nav class="side">
+        <div class="brand">QualitySpend</div>
+        <div class="nav"><svg><use href="#i-overview"/></svg>Overview</div>
+        <div class="nav"><svg><use href="#i-review"/></svg>Review<span class="badge">6</span></div>
+        <div class="nav on"><svg><use href="#i-list"/></svg>Transactions</div>
+        <div class="nav"><svg><use href="#i-budgets"/></svg>Budgets</div>
+        <div class="nav"><svg><use href="#i-rules"/></svg>Rules</div>
+        <div class="nav"><svg><use href="#i-retire"/></svg>Retirement</div>
+        <div class="nav"><svg><use href="#i-bank"/></svg>Accounts</div>
+      </nav>
+      <main class="main">
+        <div class="top"><h1>Transactions</h1><div class="field" style="width:360px"><svg><use href="#i-search"/></svg>Search merchant, note or label<span style="margin-left:auto"><kbd>/</kbd></span></div><span class="btn"><svg><use href="#i-sync"/></svg>Sync now</span></div>
+        <div class="content">
+          <div class="row" style="gap:8px;flex-wrap:wrap"><span class="chip filter">All</span><span class="chip filter">Needs review (6)</span><span class="chip filter on">November 2026 <svg><use href="#i-down"/></svg></span><span class="chip filter">Category <svg><use href="#i-down"/></svg></span><span class="chip filter">Account <svg><use href="#i-down"/></svg></span><span class="chip filter">Label <svg><use href="#i-down"/></svg></span><span class="chip filter"><svg><use href="#i-clock"/></svg>Pending</span><span class="ann">1</span></div>
+          <div class="row" style="margin-top:14px;background:var(--ink);color:#fff;border-radius:10px;padding:8px 10px 8px 16px" role="toolbar" aria-label="3 selected">
+            <span class="strong">3 selected</span><span style="color:#ffffffb0" class="small">$86.42 · $212.63 · $41.07</span>
+            <span style="flex:1"></span>
+            <span class="btn" style="background:transparent;color:#fff;border-color:#ffffff55">Set category <kbd style="background:transparent;color:#fff">B</kbd></span>
+            <span class="btn" style="background:transparent;color:#fff;border-color:#ffffff55"><svg><use href="#i-tag"/></svg>Add label</span>
+            <span class="btn" style="background:transparent;color:#fff;border-color:#ffffff55"><svg><use href="#i-check"/></svg>Mark reviewed</span>
+            <span class="btn" style="background:transparent;color:#fff;border-color:transparent">Clear <kbd style="background:transparent;color:#fff">Esc</kbd></span><span class="ann">2</span>
+          </div>
+          <div class="card" style="margin-top:12px;overflow:hidden">
+            <table>
+              <thead><tr><th style="width:40px"><span class="checkbox"></span></th><th><span class="sort">Date ↓</span></th><th>Merchant</th><th>Category</th><th>Labels &amp; status</th><th>Account</th><th class="r">Amount</th></tr></thead>
+              <tbody>
+                <tr><td colspan="7" class="small strong muted" style="background:var(--ground);padding:6px 12px">Today · Sat, Nov 28</td></tr>
+                <tr class="sel"><td><span class="checkbox on"></span></td><td class="muted">Nov 28</td><td class="strong">Cub Foods</td><td><span class="chip">Groceries <svg><use href="#i-down"/></svg></span></td><td><span class="chip pending"><svg><use href="#i-clock"/></svg>Pending</span></td><td class="muted">Visa ••4417</td><td class="r amount">$86.42</td></tr>
+                <tr><td colspan="7" class="small strong muted" style="background:var(--ground);padding:6px 12px">Yesterday · Fri, Nov 27</td></tr>
+                <tr class="sel"><td><span class="checkbox on"></span></td><td class="muted">Nov 27</td><td class="strong">Holiday Station</td><td><span class="chip">Gas &amp; transit</span></td><td></td><td class="muted">Visa ••4417</td><td class="r amount">$41.07</td></tr>
+                <tr><td><span class="checkbox"></span></td><td class="muted">Nov 27</td><td class="strong">Chipotle</td><td><span class="chip">Dining out</span></td><td><span class="chip review">Needs review</span></td><td class="muted">Visa ••4417</td><td class="r amount">$23.85</td></tr>
+                <tr><td colspan="7" class="small strong muted" style="background:var(--ground);padding:6px 12px">Thu, Nov 26</td></tr>
+                <tr><td><span class="checkbox"></span></td><td class="muted">Nov 26</td><td class="strong">Target<div class="muted small" style="font-weight:400">Household · Kids &amp; school</div></td><td><span class="chip"><svg><use href="#i-split"/></svg>Split · 2</span></td><td><span class="chip"><svg><use href="#i-tag"/></svg>Kids</span></td><td class="muted">Visa ••4417</td><td class="r amount">$64.19</td></tr>
+                <tr><td colspan="7" class="small strong muted" style="background:var(--ground);padding:6px 12px">Wed, Nov 25</td></tr>
+                <tr class="sel"><td><span class="checkbox on"></span></td><td class="muted">Nov 25</td><td class="strong">Costco</td><td><span class="chip">Groceries</span></td><td></td><td class="muted">Visa ••4417</td><td class="r amount">$212.63</td></tr>
+                <tr><td colspan="7" class="small strong muted" style="background:var(--ground);padding:6px 12px">Tue, Nov 24</td></tr>
+                <tr><td><span class="checkbox"></span></td><td class="muted">Nov 24</td><td class="strong">Amazon</td><td><span class="chip uncat">Uncategorized <svg><use href="#i-down"/></svg></span></td><td><span class="chip review">Needs review</span></td><td class="muted">Visa ••4417</td><td class="r amount">$34.99</td></tr>
+                <tr><td colspan="7" class="small strong muted" style="background:var(--ground);padding:6px 12px">Mon, Nov 23</td></tr>
+                <tr><td><span class="checkbox"></span></td><td class="muted">Nov 23</td><td class="strong">Xcel Energy</td><td><span class="chip">Household</span></td><td><span class="chip"><svg><use href="#i-tag"/></svg>Recurring</span></td><td class="muted">Checking ••0000</td><td class="r amount">$118.40</td></tr>
+                <tr><td><span class="checkbox"></span></td><td class="muted">Nov 23</td><td class="strong">BCU Visa payment</td><td><span class="chip" style="background:transparent">Excluded</span></td><td class="muted small">Card payment · not in budgets</td><td class="muted">Checking ••0000</td><td class="r amount muted">−$1,250.00</td></tr>
+              </tbody>
+            </table>
+            <div class="between" style="padding:12px 16px;background:var(--surface)"><span class="muted small">Showing 11 of 64 · loads more as you scroll</span><span class="small"><b>64 transactions</b> · <span class="num">$2,219.36</span> · <span class="muted">9 excluded (payments, transfers, income)</span> <span class="ann">3</span></span></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <div class="notes">
+    <div><span class="ann">1</span>Same filters as Android's chips; each writes the URL (<code>?category=…&amp;review=1</code>). Row click (or <kbd>Enter</kbd>) opens the detail pane on the right (frame 4); the table narrows to Date · Merchant · Amount.</div>
+    <div><span class="ann">2</span>Bulk bar replaces the filter row's spot while rows are selected (checkbox, shift-click range, <kbd>X</kbd>). Uses <code>POST /v1/transactions/bulk</code>; toast "Filed 3 as Groceries · Undo". Inverse surface is ink/white (a token), not a new color.</div>
+    <div><span class="ann">3</span>Footer = <code>/v1/transactions/summary</code> (server totals). Sort by Merchant/Amount needs API gap 9. Category chips in rows are inline popovers (1 click to change).</div>
+    <div><span class="ann">·</span>Real &lt;table&gt;; sortable headers are buttons with aria-sort; checkboxes labelled "Select Cub Foods, $86.42". At 150% text the Labels/Account columns fold under Merchant.</div>
+  </div>
+</section>
+
+<!-- ============ 4 DETAIL ============ -->
+<section class="frame" id="detail">
+  <div class="frame-label"><h2>4 · Transaction detail (categorize, split, labels) + split dialog</h2><span>/transactions?tx=target_1126 (pane) · split opens as a dialog</span></div>
+  <div class="browser">
+    <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div class="url">app.qualityspend.com/transactions?month=2026-11&amp;tx=tx_target_1126</div></div>
+    <div class="app" style="position:relative">
+      <nav class="side">
+        <div class="brand">QualitySpend</div>
+        <div class="nav"><svg><use href="#i-overview"/></svg>Overview</div>
+        <div class="nav"><svg><use href="#i-review"/></svg>Review<span class="badge">6</span></div>
+        <div class="nav on"><svg><use href="#i-list"/></svg>Transactions</div>
+        <div class="nav"><svg><use href="#i-budgets"/></svg>Budgets</div>
+        <div class="nav"><svg><use href="#i-rules"/></svg>Rules</div>
+        <div class="nav"><svg><use href="#i-retire"/></svg>Retirement</div>
+        <div class="nav"><svg><use href="#i-bank"/></svg>Accounts</div>
+      </nav>
+      <main class="main">
+        <div class="top"><h1>Transactions</h1><div class="field" style="width:260px"><svg><use href="#i-search"/></svg>Search</div></div>
+        <div class="split">
+          <div class="pane-list">
+            <div class="daygrp">Thu, Nov 26</div>
+            <div class="li sel"><div class="t"><div class="m">Target</div><div class="muted small">Household · Kids &amp; school</div></div><div class="amount">$64.19</div></div>
+            <div class="daygrp">Wed, Nov 25</div>
+            <div class="li"><div class="t"><div class="m">Costco</div><div class="chips"><span class="chip">Groceries</span></div></div><div class="amount">$212.63</div></div>
+            <div class="daygrp">Tue, Nov 24</div>
+            <div class="li"><div class="t"><div class="m">Amazon</div><div class="chips"><span class="chip uncat">Uncategorized</span><span class="chip review">Needs review</span></div></div><div class="amount">$34.99</div></div>
+            <div class="daygrp">Mon, Nov 23</div>
+            <div class="li"><div class="t"><div class="m">Xcel Energy</div><div class="chips"><span class="chip">Household</span></div></div><div class="amount">$118.40</div></div>
+            <div class="li"><div class="t"><div class="m">Wayzata Public Schools</div><div class="chips"><span class="chip">Kids &amp; school</span><span class="chip"><svg><use href="#i-tag"/></svg>Kids</span></div></div><div class="amount">$45.00</div></div>
+          </div>
+          <aside class="pane-detail">
+            <div class="between"><span class="muted small">Reviewed</span><span class="btn text"><svg><use href="#i-x"/></svg>Close <kbd>Esc</kbd></span></div>
+            <div class="card pad" style="margin-top:8px"><div class="between"><h2 style="font-size:24px">Target</h2><span class="h num" style="font-size:24px">$64.19</span></div><div class="muted" style="margin-top:4px">Thu, Nov 26 · BCU Visa Signature ••4417 · Posted</div></div>
+            <div class="sec-h">Split across 2 categories</div>
+            <div class="card">
+              <div class="between" style="padding:12px 16px;border-bottom:1px solid var(--hairline)"><span class="lbl">Household</span><span class="amount">$41.20</span></div>
+              <div class="between" style="padding:12px 16px;border-bottom:1px solid var(--hairline)"><span class="lbl">Kids &amp; school</span><span class="amount">$22.99</span></div>
+              <div class="between" style="padding:10px 16px"><span class="small" style="color:var(--success)"><svg class="gi"><use href="#i-check"/></svg>Fully allocated</span><span class="btn text"><svg><use href="#i-edit"/></svg>Edit split <kbd>S</kbd></span></div>
+            </div>
+            <div class="sec-h">Labels</div>
+            <div class="row" style="gap:8px"><span class="chip" style="height:32px"><svg><use href="#i-tag"/></svg>Kids <svg><use href="#i-x"/></svg></span><span class="btn" style="height:32px"><svg><use href="#i-plus"/></svg>Add label <kbd>L</kbd></span></div>
+            <div class="sec-h">Note</div>
+            <div class="field" style="height:64px;align-items:flex-start;padding-top:10px">Back-to-school supplies + paper towels</div>
+            <div class="card" style="margin-top:16px">
+              <div class="between" style="padding:12px 16px;border-bottom:1px solid var(--hairline)"><span class="row lbl"><svg class="icon" style="color:var(--accent)"><use href="#i-piggy"/></svg>Pay from savings</span><svg class="icon muted"><use href="#i-chev"/></svg></div>
+              <div class="between" style="padding:12px 16px"><div><div class="lbl">Leave out of budgets</div><div class="muted small">For transfers and payments that aren't spending</div></div><span class="switch off"></span></div>
+            </div>
+          </aside>
+        </div>
+      </main>
+      <!-- split dialog -->
+      <div class="scrim"></div>
+      <div class="dialog" style="left:470px;top:110px;width:560px" role="dialog" aria-label="Split Target">
+        <div class="between pad" style="border-bottom:1px solid var(--hairline)"><h2 style="font-size:20px">Split $64.19 <span class="ann">1</span></h2><span class="btn text"><svg><use href="#i-x"/></svg></span></div>
+        <div class="pad">
+          <div class="row" style="margin-bottom:10px"><span class="field" style="flex:1;color:var(--ink)">Household <svg style="margin-left:auto"><use href="#i-down"/></svg></span><span class="field focus" style="width:140px;color:var(--ink);justify-content:flex-end">$ 41.20</span><span class="btn text" aria-label="Remove line"><svg><use href="#i-x"/></svg></span></div>
+          <div class="row" style="margin-bottom:10px"><span class="field" style="flex:1;color:var(--ink)">Kids &amp; school <svg style="margin-left:auto"><use href="#i-down"/></svg></span><span class="field" style="width:140px;color:var(--ink);justify-content:flex-end">$ 22.99</span><span class="btn text"><svg><use href="#i-x"/></svg></span></div>
+          <span class="btn text"><svg><use href="#i-plus"/></svg>Add a category</span>
+          <div class="between" style="margin-top:14px;padding:12px 14px;border-radius:8px;background:var(--ground)"><span class="small" style="color:var(--success)"><svg class="gi"><use href="#i-check"/></svg>Fully allocated</span><span class="muted small">$64.19 of $64.19</span></div>
+          <div class="callout" style="margin-top:12px"><span class="ann">2</span> Balance is the one piece of local money math (typing, like shared <code>splitBalance</code>). Save stays disabled while "$1.00 over" / "$0.99 left to assign".</div>
+        </div>
+        <div class="between pad" style="border-top:1px solid var(--hairline)"><span class="btn danger" style="color:var(--ink)">Remove split</span><span class="row"><span class="btn">Cancel</span><span class="btn primary">Save split <kbd>⌘↵</kbd></span></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="notes">
+    <div><span class="ann">1</span>Split is a dialog on desktop (Android: a screen); full page <code>/transaction/split?id=</code> on phone. Tab order: category, amount, remove, next line. <kbd>Enter</kbd> in the last amount adds a line.</div>
+    <div><span class="ann">2</span>For an unsplit transaction the Category section shows the same picker as Review (digits work here too). Labels open a checkbox popover with "+ New label". Note saves on blur.</div>
+    <div><span class="ann">·</span>"Pay from savings" opens the goal picker popover ("$1,700 saved" / "covers $100 of $212.63"); a reached goal then asks Keep / Take out in a small dialog. Paid rows show the neutral "Paid from Couch" chip.</div>
+    <div><span class="ann">·</span>Pane is <code>&lt;aside aria-label="Transaction details"&gt;</code>; opening moves focus to the merchant heading, Esc returns focus to the row.</div>
+  </div>
+</section>
+
+<!-- ============ 5 BUDGETS ============ -->
+<section class="frame" id="budgets">
+  <div class="frame-label"><h2>5 · Budgets (Spending)</h2><span>/budgets?view=spending&amp;month=2026-11</span></div>
+  <div class="browser">
+    <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div class="url">app.qualityspend.com/budgets?view=spending&amp;month=2026-11</div></div>
+    <div class="app">
+      <nav class="side">
+        <div class="brand">QualitySpend</div>
+        <div class="nav"><svg><use href="#i-overview"/></svg>Overview</div>
+        <div class="nav"><svg><use href="#i-review"/></svg>Review<span class="badge">6</span></div>
+        <div class="nav"><svg><use href="#i-list"/></svg>Transactions</div>
+        <div class="nav on"><svg><use href="#i-budgets"/></svg>Budgets</div>
+        <div class="nav"><svg><use href="#i-rules"/></svg>Rules</div>
+        <div class="nav"><svg><use href="#i-retire"/></svg>Retirement</div>
+        <div class="nav"><svg><use href="#i-bank"/></svg>Accounts</div>
+      </nav>
+      <main class="main">
+        <div class="top"><h1>Budgets</h1><div class="seg"><span class="on">Spending</span><span>Saving</span><span>Bills</span></div><span class="ann">1</span><span style="flex:1"></span><div class="month"><span class="btn"><svg><use href="#i-chevl"/></svg></span><div style="text-align:center;padding:0 8px"><div class="h" style="font-size:18px">November 2026</div><div class="muted small">$2,184.37 of $2,800 · 78% · 2 days left</div></div><span class="btn"><svg><use href="#i-chev"/></svg></span></div><span class="btn">Edit budgets</span></div>
+        <div class="content" style="display:grid;grid-template-columns:1fr 380px;gap:20px">
+          <div class="stack">
+            <div class="card pad">
+              <div class="between"><span><span class="h num" style="font-size:24px">$2,184.37</span> <span class="muted">spent in November 2026</span></span><svg class="icon muted"><use href="#i-info"/></svg></div>
+              <div style="display:flex;gap:3px;height:28px;margin-top:14px;border-radius:6px;overflow:hidden" role="img" aria-label="Spending by category, table below">
+                <div style="flex:742;background:var(--s1)"></div><div style="flex:389;background:var(--s2)"></div><div style="flex:289;background:var(--s3)"></div><div style="flex:287;background:var(--s4)"></div><div style="flex:211;background:var(--s5)"></div><div style="flex:168;background:var(--s6)"></div><div style="flex:97;background:var(--so)"></div>
+              </div>
+              <div class="muted small" style="margin-top:8px">Hover or focus a color to find its category · <span class="btn text" style="height:auto;font-size:13px">Show as table</span></div>
+            </div>
+            <div class="card pad dashed" style="border-style:dashed"><div class="between"><div><span class="lbl">Uncategorized</span> <span class="muted">· $34.99</span><div class="muted small">Not in any budget · 1 transaction</div></div><span class="btn text">Review <svg><use href="#i-chev"/></svg></span></div></div>
+            <div class="card" style="overflow:hidden">
+              <table>
+                <thead><tr><th>Category</th><th style="width:34%">Progress</th><th class="r">Spent</th><th class="r">Budget</th><th class="r">Left</th></tr></thead>
+                <tbody>
+                  <tr><td><span class="row"><span class="sq" style="background:var(--s1)"></span><b>Groceries</b><span class="chip"><svg><use href="#i-sync"/></svg>Rolls over</span></span></td><td><div class="bar-track"><div class="bar-fill" style="width:82%"></div></div></td><td class="r amount">$742.18</td><td class="r muted num">$900</td><td class="r num">$157.82</td></tr>
+                  <tr class="sel"><td><span class="row"><span class="sq" style="background:var(--s2)"></span><b>Dining out</b></span></td><td><div class="bar-track"><div class="bar-fill over" style="width:100%"></div></div></td><td class="r amount">$389.40</td><td class="r muted num">$350</td><td class="r"><span class="over-text small"><svg><use href="#i-warn"/></svg>Over by $39.40</span></td></tr>
+                  <tr><td><span class="row"><span class="sq" style="background:var(--s3)"></span><b>Shopping</b></span></td><td><div class="bar-track"><div class="bar-fill" style="width:64%"></div></div></td><td class="r amount">$289.14</td><td class="r muted num">$450</td><td class="r num">$160.86</td></tr>
+                  <tr><td><span class="row"><span class="sq" style="background:var(--s4)"></span><b>Kids &amp; school</b><span class="chip"><svg><use href="#i-sync"/></svg>Rolls over</span></span></td><td><div class="bar-track"><div class="bar-fill" style="width:72%"></div></div></td><td class="r amount">$286.90</td><td class="r muted num">$400</td><td class="r num">$113.10</td></tr>
+                  <tr><td><span class="row"><span class="sq" style="background:var(--s5)"></span><b>Household</b><span class="chip"><svg><use href="#i-sync"/></svg>Rolls over</span></span></td><td><div class="bar-track"><div class="bar-fill" style="width:70%"></div></div></td><td class="r amount">$211.05</td><td class="r muted num">$300</td><td class="r num">$88.95</td></tr>
+                  <tr><td><span class="row"><span class="sq" style="background:var(--s6)"></span><b>Gas &amp; transit</b></span></td><td><div class="bar-track"><div class="bar-fill" style="width:67%"></div></div></td><td class="r amount">$168.22</td><td class="r muted num">$250</td><td class="r num">$81.78</td></tr>
+                  <tr><td><span class="row"><span class="sq" style="background:var(--so)"></span><b>Entertainment</b></span></td><td><div class="bar-track"><div class="bar-fill" style="width:65%"></div></div></td><td class="r amount">$97.48</td><td class="r muted num">$150</td><td class="r num">$52.52</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <aside class="card" style="align-self:start;overflow:hidden">
+            <div class="pad" style="border-bottom:1px solid var(--hairline)"><div class="between"><h2 style="font-size:18px">Dining out</h2><span class="btn text" style="height:auto">Open in Transactions</span></div>
+              <div class="small over-text" style="margin-top:6px"><svg><use href="#i-warn"/></svg>Over by $39.40 · 111% of budget</div>
+              <div class="between" style="margin-top:12px"><span class="muted small">November budget</span><span class="field" style="width:120px;height:34px;color:var(--ink);justify-content:flex-end">$ 350</span></div>
+              <div class="muted small" style="margin-top:6px">Changes November only · <span style="color:var(--accent)">Restore $350</span> <span class="ann">2</span></div>
+            </div>
+            <div class="li"><div class="t"><div class="m">Chipotle</div><div class="muted small">Fri, Nov 27</div></div><span class="amount">$23.85</span></div>
+            <div class="li"><div class="t"><div class="m">Punch Pizza</div><div class="muted small">Sat, Nov 21</div></div><span class="amount">$48.30</span></div>
+            <div class="li"><div class="t"><div class="m">Caribou Coffee</div><div class="muted small">Thu, Nov 12</div></div><span class="amount">$6.45</span></div>
+            <div class="li" style="border-bottom:0"><div class="t"><div class="m">Red Cow</div><div class="muted small">Sat, Nov 7</div></div><span class="amount">$112.64</span></div>
+            <div class="pad muted small" style="padding-top:8px">+ 9 more · $389.40 in 13 transactions</div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+  <div class="notes">
+    <div><span class="ann">1</span>Spending / Saving / Bills is Android's segmented switch, written to <code>?view=</code>. Saving = frame 7. Bills = card grid + "Balance before" + Left (needs API gap 8 for totals).</div>
+    <div><span class="ann">2</span>Selecting a row fills the side panel (Android: row → filtered Transactions; that link stays). Month override inline; Edit budgets (all categories, typed total, rollover) is its own page as on Android.</div>
+    <div><span class="ann">·</span>Series colors only here (bar + squares) and in Retirement; server-assigned <code>colorSlot</code>. Each bar is <code>role="meter"</code> with "Over by $39.40, 111% of budget". Percent/status need API gap 7.</div>
+    <div><span class="ann">·</span>Spending bar segments are focusable; focus shows a tooltip "Dining out · $389.40" and highlights its table row.</div>
+  </div>
+</section>
+
+<!-- ============ 6 RULES ============ -->
+<section class="frame" id="rules">
+  <div class="frame-label"><h2>6 · Rules (with editor dialog)</h2><span>/rules</span></div>
+  <div class="browser">
+    <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div class="url">app.qualityspend.com/rules</div></div>
+    <div class="app" style="position:relative">
+      <nav class="side">
+        <div class="brand">QualitySpend</div>
+        <div class="nav"><svg><use href="#i-overview"/></svg>Overview</div>
+        <div class="nav"><svg><use href="#i-review"/></svg>Review<span class="badge">6</span></div>
+        <div class="nav"><svg><use href="#i-list"/></svg>Transactions</div>
+        <div class="nav"><svg><use href="#i-budgets"/></svg>Budgets</div>
+        <div class="nav on"><svg><use href="#i-rules"/></svg>Rules</div>
+        <div class="nav"><svg><use href="#i-retire"/></svg>Retirement</div>
+        <div class="nav"><svg><use href="#i-bank"/></svg>Accounts</div>
+      </nav>
+      <main class="main">
+        <div class="top"><h1>Rules</h1><span class="btn"><svg><use href="#i-sync"/></svg>Run all rules</span><span class="btn primary"><svg><use href="#i-plus"/></svg>Add rule</span></div>
+        <div class="content" style="max-width:920px">
+          <p class="muted" style="margin:0 0 14px">Rules run on the server for every new transaction, so they apply on all your devices. Top to bottom; the first match wins. Transactions a rule files skip review.</p>
+          <div class="card" style="overflow:hidden">
+            <table>
+              <thead><tr><th style="width:56px">Order</th><th>When</th><th>Then</th><th style="width:70px">On</th><th style="width:90px"></th></tr></thead>
+              <tbody>
+                <tr><td><span class="row muted"><svg class="icon"><use href="#i-grip"/></svg>1</span></td><td class="strong">Merchant contains “Holiday”</td><td class="muted">→ Gas &amp; transit</td><td><span class="switch"></span></td><td><span class="btn text"><svg><use href="#i-edit"/></svg>Edit</span></td></tr>
+                <tr><td><span class="row muted"><svg class="icon"><use href="#i-grip"/></svg>2</span></td><td class="strong">Merchant is “Wayzata Public Schools”</td><td><span class="muted">→ Kids &amp; school</span> <span class="chip"><svg><use href="#i-tag"/></svg>Kids</span></td><td><span class="switch"></span></td><td><span class="btn text"><svg><use href="#i-edit"/></svg>Edit</span></td></tr>
+                <tr><td><span class="row muted"><svg class="icon"><use href="#i-grip"/></svg>3</span></td><td class="strong">Merchant contains “Costco”</td><td class="muted">→ Groceries</td><td><span class="switch"></span></td><td><span class="btn text"><svg><use href="#i-edit"/></svg>Edit</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="muted small">Run all rules re-files every transaction you haven’t categorized by hand. Checking “Always categorize” on a transaction adds a rule here too. <span class="ann">1</span></p>
+        </div>
+      </main>
+      <div class="scrim"></div>
+      <div class="dialog" style="left:520px;top:120px;width:520px">
+        <div class="between pad" style="border-bottom:1px solid var(--hairline)"><h2 style="font-size:20px">New rule <span class="ann">2</span></h2><span class="btn text"><svg><use href="#i-x"/></svg></span></div>
+        <div class="pad">
+          <div class="sec-h" style="margin-top:0">When</div>
+          <div class="row"><span class="field" style="width:150px;color:var(--ink)">Merchant <svg style="margin-left:auto"><use href="#i-down"/></svg></span><span class="field" style="width:140px;color:var(--ink)">contains <svg style="margin-left:auto"><use href="#i-down"/></svg></span><span class="field focus" style="flex:1;color:var(--ink)">Caribou</span></div>
+          <div class="muted small" style="margin-top:6px">Matches 7 past transactions</div>
+          <div class="sec-h">Then</div>
+          <div class="row"><span class="field" style="flex:1;color:var(--ink)">Dining out <svg style="margin-left:auto"><use href="#i-down"/></svg></span><span class="btn"><svg><use href="#i-tag"/></svg>Add label</span></div>
+          <div class="row" style="margin-top:16px"><span class="checkbox on"></span><span class="lbl">Also apply to past transactions</span></div>
+        </div>
+        <div class="between pad" style="border-top:1px solid var(--hairline)"><span></span><span class="row"><span class="btn">Cancel</span><span class="btn primary">Save rule <kbd>⌘↵</kbd></span></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="notes">
+    <div><span class="ann">1</span>Reorder by drag handle or keyboard: focus the handle, <kbd>Space</kbd> to lift, <kbd>↑</kbd>/<kbd>↓</kbd>, <kbd>Space</kbd> to drop; live region reads "Rule moved to position 1 of 3". Toggle is optimistic.</div>
+    <div><span class="ann">2</span>Editor = Android's rule sheet as a dialog; validation from <code>RuleDraft.problems</code> rules (blank value, amount not a dollar amount, no category and no label). "Matches 7 past transactions" would need a preview count (nice-to-have, not in gaps).</div>
+  </div>
+</section>
+
+<!-- ============ 7 GOALS ============ -->
+<section class="frame" id="goals">
+  <div class="frame-label"><h2>7 · Savings goals (Budgets › Saving) + goal panel</h2><span>/budgets?view=saving&amp;goal=couch</span></div>
+  <div class="browser">
+    <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div class="url">app.qualityspend.com/budgets?view=saving&amp;goal=goal_couch</div></div>
+    <div class="app">
+      <nav class="side">
+        <div class="brand">QualitySpend</div>
+        <div class="nav"><svg><use href="#i-overview"/></svg>Overview</div>
+        <div class="nav"><svg><use href="#i-review"/></svg>Review<span class="badge">6</span></div>
+        <div class="nav"><svg><use href="#i-list"/></svg>Transactions</div>
+        <div class="nav on"><svg><use href="#i-budgets"/></svg>Budgets</div>
+        <div class="nav"><svg><use href="#i-rules"/></svg>Rules</div>
+        <div class="nav"><svg><use href="#i-retire"/></svg>Retirement</div>
+        <div class="nav"><svg><use href="#i-bank"/></svg>Accounts</div>
+      </nav>
+      <main class="main">
+        <div class="top"><h1>Budgets</h1><div class="seg"><span>Spending</span><span class="on">Saving</span><span>Bills</span></div><span style="flex:1"></span><span class="btn primary"><svg><use href="#i-plus"/></svg>New goal</span></div>
+        <div class="split">
+          <div style="flex:1;padding:20px 28px">
+            <div class="between"><span class="sec-h" style="margin:0">Saving</span><span class="small"><svg class="icon" style="width:14px;vertical-align:-2px;color:var(--accent)"><use href="#i-piggy"/></svg> $4,700 saved of $8,000</span></div>
+            <div class="card" style="margin-top:10px;overflow:hidden">
+              <div class="between li sel" style="padding:14px 20px"><div style="flex:1"><div class="lbl">Couch</div><div class="bar-track" style="margin-top:8px;width:70%"><div class="bar-fill" style="width:34%"></div></div></div><div style="text-align:right"><span class="amount">$1,700</span> <span class="muted">of $5,000</span><div class="muted small">$200 on the 1st</div></div></div>
+              <div class="between li" style="padding:14px 20px"><div style="flex:1"><div class="lbl">Summer trip</div><div class="bar-track" style="margin-top:8px;width:70%"><div class="bar-fill" style="width:100%"></div></div></div><div style="text-align:right"><span class="amount">$3,000</span> <span class="muted">of $3,000</span><div class="small" style="color:var(--accent)"><svg class="gi"><use href="#i-check"/></svg>Goal reached</div></div></div>
+              <div class="between li" style="padding:14px 20px"><span class="row lbl"><svg class="icon"><use href="#i-review"/></svg>Completed goals</span><span class="muted">1 <svg class="icon" style="vertical-align:-4px"><use href="#i-chev"/></svg></span></div>
+              <div class="li" style="padding:14px 20px;border-bottom:0;color:var(--accent);font-weight:600"><svg class="icon"><use href="#i-plus"/></svg>New goal</div>
+            </div>
+            <div class="callout" style="margin-top:14px"><span class="ann">1</span> Goals are never categories: not in pickers, rules or spending. Money is set aside on paper in a checking/savings account; nothing moves at the bank.</div>
+          </div>
+          <aside class="panel" style="width:460px;padding:22px 24px">
+            <div class="between"><h2 style="font-size:24px">Couch</h2><span class="row"><span class="btn text"><svg><use href="#i-edit"/></svg>Edit</span><span class="btn text"><svg><use href="#i-x"/></svg></span></span></div>
+            <div class="muted small">Checking ••0000 · Sample bank</div>
+            <div style="margin-top:14px"><span class="h num" style="font-size:30px">$1,700</span> <span class="muted">of $5,000</span></div>
+            <div class="bar-track" style="margin-top:10px"><div class="bar-fill" style="width:34%"></div></div>
+            <div class="muted small" style="margin-top:8px">$3,300 to go · next $200 on Dec 1 <span class="ann">2</span></div>
+            <div class="small" style="margin-top:2px">$200 on the 1st · Reaches $5,000 by Jun 2028</div>
+            <div class="row" style="margin-top:16px;gap:8px"><span class="btn primary" style="flex:1">Add money</span><span class="btn" style="flex:1">Take money out</span></div>
+            <div class="sec-h">History</div>
+            <div class="card">
+              <div class="between" style="padding:10px 14px;border-bottom:1px solid var(--hairline)"><div><div class="lbl">Monthly</div><div class="muted small">Nov 1</div></div><span class="amount">+$200.00</span></div>
+              <div class="between" style="padding:10px 14px;border-bottom:1px solid var(--hairline)"><div><div class="lbl">Added</div><div class="muted small">Oct 14 · Bonus</div></div><span class="amount">+$500.00</span></div>
+              <div class="between" style="padding:10px 14px;border-bottom:1px solid var(--hairline)"><div><div class="lbl">Monthly</div><div class="muted small">Oct 1</div></div><span class="amount">+$200.00</span></div>
+              <div class="between" style="padding:10px 14px;border-bottom:1px solid var(--hairline)"><div><div class="lbl">Monthly</div><div class="muted small">Sep 1</div></div><span class="amount">+$200.00</span></div>
+              <div class="between" style="padding:10px 14px;border-bottom:1px solid var(--hairline)"><div><div class="lbl">Taken out</div><div class="muted small">Aug 20</div></div><span class="amount">−$100.00</span></div>
+              <div style="padding:10px 14px"><span class="btn text" style="height:auto">Show all (7)</span></div>
+            </div>
+            <div class="row" style="margin-top:16px;gap:8px"><span class="btn">Pause saving</span><span class="btn">Mark complete</span><span class="btn danger">Delete goal…</span></div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+  <div class="notes">
+    <div><span class="ann">1</span>Android's goal sheet becomes a side panel (one at a time, as on Android); Add money / Take out / New goal / Edit open as dialogs over it. Overview's Saving card opens the same panel.</div>
+    <div><span class="ann">2</span>"next $200 on Dec 1" and "Reaches $5,000 by Jun 2028" come from <code>GoalMath</code> on Android; the web needs them from the server (API gaps 3–4) before this ships.</div>
+    <div><span class="ann">·</span>Goal editor: name, goal, account, When = Day of the month / Paycheck chips, paycheck picker popover, Auto save switch, Increase automatically. Preview lines need gap 4.</div>
+    <div><span class="ann">·</span>Delete (danger) only for delete; history removal offers Undo in the toast. "Goal reached" = check + words, never color alone.</div>
+  </div>
+</section>
+
+<!-- ============ 8 RETIREMENT ============ -->
+<section class="frame" id="retirement">
+  <div class="frame-label"><h2>8 · Retirement</h2><span>/retirement · chart, people and income side by side</span></div>
+  <div class="browser">
+    <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div class="url">app.qualityspend.com/retirement</div></div>
+    <div class="app">
+      <nav class="side">
+        <div class="brand">QualitySpend</div>
+        <div class="nav"><svg><use href="#i-overview"/></svg>Overview</div>
+        <div class="nav"><svg><use href="#i-review"/></svg>Review<span class="badge">6</span></div>
+        <div class="nav"><svg><use href="#i-list"/></svg>Transactions</div>
+        <div class="nav"><svg><use href="#i-budgets"/></svg>Budgets</div>
+        <div class="nav"><svg><use href="#i-rules"/></svg>Rules</div>
+        <div class="nav on"><svg><use href="#i-retire"/></svg>Retirement</div>
+        <div class="nav"><svg><use href="#i-bank"/></svg>Accounts</div>
+      </nav>
+      <main class="main">
+        <div class="top"><h1>Retirement</h1><span class="btn"><svg><use href="#i-gear"/></svg>Settings</span></div>
+        <div class="content" style="display:grid;grid-template-columns:1fr 340px;gap:20px">
+          <div class="stack">
+            <div class="card pad">
+              <div class="between"><span class="lbl">Together, peaks at $3.61M in Jul 2041</span><span class="btn text" style="height:auto">Show as table</span></div>
+              <svg viewBox="0 0 660 230" width="100%" style="margin-top:10px" role="img" aria-label="Stacked balance chart, table available">
+                <g stroke="#DADBD6" stroke-width="1"><line x1="44" y1="20" x2="650" y2="20"/><line x1="44" y1="95" x2="650" y2="95"/><line x1="44" y1="170" x2="650" y2="170"/></g>
+                <g font-family="Inter" font-size="11" fill="#55575C"><text x="6" y="24">$4M</text><text x="6" y="99">$2M</text><text x="14" y="174">$0</text><text x="44" y="192">2026</text><text x="200" y="192">2040</text><text x="420" y="192">2060</text><text x="618" y="192">2080</text></g>
+                <path d="M44 132 C120 100 170 60 220 40 C330 50 470 90 560 140 L630 170 L44 170Z" fill="#1BAF7A" fill-opacity=".22" stroke="#1BAF7A" stroke-width="2"/>
+                <path d="M44 148 C120 128 170 108 220 96 C330 108 470 130 560 155 L630 170 L44 170Z" fill="#6250D6" fill-opacity=".22" stroke="#6250D6" stroke-width="2"/>
+                <circle cx="185" cy="112" r="5" fill="#fff" stroke="#6250D6" stroke-width="2"/><circle cx="218" cy="97" r="4" fill="#6250D6"/>
+                <circle cx="198" cy="56" r="5" fill="#fff" stroke="#1BAF7A" stroke-width="2"/><circle cx="222" cy="40" r="4" fill="#1BAF7A"/>
+                <line x1="222" y1="20" x2="222" y2="170" stroke="#17181A" stroke-dasharray="3 3"/>
+              </svg>
+              <div class="row small muted" style="gap:16px"><span class="row" style="gap:6px"><span class="sq" style="background:var(--s6)"></span>Matt</span><span class="row" style="gap:6px"><span class="sq" style="background:var(--s2)"></span>Kelly</span><span>○ Stops</span><span>● Draws</span><span style="margin-left:auto">Drag or use <kbd>←</kbd> <kbd>→</kbd> on the chart to read a year <span class="ann">1</span></span></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+              <div class="card pad">
+                <div class="between"><span class="row"><span class="sq" style="background:var(--s6)"></span><span class="h" style="font-size:18px">Matt</span><span class="muted">47</span></span><svg class="icon muted"><use href="#i-gear"/></svg></div>
+                <div class="between" style="margin-top:12px"><span class="muted">Balance today</span><span class="amount" style="font-size:17px">$1,007,700.58</span></div>
+                <div style="margin:14px 0 6px;height:8px;display:flex;gap:2px"><div style="flex:18;background:var(--s6);border-radius:999px"></div><div style="flex:4;border-top:2px dashed var(--s6);height:0;margin-top:3px"></div><div style="flex:40;background:var(--s6);opacity:.3;border-radius:999px"></div></div>
+                <div class="between small muted"><span>Now</span><b style="color:var(--ink)">Sep 2039</b><span>Sep 2079</span></div>
+                <div class="muted small" style="margin-top:6px">Works to Sep 2035 · waits 4 yrs · draws 40 yrs</div>
+                <div class="between" style="margin-top:12px"><span class="lbl">At withdrawals, Sep 2039</span><span class="amount">$2,387,672</span></div>
+                <div class="small muted" style="margin-top:4px">Today $1.01M · Growth $1.38M</div>
+              </div>
+              <div class="card pad">
+                <div class="between"><span class="row"><span class="sq" style="background:var(--s2)"></span><span class="h" style="font-size:18px">Kelly</span><span class="muted">45</span></span><svg class="icon muted"><use href="#i-gear"/></svg></div>
+                <div class="between" style="margin-top:12px"><span class="muted">Balance today</span><span class="amount" style="font-size:17px">$605,239.42</span></div>
+                <div style="margin:14px 0 6px;height:8px;display:flex;gap:2px"><div style="flex:17;background:var(--s2);border-radius:999px"></div><div style="flex:4;border-top:2px dashed var(--s2);height:0;margin-top:3px"></div><div style="flex:40;background:var(--s2);opacity:.3;border-radius:999px"></div></div>
+                <div class="between small muted"><span>Now</span><b style="color:var(--ink)">Jul 2041</b><span>Jul 2081</span></div>
+                <div class="muted small" style="margin-top:6px">Works to Jul 2037 · waits 4 yrs · draws 40 yrs</div>
+                <div class="between" style="margin-top:12px"><span class="lbl">At withdrawals, Jul 2041</span><span class="amount">$1,409,118</span></div>
+                <div class="small muted" style="margin-top:4px">Today $605K · Growth $804K</div>
+              </div>
+            </div>
+          </div>
+          <aside class="card pad" style="align-self:start">
+            <div class="muted small">Per month from Jul 2041, after <span style="color:var(--accent);font-weight:600">28% tax</span></div>
+            <div style="margin-top:14px"><div class="lbl">Spend it down</div><div class="h num" style="font-size:32px">$12,751</div><div class="muted small">$17,709 before tax</div></div>
+            <div style="margin-top:14px"><div class="lbl">Keep the principal</div><div class="h num" style="font-size:32px">$10,940</div><div class="muted small">$15,194 before tax</div></div>
+            <div class="hr" style="margin:18px 0"></div>
+            <div class="between"><span class="lbl">Before retirement</span><span class="strong">7% <span class="muted small">of 15%</span></span></div>
+            <div class="bar-track" style="margin:10px 0 4px;height:4px;position:relative;overflow:visible"><div class="bar-fill" style="width:47%"></div><span class="focus" style="position:absolute;left:47%;top:-8px;width:20px;height:20px;border-radius:50%;background:var(--accent);transform:translateX(-50%)"></span></div>
+            <div class="between" style="margin-top:22px"><span class="lbl">After retirement</span><span class="strong">5% <span class="muted small">of 12%</span></span></div>
+            <div class="bar-track" style="margin:10px 0 4px;height:4px;position:relative;overflow:visible"><div class="bar-fill" style="width:42%"></div><span style="position:absolute;left:42%;top:-8px;width:20px;height:20px;border-radius:50%;background:var(--accent);transform:translateX(-50%)"></span></div>
+            <div class="callout" style="margin-top:20px"><span class="ann">2</span> Sliders save on release (like <code>onValueChangeFinished</code>). Live numbers while dragging need <code>POST /v1/retirement/preview</code> (gap 5); without it they update on release.</div>
+            <span class="btn" style="margin-top:14px;width:100%"><svg><use href="#i-plus"/></svg>Add a person</span>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+  <div class="notes">
+    <div><span class="ann">1</span>Chart is hand-drawn SVG from the server's <code>projection.chart</code>; focusable, arrow keys step a year and a live region reads the readout (Android's scrub). "Show as table" = the same data as a &lt;table&gt;.</div>
+    <div><span class="ann">2</span>The dock that floats at the bottom on Android is a sticky right column. Person colors (violet, green) only here: chart, timeline, person squares.</div>
+    <div><span class="ann">·</span>Person settings and editors (pay, birth, stop month, withdrawal age stepper, years, balance) open as dialogs; Add person is the 5-step wizard at <code>/retirement/add</code>.</div>
+    <div><span class="ann">·</span>"Add a person" is disabled with "Two people max." at 2 (still focusable so the reason is read).</div>
+  </div>
+</section>
+
+<!-- ============ 9 ACCOUNTS ============ -->
+<section class="frame" id="accounts">
+  <div class="frame-label"><h2>9 · Accounts &amp; settings, incl. bank linking</h2><span>/accounts · Plaid Link opens as Plaid's own modal</span></div>
+  <div class="browser">
+    <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div class="url">app.qualityspend.com/accounts</div></div>
+    <div class="app" style="position:relative">
+      <nav class="side">
+        <div class="brand">QualitySpend</div>
+        <div class="nav"><svg><use href="#i-overview"/></svg>Overview</div>
+        <div class="nav"><svg><use href="#i-review"/></svg>Review<span class="badge">6</span></div>
+        <div class="nav"><svg><use href="#i-list"/></svg>Transactions</div>
+        <div class="nav"><svg><use href="#i-budgets"/></svg>Budgets</div>
+        <div class="nav"><svg><use href="#i-rules"/></svg>Rules</div>
+        <div class="nav"><svg><use href="#i-retire"/></svg>Retirement</div>
+        <div class="nav on"><svg><use href="#i-bank"/></svg>Accounts</div>
+      </nav>
+      <main class="main">
+        <div class="top"><h1>Accounts</h1><span class="btn primary"><svg><use href="#i-plus"/></svg>Link another account</span></div>
+        <div class="content" style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+          <div class="stack">
+            <div class="sec-h" style="margin:0">Banks</div>
+            <div class="card pad">
+              <div class="row" style="align-items:flex-start"><span style="width:40px;height:40px;border-radius:8px;background:var(--warning-soft);color:var(--warning);display:flex;align-items:center;justify-content:center"><svg class="icon"><use href="#i-warn"/></svg></span><div style="flex:1"><div class="strong">Checking ••0000</div><div class="muted small">Sample bank · via Plaid</div><div class="small over-text" style="margin-top:4px"><svg><use href="#i-warn"/></svg>Needs re-auth</div><div class="muted small">Syncing is paused. Fix opens Plaid to sign in again; every device resumes.</div></div><span class="btn primary">Fix connection</span></div>
+            </div>
+            <div class="card pad">
+              <div class="row" style="align-items:flex-start"><span style="width:40px;height:40px;border-radius:8px;background:var(--ground);border:1px solid var(--hairline);display:flex;align-items:center;justify-content:center"><svg class="icon"><use href="#i-card"/></svg></span><div style="flex:1"><div class="strong">BCU Visa Signature ••4417</div><div class="muted small">Baxter Credit Union · via Plaid</div><div class="small" style="color:var(--success);margin-top:4px;font-weight:600"><svg class="gi"><use href="#i-check"/></svg>Connected</div><div class="muted small">Last synced 2 min ago · updates arrive automatically</div></div><span class="btn"><svg><use href="#i-sync"/></svg>Sync now</span></div>
+            </div>
+            <div class="sec-h">Accounts in QualitySpend · 2 of 2 active</div>
+            <div class="card" style="overflow:hidden">
+              <div style="padding:14px 18px;border-bottom:1px solid var(--hairline)">
+                <div class="between"><span class="strong">Checking ••0000</span><span class="amount">$7,184.07</span></div>
+                <div class="between small"><span class="muted">Checking</span><span><svg class="icon" style="width:14px;vertical-align:-2px;color:var(--accent)"><use href="#i-piggy"/></svg> $4,700.00 set aside · <b>$2,434.07 free to spend</b></span></div>
+                <div style="margin-top:10px;padding:10px 12px;background:var(--ground);border-radius:8px" class="small">
+                  <div class="between"><span>Balance</span><span class="num">$7,184.07</span></div>
+                  <div class="between muted"><span>Pending</span><span class="num">($50.00)</span></div>
+                  <div class="between muted"><span>Couch</span><span class="num">($1,700.00)</span></div>
+                  <div class="between muted"><span>Summer trip</span><span class="num">($3,000.00)</span></div>
+                  <div class="between strong" style="border-top:1px solid var(--hairline);margin-top:4px;padding-top:4px"><span>Free to spend</span><span class="num">$2,434.07</span></div>
+                </div>
+              </div>
+              <div style="padding:14px 18px;border-bottom:1px solid var(--hairline)">
+                <div class="between"><span class="strong">BCU Visa Signature ••4417</span><span class="amount">$412.38</span></div>
+                <div class="bar-track" style="margin:8px 0 6px;height:6px"><div class="bar-fill" style="width:8%"></div></div>
+                <div class="between small muted"><span>Credit card</span><span>$4,587.62 available of $5,000.00</span></div>
+              </div>
+              <div style="padding:12px 18px"><span class="btn" style="width:100%">Manage Plaid accounts</span></div>
+            </div>
+            <div class="muted small row"><svg class="icon"><use href="#i-device"/></svg>Linked once for your whole account: your other devices see it automatically.</div>
+          </div>
+          <div class="stack">
+            <div class="sec-h" style="margin:0">Settings</div>
+            <div class="card" style="overflow:hidden">
+              <div class="between li"><span class="lbl">Categories &amp; labels</span><svg class="icon muted"><use href="#i-chev"/></svg></div>
+              <div class="between li"><span class="lbl">Rules</span><svg class="icon muted"><use href="#i-chev"/></svg></div>
+              <div class="between li"><span class="lbl">Appearance</span><span class="seg" style="padding:2px"><span class="on" style="padding:4px 12px">System</span><span style="padding:4px 12px">Light</span><span style="padding:4px 12px">Dark</span></span></div>
+              <div class="between li" style="border-bottom:0"><div><div class="lbl">Keyboard shortcuts</div><div class="muted small">Single-key shortcuts like J, K, 1–9. Press ? for the list.</div></div><span class="switch"></span></div>
+            </div>
+            <div class="sec-h">Signed-in devices</div>
+            <div class="card" style="overflow:hidden">
+              <div class="between li"><div><div class="lbl">Chrome on Mac</div><div class="muted small">This device · active now</div></div><span class="btn">Sign out</span></div>
+              <div class="between li"><div><div class="lbl">Pixel 9</div><div class="muted small">Android · active 5 min ago</div></div><span class="btn">Sign out</span></div>
+              <div class="between li"><div><div class="lbl">Matt's iPhone</div><div class="muted small">iOS · active 3 hours ago</div></div><span class="btn">Sign out</span></div>
+              <div class="li" style="border-bottom:0"><span class="btn text">Sign out all other devices</span></div>
+            </div>
+            <div class="card pad"><div class="between"><div><div class="lbl">Delete account</div><div class="muted small">Ends every bank connection and deletes all your data. This can't be undone.</div></div><span class="btn" style="color:var(--danger);border-color:var(--danger)">Delete account…</span></div></div>
+            <div class="card pad dashed" style="border-style:dashed"><div class="between"><div><div class="lbl">Developer tools <span class="chip">Local only</span></div><div class="muted small">Dev user "matt" · API http://localhost:8080</div></div><span class="btn">Reset &amp; re-sync…</span></div></div>
+          </div>
+        </div>
+      </main>
+      <div class="scrim"></div>
+      <div class="dialog" style="left:520px;top:90px;width:380px;height:560px;overflow:hidden">
+        <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center;background:var(--ground)">
+          <div class="h" style="font-size:20px">Plaid Link</div>
+          <div class="muted small">Plaid's own iframe (cdn.plaid.com). We don't style or script it.</div>
+          <div class="callout" style="text-align:left"><span class="ann">1</span> Link: <code>POST /v1/plaid/link-token</code> → Link → <code>onSuccess(public_token)</code> → <code>POST /v1/plaid/exchange</code>. Fix: link token with <code>itemId</code> → update mode → <code>reauth-complete</code>. OAuth banks return to <code>/plaid/oauth</code> (needs gap 1). The browser never sees an access token.</div>
+          <div class="callout" style="text-align:left"><span class="ann">2</span> After success: toast "BCU linked · syncing", connection row shows a syncing state, then refetch. <code>already_linked</code> shows its message. Exit with an error → Plaid's message.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="notes">
+    <div><span class="ann">1</span>Same copy and states as Android's Accounts (re-auth card first, warning only for it). Account rows open an account settings panel: Show in QualitySpend, Count in Overview &amp; budgets, credit limit.</div>
+    <div><span class="ann">2</span>Free to spend and the breakdown need server fields (gap 6); below $0 it switches to the warning style with icon and words.</div>
+    <div><span class="ann">·</span>Delete account: destructive confirm dialog (danger only here). Dev tools render only with the dev build flag + a local API.</div>
+    <div><span class="ann">·</span>Open design item from Android ("empty Signed-in devices row") applies here too; web shows the current browser first.</div>
+  </div>
+</section>
+
+<!-- ============ 10 PHONE ============ -->
+<section class="frame" id="phone">
+  <div class="frame-label"><h2>10 · Phone width (390px): Review detail</h2><span>/transaction?id=…&amp;from=review · same layout as Android</span></div>
+  <div style="display:flex;gap:32px;align-items:flex-start">
+    <div class="phone">
+      <div style="height:30px;display:flex;justify-content:space-between;padding:8px 22px 0;font-size:12px;font-weight:600"><span>3:00</span><span>●●●</span></div>
+      <div style="padding:8px 16px 0">
+        <div class="between"><span class="row" style="gap:6px"><svg class="icon"><use href="#i-chevl"/></svg><span class="h" style="font-size:24px">Transaction</span></span><span class="chip review" style="height:28px">Needs review</span></div>
+        <div class="card" style="padding:14px 16px;margin-top:12px"><div class="between"><span class="h" style="font-size:22px">Chipotle</span><span class="h num" style="font-size:22px">$23.85</span></div><div class="muted small" style="margin-top:4px">Fri, Nov 27 · BCU Visa Signature ••4417 · Posted</div></div>
+        <div class="between" style="margin-top:14px"><span class="small strong muted">Category</span><span class="muted small">Suggested from bank data</span></div>
+        <div class="row" style="margin-top:10px;align-items:flex-start"><span class="checkbox" style="margin-top:2px"></span><div><div class="lbl">Always categorize Chipotle as Dining out</div><div class="muted small">Creates a rule for future purchases.</div></div></div>
+        <div class="card" style="margin-top:10px;overflow:hidden">
+          <div class="opt on" style="min-height:48px">Dining out <span class="chip suggested" style="margin-left:auto">Suggested</span><svg class="check"><use href="#i-check"/></svg></div>
+          <div class="opt" style="min-height:48px">Groceries</div>
+          <div class="opt" style="min-height:48px">Gas &amp; transit</div>
+          <div class="opt" style="min-height:48px">Household</div>
+          <div class="opt" style="min-height:48px">Kids &amp; school</div>
+          <div class="opt" style="min-height:48px">More categories… <svg class="icon muted" style="margin-left:auto"><use href="#i-chev"/></svg></div>
+        </div>
+        <div class="small over-text" style="margin-top:8px"><svg><use href="#i-warn"/></svg>Dining out is over by $39.40 this month</div>
+      </div>
+      <div style="margin-top:14px;border-top:1px solid var(--hairline);background:var(--surface);padding:12px 16px 18px">
+        <span class="btn primary big"><svg><use href="#i-check"/></svg>Mark reviewed</span>
+        <div class="muted small" style="text-align:center;margin-top:6px">Next: 5 more to review</div>
+      </div>
+    </div>
+    <div style="flex:1;max-width:640px" class="stack">
+      <div class="callout"><span class="ann">1</span> Below 640px the web is the Android app: 16px gutter, 48px targets, bottom tab bar (Overview, Transactions, Budgets, Accounts) on top-level pages, detail as a full page with Mark reviewed docked at the bottom, pickers as bottom sheets.</div>
+      <div class="callout"><span class="ann">2</span> Tap count equals Android: open row (from Review card / Needs review filter), tap category, Mark reviewed → auto-advance. Confirm on the Overview card stays 1 tap.</div>
+      <div class="callout"><span class="ann">3</span> 150% text: rows stack (category name above amounts), no clipping; tested with Playwright at root font 24px. Dark theme: same layout with dark tokens (ground #111214, surface #1B1C1F, accent #8FADF2).</div>
+      <div class="callout"><span class="ann">4</span> Tablet (640–1023): icon rail with labels; detail and goal panels slide in as 480px right drawers instead of split panes.</div>
+    </div>
+  </div>
+</section>
+
+</div>
+</body>
+</html>
