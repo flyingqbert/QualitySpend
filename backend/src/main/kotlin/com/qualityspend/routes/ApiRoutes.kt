@@ -115,24 +115,9 @@ private fun Route.connectionRoutes(s: Services) {
 }
 
 private fun Route.transactionRoutes(s: Services) {
-    get("/transactions") {
-        val q = call.request.queryParameters
-        val filter = TransactionFilter(
-            month = q["month"]?.let(::parseMonth),
-            from = q["from"]?.let { parseDate(it, "from") },
-            to = q["to"]?.let { parseDate(it, "to") },
-            category = q["category"],
-            accountId = q["accountId"]?.toUuidOr400("accountId"),
-            labelId = q["labelId"]?.toUuidOr400("labelId"),
-            needsReview = q["needsReview"]?.toBooleanStrictOrNull(),
-            pending = q["pending"]?.toBooleanStrictOrNull(),
-            search = q["search"],
-            overviewOnly = q["overview"]?.toBooleanStrictOrNull() ?: false,
-            limit = q["limit"]?.toIntOrNull() ?: 50,
-            cursor = q["cursor"],
-        )
-        call.respond(s.transactions.list(call.ctx.userId, filter))
-    }
+    get("/transactions") { call.respond(s.transactions.list(call.ctx.userId, call.transactionFilter())) }
+    // Same filters as the list; totals over every match, not one page.
+    get("/transactions/summary") { call.respond(s.transactions.summary(call.ctx.userId, call.transactionFilter())) }
     get("/transactions/{id}") { call.respond(s.transactions.get(call.ctx.userId, call.idParam())) }
     patch("/transactions/{id}") {
         call.respond(s.transactions.update(call.ctx.userId, call.idParam(), call.receive<TransactionUpdate>()))
@@ -152,6 +137,24 @@ private fun Route.transactionRoutes(s: Services) {
     put("/transactions/{id}/splits") {
         call.respond(s.transactions.setSplits(call.ctx.userId, call.idParam(), call.receive<SplitsRequest>().splits))
     }
+}
+
+private fun ApplicationCall.transactionFilter(): TransactionFilter {
+    val q = request.queryParameters
+    return TransactionFilter(
+        month = q["month"]?.let(::parseMonth),
+        from = q["from"]?.let { parseDate(it, "from") },
+        to = q["to"]?.let { parseDate(it, "to") },
+        category = q["category"],
+        accountId = q["accountId"]?.toUuidOr400("accountId"),
+        labelId = q["labelId"]?.toUuidOr400("labelId"),
+        needsReview = q["needsReview"]?.toBooleanStrictOrNull(),
+        pending = q["pending"]?.toBooleanStrictOrNull(),
+        search = q["search"],
+        overviewOnly = q["overview"]?.toBooleanStrictOrNull() ?: false,
+        limit = q["limit"]?.toIntOrNull() ?: 50,
+        cursor = q["cursor"],
+    )
 }
 
 private fun Route.categoryRoutes(s: Services) {

@@ -81,6 +81,27 @@ class TransactionsViewModelTest : VmTest() {
         assertEquals(all, vm.state.value.groups.sumOf { it.rows.size })
     }
 
+    @Test fun `a date filter shows the total of every match and clearing it hides the total`() = runVm {
+        val vm = vm(); collect(vm.state)
+        advanceTimeBy(TransactionsViewModel.TOTAL_DEBOUNCE_MS + 1)
+        assertEquals(null, vm.state.value.total) // no date filter, no total
+        val nov = com.qualityspend.shared.display.DateFilter.InMonth(kotlinx.datetime.YearMonth(2026, 11))
+        vm.onAction(TransactionsAction.PickDates(nov))
+        advanceTimeBy(TransactionsViewModel.TOTAL_DEBOUNCE_MS + 1)
+        val all = backend.transactions.pager(com.qualityspend.shared.repo.TransactionFilter(month = nov.month)).state.value.items
+        val total = assertNotNull(vm.state.value.total)
+        assertEquals(all.size, total.count)
+        assertEquals(com.qualityspend.shared.model.Money(all.filterNot { it.excluded }.sumOf { it.amount.cents }).format(), total.amount)
+        assertEquals(all.count { it.excluded }, total.excludedCount)
+        // Other filters narrow it too.
+        vm.onAction(TransactionsAction.TogglePending)
+        advanceTimeBy(TransactionsViewModel.TOTAL_DEBOUNCE_MS + 1)
+        assertEquals(all.count { it.pending }, vm.state.value.total!!.count)
+        vm.onAction(TransactionsAction.PickDates(null))
+        advanceTimeBy(TransactionsViewModel.TOTAL_DEBOUNCE_MS + 1)
+        assertEquals(null, vm.state.value.total)
+    }
+
     @Test fun `search matches label names too`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(TransactionsAction.Search("kids"))

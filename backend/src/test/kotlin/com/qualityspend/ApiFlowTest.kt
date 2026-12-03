@@ -1,5 +1,6 @@
 package com.qualityspend
 
+import com.qualityspend.shared.api.TransactionSummaryDto
 import com.qualityspend.support.TestClock
 import com.qualityspend.shared.api.LinkedAccountDto
 import kotlin.test.assertNotEquals
@@ -181,6 +182,9 @@ class ApiFlowTest {
             assertNull(amazon.categoryId)
             assertEquals("none", amazon.categorySource)
             assertEquals(listOf("Amazon"), matt.txns("?category=uncategorized").map { it.merchant })
+            // The card payment is counted in the total's list but not added to it.
+            val sum: TransactionSummaryDto = matt.get("/v1/transactions/summary").body()
+            assertEquals(TransactionSummaryDto(count = 2, totalCents = 3499, excludedCount = 1), sum)
         }
     }
 
@@ -580,6 +584,13 @@ class ApiFlowTest {
             assertEquals(listOf("Store 4", "Store 3", "Store 2"), matt.txns("?from=2026-11-02&to=2026-11-04").map { it.merchant })
             assertEquals(listOf("Store 5"), matt.txns("?from=2026-11-05").map { it.merchant })
             assertEquals(HttpStatusCode.BadRequest, matt.get("/v1/transactions?from=nov").status)
+
+            // Totals over every match (not one page), with the same filters.
+            val sum: TransactionSummaryDto = matt.get("/v1/transactions/summary?from=2026-11-02&to=2026-11-04").body()
+            assertEquals(TransactionSummaryDto(count = 3, totalCents = 200 + 300 + 400, excludedCount = 0), sum)
+            val narrowed: TransactionSummaryDto = matt.get("/v1/transactions/summary?from=2026-11-01&to=2026-11-05&search=store%203").body()
+            assertEquals(1, narrowed.count)
+            assertEquals(300L, narrowed.totalCents)
         }
     }
 

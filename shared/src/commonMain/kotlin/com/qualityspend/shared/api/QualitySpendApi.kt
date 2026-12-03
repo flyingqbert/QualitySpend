@@ -102,6 +102,16 @@ class QualitySpendApi(
     /** LOCAL ONLY: 404 on any server that isn't running with APP_ENV=local. */
     suspend fun devReset(req: DevResetRequest): ApiResult<DevResetResult> = send(HttpMethod.Post, "/v1/dev/reset", req)
     suspend fun transactions(q: TransactionQuery): ApiResult<TransactionPage> = get("/v1/transactions") {
+        filterParameters(q)
+        parameter("limit", q.limit)
+        parameter("cursor", q.cursor)
+    }
+
+    /** Totals over every transaction [q]'s filters match (limit and cursor are ignored). */
+    suspend fun transactionSummary(q: TransactionQuery): ApiResult<TransactionSummaryDto> =
+        get("/v1/transactions/summary") { filterParameters(q) }
+
+    private fun io.ktor.client.request.HttpRequestBuilder.filterParameters(q: TransactionQuery) {
         parameter("month", q.month)
         parameter("from", q.from)
         parameter("to", q.to)
@@ -112,8 +122,6 @@ class QualitySpendApi(
         parameter("pending", q.pending)
         parameter("search", q.search?.takeIf { it.isNotBlank() })
         parameter("overview", q.overview)
-        parameter("limit", q.limit)
-        parameter("cursor", q.cursor)
     }
     suspend fun transaction(id: String): ApiResult<TransactionDto> = get("/v1/transactions/${id.p}")
     suspend fun updateTransaction(id: String, update: TransactionUpdate): ApiResult<TransactionDto> =

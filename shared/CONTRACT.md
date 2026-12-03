@@ -286,6 +286,7 @@ interface TransactionPager {           // one per list/filter; rows come from th
 
 interface TransactionsRepository {
     fun pager(filter: TransactionFilter): TransactionPager
+    suspend fun summary(filter: TransactionFilter): ApiResult<TransactionSummary>  // every match: count, purchases − refunds
     fun observe(id: String): Flow<Transaction?>
     suspend fun get(id: String): ApiResult<Transaction>
     val reviewQueue: StateFlow<ReviewQueue>   // ReviewQueue(items, count, loading, error); loads up to 200

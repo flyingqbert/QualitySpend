@@ -14,6 +14,7 @@ import com.qualityspend.shared.api.PaidFromGoalDto
 import com.qualityspend.shared.api.SplitDto
 import com.qualityspend.shared.api.TransactionDto
 import com.qualityspend.shared.api.TransactionPage
+import com.qualityspend.shared.api.TransactionSummaryDto
 import com.qualityspend.shared.api.TransactionUpdate
 import com.qualityspend.toUuidOr400
 import java.time.LocalDate
@@ -42,7 +43,8 @@ data class TransactionFilter(
 class TransactionService(private val db: Db, private val categorizer: Categorizer = Categorizer()) {
 
     /** Newest first, paged with an opaque cursor so pages stay stable while new transactions arrive. */
-    suspend fun list(userId: UUID, f: TransactionFilter): TransactionPage = db.tx {
+    /** The WHERE clause (and its parameters) for [f]'s filters, shared by [list] and [summary]. Cursor and limit aren't in it. */
+    private fun whereFor(userId: UUID, f: TransactionFilter): Pair<StringBuilder, MutableList<Any?>> {
         val where = StringBuilder("t.user_id = ?")
         val params = mutableListOf<Any?>(userId)
 
@@ -77,6 +79,27 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
             val pattern = "%" + it.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
             repeat(3) { params += pattern }
         }
+        return where to params
+    }
+
+    private fun sourceFor(f: TransactionFilter) = if (f.overviewOnly) OVERVIEW_TRANSACTIONS else VISIBLE_TRANSACTIONS
+
+    /**
+     * Totals for everything [f] matches (not just one page): how many, and the net of purchases minus
+     * refunds. Card payments, transfers and income (`excluded`) are counted but not added.
+     */
+    suspend fun summary(userId: UUID, f: TransactionFilter): TransactionSummaryDto = db.tx {
+        val (where, params) = whereFor(userId, f)
+        one(
+            """SELECT count(*) AS n, coalesce(sum(t.amount_cents) FILTER (WHERE NOT t.excluded), 0) AS total,
+                      count(*) FILTER (WHERE t.excluded) AS excluded
+               FROM ${sourceFor(f)} t WHERE $where""",
+            *params.toTypedArray(),
+        ) { TransactionSummaryDto(count = it.getInt("n"), totalCents = it.getLong("total"), excludedCount = it.getInt("excluded")) }!!
+    }
+
+    suspend fun list(userId: UUID, f: TransactionFilter): TransactionPage = db.tx {
+        val (where, params) = whereFor(userId, f)
         f.cursor?.let {
             val (date, id) = decodeCursor(it)
             where.append(" AND (t.date, t.id) < (?, ?)")
@@ -86,7 +109,7 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
         params += limit + 1
 
         val rows = query(
-            "SELECT t.* FROM ${if (f.overviewOnly) OVERVIEW_TRANSACTIONS else VISIBLE_TRANSACTIONS} t WHERE $where ORDER BY t.date DESC, t.id DESC LIMIT ?",
+            "SELECT t.* FROM ${sourceFor(f)} t WHERE $where ORDER BY t.date DESC, t.id DESC LIMIT ?",
             *params.toTypedArray(),
         ) { it.toRow() }
 

@@ -87,6 +87,7 @@ Money is in integer cents: positive means spent, negative means a refund or paym
 | DELETE | `/v1/connections/{id}` | Unlink a bank and delete its data |
 | PATCH | `/v1/accounts/{id}` | Any of: `shown` (Show in QualitySpend), `inOverview` (count in Overview & budgets; off = Transactions only), `creditLimitCents` / `clearCreditLimit` (typed-in limit, kept through syncs) |
 | GET | `/v1/transactions` | Filters: `month`, `from`/`to` (inclusive ISO dates), `category` (id or `uncategorized`), `accountId`, `labelId`, `needsReview`, `pending`, `search`, `overview` (only accounts counted on Overview), `limit`, `cursor` |
+| GET | `/v1/transactions/summary` | Same filters; totals over every match: `count`, `totalCents` (purchases minus refunds), `excludedCount` (payments/transfers/income, not added) |
 | POST | `/v1/dev/reset` | **Local only** (dev sign-in on): delete your transactions (`removeRules`, `removeLabels` optional), clear sync cursors and re-sync |
 | GET / PATCH | `/v1/transactions/{id}` | Read; set category, note, labels, reviewed or excluded |
 | POST | `/v1/transactions/bulk` | Set category / add labels / mark reviewed on many |

@@ -1,5 +1,6 @@
 package com.qualityspend.shared.fake
 
+import com.qualityspend.shared.repo.TransactionSummary
 import com.qualityspend.shared.model.withSavingPaused
 import com.qualityspend.shared.model.sameCondition
 import com.qualityspend.shared.core.ApiResult
@@ -312,6 +313,13 @@ private class FakeTransactionsRepository(private val b: FakeBackend) : Transacti
         queueFlow.value = ReviewQueue(queue.state.value.items)
     }
 
+    override suspend fun summary(filter: TransactionFilter): ApiResult<TransactionSummary> {
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        // Like the server: every match (no paging); excluded rows counted, not added.
+        val rows = (if (filter.overviewOnly) b.overviewTxns() else b.visibleTxns())
+            .filter { t -> filter.matches(t) { id -> b.labels.value.firstOrNull { it.id == id }?.name } }
+        return ok(TransactionSummary(rows.size, Money(rows.filterNot { it.excluded }.sumOf { it.amount.cents }), rows.count { it.excluded }))
+    }
     override fun pager(filter: TransactionFilter): TransactionPager = FakePager(b, filter).also { pagers += it }
     override fun observe(id: String): Flow<Transaction?> = b.txns.map { l -> l.firstOrNull { it.id == id } }.distinctUntilChanged()
     override suspend fun get(id: String): ApiResult<Transaction> =

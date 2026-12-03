@@ -140,6 +140,8 @@ interface TransactionPager {
 
 interface TransactionsRepository {
     fun pager(filter: TransactionFilter): TransactionPager
+    /** Totals over everything [filter] matches, not just the pages loaded (paging fields are ignored). */
+    suspend fun summary(filter: TransactionFilter): ApiResult<TransactionSummary>
     fun observe(id: String): Flow<Transaction?>
     suspend fun get(id: String): ApiResult<Transaction>
 
@@ -318,3 +320,6 @@ interface RetirementRepository {
     suspend fun deletePerson(id: String): ApiResult<Unit>
     fun person(id: String): com.qualityspend.shared.model.RetirementPerson? = retirement.value.value?.person(id)
 }
+
+/** [total] = purchases minus refunds; card payments, transfers and income ([excludedCount]) aren't added. */
+data class TransactionSummary(val count: Int, val total: Money, val excludedCount: Int)

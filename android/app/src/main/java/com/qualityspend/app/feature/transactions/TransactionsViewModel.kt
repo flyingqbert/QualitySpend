@@ -1,5 +1,8 @@
 package com.qualityspend.app.feature.transactions
 
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.debounce
 import com.qualityspend.shared.display.DateFilter
 import androidx.lifecycle.SavedStateHandle
 import com.qualityspend.app.feature.common.parseMonthArg
@@ -35,7 +38,7 @@ import kotlinx.coroutines.launch
  * list, swipe to mark reviewed. One shared [TransactionPager] per filter; rows come from the shared
  * cache, so a categorize anywhere updates this list at once.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 class TransactionsViewModel(
     savedStateHandle: SavedStateHandle,
     private val transactions: TransactionsRepository,
@@ -73,6 +76,28 @@ class TransactionsViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TransactionsUiState(loading = true, filters = local.value.filters))
 
     init {
+        // Date filter set: total every match on the server (the list only has the loaded pages). Re-asks when
+        // the filters change or the rows do (an edit can move a transaction in or out of the filter).
+        viewModelScope.launch {
+            combine(local.map { it.filters }.distinctUntilChanged(), pager.flatMapLatest { it.state }.map { it.items }.distinctUntilChanged()) { f, _ -> f }
+                .debounce(TOTAL_DEBOUNCE_MS)
+                .collectLatest { f ->
+                    if (f.dates == null) {
+                        local.update { it.copy(total = null) }
+                        return@collectLatest
+                    }
+                    local.update { it.copy(total = (it.total ?: FilterTotal()).copy(loading = true, failed = false)) }
+                    val r = transactions.summary(f.toFilter())
+                    local.update {
+                        it.copy(
+                            total = when (r) {
+                                is ApiResult.Ok -> FilterTotal(r.value.total.format(), r.value.count, r.value.excludedCount)
+                                is ApiResult.Err -> FilterTotal(failed = true)
+                            },
+                        )
+                    }
+                }
+        }
         viewModelScope.launch { transactions.refreshReviewQueue() }
         viewModelScope.launch { categories.refresh() }
         viewModelScope.launch { labels.refresh() }
@@ -147,5 +172,6 @@ class TransactionsViewModel(
 
     companion object {
         const val SEARCH_DEBOUNCE_MS = 300L
+        const val TOTAL_DEBOUNCE_MS = 150L
     }
 }

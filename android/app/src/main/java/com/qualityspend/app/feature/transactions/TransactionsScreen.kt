@@ -1,5 +1,11 @@
 package com.qualityspend.app.feature.transactions
 
+import com.qualityspend.app.ui.designsystem.components.MoneyText
+import com.qualityspend.app.ui.designsystem.components.QsCard
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.res.pluralStringResource
 import com.qualityspend.app.ui.designsystem.components.PickerRowMinHeight
 import com.qualityspend.app.ui.designsystem.components.PickerList
 import kotlinx.datetime.LocalDate
@@ -120,6 +126,7 @@ fun TransactionsScreen(
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
             FilterChips(state, onAction)
+            state.total?.let { FilterTotalRow(it, Modifier.padding(horizontal = 16.dp)) }
         }
         SyncRefreshBox(syncing = state.syncing, onSync = { onAction(TransactionsAction.Sync) }, modifier = Modifier.weight(1f)) {
             when {
@@ -142,6 +149,40 @@ fun TransactionsScreen(
                 }
                 else -> TransactionList(state, reviewing, onAction, onOpenTransaction)
             }
+        }
+    }
+}
+
+/**
+ * With a Date filter: what everything in the filtered list adds up to (the server totals every match,
+ * not only the pages loaded). Purchases minus refunds; payments and transfers are counted but not added.
+ */
+@Composable
+private fun FilterTotalRow(total: FilterTotal, modifier: Modifier = Modifier) {
+    val c = QsTheme.colors
+    val label = stringResource(R.string.txns_total)
+    val count = pluralStringResource(R.plurals.txns_total_count, total.count, total.count)
+    val excluded = if (total.excludedCount > 0) pluralStringResource(R.plurals.txns_total_excluded, total.excludedCount, total.excludedCount) else null
+    val details = listOfNotNull(count, excluded).joinToString(" · ")
+    QsCard(
+        modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+                liveRegion = LiveRegionMode.Polite
+                if (total.loading && total.amount == null) stateDescription = "Adding up"
+            },
+    ) {
+        if (total.failed) {
+            Text(stringResource(R.string.txns_total_failed), style = QsTheme.type.caption, color = c.muted)
+            return@QsCard
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(label, style = QsTheme.type.captionMedium, color = c.muted)
+                if (total.amount != null) Text(details, style = QsTheme.type.caption, color = c.muted)
+            }
+            // Keep the last total visible (muted) while a new one loads, so the row doesn't jump.
+            MoneyText(total.amount ?: "—", muted = total.amount == null || total.loading)
         }
     }
 }

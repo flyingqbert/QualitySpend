@@ -165,6 +165,13 @@ data class PaidFromGoalResult(val transaction: TransactionDto, val goal: Savings
 @Serializable
 data class TransactionPage(val items: List<TransactionDto>, val nextCursor: String?)
 
+/**
+ * `GET /v1/transactions/summary` (same filters as the list): [count] matches; [totalCents] = purchases minus
+ * refunds, leaving out card payments, transfers and income ([excludedCount] of them).
+ */
+@Serializable
+data class TransactionSummaryDto(val count: Int, val totalCents: Long, val excludedCount: Int = 0)
+
 @Serializable
 data class TransactionUpdate(
     val categoryId: String? = null,

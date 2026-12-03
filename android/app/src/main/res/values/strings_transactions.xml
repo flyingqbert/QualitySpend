@@ -32,4 +32,14 @@
     <string name="txns_date_range_apply">Show transactions</string>
     <string name="txns_date_year">Year</string>
     <string name="txns_date_month">Month</string>
+    <string name="txns_total">Total</string>
+    <string name="txns_total_failed">Couldn’t add these up. Pull down to try again.</string>
+    <plurals name="txns_total_count">
+        <item quantity="one">%d transaction</item>
+        <item quantity="other">%d transactions</item>
+    </plurals>
+    <plurals name="txns_total_excluded">
+        <item quantity="one">%d payment or transfer not added</item>
+        <item quantity="other">%d payments or transfers not added</item>
+    </plurals>
 </resources>

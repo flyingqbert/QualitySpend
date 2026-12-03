@@ -1,5 +1,6 @@
 package com.qualityspend.shared.repo
 
+import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.api.BulkTransactionUpdate
 import com.qualityspend.shared.api.QualitySpendApi
 import com.qualityspend.shared.api.TransactionDto
@@ -284,19 +285,24 @@ internal class TransactionsRepositoryImpl(
             }
         }
 
-        private fun query(cursor: String?) = TransactionQuery(
-            month = filter.month?.toString(),
-            from = filter.from?.toString(),
-            to = filter.to?.toString(),
-            category = filter.categoryId,
-            accountId = filter.accountId,
-            labelId = filter.labelId,
-            needsReview = filter.needsReview,
-            pending = filter.pending,
-            search = filter.search,
-            overview = if (filter.overviewOnly) true else null,
-            limit = filter.pageSize,
-            cursor = cursor,
-        )
+        private fun query(cursor: String?) = filter.toQuery(cursor)
     }
+
+    override suspend fun summary(filter: TransactionFilter): ApiResult<TransactionSummary> =
+        api.transactionSummary(filter.toQuery(cursor = null)).map { TransactionSummary(it.count, Money(it.totalCents), it.excludedCount) }
 }
+
+internal fun TransactionFilter.toQuery(cursor: String?) = TransactionQuery(
+    month = month?.toString(),
+    from = from?.toString(),
+    to = to?.toString(),
+    category = categoryId,
+    accountId = accountId,
+    labelId = labelId,
+    needsReview = needsReview,
+    pending = pending,
+    search = search,
+    overview = if (overviewOnly) true else null,
+    limit = pageSize,
+    cursor = cursor,
+)
