@@ -13,7 +13,6 @@ import com.qualityspend.app.ui.designsystem.components.PickerOption
 import com.qualityspend.shared.display.GoalAccountOption
 import com.qualityspend.shared.display.GoalHistoryWindow
 import com.qualityspend.shared.display.accountName
-import com.qualityspend.shared.display.canTakeOut
 import com.qualityspend.shared.display.editorAccountOptions
 import com.qualityspend.shared.display.freesText
 import com.qualityspend.shared.display.positiveAmountText
@@ -320,13 +319,13 @@ fun goalsUiState(
             completed = g.status == GoalStatus.Completed,
             paused = d.paused,
             accountText = g.accountName(accounts),
-            canTakeOut = g.canTakeOut,
+            canTakeOut = d.canWithdraw,
             freesText = g.freesText,
             accessibilityText = d.accessibilityText,
             barLabel = d.barLabel,
             barState = d.barState,
             increaseText = d.increaseText,
-            canPause = g.canPause && !d.paused,
+            canPause = d.canPause,
             savingPaused = d.savingPaused,
             history = history.take(window.shown),
             historyMore = window.more,

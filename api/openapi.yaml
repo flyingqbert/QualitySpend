@@ -871,7 +871,7 @@ paths:
   "/v1/goals":
     get:
       operationId: getGoals
-      summary: Savings goals in display order
+      summary: Savings goals in display order, with derived values (next contribution, projection, status text) as of the user's today
       tags: [goals]
       parameters:
         - "$ref": "#/components/parameters/XDeviceId"
@@ -962,6 +962,41 @@ paths:
           "$ref": "#/components/responses/E404"
         "426":
           "$ref": "#/components/responses/E426"
+  "/v1/goals/preview":
+    post:
+      operationId: postGoalsPreview
+      summary: Work out a goal editor draft (next contribution, projection, increase) without saving it
+      tags: [goals]
+      parameters:
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/GoalPreviewRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/SavingsGoalDto"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "426":
+          "$ref": "#/components/responses/E426"
+        "429":
+          "$ref": "#/components/responses/E429"
   "/v1/goals/{id}":
     patch:
       operationId: patchGoalsById
@@ -1574,6 +1609,41 @@ paths:
           "$ref": "#/components/responses/E404"
         "426":
           "$ref": "#/components/responses/E426"
+  "/v1/retirement/preview":
+    post:
+      operationId: postRetirementPreview
+      summary: The plan and projection with settings and people overrides applied, without saving
+      tags: [retirement]
+      parameters:
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/RetirementPreviewRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/RetirementDto"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "426":
+          "$ref": "#/components/responses/E426"
+        "429":
+          "$ref": "#/components/responses/E429"
   "/v1/retirement/settings":
     patch:
       operationId: patchRetirementSettings
@@ -2317,6 +2387,12 @@ components:
         "application/json":
           schema:
             "$ref": "#/components/schemas/ErrorResponse"
+    E429:
+      description: "rate_limited: too many calls this second; retry after the Retry-After seconds"
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/ErrorResponse"
     E502:
       description: "plaid_error: Plaid refused or failed the request"
       content:
@@ -2831,6 +2907,52 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/LinkedAccountDto"
+    GoalDerivedDto:
+      type: object
+      required: [asOf, leftCents, percent, effectiveContributionCents, nextContribution, increaseNextOn, projectedReachMonth, projectionText, pausedByAccount, canPause, canWithdraw, canPayFrom, statusKey, statusText, scheduleText, progressText, increaseText]
+      properties:
+        asOf:
+          type: string
+        leftCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        percent:
+          type: integer
+          format: int32
+        effectiveContributionCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        nextContribution:
+          oneOf:
+            - "$ref": "#/components/schemas/NextContributionDto"
+            - type: "null"
+        increaseNextOn:
+          type: [string, "null"]
+        projectedReachMonth:
+          type: [string, "null"]
+        projectionText:
+          type: [string, "null"]
+        pausedByAccount:
+          type: boolean
+        canPause:
+          type: boolean
+        canWithdraw:
+          type: boolean
+        canPayFrom:
+          type: boolean
+        statusKey:
+          type: string
+          enum: [schedule, needs_account, auto_save_off, saving_paused, reached, kept, paid, completed]
+        statusText:
+          type: string
+        scheduleText:
+          type: [string, "null"]
+        progressText:
+          type: string
+        increaseText:
+          type: [string, "null"]
     GoalEntryResult:
       type: object
       required: [goal, entry]
@@ -2839,6 +2961,39 @@ components:
           "$ref": "#/components/schemas/SavingsGoalDto"
         entry:
           "$ref": "#/components/schemas/SavingsEntryDto"
+    GoalPreviewRequest:
+      type: object
+      required: [goalCents]
+      properties:
+        goalId:
+          type: [string, "null"]
+        goalCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        accountId:
+          type: [string, "null"]
+        contributionCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        schedule:
+          type: string
+          enum: [day_of_month, paycheck]
+        scheduleDay:
+          type: integer
+          format: int32
+        paycheckPayer:
+          type: [string, "null"]
+        paycheckEvery:
+          type: integer
+          format: int32
+        autoIncrease:
+          oneOf:
+            - "$ref": "#/components/schemas/AutoIncreaseDto"
+            - type: "null"
+        autoSave:
+          type: boolean
     GoalsSummaryDto:
       type: object
       required: [goals, count, totalSavedCents, totalGoalCents]
@@ -2920,6 +3075,21 @@ components:
           type: integer
           format: int64
           description: Integer cents.
+    NextContributionDto:
+      type: object
+      required: [date, amountCents, paychecksAway, text]
+      properties:
+        date:
+          type: [string, "null"]
+        amountCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        paychecksAway:
+          type: [integer, "null"]
+          format: int32
+        text:
+          type: string
     OverviewDto:
       type: object
       required: [month, budget, needsReviewCount, uncategorizedCount, reviewPreview, connections, goalsSummary]
@@ -3212,6 +3382,58 @@ components:
         phase:
           type: string
           enum: [working, waiting, drawing]
+    RetirementPreviewPersonDto:
+      type: object
+      properties:
+        id:
+          type: [string, "null"]
+        name:
+          type: [string, "null"]
+        birthMonth:
+          type: [string, "null"]
+        salaryCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
+        contributionBp:
+          type: [integer, "null"]
+          format: int32
+          description: Basis points (1/100 of a percent).
+        matchBp:
+          type: [integer, "null"]
+          format: int32
+          description: Basis points (1/100 of a percent).
+        matchUpToBp:
+          type: [integer, "null"]
+          format: int32
+          description: Basis points (1/100 of a percent).
+        pensionBp:
+          type: [integer, "null"]
+          format: int32
+          description: Basis points (1/100 of a percent).
+        balanceCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
+        stopWorkMonth:
+          type: [string, "null"]
+        withdrawalAge:
+          type: [integer, "null"]
+          format: int32
+        retirementYears:
+          type: [integer, "null"]
+          format: int32
+    RetirementPreviewRequest:
+      type: object
+      properties:
+        settings:
+          oneOf:
+            - "$ref": "#/components/schemas/UpdateRetirementSettingsRequest"
+            - type: "null"
+        people:
+          type: array
+          items:
+            "$ref": "#/components/schemas/RetirementPreviewPersonDto"
     RetirementProjectionDto:
       type: object
       required: [asOfMonth, people, spendDownMonthly, keepPrincipalMonthly, fullFromMonth, balanceTodayCents, sumAtStartsCents, parts, chart]
@@ -3350,7 +3572,7 @@ components:
           type: [string, "null"]
     SavingsGoalDto:
       type: object
-      required: [id, name, position, goalCents, accountId, contributionCents, schedule, scheduleDay, status, savedCents, scheduleStart, scheduledThrough, paycheck, autoIncrease, kept, autoSave, paused]
+      required: [id, name, position, goalCents, accountId, contributionCents, schedule, scheduleDay, status, savedCents, scheduleStart, scheduledThrough, paycheck, autoIncrease, kept, autoSave, paused, derived]
       properties:
         id:
           type: string
@@ -3400,6 +3622,10 @@ components:
           type: boolean
         paused:
           type: boolean
+        derived:
+          oneOf:
+            - "$ref": "#/components/schemas/GoalDerivedDto"
+            - type: "null"
     SetBudgetRequest:
       type: object
       required: [amountCents]

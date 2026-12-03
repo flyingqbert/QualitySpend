@@ -6,9 +6,12 @@ import com.qualityspend.db.Tx
 import com.qualityspend.db.date
 import com.qualityspend.db.uuid
 import com.qualityspend.notFound
+import com.qualityspend.toUuidOr400
 import com.qualityspend.shared.api.CreateRetirementPersonRequest
 import com.qualityspend.shared.api.RetirementDto
 import com.qualityspend.shared.api.RetirementPersonDto
+import com.qualityspend.shared.api.RetirementPreviewPersonDto
+import com.qualityspend.shared.api.RetirementPreviewRequest
 import com.qualityspend.shared.api.RetirementSettingsDto
 import com.qualityspend.shared.api.UpdateRetirementPersonRequest
 import com.qualityspend.shared.api.UpdateRetirementSettingsRequest
@@ -53,6 +56,12 @@ private fun RetirementPersonDto.toDomain() = RetirementPerson(
     Money(balanceCents), kotlin.time.Instant.parse(balanceUpdatedAt), KYearMonth.parse(stopWorkMonth), withdrawalAge, retirementYears,
 )
 
+/** The fields [RetirementMath.problem] checks (months parsed: a bad one is a 400 naming its field). */
+private fun RetirementPersonDto.draft() = RetirementPersonDraft(
+    name, parseMonth(birthMonth, "birthMonth"), Money(salaryCents), contributionBp, matchBp, matchUpToBp, pensionBp, Money(balanceCents),
+    parseMonth(stopWorkMonth, "stopWorkMonth"), withdrawalAge, retirementYears,
+)
+
 /** "2035-09" from the stored 1st of the month. */
 private fun monthText(d: LocalDate) = java.time.YearMonth.from(d).toString()
 
@@ -73,6 +82,78 @@ class RetirementService(private val db: Db, private val clock: Clock = Clock.sys
         val settings = settings(userId)
         val people = people(userId)
         RetirementDto(settings, people, RetirementMath.projectionDto(people.map { it.toDomain() }, settings.toDomain(), month(zone)))
+    }
+
+    /**
+     * POST /v1/retirement/preview: the saved plan with the request's settings and people overrides applied (each
+     * checked like the writes), and its projection from the same [RetirementMath] as of the user's month. Read-only
+     * (a READ ONLY transaction, never committed). A person id that isn't one of the caller's is a 404.
+     */
+    suspend fun preview(userId: UUID, zone: ZoneId, req: RetirementPreviewRequest): RetirementDto {
+        val month = month(zone)
+        return db.readTx {
+            val saved = settings(userId)
+            val settings = RetirementSettings(
+                req.settings?.roiBeforeBp ?: saved.roiBeforeBp,
+                req.settings?.roiAfterBp ?: saved.roiAfterBp,
+                req.settings?.taxRateBp ?: saved.taxRateBp,
+            )
+            RetirementMath.problem(settings)?.let { throw badRequest(it) }
+            val people = people(userId).toMutableList()
+            val now = clock.instant().toString()
+            for ((i, p) in req.people.withIndex()) {
+                val rawId = p.id
+                if (rawId != null) {
+                    val id = rawId.toUuidOr400("people[$i].id").toString()
+                    val at = people.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: throw notFound("Person")
+                    people[at] = people[at].overriddenBy(p, month)
+                } else {
+                    val position = (0 until RetirementMath.MAX_PEOPLE).firstOrNull { pos -> people.none { it.position == pos } }
+                        ?: throw badRequest("Two people max.")
+                    people += newPreviewPerson(p, position, now, month)
+                }
+            }
+            people.sortBy { it.position }
+            RetirementDto(
+                RetirementSettingsDto(settings.roiBeforeBp, settings.roiAfterBp, settings.taxRateBp),
+                people,
+                RetirementMath.projectionDto(people.map { it.toDomain() }, settings, month),
+            )
+        }
+    }
+
+    /** [this] saved person with [p]'s fields applied, checked like PATCH. */
+    private fun RetirementPersonDto.overriddenBy(p: RetirementPreviewPersonDto, month: KYearMonth): RetirementPersonDto {
+        val next = copy(
+            name = p.name?.let(::normalizeName) ?: name,
+            birthMonth = p.birthMonth ?: birthMonth,
+            salaryCents = p.salaryCents ?: salaryCents,
+            contributionBp = p.contributionBp ?: contributionBp,
+            matchBp = p.matchBp ?: matchBp,
+            matchUpToBp = p.matchUpToBp ?: matchUpToBp,
+            pensionBp = p.pensionBp ?: pensionBp,
+            balanceCents = p.balanceCents ?: balanceCents,
+            stopWorkMonth = p.stopWorkMonth ?: stopWorkMonth,
+            withdrawalAge = p.withdrawalAge ?: withdrawalAge,
+            retirementYears = p.retirementYears ?: retirementYears,
+        )
+        RetirementMath.problem(next.draft(), month)?.let { throw badRequest(it) }
+        return next
+    }
+
+    /** Someone not added yet (the Add person wizard): every field is required, checked like POST. */
+    private fun newPreviewPerson(p: RetirementPreviewPersonDto, position: Int, now: String, month: KYearMonth): RetirementPersonDto {
+        fun <T> need(v: T?, field: String): T = v ?: throw badRequest("$field is required for a new person", field = field)
+        val dto = RetirementPersonDto(
+            id = "preview-$position", position = position, name = normalizeName(need(p.name, "name")),
+            birthMonth = need(p.birthMonth, "birthMonth"), salaryCents = need(p.salaryCents, "salaryCents"),
+            contributionBp = p.contributionBp ?: 0, matchBp = p.matchBp ?: 0, matchUpToBp = p.matchUpToBp ?: 0, pensionBp = p.pensionBp ?: 0,
+            balanceCents = need(p.balanceCents, "balanceCents"), balanceUpdatedAt = now,
+            stopWorkMonth = need(p.stopWorkMonth, "stopWorkMonth"), withdrawalAge = need(p.withdrawalAge, "withdrawalAge"),
+            retirementYears = need(p.retirementYears, "retirementYears"),
+        )
+        RetirementMath.problem(dto.draft(), month)?.let { throw badRequest(it) }
+        return dto
     }
 
     suspend fun updateSettings(userId: UUID, req: UpdateRetirementSettingsRequest): RetirementSettingsDto = db.tx {

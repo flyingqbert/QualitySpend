@@ -8,15 +8,20 @@ import com.qualityspend.notFound
 import com.qualityspend.shared.api.AddEntryRequest
 import com.qualityspend.shared.api.CreateGoalRequest
 import com.qualityspend.shared.api.GoalEntryResult
+import com.qualityspend.shared.api.GoalPreviewRequest
 import com.qualityspend.shared.api.PaidFromGoalResult
 import com.qualityspend.shared.api.PaycheckCandidateDto
 import com.qualityspend.shared.api.PaycheckDepositDto
 import com.qualityspend.shared.api.SavingsEntryPage
 import com.qualityspend.shared.api.SavingsGoalDto
 import com.qualityspend.shared.api.UpdateGoalRequest
+import com.qualityspend.shared.model.GoalDraft
 import com.qualityspend.shared.model.GoalMath
 import com.qualityspend.shared.model.GoalStatus
 import com.qualityspend.shared.model.IncreasePlan
+import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.PaycheckSchedule
+import com.qualityspend.shared.model.goalPreviewDto
 import com.qualityspend.shared.model.ScheduleSide
 import com.qualityspend.toUuidOr400
 import kotlinx.datetime.toJavaLocalDate
@@ -25,6 +30,7 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
+import kotlinx.datetime.LocalDate as KLocalDate
 
 /**
  * Savings goals and their ledgers. Money is set aside on paper only. A goal's saved amount is the sum
@@ -33,8 +39,9 @@ import java.util.UUID
 class SavingsService(private val db: Db, private val job: SavingsJob, private val clock: Clock = Clock.systemUTC()) {
     private val ledger = GoalLedger(db, clock)
 
-    suspend fun list(userId: UUID): List<SavingsGoalDto> = db.tx {
-        goalsOf(userId)
+    /** Every goal, with its derived values as of today in [zone]. */
+    suspend fun list(userId: UUID, zone: ZoneId): List<SavingsGoalDto> = db.tx {
+        goalsOf(userId, clock.today(zone))
     }
 
     suspend fun create(userId: UUID, zone: ZoneId, req: CreateGoalRequest): SavingsGoalDto {
@@ -68,7 +75,7 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
             }
             // A goal made on its scheduled day sets that day's amount aside straight away.
             job.runGoal(this, id)
-            loadGoal(id)
+            loadGoal(id, today)
         }
     }
 
@@ -159,7 +166,53 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
             // A new goal amount can reach the goal, or move a reached goal back to saving.
             settleStatus(id, today)
             job.runGoal(this, id)
-            loadGoal(id)
+            loadGoal(id, today)
+        }
+    }
+
+    /**
+     * POST /v1/goals/preview: the goal editor's draft as the writes would take it (validated the same way), worked out
+     * with the shared goal math ([goalPreviewDto]: next contribution, projection, increase) as of today in [zone].
+     * Read-only (a READ ONLY transaction, never committed). A [GoalPreviewRequest.goalId] or a new account that isn't
+     * the caller's is a 404.
+     */
+    suspend fun preview(userId: UUID, zone: ZoneId, req: GoalPreviewRequest): SavingsGoalDto {
+        checkAmount(req.goalCents, "Goal amount", "goalCents")
+        if (req.autoSave) checkAmount(req.contributionCents, "The amount to set aside", "contributionCents")
+        checkSchedule(req.schedule, req.scheduleDay)
+        if (req.schedule == PAYCHECK) checkEvery(req.paycheckEvery)
+        if (req.paycheckPayer?.isBlank() == true) throw badRequest("Pick a paycheck.")
+        val plan = req.autoIncrease?.takeIf { it.kind != INCREASE_OFF }?.let(::checkPlan)
+        if (!req.autoSave) requireNothingAutomatic(req.schedule, plan)
+        val goalId = req.goalId?.toUuidOr400("goalId")
+        val accountId = req.accountId?.toUuidOr400("accountId")
+        val today = clock.today(zone)
+        return db.readTx {
+            val existing = goalId?.let { requireOwned(Owned.GOAL, it, userId); loadGoal(it, today = null) }
+            val currentAccount = existing?.accountId?.let(UUID::fromString)
+            if (existing == null && accountId == null) throw badRequest("Pick an account.", field = "accountId")
+            // As on PATCH, only a new account is checked (keeping a since-hidden one is allowed: saving just pauses).
+            if (accountId != null && accountId != currentAccount) requireGoalAccount(userId, accountId, missing = { notFound("Account") })
+            val account = accountId ?: currentAccount
+            val paycheck = if (req.autoSave && req.schedule == PAYCHECK) {
+                val current = existing?.paycheck?.takeIf { existing.schedule == PAYCHECK }
+                val payerKey = req.paycheckPayer ?: current?.payer ?: throw badRequest("Pick a paycheck.")
+                if (current != null && current.payer == payerKey && account == currentAccount) {
+                    PaycheckSchedule(current.payer, current.payerName, req.paycheckEvery, current.counted, current.lastOn?.let(KLocalDate::parse), current.cadenceDays)
+                } else {
+                    val payer = requirePayer(account ?: throw badRequest("Pick an account first."), payerKey, today)
+                    PaycheckSchedule(payer.key, payer.name, req.paycheckEvery, 0, payer.deposits.firstOrNull()?.date?.toKotlinLocalDate(), payer.cadenceDays)
+                }
+            } else {
+                null
+            }
+            val draft = GoalDraft(
+                name = existing?.name ?: "", goal = Money(req.goalCents), accountId = accountId?.toString(),
+                contribution = Money(if (req.autoSave) req.contributionCents else 0), scheduleDay = req.scheduleDay,
+                paycheck = paycheck, increase = plan, autoSave = req.autoSave,
+            )
+            val canHold = account != null && exists("SELECT 1 FROM accounts a WHERE a.id = ? AND ${canHoldGoalSql("a")}", account)
+            goalPreviewDto(existing, draft, today.toKotlinLocalDate(), canHold)
         }
     }
 

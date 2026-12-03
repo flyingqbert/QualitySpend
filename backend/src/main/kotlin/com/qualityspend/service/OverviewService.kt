@@ -43,7 +43,7 @@ class OverviewService(
             uncategorizedCount = uncategorized,
             reviewPreview = preview,
             connections = connections.list(userId),
-            goalsSummary = goalsSummary(savings.list(userId)),
+            goalsSummary = goalsSummary(savings.list(userId, zone)),
         )
     }
 

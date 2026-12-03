@@ -152,7 +152,12 @@ internal fun OverviewDto.toDomain() = Overview(
 fun List<Rule>.sameCondition(field: RuleField, op: RuleOp, value: String, exceptId: String? = null): Rule? =
     firstOrNull { it.id != exceptId && it.field == field && it.op == op && it.value.trim().equals(value.trim(), ignoreCase = true) }
 
-internal fun com.qualityspend.shared.api.SavingsGoalDto.toDomain() = SavingsGoal(
+internal fun com.qualityspend.shared.api.SavingsGoalDto.toDomain(): SavingsGoal {
+    val goal = toDomainWithoutFigures()
+    return derived?.toFigures(goal)?.let { goal.copy(figures = it) } ?: goal
+}
+
+private fun com.qualityspend.shared.api.SavingsGoalDto.toDomainWithoutFigures() = SavingsGoal(
     id = id,
     name = name,
     position = position,
@@ -182,6 +187,31 @@ internal fun com.qualityspend.shared.api.PaycheckCandidateDto.toDomain() = Paych
     name = name,
     cadenceDays = cadenceDays,
     recent = recent.map { PaycheckCandidate.Deposit(LocalDate.parse(it.date), Money(it.amountCents)) },
+)
+
+/** The wire form of a goal (without derived values): the server's goal preview. */
+internal fun SavingsGoal.toDto() = com.qualityspend.shared.api.SavingsGoalDto(
+    id = id,
+    name = name,
+    position = position,
+    goalCents = goal.cents,
+    accountId = accountId,
+    contributionCents = contribution.cents,
+    schedule = schedule.wire,
+    scheduleDay = scheduleDay,
+    status = status.wire,
+    savedCents = saved.cents,
+    scheduleStart = scheduleStart.toString(),
+    scheduledThrough = scheduledThrough?.toString(),
+    paycheck = paycheck?.let {
+        com.qualityspend.shared.api.PaycheckScheduleDto(it.payer, it.payerName, it.every, it.counted, it.lastOn?.toString(), it.cadenceDays)
+    },
+    autoIncrease = increase?.let {
+        com.qualityspend.shared.api.AutoIncreaseDto(it.plan.kind.wire, it.plan.value, it.plan.everyMonths, it.nextOn.toString(), it.anchor.toString())
+    },
+    kept = kept,
+    autoSave = autoSave,
+    paused = savingPaused,
 )
 
 /** The request form of an increase plan ([nextOn] is the server's to set). */

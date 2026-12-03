@@ -90,6 +90,12 @@ class Services(
     val dev = DevService(db, sync)
     val accountDeletion = AccountDeletionService(db, plaid, cipher)
     val webhookVerifier = WebhookVerifier(plaid)
+    /** POST /v1/goals/preview and /v1/retirement/preview, together: about 10 a second per user. */
+    val previewLimiter = com.qualityspend.routes.RateLimiter(PREVIEWS_PER_SECOND, clock)
+
+    companion object {
+        const val PREVIEWS_PER_SECOND = 10
+    }
 }
 
 val apiJson = Json {

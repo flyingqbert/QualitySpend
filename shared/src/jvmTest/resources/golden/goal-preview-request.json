@@ -1,0 +1,18 @@
+{
+  "goalId": "goal-1",
+  "goalCents": 300000,
+  "accountId": null,
+  "contributionCents": 25000,
+  "schedule": "paycheck",
+  "scheduleDay": 1,
+  "paycheckPayer": "acme",
+  "paycheckEvery": 2,
+  "autoIncrease": {
+    "kind": "percent",
+    "value": 500,
+    "everyMonths": 12,
+    "nextOn": null,
+    "anchorOn": null
+  },
+  "autoSave": true
+}

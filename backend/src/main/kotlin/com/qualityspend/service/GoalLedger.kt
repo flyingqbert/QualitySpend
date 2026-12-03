@@ -67,7 +67,7 @@ internal class GoalLedger(private val db: Db, private val clock: Clock) {
                 id, kind.wire, signed, today, note,
             ) { it.entryDto() }!!
             settleStatus(id, today)
-            GoalEntryResult(loadGoal(id), entry)
+            GoalEntryResult(loadGoal(id, clock.today(zone)), entry)
         }
     }
 
@@ -80,7 +80,7 @@ internal class GoalLedger(private val db: Db, private val clock: Clock) {
         if (g.savedCents - amount < 0) throw badRequest("Remove the later take-outs first: saved can't go below \$0.")
         update("UPDATE savings_entries SET removed_at = now() WHERE id = ?", entryId)
         settleStatus(goalId, clock.today(zone))
-        loadGoal(goalId)
+        loadGoal(goalId, clock.today(zone))
     }
 
     /** Undo "Remove this entry": the entry comes back as it was. */
@@ -105,7 +105,7 @@ internal class GoalLedger(private val db: Db, private val clock: Clock) {
             if (e.sqlState == "23505") throw conflict("That purchase is already paid from a goal.", "already_paid") else throw e
         }
         settleStatus(goalId, clock.today(zone))
-        GoalEntryResult(loadGoal(goalId), entry)
+        GoalEntryResult(loadGoal(goalId, clock.today(zone)), entry)
     }
 
     /**
@@ -150,7 +150,7 @@ internal class GoalLedger(private val db: Db, private val clock: Clock) {
         } else {
             settleStatus(goalId, clock.today(zone))
         }
-        PaidFromGoalResult(toDtos(listOf(txn)).single(), loadGoal(goalId))
+        PaidFromGoalResult(toDtos(listOf(txn)).single(), loadGoal(goalId, clock.today(zone)))
     }
 
     /**
@@ -169,7 +169,7 @@ internal class GoalLedger(private val db: Db, private val clock: Clock) {
             throw notFound("Paid from savings")
         }
         resettleAfterUnpay(goalId, clock.today(zone))
-        PaidFromGoalResult(toDtos(listOf(txn)).single(), loadGoal(goalId))
+        PaidFromGoalResult(toDtos(listOf(txn)).single(), loadGoal(goalId, clock.today(zone)))
     }
 
     /** The purchase's `paid` entry (id, goal id), if it's paid from a goal. */

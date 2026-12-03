@@ -28,5 +28,29 @@
   },
   "kept": false,
   "autoSave": true,
-  "paused": false
+  "paused": false,
+  "derived": {
+    "asOf": "2026-11-28",
+    "leftCents": 175000,
+    "percent": 42,
+    "effectiveContributionCents": 25000,
+    "nextContribution": {
+      "date": "2026-12-12",
+      "amountCents": 25000,
+      "paychecksAway": 2,
+      "text": "Next: $250 around Dec 12"
+    },
+    "increaseNextOn": "2027-06-01",
+    "projectedReachMonth": "2027-05",
+    "projectionText": "Reaches $3,000 by May 2027",
+    "pausedByAccount": false,
+    "canPause": true,
+    "canWithdraw": true,
+    "canPayFrom": true,
+    "statusKey": "schedule",
+    "statusText": "$250 every other paycheck",
+    "scheduleText": "$250 every other paycheck",
+    "progressText": "$1,750 to go · next $250 around Dec 12",
+    "increaseText": "Increases 5% every 12 months · next on Jun 1"
+  }
 }

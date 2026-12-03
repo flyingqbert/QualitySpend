@@ -6,7 +6,10 @@ import com.qualityspend.shared.model.GoalPayment
 import com.qualityspend.shared.model.PaidFromGoal
 import com.qualityspend.shared.model.isPaused
 import com.qualityspend.shared.model.GoalMath
+import com.qualityspend.shared.model.GoalFigures
 import com.qualityspend.shared.model.GoalStatus
+import com.qualityspend.shared.model.GoalStatusKey
+import com.qualityspend.shared.model.canPayFrom
 import com.qualityspend.shared.model.GoalsSummary
 import com.qualityspend.shared.model.IncreaseKind
 import com.qualityspend.shared.model.IncreasePlan
@@ -74,7 +77,13 @@ data class NextContribution(val date: LocalDate?, val amount: Money, val paychec
  * paid, completed, or paused ([isPaused] against [accounts]; null = accounts unknown, judged on the account id alone).
  */
 fun SavingsGoal.nextContribution(today: LocalDate, accounts: List<Account>? = null): NextContribution? {
-    if (status != GoalStatus.Active || !autoSave || savingPaused || paused(accounts)) return null
+    serverFigures(today, accounts)?.let { return it.next }
+    return localNextContribution(today, paused(accounts))
+}
+
+/** [nextContribution] worked out here, [paused] per [isPaused]. */
+internal fun SavingsGoal.localNextContribution(today: LocalDate, paused: Boolean): NextContribution? {
+    if (status != GoalStatus.Active || !autoSave || savingPaused || paused) return null
     val p = paycheck
     val (date, raw) = GoalMath.upcoming(this, today).firstOrNull()
         ?: (null to (GoalMath.effectiveIncrease(this, today)?.first ?: contribution))
@@ -166,51 +175,102 @@ data class GoalDisplay(
     val increaseText: String? = null,
     /** "Pause saving" is on (the person's own pause): "Paused" with a pause icon, the bar in gray. */
     val savingPaused: Boolean = false,
+    /** What [statusText] says, as a stable key. */
+    val statusKey: GoalStatusKey = GoalStatusKey.Schedule,
+    /** Offer "Pause saving" / "Resume saving" (saving on its own, and its account can hold it). */
+    val canPause: Boolean = false,
+    /** Offer "Take money out" (it holds money, and has some). */
+    val canWithdraw: Boolean = false,
+    /** It can pay for a purchase ("Paid from savings"). */
+    val canPayFrom: Boolean = false,
 )
 
 /** Paused per [isPaused]; without [accounts], only a goal with no account at all counts as paused. */
 private fun SavingsGoal.paused(accounts: List<Account>?): Boolean =
     if (accounts != null) isPaused(accounts) else status == GoalStatus.Active && autoSave && accountId == null
 
-/** [accounts]: the person's accounts, to tell whether saving is paused ([isPaused]). */
+/**
+ * The server's figures, while they still describe this goal: it equals their basis, it's still their day, and the
+ * [accounts] on screen (when loaded) give the same paused-by-account answer. Null otherwise (work it out here).
+ */
+internal fun SavingsGoal.serverFigures(today: LocalDate, accounts: List<Account>?): GoalFigures? {
+    val f = figures ?: return null
+    if (f.asOf != today || f.basis != copy(figures = null)) return null
+    if (accounts != null && isPaused(accounts) != f.pausedByAccount) return null
+    return f
+}
+
+/**
+ * [accounts]: the person's accounts, to tell whether saving is paused ([isPaused]). Uses the server's figures while
+ * they describe this goal ([GoalFigures]); a goal edited here (optimistic) or an older server's is worked out locally.
+ */
 fun SavingsGoal.display(today: LocalDate, accounts: List<Account>? = null): GoalDisplay {
+    val f = serverFigures(today, accounts) ?: return localDisplay(today, paused(accounts))
+    return goalDisplay(f.statusKey, f.statusText, f.progressText, f.percent, f.pausedByAccount, f.increaseText, f.canPause, f.canWithdraw, f.canPayFrom)
+}
+
+/** The status line's key: [paused] per [isPaused]. */
+internal fun SavingsGoal.statusKey(paused: Boolean): GoalStatusKey = when (status) {
+    GoalStatus.Active -> when {
+        paused -> GoalStatusKey.NeedsAccount
+        !autoSave -> GoalStatusKey.AutoSaveOff
+        savingPaused -> GoalStatusKey.SavingPaused
+        else -> GoalStatusKey.Schedule
+    }
+    GoalStatus.Reached -> if (kept) GoalStatusKey.Kept else GoalStatusKey.Reached
+    GoalStatus.Paid -> GoalStatusKey.Paid
+    GoalStatus.Completed -> GoalStatusKey.Completed
+}
+
+/** [display] worked out here (the server runs this too), [paused] per [isPaused]. */
+internal fun SavingsGoal.localDisplay(today: LocalDate, paused: Boolean): GoalDisplay {
     val pct = if (goal.cents <= 0) 100 else (saved.cents * 100.0 / goal.cents).roundToInt().coerceIn(0, 100)
-    val progress = if (goal.cents <= 0) 1f else (saved.cents.toFloat() / goal.cents).coerceIn(0f, 1f)
-    val paused = paused(accounts)
-    val status = when (status) {
-        GoalStatus.Active -> when {
-            paused -> "Paused: pick an account"
-            !autoSave -> "Auto save off"
-            savingPaused -> "Paused"
-            else -> scheduleText(today)
-        }
-        GoalStatus.Reached -> if (kept) "Kept · not saving" else "Goal reached"
-        GoalStatus.Paid -> "Paid"
-        GoalStatus.Completed -> "Completed"
+    val key = statusKey(paused)
+    val status = when (key) {
+        GoalStatusKey.NeedsAccount -> "Paused: pick an account"
+        GoalStatusKey.AutoSaveOff -> "Auto save off"
+        GoalStatusKey.SavingPaused -> "Paused"
+        GoalStatusKey.Schedule -> scheduleText(today)
+        GoalStatusKey.Kept -> "Kept · not saving"
+        GoalStatusKey.Reached -> "Goal reached"
+        GoalStatusKey.Paid -> "Paid"
+        GoalStatusKey.Completed -> "Completed"
     }
     val toGo = "${left.formatShort()} to go"
     val line = when {
         this.status != GoalStatus.Active -> status
         paused -> toGo
-        else -> listOfNotNull(toGo, nextContribution(today, accounts)?.inlineText).joinToString(" · ")
+        else -> listOfNotNull(toGo, localNextContribution(today, paused)?.inlineText).joinToString(" · ")
     }
-    return GoalDisplay(
-        name = name,
-        savedText = saved.formatShort(),
-        ofText = "of ${goal.formatShort()}",
-        statusText = status,
-        progressLine = line,
-        progress = progress,
-        percent = pct,
-        reached = this.status == GoalStatus.Reached,
-        paused = paused,
-        savingPaused = this.status == GoalStatus.Active && savingPaused,
-        accessibilityText = "$name, ${saved.formatShort()} of ${goal.formatShort()} saved, $pct%, ${status.replaceFirstChar { it.lowercase() }}",
-        barLabel = "$name goal",
-        barState = "$pct% saved",
-        increaseText = if (paused) null else increaseText(today),
+    return goalDisplay(
+        key, status, line, pct, paused, if (paused) null else increaseText(today),
+        canPause = canPause && !paused, canWithdraw = canTakeOut, canPayFrom = canPayFrom,
     )
 }
+
+private fun SavingsGoal.goalDisplay(
+    key: GoalStatusKey, status: String, line: String, pct: Int, paused: Boolean, increase: String?,
+    canPause: Boolean, canWithdraw: Boolean, canPayFrom: Boolean,
+): GoalDisplay = GoalDisplay(
+    name = name,
+    savedText = saved.formatShort(),
+    ofText = "of ${goal.formatShort()}",
+    statusText = status,
+    progressLine = line,
+    progress = if (goal.cents <= 0) 1f else (saved.cents.toFloat() / goal.cents).coerceIn(0f, 1f),
+    percent = pct,
+    reached = this.status == GoalStatus.Reached,
+    paused = paused,
+    savingPaused = this.status == GoalStatus.Active && savingPaused,
+    accessibilityText = "$name, ${saved.formatShort()} of ${goal.formatShort()} saved, $pct%, ${status.replaceFirstChar { it.lowercase() }}",
+    barLabel = "$name goal",
+    barState = "$pct% saved",
+    increaseText = increase,
+    statusKey = key,
+    canPause = canPause,
+    canWithdraw = canWithdraw,
+    canPayFrom = canPayFrom,
+)
 
 /** One history line in the goal sheet. */
 data class EntryDisplay(

@@ -28,6 +28,7 @@ import com.qualityspend.shared.api.DevResetResult
 import com.qualityspend.shared.api.DeviceDto
 import com.qualityspend.shared.api.ExchangeRequest
 import com.qualityspend.shared.api.GoalEntryResult
+import com.qualityspend.shared.api.GoalPreviewRequest
 import com.qualityspend.shared.api.LabelDto
 import com.qualityspend.shared.api.LinkTokenRequest
 import com.qualityspend.shared.api.LinkTokenResponse
@@ -40,6 +41,7 @@ import com.qualityspend.shared.api.PaycheckCandidateDto
 import com.qualityspend.shared.api.ReorderRequest
 import com.qualityspend.shared.api.RetirementDto
 import com.qualityspend.shared.api.RetirementPersonDto
+import com.qualityspend.shared.api.RetirementPreviewRequest
 import com.qualityspend.shared.api.RetirementSettingsDto
 import com.qualityspend.shared.api.RuleDto
 import com.qualityspend.shared.api.RuleRequest
@@ -197,7 +199,7 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
     ),
 
     // ---------- Savings goals
-    Endpoint("GET", "/v1/goals", "Savings goals in display order", response = serializer<List<SavingsGoalDto>>()),
+    Endpoint("GET", "/v1/goals", "Savings goals in display order, with derived values (next contribution, projection, status text) as of the user's today", response = serializer<List<SavingsGoalDto>>()),
     Endpoint(
         "GET", "/v1/goals/paycheck-candidates", "Repeating deposits into an account to save on",
         response = serializer<List<PaycheckCandidateDto>>(), query = listOf(Param("accountId", ParamType.Uuid, required = true)), notFound = true,
@@ -206,6 +208,10 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
     Endpoint(
         "PATCH", "/v1/goals/{id}", "Edit a goal (send only what changes)", request = serializer<UpdateGoalRequest>(),
         response = serializer<SavingsGoalDto>(), conflicts = listOf("goal_closed"),
+    ),
+    Endpoint(
+        "POST", "/v1/goals/preview", "Work out a goal editor draft (next contribution, projection, increase) without saving it",
+        request = serializer<GoalPreviewRequest>(), response = serializer<SavingsGoalDto>(), notFound = true, rateLimited = true,
     ),
     Endpoint("DELETE", "/v1/goals/{id}", "Delete a goal with its history"),
     Endpoint("GET", "/v1/goals/{id}/entries", "A goal's ledger, newest first, paged", response = serializer<SavingsEntryPage>(), query = paging),
@@ -237,6 +243,10 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
         request = serializer<UpdateRetirementPersonRequest>(), response = serializer<RetirementPersonDto>(),
     ),
     Endpoint("DELETE", "/v1/retirement/people/{id}", "Delete a person"),
+    Endpoint(
+        "POST", "/v1/retirement/preview", "The plan and projection with settings and people overrides applied, without saving",
+        request = serializer<RetirementPreviewRequest>(), response = serializer<RetirementDto>(), notFound = true, rateLimited = true,
+    ),
 
     // ---------- Local only
     Endpoint(

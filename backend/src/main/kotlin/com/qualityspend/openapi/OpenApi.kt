@@ -8,6 +8,7 @@ import com.qualityspend.shared.model.ConnectionStatus
 import com.qualityspend.shared.model.EntryKind
 import com.qualityspend.shared.model.GoalSchedule
 import com.qualityspend.shared.model.GoalStatus
+import com.qualityspend.shared.model.GoalStatusKey
 import com.qualityspend.shared.model.IncreaseKind
 import com.qualityspend.shared.model.RuleField
 import com.qualityspend.shared.model.RuleOp
@@ -23,6 +24,7 @@ import java.io.File
 /**
  * One API operation in the route table (`routes/ApiSpec.kt`). [response] null means 204 No Content.
  * [conflicts]: the 409 error codes it can answer. [notFound]: answers 404 even without a path parameter.
+ * [rateLimited]: answers 429 (`rate_limited`, with Retry-After) past its per-user rate.
  */
 class Endpoint(
     val method: String,
@@ -36,6 +38,7 @@ class Endpoint(
     val plaid: Boolean = false,
     val notFound: Boolean = false,
     val localOnly: Boolean = false,
+    val rateLimited: Boolean = false,
 ) {
     val key get() = "$method $path"
     val pathParams: List<String> get() = Regex("""\{(\w+)}""").findAll(path).map { it.groupValues[1] }.toList()
@@ -78,6 +81,8 @@ object OpenApi {
         put("AutoIncreaseDto.kind", IncreaseKind.entries.map { it.wire } + "off")
         put("SavingsEntryDto.kind", EntryKind.entries.map { it.wire })
         put("AddEntryRequest.kind", listOf(EntryKind.OneTime, EntryKind.Withdrawal).map { it.wire })
+        put("GoalDerivedDto.statusKey", GoalStatusKey.entries.map { it.wire })
+        put("GoalPreviewRequest.schedule", GoalSchedule.entries.map { it.wire })
     }
 
     fun generate(endpoints: List<Endpoint> = API_ENDPOINTS): String {
@@ -159,6 +164,7 @@ object OpenApi {
         if (e.pathParams.isNotEmpty() || e.notFound) codes += 404
         if (e.conflicts.isNotEmpty()) codes += 409
         if (e.plaid) codes += 502
+        if (e.rateLimited) codes += 429
         for (code in codes) {
             responses[code.toString()] = if (code == 409) {
                 linkedMapOf("description" to "Conflict: ${e.conflicts.joinToString(", ")}", "content" to json(ref("ErrorResponse")))
@@ -304,6 +310,7 @@ object OpenApi {
         401 to "Not signed in: unauthorized, account_deleted or device_signed_out",
         404 to "Not found (also someone else's row)",
         426 to "upgrade_required: this app build is older than the minimum version",
+        429 to "rate_limited: too many calls this second; retry after the Retry-After seconds",
         502 to "plaid_error: Plaid refused or failed the request",
     )
 }

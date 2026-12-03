@@ -9,7 +9,11 @@ import com.qualityspend.shared.api.BillMonthDto
 import com.qualityspend.shared.api.BillPointDto
 import com.qualityspend.shared.api.ConnectionDto
 import com.qualityspend.shared.api.ErrorResponse
+import com.qualityspend.shared.api.GoalPreviewRequest
 import com.qualityspend.shared.api.GoalsSummaryDto
+import com.qualityspend.shared.api.RetirementPreviewPersonDto
+import com.qualityspend.shared.api.RetirementPreviewRequest
+import com.qualityspend.shared.api.UpdateRetirementSettingsRequest
 import com.qualityspend.shared.api.OverviewDto
 import com.qualityspend.shared.api.PaidFromGoalDto
 import com.qualityspend.shared.api.PaycheckScheduleDto
@@ -29,6 +33,7 @@ import com.qualityspend.shared.model.RetirementSettings
 import com.qualityspend.shared.model.projectionDto
 import com.qualityspend.shared.model.toHistoryDto
 import com.qualityspend.shared.model.withFigures
+import com.qualityspend.shared.model.withDerived
 import com.qualityspend.shared.model.withFreeToSpend
 import com.qualityspend.shared.model.withTotals
 import kotlinx.datetime.LocalDate
@@ -53,6 +58,8 @@ class DtoGoldenJsonTest {
     @Test fun transaction() = golden("transaction", transaction)
     @Test fun goal() = golden("goal", goal)
     @Test fun goalEntriesPage() = golden("goal-entries-page", entriesPage)
+    @Test fun goalPreviewRequest() = golden("goal-preview-request", goalPreview)
+    @Test fun retirementPreviewRequest() = golden("retirement-preview-request", retirementPreview)
     @Test fun overview() = golden("overview", overview)
     @Test fun retirement() = golden("retirement", retirement)
     @Test fun billMonth() = golden("bill-month", billMonth)
@@ -100,6 +107,22 @@ class DtoGoldenJsonTest {
             paycheck = PaycheckScheduleDto(payer = "acme", payerName = "ACME Corp", every = 2, counted = 7, lastOn = "2026-11-14", cadenceDays = 14),
             autoIncrease = AutoIncreaseDto(kind = "percent", value = 500, everyMonths = 12, nextOn = "2027-06-01", anchorOn = "2027-06-01"),
             kept = false, autoSave = true, paused = false,
+        ).withDerived(LocalDate(2026, 11, 28), accountCanHold = true)
+
+        val goalPreview = GoalPreviewRequest(
+            goalId = "goal-1", goalCents = 300_000, contributionCents = 25_000, schedule = "paycheck", paycheckPayer = "acme", paycheckEvery = 2,
+            autoIncrease = AutoIncreaseDto(kind = "percent", value = 500, everyMonths = 12),
+        )
+
+        val retirementPreview = RetirementPreviewRequest(
+            settings = UpdateRetirementSettingsRequest(roiBeforeBp = 800),
+            people = listOf(
+                RetirementPreviewPersonDto(id = "person-1", stopWorkMonth = "2028-03"),
+                RetirementPreviewPersonDto(
+                    name = "Sam", birthMonth = "1962-07", salaryCents = 6_000_000, balanceCents = 10_000_000, stopWorkMonth = "2029-06",
+                    withdrawalAge = 67, retirementYears = 25,
+                ),
+            ),
         )
 
         val entriesPage = SavingsEntryPage(

@@ -23,6 +23,22 @@ class Db(val dataSource: DataSource) {
     /** Runs [block] in a transaction on the IO dispatcher; commits on success, rolls back on any error. */
     suspend fun <T> tx(block: Tx.() -> T): T = withContext(Dispatchers.IO) { txBlocking(block) }
 
+    /**
+     * Runs [block] in a READ ONLY transaction that is always rolled back: Postgres refuses any write in it, so a
+     * caller (the previews) can't change data even by mistake.
+     */
+    suspend fun <T> readTx(block: Tx.() -> T): T = withContext(Dispatchers.IO) {
+        dataSource.connection.use { conn ->
+            conn.autoCommit = false
+            try {
+                conn.createStatement().use { it.execute("SET TRANSACTION READ ONLY") }
+                Tx(conn).block()
+            } finally {
+                conn.rollback()
+            }
+        }
+    }
+
     fun <T> txBlocking(block: Tx.() -> T): T =
         dataSource.connection.use { conn ->
             conn.autoCommit = false

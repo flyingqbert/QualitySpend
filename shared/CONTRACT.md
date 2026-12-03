@@ -96,7 +96,7 @@ every property as required (the server writes defaults and nulls); request schem
   `OpenApiSpecTest` (`:backend:test`) fails when the checked-in spec differs from a fresh generation, or when a registered
   `/v1` route isn't in `ApiSpec.kt` (or the table lists one the server doesn't have).
 - **Golden JSON** (`shared/src/jvmTest/resources/golden/`): `DtoGoldenJsonTest` (`:shared:jvmTest`) serializes fixture
-  overview, transaction, goal, goal-entries page and error DTOs and compares them to the checked-in files (and decodes them
+  overview, transaction, goal (with `derived`), goal-entries page, goal and retirement preview requests and error DTOs and compares them to the checked-in files (and decodes them
   back), so a rename or removal fails loudly. For an intended change: `UPDATE_GOLDEN=1 ./gradlew :shared:jvmTest --tests
   '*DtoGoldenJsonTest*'`, review the diff, and regenerate the spec.
 - **Web types**: the web app generates TypeScript from the spec, e.g. `npx openapi-typescript ../api/openapi.yaml -o
@@ -114,6 +114,25 @@ on-device math that the server's own rules share (`GoalMath`, `RetirementMath`) 
 computed with the shared `RetirementMath` as of the user's month. `Retirement.household()` / `chart()` return the server's
 values while they match the answers on screen and fall back to the same math on the device for an optimistic edit not
 yet refreshed, a returns-slider preview or the editors' and wizard's previews. The web app reads `projection` directly.
+
+**Goals (W0.5 gap 3)**: every goal DTO carries `derived` (`GoalDerivedDto`), filled by the server's single goal read
+(`goalViews`) with `SavingsGoalDto.withDerived(today, accountCanHold)` in `model/DerivedValuesMapping.kt`, i.e. the same
+`localDisplay` / `localNextContribution` / `GoalMath` the apps run, as of the user's today: left, percent, effective
+contribution, next contribution (date, amount, paychecks away, text), next increase, projected reach month and text,
+paused-by-account, `canPause` / `canWithdraw` / `canPayFrom`, and the status, schedule, progress and increase lines with a
+stable `statusKey` (`GoalStatusKey`) for clients that word them themselves. The mapper keeps them as `SavingsGoal.figures`
+(`GoalFigures`, with the goal they came from as `basis`). `goal.display(today, accounts)` and `nextContribution(today, accounts)`
+use them while the goal equals `basis`, `today` is their `asOf`, and the accounts passed (if any) give the same paused answer;
+with accounts null, the server's paused-by-account is used instead of guessing. `GoalDisplay` gains `statusKey`, `canPause`,
+`canWithdraw`, `canPayFrom` (the goal sheet reads these). Still local: optimistic copies (`withSaved`, `edited`, … keep stale
+figures that no longer match `basis`), the fakes, and the editor's preview (`edited` / `newGoal` + the same display functions).
+
+**Previews (W0.5 gaps 4–5)**, for the web; Android keeps its local math (the same `:shared` code): `POST /v1/goals/preview`
+(`GoalPreviewRequest`) answers `goalPreviewDto(existing, draft, today, accountCanHold)`: the goal `edited(draft)` (or
+`draft.newGoal`) with `derived`. `POST /v1/retirement/preview` (`RetirementPreviewRequest`: settings fields and per-person
+overrides, or a new person) answers a `RetirementDto` with `RetirementMath.projectionDto`. Both run in a READ ONLY
+transaction, are owner-scoped (404), validated like the writes, and share a per-user rate (~10/s; 429 `rate_limited`).
+`QualitySpendApi` doesn't call them.
 
 **Free to spend, budget month, bills (W0.5 gaps 6–8)**, same pattern: the server fills the derived DTO fields with the shared
 functions in `model/DerivedValuesMapping.kt` (`AccountDto.withFreeToSpend(goals)`, `BudgetMonthDto.withFigures(today)`,

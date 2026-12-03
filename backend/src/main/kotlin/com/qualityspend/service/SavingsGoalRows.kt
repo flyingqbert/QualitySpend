@@ -13,6 +13,8 @@ import com.qualityspend.shared.api.SavingsEntryDto
 import com.qualityspend.shared.api.SavingsGoalDto
 import com.qualityspend.shared.model.EntryKind
 import com.qualityspend.shared.model.GoalStatus
+import com.qualityspend.shared.model.withDerived
+import kotlinx.datetime.toKotlinLocalDate
 import java.sql.ResultSet
 import java.time.Clock
 import java.time.LocalDate
@@ -41,11 +43,12 @@ internal fun canHoldGoalSql(a: String) = "$a.shown AND $a.type = 'depository'"
 internal const val SAVED_SQL =
     "(SELECT coalesce(sum(e.amount_cents), 0) FROM savings_entries e WHERE e.goal_id = g.id AND e.removed_at IS NULL)"
 
-private const val GOAL_COLUMNS =
+private val GOAL_COLUMNS =
     """g.id, g.name, g.position, g.goal_cents, g.account_id, g.contribution_cents, g.schedule, g.schedule_day,
        g.status, g.schedule_start, g.scheduled_through, g.paycheck_payer, g.paycheck_payer_name, g.paycheck_every,
        g.paychecks_counted, g.paycheck_last_on, g.paycheck_cadence_days, g.increase_kind, g.increase_value,
-       g.increase_every_months, g.next_increase_on, g.increase_anchor, g.kept, g.auto_save, g.paused, $SAVED_SQL AS saved_cents"""
+       g.increase_every_months, g.next_increase_on, g.increase_anchor, g.kept, g.auto_save, g.paused, $SAVED_SQL AS saved_cents,
+       EXISTS (SELECT 1 FROM accounts a WHERE a.id = g.account_id AND ${canHoldGoalSql("a")}) AS account_can_hold"""
 
 /** Row-to-DTO mapping only; call [goalViews], never this, so every goal read goes through one seam. */
 private fun ResultSet.goalDto() = SavingsGoalDto(
@@ -108,16 +111,20 @@ internal fun Tx.userToday(userId: UUID, clock: Clock): LocalDate {
 /**
  * The single assembly point for goals as the apps see them: every goal read (list, one goal, the goal returned
  * after a write) goes through here. Server-computed derived fields belong here and nowhere else, so web, iOS and
- * Android all get the same values. [where] filters `savings_goals g`.
+ * Android all get the same values: `derived` as of [today] (the user's), from the shared goal math
+ * ([withDerived]); null [today] only for internal reads that never reach a client. [where] filters `savings_goals g`.
  */
-private fun Tx.goalViews(where: String, vararg params: Any?): List<SavingsGoalDto> =
-    query("SELECT $GOAL_COLUMNS FROM savings_goals g WHERE $where ORDER BY g.position, g.name", *params) { it.goalDto() }
+private fun Tx.goalViews(today: LocalDate?, where: String, vararg params: Any?): List<SavingsGoalDto> =
+    query("SELECT $GOAL_COLUMNS FROM savings_goals g WHERE $where ORDER BY g.position, g.name", *params) { rs ->
+        val dto = rs.goalDto()
+        if (today == null) dto else dto.withDerived(today.toKotlinLocalDate(), rs.getBoolean("account_can_hold"))
+    }
 
-/** All of [userId]'s goals, in list order. */
-internal fun Tx.goalsOf(userId: UUID): List<SavingsGoalDto> = goalViews("g.user_id = ?", userId)
+/** All of [userId]'s goals, in list order, derived as of [today] (null: internal use, no derived values). */
+internal fun Tx.goalsOf(userId: UUID, today: LocalDate?): List<SavingsGoalDto> = goalViews(today, "g.user_id = ?", userId)
 
-/** One goal as the apps see it (no ownership check: callers have done it). */
-internal fun Tx.loadGoal(id: UUID): SavingsGoalDto = goalViews("g.id = ?", id).singleOrNull() ?: throw notFound("Goal")
+/** One goal as the apps see it, derived as of [today] (no ownership check: callers have done it). */
+internal fun Tx.loadGoal(id: UUID, today: LocalDate?): SavingsGoalDto = goalViews(today, "g.id = ?", id).singleOrNull() ?: throw notFound("Goal")
 
 /** The fields a write needs from a goal it has locked ([lockGoal]). */
 internal data class LockedGoal(

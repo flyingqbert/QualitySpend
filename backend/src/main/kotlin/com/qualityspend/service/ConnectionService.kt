@@ -45,7 +45,7 @@ class ConnectionService(
             "SELECT item_id, $ACCOUNT_COLUMNS FROM accounts WHERE user_id = ? ORDER BY name",
             userId,
         ) { it.uuid("item_id") to it.accountDto() }
-        val goals = goalsOf(userId)
+        val goals = goalsOf(userId, today = null)
         val byItem = accounts.map { (item, a) -> item to a.withFreeToSpend(goals) }.groupBy({ it.first }, { it.second })
         query(
             """SELECT id, institution_name, status, last_synced_at, history_ready FROM plaid_items
@@ -85,7 +85,7 @@ class ConnectionService(
             u.clearCreditLimit -> update("UPDATE accounts SET credit_limit_manual = NULL WHERE id = ?", accountId)
             u.creditLimitCents != null -> update("UPDATE accounts SET credit_limit_manual = ? WHERE id = ?", u.creditLimitCents, accountId)
         }
-        one("SELECT $ACCOUNT_COLUMNS FROM accounts WHERE id = ?", accountId) { it.accountDto() }!!.withFreeToSpend(goalsOf(userId))
+        one("SELECT $ACCOUNT_COLUMNS FROM accounts WHERE id = ?", accountId) { it.accountDto() }!!.withFreeToSpend(goalsOf(userId, today = null))
     }
 
     /** A short-lived token the app uses to open Plaid Link — or, with an itemId, to fix a connection (update mode). */

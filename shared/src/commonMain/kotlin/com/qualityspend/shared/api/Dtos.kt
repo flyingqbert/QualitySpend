@@ -425,6 +425,78 @@ data class SavingsGoalDto(
     val autoSave: Boolean = true,
     /** "Pause saving": nothing is set aside until it's resumed (only with [autoSave]). */
     val paused: Boolean = false,
+    /**
+     * Server-computed values as of the user's today ([GoalDerivedDto.asOf]), from the same shared `GoalMath` and goal
+     * display the apps run. Null from an older server.
+     */
+    val derived: GoalDerivedDto? = null,
+)
+
+/**
+ * What a goal works out to as of [asOf] (the user's today), so web, iOS and Android show the same values. Texts are
+ * English; [statusKey] and the raw values let a client word them itself.
+ */
+@Serializable
+data class GoalDerivedDto(
+    val asOf: String,
+    /** What's still to save, never below zero. */
+    val leftCents: Long,
+    /** Saved as a share of the goal, 0–100. */
+    val percent: Int,
+    /** The contribution with the auto increases due by [asOf] applied ([SavingsGoalDto.contributionCents] without one). */
+    val effectiveContributionCents: Long,
+    /** The next contribution (cut to what's left); null when nothing more is scheduled (reached, closed, paused, auto save off). */
+    val nextContribution: NextContributionDto?,
+    /** When the auto increase next applies (null without one). */
+    val increaseNextOn: String?,
+    /** "YYYY-MM" the scheduled contributions reach the goal; null when not saving, already reached or not known. */
+    val projectedReachMonth: String?,
+    /** "Reaches $1,200 by Nov 2027" */
+    val projectionText: String?,
+    /** Active with Auto save on, but its account is missing, hidden or can't hold a goal: nothing is set aside. */
+    val pausedByAccount: Boolean,
+    /** Offer "Pause saving" / "Resume saving". */
+    val canPause: Boolean,
+    /** Offer "Take money out". */
+    val canWithdraw: Boolean,
+    /** The goal can pay for a purchase ("Paid from savings" lists it). */
+    val canPayFrom: Boolean,
+    /** schedule | needs_account | auto_save_off | saving_paused | reached | kept | paid | completed */
+    val statusKey: String,
+    /** The row's status: "$200 on the 1st", "Paused: pick an account", "Auto save off", "Paused", "Goal reached", "Kept · not saving", "Paid", "Completed". */
+    val statusText: String,
+    /** "$200 on the 1st", "$100 every other paycheck" (increases applied); null with Auto save off. */
+    val scheduleText: String?,
+    /** The goal sheet's line under the bar: "$3,300 to go · next $200 on Dec 1", "$3,300 to go", "Goal reached". */
+    val progressText: String,
+    /** "Increases 5% every 3 months · next on Mar 1" while saving with an auto increase. */
+    val increaseText: String?,
+)
+
+/**
+ * The next contribution: [date] is null for a paycheck whose payer's cadence isn't known; [paychecksAway] (1 = the next
+ * one) is set for paychecks, whose [date] is an estimate. [text]: "Next: $210 on Mar 1", "Next: $100 around Dec 11".
+ */
+@Serializable
+data class NextContributionDto(val date: String?, val amountCents: Long, val paychecksAway: Int?, val text: String)
+
+/**
+ * POST /v1/goals/preview: the goal editor's draft, as POST /v1/goals or PATCH /v1/goals/{id} would take it ([goalId] set:
+ * an edit of that goal, whose omitted [accountId] keeps its account). Nothing is saved.
+ */
+@Serializable
+data class GoalPreviewRequest(
+    val goalId: String? = null,
+    val goalCents: Long,
+    val accountId: String? = null,
+    val contributionCents: Long = 0,
+    val schedule: String = "day_of_month",
+    val scheduleDay: Int = 1,
+    val paycheckPayer: String? = null,
+    val paycheckEvery: Int = 1,
+    /** Null (or kind "off"): no auto increase. */
+    val autoIncrease: AutoIncreaseDto? = null,
+    val autoSave: Boolean = true,
 )
 
 /** A goal's paycheck schedule. [counted]: paychecks seen since the schedule started (every [every]th one saves, starting with the first). */
@@ -754,6 +826,34 @@ data class CreateRetirementPersonRequest(
     val stopWorkMonth: String,
     val withdrawalAge: Int,
     val retirementYears: Int,
+)
+
+/**
+ * POST /v1/retirement/preview: the saved plan with [settings] fields and [people] overrides applied, returned with its
+ * `projection`. Nothing is saved. A person with an [RetirementPreviewPersonDto.id] overrides that saved person (yours,
+ * else 404); one without is someone not added yet (every field required). Saved people not listed stay as saved.
+ */
+@Serializable
+data class RetirementPreviewRequest(
+    val settings: UpdateRetirementSettingsRequest? = null,
+    val people: List<RetirementPreviewPersonDto> = emptyList(),
+)
+
+/** One person in a [RetirementPreviewRequest]: the fields that differ from the saved person (all of them for a new one). */
+@Serializable
+data class RetirementPreviewPersonDto(
+    val id: String? = null,
+    val name: String? = null,
+    val birthMonth: String? = null,
+    val salaryCents: Long? = null,
+    val contributionBp: Int? = null,
+    val matchBp: Int? = null,
+    val matchUpToBp: Int? = null,
+    val pensionBp: Int? = null,
+    val balanceCents: Long? = null,
+    val stopWorkMonth: String? = null,
+    val withdrawalAge: Int? = null,
+    val retirementYears: Int? = null,
 )
 
 /** PATCH /v1/retirement/people/{id}: only the fields that change. Sending [balanceCents] (even unchanged) stamps balanceUpdatedAt. */

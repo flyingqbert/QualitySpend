@@ -70,6 +70,8 @@ data class SavingsGoal(
      * resumed, which saves again from that day.
      */
     val savingPaused: Boolean = false,
+    /** The server's derived values (see [GoalFigures]); null from the fakes or an older server. A copy keeps them, but they're used only while the goal equals their basis. */
+    val figures: GoalFigures? = null,
 ) {
     /** Shows "Pause saving" / "Resume saving": saving on its own (or paused by the person). */
     val canPause: Boolean get() = status == GoalStatus.Active && autoSave
@@ -478,7 +480,10 @@ fun SavingsGoal.afterUnpaying(amount: Money, today: LocalDate): SavingsGoal = wh
  * ([Account.canHoldGoal]: hidden, or not a checking/savings account). The server's job skips exactly these.
  */
 fun SavingsGoal.isPaused(accounts: List<Account>): Boolean =
-    status == GoalStatus.Active && autoSave && (accountId == null || accounts.none { it.id == accountId && it.canHoldGoal })
+    isPaused(accountCanHold = accountId != null && accounts.any { it.id == accountId && it.canHoldGoal })
+
+/** [isPaused] when it's known whether the goal's account can hold a goal ([accountCanHold]; false without an account). */
+fun SavingsGoal.isPaused(accountCanHold: Boolean): Boolean = status == GoalStatus.Active && autoSave && (accountId == null || !accountCanHold)
 
 /** Reopened after Mark complete: Reached when the goal is already met, else saving again from [today]. */
 fun SavingsGoal.reopened(today: LocalDate): SavingsGoal =

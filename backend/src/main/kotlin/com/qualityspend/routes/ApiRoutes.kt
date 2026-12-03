@@ -12,6 +12,8 @@ import com.qualityspend.shared.api.AccountUpdate
 import com.qualityspend.shared.api.AddEntryRequest
 import com.qualityspend.shared.api.BulkTransactionUpdate
 import com.qualityspend.shared.api.CreateGoalRequest
+import com.qualityspend.shared.api.GoalPreviewRequest
+import com.qualityspend.shared.api.RetirementPreviewRequest
 import com.qualityspend.shared.api.CreateRetirementPersonRequest
 import com.qualityspend.shared.api.UpdateRetirementPersonRequest
 import com.qualityspend.shared.api.UpdateRetirementSettingsRequest
@@ -34,7 +36,10 @@ import com.qualityspend.shared.api.SplitsRequest
 import com.qualityspend.shared.api.TransactionUpdate
 import com.qualityspend.shared.api.UpdateCategoryRequest
 import com.qualityspend.toUuidOr400
+import com.qualityspend.ApiException
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.server.response.header
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.authenticate
 import io.ktor.server.request.receive
@@ -246,12 +251,16 @@ private fun Route.budgetRoutes(s: Services) {
 }
 
 private fun Route.goalRoutes(s: Services) {
-    get("/goals") { call.respond(s.savings.list(call.ctx.userId)) }
+    get("/goals") { call.respond(s.savings.list(call.ctx.userId, call.ctx.zone)) }
     get("/goals/paycheck-candidates") {
         val accountId = call.request.queryParameters["accountId"].orEmpty().toUuidOr400("accountId")
         call.respond(s.savings.paycheckCandidates(call.ctx.userId, accountId, call.ctx.zone))
     }
     post("/goals") { call.respond(HttpStatusCode.Created, s.savings.create(call.ctx.userId, call.ctx.zone, call.receive<CreateGoalRequest>())) }
+    post("/goals/preview") {
+        call.limitPreviews(s)
+        call.respond(s.savings.preview(call.ctx.userId, call.ctx.zone, call.receive<GoalPreviewRequest>()))
+    }
     patch("/goals/{id}") { call.respond(s.savings.update(call.ctx.userId, call.idParam(), call.ctx.zone, call.receive<UpdateGoalRequest>())) }
     delete("/goals/{id}") {
         s.savings.delete(call.ctx.userId, call.idParam())
@@ -283,9 +292,21 @@ private fun Route.retirementRoutes(s: Services) {
     patch("/retirement/people/{id}") {
         call.respond(s.retirement.update(call.ctx.userId, call.idParam(), call.ctx.zone, call.receive<UpdateRetirementPersonRequest>()))
     }
+    post("/retirement/preview") {
+        call.limitPreviews(s)
+        call.respond(s.retirement.preview(call.ctx.userId, call.ctx.zone, call.receive<RetirementPreviewRequest>()))
+    }
     delete("/retirement/people/{id}") {
         s.retirement.delete(call.ctx.userId, call.idParam())
         call.respond(HttpStatusCode.NoContent)
+    }
+}
+
+/** The previews' per-user rate ([Services.previewLimiter]): 429 `rate_limited` with Retry-After past it. */
+private fun ApplicationCall.limitPreviews(s: Services) {
+    if (!s.previewLimiter.tryAcquire(ctx.userId)) {
+        response.header(HttpHeaders.RetryAfter, "1")
+        throw ApiException(HttpStatusCode.TooManyRequests, "rate_limited", "Too many previews at once. Try again in a moment.")
     }
 }
 
