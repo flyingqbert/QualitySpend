@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.qualityspend.app.R
 import com.qualityspend.app.core.plaid.PlaidLinkController
 import com.qualityspend.app.feature.common.UiMessage
+import com.qualityspend.shared.display.goalAccountOptions
+import com.qualityspend.shared.display.plainShort
 import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.Loadable

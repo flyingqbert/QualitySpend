@@ -1,0 +1,184 @@
+package com.qualityspend.app.feature.accounts
+
+import com.qualityspend.app.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+import com.qualityspend.app.feature.common.FeatureSheet
+import com.qualityspend.app.ui.designsystem.components.HelperText
+import com.qualityspend.app.ui.designsystem.components.QsButtonSize
+import com.qualityspend.app.ui.designsystem.components.QsCard
+import com.qualityspend.app.ui.designsystem.components.QsDivider
+import com.qualityspend.app.ui.designsystem.components.QsLabeledSwitch
+import com.qualityspend.app.ui.designsystem.components.QsListCard
+import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
+import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
+import com.qualityspend.app.ui.designsystem.components.QsTextButton
+import com.qualityspend.app.ui.designsystem.components.QsTextField
+import com.qualityspend.app.ui.designsystem.theme.QsTheme
+import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
+import com.qualityspend.shared.display.BreakdownLineKind
+import com.qualityspend.shared.display.SetAsideBreakdown
+import com.qualityspend.app.ui.designsystem.components.OverByText
+
+/**
+ * One account's settings, from tapping its row: Count in Overview & budgets and (cards and credit lines)
+ * a typed-in credit limit. Show in QualitySpend lives in Manage Plaid accounts. Switches apply at once; the limit saves with
+ * Save or the keyboard's Done. [asSheet] = false renders the inside inline for snapshots.
+ */
+@Composable
+fun AccountSettingsSheet(model: AccountSettingsModel, onAction: (AccountsAction) -> Unit, asSheet: Boolean = true) {
+    val close = { onAction(AccountsAction.CloseAccountSettings) }
+    FeatureSheet(
+        title = model.title,
+        onDismiss = close,
+        subtitle = model.typeLabel,
+        asSheet = asSheet,
+        footer = { QsPrimaryButton(stringResource(R.string.accounts_done), close, Modifier.fillMaxWidth(), size = QsButtonSize.Medium) },
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            model.breakdown?.let { SetAsideBreakdownCard(it) }
+            QsListCard {
+                QsLabeledSwitch(
+                    label = stringResource(R.string.accounts_count_in_overview),
+                    checked = model.shown && model.inOverview,
+                    onCheckedChange = { onAction(AccountsAction.SetAccountInOverview(model.accountId, it)) },
+                    description = stringResource(R.string.accounts_count_in_overview_desc),
+                    enabled = model.shown,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            }
+            if (model.canSetLimit) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QsTextField(
+                        value = model.form.limitText,
+                        onValueChange = { onAction(AccountsAction.EditCreditLimit(it)) },
+                        label = stringResource(R.string.accounts_credit_limit),
+                        placeholder = model.bankLimit?.removePrefix("$") ?: "5,000.00",
+                        prefix = "$",
+                        numeric = true,
+                        error = model.form.limitError,
+                        onImeAction = { if (model.limitChanged) onAction(AccountsAction.SaveCreditLimit) },
+                    )
+                    HelperText(
+                        model.bankLimit?.let { stringResource(R.string.accounts_credit_limit_bank, it) }
+                            ?: stringResource(R.string.accounts_credit_limit_none),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        QsSecondaryButton(
+                            stringResource(R.string.accounts_save_limit), { onAction(AccountsAction.SaveCreditLimit) },
+                            enabled = model.limitChanged && model.form.limitText.isNotBlank(),
+                            loading = model.form.savingLimit, loadingText = stringResource(R.string.accounts_saving), size = QsButtonSize.Small,
+                        )
+                        if (model.savedLimit != null) {
+                            QsTextButton(stringResource(R.string.accounts_remove_limit), { onAction(AccountsAction.ClearCreditLimit) }, muted = true)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The account row's balance, then what's taken off it (pending, each savings goal: muted, amounts in
+ * parentheses), a hairline, then **Free to spend**: the lines add up. Below $0 it uses the warning style,
+ * with an icon and words. One TalkBack stop.
+ */
+@Composable
+internal fun SetAsideBreakdownCard(b: SetAsideBreakdown, modifier: Modifier = Modifier) {
+    val c = QsTheme.colors
+    val amount = QsTheme.type.body.copy(fontFeatureSettings = TabularNumbers)
+    QsCard(modifier.semantics(mergeDescendants = true) { contentDescription = b.accessibilityText }) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            b.lines.forEach { line ->
+                val muted = line.kind != BreakdownLineKind.Balance
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(line.label, style = QsTheme.type.body, color = if (muted) c.muted else c.ink, modifier = Modifier.weight(1f))
+                    Text(line.amountText, style = amount, color = if (muted) c.muted else c.ink)
+                }
+            }
+            QsDivider()
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(b.freeLabel, style = QsTheme.type.bodyStrong, color = c.ink, modifier = Modifier.weight(1f))
+                Text(
+                    b.freeText,
+                    style = if (b.free == null) QsTheme.type.body else QsTheme.type.bodyStrong.copy(fontFeatureSettings = TabularNumbers),
+                    color = when {
+                        b.over -> c.warning
+                        b.free == null -> c.muted
+                        else -> c.ink
+                    },
+                )
+            }
+            b.overText?.let { OverByText(it, maxLines = Int.MAX_VALUE) }
+        }
+    }
+}
+
+/**
+ * Manage Plaid accounts: every account, grouped by connection, with a switch each. Changes apply
+ * right away (optimistic in the repository). [asSheet] = false renders the inside inline for snapshots.
+ */
+@Composable
+fun ManageAccountsSheet(state: AccountsUiState, onAction: (AccountsAction) -> Unit, asSheet: Boolean = true) {
+    val c = QsTheme.colors
+    val close = { onAction(AccountsAction.CloseManageAccounts) }
+    FeatureSheet(
+        title = stringResource(R.string.accounts_manage),
+        onDismiss = close,
+        subtitle = state.activeAccountsSummary,
+        asSheet = asSheet,
+        footer = {
+            Text(
+                stringResource(R.string.accounts_manage_note),
+                style = QsTheme.type.caption,
+                color = c.muted,
+            )
+            QsPrimaryButton(stringResource(R.string.accounts_done), close, Modifier.fillMaxWidth().padding(top = 6.dp), size = QsButtonSize.Medium)
+        },
+    ) {
+        // Tall lists scroll inside the sheet; the footer stays pinned.
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            state.connections.filter { it.accounts.isNotEmpty() }.forEach { conn ->
+                Column {
+                    Text(
+                        conn.name,
+                        style = QsTheme.type.label,
+                        color = c.muted,
+                        modifier = Modifier.padding(bottom = 2.dp).semantics { heading() },
+                    )
+                    conn.accounts.forEachIndexed { i, a ->
+                        if (i > 0) QsDivider()
+                        QsLabeledSwitch(
+                            label = a.title,
+                            description = a.typeLabel,
+                            checked = a.shown,
+                            onCheckedChange = { onAction(AccountsAction.SetAccountShown(a.id, it)) },
+                            enabled = a.canToggle,
+                            accessibilityLabel = a.accessibilityLabel,
+                            stateDescription = a.stateDescription,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

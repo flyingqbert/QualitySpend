@@ -1,0 +1,194 @@
+package com.qualityspend.app.feature.accounts
+
+import com.qualityspend.app.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalDensity
+import com.qualityspend.app.ui.designsystem.components.BudgetProgressBar
+import com.qualityspend.app.ui.designsystem.components.QsCard
+import com.qualityspend.app.ui.designsystem.components.QsDivider
+import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
+import com.qualityspend.app.ui.designsystem.icons.QsIcons
+import com.qualityspend.app.ui.designsystem.theme.QsTheme
+import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
+import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
+import com.qualityspend.shared.display.AccountBalanceDisplay
+import com.qualityspend.app.feature.common.FeatureIcons
+import com.qualityspend.app.ui.designsystem.components.OverByText
+
+/** "Accounts in QualitySpend": a summary, one balance row per active account, and the Manage button. */
+@Composable
+internal fun AccountsInQualitySpendCard(state: AccountsUiState, onManage: () -> Unit, modifier: Modifier = Modifier, onOpenAccount: ((String) -> Unit)? = null) {
+    val c = QsTheme.colors
+    QsCard(modifier) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.accounts_in_app), style = QsTheme.type.bodyStrong, color = c.ink, modifier = Modifier.semantics { heading() })
+                Text(state.activeAccountsSummary, style = QsTheme.type.label, color = c.ink)
+            }
+            if (state.activeAccounts.isNotEmpty()) {
+                Column {
+                    state.activeAccounts.forEach { a ->
+                        QsDivider()
+                        AccountBalanceRow(a, onClick = onOpenAccount?.let { open -> { open(a.id) } })
+                    }
+                    QsDivider()
+                }
+            }
+            QsSecondaryButton(
+                stringResource(R.string.accounts_manage), onManage, Modifier.fillMaxWidth(), accessibilityLabel = state.manageAccountsLabel,
+            )
+        }
+    }
+}
+
+/**
+ * One active account: name and balance, a credit-used bar for cards with a limit, then type and what's
+ * available. Every row is the same height at every text size: an invisible stand-in with all the lines
+ * (as a card has) sets the height, the visible lines are centred on it, and each line is a single line.
+ */
+@Composable
+internal fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Unit)? = null) {
+    val c = QsTheme.colors
+    val stacked = isLargeFontScale()
+    val amountStyle = QsTheme.type.bodyMedium.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = TabularNumbers)
+    val one = @Composable { text: String, style: TextStyle, color: Color, m: Modifier ->
+        Text(text, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = m)
+    }
+    val detailColor = if (model.overLimit || model.freeOver) c.warning else c.muted
+    val goals = model.setAsideText != null
+    // "Credit card · Not in Overview" when the account isn't counted there.
+    val typeLine = if (model.notInOverview) stringResource(R.string.accounts_not_in_overview, model.typeLabel) else model.typeLabel
+    val settingsLabel = stringResource(R.string.accounts_account_settings)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = settingsLabel, onClick = onClick) else Modifier)
+            .clearAndSetSemantics {
+                contentDescription = model.accessibilityLabel
+                if (onClick != null) {
+                    role = Role.Button
+                    onClick(label = settingsLabel) { onClick(); true }
+                }
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            Modifier
+                .weight(1f)
+                .padding(vertical = 12.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            // Height stand-in: the tallest row (title, amount, bar, type, detail).
+            Column(Modifier.alpha(0f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (stacked) {
+                    one("A", QsTheme.type.bodyMedium, c.ink, Modifier)
+                    one("A", amountStyle, c.ink, Modifier)
+                    Box(Modifier.height(6.dp))
+                    one("A", QsTheme.type.caption, c.ink, Modifier)
+                    one("A", QsTheme.type.caption, c.ink, Modifier)
+                } else {
+                    Row { one("A", QsTheme.type.bodyMedium, c.ink, Modifier); one("A", amountStyle, c.ink, Modifier) }
+                    Box(Modifier.height(6.dp))
+                    one("A", QsTheme.type.caption, c.ink, Modifier)
+                }
+                // A row with money set aside is one line taller (the set-aside line): rows may differ by that line.
+                if (goals) one("A", QsTheme.type.captionMedium, c.ink, Modifier)
+            }
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val amount = model.balanceText ?: stringResource(R.string.accounts_no_balance)
+                val amountColor = if (model.balanceText == null) c.muted else c.ink
+                val title = @Composable { m: Modifier -> one(model.title, QsTheme.type.bodyMedium, c.ink, m) }
+                if (stacked) {
+                    title(Modifier)
+                    one(amount, amountStyle, amountColor, Modifier)
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        title(Modifier.weight(1f))
+                        one(amount, amountStyle, amountColor, Modifier)
+                    }
+                }
+                model.creditUsed?.let { used ->
+                    BudgetProgressBar(
+                        progress = used, over = model.overLimit, label = stringResource(R.string.accounts_credit_used, model.title),
+                        stateDescription = model.detailText ?: "",
+                    )
+                }
+                // Free to spend below $0: warning icon + words, never color alone (like OverByText).
+                val detail = @Composable { text: String ->
+                    if (model.freeOver) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(QsIcons.Warning, contentDescription = null, tint = c.warning, modifier = Modifier.size(14.dp))
+                            one(text, QsTheme.type.caption.copy(fontFeatureSettings = TabularNumbers), c.warning, Modifier)
+                        }
+                    } else {
+                        one(text, QsTheme.type.caption.copy(fontFeatureSettings = TabularNumbers), detailColor, Modifier)
+                    }
+                }
+                // Savings goals: the piggy bank in accent marks it; the words stay ink (accent text reads as a link).
+                val setAside = @Composable { text: String, m: Modifier ->
+                    Row(m, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        // Sized in sp, so it grows with the words at large text.
+                        Icon(FeatureIcons.Savings, contentDescription = null, tint = c.accent, modifier = Modifier.size(with(LocalDensity.current) { 16.sp.toDp() }))
+                        one(text, QsTheme.type.captionMedium.copy(fontFeatureSettings = TabularNumbers), c.ink, Modifier)
+                    }
+                }
+                val setAsideText = model.setAsideText
+                when {
+                    // Goals: the type line on its own, then "$20.00 set aside" with what's free to spend on the right.
+                    setAsideText != null -> {
+                        one(typeLine, QsTheme.type.caption, c.muted, Modifier)
+                        if (stacked) {
+                            setAside(setAsideText, Modifier)
+                            model.detailText?.let { detail(it) }
+                        } else {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                setAside(setAsideText, Modifier.weight(1f))
+                                model.detailText?.let { detail(it) }
+                            }
+                        }
+                    }
+                    stacked -> {
+                        one(typeLine, QsTheme.type.caption, c.muted, Modifier)
+                        model.detailText?.let { detail(it) }
+                    }
+                    else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        one(typeLine, QsTheme.type.caption, c.muted, Modifier.weight(1f))
+                        model.detailText?.let { detail(it) }
+                    }
+                }
+            }
+        }
+        if (onClick != null) Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
+    }
+}

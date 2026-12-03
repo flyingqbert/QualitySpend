@@ -2,16 +2,21 @@ package com.qualityspend.app.feature.goals
 
 import com.qualityspend.shared.repo.EntriesPaging
 import androidx.compose.runtime.Immutable
-import com.qualityspend.app.R
 import com.qualityspend.app.core.plaid.PendingPlaidLink
 import com.qualityspend.app.core.plaid.PlaidLinkOutcome
 import com.qualityspend.app.core.plaid.PlaidLinkState
 import com.qualityspend.app.feature.common.UiMessage
 import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.app.ui.designsystem.components.BudgetRowModel
-import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.app.ui.designsystem.components.PickerOption
+import com.qualityspend.shared.display.GoalAccountOption
+import com.qualityspend.shared.display.GoalHistoryWindow
+import com.qualityspend.shared.display.accountName
+import com.qualityspend.shared.display.canTakeOut
+import com.qualityspend.shared.display.editorAccountOptions
+import com.qualityspend.shared.display.freesText
+import com.qualityspend.shared.display.positiveAmountText
 import com.qualityspend.shared.display.display
 import com.qualityspend.shared.display.increaseText
 import com.qualityspend.shared.display.nextContribution
@@ -20,15 +25,9 @@ import com.qualityspend.shared.display.subtitle
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.Connection
-import com.qualityspend.shared.model.GoalDraft
-import com.qualityspend.shared.model.GoalMath
 import com.qualityspend.shared.model.GoalSchedule
 import com.qualityspend.shared.model.GoalStatus
-import com.qualityspend.shared.model.IncreaseKind
-import com.qualityspend.shared.model.IncreasePlan
-import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.PaycheckCandidate
-import com.qualityspend.shared.model.PaycheckSchedule
 import com.qualityspend.shared.model.edited
 import com.qualityspend.shared.model.newGoal
 import com.qualityspend.shared.model.SavingsEntry
@@ -36,148 +35,11 @@ import com.qualityspend.shared.model.SavingsGoal
 import kotlinx.datetime.LocalDate
 
 /** History lines shown before "Show all (N)". */
-const val HISTORY_PREVIEW = 5
+const val HISTORY_PREVIEW = GoalHistoryWindow.PREVIEW
 
 /** One goal on Budgets › Saving: a progress row that opens the goal sheet. */
 @Immutable
 data class GoalRow(val id: String, val model: BudgetRowModel)
-
-/**
- * An account the goal's money can sit in. [unavailable]: the goal's current account, no longer shown in
- * QualitySpend: listed (selected) so the person sees why saving paused, but not offered to other goals.
- */
-@Immutable
-data class GoalAccountOption(val id: String, val title: String, val subtitle: String?, val unavailable: Boolean = false)
-
-/**
- * The New / Edit goal form. Auto save on: an amount, when (day 1–28 or "last day of the month", or every N paychecks
- * from a payer) and an optional auto increase (a percent or a dollar amount, every N months). Off: none of those;
- * money is added by hand (a bonus).
- */
-@Immutable
-data class GoalForm(
-    val name: String = "",
-    val goalText: String = "",
-    val accountId: String? = null,
-    val autoSave: Boolean = true,
-    val amountText: String = "",
-    val schedule: GoalSchedule = GoalSchedule.DayOfMonth,
-    val dayText: String = "1",
-    val lastDay: Boolean = false,
-    /** The picked payer (paycheck schedule). */
-    val paycheck: PaycheckSchedule? = null,
-    /** "Every [N] paychecks". */
-    val everyText: String = "1",
-    val increaseOn: Boolean = false,
-    val increaseKind: IncreaseKind = IncreaseKind.Percent,
-    /** "5" (%) or "25" ($). */
-    val increaseText: String = "",
-    val increaseMonthsText: String = DEFAULT_INCREASE_MONTHS,
-    val nameError: UiText? = null,
-    val goalError: UiText? = null,
-    val accountError: UiText? = null,
-    val amountError: UiText? = null,
-    val dayError: UiText? = null,
-    val paycheckError: UiText? = null,
-    val everyError: UiText? = null,
-    val increaseError: UiText? = null,
-    val increaseMonthsError: UiText? = null,
-    val saving: Boolean = false,
-) {
-    /** Unticking "Last day" with no day typed falls back to the 28th (the last day every month has). */
-    fun withLastDay(on: Boolean) = copy(lastDay = on, dayText = if (!on && dayText.isBlank()) "28" else dayText, dayError = null)
-
-    /** Another account: a payer picked for the old one doesn't carry over. */
-    fun withAccount(id: String) = copy(accountId = id, accountError = null, paycheck = paycheck.takeIf { id == accountId })
-
-    companion object {
-        /** A raise a year, by default. */
-        const val DEFAULT_INCREASE_MONTHS = "12"
-
-        fun from(g: SavingsGoal) = GoalForm(
-            name = g.name,
-            goalText = g.goal.plainShort(),
-            accountId = g.accountId,
-            autoSave = g.autoSave,
-            amountText = if (g.contribution.cents > 0) g.contribution.plainShort() else "",
-            schedule = g.schedule,
-            dayText = if (g.scheduleDay == GoalMath.LAST_DAY) "28" else g.scheduleDay.toString(),
-            lastDay = g.scheduleDay == GoalMath.LAST_DAY,
-            paycheck = g.paycheck,
-            everyText = (g.paycheck?.every ?: 1).toString(),
-            increaseOn = g.increase != null,
-            increaseKind = g.increase?.plan?.kind ?: IncreaseKind.Percent,
-            // Percent in basis points reads like money: 250 → "2.5"; an amount keeps its cents ("25.50").
-            increaseText = g.increase?.plan?.let { p ->
-                Money(p.value).plainShort().let { if (p.kind == IncreaseKind.Percent && '.' in it) it.trimEnd('0') else it }
-            }.orEmpty(),
-            increaseMonthsText = g.increase?.plan?.everyMonths?.toString() ?: DEFAULT_INCREASE_MONTHS,
-        )
-    }
-}
-
-/** "1700" / "1700.50": what a money field holds for editing. */
-fun Money.plainShort(): String = toPlainString().removeSuffix(".00")
-
-private fun moneyError(text: String, empty: Int): UiText? {
-    val m = Money.parse(text)
-    return when {
-        m == null || m.cents <= 0 -> UiText.res(empty)
-        !GoalMath.isValidAmount(m) -> UiText.res(R.string.goal_error_too_large)
-        else -> null
-    }
-}
-
-/**
- * Checks the form; returns the form with its field errors set, and the draft when it's valid. [accountRequired]
- * is false only when editing a goal that already had no account (its bank was removed): it can still be renamed.
- */
-fun GoalForm.validate(accountRequired: Boolean = true): Pair<GoalForm, GoalDraft?> {
-    // Auto save off hides the amount, schedule and increase: none of them is checked or sent.
-    val onPaychecks = autoSave && schedule == GoalSchedule.Paycheck
-    val increaseOn = autoSave && increaseOn
-    val typedDay = if (lastDay) GoalMath.LAST_DAY else dayText.trim().toIntOrNull()?.takeIf { it in 1..28 }
-    // On paychecks (or with Auto save off) the day isn't used (it's kept for switching back), so a cleared day field doesn't block saving.
-    val day = if (onPaychecks || !autoSave) typedDay ?: 1 else typedDay
-    val every = everyText.trim().toIntOrNull()?.takeIf(GoalMath::isValidPaycheckEvery)
-    // A percent reads like money: "5" → 500 basis points, "2.5" → 250.
-    val increaseValue = Money.parse(increaseText)?.cents?.takeIf { v ->
-        v > 0 && if (increaseKind == IncreaseKind.Percent) v <= GoalMath.PERCENT_MAX_BP else v <= GoalMath.MAX_CENTS
-    }
-    val months = increaseMonthsText.trim().toIntOrNull()?.takeIf { it in 1..GoalMath.INCREASE_MONTHS_MAX }
-    val checked = copy(
-        nameError = when {
-            name.isBlank() -> UiText.res(R.string.goal_error_name)
-            name.trim().length > GoalMath.NAME_MAX -> UiText.res(R.string.goal_error_name_long, GoalMath.NAME_MAX)
-            else -> null
-        },
-        goalError = moneyError(goalText, R.string.goal_error_amount),
-        accountError = if (accountId == null && accountRequired) UiText.res(R.string.goal_error_account) else null,
-        amountError = if (autoSave) moneyError(amountText, R.string.goal_error_contribution) else null,
-        dayError = if (day == null) UiText.res(R.string.goal_error_day) else null,
-        paycheckError = if (onPaychecks && paycheck == null) UiText.res(R.string.goal_error_paycheck) else null,
-        everyError = if (onPaychecks && every == null) UiText.res(R.string.goal_error_every, GoalMath.PAYCHECK_EVERY_MAX) else null,
-        increaseError = when {
-            !increaseOn || increaseValue != null -> null
-            increaseKind == IncreaseKind.Percent -> UiText.res(R.string.goal_error_increase_percent)
-            else -> UiText.res(R.string.goal_error_increase_amount)
-        },
-        increaseMonthsError = if (increaseOn && months == null) UiText.res(R.string.goal_error_increase_months, GoalMath.INCREASE_MONTHS_MAX) else null,
-    )
-    val errors = with(checked) { listOf(nameError, goalError, accountError, amountError, dayError, paycheckError, everyError, increaseError, increaseMonthsError) }
-    if (errors.any { it != null } || day == null) return checked to null
-    return checked to GoalDraft(
-        name.trim(), Money.parse(goalText)!!, accountId, if (autoSave) Money.parse(amountText)!! else Money.ZERO, day,
-        paycheck = if (onPaychecks) paycheck!!.copy(every = every!!) else null,
-        increase = if (increaseOn) IncreasePlan(increaseKind, increaseValue!!, months!!) else null,
-        autoSave = autoSave,
-    )
-}
-
-/** The form after a failed save: a duplicate name goes under Name, anything else is a snackbar. */
-fun GoalForm.afterSaveError(error: AppError): Pair<GoalForm, UiMessage?> =
-    if (error is AppError.DuplicateName) copy(saving = false, nameError = UiText.Plain(error.message)) to null
-    else copy(saving = false) to UiMessage.writeFailed(error)
 
 @Immutable
 data class GoalEditorState(
@@ -294,7 +156,7 @@ data class GoalMoneyState(
     val saving: Boolean = false,
 ) {
     /** "$50" once the amount parses and nothing's wrong, for the button ("Add $50"). */
-    val amountLabel: String? get() = if (error != null) null else Money.parse(amountText)?.takeIf { it.cents > 0 }?.formatShort()
+    val amountLabel: String? get() = if (error != null) null else positiveAmountText(amountText)
 }
 
 @Immutable
@@ -398,18 +260,6 @@ data class GoalsLocal(
     val message: UiMessage? = null,
 )
 
-/** Shown checking and savings accounts, by bank. */
-fun goalAccountOptions(connections: List<Connection>): List<GoalAccountOption> =
-    connections.flatMap { c -> c.accounts.filter { it.canHoldGoal }.map { GoalAccountOption(it.id, it.displayName, c.institutionName) } }
-
-/** The editor's account list: eligible accounts, plus [currentId] (marked unavailable) when it's no longer shown. */
-fun editorAccountOptions(connections: List<Connection>, currentId: String?): List<GoalAccountOption> {
-    val eligible = goalAccountOptions(connections)
-    if (currentId == null || eligible.any { it.id == currentId }) return eligible
-    val current = connections.firstNotNullOfOrNull { c -> c.accounts.firstOrNull { it.id == currentId }?.let { it to c } } ?: return eligible
-    return listOf(GoalAccountOption(current.first.id, current.first.displayName, current.second.institutionName, unavailable = true)) + eligible
-}
-
 /** One goal as a progress row. [accounts] decide whether saving is paused (shared `isPaused`). */
 fun SavingsGoal.rowModel(today: LocalDate, accounts: List<Account>?): BudgetRowModel {
     val d = display(today, accounts)
@@ -451,7 +301,7 @@ fun goalsUiState(
     val detailGoal = local.detailGoalId?.let { id -> list?.firstOrNull { it.id == id } }
     val detail = detailGoal?.let { g ->
         val d = g.display(today, accounts)
-        val shown = if (local.showAllHistory) history else history.take(HISTORY_PREVIEW)
+        val window = GoalHistoryWindow.of(history.size, local.showAllHistory, paging.hasMore)
         GoalDetailState(
             goalId = g.id,
             name = g.name,
@@ -462,21 +312,21 @@ fun goalsUiState(
             reached = d.reached,
             completed = g.status == GoalStatus.Completed,
             paused = d.paused,
-            accountText = g.accountId?.let { a -> accounts?.firstOrNull { it.id == a }?.displayName },
-            canTakeOut = g.status.holdsMoney && g.saved.cents > 0,
-            freesText = g.saved.takeIf { it.cents > 0 }?.formatShort(),
+            accountText = g.accountName(accounts),
+            canTakeOut = g.canTakeOut,
+            freesText = g.freesText,
             accessibilityText = d.accessibilityText,
             barLabel = d.barLabel,
             barState = d.barState,
             increaseText = d.increaseText,
             canPause = g.canPause && !d.paused,
             savingPaused = d.savingPaused,
-            history = shown,
-            historyMore = if (shown.size < history.size && !paging.hasMore) history.size else 0,
-            historyShowAll = !local.showAllHistory && paging.hasMore,
+            history = history.take(window.shown),
+            historyMore = window.more,
+            historyShowAll = window.showAll,
             historyLoading = entries.value == null && entries.error == null,
             historyError = if (entries.value == null) entries.error?.readMessage else null,
-            historyHasMore = local.showAllHistory && paging.hasMore,
+            historyHasMore = window.hasMore,
             historyLoadingMore = local.showAllHistory && paging.loadingMore,
             historyMoreError = if (local.showAllHistory) paging.error?.readMessage else null,
         )

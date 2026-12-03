@@ -1,0 +1,103 @@
+package com.qualityspend.shared.fake
+
+import com.qualityspend.shared.repo.TransactionSummary
+import com.qualityspend.shared.core.ApiResult
+import com.qualityspend.shared.core.AppError
+import com.qualityspend.shared.display.splitBalance
+import com.qualityspend.shared.model.CategorySource
+import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.ReviewQueue
+import com.qualityspend.shared.model.Split
+import com.qualityspend.shared.model.Transaction
+import com.qualityspend.shared.repo.PagedState
+import com.qualityspend.shared.repo.TransactionFilter
+import com.qualityspend.shared.repo.TransactionPager
+import com.qualityspend.shared.repo.TransactionsRepository
+import com.qualityspend.shared.repo.matches
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
+internal class FakePager(private val b: FakeBackend, override val filter: TransactionFilter) : TransactionPager {
+    private val flow = MutableStateFlow(compute())
+    override val state: StateFlow<PagedState> = flow.asStateFlow()
+    private fun compute() = PagedState(items = (if (filter.overviewOnly) b.overviewTxns() else b.visibleTxns()).filter { t -> filter.matches(t) { id -> b.labels.value.firstOrNull { it.id == id }?.name } }, endReached = true, loaded = true)
+    fun publish() { flow.value = compute() }
+    override suspend fun refresh() = publish()
+    override suspend fun loadMore() {}
+}
+
+internal class FakeTransactionsRepository(private val b: FakeBackend) : TransactionsRepository {
+    private val pagers = mutableListOf<FakePager>()
+    private val queue = FakePager(b, TransactionFilter(needsReview = true))
+    private val queueFlow = MutableStateFlow(ReviewQueue(queue.state.value.items))
+    override val reviewQueue: StateFlow<ReviewQueue> = queueFlow.asStateFlow()
+    private var order: List<String> = queue.state.value.items.map { it.id }
+
+    init {
+        b.onTxnsChanged { publish() }
+    }
+
+    private fun publish() {
+        pagers.forEach { it.publish() }
+        queue.publish()
+        queueFlow.value = ReviewQueue(queue.state.value.items)
+    }
+
+    override suspend fun summary(filter: TransactionFilter): ApiResult<TransactionSummary> {
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        // Like the server: every match (no paging); excluded rows counted, not added.
+        val rows = (if (filter.overviewOnly) b.overviewTxns() else b.visibleTxns())
+            .filter { t -> filter.matches(t) { id -> b.labels.value.firstOrNull { it.id == id }?.name } }
+        return ok(TransactionSummary(rows.size, Money(rows.filterNot { it.excluded }.sumOf { it.amount.cents }), rows.count { it.excluded }))
+    }
+    override fun pager(filter: TransactionFilter): TransactionPager = FakePager(b, filter).also { pagers += it }
+    override fun observe(id: String): Flow<Transaction?> = b.txns.map { l -> l.firstOrNull { it.id == id } }.distinctUntilChanged()
+    override suspend fun get(id: String): ApiResult<Transaction> =
+        b.txns.value.firstOrNull { it.id == id }?.let { ok(it) } ?: ApiResult.Err(AppError.NotFound())
+
+    override suspend fun refreshReviewQueue() = publish()
+    override fun nextToReview(afterId: String, skip: (Transaction) -> Boolean): Transaction? {
+        val visible = queueFlow.value.items.filter { it.id != afterId && !skip(it) }
+        if (visible.isEmpty()) return null
+        val pos = order.indexOf(afterId)
+        return visible.firstOrNull { order.indexOf(it.id) > pos } ?: visible.first()
+    }
+
+    private fun edit(id: String, f: (Transaction) -> Transaction) = b.updateTxn(id, f)
+
+    override suspend fun categorize(id: String, categoryId: String?, markReviewed: Boolean) = edit(id) {
+        it.copy(categoryId = categoryId, categorySource = CategorySource.Manual, splits = emptyList(), needsReview = if (markReviewed) false else it.needsReview)
+    }
+    override suspend fun markReviewed(id: String, reviewed: Boolean) = edit(id) { it.copy(needsReview = !reviewed) }
+    override suspend fun setLabels(id: String, labelIds: List<String>) = edit(id) { it.copy(labelIds = labelIds) }
+    override suspend fun setNote(id: String, note: String) = edit(id) { it.copy(note = note.trim().ifEmpty { null }) }
+    override suspend fun setExcluded(id: String, excluded: Boolean) = edit(id) { it.copy(excluded = excluded) }
+    override suspend fun setSplits(id: String, splits: List<Split>): ApiResult<Transaction> {
+        val t = b.txns.value.firstOrNull { it.id == id } ?: return ApiResult.Err(AppError.NotFound())
+        val bal = splitBalance(t.amount, splits.map { it.amount })
+        if (splits.isNotEmpty() && !bal.fullyAllocated) {
+            return ApiResult.Err(AppError.SplitMismatch("Split lines add up to ${bal.allocated.format()} but the transaction is ${t.amount.format()}"))
+        }
+        return edit(id) { it.copy(splits = splits) }
+    }
+    override suspend fun restore(previous: Transaction) = edit(previous.id) { previous }
+    override suspend fun bulkUpdate(ids: List<String>, categoryId: String?, addLabelIds: List<String>, markReviewed: Boolean): ApiResult<Int> {
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        ids.forEach { id ->
+            b.updateTxn(id) { t ->
+                t.copy(
+                    categoryId = categoryId ?: t.categoryId,
+                    categorySource = if (categoryId != null) CategorySource.Manual else t.categorySource,
+                    labelIds = (t.labelIds + addLabelIds).distinct(),
+                    needsReview = if (markReviewed) false else t.needsReview,
+                )
+            }
+        }
+        publish()
+        return ok(ids.size)
+    }
+}

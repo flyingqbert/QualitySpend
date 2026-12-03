@@ -1,0 +1,283 @@
+package com.qualityspend.app.feature.overview
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import com.qualityspend.app.R
+import com.qualityspend.app.core.plaid.LinkTarget
+import com.qualityspend.app.feature.goals.GoalRow
+import com.qualityspend.app.ui.designsystem.components.BudgetProgressBar
+import com.qualityspend.app.ui.designsystem.components.BudgetProgressRow
+import com.qualityspend.app.ui.designsystem.components.ConnectionState
+import com.qualityspend.app.ui.designsystem.components.ConnectionStatusText
+import com.qualityspend.app.ui.designsystem.components.IconTile
+import com.qualityspend.app.ui.designsystem.components.MoneyText
+import com.qualityspend.app.ui.designsystem.components.OverByText
+import com.qualityspend.app.ui.designsystem.components.QsButtonSize
+import com.qualityspend.app.ui.designsystem.components.QsCard
+import com.qualityspend.app.ui.designsystem.components.QsDivider
+import com.qualityspend.app.ui.designsystem.components.QsIconButton
+import com.qualityspend.app.ui.designsystem.components.QsListCard
+import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
+import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
+import com.qualityspend.app.ui.designsystem.components.QsTextButton
+import com.qualityspend.app.ui.designsystem.icons.QsIcons
+import com.qualityspend.app.ui.designsystem.theme.QsTheme
+import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
+import kotlinx.datetime.YearMonth
+import com.qualityspend.shared.model.Retirement
+import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
+
+@Composable
+internal fun SummaryCard(s: MonthSummaryModel, onOpenRecent: (() -> Unit)?) {
+    val c = QsTheme.colors
+    QsCard {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.overview_spent_in, s.monthName),
+                    style = QsTheme.type.captionMedium,
+                    color = c.muted,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
+                s.daysLeft?.let { Text(it, style = QsTheme.type.caption, color = c.muted) }
+            }
+            Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MoneyText(s.totalSpent, style = QsTheme.type.heroAmount)
+                Text(s.totalCaption, style = QsTheme.type.caption, color = c.muted)
+            }
+            // With no budgets set, the card is just the total: no bar, no "of $X" line.
+            if (s.hasBudget) {
+                BudgetProgressBar(
+                    progress = s.progress,
+                    over = s.over,
+                    label = stringResource(R.string.overview_budget_bar, s.monthName),
+                    stateDescription = stringResource(R.string.overview_budget_state, s.percent, s.left),
+                    height = 10.dp,
+                )
+                Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        buildAnnotatedString {
+                            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = c.ink)) { append(s.budgetSpent) }
+                            withStyle(SpanStyle(color = c.muted)) { append(" ${s.budgetOf}") }
+                        },
+                        style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers),
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (s.over) OverByText(s.left, style = QsTheme.type.small)
+                    else Text(s.left, style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers), color = c.muted, maxLines = 1)
+                }
+            }
+            onOpenRecent?.let {
+                // Pulled left by the button's own 12dp padding so the icon lines up with the card's text.
+                QsTextButton(stringResource(R.string.overview_recent), it, icon = QsIcons.Clock, modifier = Modifier.offset(x = (-12).dp))
+            }
+        }
+    }
+}
+
+/** Re-auth surfaced first: warning tile, what's wrong, one tap to Plaid. */
+@Composable
+internal fun ReauthCard(conn: SyncRowModel, fixing: Boolean, onFix: () -> Unit) {
+    val c = QsTheme.colors
+    QsCard {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                Modifier.semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                IconTile(size = 40.dp, background = c.warningSoft, border = null) {
+                    Icon(QsIcons.Warning, contentDescription = null, tint = c.warning, modifier = Modifier.size(22.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(R.string.overview_reauth_title, conn.title), style = QsTheme.type.bodyStrong, color = c.ink, modifier = Modifier.semantics { heading() })
+                    Text(stringResource(R.string.overview_reauth_body), style = QsTheme.type.caption, color = c.muted)
+                }
+            }
+            QsPrimaryButton(
+                stringResource(R.string.overview_reauth_action),
+                onFix,
+                Modifier.fillMaxWidth(),
+                loading = fixing,
+                loadingText = stringResource(R.string.overview_opening_plaid),
+                accessibilityLabel = stringResource(R.string.overview_fix_a11y, conn.title),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun TopCategoriesCard(
+    state: OverviewUiState,
+    onOpenBudgets: () -> Unit,
+    onOpenCategory: (categoryId: String, month: YearMonth) -> Unit,
+) {
+    QsListCard {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.overview_top_categories),
+                style = QsTheme.type.cardTitle,
+                color = QsTheme.colors.ink,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            QsTextButton(stringResource(R.string.overview_see_budgets), onOpenBudgets)
+        }
+        if (state.topCategories.isEmpty()) {
+            Text(
+                stringResource(R.string.overview_top_categories_empty),
+                style = QsTheme.type.small,
+                color = QsTheme.colors.muted,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+            )
+        }
+        state.topCategories.forEachIndexed { i, model ->
+            val id = model.categoryId
+            val month = state.month
+            BudgetProgressRow(
+                model,
+                showRollover = false,
+                onClick = if (id != null && month != null) ({ onOpenCategory(id, month) }) else null,
+                onClickLabel = stringResource(R.string.overview_open_category, model.categoryName),
+            )
+            if (i < state.topCategories.lastIndex) QsDivider()
+        }
+    }
+}
+
+/** Savings goals that hold money, after Top categories: tap a row for its sheet; "All goals" is Budgets › Saving. */
+@Composable
+internal fun SavingCard(goals: List<GoalRow>, total: String?, onOpenSaving: () -> Unit, onOpenGoal: (String) -> Unit) {
+    QsListCard {
+        val title = @Composable { m: Modifier ->
+            Text(stringResource(R.string.overview_saving), style = QsTheme.type.cardTitle, color = QsTheme.colors.ink, modifier = m.semantics { heading() })
+        }
+        // The server's totals over the goals below ("$1,240 saved of $8,000").
+        val totalLine = @Composable { m: Modifier ->
+            if (total != null) Text(total, style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers), color = QsTheme.colors.muted, modifier = m)
+        }
+        if (isLargeFontScale()) {
+            // Large text: the title, then "All goals" under it (lined up with the text: the button's padding is pulled back).
+            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+                title(Modifier)
+                totalLine(Modifier.padding(top = 2.dp))
+                QsTextButton(stringResource(R.string.overview_all_goals), onOpenSaving, modifier = Modifier.offset(x = (-12).dp))
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    title(Modifier)
+                    totalLine(Modifier)
+                }
+                QsTextButton(stringResource(R.string.overview_all_goals), onOpenSaving)
+            }
+        }
+        goals.forEachIndexed { i, row ->
+            BudgetProgressRow(row.model, onClick = { onOpenGoal(row.id) }, onClickLabel = stringResource(R.string.goals_open, row.model.categoryName))
+            if (i < goals.lastIndex) QsDivider()
+        }
+    }
+}
+
+/**
+ * Retirement, just above the account card: today's combined balance and the household's monthly income after tax
+ * (one tap target that opens Retirement). Before anyone is added: one line and "Add a person".
+ */
+@Composable
+internal fun RetirementCard(card: RetirementCardModel, onOpen: () -> Unit, onAddPerson: () -> Unit) {
+    val c = QsTheme.colors
+    when (card) {
+        is RetirementCardModel.Summary -> {
+            val o = card.overview
+            QsCard(Modifier.semantics { contentDescription = o.description }, onClick = onOpen) {
+                // The card reads as one sentence (the shared description); the parts below are visual only.
+                Column(Modifier.clearAndSetSemantics {}) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(o.title, style = QsTheme.type.captionMedium, color = c.muted, modifier = Modifier.weight(1f))
+                        Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
+                    }
+                    MoneyText(o.balance, style = QsTheme.type.detailTitle, modifier = Modifier.padding(top = 2.dp))
+                    Text(
+                        buildAnnotatedString {
+                            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = c.ink)) { append(o.monthly) }
+                            withStyle(SpanStyle(color = c.muted)) { append(" ${o.rest}") }
+                        },
+                        style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers),
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
+        }
+        RetirementCardModel.SetUp -> QsCard(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)) {
+            Text(stringResource(R.string.overview_retirement_title), style = QsTheme.type.cardTitle, color = c.ink, modifier = Modifier.semantics { heading() })
+            Text(stringResource(R.string.overview_retirement_body), style = QsTheme.type.small, color = c.muted, modifier = Modifier.padding(top = 4.dp))
+            // Pulled left by the button's own 12dp padding so the icon lines up with the card's text.
+            QsTextButton(
+                stringResource(R.string.retirement_add_person),
+                onAddPerson,
+                icon = QsIcons.Plus,
+                modifier = Modifier.offset(x = (-12).dp),
+                accessibilityLabel = stringResource(R.string.overview_retirement_add_a11y),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun SyncCard(connections: List<SyncRowModel>, preparing: LinkTarget?, onOpenAccounts: () -> Unit, onFix: (String) -> Unit) {
+    val c = QsTheme.colors
+    val sectionLabel = stringResource(R.string.overview_sync_section)
+    QsListCard(connections, Modifier.semantics { contentDescription = sectionLabel }) { conn ->
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(QsIcons.Accounts, contentDescription = null, tint = c.muted, modifier = Modifier.size(22.dp))
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                Text(conn.title, style = QsTheme.type.bodyMedium, color = c.ink)
+                ConnectionStatusText(conn.state, detail = conn.detail, compact = true)
+            }
+            if (conn.state == ConnectionState.NeedsReauth) {
+                QsSecondaryButton(
+                    stringResource(R.string.overview_fix),
+                    onClick = { onFix(conn.id) },
+                    size = QsButtonSize.Small,
+                    loading = preparing == LinkTarget.Fix(conn.id),
+                    loadingText = stringResource(R.string.overview_opening_plaid),
+                    accessibilityLabel = stringResource(R.string.overview_fix_a11y, conn.title),
+                )
+            } else {
+                QsIconButton(
+                    QsIcons.ChevronRight,
+                    contentDescription = stringResource(R.string.overview_manage_connection, conn.title),
+                    onClick = onOpenAccounts,
+                    outlined = true,
+                )
+            }
+        }
+    }
+}

@@ -3,7 +3,7 @@ package com.qualityspend.app.feature.bills
 import com.qualityspend.shared.model.GoalMath
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.display.subtitle
-import com.qualityspend.app.feature.goals.plainShort
+import com.qualityspend.shared.display.plainShort
 import com.qualityspend.shared.display.formatSigned
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel

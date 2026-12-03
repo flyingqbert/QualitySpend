@@ -1,0 +1,141 @@
+package com.qualityspend.shared.fake
+
+import com.qualityspend.shared.core.ApiResult
+import com.qualityspend.shared.core.AppError
+import com.qualityspend.shared.core.Loadable
+import com.qualityspend.shared.model.BudgetLine
+import com.qualityspend.shared.model.BudgetMonth
+import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.Overview
+import com.qualityspend.shared.model.Transaction
+import com.qualityspend.shared.repo.AppClock
+import com.qualityspend.shared.repo.BudgetsRepository
+import com.qualityspend.shared.repo.CategoriesRepository
+import com.qualityspend.shared.repo.ConnectionsRepository
+import com.qualityspend.shared.repo.GoalsRepository
+import com.qualityspend.shared.repo.LabelsRepository
+import com.qualityspend.shared.repo.OverviewRepository
+import com.qualityspend.shared.repo.RetirementRepository
+import com.qualityspend.shared.repo.RulesRepository
+import com.qualityspend.shared.model.Retirement
+import com.qualityspend.shared.repo.SessionRepository
+import com.qualityspend.shared.repo.TransactionsRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.yearMonth
+import kotlin.time.Instant
+
+class FakeAppClock(private val instant: Instant, private val date: LocalDate) : AppClock {
+    override fun now() = instant
+    override fun today() = date
+}
+
+/**
+ * In-memory stand-ins for every repository, seeded with [FakeQualitySpendData]. Edits work (categorize
+ * removes the row from the review queue, labels and splits stick), so interactive previews behave.
+ * Set [failNext] to make the next write fail, to preview rollback and error UI.
+ */
+class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
+    var failNext: AppError? = null
+    private var nextId = 1
+
+    internal val txns = MutableStateFlow(data.transactions)
+    internal val cats = MutableStateFlow(data.categories)
+    internal val labels = MutableStateFlow(data.labels)
+    internal val rules = MutableStateFlow(data.rules)
+    internal val connections = MutableStateFlow(data.connections)
+    internal val devices = MutableStateFlow(data.devices)
+    internal val goalList = MutableStateFlow(data.goals)
+    internal val goalLedgers = HashMap(data.goalEntries)
+    /** Starts with [FakeQualitySpendData.retirement]; set before first use for the empty or one-person screens. */
+    internal val retirementState = MutableStateFlow(Loadable(data.retirement))
+    /** One-month budget overrides; a null value is "No budget" that month. */
+    internal val overrides = HashMap<Pair<YearMonth, String>, Money?>()
+    /** November spending per category (the brief's numbers); other months are empty. */
+    internal val spentInMonth = HashMap(data.budget.lines.associate { it.categoryId to it.spent.cents })
+
+    /**
+     * The Budgets month computed from the current categories, so edits show up. With no edits, November
+     * equals [FakeQualitySpendData.budget] exactly.
+     */
+    internal fun budgetFor(m: YearMonth): BudgetMonth {
+        val nov = m == data.month
+        val lines = cats.value.sortedBy { it.position }.mapNotNull { c ->
+            val spent = if (nov) spentInMonth[c.id] ?: 0L else 0L
+            if (c.archived && spent == 0L) return@mapNotNull null
+            val budget = if ((m to c.id) in overrides) overrides[m to c.id] else c.monthlyBudget
+            BudgetLine(c.id, c.name, budget, Money.ZERO, Money(spent), budget?.let { Money(it.cents - spent) }, c.rollover)
+        }.withColorSlots(rank = data.budget.lines)
+        val uncategorized = if (nov) data.budget.uncategorized else Money.ZERO
+        return BudgetMonth(
+            month = m,
+            lines = lines,
+            totalBudget = Money(lines.sumOf { it.budget?.cents ?: 0L }),
+            totalSpent = Money(lines.sumOf { it.spent.cents } + uncategorized.cents),
+            uncategorized = uncategorized,
+        )
+    }
+
+    private val txnListeners = mutableListOf<() -> Unit>()
+    internal fun onTxnsChanged(l: () -> Unit) { txnListeners += l }
+    internal fun txnsChanged() = txnListeners.toList().forEach { it() }
+
+    /** Like the server: transactions on hidden accounts are left out of lists and the review queue. */
+    /** Like the server's OVERVIEW_TRANSACTIONS: visible, on accounts counted on Overview. */
+    internal fun overviewTxns(): List<Transaction> {
+        val off = connections.value.flatMap { c -> c.accounts.filter { !it.inOverview }.map { it.id } }.toSet()
+        return visibleTxns().filterNot { it.accountId in off }
+    }
+
+    /** Like the server's SPENDING_TRANSACTIONS: purchases paid from savings are left out of spending. */
+    internal fun spendingTxns(): List<Transaction> = overviewTxns().filter { it.countsInSpending }
+
+    /**
+     * Adds [t] to (sign 1) or takes it out of (sign -1) November's per-category spending, split lines included.
+     * ("Paid from savings"; the brief's uncategorized total is fixed.)
+     */
+    internal fun countInBudget(t: Transaction, sign: Int) {
+        if (t.date.yearMonth != data.month || t.excluded) return
+        val parts = if (t.isSplit) t.splits.map { it.categoryId to it.amount.cents } else listOfNotNull(t.categoryId?.let { it to t.amount.cents })
+        parts.forEach { (c, cents) -> spentInMonth[c] = (spentInMonth[c] ?: 0L) + sign * cents }
+    }
+
+    internal fun visibleTxns(): List<Transaction> {
+        val hidden = connections.value.flatMap { c -> c.accounts.filterNot { it.shown }.map { it.id } }.toSet()
+        return txns.value.filterNot { it.accountId in hidden }
+    }
+
+    internal fun newId(prefix: String) = "$prefix-new-${nextId++}"
+
+    /** Returns the queued failure (once), or null to go ahead. */
+    internal fun takeFailure(): AppError? = failNext.also { failNext = null }
+
+    internal fun updateTxn(id: String, f: (Transaction) -> Transaction): ApiResult<Transaction> {
+        takeFailure()?.let { return ApiResult.Err(it) }
+        val t = txns.value.firstOrNull { it.id == id } ?: return ApiResult.Err(AppError.NotFound())
+        val updated = f(t)
+        txns.update { l -> l.map { if (it.id == id) updated else it } }
+        txnsChanged()
+        return ApiResult.Ok(updated)
+    }
+
+    val clock: AppClock = FakeAppClock(data.now, data.today)
+    val session: SessionRepository = FakeSessionRepository(this)
+    val connectionsRepo: ConnectionsRepository = FakeConnectionsRepository(this)
+    val transactions: TransactionsRepository = FakeTransactionsRepository(this)
+    val categories: CategoriesRepository = FakeCategoriesRepository(this)
+    val labelsRepo: LabelsRepository = FakeLabelsRepository(this)
+    val rulesRepo: RulesRepository = FakeRulesRepository(this)
+    val budgets: BudgetsRepository = FakeBudgetsRepository(this)
+    val overview: OverviewRepository = FakeOverviewRepository(this)
+    val goals: GoalsRepository = FakeGoalsRepository(this)
+    val retirement: RetirementRepository = FakeRetirementRepository(this)
+
+    /** Replaces the retirement plan (empty state, one person, edge cases) for previews and snapshots. */
+    fun setRetirement(r: Retirement) { retirementState.value = Loadable(r) }
+}
+
+internal fun <T> ok(v: T) = ApiResult.Ok(v)

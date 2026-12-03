@@ -110,6 +110,12 @@ move before the server answers (optimistic updates: review counts, a goal's save
 person is typing something not yet sent (Edit budgets' total, the goal editor's preview, the retirement editors). Existing
 on-device math that the server's own rules share (`GoalMath`, `RetirementMath`) stays shared with the server, never forked.
 
+**Known gap (close before the web app starts):** the retirement projection (`RetirementMath`: stop age, years working /
+waiting / drawing, totals) is computed only in `shared`, and `RetirementDisplay` / `RetirementScreenDisplay.lanes()` build
+on it. The web app can't run `shared`, so `GET /v1/retirement` must return the projection per person (and household totals)
+first; `shared` then parses it and keeps `RetirementMath` only for the editors' live preview. Until then, treat the
+projection-based display API as provisional.
+
 ## Results and errors
 
 Every suspend call that can fail returns `ApiResult<T>` (`shared.core`); nothing throws to the UI.
@@ -283,6 +289,12 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   `"$1,700 saved"` or, short of the purchase, `"$100 saved · covers $100 of $212.63"`; `payment.moneyLeftDisplay()` →
   `MoneyLeftDisplay(title "$150 left in Couch", keepText "Keep $150 in Couch", takeOutText "Take $150 out", stillInText
   "$150 still in Couch")` (amounts keep cents when not whole).
+- Goal editor and sheet (`GoalFormDisplay.kt`; error words stay per platform): `Money.plainShort()` ("1700", "1700.50"),
+  `IncreasePlan.valueText()` (250 bp → "2.5"), `positiveAmountText("50")` → "$50"; `GoalInput.day` / `paycheckEvery` /
+  `increaseValue` (a percent reads like money) / `increaseMonths` / `amountProblem` (`Missing`, `TooLarge`) / `nameProblem`
+  (`Blank`, `TooLong`); `goalAccountOptions(connections)` / `editorAccountOptions(connections, currentId)` (a hidden current
+  account first, `unavailable`); `goal.accountName(accounts)`, `goal.canTakeOut`, `goal.freesText`;
+  `GoalHistoryWindow.of(loaded, showingAll, serverHasMore)` (5 lines, "Show all (N)", "Show all" while pages are left).
 - Set aside / Free to spend (`SetAsideDisplay.kt`): `account.spendable` (depository: `available ?: balance`; null for
   cards/loans), `account.goalsIn(goals)`, `account.setAsideIn(goals?)` (live from goals, else `account.setAside`),
   `account.freeToSpend(setAside)`, `Money.formatSigned()` ("−$120.00", true minus). `account.setAsideBreakdown(goals?)` →
@@ -306,6 +318,9 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   `chartSeries` (stacked band tops, stop / withdrawal markers, drag readouts), `stopSummary`, `ageTodayText`, and the
   editors' sentences: `payText` ("$102,948 · 4%, employer 75% up to 4%"), `paySummary(form)` ("$7,206 a year goes in: …"),
   `withdrawalFixText` / `withdrawalFixButton` ("Start at 62"), `visitMessage` (the Undo snackbar: "Kelly stops working Jul 2038").
+  `RetirementScreenDisplay`: `lanes(household)` (timeline phase shares on one scale), `returnsChanged(settings)`,
+  `taxChoices(settings)` (presets 15–32% + "Other"), `withdrawalAgeStepper` / `yearsStepper` (enabled − / +),
+  `latestStopMonth`, `stopShownYear`, `canWorkLonger`.
 - Retirement input (`model/RetirementInput.kt`, shared by person settings and the Add person wizard, same limits as
   `RetirementMath.problem`): `parseAmount` / `parsePercent` ("2.5" → 250 bp), `amountText` / `percentText`, `birthRange`
   (18 to 100 today, not after the stop month), `stopRange` (this month to when withdrawals start), `withdrawalFixAge`,
