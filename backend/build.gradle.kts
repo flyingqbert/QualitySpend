@@ -63,3 +63,19 @@ tasks.test {
     environment("TEST_DATABASE_USER", System.getenv("TEST_DATABASE_USER") ?: "qualityspend")
     environment("TEST_DATABASE_PASSWORD", System.getenv("TEST_DATABASE_PASSWORD") ?: "qualityspend")
 }
+
+// OpenAPI 3.1 spec for the web/iOS clients, from routes/ApiSpec.kt and the shared DTOs. OpenApiSpecTest fails when the
+// checked-in file is out of date.
+tasks.register<JavaExec>("openApi") {
+    group = "documentation"
+    description = "Regenerates api/openapi.yaml"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("com.qualityspend.openapi.OpenApiKt")
+    args(rootProject.file("api/openapi.yaml").absolutePath)
+}
+
+tasks.test {
+    val spec = rootProject.file("api/openapi.yaml")
+    inputs.file(spec).withPropertyName("openApiSpec").optional()
+    systemProperty("openapi.spec", spec.absolutePath)
+}

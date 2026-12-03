@@ -1,0 +1,148 @@
+{
+  "month": "2026-11",
+  "budget": {
+    "month": "2026-11",
+    "lines": [
+      {
+        "categoryId": "cat-groceries",
+        "categoryName": "Groceries",
+        "budgetCents": 60000,
+        "carryInCents": 2500,
+        "spentCents": 41217,
+        "remainingCents": 21283,
+        "rollover": true,
+        "colorSlot": 0
+      },
+      {
+        "categoryId": "cat-fun",
+        "categoryName": "Fun",
+        "budgetCents": null,
+        "carryInCents": 0,
+        "spentCents": 1999,
+        "remainingCents": null,
+        "rollover": false,
+        "colorSlot": null
+      }
+    ],
+    "totalBudgetCents": 60000,
+    "totalSpentCents": 43216,
+    "uncategorizedCents": 812
+  },
+  "needsReviewCount": 3,
+  "uncategorizedCount": 1,
+  "reviewPreview": [
+    {
+      "id": "txn-1",
+      "accountId": "acc-1",
+      "date": "2026-11-20",
+      "merchant": "Hy-Vee",
+      "amountCents": 4217,
+      "pending": false,
+      "categoryId": "cat-groceries",
+      "categorySource": "manual",
+      "plaidCategory": "FOOD_AND_DRINK_GROCERIES",
+      "excluded": false,
+      "needsReview": true,
+      "note": "Thanksgiving",
+      "labelIds": [
+        "lbl-kids"
+      ],
+      "splits": [
+        {
+          "categoryId": "cat-groceries",
+          "amountCents": 3000
+        },
+        {
+          "categoryId": "cat-household",
+          "amountCents": 1217
+        }
+      ],
+      "paidFromGoal": {
+        "goalId": "goal-1",
+        "goalName": "Vacation",
+        "entryId": "entry-9",
+        "amountCents": -4217
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "item-1",
+      "institutionName": "BCU",
+      "status": "needs_reauth",
+      "lastSyncedAt": "2026-11-28T21:00:00Z",
+      "historyPending": false,
+      "accounts": [
+        {
+          "id": "acc-1",
+          "name": "BCU Visa Signature",
+          "mask": "4417",
+          "type": "credit",
+          "subtype": "credit card",
+          "shown": true,
+          "balanceCents": 123456,
+          "availableCents": 876544,
+          "creditLimitCents": 1000000,
+          "manualCreditLimitCents": null,
+          "inOverview": true,
+          "balanceUpdatedAt": "2026-11-28T21:00:00Z",
+          "setAsideCents": 0
+        },
+        {
+          "id": "acc-sav",
+          "name": "Savings",
+          "mask": "0001",
+          "type": "depository",
+          "subtype": "savings",
+          "shown": true,
+          "balanceCents": null,
+          "availableCents": null,
+          "creditLimitCents": null,
+          "manualCreditLimitCents": null,
+          "inOverview": true,
+          "balanceUpdatedAt": null,
+          "setAsideCents": 125000
+        }
+      ]
+    }
+  ],
+  "goalsSummary": {
+    "goals": [
+      {
+        "id": "goal-1",
+        "name": "Vacation",
+        "position": 0,
+        "goalCents": 300000,
+        "accountId": "acc-sav",
+        "contributionCents": 25000,
+        "schedule": "paycheck",
+        "scheduleDay": 1,
+        "status": "active",
+        "savedCents": 125000,
+        "scheduleStart": "2026-06-01",
+        "scheduledThrough": "2026-11-15",
+        "paycheck": {
+          "payer": "acme",
+          "payerName": "ACME Corp",
+          "every": 2,
+          "counted": 7,
+          "lastOn": "2026-11-14",
+          "cadenceDays": 14
+        },
+        "autoIncrease": {
+          "kind": "percent",
+          "value": 500,
+          "everyMonths": 12,
+          "nextOn": "2027-06-01",
+          "anchorOn": "2027-06-01"
+        },
+        "kept": false,
+        "autoSave": true,
+        "paused": false
+      }
+    ],
+    "count": 1,
+    "totalSavedCents": 125000,
+    "totalGoalCents": 300000
+  }
+}

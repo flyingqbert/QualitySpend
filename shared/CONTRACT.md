@@ -68,6 +68,24 @@ What every app (and the web) can rely on; `shared.api` DTOs are the source of tr
   426 `upgrade_required` → `AppError.UpgradeRequired` ("This version of QualitySpend is out of date. Update the app to keep
   going." for both `readMessage` and `message`).
 
+### Machine-readable contract (`api/openapi.yaml`)
+
+For clients that can't use `shared` (the Next.js web app), the API is described by an OpenAPI 3.1 spec checked in at
+`api/openapi.yaml`. It is **generated, never hand-edited**: `./gradlew :backend:openApi` builds it from the route table
+`backend/.../routes/ApiSpec.kt` (method, path, query params, request/response DTO, status, 409 codes) and from these DTOs'
+kotlinx.serialization descriptors (so `@SerialName`, nullability and defaults match the wire; `Long` is `int64`; string
+fields with a fixed set of values, taken from the shared enums' `wire` values, are `enum` unions). Response schemas list
+every property as required (the server writes defaults and nulls); request schemas require only properties without a default.
+- **Adding or changing a route or DTO**: add its line to `ApiSpec.kt`, run `./gradlew :backend:openApi`, commit the YAML.
+  `OpenApiSpecTest` (`:backend:test`) fails when the checked-in spec differs from a fresh generation, or when a registered
+  `/v1` route isn't in `ApiSpec.kt` (or the table lists one the server doesn't have).
+- **Golden JSON** (`shared/src/jvmTest/resources/golden/`): `DtoGoldenJsonTest` (`:shared:jvmTest`) serializes fixture
+  overview, transaction, goal, goal-entries page and error DTOs and compares them to the checked-in files (and decodes them
+  back), so a rename or removal fails loudly. For an intended change: `UPDATE_GOLDEN=1 ./gradlew :shared:jvmTest --tests
+  '*DtoGoldenJsonTest*'`, review the diff, and regenerate the spec.
+- **Web types**: the web app generates TypeScript from the spec, e.g. `npx openapi-typescript ../api/openapi.yaml -o
+  src/api/schema.d.ts` (then a typed fetch such as `openapi-fetch`), and CI regenerates and fails on a diff. Not set up yet.
+
 ## Derived values are server-computed
 
 Matt's decision: **a new derived value (a total, a count, a status, a "left", a summary) goes in the server's response**, so

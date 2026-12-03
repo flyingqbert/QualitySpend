@@ -143,6 +143,18 @@ that day (no catch-up) when the account is shown again or another one is picked.
 Request and response shapes are in
 [`shared/src/commonMain/kotlin/com/qualityspend/shared/api/Dtos.kt`](shared/src/commonMain/kotlin/com/qualityspend/shared/api/Dtos.kt).
 
+**OpenAPI spec:** [`api/openapi.yaml`](api/openapi.yaml) (OpenAPI 3.1) describes every `/v1` route and DTO for clients
+that don't use `shared` (the web app). It's generated, not hand-written: after adding or changing a route (list it in
+`backend/src/main/kotlin/com/qualityspend/routes/ApiSpec.kt`) or a DTO, run
+
+```bash
+./gradlew :backend:openApi      # rewrites api/openapi.yaml; commit it with the change
+```
+
+`:backend:test` fails if the checked-in file is stale or a registered `/v1` route is missing from `ApiSpec.kt`;
+`:shared:jvmTest` compares key DTOs to golden JSON files. The web app can generate TypeScript types with
+`npx openapi-typescript api/openapi.yaml -o <web>/src/api/schema.d.ts`. Details: `shared/CONTRACT.md` › Wire format.
+
 ## Not built yet
 
 - Moving to Google Cloud: Cloud Run, Cloud SQL, Cloud Tasks for background syncs, Cloud KMS instead of the local encryption key

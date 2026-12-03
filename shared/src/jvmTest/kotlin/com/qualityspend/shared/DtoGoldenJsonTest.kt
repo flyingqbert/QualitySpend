@@ -1,0 +1,121 @@
+package com.qualityspend.shared
+
+import com.qualityspend.shared.api.AccountDto
+import com.qualityspend.shared.api.AutoIncreaseDto
+import com.qualityspend.shared.api.BudgetLineDto
+import com.qualityspend.shared.api.BudgetMonthDto
+import com.qualityspend.shared.api.ConnectionDto
+import com.qualityspend.shared.api.ErrorResponse
+import com.qualityspend.shared.api.GoalsSummaryDto
+import com.qualityspend.shared.api.OverviewDto
+import com.qualityspend.shared.api.PaidFromGoalDto
+import com.qualityspend.shared.api.PaycheckScheduleDto
+import com.qualityspend.shared.api.QualitySpendJson
+import com.qualityspend.shared.api.SavingsEntryDto
+import com.qualityspend.shared.api.SavingsEntryPage
+import com.qualityspend.shared.api.SavingsGoalDto
+import com.qualityspend.shared.api.SplitDto
+import com.qualityspend.shared.api.TransactionDto
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.serializer
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.fail
+
+/**
+ * Golden wire format: fixture DTOs serialized with the app's JSON settings must match the checked-in files in
+ * `src/jvmTest/resources/golden/`, so renaming or removing a field fails loudly (iOS and web read these names).
+ * The files also decode back to the same fixtures. An intended change: rerun with `UPDATE_GOLDEN=1` and review the diff
+ * (`UPDATE_GOLDEN=1 ./gradlew :shared:jvmTest --tests '*DtoGoldenJsonTest*'`).
+ */
+class DtoGoldenJsonTest {
+
+    @Test fun transaction() = golden("transaction", transaction)
+    @Test fun goal() = golden("goal", goal)
+    @Test fun goalEntriesPage() = golden("goal-entries-page", entriesPage)
+    @Test fun overview() = golden("overview", overview)
+    @Test fun error() = golden("error", ErrorResponse("bad_request", "Goal must be more than $0", field = "goalCents"))
+
+    private inline fun <reified T> golden(name: String, value: T) = golden(name, value, serializer<T>())
+
+    private fun <T> golden(name: String, value: T, serializer: KSerializer<T>) {
+        val file = File(GOLDEN_DIR, "$name.json")
+        val actual = pretty.encodeToString(serializer, value) + "\n"
+        if (System.getenv("UPDATE_GOLDEN") != null) {
+            file.parentFile.mkdirs()
+            file.writeText(actual)
+        }
+        if (!file.exists()) fail("${file.path} is missing: run with UPDATE_GOLDEN=1 to create it")
+        val expected = file.readText()
+        assertEquals(
+            expected, actual,
+            "$name.json no longer matches the DTO's wire format. Renamed or removed fields break iOS/web clients; " +
+                "if the change is intended, rerun with UPDATE_GOLDEN=1, update api/openapi.yaml (./gradlew :backend:openApi) and shared/CONTRACT.md",
+        )
+        assertEquals(value, QualitySpendJson.decodeFromString(serializer, expected), "$name.json doesn't decode back to the fixture")
+    }
+
+    private companion object {
+        const val GOLDEN_DIR = "src/jvmTest/resources/golden"
+        val pretty = Json(from = QualitySpendJson) {
+            prettyPrint = true
+            prettyPrintIndent = "  "
+        }
+
+        val transaction = TransactionDto(
+            id = "txn-1", accountId = "acc-1", date = "2026-11-20", merchant = "Hy-Vee", amountCents = 4_217, pending = false,
+            categoryId = "cat-groceries", categorySource = "manual", plaidCategory = "FOOD_AND_DRINK_GROCERIES", excluded = false,
+            needsReview = true, note = "Thanksgiving", labelIds = listOf("lbl-kids"),
+            splits = listOf(SplitDto("cat-groceries", 3_000), SplitDto("cat-household", 1_217)),
+            paidFromGoal = PaidFromGoalDto(goalId = "goal-1", goalName = "Vacation", entryId = "entry-9", amountCents = -4_217),
+        )
+
+        val goal = SavingsGoalDto(
+            id = "goal-1", name = "Vacation", position = 0, goalCents = 300_000, accountId = "acc-sav", contributionCents = 25_000,
+            schedule = "paycheck", scheduleDay = 1, status = "active", savedCents = 125_000, scheduleStart = "2026-06-01",
+            scheduledThrough = "2026-11-15",
+            paycheck = PaycheckScheduleDto(payer = "acme", payerName = "ACME Corp", every = 2, counted = 7, lastOn = "2026-11-14", cadenceDays = 14),
+            autoIncrease = AutoIncreaseDto(kind = "percent", value = 500, everyMonths = 12, nextOn = "2027-06-01", anchorOn = "2027-06-01"),
+            kept = false, autoSave = true, paused = false,
+        )
+
+        val entriesPage = SavingsEntryPage(
+            items = listOf(
+                SavingsEntryDto("entry-2", "goal-1", "scheduled", 25_000, "2026-11-14", createdAt = "2026-11-14T15:00:00Z", fromPaycheck = true),
+                SavingsEntryDto("entry-1", "goal-1", "one_time", 100_000, "2026-06-01", note = "Birthday money", createdAt = "2026-06-01T12:00:00Z"),
+            ),
+            nextCursor = "2026-06-01T12:00:00Z|entry-1",
+        )
+
+        val overview = OverviewDto(
+            month = "2026-11",
+            budget = BudgetMonthDto(
+                month = "2026-11",
+                lines = listOf(
+                    BudgetLineDto("cat-groceries", "Groceries", budgetCents = 60_000, carryInCents = 2_500, spentCents = 41_217, remainingCents = 21_283, rollover = true, colorSlot = 0),
+                    BudgetLineDto("cat-fun", "Fun", budgetCents = null, carryInCents = 0, spentCents = 1_999, remainingCents = null, rollover = false),
+                ),
+                totalBudgetCents = 60_000, totalSpentCents = 43_216, uncategorizedCents = 812,
+            ),
+            needsReviewCount = 3,
+            uncategorizedCount = 1,
+            reviewPreview = listOf(transaction),
+            connections = listOf(
+                ConnectionDto(
+                    id = "item-1", institutionName = "BCU", status = "needs_reauth", lastSyncedAt = "2026-11-28T21:00:00Z", historyPending = false,
+                    accounts = listOf(
+                        AccountDto(
+                            id = "acc-1", name = "BCU Visa Signature", mask = "4417", type = "credit", subtype = "credit card",
+                            balanceCents = 123_456, availableCents = 876_544, creditLimitCents = 1_000_000, inOverview = true,
+                            balanceUpdatedAt = "2026-11-28T21:00:00Z",
+                        ),
+                        AccountDto(id = "acc-sav", name = "Savings", mask = "0001", type = "depository", subtype = "savings", shown = true, setAsideCents = 125_000),
+                    ),
+                ),
+            ),
+            goalsSummary = GoalsSummaryDto(goals = listOf(goal), count = 1, totalSavedCents = 125_000, totalGoalCents = 300_000),
+        )
+    }
+}

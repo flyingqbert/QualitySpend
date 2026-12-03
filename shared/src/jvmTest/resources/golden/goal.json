@@ -1,0 +1,32 @@
+{
+  "id": "goal-1",
+  "name": "Vacation",
+  "position": 0,
+  "goalCents": 300000,
+  "accountId": "acc-sav",
+  "contributionCents": 25000,
+  "schedule": "paycheck",
+  "scheduleDay": 1,
+  "status": "active",
+  "savedCents": 125000,
+  "scheduleStart": "2026-06-01",
+  "scheduledThrough": "2026-11-15",
+  "paycheck": {
+    "payer": "acme",
+    "payerName": "ACME Corp",
+    "every": 2,
+    "counted": 7,
+    "lastOn": "2026-11-14",
+    "cadenceDays": 14
+  },
+  "autoIncrease": {
+    "kind": "percent",
+    "value": 500,
+    "everyMonths": 12,
+    "nextOn": "2027-06-01",
+    "anchorOn": "2027-06-01"
+  },
+  "kept": false,
+  "autoSave": true,
+  "paused": false
+}

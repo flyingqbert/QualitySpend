@@ -1,0 +1,27 @@
+{
+  "items": [
+    {
+      "id": "entry-2",
+      "goalId": "goal-1",
+      "kind": "scheduled",
+      "amountCents": 25000,
+      "onDate": "2026-11-14",
+      "transactionId": null,
+      "note": null,
+      "createdAt": "2026-11-14T15:00:00Z",
+      "fromPaycheck": true
+    },
+    {
+      "id": "entry-1",
+      "goalId": "goal-1",
+      "kind": "one_time",
+      "amountCents": 100000,
+      "onDate": "2026-06-01",
+      "transactionId": null,
+      "note": "Birthday money",
+      "createdAt": "2026-06-01T12:00:00Z",
+      "fromPaycheck": false
+    }
+  ],
+  "nextCursor": "2026-06-01T12:00:00Z|entry-1"
+}
