@@ -1,5 +1,9 @@
 package com.qualityspend.app.feature.retirement
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -42,10 +46,14 @@ fun RetirementSheetContent(sheet: RetirementSheetUi, onAction: (RetirementAction
             footer = { SaveButton { onAction(RetirementAction.SaveBalance) } },
         ) {
             Text(stringResource(R.string.retirement_balance_label), style = QsTheme.type.caption, color = QsTheme.colors.muted)
+            val focus = remember { FocusRequester() }
             RetirementBalanceField(
                 sheet.text, { onAction(RetirementAction.BalanceText(it)) }, sheet.error,
+                modifier = Modifier.focusRequester(focus),
                 onDone = { onAction(RetirementAction.SaveBalance) }, showFocused = !asSheet,
             )
+            // Fewest taps: the keypad is up as soon as the sheet opens.
+            if (asSheet) LaunchedEffect(Unit) { focus.requestFocus() }
         }
 
         is RetirementSheetUi.Settings -> FeatureSheet(title = sheet.title.asString(), onDismiss = close, asSheet = asSheet) {

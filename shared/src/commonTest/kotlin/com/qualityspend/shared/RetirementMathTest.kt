@@ -142,6 +142,12 @@ class RetirementMathTest {
         assertEquals(c("1,258,854.57"), start.balance)
     }
 
+    @Test fun `chart peak month is the withdrawal month, not the rounded point year`() {
+        // Matt starts Sep 2039 (12 yrs 9 mo out); the point year rounds to x.8, which once read as Oct.
+        val chart = RetirementMath.chart(listOf(matt), rates(700, 500), today)
+        assertEquals(YearMonth(2039, 9), chart.peakMonth)
+    }
+
     @Test fun `chart peaks at Kelly's withdrawal start and reaches 0 in 2081`() {
         val chart = RetirementMath.chart(both, rates(700, 500), today)
         assertEquals(c("3,610,158.03"), chart.peak)

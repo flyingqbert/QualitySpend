@@ -104,7 +104,7 @@ class RetirementViewModelTest : VmTest() {
         assertIs<RetirementSheetUi.Settings>(vm.state.value.sheet)
     }
 
-    @Test fun `stop month saves on tap, returns to settings, and Undo restores the visit`() = runVm {
+    @Test fun `stop month saves on tap, returns to settings, and Undo comes when settings close`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
         vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Stop))
@@ -113,6 +113,9 @@ class RetirementViewModelTest : VmTest() {
         vm.onAction(RetirementAction.PickStop(YearMonth(2038, 7)))
         assertEquals(YearMonth(2038, 7), person(PERSON_KELLY).stopWorkMonth)
         assertIs<RetirementSheetUi.Settings>(vm.state.value.sheet)
+        assertNull(vm.state.value.message) // the settings sheet would cover the snackbar
+        vm.onAction(RetirementAction.CloseSheet)
+        assertNull(vm.state.value.sheet)
         val msg = vm.state.value.message!!
         assertEquals(UiText.Plain("Kelly stops working Jul 2038"), msg.text)
         vm.onAction(RetirementAction.MessageShown)
@@ -131,6 +134,7 @@ class RetirementViewModelTest : VmTest() {
         assertEquals(YearMonth(2042, 7), stop.latest)
         assertNull(vm.state.value.message) // no snackbar until the editor closes
         vm.onAction(RetirementAction.PickStop(YearMonth(2042, 7)))
+        vm.onAction(RetirementAction.CloseSheet)
         val msg = vm.state.value.message!!
         assertEquals(UiText.Plain("Kelly's withdrawals now start at 61"), msg.text)
         vm.onAction(RetirementAction.Undo(msg.undo!!))
@@ -157,9 +161,11 @@ class RetirementViewModelTest : VmTest() {
         vm.onAction(RetirementAction.SetYears(31))
         assertEquals(31, person(PERSON_KELLY).retirementYears)
         assertIs<RetirementSheetUi.Years>(vm.state.value.sheet)
-        vm.onAction(RetirementAction.CloseSheet)
+        vm.onAction(RetirementAction.CloseSheet) // editor -> settings
+        vm.onAction(RetirementAction.CloseSheet) // settings -> closed
         assertEquals(UiText.Plain("Kelly's money now lasts 31 years"), vm.state.value.message!!.text)
 
+        vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
         vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.WithdrawalAge))
         val age = vm.state.value.sheet as RetirementSheetUi.WithdrawalAge
         assertTrue(age.canDecrease) // 56 at the stop date
@@ -182,6 +188,7 @@ class RetirementViewModelTest : VmTest() {
         vm.onAction(RetirementAction.FixWithdrawalAge)
         assertEquals(62, person(PERSON_KELLY).withdrawalAge)
         assertIs<RetirementSheetUi.Settings>(vm.state.value.sheet)
+        vm.onAction(RetirementAction.CloseSheet)
         assertEquals(UiText.Plain("Kelly's withdrawals now start at 62"), vm.state.value.message!!.text)
     }
 
@@ -311,6 +318,7 @@ class RetirementViewModelTest : VmTest() {
     @Test fun `Undo after the person was deleted does nothing`() = runVm {
         val vm = vm(); collect(vm.state)
         val undo = stopVisit(vm, YearMonth(2038, 7))
+        vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
         vm.onAction(RetirementAction.AskDelete)
         vm.onAction(RetirementAction.ConfirmDelete)
         vm.onAction(RetirementAction.MessageShown)
@@ -324,9 +332,11 @@ class RetirementViewModelTest : VmTest() {
         val vm = vm(); collect(vm.state)
         stopVisit(vm, YearMonth(2038, 7))
         vm.onAction(RetirementAction.MessageShown)
+        vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
         vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Years))
         vm.onAction(RetirementAction.SetYears(30))
-        vm.onAction(RetirementAction.CloseSheet)
+        vm.onAction(RetirementAction.CloseSheet) // editor -> settings
+        vm.onAction(RetirementAction.CloseSheet) // settings -> closed
         val second = vm.state.value.message!!
         assertEquals(UiText.Plain("Kelly's money now lasts 30 years"), second.text)
         vm.onAction(RetirementAction.Undo(second.undo!!))
@@ -355,11 +365,44 @@ class RetirementViewModelTest : VmTest() {
         assertNull(vm.state.value.message)
     }
 
+    @Test fun `two editors in one settings visit give one Undo that keeps a saved name`() = runVm {
+        val vm = vm(); collect(vm.state)
+        vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Stop))
+        vm.onAction(RetirementAction.PickStop(YearMonth(2038, 7)))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Name))
+        vm.onAction(RetirementAction.NameText("Kel"))
+        vm.onAction(RetirementAction.SaveName)
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Years))
+        vm.onAction(RetirementAction.SetYears(30))
+        vm.onAction(RetirementAction.CloseSheet)
+        assertNull(vm.state.value.message)
+        vm.onAction(RetirementAction.CloseSheet)
+        val msg = vm.state.value.message!!
+        vm.onAction(RetirementAction.MessageShown)
+        vm.onAction(RetirementAction.Undo(msg.undo!!))
+        val k = person(PERSON_KELLY)
+        assertEquals(YearMonth(2037, 7), k.stopWorkMonth)
+        assertEquals(40, k.retirementYears)
+        assertEquals("Kel", k.name)
+    }
+
+    @Test fun `a name change alone offers no Undo`() = runVm {
+        val vm = vm(); collect(vm.state)
+        vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Name))
+        vm.onAction(RetirementAction.NameText("Kel"))
+        vm.onAction(RetirementAction.SaveName)
+        vm.onAction(RetirementAction.CloseSheet)
+        assertNull(vm.state.value.message)
+    }
+
     /** Kelly's stop month changed in one editor visit; returns the snackbar's Undo token. */
     private fun stopVisit(vm: RetirementViewModel, month: YearMonth): Any {
         vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
         vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Stop))
         vm.onAction(RetirementAction.PickStop(month))
+        vm.onAction(RetirementAction.CloseSheet)
         return vm.state.value.message!!.undo!!
     }
 }

@@ -294,13 +294,13 @@ object RetirementMath {
         val totals = years.indices.map { k -> Money(values.sumOf { it[k].cents }) }
         // The stacked total is piecewise linear, so it peaks at one of the series' own points.
         var peak = 0.0
-        var peakAt = start.toDouble()
-        for (y in series.flatMap { s -> s.map { it.year } }) {
-            val v = series.sumOf { interp(it, y) }
-            if (v > peak) { peak = v; peakAt = y }
+        var peakMonth = today
+        series.forEachIndexed { i, s ->
+            s.forEachIndexed { k, point ->
+                val v = series.sumOf { interp(it, point.year) }
+                if (v > peak) { peak = v; peakMonth = pointMonth(raws[i], s, k, today) }
+            }
         }
-        // Series years count from today's month (today = its calendar year), so map back to a month for the label.
-        val peakMonth = monthAt(today.index + ((peakAt - start) * 12).roundToInt())
         return RetirementChart(
             series = series,
             years = years,
@@ -439,6 +439,15 @@ object RetirementMath {
             out += Triple(round1(yy), bal, RetirementPhase.Drawing)
         }
         return out
+    }
+
+    /**
+     * The exact month of series point [k]: yearly points sit on today's month, the withdrawal point and the drawing
+     * points after it on the withdrawal month (point years are rounded to 0.1, so they can't be mapped back).
+     */
+    private fun pointMonth(r: Raw, s: List<RetirementPoint>, k: Int, today: YearMonth): YearMonth {
+        val drawFrom = s.size - 1 - (s.count { it.phase == RetirementPhase.Drawing }) // the withdrawal point
+        return if (k < drawFrom) monthAt(today.index + 12 * k) else monthAt(r.withdrawalMonth.index + 12 * (k - drawFrom))
     }
 
     internal fun interp(series: List<RetirementPoint>, year: Double): Double {

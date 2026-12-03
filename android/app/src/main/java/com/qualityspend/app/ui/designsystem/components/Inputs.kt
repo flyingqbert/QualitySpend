@@ -1,5 +1,7 @@
 package com.qualityspend.app.ui.designsystem.components
 
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -142,6 +144,9 @@ fun QsTextField(
     val c = QsTheme.colors
     val shape = QsTheme.shapes.control
     var focused by remember { mutableStateOf(false) }
+    // Opens with the cursor at the end (the String overload starts it at 0); a value changed from outside does the same.
+    var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    val shown = if (field.text == value) field else TextFieldValue(value, TextRange(value.length))
     val (borderWidth, borderColor) = when {
         error != null -> 2.dp to c.ink
         focused || showFocused -> 2.dp to c.accent
@@ -150,8 +155,11 @@ fun QsTextField(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (showLabel) FieldLabel(label, Modifier.clearAndSetSemantics {})
         BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
+            value = shown,
+            onValueChange = {
+                field = it
+                if (it.text != value) onValueChange(it.text)
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)

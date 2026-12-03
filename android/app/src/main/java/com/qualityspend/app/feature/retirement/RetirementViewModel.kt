@@ -150,9 +150,11 @@ class RetirementViewModel(
             is RetirementAction.Undo -> {
                 val token = action.token as? UndoVisit ?: return
                 // The person was deleted since: nothing to restore (and a write would only 404).
-                if (repo.person(token.personId) == null) return
+                val now = repo.person(token.personId)?.toDraft() ?: return
+                // Only the tap-save fields: a name, pay or balance saved in the same settings visit stays.
+                val restored = now.withTapFieldsOf(token.before)
                 viewModelScope.launch {
-                    val r = repo.updatePerson(token.personId, token.before)
+                    val r = repo.updatePerson(token.personId, restored)
                     if (r is ApiResult.Err) say(UiMessage.writeFailed(r.error))
                 }
             }
@@ -178,19 +180,27 @@ class RetirementViewModel(
             PersonField.WithdrawalAge -> RetirementSheet.WithdrawalAge(id)
             PersonField.Years -> RetirementSheet.Years(id)
         }
-        local.update { it.copy(sheet = sheet, visit = if (sheet.tapSaves) EditorVisit(id, p.toDraft()) else null) }
+        // One visit per settings sheet: a second tap-save editor joins the first, so closing settings offers one Undo.
+        local.update { l ->
+            val visit = l.visit?.takeIf { it.personId == id } ?: if (sheet.tapSaves) EditorVisit(id, p.toDraft()) else null
+            l.copy(sheet = sheet, visit = visit)
+        }
     }
 
-    /** Closing an editor goes back to the person's settings (ending a tap-save visit); anything else closes. */
+    /**
+     * Closing an editor goes back to the person's settings; closing settings (or anything else) closes and ends the
+     * tap-save visit. The Undo waits for settings to close because the sheet would cover the snackbar.
+     */
     private fun closeSheet() {
-        if (local.value.sheet?.editorOf != null) backToSettings() else local.update { it.copy(sheet = null, visit = null) }
+        if (local.value.sheet?.editorOf != null) return backToSettings()
+        val visit = local.value.visit
+        local.update { it.copy(sheet = null, visit = null) }
+        endVisit(visit)
     }
 
     private fun backToSettings() {
-        val id = local.value.sheet?.editorOf ?: return local.update { it.copy(sheet = null, visit = null) }
-        val visit = local.value.visit
-        local.update { it.copy(sheet = RetirementSheet.Settings(id), visit = null) }
-        endVisit(visit)
+        val id = local.value.sheet?.editorOf ?: return closeSheet()
+        local.update { it.copy(sheet = RetirementSheet.Settings(id)) }
     }
 
     /**
@@ -204,7 +214,7 @@ class RetirementViewModel(
             saves.joinAll()
             val p = repo.person(visit.personId) ?: return@launch
             val now = p.toDraft()
-            if (now == visit.before) return@launch
+            if (now.withTapFieldsOf(visit.before) == now) return@launch
             say(UiMessage(UiText.Plain(RetirementDisplay.visitMessage(p.name, visit.before, now)), undo = UndoVisit(visit.personId, visit.before)))
         }
     }
@@ -293,3 +303,11 @@ class RetirementViewModel(
 
     private fun say(m: UiMessage) = local.update { it.copy(message = m) }
 }
+
+/** This draft with the fields the tap-save editors change (birth, stop, withdrawal age, years) taken from [other]. */
+private fun RetirementPersonDraft.withTapFieldsOf(other: RetirementPersonDraft) = copy(
+    birthMonth = other.birthMonth,
+    stopWorkMonth = other.stopWorkMonth,
+    withdrawalAge = other.withdrawalAge,
+    retirementYears = other.retirementYears,
+)
