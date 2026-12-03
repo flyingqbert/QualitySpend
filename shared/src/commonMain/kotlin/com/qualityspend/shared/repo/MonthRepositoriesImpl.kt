@@ -111,7 +111,7 @@ internal class BillsRepositoryImpl(
     override suspend fun load(m: YearMonth) = api.bills(m.toString()).map { it.toDomain() }
 
     override suspend fun history(typeId: String, month: YearMonth) =
-        api.billHistory(typeId, month.toString()).map { l -> l.map { it.toDomain() } }
+        api.billChart(typeId, month.toString()).map { it.toDomain() }
 
     override suspend fun setLabel(typeId: String, labelId: String?): ApiResult<Unit> =
         api.updateBillType(typeId, com.qualityspend.shared.api.BillTypeUpdate(labelId = labelId, clearLabel = labelId == null))

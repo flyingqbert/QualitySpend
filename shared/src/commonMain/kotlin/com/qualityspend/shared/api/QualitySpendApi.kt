@@ -161,6 +161,8 @@ class QualitySpendApi(
     suspend fun bills(month: String): ApiResult<BillMonthDto> = get("/v1/bills/${month.p}")
     /** The 12 months up to [month] for one bill card. */
     suspend fun billHistory(typeId: String, month: String): ApiResult<List<BillPointDto>> = get("/v1/bill-types/${typeId.p}/history?month=${month.p}")
+    /** The 12 months up to [month] for one bill card, with the server's average / high / low (the chart sheet). */
+    suspend fun billChart(typeId: String, month: String): ApiResult<BillHistoryDto> = get("/v1/bill-types/${typeId.p}/chart?month=${month.p}")
     suspend fun updateBillType(typeId: String, req: BillTypeUpdate): ApiResult<BillCardDto> = send(HttpMethod.Patch, "/v1/bill-types/${typeId.p}", req)
     suspend fun setBillAmount(month: String, typeId: String, cents: Long): ApiResult<BillMonthDto> =
         send(HttpMethod.Put, "/v1/bills/${month.p}/types/${typeId.p}", BillAmountUpdate(cents))

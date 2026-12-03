@@ -217,6 +217,10 @@ private fun Route.budgetRoutes(s: Services) {
         val month = parseMonth(call.request.queryParameters["month"] ?: throw com.qualityspend.badRequest("month is required", field = "month"))
         call.respond(s.bills.history(call.ctx.userId, call.idParam(), month))
     }
+    get("/bill-types/{id}/chart") {
+        val month = parseMonth(call.request.queryParameters["month"] ?: throw badRequest("month is required", field = "month"))
+        call.respond(s.bills.chart(call.ctx.userId, call.idParam(), month))
+    }
     patch("/bill-types/{id}") { call.respond(s.bills.update(call.ctx.userId, call.idParam(), call.receive<BillTypeUpdate>())) }
     put("/bills/{month}/types/{id}") {
         call.respond(s.bills.setAmount(call.ctx.userId, parseMonth(call.parameters["month"]!!), call.idParam(), call.receive<com.qualityspend.shared.api.BillAmountUpdate>().amountCents))

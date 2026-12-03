@@ -88,6 +88,46 @@ paths:
           "$ref": "#/components/responses/E404"
         "426":
           "$ref": "#/components/responses/E426"
+  "/v1/bill-types/{id}/chart":
+    get:
+      operationId: getBillTypesByIdChart
+      summary: "A bill card's 12 months up to month, with average / high / low over the months above $0"
+      tags: [bill-types]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: month
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: "^\\d{4}-\\d{2}$"
+            examples: ["2026-11"]
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/BillHistoryDto"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "426":
+          "$ref": "#/components/responses/E426"
   "/v1/bill-types/{id}/history":
     get:
       operationId: getBillTypesByIdHistory
@@ -133,7 +173,7 @@ paths:
   "/v1/bills/{month}":
     get:
       operationId: getBillsByMonth
-      summary: Bills cards for a month
+      summary: Bills cards for a month, with the bills and withholding totals and what's left
       tags: [bills]
       parameters:
         - name: month
@@ -292,7 +332,7 @@ paths:
   "/v1/budgets/{month}":
     get:
       operationId: getBudgetsByMonth
-      summary: Budget, carry-in, spent and remaining per category
+      summary: "Budget, carry-in, spent, remaining, status and percent per category; month totals and days left"
       tags: [budgets]
       parameters:
         - name: month
@@ -586,7 +626,7 @@ paths:
   "/v1/connections":
     get:
       operationId: getConnections
-      summary: Linked banks, their accounts and status
+      summary: Linked banks, their accounts (with Free to spend) and status
       tags: [connections]
       parameters:
         - "$ref": "#/components/parameters/XDeviceId"
@@ -2286,7 +2326,7 @@ components:
   schemas:
     AccountDto:
       type: object
-      required: [id, name, mask, type, subtype, shown, balanceCents, availableCents, creditLimitCents, manualCreditLimitCents, inOverview, balanceUpdatedAt, setAsideCents]
+      required: [id, name, mask, type, subtype, shown, balanceCents, availableCents, creditLimitCents, manualCreditLimitCents, inOverview, balanceUpdatedAt, setAsideCents, spendableCents, freeToSpendCents, breakdown]
       properties:
         id:
           type: string
@@ -2324,6 +2364,18 @@ components:
           type: integer
           format: int64
           description: Integer cents.
+        spendableCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
+        freeToSpendCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
+        breakdown:
+          type: [array, "null"]
+          items:
+            "$ref": "#/components/schemas/BreakdownLineDto"
     AccountUpdate:
       type: object
       properties:
@@ -2418,9 +2470,29 @@ components:
           type: [string, "null"]
         labelName:
           type: [string, "null"]
+    BillHistoryDto:
+      type: object
+      required: [points, averageCents, highCents, lowCents]
+      properties:
+        points:
+          type: array
+          items:
+            "$ref": "#/components/schemas/BillPointDto"
+        averageCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
+        highCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
+        lowCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
     BillMonthDto:
       type: object
-      required: [month, cards, balanceBeforeCents]
+      required: [month, cards, balanceBeforeCents, billsTotalCents, withholdingTotalCents, leftCents]
       properties:
         month:
           type: string
@@ -2429,6 +2501,18 @@ components:
           items:
             "$ref": "#/components/schemas/BillCardDto"
         balanceBeforeCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
+        billsTotalCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
+        withholdingTotalCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
+        leftCents:
           type: [integer, "null"]
           format: int64
           description: Integer cents.
@@ -2451,9 +2535,23 @@ components:
           type: [string, "null"]
         clearLabel:
           type: boolean
+    BreakdownLineDto:
+      type: object
+      required: [kind, label, amountCents, goalId]
+      properties:
+        kind:
+          type: string
+        label:
+          type: string
+        amountCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        goalId:
+          type: [string, "null"]
     BudgetLineDto:
       type: object
-      required: [categoryId, categoryName, budgetCents, carryInCents, spentCents, remainingCents, rollover, colorSlot]
+      required: [categoryId, categoryName, budgetCents, carryInCents, spentCents, remainingCents, rollover, colorSlot, status, percent]
       properties:
         categoryId:
           type: string
@@ -2480,9 +2578,14 @@ components:
         colorSlot:
           type: [integer, "null"]
           format: int32
+        status:
+          type: [string, "null"]
+        percent:
+          type: [integer, "null"]
+          format: int32
     BudgetMonthDto:
       type: object
-      required: [month, lines, totalBudgetCents, totalSpentCents, uncategorizedCents]
+      required: [month, lines, totalBudgetCents, totalSpentCents, uncategorizedCents, spentInBudgetedCents, leftCents, percent, asOf, daysLeft]
       properties:
         month:
           type: string
@@ -2502,6 +2605,22 @@ components:
           type: integer
           format: int64
           description: Integer cents.
+        spentInBudgetedCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
+        leftCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
+        percent:
+          type: [integer, "null"]
+          format: int32
+        asOf:
+          type: [string, "null"]
+        daysLeft:
+          type: [integer, "null"]
+          format: int32
     BulkTransactionUpdate:
       type: object
       required: [ids]

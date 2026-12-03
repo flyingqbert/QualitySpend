@@ -10,6 +10,8 @@ import com.qualityspend.db.uuid
 import com.qualityspend.db.uuidOrNull
 import com.qualityspend.shared.api.BudgetLineDto
 import com.qualityspend.shared.api.BudgetMonthDto
+import com.qualityspend.shared.model.withFigures
+import kotlinx.datetime.toKotlinLocalDate
 import java.time.YearMonth
 import java.time.ZoneOffset
 import java.util.UUID
@@ -19,9 +21,10 @@ class BudgetService(private val db: Db, private val clock: Clock = Clock.systemU
     /**
      * The Budgets screen for one month: each category's budget, carry-in from rollover, spending
      * (split transactions count by their split lines) and what's left. Excluded transactions
-     * (card payments, transfers, income) and hidden accounts never count.
+     * (card payments, transfers, income) and hidden accounts never count. The derived values (each line's
+     * status and percent; the month's budgeted spending, left, percent and days left) come from the shared math.
+     * [zone] decides which month a category was created in (rollover starts counting from that month) and today.
      */
-    /** [zone] decides which month a category was created in (rollover starts counting from that month). */
     suspend fun month(userId: UUID, month: YearMonth, zone: ZoneId = ZoneOffset.UTC): BudgetMonthDto = db.tx {
         data class Cat(val id: UUID, val name: String, val defaultBudget: Long?, val rollover: Boolean, val archived: Boolean, val created: YearMonth)
 
@@ -88,7 +91,7 @@ class BudgetService(private val db: Db, private val clock: Clock = Clock.systemU
             totalBudgetCents = lines.sumOf { it.budgetCents ?: 0 },
             totalSpentCents = lines.sumOf { it.spentCents } + uncategorized,
             uncategorizedCents = uncategorized,
-        )
+        ).withFigures(clock.today(zone).toKotlinLocalDate())
     }
 
     /** Spending per (category, month) for months [from]..[to]; a null category is Uncategorized. Splits count by line. */

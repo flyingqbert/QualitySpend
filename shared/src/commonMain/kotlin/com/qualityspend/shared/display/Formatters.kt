@@ -55,11 +55,14 @@ object Formatters {
     /** "2 days left", "1 day left", "Last day". */
     fun daysLeftText(month: YearMonth, today: LocalDate): String? {
         if (today.yearMonth != month) return null
-        return when (val left = daysLeft(month, today)) {
-            0 -> "Last day"
-            1 -> "1 day left"
-            else -> "$left days left"
-        }
+        return daysLeftText(daysLeft(month, today))
+    }
+
+    /** [daysLeftText] for a count already worked out (the server's `daysLeft`). */
+    fun daysLeftText(left: Int): String = when (left) {
+        0 -> "Last day"
+        1 -> "1 day left"
+        else -> "$left days left"
     }
 
     /** "just now", "2 min ago", "3 hours ago", "yesterday", "Nov 27". */

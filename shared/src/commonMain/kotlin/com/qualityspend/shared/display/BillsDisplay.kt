@@ -1,8 +1,10 @@
 package com.qualityspend.shared.display
 
 import com.qualityspend.shared.model.BillCard
+import com.qualityspend.shared.model.BillHistory
 import com.qualityspend.shared.model.BillPoint
-import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.BillStatsAmounts
+import com.qualityspend.shared.model.statsAmounts
 
 /**
  * The card's second line: who was paid ("AT&T"), "From last month" for carried withholding, "Not posted yet" for a
@@ -28,11 +30,13 @@ val BillCard.accessibilityText: String get() = listOfNotNull(
 /** The bar chart sheet's numbers, over the months with an amount above $0. */
 data class BillHistoryStats(val average: String, val high: String, val low: String)
 
-fun List<BillPoint>.stats(): BillHistoryStats {
-    val real = mapNotNull { it.amount?.cents?.takeIf { c -> c > 0 } }
-    if (real.isEmpty()) return BillHistoryStats("—", "—", "—")
-    return BillHistoryStats(Money(real.sum() / real.size).format(), Money(real.max()).format(), Money(real.min()).format())
-}
+fun List<BillPoint>.stats(): BillHistoryStats = statsAmounts().text()
+
+/** The chart sheet's numbers: the server's ([BillHistory.summary]), or "—" for each without a month above $0. */
+fun BillHistory.stats(): BillHistoryStats = summary.text()
+
+private fun BillStatsAmounts?.text(): BillHistoryStats =
+    if (this == null) BillHistoryStats("—", "—", "—") else BillHistoryStats(average.format(), high.format(), low.format())
 
 /**
  * Where the payee changed between months that both name one: index of the month it changed in to "Verizon → AT&T".

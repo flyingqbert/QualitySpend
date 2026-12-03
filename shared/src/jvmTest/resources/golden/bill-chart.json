@@ -1,0 +1,22 @@
+{
+  "points": [
+    {
+      "month": "2026-09",
+      "amountCents": 0,
+      "payee": null
+    },
+    {
+      "month": "2026-10",
+      "amountCents": 15000,
+      "payee": "City Power"
+    },
+    {
+      "month": "2026-11",
+      "amountCents": 20001,
+      "payee": "City Power"
+    }
+  ],
+  "averageCents": 17500,
+  "highCents": 20001,
+  "lowCents": 15000
+}

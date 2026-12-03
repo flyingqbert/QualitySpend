@@ -10,6 +10,7 @@ import com.qualityspend.shared.api.ApplyRuleResult
 import com.qualityspend.shared.api.BillAmountUpdate
 import com.qualityspend.shared.api.BillBalanceUpdate
 import com.qualityspend.shared.api.BillCardDto
+import com.qualityspend.shared.api.BillHistoryDto
 import com.qualityspend.shared.api.BillMonthDto
 import com.qualityspend.shared.api.BillPointDto
 import com.qualityspend.shared.api.BillTypeUpdate
@@ -95,7 +96,7 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
     Endpoint("POST", "/v1/devices/sign-out-others", "Sign out every other device", response = serializer<SignOutOthersResponse>()),
 
     // ---------- Plaid connections
-    Endpoint("GET", "/v1/connections", "Linked banks, their accounts and status", response = serializer<List<ConnectionDto>>()),
+    Endpoint("GET", "/v1/connections", "Linked banks, their accounts (with Free to spend) and status", response = serializer<List<ConnectionDto>>()),
     Endpoint(
         "POST", "/v1/plaid/link-token", "Token for opening Plaid Link (itemId set: fix a connection)",
         request = serializer<LinkTokenRequest>(), response = serializer<LinkTokenResponse>(), plaid = true,
@@ -171,16 +172,20 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
     Endpoint("POST", "/v1/rules/{id}/apply", "Apply one rule to past transactions", response = serializer<ApplyRuleResult>()),
 
     // ---------- Budgets, bills, Overview
-    Endpoint("GET", "/v1/budgets/{month}", "Budget, carry-in, spent and remaining per category", response = serializer<BudgetMonthDto>()),
+    Endpoint("GET", "/v1/budgets/{month}", "Budget, carry-in, spent, remaining, status and percent per category; month totals and days left", response = serializer<BudgetMonthDto>()),
     Endpoint(
         "PUT", "/v1/budgets/{month}/{categoryId}", "Override one month's budget",
         request = serializer<SetBudgetRequest>(), response = serializer<BudgetMonthDto>(),
     ),
     Endpoint("DELETE", "/v1/budgets/{month}/{categoryId}", "Restore one month's budget", response = serializer<BudgetMonthDto>()),
-    Endpoint("GET", "/v1/bills/{month}", "Bills cards for a month", response = serializer<BillMonthDto>()),
+    Endpoint("GET", "/v1/bills/{month}", "Bills cards for a month, with the bills and withholding totals and what's left", response = serializer<BillMonthDto>()),
     Endpoint(
         "GET", "/v1/bill-types/{id}/history", "A bill card's 12 months up to month", response = serializer<List<BillPointDto>>(),
         query = listOf(Param("month", ParamType.Month, required = true)),
+    ),
+    Endpoint(
+        "GET", "/v1/bill-types/{id}/chart", "A bill card's 12 months up to month, with average / high / low over the months above \$0",
+        response = serializer<BillHistoryDto>(), query = listOf(Param("month", ParamType.Month, required = true)),
     ),
     Endpoint("PATCH", "/v1/bill-types/{id}", "Tie a bill card to a label, or clear it", request = serializer<BillTypeUpdate>(), response = serializer<BillCardDto>()),
     Endpoint("PUT", "/v1/bills/{month}/types/{id}", "Set a card's amount for a month", request = serializer<BillAmountUpdate>(), response = serializer<BillMonthDto>()),

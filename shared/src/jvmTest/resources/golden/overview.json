@@ -11,7 +11,9 @@
         "spentCents": 41217,
         "remainingCents": 21283,
         "rollover": true,
-        "colorSlot": 0
+        "colorSlot": 0,
+        "status": "under",
+        "percent": 66
       },
       {
         "categoryId": "cat-fun",
@@ -21,12 +23,19 @@
         "spentCents": 1999,
         "remainingCents": null,
         "rollover": false,
-        "colorSlot": null
+        "colorSlot": null,
+        "status": "no_budget",
+        "percent": null
       }
     ],
     "totalBudgetCents": 60000,
     "totalSpentCents": 43216,
-    "uncategorizedCents": 812
+    "uncategorizedCents": 812,
+    "spentInBudgetedCents": 41217,
+    "leftCents": 18783,
+    "percent": 69,
+    "asOf": "2026-11-28",
+    "daysLeft": 2
   },
   "needsReviewCount": 3,
   "uncategorizedCount": 1,
@@ -86,7 +95,10 @@
           "manualCreditLimitCents": null,
           "inOverview": true,
           "balanceUpdatedAt": "2026-11-28T21:00:00Z",
-          "setAsideCents": 0
+          "setAsideCents": 0,
+          "spendableCents": null,
+          "freeToSpendCents": null,
+          "breakdown": null
         },
         {
           "id": "acc-sav",
@@ -95,13 +107,35 @@
           "type": "depository",
           "subtype": "savings",
           "shown": true,
-          "balanceCents": null,
-          "availableCents": null,
+          "balanceCents": 250000,
+          "availableCents": 245000,
           "creditLimitCents": null,
           "manualCreditLimitCents": null,
           "inOverview": true,
           "balanceUpdatedAt": null,
-          "setAsideCents": 125000
+          "setAsideCents": 125000,
+          "spendableCents": 245000,
+          "freeToSpendCents": 120000,
+          "breakdown": [
+            {
+              "kind": "balance",
+              "label": "Balance",
+              "amountCents": 250000,
+              "goalId": null
+            },
+            {
+              "kind": "pending",
+              "label": "Pending",
+              "amountCents": 5000,
+              "goalId": null
+            },
+            {
+              "kind": "goal",
+              "label": "Vacation",
+              "amountCents": 125000,
+              "goalId": "goal-1"
+            }
+          ]
         }
       ]
     }

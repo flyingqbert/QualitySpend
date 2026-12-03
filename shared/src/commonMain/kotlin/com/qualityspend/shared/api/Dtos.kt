@@ -94,7 +94,28 @@ data class AccountDto(
      * (paused ones too: the money is still set aside). Not part of the bank's numbers.
      */
     val setAsideCents: Long = 0,
+    /**
+     * Server-computed: what the bank says can be spent from a checking or savings account (`available`, else
+     * `balance`). Null for cards and loans, without a balance, or from an older server.
+     */
+    val spendableCents: Long? = null,
+    /** Server-computed Free to spend: [spendableCents] − [setAsideCents]; below 0 when more is set aside than is there. */
+    val freeToSpendCents: Long? = null,
+    /**
+     * Server-computed: the account sheet's Free to spend breakdown, from the balance down to Free to spend (the lines
+     * add up to [freeToSpendCents]). Null when nothing is set aside here.
+     */
+    val breakdown: List<BreakdownLineDto>? = null,
 )
+
+/**
+ * One line of an account's Free to spend breakdown. [kind]: `balance` (the bank's balance, the row's headline),
+ * `available` (only available is reported), `pending` (balance − available, taken off), `adjustment` (available is
+ * higher than the balance: added), `goal` (a savings goal's money, taken off; [goalId] set). [amountCents] is the
+ * line's size: `pending`, `adjustment` and `goal` lines are never negative; the sign comes from [kind].
+ */
+@Serializable
+data class BreakdownLineDto(val kind: String, val label: String, val amountCents: Long, val goalId: String? = null)
 
 /** PATCH /v1/accounts/{id} */
 @Serializable
@@ -296,6 +317,10 @@ data class BudgetLineDto(
      * the same in every month shown), biggest first. Null: it shares the gray "Other".
      */
     val colorSlot: Int? = null,
+    /** Server-computed: `under` | `over` (remaining below 0) | `no_budget`. Null from an older server. */
+    val status: String? = null,
+    /** Server-computed: spent as a whole percent of budget + carry-in, uncapped (111). Null without a budget. */
+    val percent: Int? = null,
 )
 
 @Serializable
@@ -305,6 +330,16 @@ data class BudgetMonthDto(
     val totalBudgetCents: Long,
     val totalSpentCents: Long,
     val uncategorizedCents: Long,
+    /** Server-computed: spent in categories that have a budget ("$2,184.37 of $2,800"). Null from an older server. */
+    val spentInBudgetedCents: Long? = null,
+    /** Server-computed: [totalBudgetCents] − [spentInBudgetedCents]; negative is over. */
+    val leftCents: Long? = null,
+    /** Server-computed: [spentInBudgetedCents] as a whole percent of [totalBudgetCents] (0 without budgets), uncapped. */
+    val percent: Int? = null,
+    /** The person's today (yyyy-mm-dd, their time zone) that [daysLeft] counts from. */
+    val asOf: String? = null,
+    /** Server-computed: whole days left in [month] after [asOf] (0 = the last day); null when [month] isn't [asOf]'s month. */
+    val daysLeft: Int? = null,
 )
 
 @Serializable
@@ -537,11 +572,29 @@ data class BillMonthDto(
     val cards: List<BillCardDto>,
     /** The balance the month's bills come out of (from the sheet); null when there isn't one. */
     val balanceBeforeCents: Long? = null,
+    /** Server-computed: the bill cards' amounts added up. Null from an older server. */
+    val billsTotalCents: Long? = null,
+    /** Server-computed: the withholding cards' amounts added up. */
+    val withholdingTotalCents: Long? = null,
+    /** Server-computed: [balanceBeforeCents] − bills − withholding (the sheet's "Account Balance (New)"); null without a balance. */
+    val leftCents: Long? = null,
 )
 
 /** One month of a bill type's history (the bar chart). */
 @Serializable
 data class BillPointDto(val month: String, val amountCents: Long? = null, val payee: String? = null)
+
+/**
+ * GET /v1/bill-types/{id}/chart: a bill card's 12 months up to the month (oldest first) and the chart sheet's numbers
+ * over the months with an amount above $0 (all null when there are none). The average is in whole cents, rounded down.
+ */
+@Serializable
+data class BillHistoryDto(
+    val points: List<BillPointDto>,
+    val averageCents: Long? = null,
+    val highCents: Long? = null,
+    val lowCents: Long? = null,
+)
 
 /** Ties a bill card to a label (null clears it). */
 @Serializable

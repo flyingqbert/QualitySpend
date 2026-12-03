@@ -9,7 +9,10 @@ import com.qualityspend.db.uuidOrNull
 import com.qualityspend.shared.api.BillCardDto
 import com.qualityspend.shared.api.BillMonthDto
 import com.qualityspend.shared.api.BillPointDto
+import com.qualityspend.shared.api.BillHistoryDto
 import com.qualityspend.shared.api.BillTypeUpdate
+import com.qualityspend.shared.model.toHistoryDto
+import com.qualityspend.shared.model.withTotals
 import com.qualityspend.toUuidOr400
 import java.time.YearMonth
 import java.util.UUID
@@ -48,7 +51,7 @@ class BillsService(private val db: Db) {
         val before = one("SELECT balance_before_cents FROM bill_months WHERE user_id = ? AND month = ?", userId, month.atDay(1)) {
             it.getLong("balance_before_cents")
         }
-        return BillMonthDto(month.toString(), cards, before)
+        return BillMonthDto(month.toString(), cards, before).withTotals()
     }
 
     /** The 12 months up to [month] for one card (oldest first); a month without an amount has none. */
@@ -62,6 +65,9 @@ class BillsService(private val db: Db) {
             BillPointDto(m.toString(), v?.cents, v?.payee)
         }
     }
+
+    /** [history] plus the chart sheet's average / high / low (the shared math). */
+    suspend fun chart(userId: UUID, typeId: UUID, month: YearMonth): BillHistoryDto = history(userId, typeId, month).toHistoryDto()
 
     /** Ties a bill card to one of the person's labels (or clears it). Withholding can't have one (it's set by hand). */
     suspend fun update(userId: UUID, typeId: UUID, req: BillTypeUpdate): BillCardDto = db.tx {

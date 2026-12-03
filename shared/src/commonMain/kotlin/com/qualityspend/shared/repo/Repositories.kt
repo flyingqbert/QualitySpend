@@ -292,8 +292,8 @@ interface GoalsRepository {
 interface BillsRepository {
     fun month(month: kotlinx.datetime.YearMonth): StateFlow<Loadable<com.qualityspend.shared.model.BillMonth>>
     suspend fun refresh(month: kotlinx.datetime.YearMonth): ApiResult<com.qualityspend.shared.model.BillMonth>
-    /** The 12 months up to [month] for one card (oldest first). Not cached. */
-    suspend fun history(typeId: String, month: kotlinx.datetime.YearMonth): ApiResult<List<com.qualityspend.shared.model.BillPoint>>
+    /** The 12 months up to [month] for one card (oldest first) and the server's average / high / low. Not cached. */
+    suspend fun history(typeId: String, month: kotlinx.datetime.YearMonth): ApiResult<com.qualityspend.shared.model.BillHistory>
     /** Ties a bill card to a label (null clears it); its transactions fill months without an entry. */
     suspend fun setLabel(typeId: String, labelId: String?): ApiResult<Unit>
     /** One card's amount for [month] (withholding: saves the month's whole set, so the next month carries from it). */

@@ -92,7 +92,7 @@ and request changes are additive only (new fields with defaults); anything break
 | POST | `/v1/devices/sign-out-others` | Sign out every other device |
 | POST | `/v1/plaid/link-token` | Token for opening Plaid Link (`itemId` set = fix a connection) |
 | POST | `/v1/plaid/exchange` | Finish linking with Link's `publicToken` |
-| GET | `/v1/connections` | Linked banks, their accounts and status (`connected` / `needs_reauth`); each account's `setAsideCents` is what its active and reached savings goals hold (paused ones too) |
+| GET | `/v1/connections` | Linked banks, their accounts and status (`connected` / `needs_reauth`); each account's `setAsideCents` is what its active and reached savings goals hold (paused ones too), plus server-computed `spendableCents` (checking/savings: available, else balance), `freeToSpendCents` (spendable − set aside) and `breakdown` (the Free to spend lines: `balance`/`available`, `pending`/`adjustment`, one `goal` line per goal; null when nothing is set aside). `PATCH /v1/accounts/{id}` and Overview's connections carry the same |
 | POST | `/v1/connections/{id}/sync` | Sync now |
 | POST | `/v1/connections/{id}/reauth-complete` | Call after Plaid Link update mode succeeds |
 | DELETE | `/v1/connections/{id}` | Unlink a bank and delete its data |
@@ -112,11 +112,12 @@ and request changes are additive only (new fields with defaults); anything break
 | GET / POST | `/v1/rules` | List / create (`applyToPast` re-runs rules on old transactions) |
 | PUT / DELETE | `/v1/rules/{id}` | Edit / delete |
 | POST | `/v1/rules/reorder`, `/v1/rules/{id}/apply`, `/v1/rules/apply` | Order (first match wins) / apply one rule to past / run all rules (rule-filed transactions skip review) |
-| GET | `/v1/budgets/{month}` | Budget, carry-in, spent and remaining per category |
+| GET | `/v1/budgets/{month}` | Budget, carry-in, spent and remaining per category, with each line's `status` (`under`/`over`/`no_budget`) and uncapped `percent`; the month's `spentInBudgetedCents`, `leftCents`, `percent`, and `daysLeft` counted from `asOf` (the caller's today; null for another month). Overview's `budget` and the PUT/DELETE responses are the same shape |
 | GET | `/v1/overview?month=` | The app's Overview in one call: the month's budgets, needs-review count and first 5 rows, uncategorized count, connections, and `goalsSummary` for the Saving card: `goals` (the goals holding money; same shape as `/v1/goals`) plus server totals over them, `count`, `totalSavedCents`, `totalGoalCents` |
 | PUT / DELETE | `/v1/budgets/{month}/{categoryId}` | Override / restore one month's budget |
-| GET | `/v1/bills/{month}` | Bills cards for a month: entry (imported sheet) or the sum of labeled transactions, plus the balance before |
-| GET | `/v1/bill-types/{id}/history?month=YYYY-MM` | A bill card's 12 months up to `month` |
+| GET | `/v1/bills/{month}` | Bills cards for a month: entry (imported sheet) or the sum of labeled transactions, plus the balance before and the server's `billsTotalCents`, `withholdingTotalCents` and `leftCents` (null without a balance); every bills write returns the same |
+| GET | `/v1/bill-types/{id}/history?month=YYYY-MM` | A bill card's 12 months up to `month` (kept for older apps; use `/chart`) |
+| GET | `/v1/bill-types/{id}/chart?month=YYYY-MM` | The same 12 `points`, plus `averageCents` (rounded down), `highCents`, `lowCents` over the months above $0 (null without any) |
 | PATCH | `/v1/bill-types/{id}` | Tie a bill card to a label (`labelId`) or clear it (`clearLabel`); not withholding |
 | PUT | `/v1/bills/{month}/types/{id}` | Set a card's amount for a month (withholding: saves the month's set; later months carry it) |
 | DELETE | `/v1/bills/{month}/types/{id}` | Remove a bill amount typed in for the month (the card shows "—" again) |

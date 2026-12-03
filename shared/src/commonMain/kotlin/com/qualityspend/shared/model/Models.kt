@@ -181,7 +181,13 @@ data class Account(
     val inOverview: Boolean = true,
     /** Set aside on paper in this account's savings goals (server's sum; see `setAsideIn` for a live one). */
     val setAside: Money = Money.ZERO,
+    /** The server's Free to spend (null from an older server or the fakes); see `spendable` / `freeToSpend`. */
+    val freeToSpendFigures: FreeToSpendFigures? = null,
 ) {
+    /** [freeToSpendFigures] while this account still has the numbers they were worked out from. */
+    internal val serverFreeToSpend: FreeToSpendFigures?
+        get() = freeToSpendFigures?.takeIf { it.type == type && it.balance == balance && it.available == available && it.setAside == setAside }
+
     /** The limit to show: the typed-in one, else the bank's. */
     val effectiveCreditLimit: Money? get() = manualCreditLimit ?: creditLimit
     /** A card or a credit line (e.g. a HELOC, which Plaid types as a loan with a limit): show what's left. */
@@ -236,7 +242,13 @@ data class BudgetLine(
     val rollover: Boolean,
     /** Chart color 0..5 (most spending over the last 12 months, same in every month); null = the gray "Other". */
     val colorSlot: Int? = null,
-)
+    /** The server's status and percent (null from an older server or the fakes); see `display()`. */
+    val figures: BudgetLineFigures? = null,
+) {
+    /** [figures] while this line still has the numbers they were worked out from. */
+    internal val serverFigures: BudgetLineFigures?
+        get() = figures?.takeIf { it.budget == budget && it.carryIn == carryIn && it.spent == spent && it.remaining == remaining }
+}
 
 data class BudgetMonth(
     val month: YearMonth,
@@ -245,9 +257,16 @@ data class BudgetMonth(
     /** Everything spent this month, including no-budget categories and Uncategorized. */
     val totalSpent: Money,
     val uncategorized: Money,
+    /** The server's month totals (null from an older server or the fakes); see `summary()`. */
+    val figures: BudgetMonthFigures? = null,
 ) {
-    /** Spent in categories that have a budget ("$2,184.37 of $2,800"). */
-    val spentInBudgeted: Money get() = lines.filter { it.budget != null }.map { it.spent }.sum()
+    /** [figures] while this month still has the lines and total they were worked out from. */
+    internal val serverFigures: BudgetMonthFigures?
+        get() = figures?.takeIf { it.totalBudget == totalBudget && it.lines == lines }
+
+    /** Spent in categories that have a budget ("$2,184.37 of $2,800"): the server's, else worked out here. */
+    val spentInBudgeted: Money get() = serverFigures?.spentInBudgeted ?: localSpentInBudgeted
+    internal val localSpentInBudgeted: Money get() = lines.filter { it.budget != null }.map { it.spent }.sum()
     val budgetedLines: List<BudgetLine> get() = lines.filter { it.budget != null }
 }
 

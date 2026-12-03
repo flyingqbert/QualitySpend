@@ -1,6 +1,8 @@
 package com.qualityspend.shared.display
 
 import com.qualityspend.shared.model.Account
+import com.qualityspend.shared.model.BreakdownAmount
+import com.qualityspend.shared.model.BreakdownRole
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.SavingsGoal
 import com.qualityspend.shared.model.sum
@@ -10,7 +12,10 @@ import com.qualityspend.shared.model.sum
  * pending charges) when it reports one, else the balance. Free to spend starts from this. Null for cards
  * and loans, which can't hold savings goals.
  */
-val Account.spendable: Money? get() = if (type == "depository") available ?: balance else null
+val Account.spendable: Money? get() = serverFreeToSpend?.spendable ?: localSpendable
+
+/** [spendable] worked out here (what the server sends as `spendableCents`). */
+internal val Account.localSpendable: Money? get() = if (type == "depository") available ?: balance else null
 
 /** The goals whose money sits in this account (active and reached; paused ones too: the money is still set aside). */
 fun Account.goalsIn(goals: List<SavingsGoal>): List<SavingsGoal> = goals.filter { it.accountId == id && it.status.holdsMoney }
@@ -21,8 +26,12 @@ fun Account.goalsIn(goals: List<SavingsGoal>): List<SavingsGoal> = goals.filter 
  */
 fun Account.setAsideIn(goals: List<SavingsGoal>?): Money = goals?.let { goalsIn(it).map { g -> g.saved }.sum() } ?: setAside
 
-/** "Free to spend" = [spendable] − set aside; null when the bank hasn't reported a balance. */
-fun Account.freeToSpend(setAside: Money): Money? = spendable?.let { it - setAside }
+/**
+ * "Free to spend" = [spendable] − set aside; null when the bank hasn't reported a balance. The server's
+ * (`freeToSpendCents`) when [setAside] is the total it used, else worked out here (a goal edit not yet refreshed).
+ */
+fun Account.freeToSpend(setAside: Money): Money? =
+    serverFreeToSpend?.takeIf { it.setAside == setAside }?.freeToSpend ?: spendable?.let { it - setAside }
 
 const val FREE_TO_SPEND = "Free to spend"
 
@@ -65,46 +74,64 @@ data class SetAsideBreakdown(
 )
 
 /**
- * The breakdown for this account's settings sheet, or null when nothing is set aside here. [goals] null
- * (not loaded, or failed): one "Set aside" line with the server's total, so the sheet always explains a row
- * that says "set aside".
+ * The breakdown for this account's settings sheet, or null when nothing is set aside here. The server's lines
+ * (`breakdown`) while they name the same goals and amounts as [goals] (or [goals] aren't loaded); else worked out
+ * here, so a goal edit shows at once. Without either: one "Set aside" line with the server's total, so the sheet
+ * always explains a row that says "set aside".
  */
 fun Account.setAsideBreakdown(goals: List<SavingsGoal>?): SetAsideBreakdown? {
-    val goalLines: List<Pair<String, Money>> = if (goals != null) {
-        goalsIn(goals).filter { it.saved.cents != 0L }.map { it.name to it.saved }
-    } else {
-        listOfNotNull(setAside.takeIf { it.cents != 0L }?.let { "Set aside" to it })
+    val live = goals?.let { goalLines(it) }
+    serverFreeToSpend?.breakdown?.let { server ->
+        if (live == null || live == server.filter { it.role == BreakdownRole.Goal }) return formatBreakdown(server)
     }
+    val goalLines = live ?: listOfNotNull(setAside.takeIf { it.cents != 0L }?.let { BreakdownAmount(BreakdownRole.SetAside, "Set aside", it) })
     if (goalLines.isEmpty()) return null
-    val setAside = goalLines.map { it.second }.sum()
-    val spoken = mutableListOf<String>()
-    val lines = mutableListOf<BreakdownLine>()
+    return formatBreakdown(breakdownAmounts(goalLines))
+}
+
+/** One line per goal in this account that holds money (none at $0), in [goals]' order. */
+internal fun Account.goalLines(goals: List<SavingsGoal>): List<BreakdownAmount> =
+    goalsIn(goals).filter { it.saved.cents != 0L }.map { BreakdownAmount(BreakdownRole.Goal, it.name, it.saved, it.id) }
+
+/**
+ * The breakdown's numbers: from the row's headline (the balance; "Available (balance not reported)" when only that's
+ * reported), the bank's pending difference, then [goalLines]. What the server sends as `breakdown`.
+ */
+internal fun Account.breakdownAmounts(goalLines: List<BreakdownAmount>): List<BreakdownAmount> {
+    val lines = mutableListOf<BreakdownAmount>()
     val bal = balance
     val avail = available
     when {
         bal != null -> {
-            lines += BreakdownLine("Balance", bal.format(), BreakdownLineKind.Balance)
-            spoken += "Balance ${bal.format()}"
+            lines += BreakdownAmount(BreakdownRole.Balance, "Balance", bal)
             // The row shows the balance; Free to spend starts from "available": show the difference so the lines add up.
             val pending = if (avail != null) bal - avail else Money.ZERO
-            if (pending.cents > 0) {
-                lines += BreakdownLine("Pending", "(${pending.format()})", BreakdownLineKind.Subtraction)
-                spoken += "pending ${pending.format()}"
-            } else if (pending.cents < 0) {
-                lines += BreakdownLine("Bank adjustment", "+${pending.abs.format()}", BreakdownLineKind.Adjustment)
-                spoken += "bank adjustment plus ${pending.abs.format()}"
-            }
+            if (pending.cents > 0) lines += BreakdownAmount(BreakdownRole.Pending, "Pending", pending)
+            else if (pending.cents < 0) lines += BreakdownAmount(BreakdownRole.Adjustment, "Bank adjustment", pending.abs)
         }
-        avail != null -> {
-            lines += BreakdownLine("Available (balance not reported)", avail.format(), BreakdownLineKind.Balance)
-            spoken += "Available ${avail.format()}"
+        avail != null -> lines += BreakdownAmount(BreakdownRole.Available, "Available (balance not reported)", avail)
+    }
+    return lines + goalLines
+}
+
+private fun Account.formatBreakdown(amounts: List<BreakdownAmount>): SetAsideBreakdown {
+    val lines = amounts.map { a ->
+        when (a.role) {
+            BreakdownRole.Balance, BreakdownRole.Available -> BreakdownLine(a.label, a.amount.format(), BreakdownLineKind.Balance)
+            BreakdownRole.Pending, BreakdownRole.Goal, BreakdownRole.SetAside -> BreakdownLine(a.label, "(${a.amount.format()})", BreakdownLineKind.Subtraction)
+            BreakdownRole.Adjustment -> BreakdownLine(a.label, "+${a.amount.format()}", BreakdownLineKind.Adjustment)
         }
     }
-    goalLines.forEach { (name, saved) ->
-        lines += BreakdownLine(name, "(${saved.format()})", BreakdownLineKind.Subtraction)
-        spoken += "$name ${saved.format()} set aside"
-    }
-    val free = freeToSpend(setAside)
+    val spoken = amounts.map { a ->
+        when (a.role) {
+            BreakdownRole.Balance -> "Balance ${a.amount.format()}"
+            BreakdownRole.Available -> "Available ${a.amount.format()}"
+            BreakdownRole.Pending -> "pending ${a.amount.format()}"
+            BreakdownRole.Adjustment -> "bank adjustment plus ${a.amount.format()}"
+            BreakdownRole.Goal, BreakdownRole.SetAside -> "${a.label} ${a.amount.format()} set aside"
+        }
+    }.toMutableList()
+    val free = freeToSpend(amounts.filter { it.role.isSetAside }.map { it.amount }.sum())
     val over = free?.isNegative == true
     spoken += "free to spend " + (free?.formatSigned() ?: "not reported yet")
     if (over) spoken += overSetAsideText(free)

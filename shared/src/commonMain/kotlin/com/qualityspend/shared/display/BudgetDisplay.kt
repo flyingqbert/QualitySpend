@@ -48,8 +48,9 @@ fun BudgetLine.display(): BudgetLineDisplay {
     }
     val available = b + carryIn
     val left = remaining ?: (available - spent)
-    val over = left.isNegative
-    val pct = if (available.cents <= 0) (if (spent.cents > 0) 100 else 0) else (spent.cents * 100.0 / available.cents).roundToInt()
+    val server = serverFigures
+    val over = server?.let { it.status == BudgetStatus.Over } ?: left.isNegative
+    val pct = server?.percent ?: localPercent()!!
     val progress = if (available.cents <= 0) (if (spent.cents > 0) 1f else 0f) else (spent.cents.toFloat() / available.cents).coerceIn(0f, 1f)
     val status = if (over) "Over by ${left.abs.format()}" else "${left.format()} left"
     val carry = when {
@@ -70,6 +71,26 @@ fun BudgetLine.display(): BudgetLineDisplay {
         accessibilityText = "$categoryName, ${spent.format()} of ${b.formatShort()}, " +
             (if (over) "over by ${left.abs.format()}" else "${left.format()} left") + ", $pct% of budget",
     )
+}
+
+/** Spent as a whole percent of budget + carry-in, uncapped; null without a budget. The math the server sends as `percent`. */
+internal fun BudgetLine.localPercent(): Int? {
+    val b = budget ?: return null
+    val available = b + carryIn
+    return if (available.cents <= 0) (if (spent.cents > 0) 100 else 0) else (spent.cents * 100.0 / available.cents).roundToInt()
+}
+
+/** Under / Over (what's left, carry-in included, below $0) / NoBudget. The math the server sends as `status`. */
+internal fun BudgetLine.localStatus(): BudgetStatus {
+    val b = budget ?: return BudgetStatus.NoBudget
+    val left = remaining ?: (b + carryIn - spent)
+    return if (left.isNegative) BudgetStatus.Over else BudgetStatus.Under
+}
+
+/** The month's budgeted spending as a whole percent of [BudgetMonth.totalBudget] (0 without budgets), uncapped. */
+internal fun BudgetMonth.localPercent(): Int {
+    val spent = localSpentInBudgeted
+    return if (totalBudget.cents == 0L) 0 else (spent.cents * 100.0 / totalBudget.cents).roundToInt()
 }
 
 /** The month header on Overview and Budgets. */
@@ -97,11 +118,17 @@ data class BudgetMonthSummary(
     val rolloverText: String,
 )
 
+/**
+ * The header's numbers are the server's (`spentInBudgetedCents`, `leftCents`, `percent`, and `daysLeft` when the
+ * server's today is [today]) while this month still has the lines they came from; else the same math here.
+ */
 fun BudgetMonth.summary(today: LocalDate): BudgetMonthSummary {
+    val server = serverFigures
     val spent = spentInBudgeted
-    val left = totalBudget - spent
-    val pct = if (totalBudget.cents == 0L) 0 else (spent.cents * 100.0 / totalBudget.cents).roundToInt()
-    val days = Formatters.daysLeftText(month, today)
+    val left = server?.left ?: (totalBudget - spent)
+    val pct = server?.percent ?: localPercent()
+    val days = server?.takeIf { it.asOf == today }?.let { s -> s.daysLeft?.let { Formatters.daysLeftText(it) } }
+        ?: Formatters.daysLeftText(month, today)
     val budgeted = budgetedLines
     return BudgetMonthSummary(
         title = Formatters.monthTitle(month),

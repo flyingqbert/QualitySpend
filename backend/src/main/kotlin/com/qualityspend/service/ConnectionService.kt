@@ -19,6 +19,7 @@ import com.qualityspend.shared.api.ConnectionDto
 import com.qualityspend.shared.api.LinkTokenRequest
 import com.qualityspend.shared.api.LinkTokenResponse
 import com.qualityspend.shared.api.SyncResultDto
+import com.qualityspend.shared.model.withFreeToSpend
 import com.qualityspend.toUuidOr400
 import kotlinx.serialization.json.JsonPrimitive
 import org.slf4j.LoggerFactory
@@ -44,7 +45,8 @@ class ConnectionService(
             "SELECT item_id, $ACCOUNT_COLUMNS FROM accounts WHERE user_id = ? ORDER BY name",
             userId,
         ) { it.uuid("item_id") to it.accountDto() }
-            .groupBy({ it.first }, { it.second })
+        val goals = goalsOf(userId)
+        val byItem = accounts.map { (item, a) -> item to a.withFreeToSpend(goals) }.groupBy({ it.first }, { it.second })
         query(
             """SELECT id, institution_name, status, last_synced_at, history_ready FROM plaid_items
                WHERE user_id = ? ORDER BY created_at""",
@@ -57,7 +59,7 @@ class ConnectionService(
                 status = ItemStatus.parse(it.getString("status")).connectionStatus.wire,
                 lastSyncedAt = it.instantOrNull("last_synced_at")?.toString(),
                 historyPending = !it.getBoolean("history_ready"),
-                accounts = accounts[id].orEmpty(),
+                accounts = byItem[id].orEmpty(),
             )
         }
     }
@@ -83,7 +85,7 @@ class ConnectionService(
             u.clearCreditLimit -> update("UPDATE accounts SET credit_limit_manual = NULL WHERE id = ?", accountId)
             u.creditLimitCents != null -> update("UPDATE accounts SET credit_limit_manual = ? WHERE id = ?", u.creditLimitCents, accountId)
         }
-        one("SELECT $ACCOUNT_COLUMNS FROM accounts WHERE id = ?", accountId) { it.accountDto() }!!
+        one("SELECT $ACCOUNT_COLUMNS FROM accounts WHERE id = ?", accountId) { it.accountDto() }!!.withFreeToSpend(goalsOf(userId))
     }
 
     /** A short-lived token the app uses to open Plaid Link — or, with an itemId, to fix a connection (update mode). */

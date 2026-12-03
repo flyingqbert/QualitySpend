@@ -1,0 +1,53 @@
+{
+  "month": "2026-11",
+  "cards": [
+    {
+      "typeId": "bill-electric",
+      "name": "Electric",
+      "kind": "bill",
+      "amountCents": 20001,
+      "payee": "City Power",
+      "paid": true,
+      "source": "label",
+      "labelId": "lbl-electric",
+      "labelName": "Bill: Electric"
+    },
+    {
+      "typeId": "bill-phone",
+      "name": "Phone",
+      "kind": "bill",
+      "amountCents": 16255,
+      "payee": "AT&T",
+      "paid": false,
+      "source": "manual",
+      "labelId": null,
+      "labelName": null
+    },
+    {
+      "typeId": "bill-water",
+      "name": "Water",
+      "kind": "bill",
+      "amountCents": null,
+      "payee": null,
+      "paid": false,
+      "source": null,
+      "labelId": null,
+      "labelName": null
+    },
+    {
+      "typeId": "hold-mortgage",
+      "name": "Mortgage holdout",
+      "kind": "withholding",
+      "amountCents": 85000,
+      "payee": null,
+      "paid": false,
+      "source": "carried",
+      "labelId": null,
+      "labelName": null
+    }
+  ],
+  "balanceBeforeCents": 480000,
+  "billsTotalCents": 36256,
+  "withholdingTotalCents": 85000,
+  "leftCents": 358744
+}

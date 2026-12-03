@@ -80,7 +80,8 @@ class FakeBillsRepository(private val failNext: () -> AppError? = { null }) : Bi
         return ApiResult.Ok(data(month)).also { flow(month).value = Loadable(it.value) }
     }
 
-    override suspend fun history(typeId: String, month: YearMonth): ApiResult<List<BillPoint>> = ApiResult.Ok(FakeBills.history(typeId, month))
+    override suspend fun history(typeId: String, month: YearMonth): ApiResult<com.qualityspend.shared.model.BillHistory> =
+        ApiResult.Ok(com.qualityspend.shared.model.BillHistory(FakeBills.history(typeId, month)))
 
     override suspend fun setAmount(typeId: String, month: YearMonth, amount: Money): ApiResult<BillMonth> {
         if (month == FakeBills.month) current = current.copy(cards = current.cards.map { if (it.typeId == typeId) it.copy(amount = amount, carried = false, manual = it.kind == BillKind.Bill, paid = it.kind != BillKind.Bill && it.paid) else it })

@@ -115,6 +115,19 @@ computed with the shared `RetirementMath` as of the user's month. `Retirement.ho
 values while they match the answers on screen and fall back to the same math on the device for an optimistic edit not
 yet refreshed, a returns-slider preview or the editors' and wizard's previews. The web app reads `projection` directly.
 
+**Free to spend, budget month, bills (W0.5 gaps 6–8)**, same pattern: the server fills the derived DTO fields with the shared
+functions in `model/DerivedValuesMapping.kt` (`AccountDto.withFreeToSpend(goals)`, `BudgetMonthDto.withFigures(today)`,
+`BillMonthDto.withTotals()`, `List<BillPointDto>.toHistoryDto()`), and the mappers keep them on the models as `figures`
+(`Account.freeToSpendFigures`, `BudgetLine.figures`, `BudgetMonth.figures`, `BillMonth.figures`, `BillHistory.summary`) with
+the numbers they came from. The display functions below use them while the model still holds those numbers and fall back to
+the same math otherwise (a copy edited in place, the fakes, an older server): `account.spendable` / `freeToSpend(setAside)`
+(the server's when `setAside` is its total) / `setAsideBreakdown(goals)` (the server's lines while they name the same goals
+and amounts as the loaded goals, or goals aren't loaded, so the sheet names each goal instead of one "Set aside" line; live
+goals that differ, e.g. an add not yet refreshed, are worked out here); `BudgetLine.display()` (status, percent);
+`BudgetMonth.spentInBudgeted` and `summary(today)` (left, percent, and days left when the server's `asOf` is `today`);
+`BillMonth.billsTotal` / `withholdingTotal` / `left`; `BillHistory.stats()`. Still worked out on the device: bar fills
+(`progress`, from the same numbers), the spending bar's shares, and the typing/optimistic cases listed above.
+
 ## Results and errors
 
 Every suspend call that can fail returns `ApiResult<T>` (`shared.core`); nothing throws to the UI.
@@ -250,8 +263,10 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   /*null: nothing that month, "—"*/, payee?, paid, fromLabel /*the month's transactions with labelId, not the sheet*/,
   labelId?, labelName?)`. `BillPoint(month, amount?, payee?)`. A card shows in a month that has an amount, or had one the
   month before (keeps its place while the bill is due). `BillsRepository`: `month(m)` / `refresh(m)` (cached; reloads on
-  data changes), `history(typeId, month)` (12 months, not cached), `setLabel(typeId, labelId?)`. Display (`BillsDisplay.kt`):
-  `amountText`, `accessibilityText`, `List<BillPoint>.stats()` (average/high/low over months above $0), `payeeChanges()`,
+  data changes), `history(typeId, month)` → `BillHistory(points, summary)` (12 months and the server's average/high/low, from
+  `GET /v1/bill-types/{id}/chart`; not cached), `setLabel(typeId, labelId?)`. Display (`BillsDisplay.kt`):
+  `amountText`, `accessibilityText`, `BillHistory.stats()` (the server's average/high/low; `List<BillPoint>.stats()` works
+  them out: over months above $0, average rounded down to the cent), `payeeChanges()`,
   `BillPoint.caption()`, `subtitle` (payee, or "From last month"). Withholding is set by hand (`setAmount`) and never from
   a label: a month without any withholding entries shows the latest earlier month's set (`carried`), and setting one saves
   that month's whole set. `setBalanceBefore(month, money?)` is the person's own snapshot; the math (`left`) needs it.

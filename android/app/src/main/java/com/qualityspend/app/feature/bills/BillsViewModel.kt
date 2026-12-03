@@ -327,7 +327,7 @@ class BillsViewModel(
                 val s = l.sheet?.takeIf { it.typeId == typeId } ?: return@update l
                 l.copy(
                     sheet = when (r) {
-                        is ApiResult.Ok -> s.copy(points = r.value, loading = false, stats = r.value.stats(), changes = r.value.payeeChanges(), selected = r.value.lastIndex)
+                        is ApiResult.Ok -> r.value.points.let { p -> s.copy(points = p, loading = false, stats = r.value.stats(), changes = p.payeeChanges(), selected = p.lastIndex) }
                         is ApiResult.Err -> s.copy(loading = false, error = r.error.readMessage)
                     },
                 )

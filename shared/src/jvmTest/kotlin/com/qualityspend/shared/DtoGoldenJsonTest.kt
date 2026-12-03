@@ -4,6 +4,9 @@ import com.qualityspend.shared.api.AccountDto
 import com.qualityspend.shared.api.AutoIncreaseDto
 import com.qualityspend.shared.api.BudgetLineDto
 import com.qualityspend.shared.api.BudgetMonthDto
+import com.qualityspend.shared.api.BillCardDto
+import com.qualityspend.shared.api.BillMonthDto
+import com.qualityspend.shared.api.BillPointDto
 import com.qualityspend.shared.api.ConnectionDto
 import com.qualityspend.shared.api.ErrorResponse
 import com.qualityspend.shared.api.GoalsSummaryDto
@@ -24,6 +27,11 @@ import com.qualityspend.shared.model.RetirementMath
 import com.qualityspend.shared.model.RetirementPerson
 import com.qualityspend.shared.model.RetirementSettings
 import com.qualityspend.shared.model.projectionDto
+import com.qualityspend.shared.model.toHistoryDto
+import com.qualityspend.shared.model.withFigures
+import com.qualityspend.shared.model.withFreeToSpend
+import com.qualityspend.shared.model.withTotals
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
@@ -47,6 +55,8 @@ class DtoGoldenJsonTest {
     @Test fun goalEntriesPage() = golden("goal-entries-page", entriesPage)
     @Test fun overview() = golden("overview", overview)
     @Test fun retirement() = golden("retirement", retirement)
+    @Test fun billMonth() = golden("bill-month", billMonth)
+    @Test fun billChart() = golden("bill-chart", billChart)
     @Test fun error() = golden("error", ErrorResponse("bad_request", "Goal must be more than $0", field = "goalCents"))
 
     private inline fun <reified T> golden(name: String, value: T) = golden(name, value, serializer<T>())
@@ -115,6 +125,21 @@ class DtoGoldenJsonTest {
             RetirementDto(settings, listOf(dto), RetirementMath.projectionDto(listOf(person), RetirementSettings(), YearMonth(2026, 11)))
         }
 
+        val billMonth = BillMonthDto(
+            month = "2026-11",
+            cards = listOf(
+                BillCardDto("bill-electric", "Electric", "bill", 20_001, payee = "City Power", paid = true, source = "label", labelId = "lbl-electric", labelName = "Bill: Electric"),
+                BillCardDto("bill-phone", "Phone", "bill", 16_255, payee = "AT&T", source = "manual"),
+                BillCardDto("bill-water", "Water", "bill"),
+                BillCardDto("hold-mortgage", "Mortgage holdout", "withholding", 85_000, source = "carried"),
+            ),
+            balanceBeforeCents = 480_000,
+        ).withTotals()
+
+        val billChart = listOf(
+            BillPointDto("2026-09", 0), BillPointDto("2026-10", 15_000, "City Power"), BillPointDto("2026-11", 20_001, "City Power"),
+        ).toHistoryDto()
+
         val overview = OverviewDto(
             month = "2026-11",
             budget = BudgetMonthDto(
@@ -124,7 +149,7 @@ class DtoGoldenJsonTest {
                     BudgetLineDto("cat-fun", "Fun", budgetCents = null, carryInCents = 0, spentCents = 1_999, remainingCents = null, rollover = false),
                 ),
                 totalBudgetCents = 60_000, totalSpentCents = 43_216, uncategorizedCents = 812,
-            ),
+            ).withFigures(LocalDate(2026, 11, 28)),
             needsReviewCount = 3,
             uncategorizedCount = 1,
             reviewPreview = listOf(transaction),
@@ -136,8 +161,11 @@ class DtoGoldenJsonTest {
                             id = "acc-1", name = "BCU Visa Signature", mask = "4417", type = "credit", subtype = "credit card",
                             balanceCents = 123_456, availableCents = 876_544, creditLimitCents = 1_000_000, inOverview = true,
                             balanceUpdatedAt = "2026-11-28T21:00:00Z",
-                        ),
-                        AccountDto(id = "acc-sav", name = "Savings", mask = "0001", type = "depository", subtype = "savings", shown = true, setAsideCents = 125_000),
+                        ).withFreeToSpend(listOf(goal)),
+                        AccountDto(
+                            id = "acc-sav", name = "Savings", mask = "0001", type = "depository", subtype = "savings", shown = true,
+                            balanceCents = 250_000, availableCents = 245_000, setAsideCents = 125_000,
+                        ).withFreeToSpend(listOf(goal)),
                     ),
                 ),
             ),

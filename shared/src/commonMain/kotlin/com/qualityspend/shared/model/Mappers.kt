@@ -70,7 +70,7 @@ internal fun AccountDto.toDomain() = Account(
     manualCreditLimit = manualCreditLimitCents?.let(::Money),
     inOverview = inOverview,
     setAside = Money(setAsideCents),
-)
+).let { a -> a.copy(freeToSpendFigures = freeToSpendFigures(a)) }
 internal fun ConnectionDto.toDomain() = Connection(
     id = id,
     institutionName = institutionName,
@@ -90,8 +90,19 @@ internal fun com.qualityspend.shared.api.BillCardDto.toDomain() = BillCard(
     manual = source == "manual",
 )
 
-internal fun com.qualityspend.shared.api.BillMonthDto.toDomain() =
-    BillMonth(YearMonth.parse(month), cards.map { it.toDomain() }, balanceBeforeCents?.let(::Money))
+internal fun com.qualityspend.shared.api.BillMonthDto.toDomain(): BillMonth {
+    val cards = cards.map { it.toDomain() }
+    val before = balanceBeforeCents?.let(::Money)
+    val figures = if (billsTotalCents != null && withholdingTotalCents != null) {
+        BillMonthFigures(cards, before, Money(billsTotalCents), Money(withholdingTotalCents), leftCents?.let(::Money))
+    } else null
+    return BillMonth(YearMonth.parse(month), cards, before, figures)
+}
+
+internal fun com.qualityspend.shared.api.BillHistoryDto.toDomain() = BillHistory(
+    points = points.map { it.toDomain() },
+    summary = if (averageCents != null && highCents != null && lowCents != null) BillStatsAmounts(Money(averageCents), Money(highCents), Money(lowCents)) else null,
+)
 
 internal fun com.qualityspend.shared.api.BillPointDto.toDomain() = BillPoint(YearMonth.parse(month), amountCents?.let(::Money), payee)
 
@@ -104,15 +115,23 @@ internal fun BudgetLineDto.toDomain() = BudgetLine(
     remaining = remainingCents?.let(::Money),
     rollover = rollover,
     colorSlot = colorSlot,
-)
+).let { l ->
+    val st = status?.let { budgetStatusFromWire(it) } ?: return@let l
+    l.copy(figures = BudgetLineFigures(l.budget, l.carryIn, l.spent, l.remaining, st, percent))
+}
 
-internal fun BudgetMonthDto.toDomain() = BudgetMonth(
-    month = YearMonth.parse(month),
-    lines = lines.map { it.toDomain() },
-    totalBudget = Money(totalBudgetCents),
-    totalSpent = Money(totalSpentCents),
-    uncategorized = Money(uncategorizedCents),
-)
+internal fun BudgetMonthDto.toDomain(): BudgetMonth {
+    val m = BudgetMonth(
+        month = YearMonth.parse(month),
+        lines = lines.map { it.toDomain() },
+        totalBudget = Money(totalBudgetCents),
+        totalSpent = Money(totalSpentCents),
+        uncategorized = Money(uncategorizedCents),
+    )
+    if (spentInBudgetedCents == null || leftCents == null || percent == null) return m
+    val asOf = asOf?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    return m.copy(figures = BudgetMonthFigures(m.lines, m.totalBudget, Money(spentInBudgetedCents), Money(leftCents), percent, asOf, daysLeft))
+}
 
 internal fun OverviewDto.toDomain() = Overview(
     month = YearMonth.parse(month),
