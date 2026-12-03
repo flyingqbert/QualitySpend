@@ -27,6 +27,8 @@ class AppConfigTest {
     @Test fun `local shortcuts only work locally`() {
         val local = load("APP_ENV" to "local", "DEV_AUTH_ENABLED" to "true", "PLAID_WEBHOOK_VERIFY" to "false")
         assertTrue(local.devAuthEnabled)
+        assertFalse(load("APP_ENV" to "local").devAuthEnabled) // local alone isn't enough
+        assertFalse(load("APP_ENV" to "local", "DEV_AUTH_ENABLED" to "false").devAuthEnabled)
         assertFalse(local.plaidWebhookVerify)
 
         val prod = AppConfig.load(base + prodDb + mapOf("APP_ENV" to "production", "DEV_AUTH_ENABLED" to "true", "PLAID_WEBHOOK_VERIFY" to "false"), noFile)

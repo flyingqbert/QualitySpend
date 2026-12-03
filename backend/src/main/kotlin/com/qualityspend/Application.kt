@@ -35,6 +35,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationStopping
 import io.ktor.server.application.install
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
@@ -157,6 +158,8 @@ fun Application.module(services: Services) {
     installAuth(services.firebaseProjectId, services.devAuthEnabled)
     // Monthly savings contributions, hourly; launched in the Application's scope, so it stops with the server.
     if (services.runSavingsTicker) services.savingsTicker.start(this)
+    // Background syncs live in their own scope; cancel it when the server stops.
+    monitor.subscribe(ApplicationStopping) { services.scheduler.close() }
 
     routing {
         get("/health") {

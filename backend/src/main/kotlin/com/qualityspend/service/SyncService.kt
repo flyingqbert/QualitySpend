@@ -17,6 +17,7 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -43,7 +44,25 @@ class SyncService(
     internal val clock get() = savings.clock
     private val locks = ConcurrentHashMap<UUID, Mutex>()
 
+    /**
+     * Syncs one Plaid item. Two syncs of the same item never apply at the same time:
+     *  - within this process, a per-item [Mutex] queues them (the second waits, then fetches from the new cursor);
+     *  - across processes (a webhook on one instance, "Sync now" on another), the apply transaction takes a
+     *    per-item Postgres advisory lock ([lockItem]) and re-reads the cursor. If another sync committed since
+     *    this one fetched, its pages are stale: it discards them and fetches again from the stored cursor.
+     * So the second caller waits rather than skips, and nothing it fetched is applied twice.
+     * Plaid calls happen outside any DB transaction; every page of one sync is applied in one transaction.
+     */
     suspend fun sync(itemId: UUID): SyncResultDto = locks.computeIfAbsent(itemId) { Mutex() }.withLock {
+        repeat(MAX_STALE_RETRIES) {
+            syncOnce(itemId)?.let { return@withLock it }
+            log.info("Item {} was synced elsewhere meanwhile; fetching again from the new cursor", itemId)
+        }
+        throw IllegalStateException("Sync of item $itemId kept racing another sync; gave up after $MAX_STALE_RETRIES tries")
+    }
+
+    /** One fetch-and-apply pass; null when another sync committed first and the fetched pages were dropped. */
+    private suspend fun syncOnce(itemId: UUID): SyncResultDto? {
         data class Item(val userId: UUID, val token: String, val cursor: String?)
         val item = db.tx {
             one("SELECT user_id, access_token_enc, sync_cursor FROM plaid_items WHERE id = ?", itemId) {
@@ -84,24 +103,33 @@ class SyncService(
         // Every sync refreshes balances (Plaid's cached ones; free with Transactions) and picks up
         // accounts that show up after linking (e.g. a second card on the same login).
         val accounts = plaid.getAccounts(item.token).accounts
-        db.tx { upsertAccounts(item.userId, itemId, accounts) }
-
         db.tx {
+            lockItem(itemId)
+            upsertAccounts(item.userId, itemId, accounts)
+        }
+
+        // Every page of this sync is applied in this one transaction, under the item's lock.
+        val applied = db.tx {
+            lockItem(itemId)
+            val stored = one("SELECT sync_cursor FROM plaid_items WHERE id = ?", itemId) { it.getString("sync_cursor") }
+            if (stored != item.cursor) return@tx false // another sync got here first: these pages are stale
+
             val accounts = accountIds(item.userId)
             val ctx = ApplyContext(item.userId, loadRules(item.userId), categorizer.starterIds(this, item.userId), accounts)
             // Order matters: a posted charge (in "added") inherits from its pending version before
             // the pending version is deleted (in "removed").
             added.forEach { applyAdded(ctx, it) }
             modified.forEach { applyModified(ctx, it) }
-            // A removed purchase that was paid from savings gives the goal its money back first.
             if (removed.isNotEmpty()) {
-                val gone = removed.mapNotNull { one("SELECT id FROM transactions WHERE plaid_txn_id = ? AND user_id = ?", it, item.userId) { r -> r.uuid("id") } }
+                val removedIds = texts(removed.distinct())
+                // A removed purchase that was paid from savings gives the goal its money back first.
+                val gone = query("SELECT id FROM transactions WHERE plaid_txn_id = ANY(?) AND user_id = ?", removedIds, item.userId) { r -> r.uuid("id") }
                 val today = userToday(item.userId, savings.clock)
                 releasePaid(gone, today)
                 // A removed deposit a goal counted as a paycheck stops counting (a re-sent one counts once).
                 releasePaychecks(gone, today)
+                update("DELETE FROM transactions WHERE plaid_txn_id = ANY(?) AND user_id = ?", removedIds, item.userId)
             }
-            removed.forEach { update("DELETE FROM transactions WHERE plaid_txn_id = ? AND user_id = ?", it, item.userId) }
             update(
                 """UPDATE plaid_items SET sync_cursor = ?, last_synced_at = now(),
                        status = CASE WHEN status = '${ItemStatus.PendingDisconnect.db}' THEN status ELSE '${ItemStatus.Connected.db}' END,
@@ -112,11 +140,21 @@ class SyncService(
             // New charges can complete a series (the third monthly Netflix), and hand labels teach it new
             // merchants: label what's recurring now. One query over the person's history; cheap.
             recurring.tag(this, item.userId)
+            true
         }
+        if (!applied) return null
         // After the sync has committed: a savings problem must never undo a sync (runForUser never throws).
         savings.runForUser(item.userId)
         log.info("Synced item {}: +{} ~{} -{}", itemId, added.size, modified.size, removed.size)
-        SyncResultDto(added.size, modified.size, removed.size)
+        return SyncResultDto(added.size, modified.size, removed.size)
+    }
+
+    /**
+     * Takes the item's transaction-scoped advisory lock (released at commit/rollback), waiting if another
+     * transaction holds it. Keyed on a 64-bit hash of the item id, namespaced so other locks can't collide.
+     */
+    private fun Tx.lockItem(itemId: UUID) {
+        one("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", "plaid_item_sync:$itemId") { }
     }
 
     suspend fun markStatus(itemId: UUID, status: ItemStatus) = db.tx {
@@ -196,7 +234,7 @@ class SyncService(
             if (amount < prior.amount) fitPaidToAmount(newId, amount, userToday(ctx.userId, savings.clock))
             update("DELETE FROM transactions WHERE id = ?", prior.id)
         }
-        decision?.labelIds?.forEach { addTransactionLabel(newId, it) }
+        decision?.labelIds?.let { ids -> addTransactionLabels(ids.map { newId to it }) }
     }
 
     private fun Tx.applyModified(ctx: ApplyContext, t: PlaidTransaction) {
@@ -221,14 +259,16 @@ class SyncService(
         fitPaidToAmount(existing.id, amount, userToday(ctx.userId, savings.clock))
         if (existing.source != CategorySource.Manual) {
             val d = ctx.decide(t, account)
+            // One statement: re-decide the category and, when a rule filed it, take it out of Needs review.
+            val ruleFiled = d.source == CategorySource.Rule
             update(
-                "UPDATE transactions SET category_id = ?, category_source = ?, rule_id = ? WHERE id = ?",
-                d.categoryId, d.source.wire, d.ruleId, existing.id,
+                """UPDATE transactions SET category_id = ?, category_source = ?, rule_id = ?,
+                       reviewed_at = CASE WHEN ? AND needs_review THEN coalesce(reviewed_at, now()) ELSE reviewed_at END,
+                       needs_review = CASE WHEN ? THEN false ELSE needs_review END
+                   WHERE id = ?""",
+                d.categoryId, d.source.wire, d.ruleId, ruleFiled, ruleFiled, existing.id,
             )
-            if (d.source == CategorySource.Rule) {
-                update("UPDATE transactions SET needs_review = false, reviewed_at = coalesce(reviewed_at, now()) WHERE id = ? AND needs_review", existing.id)
-            }
-            d.labelIds.forEach { addTransactionLabel(existing.id, it) }
+            addTransactionLabels(d.labelIds.map { existing.id to it })
         }
         // If the amount changed and the split no longer adds up, drop it and ask for a fresh look.
         val splitTotal = one("SELECT sum(amount_cents) AS s FROM splits WHERE transaction_id = ?", existing.id) {
@@ -250,6 +290,9 @@ class SyncService(
     }
 
     companion object {
+        /** How many times a sync re-fetches after losing the race to another sync of the same item. */
+        private const val MAX_STALE_RETRIES = 5
+
         fun merchantOf(t: PlaidTransaction): String = t.merchantName?.takeIf { it.isNotBlank() } ?: t.name
     }
 }
@@ -257,11 +300,19 @@ class SyncService(
 /** Runs syncs in the background. Locally that's a coroutine; in Google Cloud it becomes Cloud Tasks. */
 interface SyncScheduler {
     fun schedule(itemId: UUID)
+
+    /** Stops background work; called when the server stops. */
+    fun close() {}
 }
 
 class InProcessSyncScheduler(private val sync: SyncService) : SyncScheduler {
     private val log = LoggerFactory.getLogger(InProcessSyncScheduler::class.java)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Cancels queued and running background syncs (on server stop). A cancelled sync's transaction rolls back. */
+    override fun close() {
+        scope.cancel("Server stopping")
+    }
 
     override fun schedule(itemId: UUID) {
         scope.launch {

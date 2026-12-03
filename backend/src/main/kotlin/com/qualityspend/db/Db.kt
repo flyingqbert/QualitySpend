@@ -85,6 +85,24 @@ class Tx(val conn: Connection) {
     /** A SQL uuid[] array for `= ANY(?)` filters. */
     fun uuids(ids: Collection<UUID>): java.sql.Array = conn.createArrayOf("uuid", ids.toTypedArray())
 
+    /** A SQL text[] array for `= ANY(?)` filters and `unnest`. */
+    fun texts(values: Collection<String>): java.sql.Array = conn.createArrayOf("text", values.toTypedArray())
+
+    /** A SQL int4[] array for `unnest`. */
+    fun ints(values: Collection<Int>): java.sql.Array = conn.createArrayOf("int4", values.toTypedArray())
+
+    /** Runs [sql] once per entry of [rows] as one JDBC batch (one round trip). Returns each row's update count. */
+    fun batch(sql: String, rows: List<List<Any?>>): IntArray {
+        if (rows.isEmpty()) return IntArray(0)
+        return conn.prepareStatement(sql).use { st ->
+            rows.forEach { row ->
+                bind(st, row.toTypedArray())
+                st.addBatch()
+            }
+            st.executeBatch()
+        }
+    }
+
     private fun bind(st: PreparedStatement, params: Array<out Any?>) {
         params.forEachIndexed { i, p ->
             val idx = i + 1

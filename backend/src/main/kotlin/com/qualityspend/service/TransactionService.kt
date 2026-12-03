@@ -262,6 +262,22 @@ internal fun java.sql.ResultSet.toRow() = TxnRow(
 internal fun Tx.addTransactionLabel(transactionId: UUID, labelId: UUID): Int =
     update("INSERT INTO transaction_labels (transaction_id, label_id) VALUES (?, ?) ON CONFLICT DO NOTHING", transactionId, labelId)
 
+/**
+ * Adds many (transaction, label) pairs in one statement, skipping ones already there.
+ * Returns the ids of transactions that gained at least one label.
+ */
+internal fun Tx.addTransactionLabels(pairs: Collection<Pair<UUID, UUID>>): Set<UUID> {
+    if (pairs.isEmpty()) return emptySet()
+    val distinct = pairs.distinct()
+    return query(
+        """INSERT INTO transaction_labels (transaction_id, label_id)
+           SELECT * FROM unnest(?::uuid[], ?::uuid[])
+           ON CONFLICT DO NOTHING
+           RETURNING transaction_id""",
+        uuids(distinct.map { it.first }), uuids(distinct.map { it.second }),
+    ) { it.uuid("transaction_id") }.toSet()
+}
+
 /** Loads labels and splits for a page of rows in two queries. */
 internal fun Tx.toDtos(rows: List<TxnRow>): List<TransactionDto> {
     if (rows.isEmpty()) return emptyList()

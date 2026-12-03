@@ -64,7 +64,10 @@ class RuleService(private val db: Db, private val categorizer: Categorizer) {
         val parsed = requireAllOwned(Owned.RULE, ids, userId, "ids")
         val total = one("SELECT count(*) AS n FROM rules WHERE user_id = ?", userId) { it.getInt("n") } ?: 0
         if (parsed.size != total) throw badRequest("ids must list all $total rules once")
-        parsed.forEachIndexed { i, id -> update("UPDATE rules SET position = ? WHERE id = ?", i, id) }
+        update(
+            "UPDATE rules r SET position = v.pos FROM unnest(?::uuid[], ?::int4[]) AS v(id, pos) WHERE r.id = v.id AND r.user_id = ?",
+            uuids(parsed), ints(parsed.indices.toList()), userId,
+        )
     }
 
     /**
@@ -93,7 +96,9 @@ class RuleService(private val db: Db, private val categorizer: Categorizer) {
 
     private fun Tx.setLabels(ruleId: UUID, labelIds: List<UUID>) {
         update("DELETE FROM rule_labels WHERE rule_id = ?", ruleId)
-        labelIds.forEach { update("INSERT INTO rule_labels (rule_id, label_id) VALUES (?, ?)", ruleId, it) }
+        if (labelIds.isNotEmpty()) {
+            update("INSERT INTO rule_labels (rule_id, label_id) SELECT ?, unnest(?::uuid[])", ruleId, uuids(labelIds))
+        }
     }
 
     private fun Rule.toDto() = RuleDto(

@@ -97,23 +97,37 @@ class Categorizer {
         val starters = starterIds(tx, userId)
         val rows = rows(tx, userId, "t.category_source <> '${CategorySource.Manual.wire}'", visibleOnly = true)
 
+        // Decide everything in memory, then write in a few set-based statements instead of one per row.
         var matched = 0
-        var updated = 0
+        val clearReview = mutableListOf<UUID>()
+        val recategorize = mutableListOf<Pair<UUID, Decision>>()
+        val labelPairs = mutableListOf<Pair<UUID, UUID>>()
+        val changed = HashSet<UUID>()
         for (row in rows) {
             val d = decide(rules, row.facts, starters)
             if (if (onlyRuleId != null) d.ruleId == onlyRuleId else d.ruleId != null) matched++
-            var changed = false
             if (d.source == CategorySource.Rule && row.needsReview) {
-                tx.update("UPDATE transactions SET needs_review = false, reviewed_at = now(), updated_at = now() WHERE id = ?", row.id)
-                changed = true
+                clearReview += row.id
+                changed += row.id
             }
             if (d.categoryId != row.categoryId || d.source != row.source || d.ruleId != row.ruleId) {
-                tx.setAutoCategory(row.id, d)
-                changed = true
+                recategorize += row.id to d
+                changed += row.id
             }
-            d.labelIds.forEach { labelId -> if (tx.addTransactionLabel(row.id, labelId) > 0) changed = true }
-            if (changed) updated++
+            d.labelIds.forEach { labelId -> labelPairs += row.id to labelId }
         }
+        if (clearReview.isNotEmpty()) {
+            tx.update(
+                "UPDATE transactions SET needs_review = false, reviewed_at = now(), updated_at = now() WHERE id = ANY(?)",
+                tx.uuids(clearReview),
+            )
+        }
+        tx.batch(
+            "UPDATE transactions SET category_id = ?, category_source = ?, rule_id = ?, updated_at = now() WHERE id = ?",
+            recategorize.map { (id, d) -> listOf(d.categoryId, d.source.wire, d.ruleId, id) },
+        )
+        changed += tx.addTransactionLabels(labelPairs)
+        val updated = changed.size
         return ApplyRuleResult(matched = matched, updated = updated)
     }
 }
