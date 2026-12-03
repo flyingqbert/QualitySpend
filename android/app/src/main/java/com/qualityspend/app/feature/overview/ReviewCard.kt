@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -23,12 +24,15 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.qualityspend.app.R
-import com.qualityspend.app.ui.designsystem.components.EmptyState
+import com.qualityspend.app.ui.designsystem.components.AnimatedRows
+import com.qualityspend.app.ui.designsystem.components.CaughtUpState
+import com.qualityspend.app.ui.designsystem.components.QsAnimatedVisibility
+import com.qualityspend.app.ui.designsystem.components.qsAnimateContentSize
+import com.qualityspend.app.ui.designsystem.components.rememberQsHaptics
 import com.qualityspend.app.ui.designsystem.components.IconTile
 import com.qualityspend.app.ui.designsystem.components.MoneyText
 import com.qualityspend.app.ui.designsystem.components.PendingChip
 import com.qualityspend.app.ui.designsystem.components.QsButtonSize
-import com.qualityspend.app.ui.designsystem.components.QsDivider
 import com.qualityspend.app.ui.designsystem.components.QsListCard
 import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
@@ -46,11 +50,37 @@ internal fun ReviewCard(
     onOpenTransaction: (String) -> Unit,
     onOpenReviewList: () -> Unit,
 ) {
-    val c = QsTheme.colors
-    if (state.reviewCount == 0) {
-        EmptyState(title = stringResource(R.string.overview_caught_up_title), body = stringResource(R.string.overview_caught_up_body))
-        return
+    // The last state with something to review: what the card shows while it fades out after the last one.
+    val reviewing = state.reviewCount > 0
+    val last = remember { arrayOf(state) }
+    if (reviewing) last[0] = state
+    val haptics = rememberQsHaptics()
+    Column(Modifier.fillMaxWidth().qsAnimateContentSize()) {
+        QsAnimatedVisibility(visible = !reviewing) {
+            CaughtUpState(stringResource(R.string.overview_caught_up))
+        }
+        QsAnimatedVisibility(visible = reviewing) {
+            ReviewListCard(
+                if (reviewing) state else last[0],
+                onConfirm = { id ->
+                    haptics.confirm()
+                    onAction(OverviewAction.Confirm(id))
+                },
+                onOpenTransaction = onOpenTransaction,
+                onOpenReviewList = onOpenReviewList,
+            )
+        }
     }
+}
+
+@Composable
+private fun ReviewListCard(
+    state: OverviewUiState,
+    onConfirm: (String) -> Unit,
+    onOpenTransaction: (String) -> Unit,
+    onOpenReviewList: () -> Unit,
+) {
+    val c = QsTheme.colors
     val stacked = isLargeFontScale()
     QsListCard {
         // Header: accent-soft band like the wireframe's review link card.
@@ -85,9 +115,9 @@ internal fun ReviewCard(
             }
             if (!stacked) ReviewAllLink()
         }
-        state.reviewRows.forEach { row ->
-            QsDivider()
-            ReviewRow(row, onOpen = { onOpenTransaction(row.id) }, onConfirm = { onAction(OverviewAction.Confirm(row.id)) })
+        // Confirmed rows fade and collapse out; the next one grows in.
+        AnimatedRows(state.reviewRows, key = { it.id }, dividerBeforeFirst = true) { row ->
+            ReviewRow(row, onOpen = { onOpenTransaction(row.id) }, onConfirm = { onConfirm(row.id) })
         }
     }
 }

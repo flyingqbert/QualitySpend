@@ -36,7 +36,9 @@ import androidx.compose.ui.unit.dp
 import com.qualityspend.app.R
 import com.qualityspend.app.ui.designsystem.components.HelperText
 import com.qualityspend.app.ui.designsystem.components.InlineErrorBanner
-import com.qualityspend.app.ui.designsystem.components.QsListCard
+import com.qualityspend.app.ui.designsystem.components.QsAnimatedListCard
+import com.qualityspend.app.ui.designsystem.components.qsAnimateItem
+import com.qualityspend.app.ui.designsystem.components.rememberQsHaptics
 import com.qualityspend.app.ui.designsystem.components.SectionHeader
 import com.qualityspend.app.ui.designsystem.components.TransactionRow
 import com.qualityspend.app.ui.designsystem.components.TransactionRowModel
@@ -68,12 +70,13 @@ internal fun TransactionList(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        state.staleError?.let { msg -> item(key = "stale") { InlineErrorBanner(msg, onRetry = { onAction(TransactionsAction.Retry) }) } }
-        if (reviewing) item(key = "intro") { HelperText(stringResource(R.string.txns_review_intro)) }
+        state.staleError?.let { msg -> item(key = "stale") { InlineErrorBanner(msg, qsAnimateItem(), onRetry = { onAction(TransactionsAction.Retry) }) } }
+        if (reviewing) item(key = "intro") { HelperText(stringResource(R.string.txns_review_intro), qsAnimateItem()) }
+        // A reviewed row fades and collapses out of its day; a day with none left fades out and the rest move up.
         items(state.groups, key = { it.header }) { group ->
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(qsAnimateItem(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionHeader(group.header)
-                QsListCard(group.rows) { row ->
+                QsAnimatedListCard(group.rows, key = { it.id }) { row ->
                     SwipeableRow(row, onOpen = { onOpenTransaction(row.id, row.needsReview) }, onMarkReviewed = { onAction(TransactionsAction.MarkReviewed(row.id)) })
                 }
             }
@@ -100,10 +103,12 @@ internal fun SwipeableRow(row: TransactionRowModel, onOpen: () -> Unit, onMarkRe
     val actionLabel = stringResource(R.string.txns_swipe_reviewed)
     val swipe = rememberSwipeToDismissBoxState()
     val scope = rememberCoroutineScope()
+    val haptics = rememberQsHaptics()
     SwipeToDismissBox(
         state = swipe,
         enableDismissFromStartToEnd = false,
         onDismiss = {
+            haptics.confirm()
             onMarkReviewed()
             scope.launch { swipe.reset() }
         },

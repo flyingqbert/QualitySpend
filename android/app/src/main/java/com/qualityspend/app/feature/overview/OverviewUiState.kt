@@ -21,6 +21,7 @@ import com.qualityspend.shared.display.hasBudgets
 import com.qualityspend.shared.display.summary
 import com.qualityspend.shared.display.topCategories
 import com.qualityspend.shared.model.ConnectionStatus
+import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.Overview
 import com.qualityspend.shared.model.Transaction
 import com.qualityspend.shared.model.SavingsGoal
@@ -140,6 +141,9 @@ data class OverviewUiState(
     val goals: List<GoalRow> = emptyList(),
     /** The Saving card's total line ("$1,240 saved of $8,000"), from the server's totals (shared recomputes after edits). */
     val savingTotal: String? = null,
+    /** The amounts in [savingTotal], for its count-up. */
+    val savingSaved: Money = Money.ZERO,
+    val savingGoal: Money = Money.ZERO,
     /** Not tied to the month on screen ("today"); null hides the card (still loading, or the load failed). */
     val retirement: RetirementCardModel? = null,
     val connections: List<SyncRowModel> = emptyList(),
@@ -247,6 +251,8 @@ fun overviewUiState(
             list.map { g -> GoalRow(g.id, g.rowModel(today, accounts)) }
         },
         savingTotal = if (month != today.yearMonth) null else saving.totalText(),
+        savingSaved = saving.totalSaved,
+        savingGoal = saving.totalGoal,
         retirement = retirementCard(retirement, today),
         connections = o.connections.map { c ->
             SyncRowModel(

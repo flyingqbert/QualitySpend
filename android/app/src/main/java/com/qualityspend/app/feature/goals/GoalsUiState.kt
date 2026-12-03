@@ -23,6 +23,7 @@ import com.qualityspend.shared.display.nextContribution
 import com.qualityspend.shared.display.projectionText
 import com.qualityspend.shared.display.subtitle
 import com.qualityspend.shared.fake.FakeQualitySpendData
+import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.Connection
 import com.qualityspend.shared.model.GoalSchedule
@@ -116,6 +117,8 @@ data class GoalDetailState(
     val accessibilityText: String,
     val barLabel: String,
     val barState: String,
+    /** What's saved ([savedText]), for the count-up when the sheet opens and when money goes in or out. */
+    val saved: Money = Money.ZERO,
     /** "Increases 5% every 3 months · next on Mar 1" while saving with an auto increase. */
     val increaseText: String? = null,
     /** Shows "Pause saving" / "Resume saving" (saving on its own, or paused by the person). */
@@ -309,6 +312,7 @@ fun goalsUiState(
             goalId = g.id,
             name = g.name,
             savedText = d.savedText,
+            saved = g.saved,
             ofText = d.ofText,
             progress = d.progress,
             progressLine = d.progressLine,

@@ -30,8 +30,8 @@
     <string name="overview_open_a11y">Choose a category</string>
     <string name="overview_choose_a11y">Choose a category for %1$s</string>
     <string name="overview_confirmed">%1$s confirmed as %2$s.</string>
-    <string name="overview_caught_up_title">All caught up</string>
-    <string name="overview_caught_up_body">New transactions show up here to confirm.</string>
+    <string name="overview_caught_up">All caught up. Nothing needs review.</string>
+    <string name="overview_loading">Loading overview</string>
     <string name="overview_top_categories">Top categories</string>
     <string name="overview_saving">Saving</string>
     <string name="overview_all_goals">All goals</string>

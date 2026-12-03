@@ -2,6 +2,7 @@ package com.qualityspend.app.ui.designsystem.components
 
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -71,8 +72,10 @@ fun BudgetProgressBar(
 ) {
     val c = QsTheme.colors
     val clamped = progress.coerceIn(0f, 1f)
-    // Fills to a new amount (another month, an edit) instead of jumping. Snapshots draw the end value.
-    val shown by animateFloatAsState(if (over) 1f else clamped, animationSpec = spring(stiffness = Spring.StiffnessMediumLow), label = "budget bar")
+    // Fills to a new amount (another month, an edit, money added to a goal) instead of jumping. Snapshots and
+    // "Remove animations" draw the end value.
+    val spec = if (reduceMotion()) snap() else spring<Float>(stiffness = Spring.StiffnessMediumLow)
+    val shown by animateFloatAsState(if (over) 1f else clamped, animationSpec = spec, label = "budget bar")
     Box(
         modifier
             .fillMaxWidth()

@@ -289,6 +289,9 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   `"$1,700 saved"` or, short of the purchase, `"$100 saved · covers $100 of $212.63"`; `payment.moneyLeftDisplay()` →
   `MoneyLeftDisplay(title "$150 left in Couch", keepText "Keep $150 in Couch", takeOutText "Take $150 out", stillInText
   "$150 still in Couch")` (amounts keep cents when not whole).
+- Count-ups (`CountUp.kt`): `target.countUpFrom(from, fraction)` → the amount shown part-way through an animated total
+  (Free to spend, goal totals); whole-dollar targets step in whole dollars, fraction 1 is exactly the target.
+  `savingTotalText(saved, goal)` → `"$1,240 saved of $8,000"` (what `GoalsSummary.totalText()` returns).
 - Goal editor and sheet (`GoalFormDisplay.kt`; error words stay per platform): `Money.plainShort()` ("1700", "1700.50"),
   `IncreasePlan.valueText()` (250 bp → "2.5"), `positiveAmountText("50")` → "$50"; `GoalInput.day` / `paycheckEvery` /
   `increaseValue` (a percent reads like money) / `increaseMonths` / `amountProblem` (`Missing`, `TooLarge`) / `nameProblem`

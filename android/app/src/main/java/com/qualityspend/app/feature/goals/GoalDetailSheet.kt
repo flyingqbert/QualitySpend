@@ -36,6 +36,7 @@ import com.qualityspend.app.ui.designsystem.components.HelperText
 import com.qualityspend.app.ui.designsystem.components.InfoNote
 import com.qualityspend.app.ui.designsystem.components.InlineErrorBanner
 import com.qualityspend.app.ui.designsystem.components.MoneyText
+import com.qualityspend.app.ui.designsystem.components.countUp
 import com.qualityspend.app.ui.designsystem.components.NavigationRow
 import com.qualityspend.app.ui.designsystem.components.QsButtonSize
 import com.qualityspend.app.ui.designsystem.components.QsDivider
@@ -83,6 +84,9 @@ fun GoalDetailSheet(detail: GoalDetailState, onAction: (GoalsAction) -> Unit, as
 @Composable
 internal fun Progress(detail: GoalDetailState) {
     val c = QsTheme.colors
+    // Counts up to what's saved when the sheet opens and when money goes in or out (the last frame is savedText).
+    val saved = countUp(detail.saved)
+    val savedText = if (saved == detail.saved) detail.savedText else saved.formatShort()
     // One TalkBack stop.
     Column(
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = detail.accessibilityText },
@@ -90,7 +94,7 @@ internal fun Progress(detail: GoalDetailState) {
     ) {
         Text(
             buildAnnotatedString {
-                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = c.ink)) { append(detail.savedText) }
+                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = c.ink)) { append(savedText) }
                 withStyle(SpanStyle(color = c.muted)) { append(" ${detail.ofText}") }
             },
             style = QsTheme.type.monthTitle.copy(fontFeatureSettings = TabularNumbers),

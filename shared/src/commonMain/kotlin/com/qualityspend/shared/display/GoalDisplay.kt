@@ -23,8 +23,10 @@ import kotlin.math.roundToInt
  * The Overview Saving card's total line from the server's (or optimistically recomputed) totals:
  * "$1,240 saved of $8,000"; null without goals.
  */
-fun GoalsSummary.totalText(): String? =
-    if (count == 0) null else "${totalSaved.formatShort()} saved of ${totalGoal.formatShort()}"
+fun GoalsSummary.totalText(): String? = if (count == 0) null else savingTotalText(totalSaved, totalGoal)
+
+/** "$1,240 saved of $8,000" ([GoalsSummary.totalText]; apps count [saved] up through it). */
+fun savingTotalText(saved: Money, goal: Money): String = "${saved.formatShort()} saved of ${goal.formatShort()}"
 
 /** "1st", "2nd", "3rd", "4th", "11th", "21st", "22nd". */
 fun ordinal(n: Int): String {

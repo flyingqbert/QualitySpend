@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -31,6 +33,7 @@ import com.qualityspend.app.ui.designsystem.components.QsTextButton
 import com.qualityspend.app.ui.designsystem.components.QsTextField
 import com.qualityspend.app.ui.designsystem.components.SectionHeader
 import com.qualityspend.app.ui.designsystem.components.SkeletonList
+import com.qualityspend.app.ui.designsystem.components.rememberQsHaptics
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
 
 /** Budgets › Saving: one progress row per active / reached goal, "Completed  N", then "+ New goal". */
@@ -83,6 +86,7 @@ private fun GoalProgressRow(row: GoalRow, onAction: (GoalsAction) -> Unit) {
 /** Every goal sheet and dialog; at most one sheet shows at a time. */
 @Composable
 fun GoalSheets(state: GoalsUiState, onAction: (GoalsAction) -> Unit) {
+    GoalReachedHaptic(state)
     state.detail?.let { GoalDetailSheet(it, onAction) }
     state.editor?.let { e ->
         // The paycheck list opens over the editor and hands back to it when it closes.
@@ -101,6 +105,23 @@ fun GoalSheets(state: GoalsUiState, onAction: (GoalsAction) -> Unit) {
             onDismiss = { onAction(GoalsAction.DismissDelete) },
             destructive = true,
         )
+    }
+}
+
+/**
+ * A confirm haptic when a goal reaches its target while the screen is up (money added, a contribution).
+ * The first loaded list is the baseline, so opening a screen with reached goals stays quiet.
+ */
+@Composable
+private fun GoalReachedHaptic(state: GoalsUiState) {
+    val haptics = rememberQsHaptics()
+    val reached = if (state.loaded) state.rows.filter { it.model.done }.map { it.id }.toSet() else null
+    val seen = remember { arrayOfNulls<Set<String>>(1) }
+    LaunchedEffect(reached) {
+        if (reached == null) return@LaunchedEffect
+        val before = seen[0]
+        if (before != null && (reached - before).isNotEmpty()) haptics.confirm()
+        seen[0] = reached
     }
 }
 

@@ -33,6 +33,7 @@ import com.qualityspend.app.ui.designsystem.components.BudgetProgressBar
 import com.qualityspend.app.ui.designsystem.components.BudgetProgressRow
 import com.qualityspend.app.ui.designsystem.components.ConnectionState
 import com.qualityspend.app.ui.designsystem.components.ConnectionStatusText
+import com.qualityspend.app.ui.designsystem.components.CountUpText
 import com.qualityspend.app.ui.designsystem.components.IconTile
 import com.qualityspend.app.ui.designsystem.components.MoneyText
 import com.qualityspend.app.ui.designsystem.components.OverByText
@@ -48,7 +49,9 @@ import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
 import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
 import kotlinx.datetime.YearMonth
+import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.Retirement
+import com.qualityspend.shared.display.savingTotalText
 import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
 
 @Composable
@@ -170,14 +173,31 @@ internal fun TopCategoriesCard(
 
 /** Savings goals that hold money, after Top categories: tap a row for its sheet; "All goals" is Budgets › Saving. */
 @Composable
-internal fun SavingCard(goals: List<GoalRow>, total: String?, onOpenSaving: () -> Unit, onOpenGoal: (String) -> Unit) {
+internal fun SavingCard(
+    goals: List<GoalRow>,
+    total: String?,
+    onOpenSaving: () -> Unit,
+    onOpenGoal: (String) -> Unit,
+    /** The amounts in [total]: the saved part counts up when the card shows and when it changes. */
+    totalSaved: Money = Money.ZERO,
+    totalGoal: Money = Money.ZERO,
+) {
     QsListCard {
         val title = @Composable { m: Modifier ->
             Text(stringResource(R.string.overview_saving), style = QsTheme.type.cardTitle, color = QsTheme.colors.ink, modifier = m.semantics { heading() })
         }
         // The server's totals over the goals below ("$1,240 saved of $8,000").
         val totalLine = @Composable { m: Modifier ->
-            if (total != null) Text(total, style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers), color = QsTheme.colors.muted, modifier = m)
+            if (total != null) {
+                CountUpText(
+                    totalSaved,
+                    total,
+                    format = { savingTotalText(it, totalGoal) },
+                    style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers),
+                    color = QsTheme.colors.muted,
+                    modifier = m,
+                )
+            }
         }
         if (isLargeFontScale()) {
             // Large text: the title, then "All goals" under it (lined up with the text: the button's padding is pulled back).

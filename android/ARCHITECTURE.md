@@ -115,6 +115,14 @@ Rules:
   squares tying a person to them. Category colors stay `QsColors.category(colorSlot)`.
 - Budget bars: `BudgetProgressBar` caps the a11y range at 100% and puts the meaning in
   `stateDescription` ("Over by $39.40, 111% of budget").
+- Motion and haptics (`Motion.kt`, `Haptics.kt`): every animation checks `reduceMotion()` (system "Remove animations",
+  previews, Paparazzi) and draws its final state then. `QsAnimatedVisibility`, `Modifier.qsAnimateContentSize()`,
+  `qsAnimateItem()` (LazyColumn items), `AnimatedRows` / `QsAnimatedListCard` (rows fade and collapse out after Mark
+  reviewed / a swipe / Confirm; pass a stable key), `CountUpText` / `countUp()` (Free to spend, goal totals; in-between
+  amounts from shared `countUpFrom`), `Modifier.skeletonPulse()` (alpha only, no shimmer). `rememberQsHaptics()`:
+  `confirm()` for Mark reviewed, a reviewing swipe, Confirm and a goal reaching its target; `tick()` for filing a category.
+- Needs review empty: `CaughtUpState(text)` (check in an accent-soft circle, one sentence). Overview's first load is
+  `OverviewSkeleton` (hairline placeholders shaped like its cards) built from `SkeletonBlock`.
 - Large text: read `isLargeFontScale()` (≥ 1.3×, `STACK_AT_FONT_SCALE`) to stack rows instead of
   squeezing them; never compare `LocalDensity.current.fontScale` by hand.
 - Lists: `QsListCard(items) { row }` draws the hairlines between rows; use plain `QsListCard { }`

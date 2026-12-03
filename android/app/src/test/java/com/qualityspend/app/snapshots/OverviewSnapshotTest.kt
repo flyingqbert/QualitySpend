@@ -79,8 +79,21 @@ class OverviewSnapshotTest {
         OverviewScreen(previewOverviewState(FakeQualitySpendData()), {}, {}, {}, {}, {})
     }
 
-    @Test fun caughtUp() = paparazzi.snap("overview_caught_up") {
-        OverviewScreen(previewOverviewState().copy(reviewCount = 0, reviewRows = emptyList()), {}, {}, {}, {}, {})
+    @Test fun caughtUp() {
+        val state = previewOverviewState().copy(reviewCount = 0, reviewRows = emptyList())
+        for (look in Look.entries) paparazzi.snap("overview_caught_up", look) { OverviewScreen(state, {}, {}, {}, {}, {}) }
+    }
+
+    /** The caught-up review card on its own, so it's visible at 150% (the screen snapshot ends before it). */
+    @Test fun caughtUpCard() {
+        val state = previewOverviewState().copy(reviewCount = 0, reviewRows = emptyList())
+        for (look in Look.entries) {
+            paparazzi.snap("overview_caught_up_card", look) {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
+                    com.qualityspend.app.feature.overview.ReviewCard(state, {}, {}, {})
+                }
+            }
+        }
     }
 
     /** No budgets set: the summary is just the total, and Top categories show amounts only (no bars). */
@@ -110,8 +123,10 @@ class OverviewSnapshotTest {
         OverviewScreen(previewOverviewState().copy(connections = emptyList()), {}, {}, {}, {}, {})
     }
 
-    @Test fun loading() = paparazzi.snap("overview_loading") {
-        OverviewScreen(OverviewUiState(monthLabel = "Nov 2026", monthTitle = "November 2026", loading = true), {}, {}, {}, {}, {})
+    /** First load: the skeleton shaped like the summary, Top categories and review cards (drawn steady, no pulse). */
+    @Test fun loading() {
+        val state = OverviewUiState(monthLabel = "Nov 2026", monthTitle = "November 2026", loading = true)
+        for (look in Look.entries) paparazzi.snap("overview_loading", look) { OverviewScreen(state, {}, {}, {}, {}, {}) }
     }
 
     @Test fun error() = paparazzi.snap("overview_error") {

@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qualityspend.app.R
 import com.qualityspend.app.feature.categories.CategoryPickerList
+import com.qualityspend.app.ui.designsystem.components.rememberQsHaptics
 import com.qualityspend.app.feature.common.MessageEffect
 import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.app.feature.common.asString
@@ -92,6 +93,7 @@ fun TransactionDetailScreen(
     onOpenSplit: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = rememberQsHaptics()
     Column(modifier.fillMaxSize().imePadding()) {
         QsTopBar(stringResource(R.string.detail_title), onBack = onBack, backLabel = stringResource(R.string.detail_back)) {
             if (state.needsReview) NeedsReviewChip(large = true)
@@ -110,7 +112,10 @@ fun TransactionDetailScreen(
             QsBottomActionBar {
                 QsPrimaryButton(
                     stringResource(R.string.detail_mark_reviewed),
-                    onClick = { onAction(TransactionDetailAction.MarkReviewed) },
+                    onClick = {
+                        haptics.confirm()
+                        onAction(TransactionDetailAction.MarkReviewed)
+                    },
                     icon = QsIcons.Check,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -162,9 +167,13 @@ private fun DetailBody(state: TransactionDetailUiState, onAction: (TransactionDe
             if (state.needsReview) Text(stringResource(R.string.detail_category_hint_review), style = QsTheme.type.caption, color = c.muted)
             // Above the list: tapping a category files it and moves on, so this has to be set first.
             state.ruleText?.let { RuleCheckbox(it, state.alwaysRule) { on -> onAction(TransactionDetailAction.SetAlwaysRule(on)) } }
+            val haptics = rememberQsHaptics()
             CategoryPickerList(
                 options = state.categoryOptions,
-                onPick = { onAction(TransactionDetailAction.PickCategory(it.id)) },
+                onPick = {
+                    haptics.tick()
+                    onAction(TransactionDetailAction.PickCategory(it.id))
+                },
                 onNewCategory = { onAction(TransactionDetailAction.OpenNewCategory) },
                 onMoreCategories = if (state.hasMoreCategories) ({ onAction(TransactionDetailAction.OpenCategoryPicker) }) else null,
             )

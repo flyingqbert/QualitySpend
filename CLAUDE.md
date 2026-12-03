@@ -92,7 +92,7 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
 ## Open items
 - Real sign-in: register the Android app in Firebase (`com.qualityspend.app`), add `google-services.json`.
 - Official Apple/Google sign-in logos (from their brand kits; never redraw them) and Terms/Privacy URLs.
-- Design polish not yet done: Overview loading skeleton and review-card icon; empty "Signed-in devices" row.
+- Design polish not yet done: empty "Signed-in devices" row.
 - Not started: iOS app (SwiftUI on `shared`: `Shared.xcframework` + SKIE are ready, see `shared/CONTRACT.md` › iOS), web app,
   Google Cloud deployment (Cloud Run, Cloud SQL, Cloud Tasks, KMS), push notifications.
 - Plaid production (real BCU card) uses the free Trial plan; switching to paid Production ends Trial.

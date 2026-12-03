@@ -13,6 +13,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.qualityspend.app.R
 import com.qualityspend.app.feature.categories.CategoryFormFields
 import com.qualityspend.app.feature.categories.CategoryPickerList
+import com.qualityspend.app.ui.designsystem.components.rememberQsHaptics
 import com.qualityspend.app.feature.common.FeatureSheet
 import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
 import com.qualityspend.app.ui.designsystem.components.QsTextField
@@ -66,10 +67,14 @@ fun AllCategoriesSheet(state: TransactionDetailUiState, onAction: (TransactionDe
         onDismiss = { onAction(TransactionDetailAction.DismissCategoryPicker) },
         asSheet = asSheet,
     ) {
+        val haptics = rememberQsHaptics()
         Column(Modifier.verticalScroll(rememberScrollState())) {
             CategoryPickerList(
                 options = state.allCategoryOptions,
-                onPick = { onAction(TransactionDetailAction.PickCategory(it.id)) },
+                onPick = {
+                    haptics.tick()
+                    onAction(TransactionDetailAction.PickCategory(it.id))
+                },
                 onNewCategory = { onAction(TransactionDetailAction.OpenNewCategory) },
             )
         }

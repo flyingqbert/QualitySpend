@@ -39,7 +39,6 @@ import com.qualityspend.app.ui.designsystem.components.ErrorState
 import com.qualityspend.app.ui.designsystem.components.InlineErrorBanner
 import com.qualityspend.app.ui.designsystem.components.LinkBankCard
 import com.qualityspend.app.ui.designsystem.components.QsTopBar
-import com.qualityspend.app.ui.designsystem.components.SkeletonList
 import com.qualityspend.app.ui.designsystem.components.SyncRefreshBox
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
@@ -133,10 +132,7 @@ fun OverviewScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 when {
-                    state.loading -> {
-                        SkeletonList(rows = 2)
-                        SkeletonList(rows = 4)
-                    }
+                    state.loading -> OverviewSkeleton()
                     state.error != null -> ErrorState(state.error, onRetry = { onAction(OverviewAction.Retry) })
                     state.noConnections -> LinkBankCard(onLink = { onAction(OverviewAction.LinkBank) }, preparing = state.linkPreparing == LinkTarget.NewAccount)
                     else -> {
@@ -147,7 +143,7 @@ fun OverviewScreen(
                         }
                         state.summary?.let { SummaryCard(it, onOpenRecent = if (state.isCurrentMonth) ({ onAction(OverviewAction.OpenRecent) }) else null) }
                         TopCategoriesCard(state, onOpenBudgets, onOpenCategory)
-                        if (state.goals.isNotEmpty()) SavingCard(state.goals, state.savingTotal, onOpenSaving, onOpenGoal)
+                        if (state.goals.isNotEmpty()) SavingCard(state.goals, state.savingTotal, onOpenSaving, onOpenGoal, state.savingSaved, state.savingGoal)
                         ReviewCard(state, onAction, onOpenTransaction, onOpenReviewList = { state.month?.let(onOpenReviewList) })
                         state.retirement?.let { RetirementCard(it, onOpenRetirement, onAddRetirementPerson) }
                         if (state.connections.isNotEmpty()) SyncCard(state.connections, state.linkPreparing, onOpenAccounts) { onAction(OverviewAction.FixConnection(it)) }

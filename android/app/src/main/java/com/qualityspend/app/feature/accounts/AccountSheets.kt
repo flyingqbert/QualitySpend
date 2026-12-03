@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import com.qualityspend.app.feature.common.FeatureSheet
 import com.qualityspend.app.ui.designsystem.components.HelperText
 import com.qualityspend.app.ui.designsystem.components.QsButtonSize
+import com.qualityspend.app.ui.designsystem.components.CountUpText
+import com.qualityspend.shared.display.formatSigned
 import com.qualityspend.app.ui.designsystem.components.QsCard
 import com.qualityspend.app.ui.designsystem.components.QsDivider
 import com.qualityspend.app.ui.designsystem.components.QsLabeledSwitch
@@ -117,15 +119,19 @@ internal fun SetAsideBreakdownCard(b: SetAsideBreakdown, modifier: Modifier = Mo
             QsDivider()
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(b.freeLabel, style = QsTheme.type.bodyStrong, color = c.ink, modifier = Modifier.weight(1f))
-                Text(
-                    b.freeText,
-                    style = if (b.free == null) QsTheme.type.body else QsTheme.type.bodyStrong.copy(fontFeatureSettings = TabularNumbers),
-                    color = when {
-                        b.over -> c.warning
-                        b.free == null -> c.muted
-                        else -> c.ink
-                    },
-                )
+                val free = b.free
+                if (free == null) {
+                    Text(b.freeText, style = QsTheme.type.body, color = c.muted)
+                } else {
+                    // Counts to the amount when the card shows and when it changes.
+                    CountUpText(
+                        free,
+                        b.freeText,
+                        format = { it.formatSigned() },
+                        style = QsTheme.type.bodyStrong.copy(fontFeatureSettings = TabularNumbers),
+                        color = if (b.over) c.warning else c.ink,
+                    )
+                }
             }
             b.overText?.let { OverByText(it, maxLines = Int.MAX_VALUE) }
         }

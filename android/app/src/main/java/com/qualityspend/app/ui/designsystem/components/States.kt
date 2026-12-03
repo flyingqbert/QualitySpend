@@ -20,7 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -62,6 +65,43 @@ fun EmptyState(
     }
 }
 
+/**
+ * Needs review is empty (Overview's review card, the Needs review list): a check in an accent-soft circle and
+ * one short sentence. Calm on purpose: no title, no action. TalkBack announces it when it appears.
+ */
+@Composable
+fun CaughtUpState(text: String, modifier: Modifier = Modifier) {
+    val c = QsTheme.colors
+    QsCard(modifier) {
+        Column(
+            Modifier.fillMaxWidth().padding(vertical = 12.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            IconTile(size = 48.dp, shape = CircleShape, background = c.accentSoft, border = null) {
+                Icon(QsIcons.Check, contentDescription = null, tint = c.accent, modifier = Modifier.size(24.dp))
+            }
+            Text(text, style = QsTheme.type.bodyMedium, color = c.ink, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+/**
+ * One placeholder bar or block for a loading skeleton: [strong] is hairline-toned, otherwise ground-toned.
+ * [width] unspecified fills the width (a progress bar).
+ */
+@Composable
+fun SkeletonBlock(width: Dp, height: Dp, modifier: Modifier = Modifier, strong: Boolean = true, shape: Shape = QsTheme.shapes.pill) {
+    val c = QsTheme.colors
+    Box(
+        modifier
+            .then(if (width.isSpecified) Modifier.width(width) else Modifier.fillMaxWidth())
+            .height(height)
+            .clip(shape)
+            .background(if (strong) c.hairline else c.ground),
+    )
+}
+
 /** First-load state: a centered spinner with a label TalkBack announces. Prefer [SkeletonList] for lists. */
 @Composable
 fun LoadingState(modifier: Modifier = Modifier, label: String = "Loading") {
@@ -74,7 +114,7 @@ fun LoadingState(modifier: Modifier = Modifier, label: String = "Loading") {
 @Composable
 fun SkeletonList(rows: Int = 5, modifier: Modifier = Modifier) {
     val c = QsTheme.colors
-    QsListCard(modifier.semantics { contentDescription = "Loading" }) {
+    QsListCard(modifier.semantics { contentDescription = "Loading" }.skeletonPulse()) {
         repeat(rows) { i ->
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
@@ -95,7 +135,7 @@ fun SkeletonList(rows: Int = 5, modifier: Modifier = Modifier) {
 @Composable
 fun SkeletonCard(modifier: Modifier = Modifier) {
     val c = QsTheme.colors
-    QsCard(modifier.semantics { contentDescription = "Loading" }) {
+    QsCard(modifier.semantics { contentDescription = "Loading" }.skeletonPulse()) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.size(40.dp).clip(QsTheme.shapes.control).background(c.ground))

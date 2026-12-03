@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qualityspend.app.R
 import com.qualityspend.app.feature.common.MessageEffect
+import com.qualityspend.app.ui.designsystem.components.CaughtUpState
 import com.qualityspend.app.ui.designsystem.components.EmptyState
 import com.qualityspend.app.ui.designsystem.components.ErrorState
 import com.qualityspend.app.ui.designsystem.components.QsFilterChip
@@ -101,7 +102,7 @@ fun TransactionsScreen(
                             actionLabel = stringResource(R.string.txns_clear_filters),
                             onAction = { onAction(TransactionsAction.ClearFilters) },
                         )
-                        reviewing -> EmptyState(title = stringResource(R.string.txns_review_done_title), body = stringResource(R.string.txns_review_done_body))
+                        reviewing -> CaughtUpState(stringResource(R.string.txns_review_done))
                         else -> EmptyState(title = stringResource(R.string.txns_empty_month_title), body = stringResource(R.string.txns_empty_month_body), icon = QsIcons.Transactions)
                     }
                 }

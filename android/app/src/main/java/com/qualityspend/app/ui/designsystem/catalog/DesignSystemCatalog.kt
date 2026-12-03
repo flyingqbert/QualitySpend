@@ -29,6 +29,7 @@ import com.qualityspend.app.ui.designsystem.components.BudgetRowModel
 import com.qualityspend.app.ui.designsystem.components.CategoryChip
 import com.qualityspend.app.ui.designsystem.components.ConnectionState
 import com.qualityspend.app.ui.designsystem.components.ConnectionStatusText
+import com.qualityspend.app.ui.designsystem.components.CaughtUpState
 import com.qualityspend.app.ui.designsystem.components.EmptyState
 import com.qualityspend.app.ui.designsystem.components.ErrorState
 import com.qualityspend.app.ui.designsystem.components.ExampleStateChip
@@ -260,7 +261,8 @@ fun CatalogInputs() = CatalogPage("Inputs") {
 
 @Composable
 fun CatalogStates() = CatalogPage("States") {
-    EmptyState("All caught up", "Nothing needs review. New purchases show up here after the next sync.")
+    CaughtUpState("All caught up. Nothing needs review.")
+    EmptyState("No transactions match", "Try a different search or clear the filters.", icon = QsIcons.Search)
     ErrorState("You're offline. Pull down to try again when you're back online.", onRetry = {})
     InlineErrorBanner("You're offline. Showing what was last synced.", onRetry = {})
     SkeletonList(rows = 2)

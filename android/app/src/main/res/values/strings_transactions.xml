@@ -21,8 +21,7 @@
     <string name="txns_clear_filters">Clear filters</string>
     <string name="txns_empty_month_title">No transactions yet</string>
     <string name="txns_empty_month_body">New purchases on your linked card show up here within a few minutes. Pull down to sync now.</string>
-    <string name="txns_review_done_title">All caught up</string>
-    <string name="txns_review_done_body">Nothing needs review. New transactions show up here.</string>
+    <string name="txns_review_done">All caught up. New transactions show up here.</string>
     <string name="txns_loading_more">Loading more</string>
     <string name="txns_filter_date">Date</string>
     <string name="txns_filter_date_sheet">Filter by date</string>
