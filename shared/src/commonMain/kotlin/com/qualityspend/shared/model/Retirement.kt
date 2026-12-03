@@ -94,10 +94,36 @@ data class Retirement(
     val settings: RetirementSettings = RetirementSettings(),
     /** By position. */
     val people: List<RetirementPerson> = emptyList(),
+    /** The server's projection (GET /v1/retirement); null with nobody, or from a source that doesn't send one. */
+    val outlook: RetirementOutlook? = null,
 ) {
     val canAddPerson: Boolean get() = people.size < RetirementMath.MAX_PEOPLE
     fun person(id: String): RetirementPerson? = people.firstOrNull { it.id == id }
+
+    /**
+     * The household plan at [settings] as of [today]: the server's when it was computed from exactly these answers
+     * (so every client shows the same numbers), else [RetirementMath] on the device, for an optimistic edit not yet
+     * refreshed or a live preview (the returns sliders). Same math either way.
+     */
+    fun household(today: YearMonth, settings: RetirementSettings = this.settings): RetirementHousehold =
+        outlookFor(settings, today)?.household ?: RetirementMath.household(people, settings, today)
+
+    /** The balance-over-time chart, with the same server-first rule as [household]. */
+    fun chart(today: YearMonth, settings: RetirementSettings = this.settings): RetirementChart =
+        outlookFor(settings, today)?.chart ?: RetirementMath.chart(people, settings, today)
+
+    private fun outlookFor(settings: RetirementSettings, today: YearMonth) =
+        outlook?.takeIf { it.asOf == today && it.settings == settings && it.people == people }
 }
+
+/** The server's projection and the answers it was computed from (to tell when an edit has made it stale). */
+data class RetirementOutlook(
+    val asOf: YearMonth,
+    val settings: RetirementSettings,
+    val people: List<RetirementPerson>,
+    val household: RetirementHousehold,
+    val chart: RetirementChart,
+)
 
 enum class RetirementPhase { Working, Waiting, Drawing }
 

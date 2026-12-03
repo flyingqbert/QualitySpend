@@ -1,5 +1,6 @@
 package com.qualityspend.shared.api
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /*
@@ -560,9 +561,96 @@ data class BillBalanceUpdate(val balanceBeforeCents: Long? = null)
 
 // ---------- Retirement (typed in by hand; the math is the shared RetirementMath) ----------
 
-/** GET /v1/retirement: the household's assumptions and its 0–2 people (by position). */
+/**
+ * GET /v1/retirement: the household's assumptions, its 0–2 people (by position) and, with anyone, the [projection]
+ * computed on the server (null with nobody), so every client shows the same numbers.
+ */
 @Serializable
-data class RetirementDto(val settings: RetirementSettingsDto, val people: List<RetirementPersonDto>)
+data class RetirementDto(
+    val settings: RetirementSettingsDto,
+    val people: List<RetirementPersonDto>,
+    val projection: RetirementProjectionDto? = null,
+)
+
+/**
+ * The plan at [settings][RetirementDto.settings] as of [asOfMonth] (the user's month, "YYYY-MM"). Monthly incomes are
+ * the household's once everyone is drawing; [fullFromMonth] is when that starts. [sumAtStartsCents] adds each person's
+ * amount on their own withdrawal month (a sum across dates, not a balance).
+ */
+@Serializable
+data class RetirementProjectionDto(
+    val asOfMonth: String,
+    val people: List<RetirementPersonProjectionDto>,
+    val spendDownMonthly: MonthlyIncomeDto,
+    val keepPrincipalMonthly: MonthlyIncomeDto,
+    val fullFromMonth: String?,
+    val balanceTodayCents: Long,
+    val sumAtStartsCents: Long,
+    val parts: RetirementPartsDto,
+    val chart: RetirementChartDto,
+)
+
+@Serializable
+data class MonthlyIncomeDto(val beforeTaxCents: Long, val afterTaxCents: Long)
+
+/** Where the money at withdrawals comes from: today's balance, contributions added, growth. */
+@Serializable
+data class RetirementPartsDto(val todayCents: Long, val addedCents: Long, val growthCents: Long)
+
+/**
+ * One person's plan, in the order of [RetirementDto.people]. Years are fractional (the sheet's month math); months are
+ * "YYYY-MM". Working: today → [stopMonth]; waiting: → [withdrawalMonth]; drawing: [retirementYears] → [endMonth].
+ * [withdrawalStartYear] is the fractional calendar year withdrawals start (the chart's x position).
+ */
+@Serializable
+data class RetirementPersonProjectionDto(
+    val personId: String,
+    val yearsWorking: Double,
+    val yearsWaiting: Double,
+    val retirementYears: Int,
+    val stopMonth: String,
+    val withdrawalMonth: String,
+    val endMonth: String,
+    val stopAge: Int,
+    val withdrawalStartAge: Int,
+    val endAge: Int,
+    val yearlyContributionCents: Long,
+    val atStopWorkCents: Long,
+    val atWithdrawalCents: Long,
+    val parts: RetirementPartsDto,
+    val spendDownYearlyCents: Long,
+    val keepPrincipalYearlyCents: Long,
+    val withdrawalStartYear: Double,
+)
+
+/**
+ * The stacked balance-over-time chart (spend-it-down path). [series] holds each person's points (fractional years,
+ * straight lines between them); [years] are whole calendar years from today's to [endYear], with [valuesCents]
+ * ([person][yearIndex]) and [totalsCents] at each. [stopYears] (null when already stopped) and [withdrawalYears] are
+ * the markers, per person.
+ */
+@Serializable
+data class RetirementChartDto(
+    val series: List<List<RetirementPointDto>>,
+    val years: List<Int>,
+    val valuesCents: List<List<Long>>,
+    val totalsCents: List<Long>,
+    val peakCents: Long,
+    val peakMonth: String,
+    val endYear: Int,
+    val stopYears: List<Double?>,
+    val withdrawalYears: List<Double>,
+)
+
+@Serializable
+data class RetirementPointDto(val year: Double, val balanceCents: Long, val phase: RetirementPhaseDto)
+
+@Serializable
+enum class RetirementPhaseDto {
+    @SerialName("working") Working,
+    @SerialName("waiting") Waiting,
+    @SerialName("drawing") Drawing,
+}
 
 /** Household-wide, in basis points: returns before (0–1500) and after (0–1200) retirement, flat tax (0–9900). */
 @Serializable

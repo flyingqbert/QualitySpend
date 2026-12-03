@@ -110,11 +110,10 @@ move before the server answers (optimistic updates: review counts, a goal's save
 person is typing something not yet sent (Edit budgets' total, the goal editor's preview, the retirement editors). Existing
 on-device math that the server's own rules share (`GoalMath`, `RetirementMath`) stays shared with the server, never forked.
 
-**Known gap (close before the web app starts):** the retirement projection (`RetirementMath`: stop age, years working /
-waiting / drawing, totals) is computed only in `shared`, and `RetirementDisplay` / `RetirementScreenDisplay.lanes()` build
-on it. The web app can't run `shared`, so `GET /v1/retirement` must return the projection per person (and household totals)
-first; `shared` then parses it and keeps `RetirementMath` only for the editors' live preview. Until then, treat the
-projection-based display API as provisional.
+**Retirement:** `GET /v1/retirement` returns `projection` (per person, household totals and the chart; null with nobody),
+computed with the shared `RetirementMath` as of the user's month. `Retirement.household()` / `chart()` return the server's
+values while they match the answers on screen and fall back to the same math on the device for an optimistic edit not
+yet refreshed, a returns-slider preview or the editors' and wizard's previews. The web app reads `projection` directly.
 
 ## Results and errors
 

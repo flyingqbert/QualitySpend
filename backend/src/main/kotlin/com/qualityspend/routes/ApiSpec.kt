@@ -218,7 +218,7 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
     ),
 
     // ---------- Retirement
-    Endpoint("GET", "/v1/retirement", "Household assumptions and its 0-2 people", response = serializer<RetirementDto>()),
+    Endpoint("GET", "/v1/retirement", "Household assumptions, its 0-2 people and the projection (null with nobody)", response = serializer<RetirementDto>()),
     Endpoint(
         "PATCH", "/v1/retirement/settings", "Change assumptions (send only what changes)",
         request = serializer<UpdateRetirementSettingsRequest>(), response = serializer<RetirementSettingsDto>(),

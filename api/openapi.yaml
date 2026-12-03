@@ -1414,7 +1414,7 @@ paths:
   "/v1/retirement":
     get:
       operationId: getRetirement
-      summary: Household assumptions and its 0-2 people
+      summary: Household assumptions, its 0-2 people and the projection (null with nobody)
       tags: [retirement]
       parameters:
         - "$ref": "#/components/parameters/XDeviceId"
@@ -2789,6 +2789,18 @@ components:
       properties:
         intoCategoryId:
           type: string
+    MonthlyIncomeDto:
+      type: object
+      required: [beforeTaxCents, afterTaxCents]
+      properties:
+        beforeTaxCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        afterTaxCents:
+          type: integer
+          format: int64
+          description: Integer cents.
     OverviewDto:
       type: object
       required: [month, budget, needsReviewCount, uncategorizedCount, reviewPreview, connections, goalsSummary]
@@ -2893,9 +2905,55 @@ components:
           type: array
           items:
             type: string
+    RetirementChartDto:
+      type: object
+      required: [series, years, valuesCents, totalsCents, peakCents, peakMonth, endYear, stopYears, withdrawalYears]
+      properties:
+        series:
+          type: array
+          items:
+            type: array
+            items:
+              "$ref": "#/components/schemas/RetirementPointDto"
+        years:
+          type: array
+          items:
+            type: integer
+            format: int32
+        valuesCents:
+          type: array
+          items:
+            type: array
+            items:
+              type: integer
+              format: int64
+          description: Integer cents.
+        totalsCents:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Integer cents.
+        peakCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        peakMonth:
+          type: string
+        endYear:
+          type: integer
+          format: int32
+        stopYears:
+          type: array
+          items:
+            type: [number, "null"]
+        withdrawalYears:
+          type: array
+          items:
+            type: number
     RetirementDto:
       type: object
-      required: [settings, people]
+      required: [settings, people, projection]
       properties:
         settings:
           "$ref": "#/components/schemas/RetirementSettingsDto"
@@ -2903,6 +2961,26 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/RetirementPersonDto"
+        projection:
+          oneOf:
+            - "$ref": "#/components/schemas/RetirementProjectionDto"
+            - type: "null"
+    RetirementPartsDto:
+      type: object
+      required: [todayCents, addedCents, growthCents]
+      properties:
+        todayCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        addedCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        growthCents:
+          type: integer
+          format: int64
+          description: Integer cents.
     RetirementPersonDto:
       type: object
       required: [id, position, name, birthMonth, salaryCents, contributionBp, matchBp, matchUpToBp, pensionBp, balanceCents, balanceUpdatedAt, stopWorkMonth, withdrawalAge, retirementYears]
@@ -2950,6 +3028,99 @@ components:
         retirementYears:
           type: integer
           format: int32
+    RetirementPersonProjectionDto:
+      type: object
+      required: [personId, yearsWorking, yearsWaiting, retirementYears, stopMonth, withdrawalMonth, endMonth, stopAge, withdrawalStartAge, endAge, yearlyContributionCents, atStopWorkCents, atWithdrawalCents, parts, spendDownYearlyCents, keepPrincipalYearlyCents, withdrawalStartYear]
+      properties:
+        personId:
+          type: string
+        yearsWorking:
+          type: number
+        yearsWaiting:
+          type: number
+        retirementYears:
+          type: integer
+          format: int32
+        stopMonth:
+          type: string
+        withdrawalMonth:
+          type: string
+        endMonth:
+          type: string
+        stopAge:
+          type: integer
+          format: int32
+        withdrawalStartAge:
+          type: integer
+          format: int32
+        endAge:
+          type: integer
+          format: int32
+        yearlyContributionCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        atStopWorkCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        atWithdrawalCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        parts:
+          "$ref": "#/components/schemas/RetirementPartsDto"
+        spendDownYearlyCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        keepPrincipalYearlyCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        withdrawalStartYear:
+          type: number
+    RetirementPointDto:
+      type: object
+      required: [year, balanceCents, phase]
+      properties:
+        year:
+          type: number
+        balanceCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        phase:
+          type: string
+          enum: [working, waiting, drawing]
+    RetirementProjectionDto:
+      type: object
+      required: [asOfMonth, people, spendDownMonthly, keepPrincipalMonthly, fullFromMonth, balanceTodayCents, sumAtStartsCents, parts, chart]
+      properties:
+        asOfMonth:
+          type: string
+        people:
+          type: array
+          items:
+            "$ref": "#/components/schemas/RetirementPersonProjectionDto"
+        spendDownMonthly:
+          "$ref": "#/components/schemas/MonthlyIncomeDto"
+        keepPrincipalMonthly:
+          "$ref": "#/components/schemas/MonthlyIncomeDto"
+        fullFromMonth:
+          type: [string, "null"]
+        balanceTodayCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        sumAtStartsCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        parts:
+          "$ref": "#/components/schemas/RetirementPartsDto"
+        chart:
+          "$ref": "#/components/schemas/RetirementChartDto"
     RetirementSettingsDto:
       type: object
       required: [roiBeforeBp, roiAfterBp, taxRateBp]

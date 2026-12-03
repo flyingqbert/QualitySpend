@@ -13,7 +13,6 @@ import com.qualityspend.shared.display.RetirementTable
 import com.qualityspend.shared.display.RetirementTogether
 import com.qualityspend.shared.model.Retirement
 import com.qualityspend.shared.model.RetirementMath
-import com.qualityspend.shared.model.RetirementPerson
 import com.qualityspend.shared.model.RetirementPayForm
 import com.qualityspend.shared.model.RetirementPersonDraft
 import com.qualityspend.shared.model.RetirementSettings
@@ -192,7 +191,7 @@ fun retirementUiState(
     )
     if (people.isEmpty()) return base.copy(empty = true)
 
-    val h = RetirementMath.household(people, settings, today)
+    val h = r.household(today, settings)
     val lanes = RetirementScreenDisplay.lanes(h)
     val cards = people.indices.map { i ->
         val p = people[i]
@@ -204,7 +203,7 @@ fun retirementUiState(
     }
     val defaults = RetirementSettings()
     return base.copy(
-        chart = chartModel(people, settings, today),
+        chart = chartModel(r, settings, today),
         people = cards,
         together = RetirementDisplay.together(people, h)?.let(::TogetherModel),
         dock = DockModel(
@@ -226,8 +225,9 @@ fun retirementUiState(
 internal fun RetirementSettings.withLocal(l: RetirementLocal) =
     copy(roiBeforeBp = l.roiBeforeBp ?: roiBeforeBp, roiAfterBp = l.roiAfterBp ?: roiAfterBp)
 
-private fun chartModel(people: List<RetirementPerson>, settings: RetirementSettings, today: YearMonth): RetirementChartModel {
-    val c = RetirementMath.chart(people, settings, today)
+private fun chartModel(r: Retirement, settings: RetirementSettings, today: YearMonth): RetirementChartModel {
+    val people = r.people
+    val c = r.chart(today, settings)
     val series = RetirementDisplay.chartSeries(c, people)
     val axis = RetirementDisplay.chartValueAxis(c)
     return RetirementChartModel(

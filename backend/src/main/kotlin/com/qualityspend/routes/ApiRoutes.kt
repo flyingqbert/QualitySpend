@@ -271,7 +271,7 @@ private fun Route.goalRoutes(s: Services) {
 }
 
 private fun Route.retirementRoutes(s: Services) {
-    get("/retirement") { call.respond(s.retirement.get(call.ctx.userId)) }
+    get("/retirement") { call.respond(s.retirement.get(call.ctx.userId, call.ctx.zone)) }
     patch("/retirement/settings") { call.respond(s.retirement.updateSettings(call.ctx.userId, call.receive<UpdateRetirementSettingsRequest>())) }
     post("/retirement/people") {
         call.respond(HttpStatusCode.Created, s.retirement.create(call.ctx.userId, call.ctx.zone, call.receive<CreateRetirementPersonRequest>()))

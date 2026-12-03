@@ -239,7 +239,7 @@ object RetirementDisplay {
     /** The Overview card: today's combined balance, then "$12,751/mo after tax starting in 2041". Null with nobody (set-up variant). */
     fun overview(r: Retirement, today: YearMonth): RetirementOverview? {
         if (r.people.isEmpty()) return null
-        val h = RetirementMath.household(r.people, r.settings, today)
+        val h = r.household(today)
         val monthly = "${dollars(h.spendDown.afterTax)}/mo"
         val year = h.fullFrom!!.year
         return RetirementOverview(

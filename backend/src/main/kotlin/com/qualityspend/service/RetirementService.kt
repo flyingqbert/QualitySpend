@@ -15,7 +15,9 @@ import com.qualityspend.shared.api.UpdateRetirementSettingsRequest
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.RetirementMath
 import com.qualityspend.shared.model.RetirementPersonDraft
+import com.qualityspend.shared.model.RetirementPerson
 import com.qualityspend.shared.model.RetirementSettings
+import com.qualityspend.shared.model.projectionDto
 import java.sql.ResultSet
 import java.time.Clock
 import java.time.LocalDate
@@ -44,6 +46,13 @@ private fun ResultSet.personDto() = RetirementPersonDto(
     retirementYears = getInt("retirement_years"),
 )
 
+private fun RetirementSettingsDto.toDomain() = RetirementSettings(roiBeforeBp, roiAfterBp, taxRateBp)
+
+private fun RetirementPersonDto.toDomain() = RetirementPerson(
+    id, position, name, KYearMonth.parse(birthMonth), Money(salaryCents), contributionBp, matchBp, matchUpToBp, pensionBp,
+    Money(balanceCents), kotlin.time.Instant.parse(balanceUpdatedAt), KYearMonth.parse(stopWorkMonth), withdrawalAge, retirementYears,
+)
+
 /** "2035-09" from the stored 1st of the month. */
 private fun monthText(d: LocalDate) = java.time.YearMonth.from(d).toString()
 
@@ -54,11 +63,17 @@ private fun KYearMonth.firstDay(): LocalDate = java.time.YearMonth.parse(toStrin
 
 /**
  * The manual retirement calculator: household settings (created on first change) and 0–2 people per user. Only
- * answers are stored; the projection is the shared [RetirementMath], which also does the validation both sides use.
+ * answers are stored; GET adds the projection from the shared [RetirementMath], which also does the validation both
+ * sides use.
  */
 class RetirementService(private val db: Db, private val clock: Clock = Clock.systemUTC()) {
 
-    suspend fun get(userId: UUID): RetirementDto = db.tx { RetirementDto(settings(userId), people(userId)) }
+    /** The answers plus the projection as of the user's month in [zone] (the same [RetirementMath] the apps run). */
+    suspend fun get(userId: UUID, zone: ZoneId): RetirementDto = db.tx {
+        val settings = settings(userId)
+        val people = people(userId)
+        RetirementDto(settings, people, RetirementMath.projectionDto(people.map { it.toDomain() }, settings.toDomain(), month(zone)))
+    }
 
     suspend fun updateSettings(userId: UUID, req: UpdateRetirementSettingsRequest): RetirementSettingsDto = db.tx {
         val current = settings(userId)
@@ -148,9 +163,10 @@ class RetirementService(private val db: Db, private val clock: Clock = Clock.sys
     }
 
     private fun check(d: RetirementPersonDraft, zone: ZoneId) {
-        val today = KYearMonth.parse(java.time.YearMonth.from(clock.today(zone)).toString())
-        RetirementMath.problem(d, today)?.let { throw badRequest(it) }
+        RetirementMath.problem(d, month(zone))?.let { throw badRequest(it) }
     }
+
+    private fun month(zone: ZoneId): KYearMonth = KYearMonth.parse(java.time.YearMonth.from(clock.today(zone)).toString())
 
     private fun Tx.settings(userId: UUID): RetirementSettingsDto =
         one("SELECT roi_before_bp, roi_after_bp, tax_rate_bp FROM retirement_settings WHERE user_id = ?", userId) {

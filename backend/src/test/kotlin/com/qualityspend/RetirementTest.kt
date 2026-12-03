@@ -7,6 +7,11 @@ import com.qualityspend.shared.api.RetirementPersonDto
 import com.qualityspend.shared.api.RetirementSettingsDto
 import com.qualityspend.shared.api.UpdateRetirementPersonRequest
 import com.qualityspend.shared.api.UpdateRetirementSettingsRequest
+import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.RetirementMath
+import com.qualityspend.shared.model.RetirementPerson
+import com.qualityspend.shared.model.RetirementSettings
+import com.qualityspend.shared.model.projectionDto
 import com.qualityspend.support.TestClock
 import com.qualityspend.support.apiTest
 import com.qualityspend.support.clientFor
@@ -19,6 +24,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.HttpStatusCode
 import java.time.Instant
+import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -67,6 +73,37 @@ class RetirementTest {
         assertEquals(both, matt.retirement().settings)
         // Each user has their own.
         assertEquals(RetirementSettingsDto(700, 500, 2800), clientFor("sam").retirement().settings)
+    }
+
+    @Test fun `the projection is computed on the server as of the user's month`() = services { _ ->
+        val client = clientFor("matt")
+        val m = client.add(matt)
+        val k = client.add(kelly)
+        val r = client.retirement()
+        val p = r.projection!!
+        assertEquals("2026-11", p.asOfMonth)
+        assertEquals(listOf(m.id, k.id), p.people.map { it.personId })
+        assertEquals("2041-07", p.fullFromMonth)
+        assertEquals(m.balanceCents + k.balanceCents, p.balanceTodayCents)
+        assertEquals(p.chart.series.size, 2)
+        // Exactly the shared math the apps run on the same answers.
+        val people = r.people.map {
+            RetirementPerson(
+                it.id, it.position, it.name, YearMonth.parse(it.birthMonth), Money(it.salaryCents), it.contributionBp, it.matchBp,
+                it.matchUpToBp, it.pensionBp, Money(it.balanceCents), kotlin.time.Instant.parse(it.balanceUpdatedAt),
+                YearMonth.parse(it.stopWorkMonth), it.withdrawalAge, it.retirementYears,
+            )
+        }
+        assertEquals(RetirementMath.projectionDto(people, RetirementSettings(), YearMonth(2026, 11)), p)
+
+        // A settings change shows in the next read.
+        client.patch("/v1/retirement/settings") { setBody(UpdateRetirementSettingsRequest(roiBeforeBp = 900)) }
+        val after = client.retirement().projection!!
+        assertTrue(after.spendDownMonthly.afterTaxCents > p.spendDownMonthly.afterTaxCents)
+
+        client.delete("/v1/retirement/people/${m.id}")
+        client.delete("/v1/retirement/people/${k.id}")
+        assertEquals(null, client.retirement().projection)
     }
 
     @Test fun `two people max, by position, and a deleted spot can be taken again`() = services { _ ->

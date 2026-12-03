@@ -11,15 +11,25 @@ import com.qualityspend.shared.api.OverviewDto
 import com.qualityspend.shared.api.PaidFromGoalDto
 import com.qualityspend.shared.api.PaycheckScheduleDto
 import com.qualityspend.shared.api.QualitySpendJson
+import com.qualityspend.shared.api.RetirementDto
+import com.qualityspend.shared.api.RetirementPersonDto
+import com.qualityspend.shared.api.RetirementSettingsDto
 import com.qualityspend.shared.api.SavingsEntryDto
 import com.qualityspend.shared.api.SavingsEntryPage
 import com.qualityspend.shared.api.SavingsGoalDto
 import com.qualityspend.shared.api.SplitDto
 import com.qualityspend.shared.api.TransactionDto
+import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.RetirementMath
+import com.qualityspend.shared.model.RetirementPerson
+import com.qualityspend.shared.model.RetirementSettings
+import com.qualityspend.shared.model.projectionDto
+import kotlinx.datetime.YearMonth
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 import java.io.File
+import kotlin.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.fail
@@ -36,6 +46,7 @@ class DtoGoldenJsonTest {
     @Test fun goal() = golden("goal", goal)
     @Test fun goalEntriesPage() = golden("goal-entries-page", entriesPage)
     @Test fun overview() = golden("overview", overview)
+    @Test fun retirement() = golden("retirement", retirement)
     @Test fun error() = golden("error", ErrorResponse("bad_request", "Goal must be more than $0", field = "goalCents"))
 
     private inline fun <reified T> golden(name: String, value: T) = golden(name, value, serializer<T>())
@@ -88,6 +99,21 @@ class DtoGoldenJsonTest {
             ),
             nextCursor = "2026-06-01T12:00:00Z|entry-1",
         )
+
+        /** One person, three years of withdrawals, so the chart stays short. */
+        val retirement = RetirementPersonDto(
+            id = "person-1", position = 0, name = "Pat", birthMonth = "1960-03", salaryCents = 9_000_000, contributionBp = 600,
+            matchBp = 5_000, matchUpToBp = 600, pensionBp = 0, balanceCents = 50_000_000, balanceUpdatedAt = "2026-11-03T16:00:00Z",
+            stopWorkMonth = "2027-03", withdrawalAge = 67, retirementYears = 3,
+        ).let { dto ->
+            val person = RetirementPerson(
+                dto.id, dto.position, dto.name, YearMonth(1960, 3), Money(dto.salaryCents), dto.contributionBp, dto.matchBp,
+                dto.matchUpToBp, dto.pensionBp, Money(dto.balanceCents), Instant.parse(dto.balanceUpdatedAt), YearMonth(2027, 3),
+                dto.withdrawalAge, dto.retirementYears,
+            )
+            val settings = RetirementSettingsDto(700, 500, 2800)
+            RetirementDto(settings, listOf(dto), RetirementMath.projectionDto(listOf(person), RetirementSettings(), YearMonth(2026, 11)))
+        }
 
         val overview = OverviewDto(
             month = "2026-11",

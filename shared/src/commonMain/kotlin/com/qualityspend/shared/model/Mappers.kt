@@ -201,8 +201,14 @@ internal fun com.qualityspend.shared.api.RetirementPersonDto.toDomain() = Retire
     retirementYears = retirementYears,
 )
 
-internal fun com.qualityspend.shared.api.RetirementDto.toDomain() =
-    Retirement(settings.toDomain(), people.map { it.toDomain() }.sortedBy { it.position })
+internal fun com.qualityspend.shared.api.RetirementDto.toDomain(): Retirement {
+    val settings = settings.toDomain()
+    val people = people.map { it.toDomain() }
+    // The projection lists people in the response's order; keep that pairing, then sort by position.
+    val outlook = projection?.toDomain(settings, people)
+    val sorted = people.sortedBy { it.position }
+    return Retirement(settings, sorted, outlook?.let { o -> if (sorted == people) o else null })
+}
 
 internal fun RetirementPersonDraft.toCreateRequest() = com.qualityspend.shared.api.CreateRetirementPersonRequest(
     name = name.trim(),

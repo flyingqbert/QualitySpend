@@ -1,0 +1,132 @@
+{
+  "settings": {
+    "roiBeforeBp": 700,
+    "roiAfterBp": 500,
+    "taxRateBp": 2800
+  },
+  "people": [
+    {
+      "id": "person-1",
+      "position": 0,
+      "name": "Pat",
+      "birthMonth": "1960-03",
+      "salaryCents": 9000000,
+      "contributionBp": 600,
+      "matchBp": 5000,
+      "matchUpToBp": 600,
+      "pensionBp": 0,
+      "balanceCents": 50000000,
+      "balanceUpdatedAt": "2026-11-03T16:00:00Z",
+      "stopWorkMonth": "2027-03",
+      "withdrawalAge": 67,
+      "retirementYears": 3
+    }
+  ],
+  "projection": {
+    "asOfMonth": "2026-11",
+    "people": [
+      {
+        "personId": "person-1",
+        "yearsWorking": 0.3333333333333333,
+        "yearsWaiting": 0.0,
+        "retirementYears": 3,
+        "stopMonth": "2027-03",
+        "withdrawalMonth": "2027-03",
+        "endMonth": "2030-03",
+        "stopAge": 67,
+        "withdrawalStartAge": 67,
+        "endAge": 70,
+        "yearlyContributionCents": 810000,
+        "atStopWorkCents": 51404390,
+        "atWithdrawalCents": 51404390,
+        "parts": {
+          "todayCents": 50000000,
+          "addedCents": 270000,
+          "growthCents": 1134390
+        },
+        "spendDownYearlyCents": 18876132,
+        "keepPrincipalYearlyCents": 2570220,
+        "withdrawalStartYear": 2026.3333333333333
+      }
+    ],
+    "spendDownMonthly": {
+      "beforeTaxCents": 1573011,
+      "afterTaxCents": 1132568
+    },
+    "keepPrincipalMonthly": {
+      "beforeTaxCents": 214185,
+      "afterTaxCents": 154213
+    },
+    "fullFromMonth": "2027-03",
+    "balanceTodayCents": 50000000,
+    "sumAtStartsCents": 51404390,
+    "parts": {
+      "todayCents": 50000000,
+      "addedCents": 270000,
+      "growthCents": 1134390
+    },
+    "chart": {
+      "series": [
+        [
+          {
+            "year": 2026.0,
+            "balanceCents": 50000000,
+            "phase": "working"
+          },
+          {
+            "year": 2026.3,
+            "balanceCents": 51404390,
+            "phase": "waiting"
+          },
+          {
+            "year": 2027.3,
+            "balanceCents": 35098477,
+            "phase": "drawing"
+          },
+          {
+            "year": 2028.3,
+            "balanceCents": 17977269,
+            "phase": "drawing"
+          },
+          {
+            "year": 2029.3,
+            "balanceCents": 0,
+            "phase": "drawing"
+          }
+        ]
+      ],
+      "years": [
+        2026,
+        2027,
+        2028,
+        2029,
+        2030
+      ],
+      "valuesCents": [
+        [
+          50000000,
+          39990251,
+          23113631,
+          5393181,
+          0
+        ]
+      ],
+      "totalsCents": [
+        50000000,
+        39990251,
+        23113631,
+        5393181,
+        0
+      ],
+      "peakCents": 51404390,
+      "peakMonth": "2027-03",
+      "endYear": 2030,
+      "stopYears": [
+        2026.3333333333333
+      ],
+      "withdrawalYears": [
+        2026.3333333333333
+      ]
+    }
+  }
+}
