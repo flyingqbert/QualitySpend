@@ -91,7 +91,7 @@ class TransactionsViewModel(
                     local.update {
                         it.copy(
                             total = when (r) {
-                                is ApiResult.Ok -> FilterTotal(r.value.total.format(), r.value.count, r.value.excludedCount)
+                                is ApiResult.Ok -> FilterTotal(r.value.total.format(), count = r.value.count - r.value.excludedCount)
                                 is ApiResult.Err -> FilterTotal(failed = true)
                             },
                         )

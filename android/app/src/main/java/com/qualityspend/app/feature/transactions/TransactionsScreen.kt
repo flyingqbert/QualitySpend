@@ -1,7 +1,8 @@
 package com.qualityspend.app.feature.transactions
 
+import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
+import com.qualityspend.app.ui.designsystem.components.QsBottomActionBar
 import com.qualityspend.app.ui.designsystem.components.MoneyText
-import com.qualityspend.app.ui.designsystem.components.QsCard
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -126,7 +127,6 @@ fun TransactionsScreen(
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
             FilterChips(state, onAction)
-            state.total?.let { FilterTotalRow(it, Modifier.padding(horizontal = 16.dp)) }
         }
         SyncRefreshBox(syncing = state.syncing, onSync = { onAction(TransactionsAction.Sync) }, modifier = Modifier.weight(1f)) {
             when {
@@ -150,39 +150,38 @@ fun TransactionsScreen(
                 else -> TransactionList(state, reviewing, onAction, onOpenTransaction)
             }
         }
+        // With a Date filter: what the filtered list adds up to, pinned above the bottom navigation.
+        state.total?.let { FilterTotalBar(it) }
     }
 }
 
 /**
- * With a Date filter: what everything in the filtered list adds up to (the server totals every match,
- * not only the pages loaded). Purchases minus refunds; payments and transfers are counted but not added.
+ * With a Date filter: what the expenses in the filtered list add up to (the server totals every match, not
+ * only the pages loaded). Purchases minus refunds; card payments, transfers and income aren't expenses.
  */
 @Composable
-private fun FilterTotalRow(total: FilterTotal, modifier: Modifier = Modifier) {
+private fun FilterTotalBar(total: FilterTotal) {
     val c = QsTheme.colors
-    val label = stringResource(R.string.txns_total)
-    val count = pluralStringResource(R.plurals.txns_total_count, total.count, total.count)
-    val excluded = if (total.excludedCount > 0) pluralStringResource(R.plurals.txns_total_excluded, total.excludedCount, total.excludedCount) else null
-    val details = listOfNotNull(count, excluded).joinToString(" · ")
-    QsCard(
-        modifier
-            .fillMaxWidth()
-            .semantics(mergeDescendants = true) {
-                liveRegion = LiveRegionMode.Polite
-                if (total.loading && total.amount == null) stateDescription = "Adding up"
-            },
+    QsBottomActionBar(
+        Modifier.semantics(mergeDescendants = true) {
+            liveRegion = LiveRegionMode.Polite
+            if (total.loading && total.amount == null) stateDescription = "Adding up"
+        },
     ) {
         if (total.failed) {
             Text(stringResource(R.string.txns_total_failed), style = QsTheme.type.caption, color = c.muted)
-            return@QsCard
+            return@QsBottomActionBar
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(label, style = QsTheme.type.captionMedium, color = c.muted)
-                if (total.amount != null) Text(details, style = QsTheme.type.caption, color = c.muted)
-            }
-            // Keep the last total visible (muted) while a new one loads, so the row doesn't jump.
-            MoneyText(total.amount ?: "—", muted = total.amount == null || total.loading)
+        Row(Modifier.heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                if (total.amount != null) pluralStringResource(R.plurals.txns_total_count, total.count, total.count) else "",
+                style = QsTheme.type.caption,
+                color = c.muted,
+                modifier = Modifier.weight(1f),
+            )
+            Text(stringResource(R.string.txns_total), style = QsTheme.type.caption, color = c.muted)
+            // Keep the last total visible (muted) while a new one loads, so the bar doesn't jump.
+            MoneyText(total.amount ?: "—", style = QsTheme.type.bodyStrong.copy(fontFeatureSettings = TabularNumbers), muted = total.amount == null || total.loading)
         }
     }
 }

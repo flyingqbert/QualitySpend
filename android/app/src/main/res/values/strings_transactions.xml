@@ -35,11 +35,7 @@
     <string name="txns_total">Total</string>
     <string name="txns_total_failed">Couldn’t add these up. Pull down to try again.</string>
     <plurals name="txns_total_count">
-        <item quantity="one">%d transaction</item>
-        <item quantity="other">%d transactions</item>
-    </plurals>
-    <plurals name="txns_total_excluded">
-        <item quantity="one">%d payment or transfer not added</item>
-        <item quantity="other">%d payments or transfers not added</item>
+        <item quantity="one">%d expense</item>
+        <item quantity="other">%d expenses</item>
     </plurals>
 </resources>

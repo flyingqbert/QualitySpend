@@ -50,13 +50,14 @@ data class TxnFilters(
 @Immutable
 data class DayGroupModel(val header: String, val rows: List<TransactionRowModel>)
 
-/** The total row under the filters. [amount] = purchases minus refunds ("$1,234.56"); null while loading or failed. */
+/**
+ * The total bar. [amount] = purchases minus refunds ("$1,234.56"), null before the first total or after a failure;
+ * [count] = expenses (card payments, transfers and income in the list aren't expenses and aren't added).
+ */
 @Immutable
 data class FilterTotal(
     val amount: String? = null,
     val count: Int = 0,
-    /** Card payments, transfers and income in the list: counted, not added. */
-    val excludedCount: Int = 0,
     val loading: Boolean = false,
     val failed: Boolean = false,
 )

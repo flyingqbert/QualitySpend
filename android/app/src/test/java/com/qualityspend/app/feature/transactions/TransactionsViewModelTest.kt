@@ -90,13 +90,12 @@ class TransactionsViewModelTest : VmTest() {
         advanceTimeBy(TransactionsViewModel.TOTAL_DEBOUNCE_MS + 1)
         val all = backend.transactions.pager(com.qualityspend.shared.repo.TransactionFilter(month = nov.month)).state.value.items
         val total = assertNotNull(vm.state.value.total)
-        assertEquals(all.size, total.count)
+        assertEquals(all.count { !it.excluded }, total.count) // expenses only: payments and transfers aren't counted
         assertEquals(com.qualityspend.shared.model.Money(all.filterNot { it.excluded }.sumOf { it.amount.cents }).format(), total.amount)
-        assertEquals(all.count { it.excluded }, total.excludedCount)
         // Other filters narrow it too.
         vm.onAction(TransactionsAction.TogglePending)
         advanceTimeBy(TransactionsViewModel.TOTAL_DEBOUNCE_MS + 1)
-        assertEquals(all.count { it.pending }, vm.state.value.total!!.count)
+        assertEquals(all.count { it.pending && !it.excluded }, vm.state.value.total!!.count)
         vm.onAction(TransactionsAction.PickDates(null))
         advanceTimeBy(TransactionsViewModel.TOTAL_DEBOUNCE_MS + 1)
         assertEquals(null, vm.state.value.total)

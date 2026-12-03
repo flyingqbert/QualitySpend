@@ -73,7 +73,7 @@ class TransactionsSnapshotTest {
     }
 
     @Test fun dateFilterChip() {
-        val s = previewTransactionsState().let { it.copy(filters = it.filters.copy(dates = com.qualityspend.shared.display.DateFilter.range(kotlinx.datetime.LocalDate(2026, 11, 3), kotlinx.datetime.LocalDate(2026, 11, 18))), dateFilterName = "Nov 3 – Nov 18, 2026", total = com.qualityspend.app.feature.transactions.FilterTotal("\$1,284.37", count = 14, excludedCount = 1)) }
+        val s = previewTransactionsState().let { it.copy(filters = it.filters.copy(dates = com.qualityspend.shared.display.DateFilter.range(kotlinx.datetime.LocalDate(2026, 11, 3), kotlinx.datetime.LocalDate(2026, 11, 18))), dateFilterName = "Nov 3 – Nov 18, 2026", total = com.qualityspend.app.feature.transactions.FilterTotal("\$1,284.37", count = 13)) }
         for (look in listOf(Look.Light, Look.LargeFont)) paparazzi.snap("transactions_date_range", look) { TransactionsScreen(s, {}, { _, _ -> }) }
     }
 
