@@ -46,6 +46,22 @@ Every request sends `Authorization: Bearer <token>`, `X-Device-Id`, `X-Device-Na
 `X-Client-Platform` (= the device platform) and, when `ApiConfig.clientVersion` is set, `X-Client-Version`.
 On `401 unauthorized` the client retries once with `token(forceRefresh = true)`.
 
+## iOS (SwiftUI)
+
+- Build: `./gradlew :shared:assembleSharedXCFramework` (macOS only) → `shared/build/XCFrameworks/{debug,release}/Shared.xcframework`
+  (static `Shared` framework for `iosArm64`, `iosSimulatorArm64`, `iosX64`). Quick check: `:shared:linkDebugFrameworkIosSimulatorArm64`.
+- Wiring from Swift (`shared.di`, iosMain): `IosKoinKt.startQualitySpend(auth:device:config:)` at launch
+  (`startQualitySpendFake(backend: FakeBackend())` for SwiftUI previews and XCTest; no default args from Swift), then `SharedRepositories()` exposes every repository plus `clock`.
+  Both must run before any repository is read and are safe to call repeatedly (previews, each XCTest `setUp`, fake after real):
+  a running graph is stopped and replaced (`restartKoin`), so the last call wins; create a fresh `SharedRepositories()` after each call.
+  Swift implements `AuthProvider` as a protocol (`token(forceRefresh:completionHandler:)`).
+- SKIE 0.10.16 (pinned to the Kotlin version; analytics off) makes the API Swift-friendly: `Flow`/`StateFlow` →
+  `AsyncSequence` (`for await x in repo.items`), `suspend fun` → `async throws`, sealed classes (`ApiResult`,
+  `AppError`) and enums → exhaustive `switch onEnum(of: result) { case .ok(let v): … }`.
+- `RetirementMath.NAME_MAX` / `GoalMath.NAME_MAX` clash with the `<limits.h>` macro, so their ObjC name is
+  `nameMaxLength` (`@ObjCName`); Swift still sees `NAME_MAX`. Avoid other C macro names (`PATH_MAX`, `INT_MAX` …) for public constants.
+- iOS formatting/time zone come from `commonMain` (kotlinx-datetime); the HTTP engine is Darwin.
+
 ## Wire format
 
 What every app (and the web) can rely on; `shared.api` DTOs are the source of truth.

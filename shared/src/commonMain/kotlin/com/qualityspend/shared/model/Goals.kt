@@ -1,5 +1,7 @@
 package com.qualityspend.shared.model
 
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.native.ObjCName
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -209,6 +211,9 @@ object GoalMath {
     const val LAST_DAY = 31
     /** The largest goal or single amount: $10 million. */
     const val MAX_CENTS = 1_000_000_000L
+    // NAME_MAX is a <limits.h> macro, so the ObjC header needs another name; Swift still sees NAME_MAX.
+    @OptIn(ExperimentalObjCName::class)
+    @ObjCName(name = "nameMaxLength", swiftName = "NAME_MAX")
     const val NAME_MAX = 40
     const val NOTE_MAX = 200
     /** "Every N paychecks": 1–26 (a year of every-2-weeks paychecks). */

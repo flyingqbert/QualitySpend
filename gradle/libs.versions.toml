@@ -31,6 +31,9 @@ junit4 = "4.13.2"
 # OkHttp 5.5+ requires compileSdk 37; Ktor's OkHttp engine would pull 5.5.1. Pinned until AGP 9.
 okhttp = "5.4.0"
 kotlinx-datetime = "0.7.1"
+# SKIE (Swift-friendly Flows, sealed classes, suspend funcs for the iOS framework). 0.10.16 supports Kotlin 2.0.0..2.4.21;
+# each SKIE release supports a fixed Kotlin list, so bump it together with Kotlin.
+skie = "0.10.16"
 
 [libraries]
 ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
@@ -101,3 +104,4 @@ kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
 paparazzi = { id = "app.cash.paparazzi", version.ref = "paparazzi" }
+skie = { id = "co.touchlab.skie", version.ref = "skie" }

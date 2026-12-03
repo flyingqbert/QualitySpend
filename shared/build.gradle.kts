@@ -1,7 +1,10 @@
+import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
+
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.library)
+    alias(libs.plugins.skie)
 }
 
 kotlin {
@@ -12,9 +15,16 @@ kotlin {
     androidTarget {
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
     }
-    // Declared for the SwiftUI app; Kotlin/Native iOS builds need macOS, so they're skipped on Linux.
-    iosArm64()
-    iosSimulatorArm64()
+    // The SwiftUI app consumes a static "Shared" framework; Kotlin/Native iOS builds need macOS (skipped on Linux).
+    // `./gradlew :shared:assembleSharedXCFramework` -> shared/build/XCFrameworks/{debug,release}/Shared.xcframework
+    val xcf = XCFramework("Shared")
+    listOf(iosX64(), iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "Shared"
+            isStatic = true
+            xcf.add(this)
+        }
+    }
 
     compilerOptions {
         freeCompilerArgs.add("-Xexpect-actual-classes")
@@ -45,6 +55,14 @@ kotlin {
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
         }
+    }
+}
+
+// SKIE: Swift-friendly Flows (AsyncSequence), sealed classes (exhaustive `onEnum(of:)`) and suspend funcs (async/await).
+skie {
+    analytics {
+        enabled.set(false)       // no build telemetry to Touchlab
+        disableUpload.set(true)
     }
 }
 

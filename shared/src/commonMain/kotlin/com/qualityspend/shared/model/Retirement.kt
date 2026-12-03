@@ -1,5 +1,7 @@
 package com.qualityspend.shared.model
 
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.native.ObjCName
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.number
 import kotlin.math.ceil
@@ -187,6 +189,9 @@ data class RetirementChart(
  */
 object RetirementMath {
     const val MAX_PEOPLE = 2
+    // NAME_MAX is a <limits.h> macro, so the ObjC header needs another name; Swift still sees NAME_MAX.
+    @OptIn(ExperimentalObjCName::class)
+    @ObjCName(name = "nameMaxLength", swiftName = "NAME_MAX")
     const val NAME_MAX = 40
     const val DEFAULT_ROI_BEFORE_BP = 700
     const val DEFAULT_ROI_AFTER_BP = 500
