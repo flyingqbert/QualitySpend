@@ -9,12 +9,15 @@ import com.qualityspend.shared.api.TransactionUpdate
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.getOrNull
+import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+
+private fun io.ktor.client.engine.mock.MockRequestHandleScope.respondBare(status: HttpStatusCode) = respond("", status)
 
 class ApiClientTest {
 
@@ -28,6 +31,40 @@ class ApiClientTest {
         assertEquals("dev-1234", h["X-Device-Id"])
         assertEquals("Pixel 9", h["X-Device-Name"])
         assertEquals("android", h["X-Device-Platform"])
+    }
+
+    @Test fun `sends the client version and platform when configured`() = runTest {
+        val server = FakeServer()
+        server.on("GET /v1/me") { ok(json(MeResponse("u1", null, null, "d"))) }
+        com.qualityspend.shared.api.QualitySpendApi(server.engine, com.qualityspend.shared.auth.ApiConfig("http://test.local", clientVersion = "1.4.0"), CountingAuth(), testDevice).me()
+        val h = server.requests.single().headers
+        assertEquals("1.4.0", h["X-Client-Version"])
+        assertEquals("android", h["X-Client-Platform"])
+        // Without a version (tests, previews) only the platform goes.
+        testApi(server).me()
+        assertEquals(null, server.requests.last().headers["X-Client-Version"])
+    }
+
+    @Test fun `426 upgrade_required asks to update the app, for loads and saves alike`() = runTest {
+        val server = FakeServer()
+        server.on("GET /v1/labels") { error(HttpStatusCode.UpgradeRequired, "upgrade_required", "Update the app") }
+        server.on("GET /v1/me") { respondBare(HttpStatusCode.UpgradeRequired) }
+        val signedOut = mutableListOf<AppError>()
+        val api = testApi(server, signedOut = signedOut)
+        val e = (api.labels() as ApiResult.Err).error
+        assertEquals(AppError.UpgradeRequired, e)
+        assertEquals(AppError.UpgradeRequired, (api.me() as ApiResult.Err).error) // status alone, no body
+        assertTrue("Update the app" in e.readMessage && "Update the app" in e.message)
+        assertEquals(emptyList(), signedOut)
+    }
+
+    @Test fun `a validation error keeps the field the server named`() = runTest {
+        val server = FakeServer()
+        server.on("POST /v1/categories") {
+            ok("""{"code":"bad_request","message":"Category name must be 1–60 characters","field":"name"}""", HttpStatusCode.BadRequest)
+        }
+        val e = (testApi(server).createCategory(com.qualityspend.shared.api.CreateCategoryRequest("")) as ApiResult.Err).error
+        assertEquals(AppError.Validation("Category name must be 1–60 characters", field = "name"), e)
     }
 
     @Test fun `retries once with a refreshed token after a 401`() = runTest {

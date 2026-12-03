@@ -1,5 +1,9 @@
 package com.qualityspend.app.feature.goals
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.filter
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
@@ -502,7 +506,16 @@ fun GoalDetailSheet(detail: GoalDetailState, onAction: (GoalsAction) -> Unit, as
         onDismiss = { onAction(GoalsAction.DismissDetail) },
         asSheet = asSheet,
     ) {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        val scroll = rememberScrollState()
+        // Everything shown and older pages left: the next page loads once the sheet is scrolled to the end
+        // (straight away when it all fits). A failed page waits for its Retry.
+        val loadMore = detail.historyHasMore && !detail.historyLoadingMore && detail.historyMoreError == null
+        LaunchedEffect(detail.goalId, loadMore) {
+            if (!loadMore) return@LaunchedEffect
+            snapshotFlow { scroll.value >= scroll.maxValue - 200 }.filter { it }.first()
+            onAction(GoalsAction.LoadMoreHistory)
+        }
+        Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Progress(detail)
             if (detail.savingPaused) InfoNote(stringResource(R.string.goal_paused_note), QsIcons.Pause)
             detail.increaseText?.let { InfoNote(it, QsIcons.Sync) }
@@ -613,15 +626,20 @@ private fun History(detail: GoalDetailState, onAction: (GoalsAction) -> Unit) {
                     if (i > 0) QsDivider()
                     HistoryItem(row, onOpen = { onAction(GoalsAction.OpenEntry(row.id)) }, enabled = !detail.completed)
                 }
-                if (detail.historyMore > 0) {
+                if (detail.historyMore > 0 || detail.historyShowAll) {
                     QsDivider()
                     NavigationRow(
-                        stringResource(R.string.goal_history_show_all, detail.historyMore),
+                        if (detail.historyShowAll) stringResource(R.string.goal_history_show_all_more)
+                        else stringResource(R.string.goal_history_show_all, detail.historyMore),
                         onClick = { onAction(GoalsAction.ShowAllHistory) },
                         trailingIcon = QsIcons.ChevronDown,
                     )
                 }
             }
+        }
+        when {
+            detail.historyMoreError != null -> InlineErrorBanner(detail.historyMoreError, onRetry = { onAction(GoalsAction.LoadMoreHistory) })
+            detail.historyLoadingMore -> SkeletonList(rows = 2)
         }
     }
 }

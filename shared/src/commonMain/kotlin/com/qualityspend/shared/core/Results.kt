@@ -52,7 +52,12 @@ sealed interface AppError {
     data class SplitMismatch(override val message: String) : AppError
     data class AlreadyLinked(override val message: String = "This bank login is already linked.") : AppError
     data class NotFound(override val message: String = "It's no longer there.") : AppError
-    data class Validation(override val message: String) : AppError
+    /** [field]: the request field the server said it's about ("goalCents", "name"), when it said. */
+    data class Validation(override val message: String, val field: String? = null) : AppError
+    /** 426 `upgrade_required`: this build is older than the server's minimum; nothing works until it's updated. */
+    data object UpgradeRequired : AppError {
+        override val message = "This version of QualitySpend is out of date. Update the app to keep going."
+    }
     data class Plaid(override val message: String = "The bank connection had a problem. Try again.") : AppError
     data class Server(val code: String, override val message: String = "Something went wrong. Try again.") : AppError {
         override val readMessage: String get() = "Couldn't load. Pull down to try again."
@@ -60,7 +65,7 @@ sealed interface AppError {
 
     companion object {
         /** Maps the backend's ErrorResponse code (and HTTP status) to a typed error. */
-        fun fromCode(status: Int, code: String?, message: String?, itemId: String? = null): AppError = when (code) {
+        fun fromCode(status: Int, code: String?, message: String?, itemId: String? = null, field: String? = null): AppError = when (code) {
             "unauthorized" -> Unauthorized
             "device_signed_out" -> DeviceSignedOut
             "account_deleted" -> AccountDeleted
@@ -71,12 +76,14 @@ sealed interface AppError {
             "already_linked" -> AlreadyLinked(message ?: "This bank login is already linked.")
             "not_found" -> NotFound(message ?: "It's no longer there.")
             "plaid_error" -> Plaid()
-            "bad_request", "missing_device" -> Validation(message ?: "Check what you entered.")
+            "upgrade_required" -> UpgradeRequired
+            "bad_request", "missing_device" -> Validation(message ?: "Check what you entered.", field)
             "goal_closed" -> Validation(message ?: "This goal is complete. Reopen it to change its history.")
             "already_paid" -> Validation(message ?: "That purchase is already paid from a goal.")
             else -> when (status) {
                 401 -> Unauthorized
                 404 -> NotFound()
+                426 -> UpgradeRequired
                 else -> Server(code ?: "http_$status")
             }
         }

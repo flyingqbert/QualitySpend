@@ -102,6 +102,7 @@
     <string name="goal_history">History</string>
     <string name="goal_history_empty">Nothing set aside yet.</string>
     <string name="goal_history_show_all">Show all (%1$d)</string>
+    <string name="goal_history_show_all_more">Show all</string>
     <string name="goal_entry_open">Options for %1$s</string>
     <string name="goal_completed_msg">%1$s marked complete.</string>
     <string name="goal_reopened_msg">%1$s reopened.</string>

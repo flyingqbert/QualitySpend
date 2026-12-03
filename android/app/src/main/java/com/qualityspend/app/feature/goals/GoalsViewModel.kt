@@ -15,6 +15,7 @@ import com.qualityspend.shared.model.GoalStatus
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.repo.AppClock
 import com.qualityspend.shared.repo.ConnectionsRepository
+import com.qualityspend.shared.repo.EntriesPaging
 import com.qualityspend.shared.repo.GoalsRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,21 +42,33 @@ class GoalsViewModel(
     private val clock: AppClock,
     /** "Link an account" when there's nowhere to save yet: the same flow as Overview and Accounts. */
     private val plaid: PlaidLinkController,
+    /**
+     * Budgets › Saving loads goals (and accounts) at once. Overview passes false: its Saving card comes with
+     * `/v1/overview`, so goals and accounts load only when a goal's sheet opens.
+     */
+    private val loadOnStart: Boolean = true,
 ) : ViewModel() {
     private val local = MutableStateFlow(GoalsLocal())
 
-    private val entries = local.map { it.detailGoalId }.distinctUntilChanged()
-        .flatMapLatest { id -> if (id == null) flowOf(Loadable()) else goals.entries(id) }
+    private val openGoal = local.map { it.detailGoalId }.distinctUntilChanged()
+    private val entries = openGoal.flatMapLatest { id -> if (id == null) flowOf(Loadable()) else goals.entries(id) }
+    private val paging = openGoal.flatMapLatest { id -> if (id == null) flowOf(EntriesPaging()) else goals.entriesPaging(id) }
 
-    val state: StateFlow<GoalsUiState> = combine(goals.goals, connections.connections, entries, local, plaid.state) { g, c, e, l, p ->
-        goalsUiState(g, c.value, e, clock.today(), l, p)
+    val state: StateFlow<GoalsUiState> = combine(
+        combine(goals.goals, connections.connections, ::Pair),
+        entries,
+        local,
+        plaid.state,
+        paging,
+    ) { (g, c), e, l, p, pg ->
+        goalsUiState(g, c.value, e, clock.today(), l, p, pg)
     }.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5_000),
         goalsUiState(goals.goals.value, connections.connections.value.value, Loadable(), clock.today()),
     )
 
     init {
-        viewModelScope.launch { goals.refresh() }
+        if (loadOnStart) loadGoalsAndAccounts()
         // A new goal with no account picked (there was none: "Link an account", or one shown again) picks
         // the account as soon as it's the only one, saving a tap.
         viewModelScope.launch {
@@ -67,6 +80,11 @@ class GoalsViewModel(
                 }
             }
         }
+    }
+
+    /** Goals, and the accounts (for "paused", the account name) unless they're already loaded. */
+    private fun loadGoalsAndAccounts() {
+        viewModelScope.launch { goals.refresh() }
         if (connections.connections.value.value == null) viewModelScope.launch { connections.refresh() }
     }
 
@@ -79,10 +97,13 @@ class GoalsViewModel(
             }
             is GoalsAction.Open -> {
                 local.update { it.copy(detailGoalId = action.goalId, showAllHistory = false, showCompleted = false, fromCompleted = it.showCompleted) }
+                // Opened from Overview's Saving card: the sheet needs the full goal list (and accounts) first.
+                if (!loadOnStart && goals.goals.value.value == null) loadGoalsAndAccounts()
                 viewModelScope.launch { goals.refreshEntries(action.goalId) }
             }
             GoalsAction.DismissDetail -> local.update { it.copy(detailGoalId = null, showCompleted = it.fromCompleted, fromCompleted = false) }
             GoalsAction.ShowAllHistory -> local.update { it.copy(showAllHistory = true) }
+            GoalsAction.LoadMoreHistory -> local.value.detailGoalId?.let { id -> viewModelScope.launch { goals.loadMoreEntries(id) } }
             GoalsAction.Edit -> {
                 val g = local.value.detailGoalId?.let(goals::goal) ?: return
                 local.update { it.copy(editor = GoalEditorState(g.id, g.name, GoalForm.from(g), accountRequired = g.accountId != null)) }

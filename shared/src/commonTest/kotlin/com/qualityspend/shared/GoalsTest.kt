@@ -12,6 +12,7 @@ import com.qualityspend.shared.api.GoalEntryResult
 import com.qualityspend.shared.api.PaidFromGoalDto
 import com.qualityspend.shared.api.PaidFromGoalResult
 import com.qualityspend.shared.api.SavingsEntryDto
+import com.qualityspend.shared.api.SavingsEntryPage
 import com.qualityspend.shared.api.SavingsGoalDto
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
@@ -174,7 +175,7 @@ class GoalsTest {
         val server = FakeServer()
         val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), CacheCoordinator(), TransactionStore())
         server.on("GET /v1/goals") { ok(json(listOf(goalDto(170_000)))) }
-        server.on("GET /v1/goals/g1/entries") { ok(json(listOf(entryDto("e1", 20_000, "scheduled")))) }
+        server.on("GET /v1/goals/g1/entries") { ok(json(SavingsEntryPage(listOf(entryDto("e1", 20_000, "scheduled")), null))) }
         repo.refresh(); repo.refreshEntries("g1")
         val gate = CompletableDeferred<Unit>()
         server.on("POST /v1/goals/g1/entries") {
@@ -189,11 +190,52 @@ class GoalsTest {
         assertEquals(listOf("e2", "e1"), repo.entries("g1").value.value!!.map { it.id })
     }
 
+    @Test fun `the ledger loads a page at a time, and a refresh starts over`() = runTest(UnconfinedTestDispatcher()) {
+        val server = FakeServer()
+        val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), CacheCoordinator(), TransactionStore())
+        server.on("GET /v1/goals") { ok(json(listOf(goalDto(170_000)))) }
+        server.on("GET /v1/goals/g1/entries") { req ->
+            when (req.url.parameters["cursor"]) {
+                null -> ok(json(SavingsEntryPage(listOf(entryDto("e3", 100), entryDto("e2", 100)), "c1")))
+                "c1" -> ok(json(SavingsEntryPage(listOf(entryDto("e1", 100)), null)))
+                else -> error(HttpStatusCode.BadRequest, "bad_request")
+            }
+        }
+        repo.refresh(); repo.refreshEntries("g1")
+        assertEquals("50", server.requests.last().url.parameters["limit"])
+        assertEquals(listOf("e3", "e2"), repo.entries("g1").value.value!!.map { it.id })
+        assertTrue(repo.entriesPaging("g1").value.hasMore)
+
+        assertIs<ApiResult.Ok<*>>(repo.loadMoreEntries("g1"))
+        assertEquals(listOf("e3", "e2", "e1"), repo.entries("g1").value.value!!.map { it.id })
+        assertEquals(com.qualityspend.shared.repo.EntriesPaging(), repo.entriesPaging("g1").value)
+        // Nothing left: no request.
+        val before = server.requests.size
+        repo.loadMoreEntries("g1")
+        assertEquals(before, server.requests.size)
+
+        // A refresh goes back to the first page.
+        repo.refreshEntries("g1")
+        assertEquals(listOf("e3", "e2"), repo.entries("g1").value.value!!.map { it.id })
+        assertTrue(repo.entriesPaging("g1").value.hasMore)
+
+        // A failed page keeps what's loaded and says so.
+        server.on("GET /v1/goals/g1/entries") { req ->
+            if (req.url.parameters["cursor"] == null) ok(json(SavingsEntryPage(listOf(entryDto("e3", 100)), "c1")))
+            else error(HttpStatusCode.ServiceUnavailable, "internal")
+        }
+        repo.refreshEntries("g1")
+        assertIs<ApiResult.Err>(repo.loadMoreEntries("g1"))
+        assertEquals(listOf("e3"), repo.entries("g1").value.value!!.map { it.id })
+        val paging = repo.entriesPaging("g1").value
+        assertTrue(paging.hasMore && !paging.loadingMore && paging.error != null)
+    }
+
     @Test fun `a failed take-out rolls back, and too much fails without a request`() = runTest(UnconfinedTestDispatcher()) {
         val server = FakeServer()
         val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), CacheCoordinator(), TransactionStore())
         server.on("GET /v1/goals") { ok(json(listOf(goalDto(170_000)))) }
-        server.on("GET /v1/goals/g1/entries") { ok(json(listOf(entryDto("e1", 170_000)))) }
+        server.on("GET /v1/goals/g1/entries") { ok(json(SavingsEntryPage(listOf(entryDto("e1", 170_000)), null))) }
         repo.refresh(); repo.refreshEntries("g1")
         val before = server.requests.size
         assertIs<AppError.Validation>((repo.takeOut("g1", Money(170_001)) as ApiResult.Err).error)
@@ -248,7 +290,7 @@ class GoalsTest {
         val server = FakeServer()
         val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), CacheCoordinator(), TransactionStore())
         server.on("GET /v1/goals") { ok(json(listOf(goalDto(170_000)))) }
-        server.on("GET /v1/goals/g1/entries") { ok(json(listOf(entryDto("e1", 170_000)))) }
+        server.on("GET /v1/goals/g1/entries") { ok(json(SavingsEntryPage(listOf(entryDto("e1", 170_000)), null))) }
         repo.refresh(); repo.refreshEntries("g1")
         val removed = entryDto("e9", 5_000).let { SavingsEntryDto(it.id, it.goalId, it.kind, it.amountCents, it.onDate, createdAt = it.createdAt) }
         server.on("POST /v1/goals/g1/entries/e9/restore") { error(HttpStatusCode.Conflict, "goal_closed", "This goal is complete.") }
@@ -428,7 +470,7 @@ class GoalsTest {
         val repo = GoalsRepositoryImpl(testApi(server), FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), today), CacheCoordinator().apply { onDataChanged { changed++ } }, store)
         server.on("GET /v1/goals") { ok(json(listOf(goalDto(80_000)))) }
         val paidEntry = SavingsEntryDto("e7", "g1", "paid", -90_000, "2026-11-20", transactionId = "t1", createdAt = "2026-11-28T21:00:00Z")
-        server.on("GET /v1/goals/g1/entries") { ok(json(listOf(paidEntry, entryDto("e1", 170_000)))) }
+        server.on("GET /v1/goals/g1/entries") { ok(json(SavingsEntryPage(listOf(paidEntry, entryDto("e1", 170_000)), null))) }
         repo.refresh(); repo.refreshEntries("g1")
         store.putAll(listOf(sampleTxnDto("t1", "IKEA", cents = 90_000).copy(paidFromGoal = PaidFromGoalDto("g1", "Couch", "e7", 90_000)).toDomain()))
 

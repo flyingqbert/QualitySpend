@@ -77,6 +77,8 @@ class QualitySpendApi(
             header("X-Device-Name", device.name)
             header("X-Device-Platform", device.platform.header)
             header("X-Time-Zone", TimeZone.currentSystemDefault().id)
+            header("X-Client-Platform", device.platform.header)
+            config.clientVersion?.let { header("X-Client-Version", it) }
         }
     }
 
@@ -187,7 +189,12 @@ class QualitySpendApi(
     suspend fun createGoal(req: CreateGoalRequest): ApiResult<SavingsGoalDto> = send(HttpMethod.Post, "/v1/goals", req)
     suspend fun updateGoal(id: String, req: UpdateGoalRequest): ApiResult<SavingsGoalDto> = send(HttpMethod.Patch, "/v1/goals/${id.p}", req)
     suspend fun deleteGoal(id: String): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/goals/${id.p}")
-    suspend fun goalEntries(id: String): ApiResult<List<SavingsEntryDto>> = get("/v1/goals/${id.p}/entries")
+    /** One page of the ledger, newest first; pass the previous page's `nextCursor` for the next. */
+    suspend fun goalEntries(id: String, limit: Int? = null, cursor: String? = null): ApiResult<SavingsEntryPage> =
+        get("/v1/goals/${id.p}/entries") {
+            parameter("limit", limit)
+            parameter("cursor", cursor)
+        }
     suspend fun addGoalEntry(id: String, req: AddEntryRequest): ApiResult<GoalEntryResult> = send(HttpMethod.Post, "/v1/goals/${id.p}/entries", req)
     /** "Remove this entry"; returns the goal after it. */
     suspend fun deleteGoalEntry(id: String, entryId: String): ApiResult<SavingsGoalDto> =
@@ -286,7 +293,7 @@ class QualitySpendApi(
 
     private suspend fun parseError(response: HttpResponse, itemId: String?): AppError {
         val parsed = runCatching { QualitySpendJson.decodeFromString(ErrorResponse.serializer(), response.bodyAsText()) }.getOrNull()
-        return AppError.fromCode(response.status.value, parsed?.code, parsed?.message, itemId)
+        return AppError.fromCode(response.status.value, parsed?.code, parsed?.message, itemId, parsed?.field)
     }
 
     fun close() = client.close()

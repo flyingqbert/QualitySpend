@@ -235,14 +235,21 @@ interface OverviewRepository {
  * Savings goals and their ledgers. Money is set aside on paper only; the server adds the monthly
  * contributions (after every sync and hourly). Edits are optimistic and roll back on failure.
  */
+/** A ledger's paging: [hasMore] older lines on the server, [loadingMore] while the next page loads, [error] if it failed. */
+data class EntriesPaging(val hasMore: Boolean = false, val loadingMore: Boolean = false, val error: AppError? = null)
+
 interface GoalsRepository {
     /** Every goal (completed and paid too), in display order. Filter on `status.holdsMoney`. */
     val goals: StateFlow<Loadable<List<SavingsGoal>>>
     /** Also reloads every ledger that's been loaded, so an open goal's history follows a sync. */
     suspend fun refresh(): ApiResult<List<SavingsGoal>>
-    /** A goal's ledger, newest first. Loaded by [refreshEntries]. */
+    /** A goal's ledger, newest first: the pages loaded so far. [refreshEntries] loads the first page. */
     fun entries(goalId: String): StateFlow<Loadable<List<SavingsEntry>>>
     suspend fun refreshEntries(goalId: String): ApiResult<List<SavingsEntry>>
+    /** Whether older ledger lines are left to load, and the load-more state ([refreshEntries] resets it). */
+    fun entriesPaging(goalId: String): StateFlow<EntriesPaging>
+    /** Appends the next page to [entries]; a no-op (Ok with what's loaded) when nothing is left or a load is running. */
+    suspend fun loadMoreEntries(goalId: String): ApiResult<List<SavingsEntry>>
     /** Not optimistic (the server assigns the id); added to [goals] on success. */
     suspend fun create(draft: GoalDraft): ApiResult<SavingsGoal>
     /** Sends only what changed from the cached goal (so an untouched, no-longer-shown account isn't re-checked). */

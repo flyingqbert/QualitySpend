@@ -30,6 +30,6 @@ internal fun Tx.requireAllOwned(kind: Owned, ids: Collection<String>, userId: UU
     val parsed = ids.map { it.toUuidOr400(field) }.distinct()
     if (parsed.isEmpty()) return parsed
     val found = query("SELECT id FROM ${kind.table} WHERE user_id = ? AND id = ANY(?)", userId, uuids(parsed)) { it.uuid("id") }
-    if (found.size != parsed.size) throw badRequest("Unknown ${kind.label.lowercase()} in $field")
+    if (found.size != parsed.size) throw badRequest("Unknown ${kind.label.lowercase()} in $field", field = field)
     return parsed
 }

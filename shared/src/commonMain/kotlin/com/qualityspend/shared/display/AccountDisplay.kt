@@ -1,6 +1,7 @@
 package com.qualityspend.shared.display
 
 import com.qualityspend.shared.model.Account
+import com.qualityspend.shared.model.Connection
 import com.qualityspend.shared.model.Money
 
 /** Text for one account's balance row, so Android and iOS say exactly the same thing. */
@@ -88,3 +89,6 @@ fun Account.balanceDisplay(setAside: Money = this.setAside): AccountBalanceDispl
     )
 }
 
+
+/** How many accounts across every connection are shown in QualitySpend (the last one can't be turned off). */
+fun List<Connection>.shownAccountCount(): Int = sumOf { c -> c.accounts.count { it.shown } }

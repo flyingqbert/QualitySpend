@@ -6,6 +6,7 @@ import com.qualityspend.auth.authProviders
 import com.qualityspend.auth.ctx
 import com.qualityspend.auth.userContextPlugin
 import com.qualityspend.badRequest
+import com.qualityspend.service.ENTRIES_PAGE
 import com.qualityspend.service.TransactionFilter
 import com.qualityspend.shared.api.AccountUpdate
 import com.qualityspend.shared.api.AddEntryRequest
@@ -213,7 +214,7 @@ private fun Route.ruleRoutes(s: Services) {
 private fun Route.budgetRoutes(s: Services) {
     get("/bills/{month}") { call.respond(s.bills.month(call.ctx.userId, parseMonth(call.parameters["month"]!!))) }
     get("/bill-types/{id}/history") {
-        val month = parseMonth(call.request.queryParameters["month"] ?: throw com.qualityspend.badRequest("month is required"))
+        val month = parseMonth(call.request.queryParameters["month"] ?: throw com.qualityspend.badRequest("month is required", field = "month"))
         call.respond(s.bills.history(call.ctx.userId, call.idParam(), month))
     }
     patch("/bill-types/{id}") { call.respond(s.bills.update(call.ctx.userId, call.idParam(), call.receive<BillTypeUpdate>())) }
@@ -252,7 +253,10 @@ private fun Route.goalRoutes(s: Services) {
         s.savings.delete(call.ctx.userId, call.idParam())
         call.respond(HttpStatusCode.NoContent)
     }
-    get("/goals/{id}/entries") { call.respond(s.savings.entries(call.ctx.userId, call.idParam())) }
+    get("/goals/{id}/entries") {
+        val q = call.request.queryParameters
+        call.respond(s.savings.entries(call.ctx.userId, call.idParam(), q["limit"]?.toIntOrNull() ?: ENTRIES_PAGE, q["cursor"]))
+    }
     post("/goals/{id}/entries") {
         call.respond(HttpStatusCode.Created, s.savings.addEntry(call.ctx.userId, call.idParam(), call.ctx.zone, call.receive<AddEntryRequest>()))
     }
@@ -287,12 +291,12 @@ private fun parseDate(s: String, name: String): java.time.LocalDate =
     try {
         java.time.LocalDate.parse(s)
     } catch (e: DateTimeParseException) {
-        throw badRequest("$name must look like 2026-11-30")
+        throw badRequest("$name must look like 2026-11-30", field = name)
     }
 
 private fun parseMonth(s: String): YearMonth =
     try {
         YearMonth.parse(s)
     } catch (e: DateTimeParseException) {
-        throw badRequest("month must look like 2026-11")
+        throw badRequest("month must look like 2026-11", field = "month")
     }

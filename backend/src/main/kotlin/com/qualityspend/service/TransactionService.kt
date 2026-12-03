@@ -138,7 +138,7 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
                 req.autoCategory -> categorizer.recategorizeOne(this, userId, id)
             }
             req.note?.let {
-                if (it.length > 500) throw badRequest("Note is too long (500 characters max)")
+                if (it.length > 500) throw badRequest("Note is too long (500 characters max)", field = "note")
                 update("UPDATE transactions SET note = ?, updated_at = now() WHERE id = ?", it.trim().ifEmpty { null }, id)
             }
             req.labelIds?.let { ids ->
@@ -223,7 +223,7 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
     private fun decodeCursor(s: String): Pair<LocalDate, UUID> = runCatching {
         val (d, id) = String(Base64.getUrlDecoder().decode(s)).split('|', limit = 2)
         LocalDate.parse(d) to UUID.fromString(id)
-    }.getOrElse { throw badRequest("Invalid cursor") }
+    }.getOrElse { throw badRequest("Invalid cursor", field = "cursor") }
 }
 
 internal data class TxnRow(

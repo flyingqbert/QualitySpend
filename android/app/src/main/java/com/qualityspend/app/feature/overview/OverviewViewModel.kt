@@ -48,7 +48,10 @@ class OverviewViewModel(
     private val labels: LabelsRepository,
     private val plaid: PlaidLinkController,
     private val clock: AppClock,
-    /** The Saving card: goals come only from here (edits show at once). */
+    /**
+     * The Saving card comes with `/v1/overview`; once the goals repository has loaded (a goal sheet opened here or
+     * on Budgets), its goals win, so edits show at once.
+     */
     private val goals: GoalsRepository,
     /** The Retirement card: read-only here, so no second view model (the goals one exists for its sheets). */
     private val retirement: RetirementRepository,
@@ -91,8 +94,6 @@ class OverviewViewModel(
 
     init {
         refresh()
-        // Goals aren't tied to a month: on load and pull-to-refresh only (a second asker shares the request).
-        viewModelScope.launch { goals.refresh() }
         viewModelScope.launch { retirement.refresh() }
         viewModelScope.launch { categories.refresh() }
     }
@@ -144,8 +145,9 @@ class OverviewViewModel(
         viewModelScope.launch {
             val r = connections.syncAll()
             overview.refresh(month.value)
-            // A sync also sets savings contributions aside on the server.
-            goals.refresh()
+            // A sync also sets savings contributions aside on the server: the Overview call above has them; loaded
+            // goals (which the card prefers) are refreshed too so they don't hide the new amounts.
+            if (goals.goals.value.value != null) goals.refresh()
             // Typed in by hand, but another device may have changed it.
             retirement.refresh()
             local.update { it.copy(syncing = false, message = r.syncMessage()) }

@@ -70,7 +70,7 @@ class ConnectionService(
      */
     suspend fun updateAccount(userId: UUID, accountId: UUID, u: AccountUpdate): AccountDto = db.tx {
         requireOwned(Owned.ACCOUNT, accountId, userId)
-        u.creditLimitCents?.let { if (it <= 0) throw badRequest("Credit limit must be more than \$0") }
+        u.creditLimitCents?.let { if (it <= 0) throw badRequest("Credit limit must be more than \$0", field = "creditLimitCents") }
         val wasShown = one("SELECT shown FROM accounts WHERE id = ?", accountId) { it.getBoolean("shown") }!!
         u.shown?.let { update("UPDATE accounts SET shown = ? WHERE id = ?", it, accountId) }
         if (u.shown == true && !wasShown) {

@@ -22,6 +22,7 @@ import com.qualityspend.shared.api.ErrorResponse
 import com.qualityspend.shared.api.ExchangeRequest
 import com.qualityspend.shared.api.GoalEntryResult
 import com.qualityspend.shared.api.SavingsEntryDto
+import com.qualityspend.shared.api.SavingsEntryPage
 import com.qualityspend.shared.api.SavingsGoalDto
 import com.qualityspend.shared.api.SyncResultDto
 import com.qualityspend.shared.api.UpdateGoalRequest
@@ -68,7 +69,7 @@ class SavingsGoalsTest {
 
     private suspend fun HttpClient.checking() = link().accounts.first { it.type == "depository" }.id
     private suspend fun HttpClient.goals(): List<SavingsGoalDto> = get("/v1/goals").body()
-    private suspend fun HttpClient.entries(id: String): List<SavingsEntryDto> = get("/v1/goals/$id/entries").body()
+    private suspend fun HttpClient.entries(id: String): List<SavingsEntryDto> = get("/v1/goals/$id/entries").body<SavingsEntryPage>().items
     private suspend fun HttpClient.create(req: CreateGoalRequest): SavingsGoalDto = post("/v1/goals") { setBody(req) }.body()
 
     private fun couch(accountId: String, goal: Long = 500_000, contribution: Long = 20_000, day: Int = 15) =
@@ -156,6 +157,81 @@ class SavingsGoalsTest {
 
         // A smaller goal can be reached by editing it.
         assertEquals("reached", matt.patch("/v1/goals/${goal.id}") { setBody(UpdateGoalRequest(goalCents = 20_000)) }.body<SavingsGoalDto>().status)
+    }
+
+    @Test fun `the ledger pages newest first with a cursor, and stays stable when an entry is removed`() = services { _ ->
+        val matt = clientFor("matt")
+        val goal = matt.create(couch(matt.checking(), goal = 5_000_000))
+        val ids = (1..5).map { i ->
+            matt.post("/v1/goals/${goal.id}/entries") { setBody(AddEntryRequest("one_time", 100L * i)) }.body<GoalEntryResult>().entry.id
+        }.reversed()
+
+        val first: SavingsEntryPage = matt.get("/v1/goals/${goal.id}/entries?limit=2").body()
+        assertEquals(ids.take(2), first.items.map { it.id })
+        val cursor = assertNotNull(first.nextCursor)
+        // Removing a line already seen doesn't shift the next page.
+        matt.delete("/v1/goals/${goal.id}/entries/${ids[0]}")
+        val second: SavingsEntryPage = matt.get("/v1/goals/${goal.id}/entries?limit=2&cursor=$cursor").body()
+        assertEquals(ids.subList(2, 4), second.items.map { it.id })
+        val last: SavingsEntryPage = matt.get("/v1/goals/${goal.id}/entries?limit=2&cursor=${second.nextCursor}").body()
+        assertEquals(listOf(ids[4]), last.items.map { it.id })
+        assertNull(last.nextCursor)
+
+        // Without a limit: one page of up to 50.
+        assertEquals(ids.drop(1), matt.entries(goal.id).map { it.id })
+        val bad = matt.get("/v1/goals/${goal.id}/entries?cursor=nope")
+        assertEquals(HttpStatusCode.BadRequest, bad.status)
+        assertEquals("cursor", bad.body<ErrorResponse>().field)
+        assertEquals(HttpStatusCode.NotFound, clientFor("sam").get("/v1/goals/${goal.id}/entries?limit=2&cursor=$cursor").status)
+    }
+
+    @Test fun `Overview carries the goals that hold money`() = services { _ ->
+        val matt = clientFor("matt")
+        val checking = matt.checking()
+        val couch = matt.create(couch(checking))
+        val trip = matt.create(couch(checking).copy(name = "Trip"))
+        matt.patch("/v1/goals/${trip.id}") { setBody(UpdateGoalRequest(status = "completed")) }
+
+        val overview: OverviewDto = matt.get("/v1/overview?month=2026-11").body()
+        assertEquals(listOf(couch.id), overview.goalsSummary.goals.map { it.id })
+        assertEquals(emptyList(), clientFor("sam").get("/v1/overview?month=2026-11").body<OverviewDto>().goalsSummary.goals)
+    }
+
+    @Test fun `Overview's Saving card totals are the server's, over the goals that hold money`() = services { _ ->
+        val matt = clientFor("matt")
+        val checking = matt.checking()
+        val couch = matt.create(couch(checking, goal = 100_000))
+        val reached = matt.create(couch(checking, goal = 20_000).copy(name = "Bike"))
+        val closed = matt.create(couch(checking, goal = 50_000).copy(name = "Trip"))
+        matt.post("/v1/goals/${couch.id}/entries") { setBody(AddEntryRequest("one_time", 12_345)) }
+        assertEquals("reached", matt.post("/v1/goals/${reached.id}/entries") { setBody(AddEntryRequest("one_time", 25_000)) }.body<GoalEntryResult>().goal.status)
+        matt.post("/v1/goals/${closed.id}/entries") { setBody(AddEntryRequest("one_time", 7_000)) }
+        matt.patch("/v1/goals/${closed.id}") { setBody(UpdateGoalRequest(status = "completed")) }
+
+        val summary = matt.get("/v1/overview?month=2026-11").body<OverviewDto>().goalsSummary
+        val goals = matt.get("/v1/goals").body<List<SavingsGoalDto>>().filter { it.id != closed.id }
+        assertEquals(setOf(couch.id, reached.id), summary.goals.map { it.id }.toSet())
+        assertEquals(2, summary.count)
+        assertEquals(goals.sumOf { it.savedCents }, summary.totalSavedCents)
+        assertEquals(12_345L + 25_000L, summary.totalSavedCents)
+        assertEquals(120_000L, summary.totalGoalCents)
+        // Someone else's goals never count.
+        val sam = clientFor("sam").get("/v1/overview?month=2026-11").body<OverviewDto>().goalsSummary
+        assertEquals(0, sam.count)
+        assertEquals(0L, sam.totalSavedCents)
+        assertEquals(0L, sam.totalGoalCents)
+    }
+
+    @Test fun `validation errors name their field`() = services { _ ->
+        val matt = clientFor("matt")
+        val checking = matt.checking()
+
+        val tooSmall = matt.post("/v1/goals") { setBody(couch(checking).copy(name = "Car", goalCents = 0)) }
+        assertEquals("goalCents", tooSmall.body<ErrorResponse>().field)
+        val badMonth = matt.get("/v1/overview?month=nov")
+        assertEquals("month", badMonth.body<ErrorResponse>().field)
+        // Errors that aren't about one field leave it null.
+        assertNull(matt.get("/v1/goals/${UUID.randomUUID()}/entries").body<ErrorResponse>().field)
     }
 
     @Test fun `a completed goal's ledger is closed until it's reopened`() = services { _ ->

@@ -39,11 +39,42 @@ interface AuthProvider {
 class DevAuthProvider(name: String) : AuthProvider            // "dev-<name>", for "Continue as dev user"
 data class DeviceInfo(val id: String, val name: String, val platform: DevicePlatform)
 enum class DevicePlatform { Android, Ios, Web }               // header values: android | ios | web
-data class ApiConfig(val baseUrl: String)                     // e.g. "http://10.0.2.2:8080"
+data class ApiConfig(val baseUrl: String, val clientVersion: String? = null)  // e.g. "http://10.0.2.2:8080", BuildConfig.VERSION_NAME
 ```
 
-Every request sends `Authorization: Bearer <token>`, `X-Device-Id`, `X-Device-Name`, `X-Device-Platform`, `X-Time-Zone` (the device's IANA zone).
+Every request sends `Authorization: Bearer <token>`, `X-Device-Id`, `X-Device-Name`, `X-Device-Platform`, `X-Time-Zone` (the device's IANA zone),
+`X-Client-Platform` (= the device platform) and, when `ApiConfig.clientVersion` is set, `X-Client-Version`.
 On `401 unauthorized` the client retries once with `token(forceRefresh = true)`.
+
+## Wire format
+
+What every app (and the web) can rely on; `shared.api` DTOs are the source of truth.
+- **Money** is integer cents (`…Cents: Long`), positive = spent, negative = refund/payment. Rates are basis points (`…Bp`).
+- **Months** are `YYYY-MM` (`"2026-11"`); **dates** ISO `YYYY-MM-DD`; **instants** ISO-8601 UTC (`"2026-11-28T21:00:00Z"`).
+- **Enums** are lowercase snake_case strings (`needs_reauth`, `one_time`, `day_of_month`); apps parse them leniently
+  (an unknown value from a newer server maps to a safe default), the server strictly.
+- **Ids** are opaque strings (UUIDs today). **Cursors** are opaque: send back `nextCursor` as `cursor`.
+- **Paging**: lists that page take `limit` + `cursor` and return `{items, nextCursor}` (null = last page):
+  `/v1/transactions`, `/v1/goals/{id}/entries`.
+- **Errors**: `ErrorResponse(code, message, field?)`. `code` is stable and machine-readable; `message` is fine to show;
+  `field` names the request field a validation error is about (`"goalCents"`, `"name"`, `"month"`), when known.
+- **Pre-release: breaking changes are allowed until the first store release.** Until then the only installs are Matt's
+  own debug builds, so a DTO or endpoint may change shape (update server, `shared` and this file together). The last
+  pre-release break: `GET /v1/goals/{id}/entries` went from a bare array to `{items, nextCursor}`.
+- **After the first store release, DTO changes are additive only**: new fields get a default (so an older server's
+  response still decodes) and apps ignore unknown keys (so a newer server doesn't break older apps). Renaming, removing
+  or changing a field's meaning needs a new field or path, or a minimum client version bump (below) in the same release.
+- **Minimum client version**: the server can refuse old builds per platform (`MIN_CLIENT_VERSION_ANDROID`) with
+  426 `upgrade_required` → `AppError.UpgradeRequired` ("This version of QualitySpend is out of date. Update the app to keep
+  going." for both `readMessage` and `message`).
+
+## Derived values are server-computed
+
+Matt's decision: **a new derived value (a total, a count, a status, a "left", a summary) goes in the server's response**, so
+Android, iOS and the web show the same number without each re-implementing it. `shared` keeps math only where the UI must
+move before the server answers (optimistic updates: review counts, a goal's saved amount, split balance) or where the
+person is typing something not yet sent (Edit budgets' total, the goal editor's preview, the retirement editors). Existing
+on-device math that the server's own rules share (`GoalMath`, `RetirementMath`) stays shared with the server, never forked.
 
 ## Results and errors
 
@@ -72,7 +103,8 @@ sealed interface AppError {
   SplitMismatch        // code split_mismatch
   AlreadyLinked        // code already_linked
   NotFound
-  Validation(message)  // other 400s; message comes from the server and is fine to show
+  Validation(message, field?)  // other 400s; message comes from the server and is fine to show; field = ErrorResponse.field
+  UpgradeRequired      // 426 upgrade_required: this build is older than the server's minimum → ask to update
   Plaid(message)       // 502 plaid_error
   Server(code, message)// anything else
 ```
@@ -167,8 +199,12 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
 - `BudgetMonth(month, lines: List<BudgetLine>, totalBudget, spentInBudgeted, totalSpent, uncategorized)`;
   `BudgetLine(categoryId, categoryName, budget: Money?, carryIn, spent, remaining: Money?, rollover)`.
 - `Overview(month, budget: BudgetMonth, needsReviewCount, uncategorizedCount, reviewPreview: List<Transaction>,
-  connections: List<Connection>)` — one call (`GET /v1/overview`). Savings goals are not in it: Overview's Saving card reads
-  `GoalsRepository.goals` (the one source), and Overview refreshes goals on load and pull-to-refresh.
+  connections: List<Connection>, goalsSummary: GoalsSummary(goals, count, totalSaved, totalGoal))` — one call
+  (`GET /v1/overview`). `goalsSummary.goals` are the goals that hold money (the Saving card); the totals are the server's.
+  `overview.savingGoals(live)` picks the card's goals and `overview.savingSummary(live)` its goals + totals:
+  `GoalsRepository.goals` once something loaded it (so edits show at once; totals recomputed by `GoalsSummary.of`), else
+  the server's summary as sent; `GoalsSummary.totalText()` is the card's "$4,700 saved of $8,000" (null without goals); Overview itself doesn't fetch `/v1/goals` (its goal
+  sheets load goals when one opens; pull-to-refresh refreshes goals only if they're loaded).
 
 - Bills (`Bills.kt`): `BillMonth(month, cards, balanceBefore?)` with `bills`, `withholding`, `billsTotal`,
   `withholdingTotal`, `left` (null without a balance). `BillCard(typeId, name, kind: BillKind /*Bill, Withholding*/, amount?
@@ -223,6 +259,9 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   server's total while goals aren't loaded), and Free to spend "Not reported yet" without a balance. Null only when nothing is
   set aside. `account.balanceDisplay(setAside)` adds `setAsideText` "$1,700.00 set aside" and swaps the detail for "$434.07
   free to spend" (`freeOver` below $0).
+- Edit budgets: `typedBudgetTotals(rows: List<TypedBudget(amountText, rollover)>)` → `TypedBudgetTotals(total, totalText
+  "$2,800.00", budgetedCount, rolloverCount)` (blank, invalid or negative amounts count as no budget).
+  Accounts: `List<Connection>.shownAccountCount()` (shown accounts across every connection; the last one can't be turned off).
 - `BudgetLine.overBudgetNote()` → `"Dining out is over by $39.40 this month"`; `uncategorizedCaption(1)` → `"Not in any budget · 1 transaction"`.
 - Retirement (`RetirementDisplay`): `personCard(person, projection, today, zone)` (age, "Balance today", "Works to Sep 2035 ·
   waits 4 yrs · draws 40 yrs", timeline TalkBack, "At withdrawals, Sep 2039", Today / Added / Growth in compact money),
@@ -358,8 +397,11 @@ interface GoalsRepository {
     val goals: StateFlow<Loadable<List<SavingsGoal>>>               // every goal, display order (filter on status.holdsMoney)
     suspend fun refresh(): ApiResult<List<SavingsGoal>>              // also reloads every ledger already loaded; a refresh
                                                                      // asked for while one runs shares its request
-    fun entries(goalId: String): StateFlow<Loadable<List<SavingsEntry>>>  // newest first, after refreshEntries
-    suspend fun refreshEntries(goalId: String): ApiResult<List<SavingsEntry>>
+    fun entries(goalId: String): StateFlow<Loadable<List<SavingsEntry>>>  // newest first: the pages loaded so far
+    suspend fun refreshEntries(goalId: String): ApiResult<List<SavingsEntry>>    // the first page (50); resets paging
+    fun entriesPaging(goalId: String): StateFlow<EntriesPaging>     // EntriesPaging(hasMore, loadingMore, error)
+    suspend fun loadMoreEntries(goalId: String): ApiResult<List<SavingsEntry>>  // appends the next page; no-op when none
+                                                                     // left or one is loading; a refresh meanwhile wins
     suspend fun create(draft: GoalDraft): ApiResult<SavingsGoal>     // not optimistic; DuplicateName for a used name
     suspend fun paycheckCandidates(accountId: String): ApiResult<List<PaycheckCandidate>>  // not cached; the editor's paycheck picker
     suspend fun update(id: String, draft: GoalDraft): ApiResult<SavingsGoal>      // optimistic; sends only what changed

@@ -2,6 +2,7 @@ package com.qualityspend.app.feature.overview
 
 import com.qualityspend.shared.repo.PagedState
 import com.qualityspend.shared.display.recentByDay
+import com.qualityspend.shared.display.totalText
 import com.qualityspend.app.ui.designsystem.components.TransactionRowModel
 import com.qualityspend.app.feature.common.toRowModel
 import androidx.compose.runtime.Immutable
@@ -137,6 +138,8 @@ data class OverviewUiState(
     val topCategories: List<BudgetRowModel> = emptyList(),
     /** Savings goals that hold money (the Saving card, current month only); empty hides the card. */
     val goals: List<GoalRow> = emptyList(),
+    /** The Saving card's total line ("$1,240 saved of $8,000"), from the server's totals (shared recomputes after edits). */
+    val savingTotal: String? = null,
     /** Not tied to the month on screen ("today"); null hides the card (still loading, or the load failed). */
     val retirement: RetirementCardModel? = null,
     val connections: List<SyncRowModel> = emptyList(),
@@ -187,7 +190,7 @@ fun overviewUiState(
     now: Instant,
     categoryName: (String?) -> String,
     local: OverviewUiState = OverviewUiState(),
-    /** Savings goals, from the goals repository (the one source; null until loaded). */
+    /** Live savings goals from the goals repository (null until something loads it): they win over `/v1/overview`'s. */
     goals: List<SavingsGoal>? = null,
     /** The retirement plan, from the retirement repository (null until loaded). */
     retirement: Retirement? = null,
@@ -205,6 +208,7 @@ fun overviewUiState(
     )
     o ?: return base
     val s = o.budget.summary(today)
+    val saving = o.savingSummary(goals)
     return base.copy(
         summary = MonthSummaryModel(
             monthName = Formatters.monthName(month.month),
@@ -238,10 +242,11 @@ fun overviewUiState(
             )
         },
         // Goals aren't tied to a month: the card is about now, so only on the current month.
-        goals = if (month != today.yearMonth) emptyList() else goals.orEmpty().filter { it.status.holdsMoney }.let { list ->
+        goals = if (month != today.yearMonth) emptyList() else saving.goals.let { list ->
             val accounts = o.connections.flatMap { it.accounts }
             list.map { g -> GoalRow(g.id, g.rowModel(today, accounts)) }
         },
+        savingTotal = if (month != today.yearMonth) null else saving.totalText(),
         retirement = retirementCard(retirement, today),
         connections = o.connections.map { c ->
             SyncRowModel(

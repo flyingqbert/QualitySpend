@@ -13,30 +13,30 @@ internal const val INCREASE_OFF = "off"
 
 internal fun cleanGoalName(raw: String): String {
     val n = normalizeName(raw)
-    if (n.isEmpty() || n.length > GoalMath.NAME_MAX) throw badRequest("Goal name must be 1–${GoalMath.NAME_MAX} characters")
+    if (n.isEmpty() || n.length > GoalMath.NAME_MAX) throw badRequest("Goal name must be 1–${GoalMath.NAME_MAX} characters", field = "name")
     return n
 }
 
-internal fun checkAmount(cents: Long, what: String) {
-    if (cents <= 0) throw badRequest("$what must be more than \$0")
-    if (cents > GoalMath.MAX_CENTS) throw badRequest("$what is too large")
+internal fun checkAmount(cents: Long, what: String, field: String) {
+    if (cents <= 0) throw badRequest("$what must be more than \$0", field = field)
+    if (cents > GoalMath.MAX_CENTS) throw badRequest("$what is too large", field = field)
 }
 
 internal fun checkSchedule(schedule: String, day: Int) {
-    if (schedule != DAY_OF_MONTH && schedule != PAYCHECK) throw badRequest("schedule must be $DAY_OF_MONTH or $PAYCHECK")
-    if (!GoalMath.isValidDay(day)) throw badRequest("scheduleDay must be 1–28, or 31 for the last day")
+    if (schedule != DAY_OF_MONTH && schedule != PAYCHECK) throw badRequest("schedule must be $DAY_OF_MONTH or $PAYCHECK", field = "schedule")
+    if (!GoalMath.isValidDay(day)) throw badRequest("scheduleDay must be 1–28, or 31 for the last day", field = "scheduleDay")
 }
 
 internal fun checkEvery(n: Int) {
-    if (!GoalMath.isValidPaycheckEvery(n)) throw badRequest("paycheckEvery must be 1–${GoalMath.PAYCHECK_EVERY_MAX}")
+    if (!GoalMath.isValidPaycheckEvery(n)) throw badRequest("paycheckEvery must be 1–${GoalMath.PAYCHECK_EVERY_MAX}", field = "paycheckEvery")
 }
 
 internal fun checkPlan(dto: AutoIncreaseDto): IncreasePlan {
-    val kind = IncreaseKind.parse(dto.kind) ?: throw badRequest("autoIncrease.kind must be percent, amount or off")
+    val kind = IncreaseKind.parse(dto.kind) ?: throw badRequest("autoIncrease.kind must be percent, amount or off", field = "autoIncrease")
     val plan = IncreasePlan(kind, dto.value, dto.everyMonths)
-    if (plan.everyMonths !in 1..GoalMath.INCREASE_MONTHS_MAX) throw badRequest("Increase every 1 to ${GoalMath.INCREASE_MONTHS_MAX} months.")
+    if (plan.everyMonths !in 1..GoalMath.INCREASE_MONTHS_MAX) throw badRequest("Increase every 1 to ${GoalMath.INCREASE_MONTHS_MAX} months.", field = "autoIncrease")
     if (!GoalMath.isValidIncrease(plan)) {
-        throw badRequest(if (kind == IncreaseKind.Percent) "Increase by more than 0% and up to 100%." else "Increase by more than \$0.")
+        throw badRequest(if (kind == IncreaseKind.Percent) "Increase by more than 0% and up to 100%." else "Increase by more than \$0.", field = "autoIncrease")
     }
     return plan
 }

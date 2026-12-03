@@ -11,7 +11,7 @@ import com.qualityspend.shared.api.GoalEntryResult
 import com.qualityspend.shared.api.PaidFromGoalResult
 import com.qualityspend.shared.api.PaycheckCandidateDto
 import com.qualityspend.shared.api.PaycheckDepositDto
-import com.qualityspend.shared.api.SavingsEntryDto
+import com.qualityspend.shared.api.SavingsEntryPage
 import com.qualityspend.shared.api.SavingsGoalDto
 import com.qualityspend.shared.api.UpdateGoalRequest
 import com.qualityspend.shared.model.GoalMath
@@ -39,8 +39,8 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
 
     suspend fun create(userId: UUID, zone: ZoneId, req: CreateGoalRequest): SavingsGoalDto {
         val name = cleanGoalName(req.name)
-        checkAmount(req.goalCents, "Goal amount")
-        if (req.autoSave) checkAmount(req.contributionCents, "The amount to set aside")
+        checkAmount(req.goalCents, "Goal amount", "goalCents")
+        if (req.autoSave) checkAmount(req.contributionCents, "The amount to set aside", "contributionCents")
         checkSchedule(req.schedule, req.scheduleDay)
         if (req.schedule == PAYCHECK) {
             if (req.paycheckPayer.isNullOrBlank()) throw badRequest("Pick a paycheck.")
@@ -74,8 +74,8 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
 
     suspend fun update(userId: UUID, id: UUID, zone: ZoneId, req: UpdateGoalRequest): SavingsGoalDto {
         val name = req.name?.let(::cleanGoalName)
-        req.goalCents?.let { checkAmount(it, "Goal amount") }
-        req.contributionCents?.let { checkAmount(it, "The amount to set aside") }
+        req.goalCents?.let { checkAmount(it, "Goal amount", "goalCents") }
+        req.contributionCents?.let { checkAmount(it, "The amount to set aside", "contributionCents") }
         req.schedule?.let { checkSchedule(it, req.scheduleDay ?: 1) }
         req.scheduleDay?.let { checkSchedule(DAY_OF_MONTH, it) }
         req.paycheckEvery?.let(::checkEvery)
@@ -255,7 +255,8 @@ class SavingsService(private val db: Db, private val job: SavingsJob, private va
     // The ledger and "Paid from savings" (GoalLedger.kt).
 
     /** The ledger, newest first, without removed entries. */
-    suspend fun entries(userId: UUID, id: UUID): List<SavingsEntryDto> = ledger.entries(userId, id)
+    suspend fun entries(userId: UUID, id: UUID, limit: Int = ENTRIES_PAGE, cursor: String? = null): SavingsEntryPage =
+        ledger.entries(userId, id, limit, cursor)
 
     /** Add money (one_time, allowed past the goal) or take money out (withdrawal, never below $0 saved). */
     suspend fun addEntry(userId: UUID, id: UUID, zone: ZoneId, req: AddEntryRequest): GoalEntryResult = ledger.addEntry(userId, id, zone, req)

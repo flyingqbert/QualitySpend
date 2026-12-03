@@ -117,12 +117,26 @@ internal class GoalsRepositoryImpl(
     /** Ledger flows by goal id; the map itself is swapped atomically (callers may be on any thread). */
     private val ledgers = MutableStateFlow<Map<String, MutableStateFlow<Loadable<List<SavingsEntry>>>>>(emptyMap())
     private val tempIds = MutableStateFlow(0)
+    /** Ledger paging by goal id: what the app sees, plus the next page's cursor and a load counter (both private). */
+    private val pagings = MutableStateFlow<Map<String, MutableStateFlow<EntriesPaging>>>(emptyMap())
+    private val cursors = MutableStateFlow<Map<String, LedgerCursor>>(emptyMap())
+
+    /** [loads] changes on every first-page load, so a load-more that finishes after one drops its stale page. */
+    private data class LedgerCursor(val next: String?, val loads: Int)
 
     init {
         coordinator.onClear {
             _goals.value = Loadable()
             ledgers.value = emptyMap()
+            pagings.value = emptyMap()
+            cursors.value = emptyMap()
         }
+    }
+
+    private fun paging(goalId: String): MutableStateFlow<EntriesPaging> {
+        pagings.value[goalId]?.let { return it }
+        pagings.update { m -> if (goalId in m) m else m + (goalId to MutableStateFlow(EntriesPaging())) }
+        return pagings.value.getValue(goalId)
     }
 
     private fun ledger(goalId: String): MutableStateFlow<Loadable<List<SavingsEntry>>> {
@@ -173,8 +187,49 @@ internal class GoalsRepositoryImpl(
 
     override fun entries(goalId: String): StateFlow<Loadable<List<SavingsEntry>>> = ledger(goalId).asStateFlow()
 
-    override suspend fun refreshEntries(goalId: String): ApiResult<List<SavingsEntry>> =
-        ledger(goalId).loadFrom { api.goalEntries(goalId).map { l -> l.map { it.toDomain() } } }
+    override fun entriesPaging(goalId: String): StateFlow<EntriesPaging> = paging(goalId).asStateFlow()
+
+    override suspend fun refreshEntries(goalId: String): ApiResult<List<SavingsEntry>> {
+        val flow = ledger(goalId)
+        flow.startLoading()
+        return when (val r = api.goalEntries(goalId, ENTRIES_PAGE_SIZE)) {
+            is ApiResult.Ok -> {
+                val items = r.value.items.map { it.toDomain() }
+                cursors.update { m -> m + (goalId to LedgerCursor(r.value.nextCursor, (m[goalId]?.loads ?: 0) + 1)) }
+                paging(goalId).value = EntriesPaging(hasMore = r.value.nextCursor != null)
+                flow.loaded(items)
+                ApiResult.Ok(items)
+            }
+            is ApiResult.Err -> r.also { flow.failed(it.error) }
+        }
+    }
+
+    override suspend fun loadMoreEntries(goalId: String): ApiResult<List<SavingsEntry>> {
+        val flow = ledger(goalId)
+        val p = paging(goalId)
+        val loaded = flow.value.value ?: return ApiResult.Ok(emptyList())
+        val at = cursors.value[goalId]
+        val cursor = at?.next ?: return ApiResult.Ok(loaded)
+        val before = p.value
+        if (before.loadingMore || !p.compareAndSet(before, before.copy(loadingMore = true, error = null))) return ApiResult.Ok(loaded)
+        val r = api.goalEntries(goalId, ENTRIES_PAGE_SIZE, cursor)
+        // The first page was reloaded meanwhile (a refresh): that ledger wins, this page is dropped.
+        if (cursors.value[goalId]?.loads != at.loads) {
+            p.update { it.copy(loadingMore = false) }
+            return ApiResult.Ok(flow.value.value.orEmpty())
+        }
+        return when (r) {
+            is ApiResult.Ok -> {
+                val more = r.value.items.map { it.toDomain() }
+                cursors.update { m -> m + (goalId to at.copy(next = r.value.nextCursor)) }
+                // Keyset pages don't overlap, but an entry added on this device may already be in the list.
+                flow.update { l -> l.copy(value = l.value?.let { cur -> cur + more.filter { e -> cur.none { it.id == e.id } } }) }
+                p.value = EntriesPaging(hasMore = r.value.nextCursor != null)
+                ApiResult.Ok(flow.value.value.orEmpty())
+            }
+            is ApiResult.Err -> r.also { p.update { it.copy(loadingMore = false, error = r.error) } }
+        }
+    }
 
     override suspend fun create(draft: GoalDraft): ApiResult<SavingsGoal> {
         draft.problem()?.let { return ApiResult.Err(it) }
@@ -394,3 +449,6 @@ internal val ledgerOrder = compareByDescending<SavingsEntry> { it.onDate }.thenB
 
 private fun <T> insertAt(list: List<T>, index: Int, item: T): List<T> =
     if (index < 0 || index > list.size) listOf(item) + list else list.toMutableList().apply { add(index, item) }
+
+/** Ledger lines per request: a screenful and then some (the server allows up to 200). */
+internal const val ENTRIES_PAGE_SIZE = 50

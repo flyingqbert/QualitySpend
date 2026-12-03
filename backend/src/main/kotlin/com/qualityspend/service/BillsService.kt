@@ -85,7 +85,7 @@ class BillsService(private val db: Db) {
      */
     suspend fun setAmount(userId: UUID, month: YearMonth, typeId: UUID, cents: Long): BillMonthDto = db.tx {
         requireOwned(Owned.BILL_TYPE, typeId, userId)
-        if (cents < 0) throw badRequest("Enter an amount of \$0 or more.")
+        if (cents < 0) throw badRequest("Enter an amount of \$0 or more.", field = "amountCents")
         val first = month.atDay(1)
         val kind = kindOf(typeId)
         if (kind != WITHHOLDING && values(userId, month, month)[typeId to month]?.source == LABEL) {

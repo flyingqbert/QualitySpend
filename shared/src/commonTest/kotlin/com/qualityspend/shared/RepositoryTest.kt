@@ -1,5 +1,6 @@
 package com.qualityspend.shared
 
+import com.qualityspend.shared.display.totalText
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
@@ -280,6 +281,43 @@ class RepositoryTest {
         val after = env.overview.overview(nov).value.value!!
         assertEquals(6, after.needsReviewCount)
         assertEquals(reviewIds, after.reviewPreview.map { it.id })
+    }
+
+    @Test fun `Overview brings the Saving card's goals, and live goals win once loaded`() = test { env ->
+        val month = BudgetMonthDto("2026-11", emptyList(), 0, 0, 0)
+        fun goal(id: String, position: Int, status: String = "active", saved: Long = 10_000) = com.qualityspend.shared.api.SavingsGoalDto(
+            id, "Goal $id", position, 500_000, "acc-1", 20_000, "day_of_month", 1, status = status, savedCents = saved,
+            scheduleStart = "2026-05-20", scheduledThrough = "2026-11-01",
+        )
+        env.server.on("GET /v1/overview") {
+            ok(json(OverviewDto("2026-11", month, 0, 0, emptyList(), emptyList(), com.qualityspend.shared.api.GoalsSummaryDto(listOf(goal("g1", 0), goal("g2", 1, "reached")), count = 2, totalSavedCents = 20_000, totalGoalCents = 1_000_000))))
+        }
+        val nov = YearMonth(2026, 11)
+        val o = (env.overview.refresh(nov) as ApiResult.Ok).value
+        assertEquals(listOf("g1", "g2"), o.goalsSummary.goals.map { it.id })
+        assertEquals(listOf("g1", "g2"), o.savingGoals(live = null).map { it.id })
+        // The goals repository (an edit, a newer load) wins; closed goals never show.
+        val live = listOf(goal("g2", 1, "reached"), goal("g1", 0, saved = 30_000), goal("g3", 2, "completed")).map { it.toDomain() }
+        assertEquals(listOf("g1", "g2"), o.savingGoals(live).map { it.id })
+        assertEquals(Money(30_000), o.savingGoals(live).first().saved)
+        // Totals: the server's as sent; once goals are live (optimistic edits), recomputed on device the same way.
+        val sent = o.savingSummary(live = null)
+        assertEquals(2, sent.count)
+        assertEquals(Money(20_000), sent.totalSaved)
+        assertEquals(Money(1_000_000), sent.totalGoal)
+        assertEquals("$200 saved of $10,000", sent.totalText())
+        val moved = o.savingSummary(live)
+        assertEquals(listOf("g1", "g2"), moved.goals.map { it.id })
+        assertEquals(2, moved.count)
+        assertEquals(Money(40_000), moved.totalSaved)
+        assertEquals("$400 saved of $10,000", moved.totalText())
+        // An older server without goalsSummary still decodes.
+        env.server.on("GET /v1/overview") {
+            ok("""{"month":"2026-11","budget":${json(month)},"needsReviewCount":0,"uncategorizedCount":0,"reviewPreview":[],"connections":[]}""")
+        }
+        val older = (env.overview.refresh(nov) as ApiResult.Ok).value
+        assertEquals(emptyList(), older.goalsSummary.goals)
+        assertEquals(null, older.savingSummary(live = null).totalText())
     }
 
     @Test fun `paying an uncategorized purchase from savings takes it out of the uncategorized count at once`() = test { env ->

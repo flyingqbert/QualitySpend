@@ -12,7 +12,12 @@ import kotlinx.serialization.Serializable
  */
 
 @Serializable
-data class ErrorResponse(val code: String, val message: String)
+data class ErrorResponse(
+    val code: String,
+    val message: String,
+    /** The request field a validation error is about ("goalCents", "name", "month"), when the server knows it. */
+    val field: String? = null,
+)
 
 // ---------- Account & devices ----------
 
@@ -331,6 +336,20 @@ data class OverviewDto(
     /** Newest needs-review transactions first, at most [OVERVIEW_REVIEW_PREVIEW]. */
     val reviewPreview: List<TransactionDto>,
     val connections: List<ConnectionDto>,
+    /** Overview's Saving card: the goals that hold money (active or reached), display order. */
+    val goalsSummary: GoalsSummaryDto = GoalsSummaryDto(),
+)
+
+/**
+ * The Saving card on Overview, so Overview is one call. Same goal shape as `GET /v1/goals`; the totals are the
+ * server's (over [goals]: active and reached), so every app shows the same numbers.
+ */
+@Serializable
+data class GoalsSummaryDto(
+    val goals: List<SavingsGoalDto> = emptyList(),
+    val count: Int = 0,
+    val totalSavedCents: Long = 0,
+    val totalGoalCents: Long = 0,
 )
 
 const val OVERVIEW_REVIEW_PREVIEW = 5
@@ -467,6 +486,10 @@ data class SavingsEntryDto(
     /** A scheduled line set aside on a paycheck (not a month); stored with the entry. */
     val fromPaycheck: Boolean = false,
 )
+
+/** `GET /v1/goals/{id}/entries?limit=&cursor=`: newest first; [nextCursor] is null on the last page. */
+@Serializable
+data class SavingsEntryPage(val items: List<SavingsEntryDto>, val nextCursor: String?)
 
 /** Add money (one_time) or take money out (withdrawal). [amountCents] is always positive here. */
 @Serializable

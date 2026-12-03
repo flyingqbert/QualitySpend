@@ -1,5 +1,6 @@
 package com.qualityspend.app.feature.goals
 
+import com.qualityspend.shared.repo.EntriesPaging
 import androidx.compose.runtime.Immutable
 import com.qualityspend.app.R
 import com.qualityspend.app.core.plaid.PendingPlaidLink
@@ -258,10 +259,17 @@ data class GoalDetailState(
     val savingPaused: Boolean = false,
     /** The lines shown: the newest [HISTORY_PREVIEW], or all after "Show all". */
     val history: List<HistoryRow> = emptyList(),
-    /** How many lines there are in all (for "Show all (N)"); 0 when everything is shown. */
+    /** How many lines there are in all (for "Show all (N)"); 0 when everything is shown or more are on the server. */
     val historyMore: Int = 0,
+    /** "Show all" without a count: older lines are still on the server (the ledger loads a page at a time). */
+    val historyShowAll: Boolean = false,
     val historyLoading: Boolean = false,
     val historyError: String? = null,
+    /** Everything shown and older pages left: scrolling to the end loads the next ([GoalsAction.LoadMoreHistory]). */
+    val historyHasMore: Boolean = false,
+    val historyLoadingMore: Boolean = false,
+    /** The next page failed to load (read message); retry loads it again. */
+    val historyMoreError: String? = null,
 )
 
 /** One history line opened from the goal sheet: "Remove this entry". */
@@ -335,6 +343,8 @@ sealed interface GoalsAction {
     data class Open(val goalId: String) : GoalsAction
     data object DismissDetail : GoalsAction
     data object ShowAllHistory : GoalsAction
+    /** Scrolled to the end of a fully shown history with older pages left (or retry after one failed). */
+    data object LoadMoreHistory : GoalsAction
     data object Edit : GoalsAction
     data class EditForm(val form: GoalForm) : GoalsAction
     data object SaveGoal : GoalsAction
@@ -428,6 +438,8 @@ fun goalsUiState(
     today: LocalDate,
     local: GoalsLocal = GoalsLocal(),
     plaid: PlaidLinkState = PlaidLinkState(),
+    /** The open ledger's paging (older pages on the server). */
+    paging: EntriesPaging = EntriesPaging(),
 ): GoalsUiState {
     val list = goals.value
     val accounts = connections?.flatMap { it.accounts }
@@ -460,9 +472,13 @@ fun goalsUiState(
             canPause = g.canPause && !d.paused,
             savingPaused = d.savingPaused,
             history = shown,
-            historyMore = if (shown.size < history.size) history.size else 0,
+            historyMore = if (shown.size < history.size && !paging.hasMore) history.size else 0,
+            historyShowAll = !local.showAllHistory && paging.hasMore,
             historyLoading = entries.value == null && entries.error == null,
             historyError = if (entries.value == null) entries.error?.readMessage else null,
+            historyHasMore = local.showAllHistory && paging.hasMore,
+            historyLoadingMore = local.showAllHistory && paging.loadingMore,
+            historyMoreError = if (local.showAllHistory) paging.error?.readMessage else null,
         )
     }
     val entry = detailGoal?.let { g ->

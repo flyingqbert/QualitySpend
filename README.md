@@ -69,7 +69,18 @@ off whenever `APP_ENV` isn't `local`.
 All `/v1` endpoints need `Authorization: Bearer <Firebase ID token>` and these headers:
 `X-Device-Id` (a random id the app makes once per install and keeps), `X-Device-Name`
 (e.g. "Matt's iPhone"), `X-Device-Platform` (`ios`, `android` or `web`) and `X-Time-Zone` (IANA id, e.g. `America/Chicago`; decides which month "now" is).
+Apps also send `X-Client-Version` (their version name, e.g. `0.1.0`) and `X-Client-Platform` (same values as
+`X-Device-Platform`). With `MIN_CLIENT_VERSION_ANDROID` set (unset = no check), every `/v1` call from an older
+Android build, or one that sends no version, gets 426 `upgrade_required` before sign-in is checked.
 Money is in integer cents: positive means spent, negative means a refund or payment. Months look like `2026-11`.
+Errors are `{"code", "message", "field"}`: `field` names the request field a 400 is about (`goalCents`, `name`,
+`month`, `cursor`…) when the server knows it, else null. Lists that page take `limit` and `cursor` and return
+`{"items", "nextCursor"}` (null on the last page).
+
+The API is pre-release: breaking changes are allowed until the first store release (the last one:
+`/v1/goals/{id}/entries` now pages as `{items, nextCursor}` instead of a bare array). After that release, response
+and request changes are additive only (new fields with defaults); anything breaking needs a new path, or a
+`MIN_CLIENT_VERSION_*` bump in the same release. Details: `shared/CONTRACT.md` › Wire format.
 
 | Method | Path | What it does |
 |---|---|---|
@@ -102,7 +113,7 @@ Money is in integer cents: positive means spent, negative means a refund or paym
 | PUT / DELETE | `/v1/rules/{id}` | Edit / delete |
 | POST | `/v1/rules/reorder`, `/v1/rules/{id}/apply`, `/v1/rules/apply` | Order (first match wins) / apply one rule to past / run all rules (rule-filed transactions skip review) |
 | GET | `/v1/budgets/{month}` | Budget, carry-in, spent and remaining per category |
-| GET | `/v1/overview?month=` | The app's Overview in one call: the month's budgets, needs-review count and first 5 rows, uncategorized count, connections (savings goals come from `/v1/goals`) |
+| GET | `/v1/overview?month=` | The app's Overview in one call: the month's budgets, needs-review count and first 5 rows, uncategorized count, connections, and `goalsSummary` for the Saving card: `goals` (the goals holding money; same shape as `/v1/goals`) plus server totals over them, `count`, `totalSavedCents`, `totalGoalCents` |
 | PUT / DELETE | `/v1/budgets/{month}/{categoryId}` | Override / restore one month's budget |
 | GET | `/v1/bills/{month}` | Bills cards for a month: entry (imported sheet) or the sum of labeled transactions, plus the balance before |
 | GET | `/v1/bill-types/{id}/history?month=YYYY-MM` | A bill card's 12 months up to `month` |
@@ -113,7 +124,7 @@ Money is in integer cents: positive means spent, negative means a refund or paym
 | GET / POST | `/v1/goals` | Savings goals (money set aside on paper in a shown checking/savings account; nothing moves at the bank) / create one (`name`, `goalCents`, `accountId`, `contributionCents`, `schedule` `day_of_month` with `scheduleDay` 1–28 or 31 = last day, or `paycheck` with `paycheckPayer` (a candidate's `payer`) and `paycheckEvery` 1–26; optional `autoIncrease` {`kind` `percent` (value in basis points, ≤ 10,000) or `amount` (cents), `value`, `everyMonths` 1–120}, first increase `everyMonths` from today) |
 | GET | `/v1/goals/paycheck-candidates?accountId=` | Paychecks to save on: posted deposits into the account from the last 180 days, by payer (2+ deposits), newest payer first, each with `cadenceDays` (null until steady) and its last 4 deposits; 404 for an unknown or someone else's account, 400 for one that can't hold a goal |
 | PATCH / DELETE | `/v1/goals/{id}` | Edit (send only what changes; an unchanged account isn't re-checked); a new payer, switching schedules or another account for a paycheck goal restarts saving from today (no catch-up), a new `paycheckEvery` restarts the count, paycheck fields without the paycheck schedule are 400; `autoIncrease.kind` `off` turns it off, a new `everyMonths` moves the next increase; `status`: `completed` (Mark complete, releases the money), `paid` ("Take $X out" after paying a purchase from it; needs a paid entry) or `active` (reopen a completed or paid goal) / delete with its history |
-| GET / POST | `/v1/goals/{id}/entries` | Ledger, newest first / add money (`one_time`, allowed past the goal) or take money out (`withdrawal`, never below $0 saved); returns the goal and the entry |
+| GET / POST | `/v1/goals/{id}/entries` | Ledger, newest first, paged (`limit` default 50, max 200; `cursor`) as `{items, nextCursor}` / add money (`one_time`, allowed past the goal) or take money out (`withdrawal`, never below $0 saved); returns the goal and the entry |
 | DELETE / POST | `/v1/goals/{id}/entries/{entryId}`, `…/{entryId}/restore` | Remove one ledger line (refused if saved would go below $0) / undo that; return the goal (and entry). Completed goals answer 409 `goal_closed` to any ledger change; restoring a paid entry whose purchase is paid again elsewhere is 409 `already_paid`; restoring a paycheck's line whose deposit the bank removed is 409 `paycheck_removed` |
 | GET | `/v1/retirement` | Manual retirement calculator: `settings` (`roiBeforeBp`, `roiAfterBp`, `taxRateBp`; defaults 700 / 500 / 2800 until first changed) and `people` (0–2, by `position`). Months are `YYYY-MM`, rates basis points, money cents; the projection is computed in `shared` (`RetirementMath`) |
 | PATCH | `/v1/retirement/settings` | Send only what changes; ranges 0–1500 / 0–1200 / 0–9900 |

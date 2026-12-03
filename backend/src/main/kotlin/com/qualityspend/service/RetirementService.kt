@@ -48,7 +48,7 @@ private fun ResultSet.personDto() = RetirementPersonDto(
 private fun monthText(d: LocalDate) = java.time.YearMonth.from(d).toString()
 
 private fun parseMonth(s: String, field: String): KYearMonth =
-    runCatching { KYearMonth.parse(s) }.getOrElse { throw badRequest("$field must be a month like 2035-09") }
+    runCatching { KYearMonth.parse(s) }.getOrElse { throw badRequest("$field must be a month like 2035-09", field = field) }
 
 private fun KYearMonth.firstDay(): LocalDate = java.time.YearMonth.parse(toString()).atDay(1)
 

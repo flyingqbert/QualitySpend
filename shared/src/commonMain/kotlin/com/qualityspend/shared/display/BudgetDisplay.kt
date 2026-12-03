@@ -201,3 +201,18 @@ fun splitAutoAmount(total: Money, otherLines: List<Money>): Money {
     val rest = splitBalance(total, otherLines).remaining
     return if (rest.isNegative) Money.ZERO else rest
 }
+
+/** One row of Edit budgets as typed: the amount field's text and the rollover switch. */
+data class TypedBudget(val amountText: String, val rollover: Boolean)
+
+/**
+ * Edit budgets' footer while typing: [totalText] "$2,800.00" (blank or invalid amounts count as no budget), how many
+ * rows have a budget, and how many of those roll over ("3 of 7 roll over").
+ */
+data class TypedBudgetTotals(val total: Money, val totalText: String, val budgetedCount: Int, val rolloverCount: Int)
+
+fun typedBudgetTotals(rows: List<TypedBudget>): TypedBudgetTotals {
+    val budgeted = rows.mapNotNull { r -> com.qualityspend.shared.model.BudgetInput.parse(r.amountText).moneyOrNull?.let { it to r.rollover } }
+    val total = Money(budgeted.sumOf { it.first.cents })
+    return TypedBudgetTotals(total, total.format(), budgeted.size, budgeted.count { it.second })
+}

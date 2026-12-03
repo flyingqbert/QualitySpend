@@ -1,5 +1,7 @@
 package com.qualityspend.app.feature.budgets
 
+import com.qualityspend.shared.display.TypedBudget
+import com.qualityspend.shared.display.typedBudgetTotals
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -83,10 +85,12 @@ data class BudgetEditUiState(
     val done: Boolean = false,
     val message: UiMessage? = null,
 ) {
+    /** The footer's sums of what's typed (shared, so iOS adds up the same way). */
+    private val totals get() = typedBudgetTotals(rows.map { TypedBudget(it.amountText, it.rollover) })
     /** "$2,800.00" (empty / invalid amounts count as no budget). */
-    val totalText: String get() = Money(rows.sumOf { Money.parse(it.amountText)?.cents ?: 0L }).format()
-    val budgetedCount: Int get() = rows.count { Money.parse(it.amountText) != null }
-    val rolloverCount: Int get() = rows.count { it.rollover && Money.parse(it.amountText) != null }
+    val totalText: String get() = totals.totalText
+    val budgetedCount: Int get() = totals.budgetedCount
+    val rolloverCount: Int get() = totals.rolloverCount
 }
 
 sealed interface BudgetEditAction {

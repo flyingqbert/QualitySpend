@@ -142,6 +142,7 @@ fun testServices(
     verifyWebhooks: Boolean = false,
     clock: java.time.Clock = java.time.Clock.systemUTC(),
     savingsJobFactory: (com.qualityspend.db.Db, java.time.Clock) -> com.qualityspend.service.SavingsJob = ::SavingsJob,
+    minClientVersions: Map<String, String> = emptyMap(),
 ) = Services(
     db = TestDb.db,
     plaid = plaid,
@@ -151,6 +152,7 @@ fun testServices(
     firebaseProjectId = "qualityspend-test",
     devAuthEnabled = true,
     corsOrigins = emptyList(),
+    minClientVersions = minClientVersions,
     schedulerFactory = { RecordingScheduler() },
     clock = clock,
     savingsJobFactory = savingsJobFactory,
@@ -161,10 +163,11 @@ fun apiTest(
     plaid: FakePlaid = FakePlaid(),
     clock: java.time.Clock = java.time.Clock.systemUTC(),
     savingsJobFactory: (com.qualityspend.db.Db, java.time.Clock) -> com.qualityspend.service.SavingsJob = ::SavingsJob,
+    minClientVersions: Map<String, String> = emptyMap(),
     block: suspend ApplicationTestBuilder.(Services) -> Unit,
 ) {
     TestDb.reset()
-    val services = testServices(plaid, clock = clock, savingsJobFactory = savingsJobFactory)
+    val services = testServices(plaid, clock = clock, savingsJobFactory = savingsJobFactory, minClientVersions = minClientVersions)
     testApplication {
         application { module(services) }
         block(services)

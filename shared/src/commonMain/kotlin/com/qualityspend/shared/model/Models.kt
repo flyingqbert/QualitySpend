@@ -258,7 +258,47 @@ data class Overview(
     val uncategorizedCount: Int,
     val reviewPreview: List<Transaction>,
     val connections: List<Connection>,
-)
+    /** The Saving card: the goals that hold money, from the same call. */
+    val goalsSummary: GoalsSummary = GoalsSummary(),
+) {
+    /**
+     * The Saving card's goals: [live] (the goals repository, once something loaded it, so edits show at once) or else
+     * the server's [goalsSummary]; only goals that hold money, display order.
+     */
+    fun savingGoals(live: List<SavingsGoal>?): List<SavingsGoal> =
+        (live ?: goalsSummary.goals).filter { it.status.holdsMoney }.sortedBy { it.position }
+
+    /**
+     * The Saving card's goals and totals: the server's [goalsSummary] as sent, or, once the goals repository loaded
+     * ([live], which moves optimistically), the same totals recomputed on device by [GoalsSummary.of].
+     */
+    fun savingSummary(live: List<SavingsGoal>?): GoalsSummary =
+        if (live == null) goalsSummary.copy(goals = savingGoals(null)) else GoalsSummary.of(savingGoals(live))
+}
+
+/**
+ * What `/v1/overview` says about savings goals: the ones holding money (active or reached), display order, and the
+ * server's totals over them ([count], [totalSaved], [totalGoal]).
+ */
+data class GoalsSummary(
+    val goals: List<SavingsGoal> = emptyList(),
+    val count: Int = 0,
+    val totalSaved: Money = Money(0),
+    val totalGoal: Money = Money(0),
+) {
+    companion object {
+        /** The server's totals, recomputed on device for optimistic edits (and fakes): only goals that hold money. */
+        fun of(goals: List<SavingsGoal>): GoalsSummary {
+            val holding = goals.filter { it.status.holdsMoney }
+            return GoalsSummary(
+                goals = holding,
+                count = holding.size,
+                totalSaved = Money(holding.sumOf { it.saved.cents }),
+                totalGoal = Money(holding.sumOf { it.goal.cents }),
+            )
+        }
+    }
+}
 
 data class ReviewQueue(val items: List<Transaction> = emptyList(), val loading: Boolean = false, val error: com.qualityspend.shared.core.AppError? = null) {
     val count: Int get() = items.size

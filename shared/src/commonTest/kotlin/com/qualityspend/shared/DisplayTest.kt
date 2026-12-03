@@ -25,6 +25,7 @@ import com.qualityspend.shared.display.splitBalance
 import com.qualityspend.shared.display.summary
 import com.qualityspend.shared.display.topCategories
 import com.qualityspend.shared.display.hasBudgets
+import com.qualityspend.shared.display.shownAccountCount
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import com.qualityspend.shared.fake.FakeQualitySpendData
@@ -269,5 +270,35 @@ class BudgetInputTest {
         assertEquals("Other · \$97.48 · 4% of spending · 1 category", segs.last().text)
         assertEquals(1f, segs.sumOf { it.share.toDouble() }.toFloat(), 0.001f)
         assertEquals("\$2,184.37", b.categoriesSpentText())
+    }
+
+    @Test fun `Edit budgets totals what's typed, blank or invalid amounts count as no budget`() {
+        val t = com.qualityspend.shared.display.typedBudgetTotals(
+            listOf(
+                com.qualityspend.shared.display.TypedBudget("350", rollover = true),
+                com.qualityspend.shared.display.TypedBudget("1,200.50", rollover = false),
+                com.qualityspend.shared.display.TypedBudget("", rollover = true),
+                com.qualityspend.shared.display.TypedBudget("abc", rollover = true),
+                com.qualityspend.shared.display.TypedBudget("-5", rollover = true),
+                com.qualityspend.shared.display.TypedBudget("0", rollover = true),
+            ),
+        )
+        assertEquals(Money(155_050), t.total)
+        assertEquals("\$1,550.50", t.totalText)
+        assertEquals(3, t.budgetedCount)
+        assertEquals(2, t.rolloverCount)
+        assertEquals("\$0.00", com.qualityspend.shared.display.typedBudgetTotals(emptyList()).totalText)
+    }
+
+    @Test fun `shown accounts are counted across every connection`() {
+        val c = FakeQualitySpendData().connections
+        val all = c.sumOf { it.accounts.size }
+        assertTrue(c.size > 1 || all > 1)
+        assertEquals(all, c.shownAccountCount())
+        val oneHidden = c.mapIndexed { i, conn ->
+            if (i == 0) conn.copy(accounts = conn.accounts.mapIndexed { j, a -> if (j == 0) a.copy(shown = false) else a }) else conn
+        }
+        assertEquals(all - 1, oneHidden.shownAccountCount())
+        assertEquals(0, emptyList<com.qualityspend.shared.model.Connection>().shownAccountCount())
     }
 }

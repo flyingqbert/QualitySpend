@@ -38,7 +38,8 @@ class OverviewSnapshotTest {
         for (look in Look.entries) {
             paparazzi.snap("overview_saving_card", look) {
                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
-                    com.qualityspend.app.feature.overview.SavingCard(previewOverviewState(withAccountForGoals, withGoals = true).goals, {}, {})
+                    val state = previewOverviewState(withAccountForGoals, withGoals = true)
+                    com.qualityspend.app.feature.overview.SavingCard(state.goals, state.savingTotal, {}, {})
                 }
             }
         }

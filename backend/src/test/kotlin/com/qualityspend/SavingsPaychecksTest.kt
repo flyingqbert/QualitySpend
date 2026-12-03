@@ -11,6 +11,7 @@ import com.qualityspend.shared.api.ExchangeRequest
 import com.qualityspend.shared.api.PaycheckCandidateDto
 import com.qualityspend.shared.api.PaycheckDepositDto
 import com.qualityspend.shared.api.SavingsEntryDto
+import com.qualityspend.shared.api.SavingsEntryPage
 import com.qualityspend.shared.api.SavingsGoalDto
 import com.qualityspend.shared.api.UpdateGoalRequest
 import com.qualityspend.support.FakePlaid
@@ -83,7 +84,7 @@ class SavingsPaychecksTest {
     }
 
     private suspend fun HttpClient.goal(): SavingsGoalDto = get("/v1/goals").body<List<SavingsGoalDto>>().single()
-    private suspend fun HttpClient.entries(id: String): List<SavingsEntryDto> = get("/v1/goals/$id/entries").body()
+    private suspend fun HttpClient.entries(id: String): List<SavingsEntryDto> = get("/v1/goals/$id/entries").body<SavingsEntryPage>().items
     private suspend fun HttpClient.create(req: CreateGoalRequest): SavingsGoalDto = post("/v1/goals") { setBody(req) }.body()
 
     private fun onPaychecks(accountId: String, every: Int = 1, goal: Long = 500_000, contribution: Long = 10_000) =

@@ -1,5 +1,7 @@
 package com.qualityspend.app.feature.overview
 
+import com.qualityspend.shared.model.GoalsSummary
+import org.koin.core.parameter.parametersOf
 import com.qualityspend.app.ui.designsystem.components.TransactionRow
 import com.qualityspend.app.ui.designsystem.components.SectionHeader
 import androidx.compose.foundation.BorderStroke
@@ -103,7 +105,7 @@ fun OverviewRoute(
     /** The Retirement card before setup: "Add a person" (the wizard). */
     onAddRetirementPerson: () -> Unit = {},
     vm: OverviewViewModel = koinViewModel(),
-    goalsVm: GoalsViewModel = koinViewModel(),
+    goalsVm: GoalsViewModel = koinViewModel { parametersOf(false) },
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val goals by goalsVm.state.collectAsStateWithLifecycle()
@@ -183,7 +185,7 @@ fun OverviewScreen(
                         }
                         state.summary?.let { SummaryCard(it, onOpenRecent = if (state.isCurrentMonth) ({ onAction(OverviewAction.OpenRecent) }) else null) }
                         TopCategoriesCard(state, onOpenBudgets, onOpenCategory)
-                        if (state.goals.isNotEmpty()) SavingCard(state.goals, onOpenSaving, onOpenGoal)
+                        if (state.goals.isNotEmpty()) SavingCard(state.goals, state.savingTotal, onOpenSaving, onOpenGoal)
                         ReviewCard(state, onAction, onOpenTransaction, onOpenReviewList = { state.month?.let(onOpenReviewList) })
                         state.retirement?.let { RetirementCard(it, onOpenRetirement, onAddRetirementPerson) }
                         if (state.connections.isNotEmpty()) SyncCard(state.connections, state.linkPreparing, onOpenAccounts) { onAction(OverviewAction.FixConnection(it)) }
@@ -463,20 +465,28 @@ private fun TopCategoriesCard(
 
 /** Savings goals that hold money, after Top categories: tap a row for its sheet; "All goals" is Budgets › Saving. */
 @Composable
-internal fun SavingCard(goals: List<GoalRow>, onOpenSaving: () -> Unit, onOpenGoal: (String) -> Unit) {
+internal fun SavingCard(goals: List<GoalRow>, total: String?, onOpenSaving: () -> Unit, onOpenGoal: (String) -> Unit) {
     QsListCard {
         val title = @Composable { m: Modifier ->
             Text(stringResource(R.string.overview_saving), style = QsTheme.type.cardTitle, color = QsTheme.colors.ink, modifier = m.semantics { heading() })
+        }
+        // The server's totals over the goals below ("$1,240 saved of $8,000").
+        val totalLine = @Composable { m: Modifier ->
+            if (total != null) Text(total, style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers), color = QsTheme.colors.muted, modifier = m)
         }
         if (isLargeFontScale()) {
             // Large text: the title, then "All goals" under it (lined up with the text: the button's padding is pulled back).
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
                 title(Modifier)
+                totalLine(Modifier.padding(top = 2.dp))
                 QsTextButton(stringResource(R.string.overview_all_goals), onOpenSaving, modifier = Modifier.offset(x = (-12).dp))
             }
         } else {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                title(Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    title(Modifier)
+                    totalLine(Modifier)
+                }
                 QsTextButton(stringResource(R.string.overview_all_goals), onOpenSaving)
             }
         }
@@ -627,10 +637,11 @@ fun previewOverviewState(
 ): OverviewUiState {
     val backend = FakeBackend(data)
     val home = data.connections.flatMap { it.accounts }.firstOrNull { it.canHoldGoal }?.id
+    // The Saving card as /v1/overview sends it (the goals repository isn't loaded on Overview).
+    val summary = GoalsSummary.of(if (withGoals) data.goals.map { it.copy(accountId = home) } else emptyList())
     return overviewUiState(
-        Loadable(backend.overview.overview(data.month).value.value),
+        Loadable(backend.overview.overview(data.month).value.value?.copy(goalsSummary = summary)),
         data.month, data.today, data.now, backend.categories::nameOf,
-        goals = if (withGoals) data.goals.map { it.copy(accountId = home) } else null,
         retirement = retirement,
     )
 }

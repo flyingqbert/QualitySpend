@@ -35,6 +35,7 @@ import com.qualityspend.shared.model.Label
 import com.qualityspend.shared.model.Me
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.Overview
+import com.qualityspend.shared.model.GoalsSummary
 import com.qualityspend.shared.model.ReviewQueue
 import com.qualityspend.shared.model.Rule
 import com.qualityspend.shared.model.RuleDraft
@@ -50,6 +51,7 @@ import com.qualityspend.shared.repo.CategoriesRepository
 import com.qualityspend.shared.repo.ConnectionsRepository
 import com.qualityspend.shared.repo.DevResetOutcome
 import com.qualityspend.shared.repo.GoalsRepository
+import com.qualityspend.shared.repo.EntriesPaging
 import com.qualityspend.shared.repo.LabelsRepository
 import com.qualityspend.shared.repo.problem
 import com.qualityspend.shared.repo.entryProblem
@@ -543,6 +545,7 @@ private class FakeOverviewRepository(private val b: FakeBackend) : OverviewRepos
             uncategorizedCount = b.spendingTxns().count { it.date.yearMonth == m && it.isUncategorized },
             reviewPreview = review.take(5),
             connections = b.connections.value,
+            goalsSummary = GoalsSummary.of(b.goalList.value.sortedBy { it.position }),
         )
     }
 
@@ -569,6 +572,9 @@ private class FakeGoalsRepository(private val b: FakeBackend) : GoalsRepository 
     override suspend fun refresh() = ok(b.goalList.value).also { publish() }
     override fun entries(goalId: String): StateFlow<Loadable<List<SavingsEntry>>> = ledgerFlow(goalId).asStateFlow()
     override suspend fun refreshEntries(goalId: String) = ok(b.goalLedgers[goalId].orEmpty()).also { publish() }
+    /** The sample ledgers fit in one page. */
+    override fun entriesPaging(goalId: String): StateFlow<EntriesPaging> = MutableStateFlow(EntriesPaging()).asStateFlow()
+    override suspend fun loadMoreEntries(goalId: String) = ok(b.goalLedgers[goalId].orEmpty())
 
     override suspend fun create(draft: GoalDraft): ApiResult<SavingsGoal> {
         draft.problem()?.let { return ApiResult.Err(it) }

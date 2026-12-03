@@ -110,7 +110,7 @@ class BudgetService(private val db: Db, private val clock: Clock = Clock.systemU
 
     /** Overrides one category's budget for one month (null = "No budget" that month). */
     suspend fun setMonthBudget(userId: UUID, categoryId: UUID, month: YearMonth, amountCents: Long?) = db.tx {
-        if (amountCents != null && amountCents < 0) throw badRequest("Budget can't be negative")
+        if (amountCents != null && amountCents < 0) throw badRequest("Budget can't be negative", field = "amountCents")
         requireOwned(Owned.CATEGORY, categoryId, userId)
         update(
             """INSERT INTO budgets (category_id, month, amount_cents) VALUES (?, ?, ?)

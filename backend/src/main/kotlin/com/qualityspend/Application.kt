@@ -62,6 +62,8 @@ class Services(
     val firebaseProjectId: String,
     val devAuthEnabled: Boolean,
     val corsOrigins: List<String>,
+    /** Oldest app version each platform may call with ("android" → "1.4.0"); a platform not in it isn't checked. */
+    val minClientVersions: Map<String, String> = emptyMap(),
     schedulerFactory: (SyncService) -> SyncScheduler = ::InProcessSyncScheduler,
     /** "Today" for savings goals; tests pin it. */
     val clock: java.time.Clock = java.time.Clock.systemUTC(),
@@ -84,7 +86,7 @@ class Services(
     val savingsTicker = SavingsTicker(savingsJob)
     val scheduler = schedulerFactory(sync)
     val connections = ConnectionService(db, plaid, cipher, scheduler, sync, plaidWebhookUrl, clock)
-    val overview = OverviewService(db, budgets, transactions, connections)
+    val overview = OverviewService(db, budgets, transactions, connections, savings)
     val dev = DevService(db, sync)
     val accountDeletion = AccountDeletionService(db, plaid, cipher)
     val webhookVerifier = WebhookVerifier(plaid)
@@ -110,6 +112,7 @@ fun main() {
         firebaseProjectId = config.firebaseProjectId,
         devAuthEnabled = config.devAuthEnabled,
         corsOrigins = config.corsOrigins,
+        minClientVersions = config.minClientVersions,
         runSavingsTicker = true,
     )
     val log = LoggerFactory.getLogger("QualitySpend")
@@ -139,10 +142,12 @@ fun Application.module(services: Services) {
             allowHeader("X-Device-Name")
             allowHeader("X-Device-Platform")
             allowHeader("X-Time-Zone")
+            allowHeader(CLIENT_VERSION_HEADER)
+            allowHeader(CLIENT_PLATFORM_HEADER)
         }
     }
     install(StatusPages) {
-        exception<ApiException> { call, e -> call.respond(e.status, ErrorResponse(e.code, e.message)) }
+        exception<ApiException> { call, e -> call.respond(e.status, ErrorResponse(e.code, e.message, e.field)) }
         exception<BadRequestException> { call, e ->
             call.respond(HttpStatusCode.BadRequest, ErrorResponse("bad_request", e.cause?.message ?: e.message ?: "Bad request"))
         }
@@ -155,6 +160,7 @@ fun Application.module(services: Services) {
             call.respond(HttpStatusCode.InternalServerError, ErrorResponse("internal", "Something went wrong"))
         }
     }
+    installMinClientVersion(services.minClientVersions)
     installAuth(services.firebaseProjectId, services.devAuthEnabled)
     // Monthly savings contributions, hourly; launched in the Application's scope, so it stops with the server.
     if (services.runSavingsTicker) services.savingsTicker.start(this)

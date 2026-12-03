@@ -132,13 +132,13 @@ class CategoryService(private val db: Db) {
 
     private fun cleanName(raw: String): String {
         val n = normalizeName(raw)
-        if (n.isEmpty() || n.length > 60) throw badRequest("Category name must be 1–60 characters")
-        if (n.equals("Uncategorized", ignoreCase = true)) throw badRequest("\"Uncategorized\" is reserved")
+        if (n.isEmpty() || n.length > 60) throw badRequest("Category name must be 1–60 characters", field = "name")
+        if (n.equals("Uncategorized", ignoreCase = true)) throw badRequest("\"Uncategorized\" is reserved", field = "name")
         return n
     }
 
     private fun validateBudget(cents: Long?) {
-        if (cents != null && cents < 0) throw badRequest("Budget can't be negative")
+        if (cents != null && cents < 0) throw badRequest("Budget can't be negative", field = "monthlyBudgetCents")
     }
 }
 

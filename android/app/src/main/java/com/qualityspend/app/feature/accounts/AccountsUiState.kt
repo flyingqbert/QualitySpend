@@ -1,5 +1,6 @@
 package com.qualityspend.app.feature.accounts
 
+import com.qualityspend.shared.display.shownAccountCount
 import com.qualityspend.app.feature.common.UiMessage
 import androidx.compose.runtime.Immutable
 import com.qualityspend.app.core.plaid.LinkTarget
@@ -223,9 +224,6 @@ fun Account.toRowModel(shownCount: Int): AccountRowModel {
         stateDescription = if (locked) "On. Can't turn off: at least one account must stay in QualitySpend" else null,
     )
 }
-
-/** How many accounts across every connection are shown in QualitySpend. */
-fun List<Connection>.shownAccountCount(): Int = sumOf { c -> c.accounts.count { it.shown } }
 
 /** Pure mapping from repository state to UI models; shared by the ViewModel, previews and snapshot tests. */
 fun Connection.toCardModel(now: Instant, shownCount: Int = accounts.count { it.shown }): ConnectionCardModel {

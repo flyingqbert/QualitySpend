@@ -16,7 +16,7 @@ class LabelService(private val db: Db) {
 
     suspend fun create(userId: UUID, rawName: String): LabelDto {
         val name = normalizeName(rawName)
-        if (name.isEmpty() || name.length > 40) throw badRequest("Label name must be 1–40 characters")
+        if (name.isEmpty() || name.length > 40) throw badRequest("Label name must be 1–40 characters", field = "name")
         return db.tx {
             uniqueName {
                 one("INSERT INTO labels (user_id, name) VALUES (?, ?) RETURNING id", userId, name) {

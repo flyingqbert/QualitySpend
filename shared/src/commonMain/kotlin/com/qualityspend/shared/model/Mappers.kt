@@ -121,6 +121,12 @@ internal fun OverviewDto.toDomain() = Overview(
     uncategorizedCount = uncategorizedCount,
     reviewPreview = reviewPreview.map { it.toDomain() },
     connections = connections.map { it.toDomain() },
+    goalsSummary = GoalsSummary(
+        goals = goalsSummary.goals.map { it.toDomain() },
+        count = goalsSummary.count,
+        totalSaved = Money(goalsSummary.totalSavedCents),
+        totalGoal = Money(goalsSummary.totalGoalCents),
+    ),
 )
 
 /** The rule with this exact condition (value compared trimmed, ignoring case), as the server's duplicate check does. */

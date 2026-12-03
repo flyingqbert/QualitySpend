@@ -23,6 +23,8 @@ data class AppConfig(
     val plaidWebhookUrl: String?,
     val plaidWebhookVerify: Boolean,
     val tokenEncryptionKey: ByteArray,
+    /** MIN_CLIENT_VERSION_ANDROID: older Android apps get 426 upgrade_required. Unset = no check. */
+    val minClientVersions: Map<String, String> = emptyMap(),
 ) {
     companion object {
         /**
@@ -65,6 +67,7 @@ data class AppConfig(
                 // Turning webhook verification off is a local-testing switch only.
                 plaidWebhookVerify = !isLocal || opt("PLAID_WEBHOOK_VERIFY")?.toBoolean() != false,
                 tokenEncryptionKey = key,
+                minClientVersions = buildMap { opt("MIN_CLIENT_VERSION_ANDROID")?.let { put("android", it) } },
             )
         }
 

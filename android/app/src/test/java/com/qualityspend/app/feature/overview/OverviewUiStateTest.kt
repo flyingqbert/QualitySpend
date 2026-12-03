@@ -12,7 +12,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import com.qualityspend.shared.model.Retirement
 
-/** The Saving card's rows come only from the goals repository (P8); the mapper decides which and how they read. */
+/** The Saving card: `/v1/overview`'s goals, or the goals repository's once loaded; the mapper decides which and how they read. */
 class OverviewUiStateTest {
     private val data = FakeQualitySpendData()
     private val backend = FakeBackend(data)
@@ -21,8 +21,18 @@ class OverviewUiStateTest {
     private fun state(goals: List<com.qualityspend.shared.model.SavingsGoal>?, month: YearMonth = data.month) =
         overviewUiState(overview, month, data.today, data.now, backend.categories::nameOf, goals = goals)
 
-    @Test fun `no card until goals load`() {
-        assertEquals(emptyList(), state(goals = null).goals)
+    @Test fun `without loaded goals the card comes from the overview call, and none there means no card`() {
+        assertEquals(listOf("Couch", "Summer trip"), state(goals = null).goals.map { it.model.categoryName })
+        val none = overview.copy(value = overview.value!!.copy(goalsSummary = com.qualityspend.shared.model.GoalsSummary()))
+        assertEquals(emptyList(), overviewUiState(none, data.month, data.today, data.now, backend.categories::nameOf).goals)
+    }
+
+    @Test fun `the card's total line is the server's totals, recomputed once goals are live`() {
+        val sent = overview.copy(value = overview.value!!.copy(goalsSummary = overview.value!!.goalsSummary.copy(count = 2, totalSaved = com.qualityspend.shared.model.Money(1_000_00), totalGoal = com.qualityspend.shared.model.Money(5_000_00))))
+        assertEquals("$1,000 saved of $5,000", overviewUiState(sent, data.month, data.today, data.now, backend.categories::nameOf).savingTotal)
+        val live = data.goals.map { it.copy(saved = com.qualityspend.shared.model.Money(100_00), goal = com.qualityspend.shared.model.Money(200_00)) }
+        assertEquals("$200 saved of $400", state(live).savingTotal)
+        assertEquals(null, state(live, month = YearMonth(2025, 1)).savingTotal)
     }
 
     @Test fun `active and reached goals only, completed ones dropped`() {

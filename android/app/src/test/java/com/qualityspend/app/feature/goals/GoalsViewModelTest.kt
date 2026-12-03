@@ -39,6 +39,40 @@ class GoalsViewModelTest : VmTest() {
         assertEquals(emptyList(), s.completed)
     }
 
+    @Test fun `a ledger with older pages offers Show all, then loads more at the end`() {
+        val data = FakeQualitySpendData()
+        val entries = com.qualityspend.shared.core.Loadable(data.goalEntries[GOAL_COUCH].orEmpty())
+        fun detail(showAll: Boolean, paging: com.qualityspend.shared.repo.EntriesPaging) = goalsUiState(
+            com.qualityspend.shared.core.Loadable(data.goals), data.connections, entries, data.today,
+            GoalsLocal(detailGoalId = GOAL_COUCH, showAllHistory = showAll), paging = paging,
+        ).detail!!
+        val more = com.qualityspend.shared.repo.EntriesPaging(hasMore = true)
+        // The count isn't known while pages are left: "Show all" without one.
+        val preview = detail(false, more)
+        assertTrue(preview.historyShowAll)
+        assertEquals(0, preview.historyMore)
+        assertFalse(preview.historyHasMore)
+        val all = detail(true, more)
+        assertTrue(all.historyHasMore)
+        assertFalse(all.historyShowAll)
+        assertTrue(detail(true, more.copy(loadingMore = true)).historyLoadingMore)
+        assertEquals(AppError.Offline.readMessage, detail(true, more.copy(error = AppError.Offline)).historyMoreError)
+        // Everything loaded: as before.
+        assertEquals(7, detail(false, com.qualityspend.shared.repo.EntriesPaging()).historyMore)
+    }
+
+    @Test fun `Overview's goal sheets load goals only when one opens`() = runVm {
+        val b = FakeBackend()
+        val vm = GoalsViewModel(
+            b.goals, b.connectionsRepo, b.clock,
+            com.qualityspend.app.core.plaid.PlaidLinkController(b.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)),
+            loadOnStart = false,
+        )
+        collect(vm.state)
+        vm.onAction(GoalsAction.Open(GOAL_COUCH))
+        assertEquals(GOAL_COUCH, vm.state.value.detail?.goalId)
+    }
+
     @Test fun `new goal validates, then creates with the only account picked`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(GoalsAction.NewGoal)

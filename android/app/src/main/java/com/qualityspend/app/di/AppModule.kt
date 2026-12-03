@@ -69,7 +69,7 @@ val appModule = module {
     }
     single {
         val override = if (BuildConfig.DEBUG) runBlocking { get<AppPreferences>().baseUrlOverride() } else null
-        ApiConfig(baseUrl = override ?: BuildConfig.API_BASE_URL)
+        ApiConfig(baseUrl = override ?: BuildConfig.API_BASE_URL, clientVersion = BuildConfig.VERSION_NAME)
     }
 }
 
@@ -83,7 +83,8 @@ val viewModelsModule = module {
     viewModelOf(::TransactionDetailViewModel)
     viewModelOf(::SplitViewModel)
     viewModel { BudgetsViewModel(get(), get(), get(), get(), get(), get(), get<AppPreferences>()) }
-    viewModelOf(::GoalsViewModel)
+    // Overview passes parametersOf(false): its Saving card comes with /v1/overview, so goals load on a sheet's open.
+    viewModel { p -> GoalsViewModel(get(), get(), get(), get(), loadOnStart = p.getOrNull<Boolean>() ?: true) }
     viewModelOf(::BillsViewModel)
     viewModelOf(::BudgetEditViewModel)
     viewModelOf(::RulesViewModel)

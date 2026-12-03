@@ -10,6 +10,7 @@ import com.qualityspend.shared.api.AddEntryRequest
 import com.qualityspend.shared.api.GoalEntryResult
 import com.qualityspend.shared.api.PaidFromGoalResult
 import com.qualityspend.shared.api.SavingsEntryDto
+import com.qualityspend.shared.api.SavingsEntryPage
 import com.qualityspend.shared.api.SavingsGoalDto
 import com.qualityspend.shared.model.EntryKind
 import com.qualityspend.shared.model.GoalMath
@@ -26,13 +27,22 @@ import java.util.UUID
  */
 internal class GoalLedger(private val db: Db, private val clock: Clock) {
 
-    /** The ledger, newest first, without removed entries. */
-    suspend fun entries(userId: UUID, id: UUID): List<SavingsEntryDto> = db.tx {
+    /**
+     * The ledger, newest first, without removed entries, a page at a time: [cursor] is the previous page's
+     * `nextCursor` (keyset on date, creation time and id, so removing or adding entries doesn't shift pages).
+     */
+    suspend fun entries(userId: UUID, id: UUID, limit: Int = ENTRIES_PAGE, cursor: String? = null): SavingsEntryPage = db.tx {
         requireOwned(Owned.GOAL, id, userId)
-        query(
-            "SELECT $ENTRY_COLUMNS FROM savings_entries WHERE goal_id = ? AND removed_at IS NULL ORDER BY on_date DESC, created_at DESC, id DESC",
-            id,
+        val after = cursor?.let(::decodeEntryCursor)
+        val n = limit.coerceIn(1, ENTRIES_PAGE_MAX)
+        val rows = query(
+            """SELECT $ENTRY_COLUMNS FROM savings_entries WHERE goal_id = ? AND removed_at IS NULL
+               ${if (after != null) "AND (on_date, created_at, id) < (?, ?, ?)" else ""}
+               ORDER BY on_date DESC, created_at DESC, id DESC LIMIT ?""",
+            *listOfNotNull<Any>(id, after?.first, after?.second, after?.third, n + 1).toTypedArray(),
         ) { it.entryDto() }
+        val page = rows.take(n)
+        SavingsEntryPage(page, if (rows.size > n) page.last().let(::encodeEntryCursor) else null)
     }
 
     /** Add money (one_time, allowed past the goal) or take money out (withdrawal, never below $0 saved). */
@@ -42,14 +52,14 @@ internal class GoalLedger(private val db: Db, private val clock: Clock) {
             EntryKind.Withdrawal.wire -> EntryKind.Withdrawal
             else -> throw badRequest("kind must be one_time or withdrawal")
         }
-        checkAmount(req.amountCents, "Amount")
+        checkAmount(req.amountCents, "Amount", "amountCents")
         val note = req.note?.trim()?.takeIf { it.isNotEmpty() }
-        if (note != null && note.length > GoalMath.NOTE_MAX) throw badRequest("Notes can be up to ${GoalMath.NOTE_MAX} characters")
+        if (note != null && note.length > GoalMath.NOTE_MAX) throw badRequest("Notes can be up to ${GoalMath.NOTE_MAX} characters", field = "note")
         val today = clock.today(zone)
         return db.tx {
             val g = requireOpen(lockGoal(userId, id))
             if (kind == EntryKind.Withdrawal && !GoalMath.canWithdraw(Money(req.amountCents), Money(g.savedCents))) {
-                throw badRequest("You can take out up to ${Money(g.savedCents).formatShort()}.")
+                throw badRequest("You can take out up to ${Money(g.savedCents).formatShort()}.", field = "amountCents")
             }
             val signed = if (kind == EntryKind.Withdrawal) -req.amountCents else req.amountCents
             val entry = one(
@@ -168,3 +178,15 @@ internal class GoalLedger(private val db: Db, private val clock: Clock) {
             it.uuid("id") to it.uuid("goal_id")
         }
 }
+
+/** Default and largest page of `GET /v1/goals/{id}/entries`. */
+internal const val ENTRIES_PAGE = 50
+internal const val ENTRIES_PAGE_MAX = 200
+
+private fun encodeEntryCursor(e: SavingsEntryDto): String =
+    java.util.Base64.getUrlEncoder().withoutPadding().encodeToString("${e.onDate}|${e.createdAt}|${e.id}".toByteArray())
+
+private fun decodeEntryCursor(s: String): Triple<java.time.LocalDate, java.time.Instant, UUID> = runCatching {
+    val (d, at, id) = String(java.util.Base64.getUrlDecoder().decode(s)).split('|', limit = 3)
+    Triple(java.time.LocalDate.parse(d), java.time.Instant.parse(at), UUID.fromString(id))
+}.getOrElse { throw badRequest("Invalid cursor", field = "cursor") }

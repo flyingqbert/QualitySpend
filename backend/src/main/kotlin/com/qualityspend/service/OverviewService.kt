@@ -3,19 +3,24 @@ package com.qualityspend.service
 import java.time.ZoneId
 import com.qualityspend.db.Db
 import com.qualityspend.shared.api.OVERVIEW_REVIEW_PREVIEW
+import com.qualityspend.shared.api.GoalsSummaryDto
 import com.qualityspend.shared.api.OverviewDto
+import com.qualityspend.shared.api.SavingsGoalDto
+import com.qualityspend.shared.model.GoalStatus
 import java.time.YearMonth
 import java.util.UUID
 
 /**
  * The app's Overview screen in one call: budgets for the month, that month's review queue size and
- * first few rows, and connection status. (Savings goals come from `/v1/goals`: one source for the apps.) Saves a phone four round-trips on every launch.
+ * first few rows, connection status, and the Saving card's goals (the ones holding money). Saves a phone five
+ * round-trips on every launch.
  */
 class OverviewService(
     private val db: Db,
     private val budgets: BudgetService,
     private val transactions: TransactionService,
     private val connections: ConnectionService,
+    private val savings: SavingsService,
 ) {
     suspend fun month(userId: UUID, month: YearMonth, zone: ZoneId): OverviewDto {
         val (needsReview, uncategorized) = db.tx {
@@ -38,6 +43,18 @@ class OverviewService(
             uncategorizedCount = uncategorized,
             reviewPreview = preview,
             connections = connections.list(userId),
+            goalsSummary = goalsSummary(savings.list(userId)),
+        )
+    }
+
+    /** The Saving card: the goals that hold money (active or reached), in display order, and their totals. */
+    private fun goalsSummary(all: List<SavingsGoalDto>): GoalsSummaryDto {
+        val holding = all.filter { GoalStatus.fromWire(it.status).holdsMoney }
+        return GoalsSummaryDto(
+            goals = holding,
+            count = holding.size,
+            totalSavedCents = holding.sumOf { it.savedCents },
+            totalGoalCents = holding.sumOf { it.goalCents },
         )
     }
 }
