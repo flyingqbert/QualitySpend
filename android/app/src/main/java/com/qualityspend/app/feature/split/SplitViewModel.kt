@@ -75,7 +75,12 @@ data class SplitUiState(
     val saving: Boolean = false,
     val done: Boolean = false,
     val message: UiMessage? = null,
-)
+) {
+    /** Save would go through: every line has a category and an amount, and they add up. The keyboard's Done uses it. */
+    val canSave: Boolean
+        get() = lines.isNotEmpty() && balance == BalanceKind.Allocated &&
+            lines.all { it.categoryName != null && Money.parse(it.amountText)?.isNegative == false }
+}
 
 sealed interface SplitAction {
     data class PickFor(val index: Int) : SplitAction

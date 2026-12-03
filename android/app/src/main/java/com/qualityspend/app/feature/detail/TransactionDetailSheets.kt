@@ -98,6 +98,7 @@ fun NewCategorySheet(state: TransactionDetailUiState, onAction: (TransactionDeta
                 form,
                 onChange = { onAction(TransactionDetailAction.EditNewCategory(it)) },
                 onSubmit = { onAction(TransactionDetailAction.SaveNewCategory) },
+                autoFocusName = asSheet,
                 // "Use Groceries": file this transaction under the existing category instead.
                 onUseExisting = { onAction(TransactionDetailAction.PickCategory(it.id)) },
             )
@@ -127,7 +128,9 @@ fun NewLabelSheet(text: String, onAction: (TransactionDetailAction) -> Unit, asS
             placeholder = stringResource(R.string.detail_label_placeholder),
             capitalization = KeyboardCapitalization.Words,
             imeAction = ImeAction.Done,
-            onImeAction = { onAction(TransactionDetailAction.SaveNewLabel) },
+            // Same rule as Create: a blank name only hides the keyboard.
+            onImeAction = { if (text.isNotBlank()) onAction(TransactionDetailAction.SaveNewLabel) },
+            autoFocus = asSheet,
         )
     }
 }

@@ -11,6 +11,7 @@ import com.qualityspend.shared.fake.FakeQualitySpendData.Companion.CAT_ENTERTAIN
 import com.qualityspend.shared.fake.FakeQualitySpendData.Companion.CAT_HOUSEHOLD
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -56,6 +57,19 @@ class SplitViewModelTest : VmTest() {
         vm.onAction(SplitAction.Save)
         assertTrue(vm.state.value.done)
         assertEquals(listOf(CAT_DINING, CAT_ENTERTAINMENT), txn("txn-chipotle").splits.map { it.categoryId })
+    }
+
+    @Test fun `canSave (the keyboard's Done) needs every category and amounts that add up`() = runVm {
+        val vm = vm("txn-chipotle"); collect(vm.state)
+        vm.onAction(SplitAction.Amount(0, "20.00"))
+        assertFalse(vm.state.value.canSave) // line 2 has no category
+        vm.onAction(SplitAction.PickFor(1))
+        vm.onAction(SplitAction.Pick(CAT_ENTERTAINMENT))
+        assertTrue(vm.state.value.canSave)
+        vm.onAction(SplitAction.Amount(1, "1.00"))
+        assertFalse(vm.state.value.canSave) // $ left to assign
+        vm.onAction(SplitAction.Amount(1, "abc"))
+        assertFalse(vm.state.value.canSave)
     }
 
     @Test fun `over-allocated split shows SplitMismatch by the balance`() = runVm {

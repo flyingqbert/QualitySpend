@@ -163,6 +163,7 @@ fun NewCategoryScreen(state: NewCategoryUiState, onAction: (NewCategoryAction) -
             onChange = { onAction(NewCategoryAction.Edit(it)) },
             onSubmit = { onAction(NewCategoryAction.Save) },
             onUseExisting = { onAction(NewCategoryAction.UseExisting(it)) },
+            autoFocusName = true,
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())

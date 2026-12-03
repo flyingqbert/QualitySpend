@@ -281,6 +281,9 @@ fun RuleEditorSheet(model: RuleEditorModel, onAction: (RulesAction) -> Unit, asS
                     autoCorrect = false,
                     error = e.valueError?.asString(),
                     imeAction = ImeAction.Done,
+                    onImeAction = { if (e.canSave) onAction(RulesAction.Save) },
+                    // A new rule's value is the one thing to type (field and operator have defaults).
+                    autoFocus = asSheet && e.ruleId == null && e.value.isEmpty(),
                 )
             }
             QsDivider()

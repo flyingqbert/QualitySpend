@@ -53,6 +53,9 @@ data class CategoryForm(
     /** The primary button stays disabled while the name error stands (fix the name or use the existing one). */
     val canSubmit: Boolean get() = nameError == null
 
+    /** The keyboard's Done saves like the button only when this is true; otherwise it just hides the keyboard. */
+    val canSave: Boolean get() = canSubmit && validate().second != null
+
     companion object {
         fun from(c: Category) = CategoryForm(
             name = c.name,
@@ -105,9 +108,13 @@ fun CategoryFormFields(
     modifier: Modifier = Modifier,
     /** Shown as "Use <name>" under a duplicate-name error; null hides it. */
     onUseExisting: ((ExistingCategory) -> Unit)? = null,
+    /** New category only (never Edit): the name field takes focus and the keyboard opens. */
+    autoFocusName: Boolean = false,
 ) {
     // "No budget" is selected whenever it's chosen or the amount is blank (a blank amount means track only).
     val trackOnly = form.noBudget || form.budgetText.isBlank()
+    // The keyboard's Done saves like the button when the form is valid; otherwise it only hides the keyboard.
+    val submitIfValid = { if (form.canSave) onSubmit() }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
     Column {
         QsTextField(
@@ -116,7 +123,10 @@ fun CategoryFormFields(
             label = stringResource(R.string.categories_name),
             placeholder = stringResource(R.string.categories_name_placeholder),
             error = form.nameError?.asString(),
-            imeAction = ImeAction.Next,
+            // Track only chosen: the name is the last field, so Done saves. Otherwise Next goes to the amount.
+            imeAction = if (form.noBudget) ImeAction.Done else ImeAction.Next,
+            onImeAction = { if (form.noBudget) submitIfValid() },
+            autoFocus = autoFocusName,
         )
         val existing = form.existing
         if (existing != null && form.nameError != null && onUseExisting != null) {
@@ -148,7 +158,7 @@ fun CategoryFormFields(
                         numeric = true,
                         placeholder = stringResource(R.string.categories_budget_placeholder),
                         error = form.budgetError?.asString(),
-                        onImeAction = onSubmit,
+                        onImeAction = submitIfValid,
                         modifier = Modifier.padding(start = 56.dp, end = 16.dp, bottom = 12.dp),
                     )
                     QsDivider()

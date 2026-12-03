@@ -76,6 +76,8 @@ fun BillSheet(sheet: BillSheetState, onAction: (BillsAction) -> Unit, asSheet: B
                     numeric = true,
                     error = if (sheet.amountError) stringResource(R.string.bills_amount_error) else null,
                     onImeAction = { onAction(BillsAction.SaveAmount) },
+                    // Nothing typed for this month yet: the amount is what the sheet is for.
+                    autoFocus = asSheet && sheet.amountText.isEmpty(),
                 )
                 QsPrimaryButton(
                     stringResource(R.string.bills_save),

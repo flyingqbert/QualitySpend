@@ -11,6 +11,8 @@ import com.qualityspend.app.feature.common.UiMessage
 import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.app.feature.detail.LabelToggle
 import com.qualityspend.shared.core.ApiResult
+import com.qualityspend.shared.display.RuleProblem
+import com.qualityspend.shared.display.problems
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.model.Account
@@ -62,6 +64,24 @@ data class RuleEditor(
     val saving: Boolean = false,
     val confirmDelete: Boolean = false,
 )
+
+/** This editor as the shared draft Save validates (value as typed; shared `RuleDraft.problems()` trims it). */
+fun RuleEditor.toDraft(): RuleDraft = RuleDraft(field, op, value, categoryId, labelIds, enabled)
+
+/** What Save would flag: the value's error and the "Then" error (null, null when the rule can be saved). */
+fun RuleEditor.errors(): Pair<UiText?, UiText?> {
+    val problems = toDraft().problems()
+    val valueError = when {
+        RuleProblem.Value in problems -> UiText.res(R.string.rule_error_value)
+        RuleProblem.Amount in problems -> UiText.res(R.string.rule_error_amount)
+        else -> null
+    }
+    val thenError = if (RuleProblem.Then in problems) UiText.res(R.string.rule_error_then) else null
+    return valueError to thenError
+}
+
+/** The keyboard's Done saves only when Save would (otherwise it just hides the keyboard). */
+val RuleEditor.canSave: Boolean get() = toDraft().problems().isEmpty()
 
 /** Operators that make sense for each field (amount gets more/less than). */
 fun RuleField.operators(): List<RuleOp> = when (this) {
@@ -236,18 +256,13 @@ class RulesViewModel(
         val e = editor.value ?: return
         if (e.saving) return
         val value = e.value.trim()
-        val valueError = when {
-            value.isEmpty() -> UiText.res(R.string.rule_error_value)
-            e.field == RuleField.Amount && Money.parse(value)?.takeIf { !it.isNegative } == null -> UiText.res(R.string.rule_error_amount)
-            else -> null
-        }
-        val thenError = if (e.categoryId == null && e.labelIds.isEmpty()) UiText.res(R.string.rule_error_then) else null
+        val (valueError, thenError) = e.errors()
         if (valueError != null || thenError != null) {
             editor.value = e.copy(valueError = valueError, thenError = thenError)
             return
         }
         val normalizedValue = if (e.field == RuleField.Amount) Money.parse(value)!!.toPlainString() else value
-        val draft = RuleDraft(e.field, e.op, normalizedValue, e.categoryId, e.labelIds, e.enabled)
+        val draft = e.toDraft().copy(value = normalizedValue)
         editor.value = e.copy(saving = true)
         viewModelScope.launch {
             val r = if (e.ruleId == null) rulesRepo.create(draft, e.applyToPast) else rulesRepo.update(e.ruleId, draft, e.applyToPast)

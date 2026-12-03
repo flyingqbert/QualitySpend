@@ -15,6 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class RulesViewModelTest : VmTest() {
     private val backend = FakeBackend()
@@ -78,5 +79,16 @@ class RulesViewModelTest : VmTest() {
         assertEquals(true, vm.state.value.editor?.editor?.confirmDelete)
         vm.onAction(RulesAction.ConfirmDelete)
         assertEquals(2, vm.state.value.rules.size)
+    }
+
+    @Test fun `canSave (the keyboard's Done) matches Save's checks`() {
+        val blank = RuleEditor()
+        assertFalse(blank.canSave)
+        assertEquals(UiText.res(R.string.rule_error_value) to UiText.res(R.string.rule_error_then), blank.errors())
+        assertFalse(blank.copy(value = "Costco").canSave) // nothing to do yet
+        assertTrue(blank.copy(value = "Costco", categoryId = CAT_SHOPPING).canSave)
+        assertTrue(blank.copy(value = "Costco", labelIds = listOf(LABEL_KIDS)).canSave)
+        assertFalse(RuleEditor(field = RuleField.Amount, op = RuleOp.GreaterThan, value = "-5", categoryId = CAT_SHOPPING).canSave)
+        assertTrue(RuleEditor(field = RuleField.Amount, op = RuleOp.GreaterThan, value = "100", categoryId = CAT_SHOPPING).canSave)
     }
 }

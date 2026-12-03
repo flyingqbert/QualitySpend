@@ -295,6 +295,9 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   (`Blank`, `TooLong`); `goalAccountOptions(connections)` / `editorAccountOptions(connections, currentId)` (a hidden current
   account first, `unavailable`); `goal.accountName(accounts)`, `goal.canTakeOut`, `goal.freesText`;
   `GoalHistoryWindow.of(loaded, showingAll, serverHasMore)` (5 lines, "Show all (N)", "Show all" while pages are left).
+- Rule editor (`RuleFormDisplay.kt`; error words stay per platform): `RuleDraft.problems(): List<RuleProblem>` — `Value`
+  (blank) or `Amount` (an amount rule's value isn't a dollar amount ≥ 0), then `Then` (no category and no label). Empty means
+  Save (and the keyboard's Done) can go; the value is trimmed. Normalize an amount with `Money.parse(v).toPlainString()` before sending.
 - Set aside / Free to spend (`SetAsideDisplay.kt`): `account.spendable` (depository: `available ?: balance`; null for
   cards/loans), `account.goalsIn(goals)`, `account.setAsideIn(goals?)` (live from goals, else `account.setAside`),
   `account.freeToSpend(setAside)`, `Money.formatSigned()` ("−$120.00", true minus). `account.setAsideBreakdown(goals?)` →

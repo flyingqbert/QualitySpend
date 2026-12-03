@@ -30,7 +30,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.delay
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -114,6 +121,10 @@ fun QsSearchField(
  *
  * [keyboardType] overrides the default (Decimal when [numeric], else Text); use
  * `KeyboardType.Email` + [contentType] `ContentType.EmailAddress` + `autoCorrect = false` for email.
+ *
+ * The keyboard's action runs [onImeAction] and then the default for [imeAction]: Next moves to the next field,
+ * Done hides the keyboard. So a form's last field passes a "save if valid" lambda; when it isn't valid the
+ * keyboard still goes away and the field errors stay in view.
  */
 @Composable
 fun QsTextField(
@@ -140,6 +151,13 @@ fun QsTextField(
      * under this field (a narrow field inside a sentence, "On day [1] of the month"; the caller shows them).
      */
     showErrorText: Boolean = true,
+    /**
+     * Fewest taps: take focus and show the keyboard once, when the field first appears. Use it for the first field
+     * when creating something (or its first empty required field), or on a screen whose sole purpose is entering
+     * values (Edit budgets); not when editing an existing item in a general-purpose form. A value
+     * already there is selected, so typing replaces it. Skipped in previews and Paparazzi.
+     */
+    autoFocus: Boolean = false,
 ) {
     val c = QsTheme.colors
     val shape = QsTheme.shapes.control
@@ -147,6 +165,21 @@ fun QsTextField(
     // Opens with the cursor at the end (the String overload starts it at 0); a value changed from outside does the same.
     var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     val shown = if (field.text == value) field else TextFieldValue(value, TextRange(value.length))
+    val focusRequester = remember { FocusRequester() }
+    if (autoFocus && !LocalInspectionMode.current) {
+        val keyboard = LocalSoftwareKeyboardController.current
+        val current by rememberUpdatedState(value)
+        // Unit key: focuses once per composition of this field (not again on recomposition or when the value changes).
+        LaunchedEffect(Unit) {
+            val atStart = current
+            // After a sheet's enter animation, so the keyboard doesn't fight it.
+            delay(AutoFocusDelayMillis)
+            // Select what's there so typing replaces it, unless the user already typed during the delay.
+            if (current == atStart) field = TextFieldValue(current, TextRange(0, current.length))
+            // The sheet may have closed (or the modifier not be attached yet): then just don't focus.
+            if (runCatching { focusRequester.requestFocus() }.isSuccess) keyboard?.show()
+        }
+    }
     val (borderWidth, borderColor) = when {
         error != null -> 2.dp to c.ink
         focused || showFocused -> 2.dp to c.accent
@@ -163,6 +196,7 @@ fun QsTextField(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
+                .focusRequester(focusRequester)
                 .onFocusChanged { focused = it.isFocused }
                 .semantics {
                     contentDescription = label
@@ -179,7 +213,10 @@ fun QsTextField(
                 capitalization = capitalization,
                 autoCorrectEnabled = autoCorrect,
             ),
-            keyboardActions = KeyboardActions(onAny = { onImeAction() }),
+            keyboardActions = KeyboardActions(onAny = {
+                onImeAction()
+                defaultKeyboardAction(imeAction)
+            }),
             decorationBox = { inner ->
                 Row(
                     Modifier
@@ -203,6 +240,9 @@ fun QsTextField(
         if (error != null && showErrorText) FieldError(error)
     }
 }
+
+/** How long [QsTextField]'s `autoFocus` waits: a bottom sheet's enter animation. */
+private const val AutoFocusDelayMillis = 300L
 
 /** A field's error line: ink + warning icon (orange is reserved, R1 §1). For groups without their own field too. */
 @Composable

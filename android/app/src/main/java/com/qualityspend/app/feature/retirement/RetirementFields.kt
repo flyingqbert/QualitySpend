@@ -101,7 +101,15 @@ fun RetirementWithdrawalFix(text: String, button: String, onFix: () -> Unit, mod
 
 /** The balance today: "$" + amount (cents allowed). */
 @Composable
-fun RetirementBalanceField(text: String, onChange: (String) -> Unit, error: UiText?, modifier: Modifier = Modifier, onDone: () -> Unit = {}, showFocused: Boolean = false) {
+fun RetirementBalanceField(
+    text: String,
+    onChange: (String) -> Unit,
+    error: UiText?,
+    modifier: Modifier = Modifier,
+    onDone: () -> Unit = {},
+    showFocused: Boolean = false,
+    autoFocus: Boolean = false,
+) {
     QsTextField(
         value = text,
         onValueChange = onChange,
@@ -113,6 +121,7 @@ fun RetirementBalanceField(text: String, onChange: (String) -> Unit, error: UiTe
         error = error?.asString(),
         onImeAction = onDone,
         showFocused = showFocused,
+        autoFocus = autoFocus,
     )
 }
 

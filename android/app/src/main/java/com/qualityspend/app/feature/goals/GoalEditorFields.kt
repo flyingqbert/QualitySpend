@@ -42,7 +42,7 @@ import com.qualityspend.shared.model.IncreaseKind
 /** "When": a day of the month, or every N paychecks from a payer. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ScheduleField(form: GoalForm, change: (GoalForm) -> Unit, onAction: (GoalsAction) -> Unit) {
+internal fun ScheduleField(form: GoalForm, change: (GoalForm) -> Unit, onAction: (GoalsAction) -> Unit, onDone: () -> Unit = {}) {
     val c = QsTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FieldLabel(stringResource(R.string.goal_when))
@@ -82,7 +82,7 @@ internal fun ScheduleField(form: GoalForm, change: (GoalForm) -> Unit, onAction:
                         keyboardType = KeyboardType.Number,
                         error = dayError,
                         showErrorText = false,
-                        onImeAction = { onAction(GoalsAction.SaveGoal) },
+                        onImeAction = onDone,
                         modifier = Modifier.width(76.dp),
                     )
                     Text(stringResource(R.string.goal_of_month), style = QsTheme.type.body, color = c.ink)
@@ -136,7 +136,7 @@ internal fun ScheduleField(form: GoalForm, change: (GoalForm) -> Unit, onAction:
 /** "Increase automatically": by a percent or a dollar amount, every N months. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun IncreaseField(form: GoalForm, change: (GoalForm) -> Unit) {
+internal fun IncreaseField(form: GoalForm, change: (GoalForm) -> Unit, onDone: () -> Unit = {}) {
     val c = QsTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         QsLabeledSwitch(
@@ -201,6 +201,7 @@ internal fun IncreaseField(form: GoalForm, change: (GoalForm) -> Unit) {
                     keyboardType = KeyboardType.Number,
                     error = monthsError,
                     showErrorText = false,
+                    onImeAction = onDone,
                     modifier = Modifier.width(76.dp),
                 )
                 Text(pluralStringResource(R.plurals.goal_months_word, months), style = QsTheme.type.body, color = c.ink)

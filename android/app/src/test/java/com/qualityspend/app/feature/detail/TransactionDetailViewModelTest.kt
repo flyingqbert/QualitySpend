@@ -159,6 +159,18 @@ class TransactionDetailViewModelTest : VmTest() {
         assertTrue(vm.state.value.labels.any { it.name == "Date night" && it.checked })
     }
 
+    @Test fun `a blank new label doesn't save and keeps the sheet`() = runVm {
+        val vm = vm(); collect(vm.state)
+        val before = vm.state.value.labels.size
+        vm.onAction(TransactionDetailAction.OpenNewLabel)
+        vm.onAction(TransactionDetailAction.SaveNewLabel)
+        assertEquals("", vm.state.value.newLabel)
+        vm.onAction(TransactionDetailAction.NewLabelText("   "))
+        vm.onAction(TransactionDetailAction.SaveNewLabel)
+        assertEquals("   ", vm.state.value.newLabel)
+        assertEquals(before, vm.state.value.labels.size)
+    }
+
     @Test fun `note saves after typing stops`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(TransactionDetailAction.NoteChanged("Lunch with Sam"))

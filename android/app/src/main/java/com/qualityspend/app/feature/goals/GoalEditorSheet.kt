@@ -38,6 +38,8 @@ fun GoalEditorSheet(editor: GoalEditorState, onAction: (GoalsAction) -> Unit, as
     val form = editor.form
     val isNew = editor.goalId == null
     val change = { f: GoalForm -> onAction(GoalsAction.EditForm(f)) }
+    // The keyboard's Done on the last field saves like the button when the form is valid; otherwise it only hides the keyboard.
+    val saveIfValid = { if (editor.canSave) onAction(GoalsAction.SaveGoal) }
     val c = QsTheme.colors
     if (isNew && editor.accounts.isEmpty()) {
         // Nowhere to put the money yet: no form that can't be saved, just the way forward.
@@ -76,6 +78,7 @@ fun GoalEditorSheet(editor: GoalEditorState, onAction: (GoalsAction) -> Unit, as
                 error = form.nameError?.asString(),
                 imeAction = ImeAction.Next,
                 capitalization = KeyboardCapitalization.Words,
+                autoFocus = asSheet && isNew,
             )
             QsTextField(
                 value = form.goalText,
@@ -84,7 +87,9 @@ fun GoalEditorSheet(editor: GoalEditorState, onAction: (GoalsAction) -> Unit, as
                 prefix = "$",
                 numeric = true,
                 error = form.goalError?.asString(),
-                imeAction = ImeAction.Next,
+                // Without auto-save this is the last field.
+                imeAction = if (form.autoSave) ImeAction.Next else ImeAction.Done,
+                onImeAction = { if (!form.autoSave) saveIfValid() },
             )
             AccountField(editor, change, onLink = { onAction(GoalsAction.LinkAccount) })
             QsLabeledSwitch(
@@ -104,8 +109,8 @@ fun GoalEditorSheet(editor: GoalEditorState, onAction: (GoalsAction) -> Unit, as
                     error = form.amountError?.asString(),
                     imeAction = ImeAction.Next,
                 )
-                ScheduleField(form, change, onAction)
-                IncreaseField(form, change)
+                ScheduleField(form, change, onAction, onDone = saveIfValid)
+                IncreaseField(form, change, onDone = saveIfValid)
                 EditorPreview(editor)
             }
             if (!isNew) {

@@ -211,7 +211,7 @@ fun BudgetEditScreen(state: BudgetEditUiState, onAction: (BudgetEditAction) -> U
                     }
                     if (!stacked) QsDivider()
                     state.rows.forEachIndexed { i, row ->
-                        BudgetEditRowView(row, isLast = i == state.rows.lastIndex, stacked = stacked, onAction = onAction)
+                        BudgetEditRowView(row, isLast = i == state.rows.lastIndex, stacked = stacked, onAction = onAction, autoFocus = i == 0)
                         QsDivider()
                     }
                     Row(
@@ -247,7 +247,7 @@ fun BudgetEditScreen(state: BudgetEditUiState, onAction: (BudgetEditAction) -> U
 }
 
 @Composable
-private fun BudgetEditRowView(row: BudgetEditRow, isLast: Boolean, stacked: Boolean, onAction: (BudgetEditAction) -> Unit) {
+private fun BudgetEditRowView(row: BudgetEditRow, isLast: Boolean, stacked: Boolean, onAction: (BudgetEditAction) -> Unit, autoFocus: Boolean = false) {
     val rolloverLabel = stringResource(R.string.categories_rollover_for, row.name)
     val rolloverUnavailable = stringResource(R.string.budget_edit_rollover_unavailable)
     // No budget (track only): nothing to roll over, so the switch is off and disabled.
@@ -271,6 +271,8 @@ private fun BudgetEditRowView(row: BudgetEditRow, isLast: Boolean, stacked: Bool
             placeholder = stringResource(R.string.budget_edit_no_budget),
             error = if (row.error) stringResource(R.string.categories_error_amount) else null,
             imeAction = if (isLast) ImeAction.Done else ImeAction.Next,
+            // Edit budgets is for typing amounts: the first one is ready (its value selected, so typing replaces it).
+            autoFocus = autoFocus,
             modifier = Modifier.width(if (stacked) 168.dp else 128.dp),
         )
         Row(

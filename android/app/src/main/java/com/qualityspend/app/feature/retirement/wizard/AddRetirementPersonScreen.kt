@@ -17,10 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -157,17 +154,15 @@ private fun ColumnScope.StepContent(content: WizardStepUi, onAction: (Retirement
 
         is WizardStepUi.Balance -> {
             Text(stringResource(R.string.retirement_wizard_balance_help), style = QsTheme.type.body, color = c.muted)
-            val focus = remember { FocusRequester() }
+            // Fewest taps: the keypad is up as soon as the step opens.
             RetirementBalanceField(
                 content.text,
                 { onAction(RetirementWizardAction.BalanceText(it)) },
                 content.error,
-                modifier = Modifier.focusRequester(focus),
                 onDone = { onAction(RetirementWizardAction.Next) },
                 showFocused = showFocused,
+                autoFocus = !showFocused,
             )
-            // Fewest taps: the keypad is up as soon as the step opens.
-            if (!showFocused) LaunchedEffect(Unit) { focus.requestFocus() }
         }
 
         is WizardStepUi.Dates -> {

@@ -124,7 +124,8 @@ private fun SplitBody(state: SplitUiState, onAction: (SplitAction) -> Unit, onAd
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FieldLabel(stringResource(R.string.split_heading), Modifier.semantics { heading() })
         QsListCard(state.lines.withIndex().toList()) { (i, line) ->
-            SplitLineRow(i, line, onAction)
+            // A new split: the first amount is the one to type (the last line takes the rest).
+            SplitLineRow(i, line, onAction, autoFocus = i == 0 && !state.wasSplit, onDone = { if (state.canSave) onAction(SplitAction.Save) })
         }
         BalanceRow(state)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -144,7 +145,7 @@ private fun SplitBody(state: SplitUiState, onAction: (SplitAction) -> Unit, onAd
 }
 
 @Composable
-private fun SplitLineRow(index: Int, line: SplitLineModel, onAction: (SplitAction) -> Unit) {
+private fun SplitLineRow(index: Int, line: SplitLineModel, onAction: (SplitAction) -> Unit, autoFocus: Boolean, onDone: () -> Unit) {
     val c = QsTheme.colors
     val catLabel = stringResource(R.string.split_category_n, line.number)
     val chosen = line.categoryName ?: stringResource(R.string.split_choose_category)
@@ -186,6 +187,8 @@ private fun SplitLineRow(index: Int, line: SplitLineModel, onAction: (SplitActio
                         numeric = true,
                         showLabel = false,
                         error = amountError,
+                        onImeAction = onDone,
+                        autoFocus = autoFocus,
                         modifier = Modifier.weight(1f),
                     )
                     trash()
@@ -206,6 +209,8 @@ private fun SplitLineRow(index: Int, line: SplitLineModel, onAction: (SplitActio
                 prefix = "$",
                 numeric = true,
                 error = amountError,
+                onImeAction = onDone,
+                autoFocus = autoFocus,
                 // At least 104dp, wider when the amount needs it (the field would otherwise fill the row).
                 modifier = Modifier.widthIn(min = 104.dp).width(IntrinsicSize.Max),
             )

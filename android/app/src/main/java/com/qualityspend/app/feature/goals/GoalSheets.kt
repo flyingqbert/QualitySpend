@@ -168,6 +168,7 @@ fun GoalMoneySheet(money: GoalMoneyState, onAction: (GoalsAction) -> Unit, asShe
                     numeric = true,
                     error = money.error?.asString(),
                     imeAction = ImeAction.Next,
+                    autoFocus = asSheet,
                 )
                 if (money.error == null) {
                     HelperText(if (money.takeOut) stringResource(R.string.goal_take_hint, money.savedText) else stringResource(R.string.goal_on_paper))
@@ -185,7 +186,8 @@ fun GoalMoneySheet(money: GoalMoneyState, onAction: (GoalsAction) -> Unit, asShe
                 onValueChange = { onAction(GoalsAction.MoneyNote(it)) },
                 label = stringResource(R.string.goal_money_note),
                 placeholder = stringResource(R.string.goal_money_note_placeholder),
-                onImeAction = { onAction(GoalsAction.SaveMoney) },
+                // Done saves like the button once the amount is good; otherwise it only hides the keyboard.
+                onImeAction = { if (money.amountLabel != null) onAction(GoalsAction.SaveMoney) },
             )
         }
     }

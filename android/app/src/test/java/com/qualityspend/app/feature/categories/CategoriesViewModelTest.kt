@@ -13,6 +13,7 @@ import com.qualityspend.shared.fake.FakeQualitySpendData.Companion.CAT_SHOPPING
 import com.qualityspend.shared.model.Money
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -40,6 +41,15 @@ class CategoriesViewModelTest : VmTest() {
         val (blank, input2) = CategoryForm(name = "Gifts", budgetText = "  ", rollover = true).validate()
         assertNull(blank.budgetError)
         assertEquals(CategoryInput("Gifts", null, rollover = false), input2)
+    }
+
+    @Test fun `the form's Done saves only when the button would`() {
+        assertFalse(CategoryForm().canSave) // blank name
+        assertTrue(CategoryForm(name = "Pets", noBudget = true).canSave)
+        assertTrue(CategoryForm(name = "Pets", budgetText = "50").canSave)
+        assertFalse(CategoryForm(name = "Pets", budgetText = "x").canSave)
+        // A server name error (duplicate) stands until the name changes.
+        assertFalse(CategoryForm(name = "Groceries", noBudget = true, nameError = UiText.res(R.string.categories_error_name)).canSave)
     }
 
     @Test fun `manage maps captions`() = runVm {

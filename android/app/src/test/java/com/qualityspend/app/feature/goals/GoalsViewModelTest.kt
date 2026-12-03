@@ -94,6 +94,33 @@ class GoalsViewModelTest : VmTest() {
         assertEquals(Money(120_000), bike.goal)
     }
 
+    @Test fun `the editor's Done saves only a valid goal`() = runVm {
+        val vm = vm(); collect(vm.state)
+        vm.onAction(GoalsAction.NewGoal)
+        assertFalse(vm.state.value.editor!!.canSave) // nothing typed yet
+        vm.onAction(GoalsAction.EditForm(GoalForm(name = "Bike", goalText = "1,200", amountText = "100", accountId = ACCOUNT_SAMPLE)))
+        assertTrue(vm.state.value.editor!!.canSave)
+        vm.onAction(GoalsAction.EditForm(GoalForm(name = "Bike", goalText = "1,200", amountText = "100", accountId = null)))
+        assertFalse(vm.state.value.editor!!.canSave) // a new goal needs an account
+        vm.onAction(GoalsAction.EditForm(GoalForm(name = " ", goalText = "1,200", amountText = "100", accountId = ACCOUNT_SAMPLE)))
+        assertFalse(vm.state.value.editor!!.canSave)
+        vm.onAction(GoalsAction.EditForm(GoalForm(name = "Bike", goalText = "1,200", amountText = "abc", accountId = ACCOUNT_SAMPLE)))
+        assertFalse(vm.state.value.editor!!.canSave)
+    }
+
+    @Test fun `the money sheet's Done saves only once the amount is good`() = runVm {
+        val vm = vm(); collect(vm.state)
+        vm.onAction(GoalsAction.Open(GOAL_COUCH))
+        vm.onAction(GoalsAction.AddMoney)
+        assertNull(vm.state.value.money!!.amountLabel) // blank
+        vm.onAction(GoalsAction.MoneyAmount("0"))
+        assertNull(vm.state.value.money!!.amountLabel)
+        vm.onAction(GoalsAction.MoneyAmount("abc"))
+        assertNull(vm.state.value.money!!.amountLabel)
+        vm.onAction(GoalsAction.MoneyAmount("12.50"))
+        assertEquals("\$12.50", vm.state.value.money!!.amountLabel)
+    }
+
     @Test fun `pause and resume from the goal sheet, with undo`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(GoalsAction.Open(GOAL_COUCH))

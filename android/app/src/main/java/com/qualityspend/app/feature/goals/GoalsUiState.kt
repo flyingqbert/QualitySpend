@@ -58,7 +58,10 @@ data class GoalEditorState(
     val projectionText: String? = null,
     /** "Increases 5% every 12 months · next on Nov 28" while the increase is on and what's typed is valid. */
     val increasePreview: String? = null,
-)
+) {
+    /** The keyboard's Done on the last field saves like the button only when this is true; otherwise it just hides the keyboard. */
+    val canSave: Boolean get() = form.validate(accountRequired).second != null
+}
 
 /** "Pick a paycheck": repeating deposits into the goal's account. */
 @Immutable
