@@ -10,8 +10,8 @@
       "remainingCents": 15782,
       "rollover": true,
       "colorSlot": 0,
-      "status": null,
-      "percent": null
+      "status": "under",
+      "percent": 82
     },
     {
       "categoryId": "cat-dining",
@@ -22,8 +22,8 @@
       "remainingCents": -3940,
       "rollover": false,
       "colorSlot": 1,
-      "status": null,
-      "percent": null
+      "status": "over",
+      "percent": 111
     },
     {
       "categoryId": "cat-gas",
@@ -34,8 +34,8 @@
       "remainingCents": 8178,
       "rollover": false,
       "colorSlot": 5,
-      "status": null,
-      "percent": null
+      "status": "under",
+      "percent": 67
     },
     {
       "categoryId": "cat-household",
@@ -46,8 +46,8 @@
       "remainingCents": 8895,
       "rollover": true,
       "colorSlot": 4,
-      "status": null,
-      "percent": null
+      "status": "under",
+      "percent": 70
     },
     {
       "categoryId": "cat-kids",
@@ -58,8 +58,8 @@
       "remainingCents": 11310,
       "rollover": true,
       "colorSlot": 3,
-      "status": null,
-      "percent": null
+      "status": "under",
+      "percent": 72
     },
     {
       "categoryId": "cat-entertainment",
@@ -70,8 +70,8 @@
       "remainingCents": 5252,
       "rollover": false,
       "colorSlot": null,
-      "status": null,
-      "percent": null
+      "status": "under",
+      "percent": 65
     },
     {
       "categoryId": "cat-shopping",
@@ -82,16 +82,16 @@
       "remainingCents": 16086,
       "rollover": false,
       "colorSlot": 2,
-      "status": null,
-      "percent": null
+      "status": "under",
+      "percent": 64
     }
   ],
   "totalBudgetCents": 280000,
   "totalSpentCents": 221936,
   "uncategorizedCents": 3499,
-  "spentInBudgetedCents": null,
-  "leftCents": null,
-  "percent": null,
-  "asOf": null,
-  "daysLeft": null
+  "spentInBudgetedCents": 218437,
+  "leftCents": 61563,
+  "percent": 78,
+  "asOf": "2026-11-28",
+  "daysLeft": 2
 }

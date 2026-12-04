@@ -57,6 +57,12 @@ import com.qualityspend.shared.display.accessibilityText
 import com.qualityspend.shared.display.amountText
 import com.qualityspend.shared.display.groupByDay
 import com.qualityspend.shared.display.overBudgetNote
+import com.qualityspend.shared.display.TypedBudget
+import com.qualityspend.shared.display.categoriesSpentText
+import com.qualityspend.shared.display.linesBySpent
+import com.qualityspend.shared.display.spendingSegments
+import com.qualityspend.shared.display.typedBudgetTotals
+import com.qualityspend.shared.display.uncategorizedCaption
 import com.qualityspend.shared.display.text
 import com.qualityspend.shared.display.deviceSubtitle
 import com.qualityspend.shared.fake.FakeQualitySpendData
@@ -118,11 +124,12 @@ object WebGolden {
         "web/test/fixtures/labels.json" to pretty(QualitySpendJson.encodeToJsonElement(data.labels.map { LabelDto(it.id, it.name) })),
         "web/test/fixtures/connections.json" to pretty(QualitySpendJson.encodeToJsonElement(connectionsWire())),
         "web/test/fixtures/rules.json" to pretty(QualitySpendJson.encodeToJsonElement(data.rules.map { it.toWire() })),
-        "web/test/fixtures/budget-2026-11.json" to pretty(QualitySpendJson.encodeToJsonElement(data.budget.toWire())),
+        "web/test/fixtures/budget-2026-11.json" to pretty(QualitySpendJson.encodeToJsonElement(data.budget.toWire().withFigures(data.today))),
         "web/test/fixtures/overview-2026-11.json" to pretty(QualitySpendJson.encodeToJsonElement(overviewWire())),
         "web/test/fixtures/retirement.json" to pretty(QualitySpendJson.encodeToJsonElement(retirementWire(data.retirement))),
         "web/test/golden/overview.json" to pretty(overviewDisplay()),
         "web/test/golden/accounts.json" to pretty(accountsDisplay()),
+        "web/test/golden/budgets.json" to pretty(budgetsDisplay()),
     )
 
     // ---------- Wire forms of the fake data (what the server would send) ----------
@@ -607,6 +614,78 @@ object WebGolden {
                 add(buildJsonObject {
                     put("connection", QualitySpendJson.encodeToJsonElement(c.toWire()))
                     put("title", connectionTitle(c)); put("syncDetail", connectionSyncDetail(c, data.now))
+                })
+            }
+        })
+    }
+
+    // ---------- Budgets: GET /v1/budgets/{month} as the server sends it, and the Spending side's words ----------
+
+    private fun budgetsDisplay(): JsonObject = buildJsonObject {
+        val today = data.today
+        val nov = data.budget
+        val first = nov.lines.first()
+        // November as sent; then shapes November lacks: a no-budget category tied on spent with Entertainment (name
+        // breaks the tie), a colored sliver ("<1%" of spending; Gas & transit gives up its color to it, joining
+        // "Other"), a category with nothing spent; then a month with nothing spent at all (no bar).
+        val shapes = nov.copy(
+            lines = nov.lines.map { if (it.categoryId == FakeQualitySpendData.CAT_GAS) it.copy(colorSlot = null) else it } + listOf(
+                first.copy(categoryId = "cat-gifts", categoryName = "Gifts", budget = null, remaining = null, spent = Money(9_748), rollover = false, colorSlot = null),
+                first.copy(categoryId = "cat-pets", categoryName = "pets", budget = Money(5_000), remaining = Money(4_990), spent = Money(10), rollover = false, colorSlot = 5),
+                first.copy(categoryId = "cat-travel", categoryName = "Travel", budget = null, remaining = null, spent = Money.ZERO, rollover = false, colorSlot = null),
+            ),
+        )
+        val empty = nov.copy(lines = nov.lines.map { it.copy(spent = Money.ZERO, remaining = it.budget) }, totalSpent = Money.ZERO, uncategorized = Money.ZERO)
+        put("months", buildJsonArray {
+            listOf("november" to nov, "shapes" to shapes, "empty" to empty).forEach { (name, b) ->
+                val dto = b.toWire().withFigures(today)
+                val m = dto.toDomain()
+                val s = m.summary(today)
+                add(buildJsonObject {
+                    put("name", name)
+                    put("today", today.toString())
+                    put("budget", QualitySpendJson.encodeToJsonElement(dto))
+                    put("summaryLine", s.line)
+                    put("spentText", m.categoriesSpentText())
+                    put("linesBySpent", buildJsonArray { m.linesBySpent().forEach { add(JsonPrimitive(it.categoryId)) } })
+                    put("segments", buildJsonArray {
+                        m.spendingSegments().forEach { seg ->
+                            add(buildJsonObject {
+                                put("key", seg.key); put("colorSlot", seg.colorSlot?.let(::JsonPrimitive) ?: JsonNull)
+                                put("share", seg.share.toDouble()); put("text", seg.text)
+                            })
+                        }
+                    })
+                    put("lines", buildJsonArray {
+                        m.lines.forEach { l ->
+                            val d = l.display()
+                            add(buildJsonObject {
+                                put("categoryId", l.categoryId); put("name", d.name); put("spentText", d.spentText); put("ofText", d.ofText)
+                                put("statusText", d.statusText); put("over", d.status == BudgetStatus.Over)
+                                put("percent", d.percent?.let(::JsonPrimitive) ?: JsonNull); put("accessibilityText", d.accessibilityText)
+                            })
+                        }
+                    })
+                })
+            }
+        })
+        put("uncategorizedCaptions", buildJsonArray {
+            listOf(0, 1, 2).forEach { n -> add(buildJsonObject { put("count", n); put("text", uncategorizedCaption(n)) }) }
+        })
+        // Edit budgets' footer while typing: blank, invalid and negative amounts count as no budget.
+        val typed = listOf(
+            data.categories.filterNot { it.archived }.map { TypedBudget(it.monthlyBudget?.toPlainString().orEmpty(), it.rollover) },
+            listOf(TypedBudget("900", true), TypedBudget("350.5", false), TypedBudget("", true), TypedBudget("abc", true)),
+            listOf(TypedBudget("-4", true), TypedBudget("$1,200", true), TypedBudget("0", false), TypedBudget("  7.25  ", true)),
+            listOf(TypedBudget("", false), TypedBudget(" ", true)),
+            emptyList(),
+        )
+        put("typedTotals", buildJsonArray {
+            typed.forEach { rows ->
+                val t = typedBudgetTotals(rows)
+                add(buildJsonObject {
+                    put("rows", buildJsonArray { rows.forEach { r -> add(buildJsonObject { put("amountText", r.amountText); put("rollover", r.rollover) }) } })
+                    put("totalCents", t.total.cents); put("totalText", t.totalText); put("budgetedCount", t.budgetedCount); put("rolloverCount", t.rolloverCount)
                 })
             }
         })

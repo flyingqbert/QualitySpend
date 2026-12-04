@@ -119,3 +119,23 @@ export {
   type BreakdownLineKind,
   type ConnectionCardLike,
 } from "./accounts";
+export {
+  SPEND_OTHER,
+  linesBySpent,
+  spendingSegments,
+  segmentKey,
+  categoriesSpentText,
+  budgetSummaryLine,
+  uncategorizedCaption,
+  parseBudgetInput,
+  typedBudgetTotals,
+  budgetStatusLine,
+  monthBudgetLabel,
+  monthOnlyNote,
+  restoreBudgetLabel,
+  type SpendLineLike,
+  type SpendSegment,
+  type BudgetInput,
+  type TypedBudget,
+  type TypedBudgetTotals,
+} from "./budgets";

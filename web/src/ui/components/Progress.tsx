@@ -62,6 +62,22 @@ export interface BudgetRowModel {
   done?: boolean;
   /** A savings goal with "Pause saving" on: a pause icon, the bar muted. */
   paused?: boolean;
+  /**
+   * Budgets: the square tying the row to its spending bar piece (the server's `colorSlot`; null = gray "Other").
+   * Undefined = no square (Overview, goals).
+   */
+  swatchSlot?: number | null;
+  /** A row without a budget: the line under its name ("Track only · no budget"). */
+  caption?: string;
+}
+
+/**
+ * Twin of CategorySwatch: the 10px square tying a Budgets row (or a table row) to its piece of the spending bar,
+ * series color 1–6 for the server's `colorSlot` 0–5, gray for "Other". Decorative: the row says the name.
+ */
+export function CategorySwatch({ slot }: { slot: number | null }) {
+  const color = slot !== null && slot >= 0 && slot < 6 ? `var(--series-${slot + 1})` : "var(--series-other)";
+  return <span className={styles.swatch} style={{ background: color }} aria-hidden="true" />;
 }
 
 export interface BudgetProgressRowProps {
@@ -77,16 +93,26 @@ export interface BudgetProgressRowProps {
  * a desktop column), so nothing clips. A category without a budget is just the name and the amount.
  */
 export function BudgetProgressRow({ model: m, href, showRollover = true }: BudgetProgressRowProps) {
+  const swatch = m.swatchSlot !== undefined ? <CategorySwatch slot={m.swatchSlot} /> : null;
   const body =
     m.ofText === null || m.percent === null ? (
       <span className={styles.spentOnly}>
-        <span className={styles.name}>{m.name}</span>
+        {swatch}
+        {m.caption ? (
+          <span className={styles.nameStack}>
+            <span className={styles.name}>{m.name}</span>
+            <span className={styles.caption}>{m.caption}</span>
+          </span>
+        ) : (
+          <span className={styles.name}>{m.name}</span>
+        )}
         <span className={`${styles.spentOnlyAmount} num`}>{m.spentText}</span>
       </span>
     ) : (
       <span className={styles.body}>
         <span className={styles.top}>
           <span className={styles.nameWrap}>
+            {swatch}
             <span className={styles.name}>{m.name}</span>
             {showRollover && m.rollsOver ? <RollsOverChip /> : null}
           </span>

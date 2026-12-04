@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { components } from "../src/api/schema";
 import { expect, type Page } from "@playwright/test";
 import budget from "../test/fixtures/budget-2026-11.json" with { type: "json" };
+import budgetsGolden from "../test/golden/budgets.json" with { type: "json" };
 import categories from "../test/fixtures/categories.json" with { type: "json" };
 import connections from "../test/fixtures/connections.json" with { type: "json" };
 import devices from "../test/fixtures/devices.json" with { type: "json" };
@@ -34,6 +35,10 @@ const CORS = {
 export type Txn = Omit<(typeof page1.items)[number], "note"> & { note: string | null };
 export type Conn = components["schemas"]["ConnectionDto"];
 export type Sent = { method: string; path: string; query: URLSearchParams; body: unknown };
+type Cat = components["schemas"]["CategoryDto"];
+type Budget = components["schemas"]["BudgetMonthDto"];
+/** A month with November's budgets and nothing spent (the golden "empty" shape). */
+const emptyBudget = budgetsGolden.months.find((m) => m.name === "empty")!.budget as Budget;
 
 /** A tiny in-memory backend: lists filter and sort like the server for the fields the fixtures use; PATCH saves. */
 export async function mockApi(
@@ -53,6 +58,34 @@ export async function mockApi(
   const conns: Conn[] = (options.connections ?? ((c) => c))(structuredClone(connections) as Conn[]);
   const sent: Sent[] = [];
   let deviceList = structuredClone(devices);
+  const cats: Cat[] = structuredClone(categories);
+  /** One-month budgets (PUT /v1/budgets/{month}/{categoryId}); null = No budget that month. */
+  const overrides = new Map<string, number | null>();
+  /**
+   * `GET /v1/budgets/{month}`: November is the fixture (with any override applied, its line's status, percent and
+   * left worked out like the server); other months have the same budgets and nothing spent.
+   */
+  const budgetMonth = (month: string): Budget => {
+    const base: Budget = month === "2026-11" ? structuredClone(budget) : { ...structuredClone(emptyBudget), month, daysLeft: null };
+    const lines = base.lines.map((l) => {
+      const key = `${month}:${l.categoryId}`;
+      if (!overrides.has(key)) return l;
+      const b = overrides.get(key)!;
+      if (b === null) return { ...l, budgetCents: null, remainingCents: null, status: "no_budget", percent: null };
+      const left = b + l.carryInCents - l.spentCents;
+      return { ...l, budgetCents: b, remainingCents: left, status: left < 0 ? "over" : "under", percent: b + l.carryInCents > 0 ? Math.round((l.spentCents * 100) / (b + l.carryInCents)) : 0 };
+    });
+    const totalBudgetCents = lines.reduce((s, l) => s + (l.budgetCents ?? 0), 0);
+    const spentInBudgetedCents = lines.filter((l) => l.budgetCents !== null).reduce((s, l) => s + l.spentCents, 0);
+    return {
+      ...base,
+      lines,
+      totalBudgetCents,
+      spentInBudgetedCents,
+      leftCents: totalBudgetCents - spentInBudgetedCents,
+      percent: totalBudgetCents > 0 ? Math.round((spentInBudgetedCents * 100) / totalBudgetCents) : 0,
+    };
+  };
   const matches = (t: Txn, q: URLSearchParams) => {
     if (q.get("needsReview") === "true" && !t.needsReview) return false;
     if (q.get("pending") === "true" && !t.pending) return false;
@@ -103,7 +136,7 @@ export async function mockApi(
     }
     if (req.method() === "POST" && /^\/v1\/connections\/[^/]+\/sync$/.test(path)) return json(200, { added: 2, modified: 0, removed: 0 });
     if (get && path === "/v1/devices") return json(200, deviceList);
-    if (get && path === "/v1/categories") return json(200, categories);
+    if (get && path === "/v1/categories") return json(200, cats);
     if (get && path === "/v1/labels") return json(200, labels);
     if (get && path === "/v1/connections") return json(200, conns);
     if (req.method() === "POST" && path === "/v1/plaid/link-token") {
@@ -130,7 +163,27 @@ export async function mockApi(
       return json(200, a);
     }
     if (get && path === "/v1/rules") return json(200, rules);
-    if (get && path.startsWith("/v1/budgets/")) return json(200, path.endsWith("2026-11") ? budget : { ...budget, month: path.slice(-7), lines: [] });
+    const budgetPath = /^\/v1\/budgets\/(\d{4}-\d{2})(?:\/([^/]+))?$/.exec(path);
+    if (budgetPath && get) return json(200, budgetMonth(budgetPath[1]!));
+    if (budgetPath && budgetPath[2] && (req.method() === "PUT" || req.method() === "DELETE")) {
+      const delay = options.delayMs?.(req.method(), path, body) ?? 0;
+      if (delay > 0) await new Promise((r) => setTimeout(r, delay));
+      const [, month, categoryId] = budgetPath;
+      if (req.method() === "PUT") overrides.set(`${month}:${categoryId}`, (body as { amountCents: number | null }).amountCents);
+      else overrides.delete(`${month}:${categoryId}`);
+      return json(200, budgetMonth(month!));
+    }
+    const category = /^\/v1\/categories\/([^/]+)$/.exec(path);
+    if (category && req.method() === "PATCH") {
+      const delay = options.delayMs?.(req.method(), path, body) ?? 0;
+      if (delay > 0) await new Promise((r) => setTimeout(r, delay));
+      const c = cats.find((x) => x.id === category[1])!;
+      const u = body as { monthlyBudgetCents?: number; clearBudget?: boolean; rollover?: boolean };
+      if (typeof u.monthlyBudgetCents === "number") c.monthlyBudgetCents = u.monthlyBudgetCents;
+      if (u.clearBudget) c.monthlyBudgetCents = null;
+      if (typeof u.rollover === "boolean") c.rollover = u.rollover;
+      return json(200, c);
+    }
     if (get && path === "/v1/transactions") return json(200, { items: sorted(rows.filter((t) => matches(t, url.searchParams)), url.searchParams), nextCursor: null });
     if (get && path === "/v1/transactions/summary") {
       const m = rows.filter((t) => matches(t, url.searchParams));

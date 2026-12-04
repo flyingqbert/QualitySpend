@@ -37,6 +37,6 @@ export { moveFocus } from "./components/rovingFocus";
 export { useReturnFocus } from "./components/returnFocus";
 export { useRovingList, focusRow, type RovingListOptions } from "./components/rovingList";
 export { useMediaQuery } from "./components/useMediaQuery";
-export { BudgetProgressBar, BudgetProgressRow, type BudgetProgressBarProps, type BudgetProgressRowProps, type BudgetRowModel } from "./components/Progress";
+export { BudgetProgressBar, BudgetProgressRow, CategorySwatch, type BudgetProgressBarProps, type BudgetProgressRowProps, type BudgetRowModel } from "./components/Progress";
 export { OverByText, ConnectionStatusText, type ConnectionState } from "./components/Status";
 export { MonthGridPicker, MonthSwitcher, type MonthGridPickerProps, type MonthSwitcherProps } from "./components/MonthPicker";

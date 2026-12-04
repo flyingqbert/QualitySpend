@@ -50,6 +50,11 @@
 
 .spentOnly { display: flex; align-items: center; gap: var(--s-2); flex: 1; min-width: 0; }
 .spentOnly .name { flex: 1; }
+.nameStack { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.caption { font-size: var(--t-caption); color: var(--muted); }
+
+/* Budgets: the square tying a row to its spending bar piece. */
+.swatch { flex: none; display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
 .spentOnlyAmount { font-weight: 600; white-space: nowrap; }
 
 /* Narrow (a phone at 150% text, a desktop column at 150%): name, amounts, bar and status each on their own line. */
