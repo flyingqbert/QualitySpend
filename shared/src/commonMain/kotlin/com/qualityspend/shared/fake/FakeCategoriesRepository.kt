@@ -57,7 +57,11 @@ internal class FakeCategoriesRepository(private val b: FakeBackend) : Categories
     override suspend fun setRollover(id: String, rollover: Boolean) = edit(id) { it.copy(rollover = rollover) }
     override suspend fun setArchived(id: String, archived: Boolean) = edit(id) { it.copy(archived = archived) }
     override suspend fun reorder(ids: List<String>): ApiResult<Unit> {
-        b.cats.update { l -> l.map { c -> c.copy(position = ids.indexOf(c.id).takeIf { it >= 0 } ?: c.position) } }
+        // Like the real one: the categories not listed (archived) follow in their current order.
+        b.cats.update { l ->
+            val full = ids + l.filter { it.id !in ids }.sortedBy { it.position }.map { it.id }
+            l.map { c -> c.copy(position = full.indexOf(c.id)) }
+        }
         publish()
         return ok(Unit)
     }

@@ -442,6 +442,16 @@ class ApiFlowTest {
             matt.patch("/v1/categories/${activities.id}") { setBody(buildJsonObject { put("archived", true) }) }
             assertFalse(matt.categories().any { it.id == activities.id })
             assertEquals(activities.id, matt.byMerchant("AMC Theatres").categoryId)
+
+            // With one archived: the active ids alone are refused (clients append the archived ones, archived last).
+            val active = matt.categories().map { it.id }.reversed()
+            suspend fun reorderTo(list: List<String>) =
+                matt.post("/v1/categories/reorder") { setBody(buildJsonObject { putJsonArray("ids") { list.forEach { add(it) } } }) }.status
+            assertEquals(HttpStatusCode.BadRequest, reorderTo(active))
+            assertEquals(HttpStatusCode.NoContent, reorderTo(active + activities.id))
+            assertEquals(active, matt.categories().map { it.id })
+            val withArchived: List<CategoryDto> = matt.get("/v1/categories?includeArchived=true").body()
+            assertEquals(active + activities.id, withArchived.sortedBy { it.position }.map { it.id })
         }
     }
 

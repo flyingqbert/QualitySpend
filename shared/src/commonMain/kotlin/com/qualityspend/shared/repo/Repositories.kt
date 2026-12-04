@@ -189,6 +189,10 @@ interface CategoriesRepository {
     suspend fun setBudget(id: String, monthlyBudget: Money?): ApiResult<Category>
     suspend fun setRollover(id: String, rollover: Boolean): ApiResult<Category>
     suspend fun setArchived(id: String, archived: Boolean): ApiResult<Category>
+    /**
+     * [ids]: the active categories in their new order. The server wants every category once, so the ones not listed
+     * (archived) are appended in their current order; callers don't need to add them.
+     */
     suspend fun reorder(ids: List<String>): ApiResult<Unit>
     suspend fun merge(id: String, intoId: String): ApiResult<Unit>
     /** "Uncategorized" for null or an unknown id. */

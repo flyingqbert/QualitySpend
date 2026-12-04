@@ -79,9 +79,12 @@ internal class CategoriesRepositoryImpl(
 
     override suspend fun reorder(ids: List<String>): ApiResult<Unit> {
         val before = all.value.value ?: return api.reorderCategories(ids)
-        val pos = ids.withIndex().associate { (i, id) -> id to i }
+        // The server wants every category once: the rest (archived ones) follow in their current order.
+        val given = ids.toSet()
+        val full = ids + before.filter { it.id !in given }.sorted().map { it.id }
+        val pos = full.withIndex().associate { (i, id) -> id to i }
         all.update { l -> l.copy(value = before.map { c -> c.copy(position = pos[c.id] ?: c.position) }.sorted()) }
-        return api.reorderCategories(ids).also { r ->
+        return api.reorderCategories(full).also { r ->
             when (r) {
                 is ApiResult.Ok -> coordinator.dataChanged()
                 is ApiResult.Err -> all.update { it.copy(value = before) }

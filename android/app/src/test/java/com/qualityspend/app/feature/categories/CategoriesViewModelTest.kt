@@ -103,6 +103,18 @@ class CategoriesViewModelTest : VmTest() {
         assertEquals(listOf("Dining out", "Groceries"), vm.state.value.active.take(2).map { it.name })
     }
 
+    @Test fun `reorder with an archived category keeps it archived and last`() = runVm {
+        val vm = manage(); collect(vm.state)
+        vm.onAction(ManageCategoriesAction.Edit(CAT_ENTERTAINMENT))
+        vm.onAction(ManageCategoriesAction.ArchiveEditing)
+        vm.onAction(ManageCategoriesAction.Move(CAT_DINING, -1))
+        assertEquals(listOf("Dining out", "Groceries"), vm.state.value.active.take(2).map { it.name })
+        assertEquals(listOf("Entertainment"), vm.state.value.archived.map { it.name })
+        val all = backend.categories.allCategories.value.value!!
+        assertEquals(CAT_ENTERTAINMENT, all.maxBy { it.position }.id)
+        assertEquals(all.indices.toList(), all.map { it.position }.sorted())
+    }
+
     @Test fun `new category screen creates and assigns`() = runVm {
         val vm = NewCategoryViewModel(SavedStateHandle(mapOf("assignToTransactionId" to "txn-amazon")), backend.categories, backend.transactions)
         assertEquals("Amazon", vm.state.value.assignToMerchant)
