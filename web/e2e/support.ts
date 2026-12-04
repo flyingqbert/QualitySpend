@@ -38,6 +38,7 @@ export type Txn = Omit<(typeof page1.items)[number], "note"> & { note: string | 
 export type Conn = components["schemas"]["ConnectionDto"];
 export type Sent = { method: string; path: string; query: URLSearchParams; body: unknown };
 type Cat = components["schemas"]["CategoryDto"];
+type RuleDto = components["schemas"]["RuleDto"];
 type Budget = components["schemas"]["BudgetMonthDto"];
 type BillMonth = components["schemas"]["BillMonthDto"];
 /** An archived category: only `?includeArchived=true` (Manage categories) sees it. */
@@ -64,6 +65,37 @@ export async function mockApi(
   const sent: Sent[] = [];
   let deviceList = structuredClone(devices);
   const cats: Cat[] = [...structuredClone(categories), structuredClone(ARCHIVED_CATEGORY)];
+  const ruleList: RuleDto[] = structuredClone(rules) as RuleDto[];
+  /** Like the server's matcher for the fields the fixtures use (merchant, amount, account, bank category). */
+  const ruleMatches = (r: RuleDto, t: Txn) => {
+    const v = r.value.toLowerCase();
+    const text = (r.field === "merchant" ? t.merchant : r.field === "plaid_category" ? (t.plaidCategory ?? "") : "").toLowerCase();
+    if (r.field === "amount") {
+      const cents = Math.round(Number(r.value) * 100);
+      return r.op === "gt" ? t.amountCents > cents : r.op === "lt" ? t.amountCents < cents : t.amountCents === cents;
+    }
+    if (r.field === "account") return t.accountId === r.value;
+    return r.op === "is" ? text === v : r.op === "starts_with" ? text.startsWith(v) : text.includes(v);
+  };
+  /** Applies [list] (enabled, in order, first match wins) to every row not categorized by hand: rule-filed rows skip review. */
+  const applyRules = (list: RuleDto[]) => {
+    let matched = 0;
+    let updated = 0;
+    for (const [i, t] of rows.entries()) {
+      if (t.categorySource === "manual" || t.splits.length) continue;
+      const r = list.filter((x) => x.enabled).sort((a, b) => a.position - b.position).find((x) => ruleMatches(x, t));
+      if (!r) continue;
+      matched++;
+      const n = { ...t, categoryId: r.categoryId ?? t.categoryId, categorySource: "rule", ruleId: r.id, needsReview: false, labelIds: [...new Set([...t.labelIds, ...r.labelIds])] };
+      if (JSON.stringify(n) !== JSON.stringify(t)) {
+        rows[i] = n;
+        updated++;
+      }
+    }
+    return { matched, updated };
+  };
+  const sameCondition = (b: { field: string; op: string; value: string }, except?: string) =>
+    ruleList.some((r) => r.id !== except && r.field === b.field && r.op === b.op && r.value.trim().toLowerCase() === b.value.trim().toLowerCase());
   const bills: BillMonth = structuredClone(billsFixture) as BillMonth;
   const billMonth = (month: string): BillMonth =>
     month === "2026-11" ? bills : { month, cards: [], balanceBeforeCents: null, billsTotalCents: 0, withholdingTotalCents: 0, leftCents: null };
@@ -207,7 +239,44 @@ export async function mockApi(
       if (u.clearCreditLimit) a.manualCreditLimitCents = null;
       return json(200, a);
     }
-    if (get && path === "/v1/rules") return json(200, rules);
+    if (get && path === "/v1/rules") return json(200, [...ruleList].sort((a, b) => a.position - b.position));
+    const rulePath = /^\/v1\/rules(?:\/([^/]+))?(\/apply)?$/.exec(path);
+    if (rulePath && !get) {
+      const delay = options.delayMs?.(req.method(), path, body) ?? 0;
+      if (delay > 0) await new Promise((r) => setTimeout(r, delay));
+      const [, id, apply] = rulePath;
+      type RuleBody = { field: RuleDto["field"]; op: RuleDto["op"]; value: string; categoryId?: string | null; labelIds?: string[]; enabled?: boolean; applyToPast?: boolean };
+      if (req.method() === "POST" && id === "apply" && !apply) return json(200, applyRules(ruleList));
+      if (req.method() === "POST" && id === "reorder") {
+        const ids = (body as { ids: string[] }).ids;
+        for (const r of ruleList) r.position = ids.indexOf(r.id);
+        return json(204);
+      }
+      if (req.method() === "POST" && id && apply) {
+        const r = ruleList.find((x) => x.id === id);
+        return r ? json(200, applyRules([r])) : json(404, { code: "not_found", message: "Not found", field: null });
+      }
+      if (req.method() === "POST" && !id) {
+        const b = body as RuleBody;
+        if (sameCondition(b)) return json(409, { code: "duplicate_rule", message: "You already have a rule for that. Edit it instead.", field: null });
+        const r: RuleDto = { id: `rule-new-${ruleList.length}`, field: b.field, op: b.op, value: b.value, categoryId: b.categoryId ?? null, labelIds: b.labelIds ?? [], position: Math.max(-1, ...ruleList.map((x) => x.position)) + 1, enabled: b.enabled ?? true };
+        ruleList.push(r);
+        return json(201, { rule: r, applied: b.applyToPast ? applyRules([r]) : null });
+      }
+      const i = ruleList.findIndex((x) => x.id === id);
+      if (i < 0) return json(404, { code: "not_found", message: "Not found", field: null });
+      if (req.method() === "DELETE") {
+        ruleList.splice(i, 1);
+        return json(204);
+      }
+      if (req.method() === "PUT") {
+        const b = body as RuleBody;
+        if (sameCondition(b, id)) return json(409, { code: "duplicate_rule", message: "You already have a rule for that. Edit it instead.", field: null });
+        const r: RuleDto = { ...ruleList[i]!, field: b.field, op: b.op, value: b.value, categoryId: b.categoryId ?? null, labelIds: b.labelIds ?? [], enabled: b.enabled ?? true };
+        ruleList[i] = r;
+        return json(200, { rule: r, applied: b.applyToPast ? applyRules([r]) : null });
+      }
+    }
     const budgetPath = /^\/v1\/budgets\/(\d{4}-\d{2})(?:\/([^/]+))?$/.exec(path);
     if (budgetPath && get) return json(200, budgetMonth(budgetPath[1]!));
     if (budgetPath && budgetPath[2] && (req.method() === "PUT" || req.method() === "DELETE")) {
@@ -318,10 +387,6 @@ export async function mockApi(
       return json(204);
     }
     if (req.method() === "POST" && path === "/v1/dev/reset") return json(200, { removed: 12, added: 12, failedConnections: 0 });
-    if (req.method() === "POST" && path === "/v1/rules") {
-      const b = body as { field: string; op: string; value: string; categoryId: string };
-      return json(201, { rule: { id: "rule-new", ...b, labelIds: [], position: rules.length, enabled: true }, applied: 0 });
-    }
     return json(404, { code: "not_found", message: "Not found", field: null });
   });
   return sent;

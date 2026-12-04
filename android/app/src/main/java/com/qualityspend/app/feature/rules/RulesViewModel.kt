@@ -12,13 +12,15 @@ import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.app.feature.detail.LabelToggle
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.display.RuleProblem
+import com.qualityspend.shared.display.normalized
+import com.qualityspend.shared.display.operators
 import com.qualityspend.shared.display.problems
+import com.qualityspend.shared.display.saveValue
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.Category
 import com.qualityspend.shared.model.Label
-import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.Rule
 import com.qualityspend.shared.model.RuleDraft
 import com.qualityspend.shared.model.RuleField
@@ -82,13 +84,6 @@ fun RuleEditor.errors(): Pair<UiText?, UiText?> {
 
 /** The keyboard's Done saves only when Save would (otherwise it just hides the keyboard). */
 val RuleEditor.canSave: Boolean get() = toDraft().problems().isEmpty()
-
-/** Operators that make sense for each field (amount gets more/less than). */
-fun RuleField.operators(): List<RuleOp> = when (this) {
-    RuleField.Merchant, RuleField.PlaidCategory -> listOf(RuleOp.Contains, RuleOp.Is, RuleOp.StartsWith)
-    RuleField.Amount -> listOf(RuleOp.GreaterThan, RuleOp.LessThan, RuleOp.Is)
-    RuleField.Account -> listOf(RuleOp.Is)
-}
 
 @Immutable
 data class RuleEditorModel(
@@ -221,11 +216,11 @@ class RulesViewModel(
     /** Keeps the operator valid for the field and clears errors the edit fixed. */
     private fun normalize(e: RuleEditor): RuleEditor {
         val prev = editor.value
-        val ops = e.field.operators()
         val fieldChanged = prev != null && prev.field != e.field
+        val draft = e.toDraft().normalized(prev?.field)
         return e.copy(
-            op = if (e.op in ops) e.op else ops.first(),
-            value = if (fieldChanged) "" else e.value,
+            op = draft.op,
+            value = draft.value,
             valueError = if (prev?.value != e.value || fieldChanged) null else e.valueError,
             thenError = if (prev?.categoryId != e.categoryId || prev?.labelIds != e.labelIds) null else e.thenError,
         )
@@ -255,14 +250,13 @@ class RulesViewModel(
     private fun save() {
         val e = editor.value ?: return
         if (e.saving) return
-        val value = e.value.trim()
         val (valueError, thenError) = e.errors()
-        if (valueError != null || thenError != null) {
+        val saveValue = e.toDraft().saveValue()
+        if (valueError != null || thenError != null || saveValue == null) {
             editor.value = e.copy(valueError = valueError, thenError = thenError)
             return
         }
-        val normalizedValue = if (e.field == RuleField.Amount) Money.parse(value)!!.toPlainString() else value
-        val draft = e.toDraft().copy(value = normalizedValue)
+        val draft = e.toDraft().copy(value = saveValue)
         editor.value = e.copy(saving = true)
         viewModelScope.launch {
             val r = if (e.ruleId == null) rulesRepo.create(draft, e.applyToPast) else rulesRepo.update(e.ruleId, draft, e.applyToPast)

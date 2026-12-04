@@ -393,7 +393,10 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   `GoalHistoryWindow.of(loaded, showingAll, serverHasMore)` (5 lines, "Show all (N)", "Show all" while pages are left).
 - Rule editor (`RuleFormDisplay.kt`; error words stay per platform): `RuleDraft.problems(): List<RuleProblem>` — `Value`
   (blank) or `Amount` (an amount rule's value isn't a dollar amount ≥ 0), then `Then` (no category and no label). Empty means
-  Save (and the keyboard's Done) can go; the value is trimmed. Normalize an amount with `Money.parse(v).toPlainString()` before sending.
+  Save (and the keyboard's Done) can go; the value is trimmed. `RuleDraft.saveValue()`: the value to send (trimmed, an
+  amount as "50.00"; null while `problems()` isn't empty). `RuleField.operators()`: each field's operators in picker order.
+  `RuleDraft.normalized(previousField)`: after an edit, the operator stays valid for the field (else its first) and a new
+  field clears the value. All exported to `web/test/golden/rules.json` (`RulesGolden.kt`).
 - Set aside / Free to spend (`SetAsideDisplay.kt`): `account.spendable` (depository: `available ?: balance`; null for
   cards/loans), `account.goalsIn(goals)`, `account.setAsideIn(goals?)` (live from goals, else `account.setAside`),
   `account.freeToSpend(setAside)`, `Money.formatSigned()` ("−$120.00", true minus). `account.setAsideBreakdown(goals?)` →

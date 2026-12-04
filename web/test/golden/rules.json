@@ -1,0 +1,341 @@
+{
+  "drafts": [
+    {
+      "field": "merchant",
+      "op": "contains",
+      "value": "Costco",
+      "categoryId": "cat-groceries",
+      "labelIds": [],
+      "problems": [],
+      "saveValue": "Costco"
+    },
+    {
+      "field": "merchant",
+      "op": "is",
+      "value": "  Wayzata Public Schools ",
+      "categoryId": null,
+      "labelIds": [
+        "label-kids"
+      ],
+      "problems": [],
+      "saveValue": "Wayzata Public Schools"
+    },
+    {
+      "field": "merchant",
+      "op": "starts_with",
+      "value": "",
+      "categoryId": "cat-dining",
+      "labelIds": [],
+      "problems": [
+        "value"
+      ],
+      "saveValue": null
+    },
+    {
+      "field": "merchant",
+      "op": "contains",
+      "value": "   ",
+      "categoryId": null,
+      "labelIds": [],
+      "problems": [
+        "value",
+        "then"
+      ],
+      "saveValue": null
+    },
+    {
+      "field": "merchant",
+      "op": "contains",
+      "value": "Target",
+      "categoryId": null,
+      "labelIds": [],
+      "problems": [
+        "then"
+      ],
+      "saveValue": null
+    },
+    {
+      "field": "merchant",
+      "op": "contains",
+      "value": "-5",
+      "categoryId": "cat-household",
+      "labelIds": [],
+      "problems": [],
+      "saveValue": "-5"
+    },
+    {
+      "field": "plaid_category",
+      "op": "starts_with",
+      "value": "FOOD_AND_DRINK",
+      "categoryId": "cat-dining",
+      "labelIds": [],
+      "problems": [],
+      "saveValue": "FOOD_AND_DRINK"
+    },
+    {
+      "field": "amount",
+      "op": "gt",
+      "value": "100",
+      "categoryId": "cat-household",
+      "labelIds": [],
+      "problems": [],
+      "saveValue": "100.00"
+    },
+    {
+      "field": "amount",
+      "op": "lt",
+      "value": " 0 ",
+      "categoryId": "cat-household",
+      "labelIds": [],
+      "problems": [],
+      "saveValue": "0.00"
+    },
+    {
+      "field": "amount",
+      "op": "is",
+      "value": "$12.5",
+      "categoryId": null,
+      "labelIds": [
+        "label-reimbursable"
+      ],
+      "problems": [],
+      "saveValue": "12.50"
+    },
+    {
+      "field": "amount",
+      "op": "gt",
+      "value": "$1,200",
+      "categoryId": "cat-household",
+      "labelIds": [],
+      "problems": [],
+      "saveValue": "1200.00"
+    },
+    {
+      "field": "amount",
+      "op": "gt",
+      "value": "49.999",
+      "categoryId": "cat-household",
+      "labelIds": [],
+      "problems": [
+        "amount"
+      ],
+      "saveValue": null
+    },
+    {
+      "field": "amount",
+      "op": "gt",
+      "value": "-5",
+      "categoryId": "cat-household",
+      "labelIds": [],
+      "problems": [
+        "amount"
+      ],
+      "saveValue": null
+    },
+    {
+      "field": "amount",
+      "op": "gt",
+      "value": "abc",
+      "categoryId": null,
+      "labelIds": [],
+      "problems": [
+        "amount",
+        "then"
+      ],
+      "saveValue": null
+    },
+    {
+      "field": "amount",
+      "op": "lt",
+      "value": "",
+      "categoryId": null,
+      "labelIds": [],
+      "problems": [
+        "value",
+        "then"
+      ],
+      "saveValue": null
+    },
+    {
+      "field": "amount",
+      "op": "lt",
+      "value": ".",
+      "categoryId": "cat-household",
+      "labelIds": [],
+      "problems": [
+        "amount"
+      ],
+      "saveValue": null
+    },
+    {
+      "field": "account",
+      "op": "is",
+      "value": "acc-bcu-4417",
+      "categoryId": "cat-household",
+      "labelIds": [],
+      "problems": [],
+      "saveValue": "acc-bcu-4417"
+    },
+    {
+      "field": "account",
+      "op": "is",
+      "value": "",
+      "categoryId": "cat-household",
+      "labelIds": [],
+      "problems": [
+        "value"
+      ],
+      "saveValue": null
+    }
+  ],
+  "operators": {
+    "merchant": [
+      "contains",
+      "is",
+      "starts_with"
+    ],
+    "amount": [
+      "gt",
+      "lt",
+      "is"
+    ],
+    "account": [
+      "is"
+    ],
+    "plaid_category": [
+      "contains",
+      "is",
+      "starts_with"
+    ]
+  },
+  "normalize": [
+    {
+      "name": "field to amount",
+      "previousField": "merchant",
+      "field": "amount",
+      "op": "contains",
+      "value": "Costco",
+      "normalizedOp": "gt",
+      "normalizedValue": ""
+    },
+    {
+      "name": "field to account",
+      "previousField": "merchant",
+      "field": "account",
+      "op": "starts_with",
+      "value": "Costco",
+      "normalizedOp": "is",
+      "normalizedValue": ""
+    },
+    {
+      "name": "field to merchant",
+      "previousField": "amount",
+      "field": "merchant",
+      "op": "gt",
+      "value": "50",
+      "normalizedOp": "contains",
+      "normalizedValue": ""
+    },
+    {
+      "name": "field to bank category, is stays",
+      "previousField": "amount",
+      "field": "plaid_category",
+      "op": "is",
+      "value": "50",
+      "normalizedOp": "is",
+      "normalizedValue": ""
+    },
+    {
+      "name": "same field",
+      "previousField": "merchant",
+      "field": "merchant",
+      "op": "starts_with",
+      "value": "Cost",
+      "normalizedOp": "starts_with",
+      "normalizedValue": "Cost"
+    },
+    {
+      "name": "just opened",
+      "previousField": null,
+      "field": "amount",
+      "op": "contains",
+      "value": "50",
+      "normalizedOp": "gt",
+      "normalizedValue": "50"
+    }
+  ],
+  "conditions": [
+    {
+      "field": "merchant",
+      "op": "contains",
+      "value": "Holiday",
+      "text": "Merchant contains “Holiday”"
+    },
+    {
+      "field": "merchant",
+      "op": "is",
+      "value": "Wayzata Public Schools",
+      "text": "Merchant is “Wayzata Public Schools”"
+    },
+    {
+      "field": "merchant",
+      "op": "contains",
+      "value": "Costco",
+      "text": "Merchant contains “Costco”"
+    },
+    {
+      "field": "amount",
+      "op": "gt",
+      "value": "50.00",
+      "text": "Amount is more than $50"
+    },
+    {
+      "field": "amount",
+      "op": "lt",
+      "value": "49.99",
+      "text": "Amount is less than $49.99"
+    },
+    {
+      "field": "amount",
+      "op": "is",
+      "value": "about 5",
+      "text": "Amount is about 5"
+    },
+    {
+      "field": "account",
+      "op": "is",
+      "value": "acc-bcu-4417",
+      "text": "Account is BCU Visa Signature ••4417"
+    },
+    {
+      "field": "account",
+      "op": "is",
+      "value": "0000",
+      "text": "Account is Checking ••0000"
+    },
+    {
+      "field": "account",
+      "op": "is",
+      "value": "bcu visa signature",
+      "text": "Account is BCU Visa Signature ••4417"
+    },
+    {
+      "field": "account",
+      "op": "is",
+      "value": "9999",
+      "text": "Account is “9999”"
+    },
+    {
+      "field": "account",
+      "op": "contains",
+      "value": "4417",
+      "text": "Account contains “4417”"
+    },
+    {
+      "field": "plaid_category",
+      "op": "starts_with",
+      "value": "FOOD_AND_DRINK",
+      "text": "Bank category starts with “FOOD_AND_DRINK”"
+    }
+  ]
+}

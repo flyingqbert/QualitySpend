@@ -1,11 +1,11 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useMemo, useState } from "react";
 import { manageOrder, useAllCategories, useCategoryWriter, type CategoryWriter } from "@/data/categories";
 import type { Category } from "@/data/transactions";
 import { categoryCaption, categoryMovedText } from "@/display";
 import { PageHeader } from "@/shell/AppShell";
-import { Button, EmptyState, ErrorState, IconButton, InfoNote, InlineErrorBanner, ListCard, NavigationRow, Sheet, SkeletonList, useToast } from "@/ui";
+import { Button, dropIndex, EmptyState, ErrorState, InfoNote, InlineErrorBanner, ListCard, moved, NavigationRow, ReorderList, Sheet, SkeletonList, useToast } from "@/ui";
 import { afterSaveError, CategoryFormFields, EMPTY_FORM, formFrom, validateForm, type CategoryFormState } from "./CategoryForm";
 import { CATEGORIES } from "./strings";
 import styles from "./ManageCategoriesScreen.module.css";
@@ -13,21 +13,7 @@ import styles from "./ManageCategoriesScreen.module.css";
 /** Which dialog is open: New category, or editing one (with its name as it was when opened). */
 type Dialog = { kind: "new" } | { kind: "edit"; id: string; originalName: string } | null;
 
-/** [ids] with [id] moved [delta] places (unchanged at the ends). */
-export function moved(ids: readonly string[], id: string, delta: number): string[] {
-  const from = ids.indexOf(id);
-  const to = from + delta;
-  if (from < 0 || to < 0 || to >= ids.length) return [...ids];
-  const out = [...ids];
-  out.splice(to, 0, ...out.splice(from, 1));
-  return out;
-}
-
-/** Where a dragged row lands: before the first other row whose middle is below the pointer. */
-export function dropIndex(middles: readonly number[], y: number): number {
-  const i = middles.findIndex((m) => y < m);
-  return i < 0 ? middles.length : i;
-}
+export { moved, dropIndex };
 
 /**
  * Manage categories (`/categories/`; Android `ManageCategoriesScreen`): the active categories in picker and Budgets
@@ -78,7 +64,7 @@ export function ManageCategoriesScreen() {
           </h2>
           {active.length ? (
             reordering ? (
-              <ReorderList categories={active} writer={writer} onAnnounce={setAnnouncement} onError={(m) => toast.show({ message: m })} />
+              <ReorderCategories categories={active} writer={writer} onAnnounce={setAnnouncement} onError={(m) => toast.show({ message: m })} />
             ) : (
               <ListCard as="ul" aria-labelledby="categories-active">
                 {active.map((c) => (
@@ -169,7 +155,7 @@ export function ManageCategoriesScreen() {
 
 // ---------- Reorder: Move up / Move down on each row, or drag ----------
 
-function ReorderList({
+function ReorderCategories({
   categories,
   writer,
   onAnnounce,
@@ -180,98 +166,28 @@ function ReorderList({
   onAnnounce: (text: string) => void;
   onError: (message: string) => void;
 }) {
-  const ids = categories.map((c) => c.id);
-  const byId = new Map(categories.map((c) => [c.id, c]));
-  /** While dragging: the order on screen (sent when the row is let go). */
-  const [dragOrder, setDragOrder] = useState<string[] | null>(null);
-  const [dragging, setDragging] = useState<string | null>(null);
-  const drag = useRef<{ id: string; start: string[]; pointerId: number } | null>(null);
-  const list = useRef<HTMLDivElement>(null);
-  /** After a keyboard move, focus follows the row (its other arrow once it reaches an end). */
-  const refocus = useRef<{ id: string; dir: "up" | "down" } | null>(null);
-  const order = dragOrder ?? ids;
-
-  useLayoutEffect(() => {
-    const f = refocus.current;
-    if (!f) return;
-    refocus.current = null;
-    const button = (dir: "up" | "down") => list.current?.querySelector<HTMLButtonElement>(`[data-move="${CSS.escape(f.id)}:${dir}"]`);
-    const same = button(f.dir);
-    (same && !same.disabled ? same : button(f.dir === "up" ? "down" : "up"))?.focus();
-  });
-
   const commit = async (next: string[], id: string) => {
-    const name = byId.get(id)?.name ?? "";
+    const name = categories.find((c) => c.id === id)?.name ?? "";
     onAnnounce(categoryMovedText(name, next.indexOf(id) + 1, next.length));
     const r = await writer.reorder(next);
     if (!r.ok) onError(r.error.message);
   };
-
-  const move = (id: string, delta: number) => {
-    const next = moved(ids, id, delta);
-    if (next.join() === ids.join()) return;
-    refocus.current = { id, dir: delta < 0 ? "up" : "down" };
-    void commit(next, id);
-  };
-
-  const onPointerDown = (e: ReactPointerEvent<HTMLElement>, id: string) => {
-    if (e.button !== 0 || drag.current) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { id, start: ids, pointerId: e.pointerId };
-    setDragOrder(ids);
-    setDragging(id);
-  };
-  const onPointerMove = (e: ReactPointerEvent<HTMLElement>) => {
-    const d = drag.current;
-    if (!d || e.pointerId !== d.pointerId || !list.current) return;
-    const rows = [...list.current.querySelectorAll<HTMLElement>("[data-category]")].filter((r) => r.dataset.category !== d.id);
-    const middles = rows.map((r) => {
-      const box = r.getBoundingClientRect();
-      return box.top + box.height / 2;
-    });
-    const at = dropIndex(middles, e.clientY);
-    const others = rows.map((r) => r.dataset.category!);
-    const next = [...others.slice(0, at), d.id, ...others.slice(at)];
-    setDragOrder((cur) => (cur && cur.join() === next.join() ? cur : next));
-  };
-  const onPointerEnd = (e: ReactPointerEvent<HTMLElement>, cancelled: boolean) => {
-    const d = drag.current;
-    if (!d || e.pointerId !== d.pointerId) return;
-    drag.current = null;
-    const next = dragOrder ?? d.start;
-    setDragOrder(null);
-    setDragging(null);
-    if (!cancelled && next.join() !== d.start.join()) void commit(next, d.id);
-  };
-
   return (
-    <div ref={list}>
-      <ListCard as="ul" aria-labelledby="categories-active" className={styles.reorderList}>
-        {order.map((id, i) => {
-          const c = byId.get(id);
-          if (!c) return null;
-          return (
-            <li key={id} data-category={id} className={[styles.reorderRow, dragging === id && styles.dragging].filter(Boolean).join(" ")}>
-              <span
-                className={styles.grab}
-                title={CATEGORIES.dragHint}
-                onPointerDown={(e) => onPointerDown(e, id)}
-                onPointerMove={onPointerMove}
-                onPointerUp={(e) => onPointerEnd(e, false)}
-                onPointerCancel={(e) => onPointerEnd(e, true)}
-              >
-                <span className={styles.rowName}>{c.name}</span>
-                <span className={styles.caption}>{categoryCaption(c)}</span>
-              </span>
-              <span className={styles.moveButtons}>
-                <IconButton icon="ChevronUp" label={CATEGORIES.moveUp(c.name)} data-move={`${id}:up`} disabled={i === 0} onClick={() => move(id, -1)} />
-                <IconButton icon="ChevronDown" label={CATEGORIES.moveDown(c.name)} data-move={`${id}:down`} disabled={i === order.length - 1} onClick={() => move(id, 1)} />
-              </span>
-            </li>
-          );
-        })}
-      </ListCard>
-    </div>
+    <ReorderList
+      items={categories}
+      idOf={(c) => c.id}
+      labelledBy="categories-active"
+      dragHint={CATEGORIES.dragHint}
+      moveUpLabel={(c) => CATEGORIES.moveUp(c.name)}
+      moveDownLabel={(c) => CATEGORIES.moveDown(c.name)}
+      onMove={(next, id) => void commit(next, id)}
+      content={(c) => (
+        <>
+          <span className={styles.rowName}>{c.name}</span>
+          <span className={styles.caption}>{categoryCaption(c)}</span>
+        </>
+      )}
+    />
   );
 }
 

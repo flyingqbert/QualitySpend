@@ -1,0 +1,64 @@
+.page { display: flex; flex-direction: column; gap: var(--s-4); max-width: 57.5rem; }
+.intro { margin: 0; font-size: var(--t-label); color: var(--muted); max-width: 45rem; }
+.notes { display: flex; flex-direction: column; gap: var(--s-1); }
+.notes p { margin: 0; font-size: var(--t-caption); color: var(--muted); }
+
+/* ---- Rows: number · rule (When / Then) · on/off · Edit ---- */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 4rem;
+  padding: var(--s-2) var(--s-1) var(--s-2) var(--s-3);
+}
+/* Number · When, with Then under When; the number sits on the rule's first line. */
+.ruleText {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  align-content: center;
+  column-gap: var(--s-2);
+  row-gap: var(--s-1);
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 3rem;
+  padding: var(--s-1) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.number { grid-column: 1; min-width: 2ch; text-align: end; font-size: var(--t-caption); font-weight: 600; color: var(--muted); }
+.condition { grid-column: 2; font-size: var(--t-body); font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
+.off { color: var(--muted); }
+.then {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) 0.375rem;
+  font-size: var(--t-caption);
+  color: var(--muted);
+}
+.then > svg { flex: none; }
+.controls { display: inline-flex; align-items: center; gap: var(--s-1); flex: none; }
+
+/* Wide screens: When and Then side by side (the wireframe's columns). */
+@media (min-width: 48rem) {
+  .ruleText { grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1fr); column-gap: var(--s-4); align-items: center; }
+  .number { align-self: baseline; }
+  .then { grid-column: 3; grid-row: 1; }
+}
+
+/* ---- Editor ---- */
+.form { display: flex; flex-direction: column; gap: var(--s-4); padding-bottom: var(--s-2); }
+.sectionTitle { margin: 0; font-family: var(--font-heading); font-size: var(--t-card-title); font-weight: 600; color: var(--ink); }
+.block { display: flex; flex-direction: column; gap: 0.375rem; }
+.fieldLabel { font-size: var(--t-caption); font-weight: 600; color: var(--ink); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.hint { margin: 0; font-size: var(--t-caption); color: var(--muted); }
+.error { display: flex; align-items: center; gap: var(--s-1); margin: 0; font-size: var(--t-caption); font-weight: 500; color: var(--ink); }
+.divider { margin: 0; border: 0; border-top: 1px solid var(--hairline); }
+.footer { display: flex; flex-direction: column; gap: var(--s-1); width: 100%; }

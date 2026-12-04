@@ -1,5 +1,5 @@
-import { ComingSoon } from "@/shell/ComingSoon";
+import { RulesScreen } from "@/features/rules/RulesScreen";
 
 export default function RulesPage() {
-  return <ComingSoon title="Rules" icon="Rules" />;
+  return <RulesScreen />;
 }

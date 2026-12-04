@@ -351,12 +351,30 @@ helper.
   setting a bill's label. Not built: card icons, typing an amount, Balance before, and the lock. A one-line note on
   the tab says amounts are entered in the app.
 - A negative "Left" on Bills uses the warning color with its triangle, as Android's `BillsScreen` `MonthMath` does.
-  CLAUDE.md's warning list doesn't name it; open question for Matt (both apps change together if he says ink).
+  Matt approved it, and CLAUDE.md's warning list now allows it (commit c4d59ed).
 
 **P4 Rules, savings goals, pay from savings.** Needs gaps 3, 4. Rules (editor with `RuleDraft.problems` rules, enable,
 reorder, apply to past, Run all rules); goals (panel, new/edit incl. paycheck picker + auto increase, add/take out,
 history paging, completed, pause, delete); Pay from savings + Keep/Take out.
 *Done:* goal panel strings equal the golden JSON for Couch and Summer trip; rule-filed rows leave Review (E2E).
+*As built (P4a, Rules), where the web differs from Android:*
+- `/rules/` lists the rules in run order: number, When, Then (category and label chips), the on/off switch and Edit;
+  from 768px When and Then sit side by side, as the wireframe's columns. Reorder, Run all rules and Add rule are in
+  the page header (Android has Add / Run all under the list). The rule's text also opens the editor, but only the
+  Edit button is a tab stop.
+- Reorder is Manage categories' mode (Move up / Move down per row, or drag the row's text), now one shared
+  `ReorderList` in `src/ui/`; the wireframe's "Space to lift" handle isn't built. Moves are announced ("Rule moved to
+  position 1 of 3.").
+- The editor is Android's sheet as a dialog (bottom sheet on phones), same order; the category list is a picker sheet
+  (Android's in-sheet step). Enter in the value, or Ctrl/Cmd+Enter anywhere in the form, saves; no visible ⌘↵ hint.
+  Save checks `RuleDraft.problems` (ported to `src/display/rules.ts`, golden-tested via `RulesGolden.kt`, which also
+  covers `conditionText` and the saved amount value "50.00"). `duplicate_rule` is said under the value.
+- Delete's confirmation names an account rule's account instead of its id (Android shows the raw value).
+- The field → operator lists (Android `RuleField.operators()`) stay app-side, ported by hand with a unit test; they
+  aren't in `:shared`, so they aren't golden-tested.
+- Freshness: every rule write refetches rules, Overview and Budgets; a rule applied to past transactions and Run all
+  rules also refetch every cached transaction list, detail and the review queue (rule-filed rows skip review). Not
+  built: "Matches 7 past transactions" (needs a preview count the API doesn't have).
 
 **P5 Retirement and polish.** Needs gap 5. Retirement (chart + table, people, dock with sliders, editors, tax, delete,
 Add person wizard), command palette, `?` help, performance, production hosting.

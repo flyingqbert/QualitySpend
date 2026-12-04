@@ -7,6 +7,7 @@ import type { components } from "@/api/schema";
 import { useApi } from "@/auth/SessionProvider";
 import { localNameProblem, type NameProblem } from "@/display";
 import { setupKeys, type Category } from "./transactions";
+import { SerialWriter } from "./serialWriter";
 import { txKeys } from "./txnCache";
 
 type CategoryUpdate = components["schemas"]["UpdateCategoryRequest"];
@@ -93,8 +94,11 @@ export function useCategoryWriter(): CategoryWriter {
  * transactions (lists, details, the review queue), budgets, Overview and Bills refetch (freshness map). Results are `ApiResult`s; the screen shows `error.message`.
  */
 export class CategoryWriter {
-  private chain: Promise<unknown> = Promise.resolve();
-  private pending = 0;
+  /** Once every write has landed (a refetch between two moves would flash the older order). */
+  private readonly writes = new SerialWriter(() => {
+    // Rows and filters show category names (a rename, archive or budget change shows there too).
+    for (const key of [categoryKeys.all, txKeys.all, ["transaction"], txKeys.reviewQueue, ["budgets"], ["overview"], ["bills"]]) void this.qc.invalidateQueries({ queryKey: key });
+  });
 
   constructor(
     readonly api: Api,
@@ -105,30 +109,15 @@ export class CategoryWriter {
     return this.qc.getQueryData<Category[]>(categoryKeys.withArchived) ?? this.qc.getQueryData<Category[]>(categoryKeys.active) ?? [];
   }
 
-  /** Runs [send] after every earlier write. */
-  private serial<T>(send: () => Promise<T>): Promise<T> {
-    this.pending++;
-    const next = this.chain.then(send, send).finally(() => this.pending--);
-    this.chain = next.catch(() => undefined);
-    return next;
-  }
-
-  /** Once every write has landed (a refetch between two moves would flash the older order). */
-  private settled() {
-    if (this.pending > 0) return;
-    // Rows and filters show category names (a rename, archive or budget change shows there too).
-    for (const key of [categoryKeys.all, txKeys.all, ["transaction"], txKeys.reviewQueue, ["budgets"], ["overview"], ["bills"]]) void this.qc.invalidateQueries({ queryKey: key });
-  }
-
   /** `create`: not optimistic (the server picks the id and puts it last). */
   async create(input: CategoryInput): Promise<ApiResult<Category>> {
     const problem = localNameProblem(this.all(), input.name);
     if (problem) return { ok: false, error: nameError(problem) };
-    const r = await this.serial(() =>
+    const r = await this.writes.run(() =>
       call(this.api.POST("/v1/categories", { body: { name: input.name.trim(), monthlyBudgetCents: input.monthlyBudgetCents, rollover: input.rollover && input.monthlyBudgetCents !== null } })),
     );
     if (r.ok) eachList(this.qc, (list) => withRow(list, r.value));
-    this.settled();
+    this.writes.settled();
     return r;
   }
 
@@ -158,11 +147,11 @@ export class CategoryWriter {
     eachList(this.qc, (list) => withRow(list, optimistic));
     await this.qc.cancelQueries({ queryKey: categoryKeys.all });
     eachList(this.qc, (list) => withRow(list, optimistic));
-    const r = await this.serial(() => call(this.api.PATCH("/v1/categories/{id}", { params: { path: { id } }, body })));
+    const r = await this.writes.run(() => call(this.api.PATCH("/v1/categories/{id}", { params: { path: { id } }, body })));
     // Back to how it was, unless a newer write to it has changed it since.
     if (r.ok) eachList(this.qc, (list) => withRow(list, r.value));
     else eachList(this.qc, (list) => (list.some((c) => c.id === id && sameCategory(c, optimistic)) ? withRow(list, before) : list));
-    this.settled();
+    this.writes.settled();
     return r;
   }
 
@@ -181,9 +170,9 @@ export class CategoryWriter {
     apply();
     await this.qc.cancelQueries({ queryKey: categoryKeys.all });
     apply();
-    const r = await this.serial(() => call(this.api.POST("/v1/categories/reorder", { body: { ids } })));
+    const r = await this.writes.run(() => call(this.api.POST("/v1/categories/reorder", { body: { ids } })));
     if (!r.ok) eachList(this.qc, (list) => list.map((c) => ({ ...c, position: before.get(c.id) ?? c.position })));
-    this.settled();
+    this.writes.settled();
     return r.ok ? { ok: true, value: null } : r;
   }
 }

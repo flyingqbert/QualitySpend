@@ -109,14 +109,14 @@ for (const mode of MODES) {
 
 for (const mode of MODES) {
   test.describe(`shell states ${mode.name}`, () => {
-    test("a placeholder route (Rules) matches the snapshot, is axe-clean and doesn't overflow", async ({ page }, info) => {
+    test("a placeholder route (Retirement) matches the snapshot, is axe-clean and doesn't overflow", async ({ page }, info) => {
       await page.emulateMedia({ colorScheme: mode.colorScheme, reducedMotion: "reduce" });
       await mockApi(page);
       await signedIn(page);
-      await page.goto("/rules/");
+      await page.goto("/retirement/");
       await expect(page.getByRole("heading", { level: 2, name: "Not on the web yet" })).toBeVisible();
       await settle(page, mode.fontScale);
-      await expect(page).toHaveScreenshot(`placeholder-rules-${info.project.name}-${mode.name}.png`, { fullPage: true });
+      await expect(page).toHaveScreenshot(`placeholder-retirement-${info.project.name}-${mode.name}.png`, { fullPage: true });
       await expectAxeClean(page);
       await expectNoHorizontalOverflow(page);
     });
@@ -127,7 +127,7 @@ for (const mode of MODES) {
         new URL(req.url()).pathname === "/v1/me" ? { status: 426, body: { code: "upgrade_required", message: "Too old", field: null } } : undefined,
       );
       await signedIn(page);
-      await page.goto("/rules/");
+      await page.goto("/retirement/");
       await expect(page.getByRole("alert").filter({ hasText: "This version of QualitySpend is out of date." })).toBeVisible();
       await settle(page, mode.fontScale);
       await expect(page).toHaveScreenshot(`upgrade-banner-${info.project.name}-${mode.name}.png`, { fullPage: true });
