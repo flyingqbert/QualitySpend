@@ -51,10 +51,26 @@
   position: sticky;
   bottom: 0;
   z-index: 1;
+  /* While a toast shows (it sits just above this footer), the last row can still scroll clear of it. */
+  margin-top: var(--toast-room, 0px);
   padding: var(--s-3) 0;
   border-top: 1px solid var(--hairline);
   background: var(--ground);
 }
+/* More above the footer (the scroller has data-scroll-more, global.css): rows fade into it instead of being cut. */
+.footer::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 1px);
+  height: 1rem;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--ground) 0%, transparent), var(--ground));
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+:global([data-scroll-more]) .footer::before { opacity: 1; }
 .sheetStack { display: flex; flex-direction: column; gap: var(--s-3); }
 .checkList { display: flex; flex-direction: column; }
 .newLabel { display: flex; flex-direction: column; gap: var(--s-2); }

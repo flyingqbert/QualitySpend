@@ -4,6 +4,18 @@
 
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
+/*
+ * Bottom clearance, in one place. A phone's tab bar is fixed over the bottom of the page (AppShell marks it
+ * data-tab-bar), and a toast sits over whatever is under it while it shows (ToastProvider sets --toast-room: its height
+ * plus a gap). Anything scrolled into view (focus, Tab, find in page) stops above both; .main and sheet bodies add
+ * --toast-room to their end padding so the last control can always scroll clear of a toast.
+ */
+:root { --tab-bar-h: 0px; --toast-room: 0px; }
+@media (max-width: 639px) {
+  :root:has([data-tab-bar]) { --tab-bar-h: calc(3.5rem + 1px + env(safe-area-inset-bottom)); }
+}
+html { scroll-padding-bottom: calc(var(--tab-bar-h) + var(--toast-room) + var(--s-3)); }
+
 body {
   margin: 0;
   background: var(--ground);
@@ -32,6 +44,31 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 
 .num { font-variant-numeric: tabular-nums; }
+
+/*
+ * A scroller with more below its bottom edge (useScrollCue sets data-scroll-more): a short (1rem) fade into the ground
+ * color over that edge, so a list cut by a sheet's footer or the dialog's end reads as "keeps going". It takes no room
+ * (the negative margin cancels its height and the scroller's flex gap, --scroll-cue-gap). A field focused under it is
+ * scrolled clear (useScrollCue), and at the end, where the last field is, it's gone.
+ */
+[data-scroll-cue] { --scroll-cue-h: 1rem; }
+[data-scroll-cue]::after {
+  content: "";
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: block;
+  flex: none;
+  height: var(--scroll-cue-h);
+  margin-top: calc(-1 * var(--scroll-cue-h) - var(--scroll-cue-gap, 0px));
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--ground) 0%, transparent), var(--ground));
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+[data-scroll-cue][data-scroll-more]::after { opacity: 1; }
+/* A footer pinned inside the scroller (the transaction detail's Mark reviewed) draws the fade above itself instead. */
+[data-scroll-cue]:has([data-pinned-footer])::after { display: none; }
 
 .visually-hidden {
   position: absolute !important;

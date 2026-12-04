@@ -412,7 +412,8 @@ function DetailBody({ t, onClose, usage, inSheet, review }: { t: Txn; onClose: (
       </ListCard>
 
       {t.needsReview ? (
-        <div ref={footer} className={styles.footer}>
+        // data-pinned-footer: the scroller's fade moves above this footer, and sheet bodies drop their toast room.
+        <div ref={footer} className={styles.footer} data-pinned-footer="">
           {review ? (
             <>
               <div className={styles.footerActions}>

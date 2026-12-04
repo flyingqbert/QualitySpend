@@ -1,15 +1,18 @@
 .region {
+  /* Above a phone's tab bar (--tab-bar-h, global.css); a sheet covers the bar, so then just above the screen's edge. */
+  --toast-base: max(var(--s-5), calc(var(--tab-bar-h, 0px) + var(--s-2)));
   position: fixed;
   left: 0;
   right: 0;
   /* --toast-clearance: set by useToastClearance so a pinned primary action isn't covered. */
-  bottom: max(var(--s-5), calc(var(--toast-clearance, 0px) + var(--s-2)));
+  bottom: max(var(--toast-base), calc(var(--toast-clearance, 0px) + var(--s-2)));
   z-index: 50;
   display: flex;
   justify-content: center;
   padding: 0 var(--s-4);
   pointer-events: none;
 }
+:global(html:has([data-sheet-modal])) .region { --toast-base: var(--s-5); }
 .stack { display: flex; flex-direction: column; gap: var(--s-2); width: min(560px, 100%); }
 .stack > * { pointer-events: auto; }
 .toast {

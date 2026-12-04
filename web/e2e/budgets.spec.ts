@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import billsGolden from "../test/golden/bills.json" with { type: "json" };
 import golden from "../test/golden/budgets.json" with { type: "json" };
-import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, mockApi, MODES, pinTabBarToPageEnd, signedIn } from "./support";
+import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, expectPageScreenshot, mockApi, MODES, signedIn } from "./support";
 
 /**
  * Budgets › Spending and Edit budgets (P3a): light, dark and 150% text at 1280 and 390, axe-clean, no overflow, for
@@ -43,8 +43,7 @@ async function open(
 }
 
 async function check(page: Page, name: string, fullPage = true) {
-  if (fullPage) await pinTabBarToPageEnd(page);
-  await expect(page).toHaveScreenshot(name, { fullPage });
+  await expectPageScreenshot(page, name, { fullPage });
   await expectAxeClean(page);
   await expectNoHorizontalOverflow(page);
 }
@@ -70,6 +69,25 @@ for (const mode of MODES) {
       await expect(page.getByRole("table", { name: "Spending by category, November 2026" })).toBeVisible();
       await page.evaluate(() => window.scrollTo(0, 0));
       await check(page, `budgets-selected-${info.project.name}-${mode.name}.png`);
+    });
+
+    test("touch: the bar's 48px steppers pick a piece (phone)", async ({ page }, info) => {
+      test.skip(info.project.name !== "phone", "Steppers are for coarse pointers only.");
+      await open(page, "/budgets/", mode);
+      const card = page.getByRole("region", { name: "Spending by category" });
+      const next = card.getByRole("button", { name: "Next category" });
+      await expect(card.getByRole("button", { name: "Previous category" })).toBeDisabled();
+      await next.click();
+      await next.click();
+      await expect(card.getByRole("button", { name: `${NOV.segments[1]!.text}. Find in list` })).toHaveAttribute("aria-pressed", "true");
+      await expect(card.getByRole("status")).toHaveText(NOV.segments[1]!.text);
+      const box = await next.boundingBox();
+      expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(48);
+      // A viewport capture: full-page captures drop the touch emulation, so coarse-pointer styles only show here.
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.mouse.move(0, 0);
+      await expect(card).toHaveScreenshot(`budgets-bar-stepper-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
     });
 
     test("the category panel with the month override (desktop)", async ({ page }, info) => {
@@ -129,6 +147,20 @@ for (const mode of MODES) {
       const dialog = page.getByRole("dialog", { name: "Phone" });
       await expect(dialog.getByRole("group", { name: "Phone, last 12 months" }).getByRole("button")).toHaveCount(12);
       await check(page, `bills-chart-${info.project.name}-${mode.name}.png`, false);
+      if (info.project.name !== "phone") {
+        // A mouse points at a bar: no steppers.
+        await expect(dialog.getByRole("button", { name: "Previous month" })).toBeHidden();
+        return;
+      }
+      // Touch: a 48px stepper picks the month (each bar is ~27px wide on a phone).
+      const previous = dialog.getByRole("button", { name: "Previous month" });
+      const box = await previous.boundingBox();
+      expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(48);
+      await expect(dialog.getByRole("button", { name: "Next month" })).toBeDisabled();
+      await previous.click();
+      const bars = dialog.getByRole("group", { name: "Phone, last 12 months" }).getByRole("button");
+      await expect(bars.nth(10)).toHaveAttribute("aria-pressed", "true");
+      await expect(dialog.getByRole("button", { name: "Next month" })).toBeEnabled();
     });
 
     test("Bills: Left below $0, a card with no amount", async ({ page }, info) => {

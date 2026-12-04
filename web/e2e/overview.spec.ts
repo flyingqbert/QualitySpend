@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import golden from "../test/golden/overview.json" with { type: "json" };
-import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, mockApi, MODES, signedIn, type Txn } from "./support";
+import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, expectPageScreenshot, mockApi, MODES, signedIn, type Txn } from "./support";
 
 /**
  * Overview (P1 part d): light, dark and 150% text at 1280 and 390, axe-clean, no overflow, for the loaded month and
@@ -41,7 +41,7 @@ for (const mode of MODES) {
       await expect(page.getByRole("heading", { name: "6 transactions need review" })).toBeVisible();
       await expect(page.getByRole("link", { name: golden.retirement[0]!.overview!.description })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Checking ••0000 needs re-auth" })).toBeVisible();
-      await expect(page).toHaveScreenshot(`overview-${info.project.name}-${mode.name}.png`, { fullPage: true });
+      await expectPageScreenshot(page, `overview-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
       await expectNoHorizontalOverflow(page);
     });
@@ -52,7 +52,7 @@ for (const mode of MODES) {
         override: (method, path) => (method === "GET" && path === "/v1/overview" ? "hang" : undefined),
         ready: (p) => expect(p.getByRole("status", { name: "Loading overview" })).toBeVisible(),
       });
-      await expect(page).toHaveScreenshot(`overview-loading-${info.project.name}-${mode.name}.png`, { fullPage: true });
+      await expectPageScreenshot(page, `overview-loading-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
       await expectNoHorizontalOverflow(page);
     });
@@ -64,7 +64,7 @@ for (const mode of MODES) {
         ready: (p) => expect(p.getByRole("button", { name: "Try again" })).toBeVisible(),
       });
       await expect(page.getByText("Something went wrong on our end.")).toBeVisible();
-      await expect(page).toHaveScreenshot(`overview-error-${info.project.name}-${mode.name}.png`, { fullPage: true });
+      await expectPageScreenshot(page, `overview-error-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
       await expectNoHorizontalOverflow(page);
     });
@@ -72,7 +72,7 @@ for (const mode of MODES) {
     test("all caught up matches the snapshot and is axe-clean", async ({ page }, info) => {
       await open(page, "/", { ...mode, rows: allReviewed });
       await expect(page.getByText("All caught up. Nothing needs review.")).toBeVisible();
-      await expect(page).toHaveScreenshot(`overview-caught-up-${info.project.name}-${mode.name}.png`, { fullPage: true });
+      await expectPageScreenshot(page, `overview-caught-up-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
       await expectNoHorizontalOverflow(page);
     });

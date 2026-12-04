@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, mockApi, MODES, pinTabBarToPageEnd, signedIn } from "./support";
+import { CHROME_ON_MAC, expectAxeClean, expectClearOfTabBar, expectNoHorizontalOverflow, expectPageScreenshot, mockApi, MODES, signedIn } from "./support";
 
 /**
  * Rules (P4a): light, dark and 150% text at 1280 and 390, axe-clean, no overflow, for the list, Reorder, New rule with
@@ -30,8 +30,7 @@ async function open(
 
 /** Pages: full height (the tab bar is kept off content by the main area's padding). Dialogs: the viewport. */
 async function check(page: Page, name: string, fullPage = true) {
-  if (fullPage) await pinTabBarToPageEnd(page);
-  await expect(page).toHaveScreenshot(name, { fullPage });
+  await expectPageScreenshot(page, name, { fullPage });
   await expectAxeClean(page);
   await expectNoHorizontalOverflow(page);
 }
@@ -51,6 +50,8 @@ for (const mode of MODES) {
     test("the list matches the snapshot, is axe-clean, doesn't overflow", async ({ page }, info) => {
       await open(page, mode);
       await check(page, `rules-${info.project.name}-${mode.name}.png`);
+      // A long page on a phone (at 150%): its last control, focused, ends above the tab bar.
+      await expectClearOfTabBar(page, page.getByRole("button", { name: "Edit rule 3" }));
     });
 
     test("Reorder", async ({ page }, info) => {
@@ -80,6 +81,15 @@ for (const mode of MODES) {
       await expect(dialog.getByRole("textbox", { name: "Value" })).toHaveValue("Wayzata Public Schools");
       await dialog.getByRole("textbox", { name: "Value" }).blur();
       await check(page, `rules-edit-${info.project.name}-${mode.name}.png`, false);
+      // A field focused where the body's bottom fade is scrolls clear of it (and of the footer).
+      const value = dialog.getByRole("textbox", { name: "Value" });
+      await value.focus();
+      await expect(async () => {
+        const field = (await value.boundingBox())!;
+        const footer = (await dialog.getByRole("button", { name: "Save rule" }).boundingBox())!;
+        const fade = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+        expect(field.y + field.height).toBeLessThanOrEqual(footer.y - fade);
+      }).toPass();
     });
 
     test("loading", async ({ page }, info) => {

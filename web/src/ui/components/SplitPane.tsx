@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { useScrollCue } from "./useScrollCue";
 import styles from "./SplitPane.module.css";
 
 export interface SplitPaneProps {
@@ -20,6 +21,7 @@ export interface SplitPaneProps {
 export function SplitPane({ list, detail }: SplitPaneProps) {
   const pane = useRef<HTMLDivElement>(null);
   const open = detail != null;
+  useScrollCue(pane, open);
 
   useEffect(() => {
     const el = pane.current;
@@ -51,7 +53,7 @@ export function SplitPane({ list, detail }: SplitPaneProps) {
     <div className={open ? styles.split : undefined}>
       <div className={open ? styles.list : undefined}>{list}</div>
       {open ? (
-        <div ref={pane} className={styles.detail}>
+        <div ref={pane} className={styles.detail} data-scroll-cue="">
           {detail}
         </div>
       ) : null}

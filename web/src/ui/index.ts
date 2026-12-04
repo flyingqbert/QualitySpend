@@ -19,7 +19,7 @@ export { TextField, MoneyField, TextAreaField, SelectField, type TextFieldProps,
 export { SegmentedControl, type SegmentedControlProps } from "./components/SegmentedControl";
 export { Sheet, type SheetProps } from "./components/Sheet";
 export { ConfirmDialog, type ConfirmDialogProps } from "./components/ConfirmDialog";
-export { Toast, ToastProvider, useToast, useToastClearance, type ToastOptions, type ToastProps } from "./components/Toast";
+export { Toast, ToastProvider, useToast, useToastClearance, isToastTarget, TOAST_MARKER_SELECTOR, type ToastOptions, type ToastProps } from "./components/Toast";
 export { LinkBankCard, type LinkBankCardProps } from "./components/LinkBankCard";
 export { InfoNote } from "./components/InfoNote";
 export { CaughtUpState, EmptyState, ErrorState, InlineErrorBanner, type EmptyStateProps, type ErrorStateProps, type InlineErrorBannerProps } from "./components/States";
@@ -43,5 +43,6 @@ export { OverByText, ConnectionStatusText, type ConnectionState } from "./compon
 export { MonthGridPicker, MonthSwitcher, type MonthGridPickerProps, type MonthSwitcherProps } from "./components/MonthPicker";
 export { Slider, type SliderProps } from "./components/Slider";
 export { Stepper, type StepperProps } from "./components/Stepper";
+export { CaptionStepper, type CaptionStepperProps } from "./components/CaptionStepper";
 // Not re-exported here: CommandMenu and ShortcutHelp. Import them from their files, so they stay in the lazily loaded
 // palette and help chunks instead of every page's first load (this barrel is in all of them).

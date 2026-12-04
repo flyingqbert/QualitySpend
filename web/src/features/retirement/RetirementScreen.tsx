@@ -190,6 +190,8 @@ export function RetirementScreen() {
                 );
               })}
             </div>
+            {/* Phone: right after the person cards, above the together card and the footnote. */}
+            {wide ? null : <div className={styles.mainAdd}>{addPerson(people.length)}</div>}
             {tog ? <TogetherCard together={tog} /> : null}
             <div className={styles.assumptions}>
               <p>{W.assumptions}</p>
@@ -199,7 +201,6 @@ export function RetirementScreen() {
                 </Button>
               ) : null}
             </div>
-            {wide ? null : <div className={styles.mainAdd}>{addPerson(people.length)}</div>}
           </div>
         </div>
         <RetirementSheets

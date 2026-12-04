@@ -1,0 +1,10 @@
+.row { display: flex; align-items: center; gap: var(--s-2); }
+.caption { flex: 1 1 auto; min-width: 0; }
+/* Doubled: beats IconButton's own display, whichever stylesheet loads last. */
+.step.step { display: none; }
+@media (pointer: coarse) {
+  .step.step { display: inline-flex; }
+  /* The 48px buttons reach a little into the card / sheet padding; the caption centers between them. */
+  .row { margin-inline: calc(-1 * var(--s-2)); }
+  .caption { text-align: center; }
+}

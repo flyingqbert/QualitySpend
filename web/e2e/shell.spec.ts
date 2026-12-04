@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Request } from "@playwright/test";
 import devices from "../test/fixtures/devices.json" with { type: "json" };
 import me from "../test/fixtures/me.json" with { type: "json" };
+import { expectPageScreenshot } from "./support";
 
 /**
  * App shell + Sign in (PLAN §8, P0; Accounts has its own spec): light, dark and 150% text at 1280 and 390, axe-clean, against the dev
@@ -123,7 +124,7 @@ for (const mode of MODES) {
       await expect(page.getByRole("alert").filter({ hasText: "This version of QualitySpend is out of date." })).toBeVisible();
       await expect(page.getByRole("button", { name: "Add a person" })).toBeVisible();
       await settle(page, mode.fontScale);
-      await expect(page).toHaveScreenshot(`upgrade-banner-${info.project.name}-${mode.name}.png`, { fullPage: true });
+      await expectPageScreenshot(page, `upgrade-banner-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
       await expectNoHorizontalOverflow(page);
     });

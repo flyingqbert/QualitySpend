@@ -118,6 +118,7 @@ export function RulesScreen() {
     <>
       <PageHeader
         title={RULES.title}
+        fill
         actions={
           <>
             {rows.length > 1 ? (

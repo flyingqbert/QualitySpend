@@ -112,6 +112,8 @@
 .chipLine { padding-top: var(--s-1); }
 .amount { font-weight: 600; white-space: nowrap; }
 .reviewAction { flex: none; }
+/* Confirm / Choose: 44px tall with a mouse, 48px on touch (--control-h). */
+.reviewAction > :is(a, button) { min-height: max(2.75rem, var(--control-h)); }
 
 /* Narrow (phone at 150% text, a desktop column at 150%): "Review all" under the caption; the action under the row. */
 @container (max-width: 22rem) {

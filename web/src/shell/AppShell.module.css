@@ -19,7 +19,8 @@
 .main {
   max-width: 1200px;
   margin: 0 auto;
-  padding: var(--s-4) var(--s-4) calc(4.5rem + var(--s-4) + env(safe-area-inset-bottom));
+  /* Clear of the phone's tab bar, and of a toast while one shows (--toast-room, global.css). */
+  padding: var(--s-4) var(--s-4) calc(4.5rem + var(--s-4) + env(safe-area-inset-bottom) + var(--toast-room));
   outline: none;
 }
 
@@ -124,7 +125,7 @@
 @media (min-width: 640px) {
   .shell { display: grid; grid-template-columns: auto minmax(0, 1fr); }
   .tabs { display: none; }
-  .main { padding: var(--s-5) var(--s-5) var(--s-6); max-width: 720px; }
+  .main { padding: var(--s-5) var(--s-5) calc(var(--s-6) + var(--toast-room)); max-width: 720px; }
   .side {
     position: sticky;
     top: 0;
@@ -148,7 +149,7 @@
 }
 
 @media (min-width: 1024px) {
-  .main { max-width: 1200px; padding: var(--s-5) var(--s-6) var(--s-6); }
+  .main { max-width: 1200px; padding: var(--s-5) var(--s-6) calc(var(--s-6) + var(--toast-room)); }
   .side { width: 14.5rem; padding: var(--s-4) var(--s-3); }
   .brand { display: block; }
   .navItem { flex-direction: row; gap: var(--s-3); padding: var(--s-2) var(--s-3); font-size: var(--t-label); text-align: start; }
@@ -196,6 +197,10 @@
 }
 .pageTitle { font-size: var(--t-screen-title); line-height: 1.2; }
 .pageActions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+@media (max-width: 639px) {
+  /* Only once they wrap: then the group is the line's width and its buttons grow to share each line. */
+  .fill > * { flex: 1 1 auto; }
+}
 @media (min-width: 1024px) {
   .pageTitle { font-size: var(--t-page-title); }
 }

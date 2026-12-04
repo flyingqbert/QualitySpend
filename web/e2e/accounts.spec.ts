@@ -6,6 +6,7 @@ import {
   CHROME_ON_MAC,
   expectAxeClean,
   expectNoHorizontalOverflow,
+  expectPageScreenshot,
   mockApi,
   mockPlaid,
   MODES,
@@ -67,7 +68,7 @@ for (const mode of MODES) {
       await expect(page.getByText("Last synced 2 min ago · updates arrive automatically")).toBeVisible();
       await expect(page.getByText(golden.words.active[2]!.summary)).toBeVisible();
       await expect(page.getByRole("button", { name: checking.accessibilityLabel })).toBeVisible();
-      await expect(page).toHaveScreenshot(`accounts-${info.project.name}-${mode.name}.png`, { fullPage: true });
+      await expectPageScreenshot(page, `accounts-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
       await expectNoHorizontalOverflow(page);
     });
@@ -107,7 +108,7 @@ for (const mode of MODES) {
       await open(page, { ...mode, connections: () => [] });
       await expect(page.getByRole("heading", { name: "Link your bank" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Link another account" })).toHaveCount(0);
-      await expect(page).toHaveScreenshot(`accounts-empty-${info.project.name}-${mode.name}.png`, { fullPage: true });
+      await expectPageScreenshot(page, `accounts-empty-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
       await expectNoHorizontalOverflow(page);
     });
@@ -155,7 +156,7 @@ for (const mode of MODES) {
       await open(page, { ...mode, plaid: "hang", path: "/plaid/oauth/?oauth_state_id=e2e-state" });
       await expect(page.getByRole("status").filter({ hasText: "Back from your bank. Finishing in Plaid…" })).toBeVisible();
       await expect.poll(() => plaidSessions(page)).toHaveLength(1);
-      await expect(page).toHaveScreenshot(`oauth-resuming-${info.project.name}-${mode.name}.png`, { fullPage: true });
+      await expectPageScreenshot(page, `oauth-resuming-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
       await expectNoHorizontalOverflow(page);
     });
@@ -163,7 +164,7 @@ for (const mode of MODES) {
     test("the OAuth return with nothing stored matches the snapshot and is axe-clean", async ({ page }, info) => {
       await open(page, { ...mode, path: "/plaid/oauth/?oauth_state_id=stale" });
       await expect(page.getByRole("heading", { name: "Nothing to finish" })).toBeVisible();
-      await expect(page).toHaveScreenshot(`oauth-nothing-${info.project.name}-${mode.name}.png`, { fullPage: true });
+      await expectPageScreenshot(page, `oauth-nothing-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
       await expectNoHorizontalOverflow(page);
     });

@@ -15,7 +15,7 @@ import {
   billSubtitle,
   billTotals,
 } from "@/display";
-import { Card, EmptyState, ErrorState, Icon, InlineErrorBanner, ListCard, moveFocus, NavigationRow, OptionGroup, OptionRow, Sheet, SkeletonList, useToast } from "@/ui";
+import { CaptionStepper, Card, EmptyState, ErrorState, Icon, InlineErrorBanner, ListCard, moveFocus, NavigationRow, OptionGroup, OptionRow, Sheet, SkeletonList, useToast } from "@/ui";
 import { BILLS } from "./strings";
 import styles from "./Bills.module.css";
 
@@ -143,9 +143,20 @@ function BillSheet({ card, month, onClose }: { card: BillCard; month: string; on
           )
         ) : (
           <>
-            <p className={`${styles.chartCaption} num`} aria-live="polite">
-              {points[chosen] ? billPointCaption(points[chosen]) : ""}
-            </p>
+            {/* Touch: the bars are a twelfth of the sheet each, so the month also steps with 48px buttons. */}
+            <CaptionStepper
+              caption={
+                <p className={`${styles.chartCaption} num`} aria-live="polite">
+                  {points[chosen] ? billPointCaption(points[chosen]) : ""}
+                </p>
+              }
+              prevLabel={BILLS.previousMonth}
+              nextLabel={BILLS.nextMonth}
+              prevDisabled={chosen <= 0}
+              nextDisabled={chosen >= points.length - 1}
+              onPrev={() => setSelected(chosen - 1)}
+              onNext={() => setSelected(chosen + 1)}
+            />
             <div className={styles.chart}>
               {changes.size ? (
                 <div className={styles.changes} aria-hidden="true">

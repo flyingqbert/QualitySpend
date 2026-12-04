@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { components } from "../src/api/schema";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import budget from "../test/fixtures/budget-2026-11.json" with { type: "json" };
 import billsFixture from "../test/fixtures/bills-2026-11.json" with { type: "json" };
 import billsGolden from "../test/golden/bills.json" with { type: "json" };
@@ -730,15 +730,53 @@ export async function identityLog(page: Page): Promise<string[]> {
 }
 
 /**
- * For a full-page screenshot: the phone's fixed tab bar is drawn once, at the end of the page (in the main area's
- * bottom padding), instead of over whatever is under the viewport's bottom edge.
+ * Every full-page capture goes through here: the phone's fixed tab bar is drawn once, at the end of the page (in the
+ * main area's bottom padding), instead of baked over whatever happens to be under the viewport's bottom edge; it goes
+ * back to fixed right after, so later steps see the real layout. Viewport captures (`fullPage: false`) show it where it
+ * really is.
  */
-export async function pinTabBarToPageEnd(page: Page) {
+export async function expectPageScreenshot(page: Page, name: string, opts: { fullPage?: boolean } = {}) {
+  const fullPage = opts.fullPage ?? true;
+  if (fullPage) await pinTabBarToPageEnd(page);
+  try {
+    await expect(page).toHaveScreenshot(name, { fullPage });
+  } finally {
+    if (fullPage) await unpinTabBar(page);
+  }
+}
+
+async function pinTabBarToPageEnd(page: Page) {
   await page.evaluate(() => {
     document.body.style.position = "relative";
     document.body.style.minHeight = "100vh";
-    for (const nav of document.querySelectorAll<HTMLElement>("nav")) {
-      if (getComputedStyle(nav).position === "fixed") nav.style.position = "absolute";
-    }
+    for (const nav of document.querySelectorAll<HTMLElement>("nav[data-tab-bar]")) nav.style.position = "absolute";
   });
+}
+
+async function unpinTabBar(page: Page) {
+  await page.evaluate(() => {
+    document.body.style.position = "";
+    document.body.style.minHeight = "";
+    for (const nav of document.querySelectorAll<HTMLElement>("nav[data-tab-bar]")) nav.style.position = "";
+  });
+}
+
+/**
+ * The phone's tab bar never covers [control] (a long page's last control) once it's scrolled into view: from the top,
+ * focus scrolls it in (honoring the page's scroll-padding), and its bottom edge ends above the bar's top edge.
+ */
+export async function expectClearOfTabBar(page: Page, control: Locator) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await control.focus();
+  await expect(control).toBeInViewport({ ratio: 1 });
+  // Desktop: no tab bar (display: none), so on screen and uncovered is the whole check.
+  const bar = await page.locator("nav[data-tab-bar]").boundingBox();
+  const box = await control.boundingBox();
+  if (bar) expect(box!.y + box!.height).toBeLessThanOrEqual(bar.y);
+  const hit = await control.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const at = document.elementFromPoint(r.left + r.width / 2, r.bottom - 2);
+    return !!at && el.contains(at);
+  });
+  expect(hit, "nothing is drawn over its bottom edge").toBe(true);
 }

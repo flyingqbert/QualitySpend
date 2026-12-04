@@ -2,7 +2,7 @@
 
 import { useId, useState, type CSSProperties } from "react";
 import type { SpendSegment } from "@/display";
-import { Button, Card, CategorySwatch, Sheet } from "@/ui";
+import { Button, CaptionStepper, Card, CategorySwatch, Sheet } from "@/ui";
 import { BUDGETS } from "./strings";
 import styles from "./BudgetsScreen.module.css";
 
@@ -31,6 +31,15 @@ export function SpendingBar({ spentText, monthTitle, segments, selected, onSelec
   const tableId = useId();
   const headingId = useId();
   const named = segments.find((s) => s.key === (peek ?? selected));
+  const index = segments.findIndex((s) => s.key === selected);
+  // What a step selected, for screen readers (the caption is hidden from them).
+  const [stepped, setStepped] = useState("");
+  const step = (by: 1 | -1) => {
+    const next = segments[index + by];
+    if (!next) return;
+    onSelect(next.key);
+    setStepped(next.text);
+  };
   return (
     <Card as="section" aria-labelledby={headingId} className={styles.barCard}>
       <h2 id={headingId} className="visually-hidden">
@@ -57,9 +66,26 @@ export function SpendingBar({ spentText, monthTitle, segments, selected, onSelec
           />
         ))}
       </div>
-      {/* The buttons carry the names; the caption is for sighted mouse and keyboard users. */}
-      <p className={`${styles.caption} ${named ? styles.captionOn : ""} num`} aria-hidden="true">
-        {named?.text ?? BUDGETS.barHint}
+      {/*
+        The buttons carry the names; the caption is for sighted mouse and keyboard users. Touch: a small category's piece
+        is narrower than a finger (seven 48px targets don't fit a phone's bar), so the selection also steps with 48px
+        buttons, which say what they selected.
+      */}
+      <CaptionStepper
+        caption={
+          <p className={`${styles.caption} ${named ? styles.captionOn : ""} num`} aria-hidden="true">
+            {named?.text ?? BUDGETS.barHint}
+          </p>
+        }
+        prevLabel={BUDGETS.previousPiece}
+        nextLabel={BUDGETS.nextPiece}
+        prevDisabled={index <= 0}
+        nextDisabled={index >= segments.length - 1}
+        onPrev={() => step(-1)}
+        onNext={() => step(1)}
+      />
+      <p role="status" className="visually-hidden">
+        {stepped}
       </p>
       <div className={styles.barActions}>
         <Button variant="text" size="small" aria-expanded={table} aria-controls={tableId} onClick={() => setTable((t) => !t)} className={styles.pullLeft}>

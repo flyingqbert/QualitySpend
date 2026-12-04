@@ -16,6 +16,9 @@
   gap: var(--s-3);
   /* Room for the active option's edge at the ends of the scroll. */
   padding: 1px 0;
+  /* The active option scrolls in above the bottom fade (data-scroll-cue, global.css). */
+  scroll-padding-bottom: 1rem;
+  --scroll-cue-gap: var(--s-3);
 }
 .list[hidden] { display: none; }
 .group {

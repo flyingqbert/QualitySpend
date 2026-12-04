@@ -147,6 +147,8 @@ Components (`web/src/ui/`), named after their Compose twins: `Button` (primary/s
 bottom sheet by breakpoint, one API), `ConfirmDialog` (`destructive`), `Toast` (Undo), `InlineErrorBanner`,
 `ErrorState`, `EmptyState`, `CaughtUpState`, `Skeleton`, `OverByText`, `ConnectionStatusText`, `Kbd`, and web-only
 `DataTable`, `BulkBar`, `SplitPane`, `SideNav`, `ShortcutHelp`. Icons: `QsIcons` exported to SVG (`currentColor`).
+Overlays (`Sheet`, `ConfirmDialog`, any new Radix layer) must ignore outside interaction on toasts: `onInteractOutside`
+calls `isToastTarget` (Toast.tsx, `[data-toast]`) and prevents the dismiss, so Undo never closes what it undoes.
 
 Accessibility rules (each enforced by a test in §8):
 - Focus: `:focus-visible` ring 2px `--accent`, 2px offset, on every interactive element.

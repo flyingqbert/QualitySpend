@@ -1,9 +1,11 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { useId, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { IconButton } from "./IconButton";
 import { useReturnFocus } from "./returnFocus";
+import { isToastTarget, useToastClearance } from "./Toast";
+import { useScrollCue } from "./useScrollCue";
 import styles from "./Sheet.module.css";
 
 export interface SheetProps {
@@ -41,6 +43,14 @@ export interface SheetProps {
 export function Sheet({ open, onOpenChange, title, subtitle, footer, children, variant = "dialog", inline = false, onCloseAutoFocus, scrollFocusable = false }: SheetProps) {
   const inlineId = useId();
   const returnFocus = useReturnFocus(open && !inline);
+  // Callback refs: Radix's portal mounts the content a render after the Sheet, so plain refs are still empty in its
+  // effects. More below the fold gets a fade at the body's edge; a toast sits above the pinned footer, not over Save.
+  const [bodyEl, setBodyEl] = useState<HTMLDivElement | null>(null);
+  const [footEl, setFootEl] = useState<HTMLDivElement | null>(null);
+  const body = useMemo(() => ({ current: bodyEl }), [bodyEl]);
+  const foot = useMemo(() => ({ current: footEl }), [footEl]);
+  useScrollCue(body, open && !inline);
+  useToastClearance(foot, open && !inline && !!footer);
   const closeAutoFocus = (event: Event) => {
     onCloseAutoFocus?.(event);
     if (!event.defaultPrevented) returnFocus(event);
@@ -62,7 +72,16 @@ export function Sheet({ open, onOpenChange, title, subtitle, footer, children, v
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className={styles.overlay} />
-        <Dialog.Content className={`${styles.content} ${styles.modal} ${styles[variant]}`} onCloseAutoFocus={closeAutoFocus} {...(subtitle ? {} : { "aria-describedby": undefined })}>
+        <Dialog.Content
+          className={`${styles.content} ${styles.modal} ${styles[variant]}`}
+          data-sheet-modal=""
+          onCloseAutoFocus={closeAutoFocus}
+          // A toast's Undo or Dismiss is about this sheet's content: tapping it isn't a tap outside, so the sheet stays.
+          onInteractOutside={(e) => {
+            if (isToastTarget(e.target)) e.preventDefault();
+          }}
+          {...(subtitle ? {} : { "aria-describedby": undefined })}
+        >
           <SheetHeader
             title={<Dialog.Title className={styles.title}>{title}</Dialog.Title>}
             subtitle={subtitle ? <Dialog.Description className={styles.subtitle}>{subtitle}</Dialog.Description> : null}
@@ -72,10 +91,14 @@ export function Sheet({ open, onOpenChange, title, subtitle, footer, children, v
               </Dialog.Close>
             }
           />
-          <div className={styles.body} {...(scrollFocusable ? { tabIndex: 0, role: "region", "aria-label": title } : {})}>
+          <div ref={setBodyEl} className={styles.body} data-scroll-cue="" {...(scrollFocusable ? { tabIndex: 0, role: "region", "aria-label": title } : {})}>
             {children}
           </div>
-          {footer ? <div className={styles.footer}>{footer}</div> : null}
+          {footer ? (
+            <div ref={setFootEl} className={styles.footer}>
+              {footer}
+            </div>
+          ) : null}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

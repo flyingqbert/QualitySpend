@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import golden from "../test/golden/goals.json" with { type: "json" };
-import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, mockApi, MODES, pinTabBarToPageEnd, signedIn } from "./support";
+import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, expectPageScreenshot, mockApi, MODES, signedIn } from "./support";
 
 /**
  * Savings goals and Pay from savings (P4b): light, dark and 150% text at 1280 and 390, axe-clean, no overflow, for
@@ -41,8 +41,7 @@ async function checkPart(page: Page, part: Locator, name: string) {
 }
 
 async function check(page: Page, name: string, fullPage = true) {
-  if (fullPage) await pinTabBarToPageEnd(page);
-  await expect(page).toHaveScreenshot(name, { fullPage });
+  await expectPageScreenshot(page, name, { fullPage });
   await expectAxeClean(page);
   await expectNoHorizontalOverflow(page);
 }
@@ -124,8 +123,11 @@ for (const mode of MODES) {
         ready: (p) => expect(costcoDetail(p).getByRole("group", { name: paid })).toBeVisible(),
       });
       const row = costcoDetail(page).getByRole("group", { name: paid });
-      await row.scrollIntoViewIfNeeded();
-      await expect(costcoDetail(page).getByRole("button", { name: "Remove payment from Couch" })).toBeInViewport();
+      // Retried: at 150% the pane's height settles a frame after the text grows, which can undo an early scroll.
+      await expect(async () => {
+        await row.scrollIntoViewIfNeeded();
+        await expect(costcoDetail(page).getByRole("button", { name: "Remove payment from Couch" })).toBeInViewport({ timeout: 500 });
+      }).toPass();
       await checkPart(page, row, `goals-paid-row-${info.project.name}-${mode.name}.png`);
     });
   });
@@ -195,9 +197,10 @@ test.describe("goals", () => {
     await detail.getByRole("button", { name: "Remove payment from Couch" }).click();
     await expect(page.getByRole("status").getByText("Back in your budget.")).toBeVisible();
     await expect(detail.getByRole("button", { name: /^Pay from savings/ })).toBeVisible();
-    // Undo pays from Couch again, without asking (a phone's detail sheet closes as the toast is selected).
+    // Undo pays from Couch again, without asking; a phone's detail sheet stays open (the toast isn't "outside" it).
     await page.getByRole("status").getByRole("button", { name: "Undo" }).click();
     await expect(page.getByRole("status").getByText("Paid from Couch. $1,487.37 still in Couch.")).toBeVisible();
+    await expect(detail.getByRole("group", { name: "Paid from Couch, $212.63 from savings, left out of budgets" })).toBeVisible();
     expect(sent.filter((s) => s.method === "POST" && s.path === "/v1/transactions/txn-costco/paid-from-goal")).toHaveLength(2);
   });
 

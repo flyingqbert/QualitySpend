@@ -24,6 +24,18 @@ interface ToastApi {
 
 const ToastContext = createContext<ToastApi | null>(null);
 
+/** Marks the toast region and each toast: the one contract overlays use to recognize a tap on a toast. */
+export const TOAST_MARKER_SELECTOR = "[data-toast]";
+
+/**
+ * Whether [target] (an outside-interaction event's target) is in a toast. Overlays (Sheet, ConfirmDialog) must ignore
+ * outside interaction on toasts: Undo / Dismiss are about the overlay's content, so they never close it. Radix checks
+ * after the click, when Undo may have removed the toast already; `closest` still works on the detached node.
+ */
+export function isToastTarget(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(TOAST_MARKER_SELECTOR) !== null;
+}
+
 /** The toast API from the nearest ToastProvider. */
 export function useToast(): ToastApi {
   const api = useContext(ToastContext);
@@ -45,17 +57,79 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     return id;
   }, []);
   const api = useMemo(() => ({ show, dismiss }), [show, dismiss]);
+  const stack = useRef<HTMLDivElement>(null);
+  useToastRoom(stack, current?.id ?? null);
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <section aria-label="Notifications" className={styles.region}>
+      {/* data-toast (TOAST_MARKER_SELECTOR): overlays treat a tap here (Undo, Dismiss) as inside them (isToastTarget). */}
+      <section aria-label="Notifications" className={styles.region} data-toast="">
         {/* aria-live too: Radix's modal layer leaves [aria-live] regions exposed, so a toast is read over a sheet. */}
-        <div role="status" aria-live="polite" className={styles.stack}>
+        <div ref={stack} role="status" aria-live="polite" className={styles.stack}>
           {current ? <ToastView key={current.id} toast={current} onDismiss={() => dismiss(current.id)} /> : null}
         </div>
       </section>
     </ToastContext.Provider>
   );
+}
+
+/** A toast's gap above whatever it sits on, and the room scrolled content keeps below the toast (16px). */
+const TOAST_GAP = 16;
+
+/**
+ * While a toast shows: --toast-room (its height plus a gap) on the root, so `.main`, sheet bodies and scroll-padding
+ * leave that much more room at the end (global.css), and the control just used (focus), if the toast landed on it, is
+ * scrolled up clear of it. Cleared when the toast goes.
+ */
+function useToastRoom(stack: RefObject<HTMLElement | null>, id: number | null) {
+  useEffect(() => {
+    const root = document.documentElement;
+    const toast = stack.current?.querySelector<HTMLElement>(TOAST_MARKER_SELECTOR);
+    if (id === null || !toast) {
+      root.style.removeProperty("--toast-room");
+      return;
+    }
+    root.style.setProperty("--toast-room", `${Math.ceil(toast.getBoundingClientRect().height) + TOAST_GAP}px`);
+    // After the room is laid out.
+    const frame = requestAnimationFrame(() => uncover(toast));
+    return () => cancelAnimationFrame(frame);
+  }, [stack, id]);
+  useEffect(
+    () => () => {
+      document.documentElement.style.removeProperty("--toast-room");
+    },
+    [],
+  );
+}
+
+/** The focused control, if [toast] covers it: scroll whatever scrolls it so it ends a gap above the toast. */
+function uncover(toast: HTMLElement) {
+  const el = document.activeElement;
+  // A control the user just used; not a heading or pane that took focus programmatically (tabIndex -1).
+  if (!(el instanceof HTMLElement) || el.tabIndex < 0 || toast.contains(el)) return;
+  const box = el.getBoundingClientRect();
+  const cover = toast.getBoundingClientRect();
+  const overlaps = box.bottom > cover.top && box.top < cover.bottom && box.right > cover.left && box.left < cover.right;
+  if (!overlaps || box.height === 0 || box.height > window.innerHeight / 3) return;
+  const by = Math.ceil(box.bottom - cover.top + TOAST_GAP / 2);
+  scrollerOf(el).scrollBy({ top: by });
+}
+
+function scrollerOf(el: HTMLElement): Element {
+  for (let n = el.parentElement; n; n = n.parentElement) {
+    const y = getComputedStyle(n).overflowY;
+    if ((y === "auto" || y === "scroll") && n.scrollHeight > n.clientHeight) return n;
+  }
+  return document.scrollingElement ?? document.documentElement;
+}
+
+/** Each mounted useToastClearance's clearance; the toast sits above the highest (a sheet over the detail pane). */
+const clearances = new Map<symbol, number>();
+function applyClearance() {
+  const root = document.documentElement;
+  const most = Math.max(0, ...clearances.values());
+  if (clearances.size === 0) root.style.removeProperty("--toast-clearance");
+  else root.style.setProperty("--toast-clearance", `${most}px`);
 }
 
 /**
@@ -66,13 +140,14 @@ export function useToastClearance(ref: RefObject<HTMLElement | null>, active = t
   useEffect(() => {
     const el = ref.current;
     if (!active || !el) return;
-    const root = document.documentElement;
+    const key = Symbol("clearance");
     let frame = 0;
     const measure = () => {
       frame = 0;
       const top = el.getBoundingClientRect().top;
       const clear = top > 0 && top < window.innerHeight ? window.innerHeight - top : 0;
-      root.style.setProperty("--toast-clearance", `${Math.round(clear)}px`);
+      clearances.set(key, Math.round(clear));
+      applyClearance();
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(measure);
@@ -89,7 +164,8 @@ export function useToastClearance(ref: RefObject<HTMLElement | null>, active = t
       window.removeEventListener("scroll", schedule, { capture: true });
       window.removeEventListener("resize", schedule);
       layout?.disconnect();
-      root.style.removeProperty("--toast-clearance");
+      clearances.delete(key);
+      applyClearance();
     };
   }, [ref, active]);
 }
@@ -132,7 +208,8 @@ export interface ToastProps {
 /** Twin of QsSnackbarContent: inverse surface, the message, an accent-soft action and a dismiss button. */
 export function Toast({ message, actionLabel, onAction, onDismiss }: ToastProps) {
   return (
-    <div className={styles.toast}>
+    // data-toast on the toast itself too: still there on the detached node after Undo removes it (isToastTarget).
+    <div className={styles.toast} data-toast="">
       <p className={styles.message}>{message}</p>
       {actionLabel ? (
         <button type="button" className={`${styles.action} hit`} onClick={onAction}>

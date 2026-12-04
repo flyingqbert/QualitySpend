@@ -27,4 +27,6 @@
  */
 @container (max-width: 20rem) {
   .row[data-selectable] .chevron { display: none; }
+  /* A chip too long for the line ("Suggested: Dining out") wraps onto a second line instead of losing its end. */
+  .chips > * { white-space: normal; text-align: start; }
 }

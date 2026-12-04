@@ -158,7 +158,8 @@ function WhoAmI({ commands }: { commands: boolean }) {
 function PhoneTabs() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Main" className={styles.tabs}>
+    // data-tab-bar: global.css keeps scrolled-into-view content and toasts clear of it.
+    <nav aria-label="Main" className={styles.tabs} data-tab-bar="">
       <ul className={styles.tabList}>
         {NAV_ITEMS.filter((i) => i.tab).map((item) => {
           const active = isActive(pathname, item.href);
@@ -188,12 +189,15 @@ function Banner({ role, message }: { role: "alert" | "status"; message: string }
   );
 }
 
-/** Each page's one h1, with optional actions on the right (they wrap under the title when there's no room). */
-export function PageHeader({ title, actions }: { title: string; actions?: ReactNode }) {
+/**
+ * Each page's one h1, with optional actions on the right (they wrap under the title when there's no room). [fill]: on
+ * a phone, actions that wrap share each line's width, so a wrapped last button isn't left alone at the start.
+ */
+export function PageHeader({ title, actions, fill = false }: { title: string; actions?: ReactNode; fill?: boolean }) {
   return (
     <header className={styles.pageHeader}>
       <h1 className={styles.pageTitle}>{title}</h1>
-      {actions ? <div className={styles.pageActions}>{actions}</div> : null}
+      {actions ? <div className={`${styles.pageActions} ${fill ? styles.fill : ""}`}>{actions}</div> : null}
     </header>
   );
 }

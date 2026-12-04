@@ -4,6 +4,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useId, type ReactNode } from "react";
 import { Button } from "./Button";
 import { useReturnFocus } from "./returnFocus";
+import { isToastTarget } from "./Toast";
 import styles from "./ConfirmDialog.module.css";
 
 export interface ConfirmDialogProps {
@@ -69,7 +70,15 @@ export function ConfirmDialog({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className={styles.overlay} />
-        <Dialog.Content role="alertdialog" onCloseAutoFocus={returnFocus} className={`${styles.card} ${styles.modal}`}>
+        <Dialog.Content
+          role="alertdialog"
+          onCloseAutoFocus={returnFocus}
+          // A toast's Undo / Dismiss isn't a tap outside this dialog (isToastTarget).
+          onInteractOutside={(e) => {
+            if (isToastTarget(e.target)) e.preventDefault();
+          }}
+          className={`${styles.card} ${styles.modal}`}
+        >
           <Dialog.Title className={styles.title}>{title}</Dialog.Title>
           {note ? (
             <Dialog.Description asChild>

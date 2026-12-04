@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, mockApi, MODES, pinTabBarToPageEnd, signedIn } from "./support";
+import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, expectPageScreenshot, mockApi, MODES, signedIn } from "./support";
 
 /**
  * Manage categories (P3b): light, dark and 150% text at 1280 and 390, axe-clean, no overflow, for the list, Reorder,
@@ -30,8 +30,7 @@ async function open(
 
 /** Pages: full height (the tab bar is kept off content by the main area's padding). Dialogs: the viewport. */
 async function check(page: Page, name: string, fullPage = true) {
-  if (fullPage) await pinTabBarToPageEnd(page);
-  await expect(page).toHaveScreenshot(name, { fullPage });
+  await expectPageScreenshot(page, name, { fullPage });
   await expectAxeClean(page);
   await expectNoHorizontalOverflow(page);
 }

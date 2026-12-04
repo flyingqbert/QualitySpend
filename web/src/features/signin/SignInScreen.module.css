@@ -16,6 +16,8 @@
 }
 .buttons { display: flex; flex-direction: column; gap: var(--s-3); }
 .message:empty { display: none; }
+/* An error line gets more air than the 12px between buttons, so it doesn't read as the Apple button's caption. */
+.buttons > .message:not(:empty) { margin-bottom: var(--s-2); }
 .same {
   display: flex;
   align-items: center;

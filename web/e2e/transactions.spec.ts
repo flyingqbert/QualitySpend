@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, mockApi, MODES, signedIn } from "./support";
+import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, expectPageScreenshot, mockApi, MODES, signedIn } from "./support";
 
 /**
  * Transactions + detail (P1 part a): light, dark and 150% text at 1280 and 390, axe-clean, no overflow, against the dev
@@ -27,7 +27,7 @@ for (const mode of MODES) {
     test("list (table on desktop) matches the snapshot, is axe-clean and doesn't overflow", async ({ page }, info) => {
       await open(page, "/transactions/", mode.colorScheme, mode.fontScale);
       await expect(page.getByText("Today · Sat, Nov 28").first()).toBeVisible();
-      await expect(page).toHaveScreenshot(`transactions-${info.project.name}-${mode.name}.png`, { fullPage: true });
+      await expectPageScreenshot(page, `transactions-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
       await expectNoHorizontalOverflow(page);
     });
@@ -71,6 +71,8 @@ for (const mode of MODES) {
       const details = page.getByRole("complementary", { name: "Transaction details" }).or(page.getByRole("dialog", { name: "Chipotle" }));
       await details.getByRole("radio", { name: "Groceries" }).click();
       await expect(page.getByRole("status").getByText("Chipotle filed under Groceries.")).toBeVisible();
+      // Hovered, the toast stays (its 8s would otherwise run out on a slow run, and the capture would lose it).
+      await page.getByRole("status").getByText("Chipotle filed under Groceries.").hover();
       await expect(details.getByRole("checkbox", { name: "Always categorize Chipotle as Groceries" })).toBeVisible();
       // Scroll whatever scrolls the detail (the sticky pane, or the sheet body) to its end.
       await details.getByRole("switch", { name: "Leave out of budgets" }).evaluate((el) => {
@@ -78,11 +80,13 @@ for (const mode of MODES) {
       });
       await expect(details.getByRole("button", { name: "Mark reviewed" })).toBeInViewport({ ratio: 1 });
       await expect(page.getByRole("button", { name: "Undo" })).toBeInViewport({ ratio: 1 });
-      // The toast sits above the pinned footer, never over Mark reviewed.
+      // The toast sits above the pinned footer, never over Mark reviewed, and the last row scrolls clear of it.
       await expect(async () => {
         const toast = await page.getByRole("status").boundingBox();
         const action = await details.getByRole("button", { name: "Mark reviewed" }).boundingBox();
+        const last = await details.getByRole("switch", { name: "Leave out of budgets" }).boundingBox();
         expect(toast!.y + toast!.height).toBeLessThanOrEqual(action!.y);
+        expect(last!.y + last!.height).toBeLessThanOrEqual(toast!.y);
       }).toPass();
       await expect(page).toHaveScreenshot(`transaction-detail-end-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
@@ -242,5 +246,22 @@ test.describe("transactions behavior", () => {
     await details.getByRole("button", { name: "Mark reviewed" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Amazon marked reviewed." })).toBeVisible();
     await expect(details.getByRole("button", { name: "Mark reviewed" })).toHaveCount(0);
+
+    // Reviewed (no pinned footer), scrolled to the end: the Undo toast for Leave out of budgets lands clear of the
+    // switch, and Undo keeps a phone's sheet open.
+    const exclude = details.getByRole("switch", { name: "Leave out of budgets" });
+    await exclude.evaluate((el) => {
+      for (let n: Element | null = el; n; n = n.parentElement) if (n.scrollHeight > n.clientHeight + 1 && getComputedStyle(n).overflowY === "auto") n.scrollTop = n.scrollHeight;
+    });
+    await exclude.click();
+    await expect(page.getByRole("status").filter({ hasText: "Amazon left out of budgets." })).toBeVisible();
+    await expect(async () => {
+      const toast = await page.getByRole("status").boundingBox();
+      const row = await exclude.boundingBox();
+      expect(row!.y + row!.height).toBeLessThanOrEqual(toast!.y);
+    }).toPass();
+    await page.getByRole("status").getByRole("button", { name: "Undo" }).click();
+    await expect(exclude).toHaveAttribute("aria-checked", "false");
+    await expect(details).toBeVisible();
   });
 });

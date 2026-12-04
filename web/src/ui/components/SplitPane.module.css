@@ -12,4 +12,9 @@
   min-width: 0;
   max-height: calc(100dvh - max(var(--pane-top, var(--s-4)), var(--s-4)) - var(--s-4));
   overflow-y: auto;
+  /* While a toast shows, the last control can scroll clear of it (--toast-room, global.css). */
+  padding-bottom: var(--toast-room, 0px);
+  scroll-padding-bottom: var(--toast-room, 0px);
 }
+/* A footer pinned inside (the transaction detail's Mark reviewed) stays at the bottom; the toast sits above it. */
+.detail:has([data-pinned-footer]) { padding-bottom: 0; }

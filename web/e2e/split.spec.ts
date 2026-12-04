@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, mockApi, MODES, pinTabBarToPageEnd, signedIn } from "./support";
+import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, expectPageScreenshot, mockApi, MODES, signedIn } from "./support";
 
 /**
  * The split editor (P3b): its own page on a phone (`/transaction/split/?id=`), a dialog from 640px. Light, dark and
@@ -31,8 +31,7 @@ async function open(
 async function check(page: Page, name: string, fullPage = true) {
   // No caret or focus ring position in the picture.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  if (fullPage) await pinTabBarToPageEnd(page);
-  await expect(page).toHaveScreenshot(name, { fullPage });
+  await expectPageScreenshot(page, name, { fullPage });
   await expectAxeClean(page);
   await expectNoHorizontalOverflow(page);
 }

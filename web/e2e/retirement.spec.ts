@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import golden from "../test/golden/retirement.json" with { type: "json" };
-import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, mockApi, MODES, pinTabBarToPageEnd, signedIn } from "./support";
+import { CHROME_ON_MAC, expectAxeClean, expectClearOfTabBar, expectNoHorizontalOverflow, expectPageScreenshot, mockApi, MODES, signedIn } from "./support";
 
 /**
  * Retirement and Add a person (P5a): light, dark and 150% text at 1280 and 390, axe-clean, no overflow. Matt + Kelly's
@@ -32,19 +32,11 @@ async function open(page: Page, path: string, opts: { colorScheme?: "light" | "d
 }
 
 async function check(page: Page, name: string, fullPage = true) {
-  if (fullPage) await pinTabBarToPageEnd(page);
   // No hover left over from the last click.
   await page.mouse.move(0, 0);
-  await expect(page).toHaveScreenshot(name, { fullPage });
+  await expectPageScreenshot(page, name, { fullPage });
   await expectAxeClean(page);
   await expectNoHorizontalOverflow(page);
-  // The tab bar back where it really is (later steps check nothing hides behind it).
-  if (fullPage)
-    await page.evaluate(() => {
-      document.body.style.position = "";
-      document.body.style.minHeight = "";
-      for (const nav of document.querySelectorAll<HTMLElement>("nav")) nav.style.position = "";
-    });
 }
 
 /** A dialog or a part of the page only (captures after a scroll). */
@@ -84,7 +76,8 @@ for (const mode of MODES) {
       await open(page, "/retirement/", mode);
       await expect(page.getByRole("heading", { level: 2, name: /Together/ })).toBeVisible();
       await check(page, `retirement-${info.project.name}-${mode.name}.png`);
-      await expectReachable(page.getByRole("button", { name: "Add a person" }));
+      // Phone: right after the person cards now, above the together card and the footnote.
+      await expectClearOfTabBar(page, page.getByRole("button", { name: "Add a person" }));
     });
 
     test("the chart's table", async ({ page }, info) => {
@@ -199,6 +192,7 @@ for (const mode of MODES) {
       await expect(page.getByText(/^Stops at 56 in Jul 2037/)).toBeVisible();
       await check(page, `retirement-add-dates-${info.project.name}-${mode.name}.png`);
       await expectReachable(page.getByRole("button", { name: "Next", exact: true }));
+      await expectClearOfTabBar(page, page.getByRole("button", { name: "Next", exact: true }));
       await page.getByRole("button", { name: "Next", exact: true }).click();
       await expect(page.getByRole("heading", { level: 2, name: "How long should the money last?" })).toBeVisible();
       await page.getByRole("button", { name: "40 yrs" }).click();
@@ -209,6 +203,7 @@ for (const mode of MODES) {
       await expect(page.getByText(/^At 7% \/ 5%: /)).toBeVisible();
       await check(page, `retirement-add-review-${info.project.name}-${mode.name}.png`);
       await expectReachable(page.getByRole("button", { name: "Save" }));
+      await expectClearOfTabBar(page, page.getByRole("button", { name: "Save" }));
       await page.getByRole("button", { name: "Save" }).click();
       await expect(page).toHaveURL(/\/retirement\/$/);
       await expect(dock(page).getByText(full.income.spendDownAfterTax, { exact: true })).toBeVisible();

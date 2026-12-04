@@ -23,7 +23,3 @@
   .actions { justify-content: flex-end; }
   .actions > * { width: auto; min-width: 10rem; }
 }
-/* Phone: the tab bar is fixed over the bottom; scrolling Next / Save into view (focus, Tab) keeps it above the bar. */
-@media (max-width: 639px) {
-  .actions > * { scroll-margin-bottom: calc(3.5rem + 1px + env(safe-area-inset-bottom) + var(--s-3)); }
-}

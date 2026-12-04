@@ -14,6 +14,8 @@
 .remProbe { position: absolute; width: 1rem; height: 1px; visibility: hidden; pointer-events: none; }
 .caption { margin: 0; font-size: var(--t-caption); color: var(--muted); }
 .pullLeft { align-self: flex-start; margin-left: calc(-1 * var(--s-3)); }
+/* Text buttons (Reset returns, Work longer, the tax link, Show as table): 44px tall with a mouse, 48px on touch. */
+.pullLeft.pullLeft, .textAction.textAction, .taxLink.taxLink { min-height: max(2.75rem, var(--control-h)); }
 
 .swatch { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 3px; }
 
@@ -181,7 +183,3 @@
 .stepperRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); min-height: 64px; }
 .stepperText { display: flex; flex-direction: column; flex: 1 1 10rem; min-width: 0; }
 .yearsField { display: flex; flex-direction: column; gap: var(--s-2); }
-/* Phone: Add a person is the page's last control; scrolled into view it stays above the fixed tab bar. */
-@media (max-width: 639px) {
-  .mainAdd > * { scroll-margin-bottom: calc(3.5rem + 1px + env(safe-area-inset-bottom) + var(--s-3)); }
-}

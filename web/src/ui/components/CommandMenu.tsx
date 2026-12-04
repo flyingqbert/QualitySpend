@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Icon, type IconName } from "../icons/Icon";
 import { Kbd } from "./Kbd";
 import { TextField } from "./TextField";
+import { useScrollCue } from "./useScrollCue";
 import styles from "./CommandMenu.module.css";
 
 export interface CommandItem {
@@ -64,6 +65,10 @@ export function CommandMenu({ label, placeholder, query, onQueryChange, groups, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.id]);
 
+  // Results cut by the dialog's end fade out there, so a half-shown group title reads as "more below".
+  const list = useRef<HTMLDivElement>(null);
+  useScrollCue(list, showList);
+
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.nativeEvent.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -106,7 +111,7 @@ export function CommandMenu({ label, placeholder, query, onQueryChange, groups, 
         onKeyDown={onKeyDown}
         className={styles.field}
       />
-      <div id={listId} role="listbox" aria-label={label} className={styles.list} hidden={!showList}>
+      <div ref={list} id={listId} role="listbox" aria-label={label} className={styles.list} hidden={!showList} data-scroll-cue="">
         {groups.map((g) =>
           g.items.length || g.status ? (
             <div key={g.id} role="group" aria-labelledby={`${base}-g-${g.id}`} className={styles.group}>

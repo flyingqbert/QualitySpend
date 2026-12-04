@@ -203,7 +203,7 @@ export function RetirementChart({ chart, people }: { chart: RetirementChartLike;
           </li>
         </ul>
         <span className={styles.chartHint}>{W.chartHint}</span>
-        <Button variant="text" size="small" aria-expanded={showTable} aria-controls={tableId} onClick={() => setShowTable((s) => !s)}>
+        <Button variant="text" size="small" className={styles.textAction} aria-expanded={showTable} aria-controls={tableId} onClick={() => setShowTable((s) => !s)}>
           {showTable ? W.hideTable : W.showTable}
         </Button>
       </div>
