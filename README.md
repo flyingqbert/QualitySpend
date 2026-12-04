@@ -9,7 +9,7 @@ with bank and credit card transactions pulled in through [Plaid](https://plaid.c
 | `shared/` | Kotlin Multiplatform core: API models, Ktor client, repositories, formatting (see [`shared/CONTRACT.md`](shared/CONTRACT.md)) | Android + JVM working; iOS targets declared |
 | `android/` | Jetpack Compose app on the shared core (see [`android/ARCHITECTURE.md`](android/ARCHITECTURE.md)) | In progress; debug build signs in as a dev user |
 | `ios/` | SwiftUI app on the shared core | Not started |
-| `web/` | Next.js website | Not started |
+| `web/` | Next.js website (static export) | P0: shell, dev sign-in, Accounts › devices; see `web/README.md` |
 
 ## How the pieces fit
 

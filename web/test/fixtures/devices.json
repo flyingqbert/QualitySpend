@@ -1,0 +1,23 @@
+[
+  {
+    "id": "device-chrome",
+    "displayName": "Chrome on Mac",
+    "platform": "web",
+    "lastActiveAt": "2026-11-28T20:59:00Z",
+    "current": true
+  },
+  {
+    "id": "device-pixel",
+    "displayName": "Pixel 9",
+    "platform": "android",
+    "lastActiveAt": "2026-11-28T21:00:00Z",
+    "current": false
+  },
+  {
+    "id": "device-iphone",
+    "displayName": "iPhone",
+    "platform": "ios",
+    "lastActiveAt": "2026-11-28T18:00:00Z",
+    "current": false
+  }
+]

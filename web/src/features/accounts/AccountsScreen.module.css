@@ -1,0 +1,18 @@
+.stack { display: flex; flex-direction: column; gap: var(--s-5); max-width: 720px; }
+.section { display: flex; flex-direction: column; gap: var(--s-2); }
+.sectionTitle {
+  font-family: var(--font-body);
+  font-size: var(--t-label);
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0 0 var(--s-1);
+}
+.device {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--row-min-h);
+  padding: var(--s-2) var(--s-4);
+}
+.deviceName { font-size: var(--t-body); font-weight: 500; overflow-wrap: anywhere; }
+.deviceSubtitle { font-size: var(--t-caption); color: var(--muted); }

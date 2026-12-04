@@ -35,6 +35,9 @@ data class AppConfig(
     val plaidWebRedirectUris: List<String> = emptyList(),
 ) {
     companion object {
+        /** The web app's dev server (`pnpm dev` in web/), allowed by CORS when APP_ENV=local and CORS_ORIGINS is unset. */
+        const val LOCAL_WEB_ORIGIN = "http://localhost:3000"
+
         /**
          * Reads settings from environment variables, falling back to a `.env` file in the
          * working directory (the repo root when started with `./gradlew :backend:run`).
@@ -61,7 +64,9 @@ data class AppConfig(
             return AppConfig(
                 port = opt("PORT")?.toInt() ?: 8080,
                 isLocal = isLocal,
-                corsOrigins = opt("CORS_ORIGINS")?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty(),
+                // Browser origins allowed to call the API. Locally the web dev server (`pnpm dev`) works without setting it.
+                corsOrigins = opt("CORS_ORIGINS")?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
+                    ?: if (isLocal) listOf(LOCAL_WEB_ORIGIN) else emptyList(),
                 databaseUrl = local("DATABASE_URL", "jdbc:postgresql://localhost:5432/qualityspend"),
                 databaseUser = local("DATABASE_USER", "qualityspend"),
                 databasePassword = local("DATABASE_PASSWORD", "qualityspend"),

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, type InputHTMLAttributes } from "react";
+import { parseMoney } from "@/display/money";
 import { Icon } from "../icons/Icon";
 import styles from "./TextField.module.css";
 
@@ -73,12 +74,28 @@ export function TextField({
   );
 }
 
-export type MoneyFieldProps = Omit<TextFieldProps, "prefix" | "numeric" | "inputMode" | "type">;
+export type MoneyFieldProps = Omit<TextFieldProps, "prefix" | "numeric" | "inputMode" | "type"> & {
+  /**
+   * The typed amount as integer cents on every change (null while it isn't an amount), parsed exactly like
+   * `:shared` Money.parse ("$1,200" → 120000, "12.5" → 1250). Saves send cents, never the text.
+   */
+  onCentsChange?: (cents: number | null) => void;
+};
 
-/**
- * A dollar amount: "$" prefix, decimal keypad, tabular right-aligned figures. Takes and returns the typed text;
- * converting to integer cents happens where the value is saved (shared money parsing comes with the formatters).
- */
-export function MoneyField(props: MoneyFieldProps) {
-  return <TextField {...props} prefix="$" numeric inputMode="decimal" autoComplete="off" type="text" />;
+/** A dollar amount: "$" prefix, decimal keypad, tabular right-aligned figures. Takes and returns the typed text. */
+export function MoneyField({ onValueChange, onCentsChange, ...props }: MoneyFieldProps) {
+  return (
+    <TextField
+      {...props}
+      onValueChange={(text) => {
+        onValueChange(text);
+        onCentsChange?.(parseMoney(text));
+      }}
+      prefix="$"
+      numeric
+      inputMode="decimal"
+      autoComplete="off"
+      type="text"
+    />
+  );
 }

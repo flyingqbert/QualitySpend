@@ -1,0 +1,484 @@
+{
+  "money": [
+    {
+      "cents": 0,
+      "format": "$0.00",
+      "formatShort": "$0",
+      "plain": "0.00"
+    },
+    {
+      "cents": 1,
+      "format": "$0.01",
+      "formatShort": "$0.01",
+      "plain": "0.01"
+    },
+    {
+      "cents": 5,
+      "format": "$0.05",
+      "formatShort": "$0.05",
+      "plain": "0.05"
+    },
+    {
+      "cents": 99,
+      "format": "$0.99",
+      "formatShort": "$0.99",
+      "plain": "0.99"
+    },
+    {
+      "cents": 100,
+      "format": "$1.00",
+      "formatShort": "$1",
+      "plain": "1.00"
+    },
+    {
+      "cents": 2385,
+      "format": "$23.85",
+      "formatShort": "$23.85",
+      "plain": "23.85"
+    },
+    {
+      "cents": 3499,
+      "format": "$34.99",
+      "formatShort": "$34.99",
+      "plain": "34.99"
+    },
+    {
+      "cents": 280000,
+      "format": "$2,800.00",
+      "formatShort": "$2,800",
+      "plain": "2800.00"
+    },
+    {
+      "cents": 221936,
+      "format": "$2,219.36",
+      "formatShort": "$2,219.36",
+      "plain": "2219.36"
+    },
+    {
+      "cents": 100000000,
+      "format": "$1,000,000.00",
+      "formatShort": "$1,000,000",
+      "plain": "1000000.00"
+    },
+    {
+      "cents": 123456789,
+      "format": "$1,234,567.89",
+      "formatShort": "$1,234,567.89",
+      "plain": "1234567.89"
+    },
+    {
+      "cents": -1,
+      "format": "-$0.01",
+      "formatShort": "-$0.01",
+      "plain": "-0.01"
+    },
+    {
+      "cents": -1200,
+      "format": "-$12.00",
+      "formatShort": "-$12",
+      "plain": "-12.00"
+    },
+    {
+      "cents": -221936,
+      "format": "-$2,219.36",
+      "formatShort": "-$2,219.36",
+      "plain": "-2219.36"
+    },
+    {
+      "cents": -280000,
+      "format": "-$2,800.00",
+      "formatShort": "-$2,800",
+      "plain": "-2800.00"
+    }
+  ],
+  "moneyParse": [
+    {
+      "text": "23.85",
+      "cents": 2385
+    },
+    {
+      "text": "$1,200",
+      "cents": 120000
+    },
+    {
+      "text": "12.5",
+      "cents": 1250
+    },
+    {
+      "text": "-4",
+      "cents": -400
+    },
+    {
+      "text": "-$4",
+      "cents": -400
+    },
+    {
+      "text": "$-4",
+      "cents": -400
+    },
+    {
+      "text": "0",
+      "cents": 0
+    },
+    {
+      "text": "0.5",
+      "cents": 50
+    },
+    {
+      "text": ".5",
+      "cents": 50
+    },
+    {
+      "text": "5.",
+      "cents": 500
+    },
+    {
+      "text": "1,2,3",
+      "cents": 12300
+    },
+    {
+      "text": "$ 12",
+      "cents": 1200
+    },
+    {
+      "text": "  7.25  ",
+      "cents": 725
+    },
+    {
+      "text": "1.234",
+      "cents": null
+    },
+    {
+      "text": "",
+      "cents": null
+    },
+    {
+      "text": " ",
+      "cents": null
+    },
+    {
+      "text": ".",
+      "cents": null
+    },
+    {
+      "text": "-",
+      "cents": 0
+    },
+    {
+      "text": "abc",
+      "cents": null
+    },
+    {
+      "text": "12a",
+      "cents": null
+    },
+    {
+      "text": "+5",
+      "cents": null
+    },
+    {
+      "text": "--4",
+      "cents": null
+    },
+    {
+      "text": "1.2.3",
+      "cents": null
+    },
+    {
+      "text": "$",
+      "cents": null
+    },
+    {
+      "text": "99999999.99",
+      "cents": 9999999999
+    },
+    {
+      "text": "0.07",
+      "cents": 7
+    }
+  ],
+  "months": [
+    {
+      "month": "2026-11",
+      "title": "November 2026",
+      "short": "Nov 2026"
+    },
+    {
+      "month": "2026-01",
+      "title": "January 2026",
+      "short": "Jan 2026"
+    },
+    {
+      "month": "2025-12",
+      "title": "December 2025",
+      "short": "Dec 2025"
+    },
+    {
+      "month": "2027-02",
+      "title": "February 2027",
+      "short": "Feb 2027"
+    }
+  ],
+  "dates": [
+    {
+      "date": "2026-11-28",
+      "shortDate": "Nov 28",
+      "weekdayDate": "Sat, Nov 28"
+    },
+    {
+      "date": "2026-11-27",
+      "shortDate": "Nov 27",
+      "weekdayDate": "Fri, Nov 27"
+    },
+    {
+      "date": "2026-11-03",
+      "shortDate": "Nov 3",
+      "weekdayDate": "Tue, Nov 3"
+    },
+    {
+      "date": "2026-01-01",
+      "shortDate": "Jan 1",
+      "weekdayDate": "Thu, Jan 1"
+    },
+    {
+      "date": "2025-12-31",
+      "shortDate": "Dec 31",
+      "weekdayDate": "Wed, Dec 31"
+    },
+    {
+      "date": "2027-02-28",
+      "shortDate": "Feb 28",
+      "weekdayDate": "Sun, Feb 28"
+    }
+  ],
+  "dateRanges": [
+    {
+      "from": "2026-11-03",
+      "to": "2026-11-18",
+      "text": "Nov 3 – Nov 18, 2026"
+    },
+    {
+      "from": "2025-12-20",
+      "to": "2026-01-04",
+      "text": "Dec 20, 2025 – Jan 4, 2026"
+    },
+    {
+      "from": "2026-11-03",
+      "to": "2026-11-03",
+      "text": "Nov 3, 2026"
+    }
+  ],
+  "dayHeaders": [
+    {
+      "date": "2026-11-28",
+      "today": "2026-11-28",
+      "text": "Today · Sat, Nov 28"
+    },
+    {
+      "date": "2026-11-27",
+      "today": "2026-11-28",
+      "text": "Yesterday · Fri, Nov 27"
+    },
+    {
+      "date": "2026-11-03",
+      "today": "2026-11-28",
+      "text": "Tue, Nov 3"
+    },
+    {
+      "date": "2026-01-01",
+      "today": "2026-11-28",
+      "text": "Thu, Jan 1"
+    },
+    {
+      "date": "2025-12-31",
+      "today": "2026-11-28",
+      "text": "Wed, Dec 31, 2025"
+    },
+    {
+      "date": "2027-02-28",
+      "today": "2026-11-28",
+      "text": "Sun, Feb 28, 2027"
+    },
+    {
+      "date": "2026-11-26",
+      "today": "2026-11-28",
+      "text": "Thu, Nov 26"
+    }
+  ],
+  "daysLeft": [
+    {
+      "left": 0,
+      "text": "Last day"
+    },
+    {
+      "left": 1,
+      "text": "1 day left"
+    },
+    {
+      "left": 2,
+      "text": "2 days left"
+    },
+    {
+      "left": 30,
+      "text": "30 days left"
+    }
+  ],
+  "ago": [
+    {
+      "then": "2026-11-28T21:00:00Z",
+      "now": "2026-11-28T21:00:00Z",
+      "text": "just now"
+    },
+    {
+      "then": "2026-11-28T20:59:01Z",
+      "now": "2026-11-28T21:00:00Z",
+      "text": "just now"
+    },
+    {
+      "then": "2026-11-28T20:59:00Z",
+      "now": "2026-11-28T21:00:00Z",
+      "text": "1 min ago"
+    },
+    {
+      "then": "2026-11-28T20:58:00Z",
+      "now": "2026-11-28T21:00:00Z",
+      "text": "2 min ago"
+    },
+    {
+      "then": "2026-11-28T20:01:00Z",
+      "now": "2026-11-28T21:00:00Z",
+      "text": "59 min ago"
+    },
+    {
+      "then": "2026-11-28T20:00:00Z",
+      "now": "2026-11-28T21:00:00Z",
+      "text": "1 hour ago"
+    },
+    {
+      "then": "2026-11-28T19:01:00Z",
+      "now": "2026-11-28T21:00:00Z",
+      "text": "1 hour ago"
+    },
+    {
+      "then": "2026-11-28T19:00:00Z",
+      "now": "2026-11-28T21:00:00Z",
+      "text": "2 hours ago"
+    },
+    {
+      "then": "2026-11-27T22:00:00Z",
+      "now": "2026-11-28T21:00:00Z",
+      "text": "23 hours ago"
+    },
+    {
+      "then": "2026-11-27T21:00:00Z",
+      "now": "2026-11-28T21:00:00Z",
+      "text": "yesterday"
+    },
+    {
+      "then": "2026-11-26T22:00:00Z",
+      "now": "2026-11-28T21:00:00Z",
+      "text": "yesterday"
+    },
+    {
+      "then": "2026-11-26T21:00:00Z",
+      "now": "2026-11-28T21:00:00Z",
+      "text": "2 days ago"
+    },
+    {
+      "then": "2026-11-23T21:00:00Z",
+      "now": "2026-11-28T21:00:00Z",
+      "text": "5 days ago"
+    },
+    {
+      "then": "2026-11-23T21:00:00Z",
+      "now": "2026-11-28T21:00:00Z",
+      "thenDate": "2026-11-23",
+      "text": "Nov 23"
+    }
+  ],
+  "deviceSubtitles": [
+    {
+      "device": {
+        "id": "device-chrome",
+        "displayName": "Chrome on Mac",
+        "platform": "web",
+        "lastActiveAt": "2026-11-28T20:59:00Z",
+        "current": true
+      },
+      "now": "2026-11-28T21:00:00Z",
+      "text": "This device · active now"
+    },
+    {
+      "device": {
+        "id": "device-pixel",
+        "displayName": "Pixel 9",
+        "platform": "android",
+        "lastActiveAt": "2026-11-28T21:00:00Z",
+        "current": false
+      },
+      "now": "2026-11-28T21:00:00Z",
+      "text": "Android · active now"
+    },
+    {
+      "device": {
+        "id": "device-iphone",
+        "displayName": "iPhone",
+        "platform": "ios",
+        "lastActiveAt": "2026-11-28T18:00:00Z",
+        "current": false
+      },
+      "now": "2026-11-28T21:00:00Z",
+      "text": "iOS · active 3 hours ago"
+    },
+    {
+      "device": {
+        "id": "d-web-old",
+        "displayName": "Firefox on Windows",
+        "platform": "web",
+        "lastActiveAt": "2026-11-28T20:54:00Z",
+        "current": false
+      },
+      "now": "2026-11-28T21:00:00Z",
+      "text": "Web · active 6 min ago"
+    },
+    {
+      "device": {
+        "id": "d-ios-4",
+        "displayName": "iPad",
+        "platform": "ios",
+        "lastActiveAt": "2026-11-28T20:56:00Z",
+        "current": false
+      },
+      "now": "2026-11-28T21:00:00Z",
+      "text": "iOS · active now"
+    },
+    {
+      "device": {
+        "id": "d-other",
+        "displayName": "Script",
+        "platform": "cli",
+        "lastActiveAt": "2026-11-23T21:00:00Z",
+        "current": false
+      },
+      "now": "2026-11-28T21:00:00Z",
+      "text": "cli · active 5 days ago"
+    }
+  ],
+  "counts": [
+    {
+      "n": 0,
+      "one": "transaction",
+      "text": "0 transactions"
+    },
+    {
+      "n": 1,
+      "one": "transaction",
+      "text": "1 transaction"
+    },
+    {
+      "n": 2,
+      "one": "transaction",
+      "text": "2 transactions"
+    }
+  ]
+}

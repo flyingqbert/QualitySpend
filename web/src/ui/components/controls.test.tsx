@@ -156,6 +156,17 @@ describe("TextField / MoneyField", () => {
     expect(input).toHaveAccessibleDescription("Monthly Enter an amount like 250.00");
     expect(input).toHaveAttribute("inputmode", "decimal");
   });
+
+  it("reports integer cents as the amount is typed", async () => {
+    const cents: (number | null)[] = [];
+    function Field() {
+      const [text, setText] = useState("");
+      return <MoneyField label="Amount" value={text} onValueChange={setText} onCentsChange={(c) => cents.push(c)} />;
+    }
+    render(<Field />);
+    await userEvent.type(screen.getByRole("textbox", { name: "Amount" }), "1,200.5");
+    expect(cents).toEqual([100, 100, 1200, 12000, 120000, 120000, 120050]);
+  });
 });
 
 describe("SegmentedControl", () => {

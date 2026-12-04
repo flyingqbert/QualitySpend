@@ -101,8 +101,13 @@ every property as required (the server writes defaults and nulls); request schem
   restore request/response, link-token request and error DTOs and compares them to the checked-in files (and decodes them
   back), so a rename or removal fails loudly. For an intended change: `UPDATE_GOLDEN=1 ./gradlew :shared:jvmTest --tests
   '*DtoGoldenJsonTest*'`, review the diff, and regenerate the spec.
-- **Web types**: the web app generates TypeScript from the spec, e.g. `npx openapi-typescript ../api/openapi.yaml -o
-  src/api/schema.d.ts` (then a typed fetch such as `openapi-fetch`), and CI regenerates and fails on a diff. Not set up yet.
+- **Web types**: `web/src/api/schema.d.ts` is generated from the spec (`pnpm api:types` in web/, openapi-typescript) and
+  called through `openapi-fetch`; `pnpm check` regenerates it and fails on a diff (`pnpm api:check`).
+- **Web golden files**: `./gradlew :shared:exportWebGolden` (or `pnpm golden`) writes `web/test/golden/*.json` (display
+  strings for fixed inputs: money format/parse, dates, `ago`, `deviceSubtitle`; every `AppError` case's `readMessage` /
+  `message`) and `web/test/fixtures/*.json` (`FakeQualitySpendData` as wire JSON, seen from "Chrome on Mac"). The web's
+  TypeScript ports are tested word for word against them; `WebGoldenTest` (`:shared:jvmTest`) fails when they're stale,
+  so changing a shared formatter or error message means re-exporting and keeping the web port in step.
 
 ### Web-facing transaction endpoints (W0.5)
 

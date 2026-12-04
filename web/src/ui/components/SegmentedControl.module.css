@@ -8,7 +8,8 @@
 }
 .segment {
   min-height: calc(var(--control-h) - 8px);
-  padding: 0.25rem var(--s-4);
+  /* Equal columns center the label anyway; a small side padding keeps "System" whole at 150% text on a phone. */
+  padding: 0.25rem var(--s-2);
   border: 0;
   border-radius: var(--r-pill);
   background: transparent;

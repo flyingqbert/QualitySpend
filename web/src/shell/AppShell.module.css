@@ -1,0 +1,157 @@
+/* App frame (PLAN §4). phone < 640: bottom tabs. tablet 640–1023: 72px icon rail. desktop ≥ 1024: 232px sidebar. */
+.shell { min-height: 100dvh; }
+
+.skip {
+  position: absolute;
+  inset-inline-start: var(--s-2);
+  top: var(--s-2);
+  z-index: 20;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--accent);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+.skip:focus-visible { transform: none; }
+
+.column { min-width: 0; }
+.main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--s-4) var(--s-4) calc(4.5rem + var(--s-4) + env(safe-area-inset-bottom));
+  outline: none;
+}
+
+/* ---- Sidebar / rail (hidden on phones) ---- */
+.side { display: none; }
+.brand {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: var(--t-card-title);
+  color: var(--ink);
+  text-decoration: none;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-control);
+}
+.navList, .tabList { list-style: none; margin: 0; padding: 0; }
+.navList { display: flex; flex-direction: column; gap: 2px; }
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: var(--control-h);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-control);
+  color: var(--muted);
+  font-size: var(--t-label);
+  font-weight: 500;
+  text-decoration: none;
+}
+.navItem:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); }
+.navItem[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.navLabel { min-width: 0; overflow-wrap: anywhere; }
+.me { margin: auto 0 0; padding: var(--s-3); font-size: var(--t-caption); color: var(--muted); overflow-wrap: anywhere; }
+
+/* ---- Phone tabs ---- */
+.tabs {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 10;
+  background: var(--surface);
+  border-top: 1px solid var(--hairline);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tabList { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 3.5rem;
+  padding: var(--s-1);
+  color: var(--muted);
+  /* Tab labels stop growing at 14px (like iOS tab bars), so "Transactions" fits a quarter of a phone at 150% text. */
+  font-size: min(var(--t-caption), 14px);
+  font-weight: 500;
+  text-decoration: none;
+  text-align: center;
+}
+.tab > span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tab[aria-current="page"] { color: var(--accent); font-weight: 600; }
+.tab:focus-visible { outline-offset: -2px; }
+
+@media (min-width: 640px) {
+  .shell { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .tabs { display: none; }
+  .main { padding: var(--s-5) var(--s-5) var(--s-6); max-width: 720px; }
+  .side {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+    height: 100dvh;
+    overflow-y: auto;
+    width: 4.5rem;
+    padding: var(--s-3) var(--s-1);
+    background: var(--surface);
+    border-inline-end: 1px solid var(--hairline);
+  }
+  /* Rail: icon over a small label, no wordmark. */
+  .brand { display: none; }
+  .navItem { flex-direction: column; gap: 2px; padding: var(--s-2) 0; font-size: 0.6875rem; text-align: center; }
+  .me { display: none; }
+}
+
+@media (min-width: 1024px) {
+  .main { max-width: 1200px; padding: var(--s-5) var(--s-6) var(--s-6); }
+  .side { width: 14.5rem; padding: var(--s-4) var(--s-3); }
+  .brand { display: block; }
+  .navItem { flex-direction: row; gap: var(--s-3); padding: var(--s-2) var(--s-3); font-size: var(--t-label); text-align: start; }
+  .me { display: block; }
+}
+
+@media (min-width: 1440px) {
+  .main { max-width: 1360px; }
+}
+
+/* ---- Banners (426, new version): same width and gutters as .main ---- */
+.bannerWrap { max-width: 1200px; margin: 0 auto; padding: var(--s-4) var(--s-4) 0; }
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
+}
+.bannerIcon { color: var(--accent); flex: none; }
+.bannerText { flex: 1 1 12rem; margin: 0; font-size: var(--t-label); }
+/* When the text needs the whole line, Reload wraps to the end of the next one. */
+.banner > button { margin-inline-start: auto; }
+@media (min-width: 640px) {
+  .bannerWrap { max-width: 720px; padding: var(--s-5) var(--s-5) 0; }
+  .bannerWrap + .main { padding-top: var(--s-4); }
+}
+@media (min-width: 1024px) {
+  .bannerWrap { max-width: 1200px; padding: var(--s-5) var(--s-6) 0; }
+}
+@media (min-width: 1440px) {
+  .bannerWrap { max-width: 1360px; }
+}
+
+/* ---- Page header ---- */
+.pageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-bottom: var(--s-4);
+}
+.pageTitle { font-size: var(--t-screen-title); line-height: 1.2; }
+.pageActions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+@media (min-width: 1024px) {
+  .pageTitle { font-size: var(--t-page-title); }
+}

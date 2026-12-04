@@ -77,3 +77,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+
+// Web golden files (web/PLAN.md §8): :shared's display strings, error words and fake data as JSON for the TypeScript
+// ports' parity tests. WebGoldenTest (jvmTest) fails when the checked-in files are stale.
+tasks.register<JavaExec>("exportWebGolden") {
+    group = "verification"
+    description = "Writes web/test/golden/*.json and web/test/fixtures/*.json from :shared."
+    val test = kotlin.jvm().compilations.getByName("test")
+    dependsOn(test.compileTaskProvider)
+    classpath = files(test.output.allOutputs, test.runtimeDependencyFiles)
+    mainClass.set("com.qualityspend.shared.web.WebGoldenKt")
+    args(rootProject.projectDir.absolutePath)
+}

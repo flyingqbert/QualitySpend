@@ -1,0 +1,112 @@
+/**
+ * Port of `:shared` AppError (shared/.../core/Results.kt): every failed call becomes one of these, with
+ * `readMessage` for failed loads/refreshes/syncs and `message` for failed saves. The words are tested against
+ * `test/golden/errors.json`, exported from `:shared`, so Android, iOS and web say the same thing.
+ */
+export type AppErrorKind =
+  | "offline"
+  | "unauthorized"
+  | "device_signed_out"
+  | "account_deleted"
+  | "needs_reauth"
+  | "duplicate_name"
+  | "duplicate_rule"
+  | "split_mismatch"
+  | "already_linked"
+  | "not_found"
+  | "validation"
+  | "upgrade_required"
+  | "plaid"
+  | "server";
+
+export interface AppError {
+  kind: AppErrorKind;
+  /** A save failed (shown after the optimistic change rolls back). */
+  message: string;
+  /** A load, refresh or sync failed. */
+  readMessage: string;
+  /** validation: the request field the server named ("goalCents"), when it did. */
+  field?: string | null;
+  /** server: the server's code, or `http_<status>`. */
+  code?: string;
+  /** needs_reauth: the connection to fix. */
+  itemId?: string | null;
+}
+
+/** The server's error body (`ErrorResponse` in api/openapi.yaml). */
+export interface ErrorBody {
+  code?: string | null;
+  message?: string | null;
+  field?: string | null;
+}
+
+/** The codes that end the session at once, never retried (PLAN §6). */
+export const TERMINAL_CODES = ["device_signed_out", "account_deleted"] as const;
+
+const same = (kind: AppErrorKind, message: string, extra: Partial<AppError> = {}): AppError => ({ kind, message, readMessage: message, ...extra });
+
+export const OFFLINE: AppError = { kind: "offline", message: "You're offline. Changes weren't saved.", readMessage: "You're offline. Try again." };
+
+const UPGRADE = "This version of QualitySpend is out of date. Update the app to keep going.";
+
+/** `AppError.fromCode`: maps the backend's ErrorResponse code (and HTTP status) to a typed error. */
+export function fromCode(status: number, code: string | null | undefined, message: string | null | undefined, field?: string | null, itemId?: string | null): AppError {
+  switch (code) {
+    case "unauthorized":
+      return same("unauthorized", "Sign in again to continue.");
+    case "device_signed_out":
+      return same("device_signed_out", "This device was signed out. Sign in again.");
+    case "account_deleted":
+      return same("account_deleted", "Your account was deleted. Sign in to start a new one.");
+    case "needs_reauth":
+      return same("needs_reauth", "The bank needs you to sign in again.", { itemId: itemId ?? null });
+    case "duplicate_name":
+      return same("duplicate_name", message ?? "That name is already used.");
+    case "duplicate_rule":
+      return same("duplicate_rule", message ?? "You already have a rule for that. Edit it instead.");
+    case "split_mismatch":
+      return same("split_mismatch", message ?? "Split lines must add up to the total.");
+    case "already_linked":
+      return same("already_linked", message ?? "This bank login is already linked.");
+    case "not_found":
+      return same("not_found", message ?? "It's no longer there.");
+    case "plaid_error":
+      return same("plaid", "The bank connection had a problem. Try again.");
+    case "upgrade_required":
+      return same("upgrade_required", UPGRADE);
+    case "bad_request":
+    case "missing_device":
+      return same("validation", message ?? "Check what you entered.", { field: field ?? null });
+    case "goal_closed":
+      return same("validation", message ?? "This goal is complete. Reopen it to change its history.", { field: null });
+    case "already_paid":
+      return same("validation", message ?? "That purchase is already paid from a goal.", { field: null });
+  }
+  switch (status) {
+    case 401:
+      return same("unauthorized", "Sign in again to continue.");
+    case 404:
+      return same("not_found", "It's no longer there.");
+    case 426:
+      return same("upgrade_required", UPGRADE);
+  }
+  return { kind: "server", code: code ?? `http_${status}`, message: "Something went wrong. Try again.", readMessage: "Couldn't load. Try again." };
+}
+
+/** A non-2xx response with its parsed body (openapi-fetch's `error`). */
+export function fromResponse(status: number, body: unknown): AppError {
+  const b = (body && typeof body === "object" ? body : {}) as ErrorBody;
+  return fromCode(status, b.code, b.message, b.field);
+}
+
+/** A thrown fetch: a TypeError (no connection) or our 15s timeout means offline. Anything else is a bug: rethrown. */
+export function fromThrown(e: unknown): AppError {
+  if (e instanceof TypeError) return OFFLINE;
+  if (e instanceof DOMException && e.name === "TimeoutError") return OFFLINE;
+  throw e;
+}
+
+/** An abort the caller asked for (a cancelled query), not a failure to show. */
+export function isAbort(e: unknown): boolean {
+  return e instanceof DOMException && e.name === "AbortError";
+}

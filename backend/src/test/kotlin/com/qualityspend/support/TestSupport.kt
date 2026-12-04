@@ -144,6 +144,7 @@ fun testServices(
     savingsJobFactory: (com.qualityspend.db.Db, java.time.Clock) -> com.qualityspend.service.SavingsJob = ::SavingsJob,
     minClientVersions: Map<String, String> = emptyMap(),
     plaidWebRedirectUris: List<String> = emptyList(),
+    corsOrigins: List<String> = emptyList(),
 ) = Services(
     db = TestDb.db,
     plaid = plaid,
@@ -152,7 +153,7 @@ fun testServices(
     verifyWebhooks = verifyWebhooks,
     firebaseProjectId = "qualityspend-test",
     devAuthEnabled = true,
-    corsOrigins = emptyList(),
+    corsOrigins = corsOrigins,
     minClientVersions = minClientVersions,
     plaidWebRedirectUris = plaidWebRedirectUris,
     schedulerFactory = { RecordingScheduler() },
@@ -167,12 +168,13 @@ fun apiTest(
     savingsJobFactory: (com.qualityspend.db.Db, java.time.Clock) -> com.qualityspend.service.SavingsJob = ::SavingsJob,
     minClientVersions: Map<String, String> = emptyMap(),
     plaidWebRedirectUris: List<String> = emptyList(),
+    corsOrigins: List<String> = emptyList(),
     block: suspend ApplicationTestBuilder.(Services) -> Unit,
 ) {
     TestDb.reset()
     val services = testServices(
         plaid, clock = clock, savingsJobFactory = savingsJobFactory, minClientVersions = minClientVersions,
-        plaidWebRedirectUris = plaidWebRedirectUris,
+        plaidWebRedirectUris = plaidWebRedirectUris, corsOrigins = corsOrigins,
     )
     testApplication {
         application { module(services) }

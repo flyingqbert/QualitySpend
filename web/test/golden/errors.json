@@ -1,0 +1,292 @@
+{
+  "offline": {
+    "kind": "offline",
+    "readMessage": "You're offline. Try again.",
+    "message": "You're offline. Changes weren't saved."
+  },
+  "cases": [
+    {
+      "status": 401,
+      "code": "unauthorized",
+      "message": "Missing or invalid token",
+      "field": null,
+      "expected": {
+        "kind": "unauthorized",
+        "readMessage": "Sign in again to continue.",
+        "message": "Sign in again to continue."
+      }
+    },
+    {
+      "status": 401,
+      "code": "device_signed_out",
+      "message": "This device was signed out",
+      "field": null,
+      "expected": {
+        "kind": "device_signed_out",
+        "readMessage": "This device was signed out. Sign in again.",
+        "message": "This device was signed out. Sign in again."
+      }
+    },
+    {
+      "status": 401,
+      "code": "account_deleted",
+      "message": "Account deleted",
+      "field": null,
+      "expected": {
+        "kind": "account_deleted",
+        "readMessage": "Your account was deleted. Sign in to start a new one.",
+        "message": "Your account was deleted. Sign in to start a new one."
+      }
+    },
+    {
+      "status": 401,
+      "code": null,
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "unauthorized",
+        "readMessage": "Sign in again to continue.",
+        "message": "Sign in again to continue."
+      }
+    },
+    {
+      "status": 409,
+      "code": "needs_reauth",
+      "message": "Item needs re-auth",
+      "field": null,
+      "expected": {
+        "kind": "needs_reauth",
+        "readMessage": "The bank needs you to sign in again.",
+        "message": "The bank needs you to sign in again."
+      }
+    },
+    {
+      "status": 409,
+      "code": "duplicate_name",
+      "message": "A category named Groceries already exists",
+      "field": null,
+      "expected": {
+        "kind": "duplicate_name",
+        "readMessage": "A category named Groceries already exists",
+        "message": "A category named Groceries already exists"
+      }
+    },
+    {
+      "status": 409,
+      "code": "duplicate_name",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "duplicate_name",
+        "readMessage": "That name is already used.",
+        "message": "That name is already used."
+      }
+    },
+    {
+      "status": 409,
+      "code": "duplicate_rule",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "duplicate_rule",
+        "readMessage": "You already have a rule for that. Edit it instead.",
+        "message": "You already have a rule for that. Edit it instead."
+      }
+    },
+    {
+      "status": 400,
+      "code": "split_mismatch",
+      "message": "Split lines must add up to $23.85",
+      "field": null,
+      "expected": {
+        "kind": "split_mismatch",
+        "readMessage": "Split lines must add up to $23.85",
+        "message": "Split lines must add up to $23.85"
+      }
+    },
+    {
+      "status": 400,
+      "code": "split_mismatch",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "split_mismatch",
+        "readMessage": "Split lines must add up to the total.",
+        "message": "Split lines must add up to the total."
+      }
+    },
+    {
+      "status": 409,
+      "code": "already_linked",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "already_linked",
+        "readMessage": "This bank login is already linked.",
+        "message": "This bank login is already linked."
+      }
+    },
+    {
+      "status": 404,
+      "code": "not_found",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "not_found",
+        "readMessage": "It's no longer there.",
+        "message": "It's no longer there."
+      }
+    },
+    {
+      "status": 404,
+      "code": "not_found",
+      "message": "Goal not found",
+      "field": null,
+      "expected": {
+        "kind": "not_found",
+        "readMessage": "Goal not found",
+        "message": "Goal not found"
+      }
+    },
+    {
+      "status": 404,
+      "code": null,
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "not_found",
+        "readMessage": "It's no longer there.",
+        "message": "It's no longer there."
+      }
+    },
+    {
+      "status": 400,
+      "code": "bad_request",
+      "message": "Goal must be more than $0",
+      "field": "goalCents",
+      "expected": {
+        "kind": "validation",
+        "readMessage": "Goal must be more than $0",
+        "message": "Goal must be more than $0",
+        "field": "goalCents"
+      }
+    },
+    {
+      "status": 400,
+      "code": "bad_request",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "Check what you entered.",
+        "message": "Check what you entered.",
+        "field": null
+      }
+    },
+    {
+      "status": 400,
+      "code": "missing_device",
+      "message": "X-Device-Id header is required",
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "X-Device-Id header is required",
+        "message": "X-Device-Id header is required",
+        "field": null
+      }
+    },
+    {
+      "status": 409,
+      "code": "goal_closed",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "This goal is complete. Reopen it to change its history.",
+        "message": "This goal is complete. Reopen it to change its history.",
+        "field": null
+      }
+    },
+    {
+      "status": 409,
+      "code": "already_paid",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "That purchase is already paid from a goal.",
+        "message": "That purchase is already paid from a goal.",
+        "field": null
+      }
+    },
+    {
+      "status": 426,
+      "code": "upgrade_required",
+      "message": "This version of QualitySpend is no longer supported. Update the app to keep going.",
+      "field": null,
+      "expected": {
+        "kind": "upgrade_required",
+        "readMessage": "This version of QualitySpend is out of date. Update the app to keep going.",
+        "message": "This version of QualitySpend is out of date. Update the app to keep going."
+      }
+    },
+    {
+      "status": 426,
+      "code": null,
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "upgrade_required",
+        "readMessage": "This version of QualitySpend is out of date. Update the app to keep going.",
+        "message": "This version of QualitySpend is out of date. Update the app to keep going."
+      }
+    },
+    {
+      "status": 502,
+      "code": "plaid_error",
+      "message": "ITEM_LOGIN_REQUIRED",
+      "field": null,
+      "expected": {
+        "kind": "plaid",
+        "readMessage": "The bank connection had a problem. Try again.",
+        "message": "The bank connection had a problem. Try again."
+      }
+    },
+    {
+      "status": 500,
+      "code": "internal",
+      "message": "Something went wrong",
+      "field": null,
+      "expected": {
+        "kind": "server",
+        "readMessage": "Couldn't load. Try again.",
+        "message": "Something went wrong. Try again.",
+        "code": "internal"
+      }
+    },
+    {
+      "status": 409,
+      "code": "paid_from_savings",
+      "message": "Paid from savings",
+      "field": null,
+      "expected": {
+        "kind": "server",
+        "readMessage": "Couldn't load. Try again.",
+        "message": "Something went wrong. Try again.",
+        "code": "paid_from_savings"
+      }
+    },
+    {
+      "status": 503,
+      "code": null,
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "server",
+        "readMessage": "Couldn't load. Try again.",
+        "message": "Something went wrong. Try again.",
+        "code": "http_503"
+      }
+    }
+  ]
+}

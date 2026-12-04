@@ -1,3 +1,48 @@
 # Website
 
-Next.js app that calls the same backend API. Not started yet.
+Next.js (App Router, static export) client for the same backend as the apps. Plan, routes and phases: [`PLAN.md`](PLAN.md).
+P0 is in: design system + `/_catalog`, API client, app shell, dev-user sign-in, Accounts (appearance, signed-in devices,
+sign out of this device). The other sections show a "Not on the web yet" placeholder.
+
+## Run locally
+
+Toolchain: Node 22 and pnpm 10 (`.nvmrc`, `engines`). On Matt's Mac:
+`export PATH="/opt/homebrew/opt/node@22/bin:$HOME/.local/pnpm10/bin:$PATH"`.
+
+1. **Backend** (repo root): Postgres running (`brew services start postgresql@16`), `.env` with `APP_ENV=local` and
+   `DEV_AUTH_ENABLED=true`, then `./gradlew :backend:run` (API on http://localhost:8080). Locally the API allows the web
+   dev server's origin (http://localhost:3000) without any CORS setting; set `CORS_ORIGINS` to allow others.
+2. **Web** (this folder): `pnpm install`, then `pnpm dev` → http://localhost:3000. The `dev` script turns on the dev
+   user (`NEXT_PUBLIC_DEV_AUTH=1`); the API defaults to http://localhost:8080 (`NEXT_PUBLIC_API_BASE_URL` to change it,
+   or the Server field on the sign-in screen).
+3. **Sign in** with **Continue as dev user** (default user `matt`, i.e. `Authorization: Bearer dev-matt`; the same user
+   as the Android debug build's dev sign-in shows the same data). Accounts › Signed-in devices lists this browser as
+   "Chrome on Mac" (platform `web`).
+
+The dev user only exists in builds with `NEXT_PUBLIC_DEV_AUTH=1` **and** a local API (`localhost`, `127.0.0.1`,
+`*.localhost`); production builds don't contain it (`pnpm build` fails if they do). Google/Apple/email sign-in comes once
+the web app is registered in Firebase.
+
+## Commands
+
+```bash
+pnpm dev            # dev server on :3000
+pnpm check          # API types fresh, typecheck, lint, unit + golden tests, production build (+ catalog/dev-auth checks)
+pnpm e2e            # Playwright: catalog + shell snapshots (light/dark/150% at 1280 and 390) and axe, API mocked
+pnpm e2e:update     # re-record snapshots (open the PNGs in e2e/__screenshots__ and look before committing)
+pnpm api:types      # regenerate src/api/schema.d.ts after ./gradlew :backend:openApi
+pnpm golden         # re-export test/golden + test/fixtures from :shared (./gradlew :shared:exportWebGolden)
+pnpm build:catalog && pnpm serve:catalog   # the dev export (catalog + dev user) on :3100
+```
+
+## Layout
+
+| Path | What |
+|---|---|
+| `src/api/` | generated `schema.d.ts`, `client.ts` (headers, 15s timeout, 401 single-flight refresh, terminal codes, 426), `errors.ts` (AppError port) |
+| `src/auth/` | `SessionProvider` (session, sign-out, upgrade flag), `devAuth.ts` (dev user, dev builds only) |
+| `src/data/` | TanStack Query hooks per area (query keys mirror the shared repositories) |
+| `src/display/` | TypeScript ports of `:shared` formatters, golden-tested against `test/golden/` |
+| `src/shell/` | app frame (sidebar / rail / phone tabs), theme, version check, providers |
+| `src/features/` | screens |
+| `src/ui/` | design system (twins of Android's `ui/designsystem/`) |
