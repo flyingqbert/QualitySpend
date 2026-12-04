@@ -10,11 +10,15 @@ import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, mockApi, MOD
 
 test.use({ userAgent: CHROME_ON_MAC, timezoneId: "America/Chicago" });
 
-async function open(page: Page, path: string, opts: { colorScheme?: "light" | "dark"; fontScale?: number; rows?: (rows: Txn[]) => Txn[]; count?: string } = {}) {
-  const { colorScheme = "light", fontScale = 1, rows, count = "6 to review · newest first" } = opts;
+async function open(
+  page: Page,
+  path: string,
+  opts: { colorScheme?: "light" | "dark"; fontScale?: number; rows?: (rows: Txn[]) => Txn[]; count?: string; delayMs?: (method: string, path: string, body: unknown) => number } = {},
+) {
+  const { colorScheme = "light", fontScale = 1, rows, count = "6 to review · newest first", delayMs } = opts;
   await page.clock.setFixedTime(new Date("2026-11-28T21:00:00Z"));
   await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-  const sent = await mockApi(page, { rows });
+  const sent = await mockApi(page, { rows, delayMs });
   await signedIn(page);
   // Every pointer press and key press the person makes, from here on (the tap-count guarantee).
   await page.addInitScript(() => {
@@ -197,6 +201,23 @@ test.describe("review behavior (desktop)", () => {
     await expect(pane(page).getByRole("heading", { level: 2, name: "Caribou Coffee" })).toBeVisible();
     await expect.poll(reviewed).toEqual(["/v1/transactions/txn-chipotle", "/v1/transactions/txn-amazon"]);
     expect(sent.filter((r) => r.method === "PATCH")).toHaveLength(2);
+  });
+
+  test("a slow category save doesn't replace the sentence announced after digit + Enter", async ({ page }) => {
+    // The category PATCH answers after Mark reviewed has advanced and announced (the race a fast digit + Enter hits).
+    const slowFile = (method: string, _path: string, body: unknown) => (method === "PATCH" && !!body && typeof body === "object" && "categoryId" in body ? 800 : 0);
+    const sent = await open(page, "/review/?id=txn-amazon", { delayMs: slowFile });
+    await expect(pane(page).getByRole("heading", { level: 2, name: "Amazon" })).toBeFocused();
+    const household = (await pane(page).getByRole("radio", { name: "Household" }).locator("kbd").textContent())!;
+    await page.keyboard.press(household);
+    await page.keyboard.press("Enter");
+    const sentence = "Filed Amazon as Household. Next: Caribou Coffee, $6.45. 4 left."; // Chipotle is still in the queue
+    await announced(page, sentence);
+    // After the slow save lands, the announcement is still the one shown.
+    await expect.poll(() => sent.filter((r) => r.method === "PATCH").length).toBe(2);
+    await page.waitForTimeout(300);
+    await expect(page.getByRole("status").filter({ hasText: "filed under" })).toHaveCount(0);
+    await announced(page, sentence);
   });
 
   test("J/K and arrows move in the list and open the row; Esc returns to the list; Skip moves on", async ({ page }) => {

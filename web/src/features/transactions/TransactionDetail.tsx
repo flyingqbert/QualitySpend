@@ -162,14 +162,24 @@ function DetailBody({ t, onClose, usage, inSheet, review }: { t: Txn; onClose: (
     return !r.ok;
   };
 
+  /**
+   * Each edit's confirmation toast shows only if no newer edit started meanwhile. A toast waits for the server, so
+   * without this a slow "filed under" answer would land after (and replace) the next action's toast, e.g. the sentence
+   * announced after digit + Enter in Review. Failures are always said.
+   */
+  const latestAction = useRef(0);
+  const startAction = () => ++latestAction.current;
+
   const pick = async (o: CategoryOption) => {
     setAllOpen(false);
     const previous = t;
     const rule = always && o.id !== null;
     if (o.id === t.categoryId && !rule) return;
+    const action = startAction();
     if (o.id !== t.categoryId && failed(await writer.categorize(t, o.id))) return;
     const ruleOk = rule ? await addRule(writer, t.merchant, o.id!, toast.show) : false;
     setAlways(false);
+    if (action !== latestAction.current) return;
     undoable(`${t.merchant} filed under ${categoryName(o.id)}.${ruleOk ? " Rule added." : ""}`, previous);
   };
 
@@ -177,9 +187,11 @@ function DetailBody({ t, onClose, usage, inSheet, review }: { t: Txn; onClose: (
     if (review) return reviewAndAdvance(review);
     const previous = t;
     const rule = always && t.categoryId !== null;
+    const action = startAction();
     if (failed(await writer.markReviewed(t))) return;
     const ruleOk = rule ? await addRule(writer, t.merchant, t.categoryId!, toast.show) : false;
     setAlways(false);
+    if (action !== latestAction.current) return;
     undoable(`${t.merchant} marked reviewed.${ruleOk ? " Rule added." : ""}`, previous);
   };
 
@@ -194,6 +206,7 @@ function DetailBody({ t, onClose, usage, inSheet, review }: { t: Txn; onClose: (
     const rule = always && row.categoryId !== null && !isSplit(row);
     const sentence = r.onAdvance(row, rule);
     if (sentence === null) return;
+    startAction();
     const undo = () =>
       void writer.restore(row).then((res) => {
         if (!failed(res)) r.onRestored(row);
@@ -212,7 +225,9 @@ function DetailBody({ t, onClose, usage, inSheet, review }: { t: Txn; onClose: (
 
   const setExcluded = async (excluded: boolean) => {
     const previous = t;
+    const action = startAction();
     if (failed(await writer.setExcluded(t, excluded))) return;
+    if (action !== latestAction.current) return;
     undoable(excluded ? `${t.merchant} left out of budgets.` : `${t.merchant} counts in budgets again.`, previous);
   };
 

@@ -32,7 +32,7 @@ export type Txn = Omit<(typeof page1.items)[number], "note"> & { note: string | 
 export type Sent = { method: string; path: string; query: URLSearchParams; body: unknown };
 
 /** A tiny in-memory backend: lists filter and sort like the server for the fields the fixtures use; PATCH saves. */
-export async function mockApi(page: Page, options: { rows?: (rows: Txn[]) => Txn[] } = {}) {
+export async function mockApi(page: Page, options: { rows?: (rows: Txn[]) => Txn[]; delayMs?: (method: string, path: string, body: unknown) => number } = {}) {
   const rows: Txn[] = (options.rows ?? ((r) => r))(structuredClone(page1.items));
   const sent: Sent[] = [];
   const matches = (t: Txn, q: URLSearchParams) => {
@@ -76,6 +76,8 @@ export async function mockApi(page: Page, options: { rows?: (rows: Txn[]) => Txn
     }
     const one = /^\/v1\/transactions\/([^/]+)$/.exec(path);
     if (one && get) return json(200, rows.find((t) => t.id === one[1]));
+    const delay = options.delayMs?.(req.method(), path, body) ?? 0;
+    if (delay > 0) await new Promise((r) => setTimeout(r, delay));
     if (one && req.method() === "PATCH") {
       const i = rows.findIndex((t) => t.id === one[1]);
       const u = body as Record<string, unknown>;
