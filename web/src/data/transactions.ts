@@ -5,6 +5,7 @@ import { call, unwrap, type Api, type ApiResult } from "@/api/client";
 import { fromCode, type AppError } from "@/api/errors";
 import type { components } from "@/api/schema";
 import { useApi } from "@/auth/SessionProvider";
+import { splitMismatchText } from "@/display/split";
 import { applyRow, findCached, txKeys, undoTouches, type Touch, type TxnPage, type TxnPages } from "./txnCache";
 import { EMPTY_FILTER, toBulkFilter, toQuery, type Txn, type TxnFilter } from "./txnFilter";
 import { WriteQueue } from "./writeQueue";
@@ -258,6 +259,21 @@ export class TxnWriter {
   }
 
   /**
+   * Splits it across categories (shared `setSplits`; empty = un-split). Lines that don't add up to the amount are
+   * refused here first (`split_mismatch`, as the server would); the row shows its new lines at once.
+   */
+  setSplits(row: Txn, splits: readonly { categoryId: string; amountCents: number }[]): Promise<ApiResult<Txn>> {
+    const lines = splits.map((s) => ({ categoryId: s.categoryId, amountCents: s.amountCents }));
+    const mismatch = lines.length ? splitMismatchText(row.amountCents, lines.map((l) => l.amountCents)) : null;
+    if (mismatch) return Promise.resolve({ ok: false, error: fromCode(400, "split_mismatch", mismatch) });
+    const id = row.id;
+    return this.write(id, (t) => ({ ...t, splits: lines }), async () => {
+      const result = await call(this.api.PUT("/v1/transactions/{id}/splits", { params: { path: { id } }, body: { splits: lines } }));
+      return { result, row: result.ok ? result.value : null };
+    });
+  }
+
+  /**
    * Undo: puts [previous] back exactly (category and its source, review state, labels, excluded), then its split
    * lines if they changed. Optimistic like every edit.
    */
@@ -437,9 +453,9 @@ export class TxnWriter {
       }
     });
     if (this.queue.idle) {
-      // Freshness map: totals, Overview and budgets move with any transaction write; rows are already the server's
-      // (unless a bulk change didn't send them).
-      const keys: (readonly unknown[])[] = [txKeys.summaries, ["overview"], ["budgets"]];
+      // Freshness map: totals, Overview, budgets and bills (a labeled payment fills its card) move with any
+      // transaction write; rows are already the server's (unless a bulk change didn't send them).
+      const keys: (readonly unknown[])[] = [txKeys.summaries, ["overview"], ["budgets"], ["bills"]];
       if (this.refetchRows) keys.push(txKeys.lists, ["transaction"], txKeys.reviewQueue);
       this.refetchRows = false;
       for (const key of keys) void this.qc.invalidateQueries({ queryKey: key });

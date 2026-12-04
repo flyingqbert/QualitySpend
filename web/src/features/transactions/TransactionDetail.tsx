@@ -48,6 +48,7 @@ import {
   useToastClearance,
 } from "@/ui";
 import { reviewKey, SHORTCUT_SCOPE } from "@/ui/keys";
+import { SplitEntryRow, SplitSummary } from "../split/SplitEntry";
 import { alwaysRuleText, capInline, categoryOptions, categorySourceText, metaLine, type CategoryOption } from "./rowModel";
 import styles from "./TransactionDetail.module.css";
 
@@ -346,14 +347,7 @@ function DetailBody({ t, onClose, usage, inSheet, review }: { t: Txn; onClose: (
           <h3 id={`split-${t.id}`} className={styles.sectionTitle}>
             Split across categories
           </h3>
-          <ListCard as="ul" aria-labelledby={`split-${t.id}`}>
-            {t.splits.map((s) => (
-              <li key={s.categoryId} className={styles.splitLine}>
-                <span>{categoryName(s.categoryId)}</span>
-                <span className="num">{formatMoney(s.amountCents)}</span>
-              </li>
-            ))}
-          </ListCard>
+          <SplitSummary t={t} nameOf={(id) => categories.find((c) => c.id === id)?.name} headingId={`split-${t.id}`} />
         </section>
       ) : (
         <section className={styles.section} aria-labelledby={`cat-${t.id}`}>
@@ -399,6 +393,8 @@ function DetailBody({ t, onClose, usage, inSheet, review }: { t: Txn; onClose: (
       )}
 
       <Labels t={t} writer={writer} onError={(m) => toast.show({ message: m })} />
+      {/* Android's order: the Split entry sits under the labels (a split row has Edit split in its summary instead). */}
+      {isSplit(t) ? null : <SplitEntryRow t={t} />}
       <Note t={t} writer={writer} onError={(m) => toast.show({ message: m })} />
 
       <ListCard className={styles.switchCard}>

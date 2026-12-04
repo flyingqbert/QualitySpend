@@ -43,6 +43,7 @@ import {
   ListCard,
   MoneyField,
   MonthSwitcher,
+  NavigationRow,
   OverByText,
   RollsOverChip,
   SegmentedControl,
@@ -51,6 +52,7 @@ import {
   useToast,
 } from "@/ui";
 import { localToday } from "../transactions/TransactionsScreen";
+import { Bills } from "./Bills";
 import { SpendingBar } from "./SpendingBar";
 import { BUDGETS } from "./strings";
 import styles from "./BudgetsScreen.module.css";
@@ -77,7 +79,7 @@ const transactionsHref = (month: string, categoryId: string) => `/transactions/?
  * `?month=` the month (this month by default; up to next month, as Android). Spending: the spending bar (+ its table),
  * Uncategorized, and every category most spent first. From 1024px the categories are a table; selecting one opens its
  * panel beside it (`?category=`) with the month override and its transactions. Below 1024px a row opens that
- * category's transactions, as on Android. Saving and Bills come in a later phase.
+ * category's transactions, as on Android. Bills: the month's bill cards (Bills.tsx). Saving comes in a later phase.
  */
 export function BudgetsScreen() {
   const params = useSearchParams();
@@ -114,14 +116,17 @@ export function BudgetsScreen() {
       <PageHeader
         title={BUDGETS.title}
         actions={
-          view === "spending" ? (
+          view === "saving" ? null : (
             <>
               <MonthSwitcher month={month} options={options} onChange={(m) => go({ month: m, category: null })} />
-              <ButtonLink href={`/budgets/edit/?month=${month}`} icon="Edit">
-                {BUDGETS.edit}
-              </ButtonLink>
+              {/* Edit budgets is about the month's categories: only on Spending (as Android). */}
+              {view === "spending" ? (
+                <ButtonLink href={`/budgets/edit/?month=${month}`} icon="Edit">
+                  {BUDGETS.edit}
+                </ButtonLink>
+              ) : null}
             </>
-          ) : null
+          )
         }
       />
       <div className={styles.viewBar}>
@@ -137,8 +142,10 @@ export function BudgetsScreen() {
       <div role="tabpanel" id={`budgets-${view}`} aria-label={BUDGETS.views[viewIndex]} className={styles.panel}>
         {view === "spending" ? (
           <Spending month={month} selectedCategory={params.get("category")} onSelectCategory={(id) => go({ category: id }, true)} />
+        ) : view === "bills" ? (
+          <Bills month={month} />
         ) : (
-          <EmptyState icon={view === "saving" ? "Savings" : "Budgets"} title={BUDGETS.comingTitle} body={BUDGETS.comingBody(BUDGETS.views[viewIndex]!)} />
+          <EmptyState icon="Savings" title={BUDGETS.comingTitle} body={BUDGETS.comingBody(BUDGETS.views[viewIndex]!)} />
         )}
       </div>
     </>
@@ -203,6 +210,17 @@ function Spending({ month, selectedCategory, onSelectCategory }: { month: string
           <CategoryList month={data.month} lines={lines} piece={piece} />
         )}
       </div>
+      <ListCard>
+        <NavigationRow
+          title={BUDGETS.manageCategories}
+          icon="Categories"
+          href="/categories/"
+          onClick={(e) => {
+            e.preventDefault();
+            router.push("/categories/");
+          }}
+        />
+      </ListCard>
     </div>
   );
   if (!selectedLine) return main;

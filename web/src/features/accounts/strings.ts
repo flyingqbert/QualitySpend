@@ -3,6 +3,7 @@
  * shared `AccountsDisplay` and the card/row formatters (`src/display/accounts.ts`, golden-tested).
  */
 export const ACCOUNTS = {
+  manageCategories: "Manage categories",
   title: "Accounts",
   banks: "Banks",
   loading: "Loading accounts",

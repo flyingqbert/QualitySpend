@@ -15,7 +15,7 @@ export {
   PaidFromChip,
   RollsOverChip,
 } from "./components/Chips";
-export { TextField, MoneyField, TextAreaField, type TextFieldProps, type MoneyFieldProps, type TextAreaFieldProps } from "./components/TextField";
+export { TextField, MoneyField, TextAreaField, SelectField, type TextFieldProps, type MoneyFieldProps, type TextAreaFieldProps, type SelectFieldProps } from "./components/TextField";
 export { SegmentedControl, type SegmentedControlProps } from "./components/SegmentedControl";
 export { Sheet, type SheetProps } from "./components/Sheet";
 export { ConfirmDialog, type ConfirmDialogProps } from "./components/ConfirmDialog";

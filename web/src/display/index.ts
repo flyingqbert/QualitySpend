@@ -139,3 +139,33 @@ export {
   type TypedBudget,
   type TypedBudgetTotals,
 } from "./budgets";
+export {
+  splitBalance,
+  splitAutoAmount,
+  typedLineCents,
+  typedSplitBalance,
+  autoLineText,
+  lineAmountCents,
+  splitMismatchText,
+  splitSummary,
+  splitOfTotal,
+  splitCaption,
+  type SplitBalance,
+} from "./split";
+export {
+  billSubtitle,
+  billAmountText,
+  billAccessibilityText,
+  billQuiet,
+  billTotals,
+  billStats,
+  billPointCaption,
+  billPayeeChanges,
+  billBarHeights,
+  billMonthLetter,
+  type BillCardLike,
+  type BillMonthLike,
+  type BillPointLike,
+  type BillTotalsDisplay,
+} from "./bills";
+export { categoryCaption, nameClash, localNameProblem, categoryMovedText, type CategoryLike, type NameProblem } from "./categories";

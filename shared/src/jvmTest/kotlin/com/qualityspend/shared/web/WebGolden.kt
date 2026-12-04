@@ -1,6 +1,9 @@
 package com.qualityspend.shared.web
 
 import com.qualityspend.shared.api.AccountDto
+import com.qualityspend.shared.api.BillCardDto
+import com.qualityspend.shared.api.BillMonthDto
+import com.qualityspend.shared.api.BillPointDto
 import com.qualityspend.shared.api.BudgetLineDto
 import com.qualityspend.shared.api.BudgetMonthDto
 import com.qualityspend.shared.api.CategoryDto
@@ -65,6 +68,19 @@ import com.qualityspend.shared.display.typedBudgetTotals
 import com.qualityspend.shared.display.uncategorizedCaption
 import com.qualityspend.shared.display.text
 import com.qualityspend.shared.display.deviceSubtitle
+import com.qualityspend.shared.display.caption
+import com.qualityspend.shared.display.formatSigned
+import com.qualityspend.shared.display.payeeChanges
+import com.qualityspend.shared.display.splitAutoAmount
+import com.qualityspend.shared.display.splitBalance
+import com.qualityspend.shared.display.stats
+import com.qualityspend.shared.display.subtitle
+import com.qualityspend.shared.fake.FakeBills
+import com.qualityspend.shared.model.BillCard
+import com.qualityspend.shared.model.BillMonth
+import com.qualityspend.shared.model.BillPoint
+import com.qualityspend.shared.model.toHistoryDto
+import com.qualityspend.shared.model.withTotals
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.BudgetLine
@@ -130,6 +146,9 @@ object WebGolden {
         "web/test/golden/overview.json" to pretty(overviewDisplay()),
         "web/test/golden/accounts.json" to pretty(accountsDisplay()),
         "web/test/golden/budgets.json" to pretty(budgetsDisplay()),
+        "web/test/fixtures/bills-2026-11.json" to pretty(QualitySpendJson.encodeToJsonElement(FakeBills.november.toWire().withTotals())),
+        "web/test/golden/bills.json" to pretty(billsDisplay()),
+        "web/test/golden/split.json" to pretty(splitDisplay()),
     )
 
     // ---------- Wire forms of the fake data (what the server would send) ----------
@@ -686,6 +705,112 @@ object WebGolden {
                 add(buildJsonObject {
                     put("rows", buildJsonArray { rows.forEach { r -> add(buildJsonObject { put("amountText", r.amountText); put("rollover", r.rollover) }) } })
                     put("totalCents", t.total.cents); put("totalText", t.totalText); put("budgetedCount", t.budgetedCount); put("rolloverCount", t.rolloverCount)
+                })
+            }
+        })
+    }
+
+    // ---------- Bills (Budgets › Bills) and the split editor's live balance ----------
+
+    private fun BillCard.toWire() = BillCardDto(
+        typeId, name, kind.wire, amount?.cents, payee, paid,
+        source = when {
+            fromLabel -> "label"
+            manual -> "manual"
+            carried -> "carried"
+            amount != null -> "entry"
+            else -> null
+        },
+        labelId = labelId, labelName = labelName,
+    )
+
+    private fun BillMonth.toWire() = BillMonthDto(month.toString(), cards.map { it.toWire() }, balanceBefore?.cents)
+
+    private fun BillPoint.toWire() = BillPointDto(month.toString(), amount?.cents, payee)
+
+    private fun billsDisplay(): JsonObject = buildJsonObject {
+        val nov = FakeBills.november
+        // November as sent; then shapes November lacks: no amount ("—"), last month's withholding, a bill typed in while
+        // paying, a payee that's just the card's name, and more going out than the balance (Left below $0).
+        val shapes = nov.copy(
+            cards = listOf(
+                nov.cards[0],
+                nov.cards[1].copy(amount = null, paid = false),
+                nov.cards[2].copy(manual = true, paid = false),
+                nov.cards[3].copy(payee = "phone"),
+                nov.cards[11].copy(carried = true),
+            ),
+            balanceBefore = Money(10_000),
+        )
+        val noBalance = nov.copy(balanceBefore = null)
+        put("months", buildJsonArray {
+            listOf("november" to nov, "shapes" to shapes, "noBalance" to noBalance).forEach { (name, b) ->
+                val dto = b.toWire().withTotals()
+                val m = dto.toDomain()
+                add(buildJsonObject {
+                    put("name", name)
+                    put("bills", QualitySpendJson.encodeToJsonElement(dto))
+                    put("billsTotalText", m.billsTotal.format())
+                    put("withholdingTotalText", m.withholdingTotal.format())
+                    put("balanceBeforeText", m.balanceBefore?.format())
+                    put("leftText", m.left?.formatSigned())
+                    put("billIds", buildJsonArray { m.bills.forEach { add(JsonPrimitive(it.typeId)) } })
+                    put("withholdingIds", buildJsonArray { m.withholding.forEach { add(JsonPrimitive(it.typeId)) } })
+                    put("cards", buildJsonArray {
+                        m.cards.forEach { c ->
+                            add(buildJsonObject {
+                                put("typeId", c.typeId); put("amountText", c.amountText); put("subtitle", c.subtitle)
+                                put("accessibilityText", c.accessibilityText)
+                            })
+                        }
+                    })
+                })
+            }
+        })
+        // Each November card's chart (GET /v1/bill-types/{id}/chart?month=2026-11), and one without any amount.
+        val charts = (nov.cards.map { it.typeId } + "bill-none").map { it to FakeBills.history(it, FakeBills.month) }
+        put("charts", buildJsonArray {
+            charts.forEach { (typeId, points) ->
+                val dto = points.map { it.toWire() }.toHistoryDto()
+                val h = dto.toDomain()
+                val st = h.stats()
+                add(buildJsonObject {
+                    put("typeId", typeId)
+                    put("chart", QualitySpendJson.encodeToJsonElement(dto))
+                    put("average", st.average); put("high", st.high); put("low", st.low)
+                    put("captions", buildJsonArray { h.points.forEach { add(JsonPrimitive(it.caption())) } })
+                    put("payeeChanges", buildJsonArray {
+                        h.points.payeeChanges().toSortedMap().forEach { (i, t) -> add(buildJsonObject { put("index", i); put("text", t) }) }
+                    })
+                })
+            }
+        })
+    }
+
+    private fun splitDisplay(): JsonObject = buildJsonObject {
+        // (transaction total, the lines' amounts) as typed into the split editor.
+        val cases = listOf(
+            6419L to listOf(3820L, 2599L),
+            6419L to listOf(6419L, 0L),
+            6419L to listOf(3820L, 2500L),
+            6419L to listOf(3820L, 2699L),
+            6419L to emptyList(),
+            100L to listOf(33L, 33L, 33L),
+            0L to listOf(0L),
+            -2500L to listOf(-1000L, -1500L),
+            -2500L to listOf(-1000L),
+            123456789L to listOf(100000000L, 23456789L),
+        )
+        put("cases", buildJsonArray {
+            cases.forEach { (total, lines) ->
+                val b = splitBalance(Money(total), lines.map(::Money))
+                add(buildJsonObject {
+                    put("totalCents", total)
+                    put("lineCents", buildJsonArray { lines.forEach { add(JsonPrimitive(it)) } })
+                    put("allocatedCents", b.allocated.cents); put("remainingCents", b.remaining.cents)
+                    put("fullyAllocated", b.fullyAllocated); put("text", b.text)
+                    put("allocatedText", b.allocated.format())
+                    put("autoCents", splitAutoAmount(Money(total), lines.map(::Money)).cents)
                 })
             }
         })

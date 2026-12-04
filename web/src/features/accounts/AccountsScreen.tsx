@@ -1,10 +1,12 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useSession } from "@/auth/SessionProvider";
 import { isLocalApiBase } from "@/config";
 import { useDeleteAccount, useDevices, useMe, useSignOutDevice, useSignOutThisDevice, type Device } from "@/data/account";
 import { useConnections } from "@/data/connections";
+import { useCategories } from "@/data/transactions";
 import { deviceSubtitle } from "@/display";
 import { isPreparing, usePlaidLink } from "@/features/plaid/PlaidLinkProvider";
 import { PageHeader } from "@/shell/AppShell";
@@ -46,6 +48,7 @@ export function AccountsScreen() {
       <div className={styles.columns}>
         <Banks />
         <div className={styles.stack}>
+          <ManageCategories />
           <Appearance />
           <Keyboard />
           <Devices />
@@ -66,6 +69,26 @@ function LinkAnother() {
     <Button variant="primary" icon="Plus" onClick={plaid.link} loading={isPreparing(plaid.preparing, { kind: "new" })} loadingText={ACCOUNTS.openingPlaid}>
       {ACCOUNTS.linkAnother}
     </Button>
+  );
+}
+
+/** Android's Settings card row: Manage categories, with how many there are. */
+function ManageCategories() {
+  const router = useRouter();
+  const count = useCategories().data?.length;
+  return (
+    <ListCard>
+      <NavigationRow
+        title={ACCOUNTS.manageCategories}
+        icon="Categories"
+        trailing={count === undefined ? undefined : String(count)}
+        href="/categories/"
+        onClick={(e) => {
+          e.preventDefault();
+          router.push("/categories/");
+        }}
+      />
+    </ListCard>
   );
 }
 

@@ -13,7 +13,6 @@
 .sectionHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-1) var(--s-3); }
 .sectionTitle { font-family: var(--font-body); font-size: var(--t-label); font-weight: 600; color: var(--muted); margin: 0; }
 .caption { font-size: var(--t-caption); color: var(--muted); }
-.splitLine { display: flex; justify-content: space-between; gap: var(--s-3); min-height: var(--row-min-h); align-items: center; padding: var(--s-2) var(--s-4); font-weight: 500; }
 /* Over budget: the one place warning is used here (CLAUDE.md), always with an icon and words. */
 .over { display: flex; align-items: center; gap: var(--s-2); margin: 0; color: var(--warning); font-size: var(--t-label); font-weight: 500; }
 .labelRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }

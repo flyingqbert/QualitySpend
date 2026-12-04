@@ -502,7 +502,7 @@ interface CategoriesRepository {
     suspend fun setBudget(id: String, monthlyBudget: Money?): ApiResult<Category>  // null = No budget (track only)
     suspend fun setRollover(id: String, rollover: Boolean): ApiResult<Category>
     suspend fun setArchived(id: String, archived: Boolean): ApiResult<Category>
-    suspend fun reorder(ids: List<String>): ApiResult<Unit>     // optimistic
+    suspend fun reorder(ids: List<String>): ApiResult<Unit>     // optimistic; ids = active order, archived appended
     suspend fun merge(id: String, intoId: String): ApiResult<Unit>
     fun nameOf(id: String?): String                             // "Uncategorized" for null
 }
@@ -613,4 +613,10 @@ Optimistic local patches cover what the user sees immediately (review count, row
 ### Notes for the app
 - `Transaction.suggestedCategoryId` gives the one-tap confirm; `categorize(id, null)` moves a row to Uncategorized.
 - `CategoriesRepository.create/rename` check duplicate names locally first (`DuplicateName`), then the server.
+- `CategoriesRepository.reorder(ids)` takes the **active** categories in their new order. `POST /v1/categories/reorder`
+  must list every category once (archived too, else 400), so the repository appends the ids it wasn't given (the
+  archived ones) in their current order: archived always sort after active. Apps never add them. The web's
+  `CategoryWriter.reorder` does the same.
+- Category edits: Android saves an edit as one call per changed field (`rename`, `setBudget`, `setRollover`); the web
+  sends one `PATCH /v1/categories/{id}` with only the changed fields (`categoryUpdate`). Both are valid server calls.
 - State flows are updated from Ktor's threads; collect them with `collectAsStateWithLifecycle()` as usual.

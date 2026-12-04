@@ -340,6 +340,18 @@ month switcher, Edit budgets, month override, Manage categories (incl. keyboard 
 *Done:* budget and bills numbers equal the golden JSON for November 2026; keyboard reorder test; **lint rule bans
 arithmetic on `*Cents`, `*Bp`, goal and retirement fields** outside `src/display` formatters and the split-balance
 helper.
+*As built (P3b), where the web differs from Android:*
+- Category edit saves in one `PATCH /v1/categories/{id}` with only the changed fields (Android: one call per field).
+- Reorder sends the active order with the archived ids appended (the server wants every category once). `:shared`'s
+  `CategoriesRepository.reorder` now does the same for Android and iOS; Android used to send active ids only, which the
+  server refused once anything was archived. Reorder also works by dragging, next to Move up / Move down.
+- Category Merge is deferred (Android has it in the editor).
+- The split editor has no labels section; labels stay on the transaction detail.
+- Bills is read-only on the web for now: cards, totals and month math as the server sends them, the 12-month chart and
+  setting a bill's label. Not built: card icons, typing an amount, Balance before, and the lock. A one-line note on
+  the tab says amounts are entered in the app.
+- A negative "Left" on Bills uses the warning color with its triangle, as Android's `BillsScreen` `MonthMath` does.
+  CLAUDE.md's warning list doesn't name it; open question for Matt (both apps change together if he says ink).
 
 **P4 Rules, savings goals, pay from savings.** Needs gaps 3, 4. Rules (editor with `RuleDraft.problems` rules, enable,
 reorder, apply to past, Run all rules); goals (panel, new/edit incl. paycheck picker + auto increase, add/take out,

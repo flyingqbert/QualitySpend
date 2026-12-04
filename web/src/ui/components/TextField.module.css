@@ -31,3 +31,8 @@
 .error { display: inline-flex; align-items: center; gap: var(--s-1); font-size: var(--t-caption); font-weight: 500; color: var(--ink); }
 .areaBox { align-items: stretch; padding-block: var(--s-1); }
 .area { resize: vertical; min-height: 3.5rem; line-height: 1.4; font-family: var(--font-body); }
+.select { width: 100%; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+.select:focus-visible { outline: none; border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.selectValue { flex: 1; min-width: 0; padding: 0.5rem 0; font-size: var(--t-body); overflow-wrap: anywhere; }
+.placeholder { color: var(--muted); }
+.chevron { flex: none; color: var(--muted); }

@@ -1,0 +1,150 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import createClient from "openapi-fetch";
+import type { ReactNode } from "react";
+import { describe, expect, it, vi } from "vitest";
+import bills from "../../../test/fixtures/bills-2026-11.json";
+import labels from "../../../test/fixtures/labels.json";
+import golden from "../../../test/golden/bills.json";
+import type { Api, ApiPaths } from "@/api/client";
+import { billKeys, type BillMonth } from "@/data/bills";
+import { ToastProvider } from "@/ui";
+import { Bills } from "./Bills";
+
+/**
+ * Budgets › Bills (PLAN §10 P3) against the typed client over a scripted fetch: November's cards, totals and math are
+ * the golden ones as the server sent them, a card's chart shows the server's average / high / low and each month's
+ * caption (arrow keys move between months), and setting a label shows at once and goes back if the server says no.
+ */
+
+const holder = vi.hoisted(() => ({ api: null as unknown as Api }));
+vi.mock("@/auth/SessionProvider", () => ({ useApi: () => holder.api }));
+
+const NOV = golden.months[0]!;
+const chart = (typeId: string) => golden.charts.find((c) => c.typeId === typeId)!;
+
+type Reply = { status: number; body?: unknown };
+type Script = (method: string, path: string, body: unknown) => Reply | Promise<Reply> | undefined;
+
+function setup(script: Script = () => undefined) {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  const requests: { method: string; path: string; query: URLSearchParams; body: unknown }[] = [];
+  holder.api = createClient<ApiPaths>({
+    baseUrl: "http://api.test",
+    Request: class extends Request {
+      constructor(input: RequestInfo | URL, init?: RequestInit) {
+        super(input, { ...init, signal: undefined });
+      }
+    },
+    fetch: async (req) => {
+      const url = new URL(req.url);
+      const path = url.pathname;
+      const text = await req.text();
+      const body = text ? JSON.parse(text) : undefined;
+      requests.push({ method: req.method, path, query: url.searchParams, body });
+      const history = /^\/v1\/bill-types\/([^/]+)\/chart$/.exec(path);
+      const reply: Reply = (await script(req.method, path, body)) ??
+        (req.method === "GET" && path === "/v1/bills/2026-11"
+          ? { status: 200, body: bills }
+          : history && req.method === "GET"
+            ? { status: 200, body: chart(history[1]!).chart }
+            : req.method === "GET" && path === "/v1/labels"
+              ? { status: 200, body: labels }
+              : { status: 404, body: { code: "not_found", message: "Not found", field: null } });
+      return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), { status: reply.status, headers: { "content-type": "application/json" } });
+    },
+  });
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={qc}>
+      <ToastProvider>{children}</ToastProvider>
+    </QueryClientProvider>
+  );
+  render(<Bills month="2026-11" />, { wrapper });
+  return { qc, requests };
+}
+
+describe("Bills", () => {
+  it("November's cards, totals and math are the golden ones, as the server sent them", async () => {
+    setup();
+    const billsSection = await screen.findByRole("region", { name: `Bills ${NOV.billsTotalText}` });
+    expect(within(billsSection).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(
+      NOV.billIds.map((id) => NOV.cards.find((c) => c.typeId === id)!.accessibilityText),
+    );
+    const withholding = screen.getByRole("region", { name: `Withholding ${NOV.withholdingTotalText}` });
+    expect(within(withholding).getAllByRole("button")).toHaveLength(NOV.withholdingIds.length);
+    const math = screen.getByRole("region", { name: "This month's math" });
+    expect(within(math).getAllByRole("definition").map((d) => d.textContent)).toEqual([NOV.balanceBeforeText, NOV.billsTotalText, NOV.withholdingTotalText, NOV.leftText]);
+    // Typing amounts isn't on the web yet: one plain line says where.
+    expect(screen.getByText("Amounts are entered in the app for now.")).toBeInTheDocument();
+  });
+
+  it("Left below $0 carries a warning icon; a card with no amount shows a dash", async () => {
+    const shapes = golden.months.find((m) => m.name === "shapes")!;
+    setup((method, path) => (method === "GET" && path === "/v1/bills/2026-11" ? { status: 200, body: shapes.bills } : undefined));
+    const math = await screen.findByRole("region", { name: "This month's math" });
+    const left = within(math).getAllByRole("definition").at(-1)!;
+    expect(left).toHaveTextContent(shapes.leftText!);
+    expect(left.querySelector("svg")).not.toBeNull();
+    expect(screen.getByRole("button", { name: shapes.cards.find((c) => c.typeId === "bill-gas")!.accessibilityText })).toHaveTextContent("—");
+  });
+
+  it("a month without a balance has no math", async () => {
+    const noBalance = golden.months.find((m) => m.name === "noBalance")!;
+    setup((method, path) => (method === "GET" && path === "/v1/bills/2026-11" ? { status: 200, body: noBalance.bills } : undefined));
+    await screen.findByRole("region", { name: `Bills ${noBalance.billsTotalText}` });
+    expect(screen.queryByRole("region", { name: "This month's math" })).toBeNull();
+  });
+
+  it("the empty month", async () => {
+    setup((method, path) => (method === "GET" && path === "/v1/bills/2026-11" ? { status: 200, body: { ...bills, cards: [], balanceBeforeCents: null, leftCents: null } } : undefined));
+    expect(await screen.findByRole("heading", { name: "No bills this month" })).toBeInTheDocument();
+  });
+
+  it("a failed load", async () => {
+    setup((method, path) => (method === "GET" && path === "/v1/bills/2026-11" ? { status: 500, body: { code: "internal", message: "boom", field: null } } : undefined));
+    expect(await screen.findByText("Couldn't load. Try again.")).toBeInTheDocument();
+  });
+
+  it("a card's chart: the server's average / high / low, each month's caption, arrow keys between months", async () => {
+    const { requests } = setup();
+    const user = userEvent.setup();
+    const phone = chart("bill-phone");
+    await user.click(await screen.findByRole("button", { name: NOV.cards.find((c) => c.typeId === "bill-phone")!.accessibilityText }));
+    const dialog = await screen.findByRole("dialog", { name: "Phone" });
+    expect(within(dialog).getByText("Now: AT&T")).toBeInTheDocument();
+    const bars = await within(dialog).findByRole("group", { name: "Phone, last 12 months" });
+    expect(within(bars).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(phone.captions);
+    expect(requests.find((r) => r.path === "/v1/bill-types/bill-phone/chart")?.query.get("month")).toBe("2026-11");
+    expect(within(dialog).getAllByRole("definition").map((d) => d.textContent)).toEqual([phone.average, phone.high, phone.low]);
+    expect(within(dialog).getByText(phone.captions[11]!, { selector: "p" })).toBeInTheDocument();
+    within(bars).getAllByRole("button")[11]!.focus();
+    await user.keyboard("{ArrowLeft}");
+    expect(within(bars).getAllByRole("button")[10]).toHaveFocus();
+    expect(within(bars).getAllByRole("button")[10]).toHaveAttribute("aria-pressed", "true");
+    expect(within(dialog).getByText(phone.captions[10]!, { selector: "p" })).toBeInTheDocument();
+  });
+
+  it("withholding has no label; a bill's label is set at once and goes back if the server says no", async () => {
+    const reply = { resolve: (() => {}) as (r: Reply) => void };
+    const { qc, requests } = setup((method) => (method === "PATCH" ? new Promise<Reply>((res) => (reply.resolve = res)) : undefined));
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: NOV.cards.find((c) => c.typeId === "bill-gas")!.accessibilityText }));
+    const dialog = await screen.findByRole("dialog", { name: "Gas" });
+    await user.click(within(dialog).getByRole("button", { name: "Label Bill: Gas" }));
+    const picker = await screen.findByRole("dialog", { name: "Label for Gas" });
+    await user.click(within(picker).getByRole("radio", { name: "Kids" }));
+    await waitFor(() => expect(qc.getQueryData<BillMonth>(billKeys.month("2026-11"))!.cards.find((c) => c.typeId === "bill-gas")!.labelName).toBe("Kids"));
+    expect(requests.find((r) => r.method === "PATCH")).toMatchObject({ path: "/v1/bill-types/bill-gas", body: { labelId: "label-kids" } });
+    expect(within(screen.getByRole("dialog", { name: "Gas" })).getByRole("button", { name: "Label Kids" })).toBeInTheDocument();
+    await act(async () => reply.resolve({ status: 500, body: { code: "internal", message: "boom", field: null } }));
+    expect(await screen.findByText("Something went wrong. Try again.")).toBeInTheDocument();
+    expect(qc.getQueryData<BillMonth>(billKeys.month("2026-11"))!.cards.find((c) => c.typeId === "bill-gas")!.labelName).toBe("Bill: Gas");
+
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: NOV.cards.find((c) => c.typeId === "bill-min")!.accessibilityText }));
+    const min = await screen.findByRole("dialog", { name: "Account Min Balance" });
+    expect(within(min).queryByRole("button", { name: /^Label/ })).toBeNull();
+  });
+});

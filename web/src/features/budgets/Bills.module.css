@@ -1,0 +1,66 @@
+.bills { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+.section { display: flex; flex-direction: column; gap: var(--s-2); }
+.sectionHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-1) var(--s-3); margin: var(--s-1) 0 0; font-size: var(--t-card-title); }
+.sectionTitle { font-family: var(--font-heading); font-weight: 600; }
+.sectionTotal { font-family: var(--font-body); font-size: var(--t-body); font-weight: 500; }
+.small { margin: 0; font-size: var(--t-caption); color: var(--muted); }
+
+/* Cards: two across on a phone, more on wider screens; one across at large text (no clipping). */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: var(--s-2); list-style: none; margin: 0; padding: 0; }
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  min-height: 4.75rem;
+  padding: 0.625rem var(--s-3);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-card);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.card:hover { background: color-mix(in srgb, var(--ink) 3%, var(--surface)); }
+.cardName { font-size: var(--t-caption); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cardAmount { font-size: var(--t-body); font-weight: 500; }
+.quiet { color: var(--muted); }
+.cardFoot { display: flex; align-items: center; gap: var(--s-1); min-height: 1.125rem; }
+.cardPayee { flex: 1; min-width: 0; font-size: var(--t-caption); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.paid { flex: none; color: var(--muted); }
+
+/* Balance before − Bills − Withholding = Left. */
+.math { padding: var(--s-3) var(--s-4); }
+.mathList { display: flex; flex-direction: column; gap: var(--s-1); margin: 0; }
+.mathRow { display: flex; justify-content: space-between; gap: var(--s-3); font-size: var(--t-label); }
+.mathRow dt { color: var(--muted); }
+.mathRow dd { margin: 0; color: var(--ink); }
+.leftRow { margin-top: var(--s-1); padding-top: var(--s-2); border-top: 1px solid var(--hairline); font-size: var(--t-body); font-weight: 500; }
+.leftRow dt { color: var(--ink); }
+.leftRow dd { display: inline-flex; align-items: center; gap: var(--s-1); }
+.leftRow dd.negative { color: var(--warning); }
+
+/* ---- The card's sheet ---- */
+.sheet { display: flex; flex-direction: column; gap: var(--s-3); padding-bottom: var(--s-2); }
+.posted { display: flex; gap: var(--s-2); margin: 0; padding: 0.625rem var(--s-3); background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-control); font-size: var(--t-label); }
+.posted svg { flex: none; margin-top: 2px; color: var(--muted); }
+.chartCaption { margin: 0; min-height: 1.4em; font-size: var(--t-body); font-weight: 500; }
+.chart { display: flex; flex-direction: column; }
+.changes { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-1); padding-bottom: 2px; font-size: var(--t-caption); color: var(--muted); }
+.changeStart, .changeEnd { white-space: nowrap; overflow: visible; }
+.changeStart { justify-self: start; }
+.changeEnd { justify-self: end; }
+.bars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-1); height: 8.75rem; align-items: end; border-bottom: 1px solid var(--hairline); }
+.barSlot { position: relative; display: flex; align-items: flex-end; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.barSlot:focus-visible { outline-offset: 1px; border-radius: 4px; }
+.bar { width: 100%; height: calc(var(--h) * 100%); border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--accent) 55%, transparent); }
+.barOn { background: var(--accent); }
+/* No amount that month: a dashed stub, unlike a $0 bill. */
+.noAmount { width: 100%; height: 0; border-top: 2px dashed var(--muted); }
+.axis { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-1); padding-top: var(--s-1); font-size: var(--t-caption); color: var(--muted); text-align: center; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: var(--s-2); margin: 0; }
+.stat { padding: var(--s-2) 0.625rem; background: var(--ground); border-radius: var(--r-control); }
+.stat dt { font-size: var(--t-caption); color: var(--muted); }
+.stat dd { margin: 0; font-size: var(--t-body); font-weight: 500; }

@@ -27,6 +27,7 @@ export const BUDGETS = {
   categoryList: "Category budgets",
   trackOnly: "Track only · no budget",
   showTransactions: (name: string) => `Show ${name} transactions`,
+  manageCategories: "Manage categories",
   emptyTitle: "No budgets yet",
   emptyBody: "Give a category a monthly amount to track it here.",
   colCategory: "Category",
@@ -68,4 +69,33 @@ export const BUDGET_EDIT = {
   invalid: "Fix the highlighted amounts.",
   amountError: "Enter an amount like 250 or 49.99.",
   loading: "Loading categories",
+} as const;
+
+/** Budgets › Bills, as Android's `strings_bills.xml`. Card and chart sentences are src/display/bills.ts (golden-tested). */
+export const BILLS = {
+  loading: "Loading bills",
+  section: "Bills",
+  withholding: "Withholding",
+  emptyTitle: "No bills this month",
+  emptyBody: "Bills show up here from the bill sheet, and from transactions with a bill's label.",
+  open: (name: string) => `Show ${name} for the last 12 months`,
+  balanceBefore: "Balance before",
+  minusBills: "− Bills",
+  minusWithholding: "− Withholding",
+  left: "Left",
+  now: (payee: string) => `Now: ${payee}`,
+  label: "Label",
+  noLabel: "None",
+  labelFor: (name: string) => `Label for ${name}`,
+  labelHelp: "Posted transactions with this label fill in this card, replacing an amount you typed, in months the bill sheet doesn't cover.",
+  chart: (name: string) => `${name}, last 12 months`,
+  average: "12-mo average",
+  high: "High",
+  low: "Low",
+  posted: (label: string) => `The ${label} transaction has posted, so this card shows its amount. It can't be changed here.`,
+  postedNoLabel: "The transaction has posted, so this card shows its amount. It can't be changed here.",
+  loadingHistory: "Loading history",
+  monthMath: "This month's math",
+  /** Typing amounts isn't on the web yet (PLAN §10 P3). */
+  appNote: "Amounts are entered in the app for now.",
 } as const;

@@ -1,11 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
+import billsGolden from "../test/golden/bills.json" with { type: "json" };
 import golden from "../test/golden/budgets.json" with { type: "json" };
-import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, mockApi, MODES, signedIn } from "./support";
+import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, mockApi, MODES, pinTabBarToPageEnd, signedIn } from "./support";
 
 /**
  * Budgets › Spending and Edit budgets (P3a): light, dark and 150% text at 1280 and 390, axe-clean, no overflow, for
  * November, a selected bar piece with its table, the category panel (desktop), loading, error, no budgets, the
- * Saving/Bills placeholder, Edit budgets and its highlighted amounts. November's numbers equal the golden JSON.
+ * Saving placeholder, Edit budgets and its highlighted amounts. November's numbers equal the golden JSON.
+ *
+ * Bills (P3b): November's cards and math, a card's 12-month chart, Left below $0, loading, error and a month without
+ * bills, in the same modes; November's totals equal the golden bills JSON, and a bill's label is set from its chart.
  */
 
 test.use({ userAgent: CHROME_ON_MAC, timezoneId: "America/Chicago" });
@@ -14,6 +18,10 @@ type Override = Parameters<typeof mockApi>[1] extends infer O ? (O extends { ove
 type Delay = Parameters<typeof mockApi>[1] extends infer O ? (O extends { delayMs?: infer F } ? F : never) : never;
 
 const NOV = golden.months[0]!;
+const BILLS_NOV = billsGolden.months[0]!;
+const SHAPES = billsGolden.months.find((m) => m.name === "shapes")!;
+const billCard = (id: string) => BILLS_NOV.cards.find((c) => c.typeId === id)!;
+const billsReady = (p: Page) => expect(p.getByRole("region", { name: `Bills ${BILLS_NOV.billsTotalText}` })).toBeVisible();
 const line = (id: string) => NOV.lines.find((l) => l.categoryId === id)!;
 
 async function open(
@@ -34,8 +42,9 @@ async function open(
   return sent;
 }
 
-async function check(page: Page, name: string) {
-  await expect(page).toHaveScreenshot(name, { fullPage: true });
+async function check(page: Page, name: string, fullPage = true) {
+  if (fullPage) await pinTabBarToPageEnd(page);
+  await expect(page).toHaveScreenshot(name, { fullPage });
   await expectAxeClean(page);
   await expectNoHorizontalOverflow(page);
 }
@@ -112,6 +121,49 @@ for (const mode of MODES) {
       await check(page, `budgets-saving-${info.project.name}-${mode.name}.png`);
     });
 
+    test("Bills, November", async ({ page }, info) => {
+      await open(page, "/budgets/?view=bills", { ...mode, ready: billsReady });
+      await expect(page.getByRole("region", { name: "This month's math" })).toContainText(BILLS_NOV.leftText!);
+      await expect(page.getByText("Amounts are entered in the app for now.")).toBeVisible();
+      await check(page, `bills-${info.project.name}-${mode.name}.png`);
+    });
+
+    test("Bills: a card's 12-month chart", async ({ page }, info) => {
+      await open(page, "/budgets/?view=bills", { ...mode, ready: billsReady });
+      await page.getByRole("button", { name: billCard("bill-phone").accessibilityText }).click();
+      const dialog = page.getByRole("dialog", { name: "Phone" });
+      await expect(dialog.getByRole("group", { name: "Phone, last 12 months" }).getByRole("button")).toHaveCount(12);
+      await check(page, `bills-chart-${info.project.name}-${mode.name}.png`, false);
+    });
+
+    test("Bills: Left below $0, a card with no amount", async ({ page }, info) => {
+      await open(page, "/budgets/?view=bills", {
+        ...mode,
+        override: (method, p) => (method === "GET" && p === "/v1/bills/2026-11" ? { status: 200, body: SHAPES.bills } : undefined),
+        ready: (p) => expect(p.getByRole("region", { name: "This month's math" })).toContainText(SHAPES.leftText!),
+      });
+      await check(page, `bills-negative-${info.project.name}-${mode.name}.png`);
+    });
+
+    test("Bills: loading", async ({ page }, info) => {
+      await open(page, "/budgets/?view=bills", {
+        ...mode,
+        override: (method, p) => (method === "GET" && p === "/v1/bills/2026-11" ? "hang" : undefined),
+        ready: (p) => expect(p.getByRole("status", { name: "Loading bills" })).toBeVisible(),
+      });
+      await check(page, `bills-loading-${info.project.name}-${mode.name}.png`);
+    });
+
+    test("Bills: an error", async ({ page }, info) => {
+      await open(page, "/budgets/?view=bills", { ...mode, override: failing("/v1/bills/2026-11"), ready: (p) => expect(p.getByRole("button", { name: "Try again" })).toBeVisible() });
+      await check(page, `bills-error-${info.project.name}-${mode.name}.png`);
+    });
+
+    test("Bills: a month without bills", async ({ page }, info) => {
+      await open(page, "/budgets/?view=bills&month=2026-12", { ...mode, ready: (p) => expect(p.getByRole("heading", { name: "No bills this month" })).toBeVisible() });
+      await check(page, `bills-empty-${info.project.name}-${mode.name}.png`);
+    });
+
     test("Edit budgets", async ({ page }, info) => {
       await open(page, "/budgets/edit/?month=2026-11", { ...mode, ready: (p) => expect(p.getByRole("textbox", { name: "Monthly budget for Groceries" })).toBeFocused() });
       await expect(page.getByText(golden.typedTotals[0]!.totalText)).toBeVisible();
@@ -170,10 +222,54 @@ test.describe("budgets", () => {
 
     await page.getByRole("tab", { name: "Bills" }).click();
     await expect(page).toHaveURL(/view=bills/);
-    await expect(page.getByRole("heading", { name: "Not on the web yet" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "No bills this month" })).toBeVisible();
+    expect(sent.some((s) => s.path === "/v1/bills/2025-03")).toBe(true);
     await expect(page.getByRole("link", { name: "Edit budgets" })).toHaveCount(0);
+    await page.getByRole("tab", { name: "Saving" }).click();
+    await expect(page.getByRole("heading", { name: "Not on the web yet" })).toBeVisible();
     await page.getByRole("tab", { name: "Spending" }).click();
     await expect(page.getByRole("link", { name: "Edit budgets" })).toHaveAttribute("href", "/budgets/edit/?month=2025-03");
+  });
+
+  test("Bills: November's cards and totals are the golden ones, as the server sent them", async ({ page }) => {
+    await open(page, "/budgets/?view=bills", { ready: billsReady });
+    const bills = page.getByRole("region", { name: `Bills ${BILLS_NOV.billsTotalText}` });
+    expect(await bills.getByRole("button").evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")))).toEqual(BILLS_NOV.billIds.map((id) => billCard(id).accessibilityText));
+    const withholding = page.getByRole("region", { name: `Withholding ${BILLS_NOV.withholdingTotalText}` });
+    expect(await withholding.getByRole("button").evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")))).toEqual(BILLS_NOV.withholdingIds.map((id) => billCard(id).accessibilityText));
+    const math = page.getByRole("region", { name: "This month's math" }).getByRole("definition");
+    await expect(math).toHaveText([BILLS_NOV.balanceBeforeText!, BILLS_NOV.billsTotalText!, BILLS_NOV.withholdingTotalText!, BILLS_NOV.leftText!]);
+    expect([BILLS_NOV.billsTotalText, BILLS_NOV.withholdingTotalText, BILLS_NOV.balanceBeforeText, BILLS_NOV.leftText]).toEqual(["$2,615.60", "$1,500.00", "$4,600.00", "$484.40"]);
+  });
+
+  test("Bills: the chart's average / high / low and month captions; arrow keys between months", async ({ page }) => {
+    await open(page, "/budgets/?view=bills", { ready: billsReady });
+    const chart = billsGolden.charts.find((c) => c.typeId === "bill-electric")!;
+    await page.getByRole("button", { name: billCard("bill-electric").accessibilityText }).click();
+    const dialog = page.getByRole("dialog", { name: "Electric" });
+    const bars = dialog.getByRole("group", { name: "Electric, last 12 months" }).getByRole("button");
+    await expect(bars).toHaveCount(12);
+    expect(await bars.evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")))).toEqual(chart.captions);
+    await expect(dialog.getByRole("definition")).toHaveText([chart.average, chart.high, chart.low]);
+    await bars.nth(11).focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(bars.nth(10)).toBeFocused();
+    await expect(bars.nth(10)).toHaveAttribute("aria-pressed", "true");
+    await expect(dialog.getByText(chart.captions[10]!, { exact: true })).toBeVisible();
+    await expectAxeClean(page);
+  });
+
+  test("Bills: a bill's label is set from its chart; withholding has none", async ({ page }) => {
+    const sent = await open(page, "/budgets/?view=bills", { ready: billsReady });
+    await page.getByRole("button", { name: billCard("bill-gas").accessibilityText }).click();
+    const dialog = page.getByRole("dialog", { name: "Gas" });
+    await dialog.getByRole("button", { name: "Label Bill: Gas" }).click();
+    await page.getByRole("dialog", { name: "Label for Gas" }).getByRole("radio", { name: "Kids" }).click();
+    await expect(dialog.getByRole("button", { name: "Label Kids" })).toBeVisible();
+    expect(sent.find((s) => s.method === "PATCH")).toMatchObject({ path: "/v1/bill-types/bill-gas", body: { labelId: "label-kids" } });
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: billCard("bill-min").accessibilityText }).click();
+    await expect(page.getByRole("dialog", { name: "Account Min Balance" }).getByRole("button", { name: /^Label/ })).toHaveCount(0);
   });
 
   test("About the colors opens and closes", async ({ page }) => {

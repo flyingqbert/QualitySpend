@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -22,8 +22,9 @@ import { TransactionDetail } from "./TransactionDetail";
  * client.test.ts's job). jsdom's AbortSignal isn't Node's, so requests here drop the query's signal.
  */
 
-const holder = vi.hoisted(() => ({ api: null as unknown as Api }));
+const holder = vi.hoisted(() => ({ api: null as unknown as Api, push: vi.fn() }));
 vi.mock("@/auth/SessionProvider", () => ({ useApi: () => holder.api }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: holder.push, back: vi.fn(), replace: vi.fn() }) }));
 
 const rows = fixture.items as Txn[];
 const byId = (id: string) => rows.find((t) => t.id === id)!;
@@ -35,7 +36,9 @@ const ALL = txKeys.list(EMPTY_FILTER);
 const DINING = txKeys.list({ ...EMPTY_FILTER, category: ["cat-dining"] });
 const REVIEW = txKeys.list({ ...EMPTY_FILTER, review: true });
 
-function setup(script: Script) {
+function setup(script: Script, { id = "txn-chipotle", wide = true }: { id?: string; wide?: boolean } = {}) {
+  holder.push.mockReset();
+  vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("min-width: 640px") ? wide : false, addEventListener() {}, removeEventListener() {} }));
   const requests: { method: string; path: string; body: unknown }[] = [];
   holder.api = createClient<ApiPaths>({
     baseUrl: "http://api.test",
@@ -77,7 +80,7 @@ function setup(script: Script) {
       <ToastProvider>{children}</ToastProvider>
     </QueryClientProvider>
   );
-  render(<TransactionDetail id="txn-chipotle" usage={new Map()} onClose={() => {}} />, { wrapper });
+  render(<TransactionDetail id={id} usage={new Map()} onClose={() => {}} />, { wrapper });
   const listRow = (key: readonly unknown[]) => qc.getQueryData<TxnPages>(key)!.pages[0]!.items.find((t) => t.id === "txn-chipotle");
   return { qc, requests, listRow };
 }
@@ -175,5 +178,35 @@ describe("TransactionDetail writes", () => {
     await user.click(screen.getByRole("switch", { name: "Leave out of budgets" }));
     expect(await screen.findByText("Chipotle left out of budgets.")).toBeInTheDocument();
     expect(requests.filter((r) => r.method === "PATCH").at(-1)?.body).toEqual({ excluded: true });
+  });
+
+  it("Split transaction: a dialog from 640px with the live balance; a phone opens the split page", async () => {
+    setup(() => undefined);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Split transaction Divide \$23\.85 across categories/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Split" });
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Choose a category for line 2");
+    expect(within(dialog).getByRole("textbox", { name: "Amount for line 1" })).toHaveValue("23.85");
+    expect(within(dialog).getByRole("textbox", { name: "Amount for line 2" })).toHaveValue("0.00");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Split" })).toBeNull();
+    expect(holder.push).not.toHaveBeenCalled();
+    cleanup();
+
+    setup(() => undefined, { wide: false });
+    await user.click(await screen.findByRole("button", { name: /Split transaction/ }));
+    expect(holder.push).toHaveBeenCalledWith("/transaction/split/?id=txn-chipotle");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a split row lists its lines, and Edit split opens them", async () => {
+    setup(() => undefined, { id: "txn-target" });
+    const user = userEvent.setup();
+    const lines = await screen.findByRole("list", { name: "Split across categories" });
+    await waitFor(() => expect(within(lines).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Household$38.20", "Kids & school$25.99"]));
+    await user.click(screen.getByRole("button", { name: "Edit split" }));
+    const dialog = await screen.findByRole("dialog", { name: "Split" });
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Fully allocated");
+    expect(within(dialog).getByRole("button", { name: "Remove split" })).toBeInTheDocument();
   });
 });

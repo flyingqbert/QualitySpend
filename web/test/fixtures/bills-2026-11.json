@@ -1,0 +1,163 @@
+{
+  "month": "2026-11",
+  "cards": [
+    {
+      "typeId": "bill-electric",
+      "name": "Electric",
+      "kind": "bill",
+      "amountCents": 14210,
+      "payee": "City Power",
+      "paid": true,
+      "source": "label",
+      "labelId": "label-bill-electric",
+      "labelName": "Bill: Electric"
+    },
+    {
+      "typeId": "bill-gas",
+      "name": "Gas",
+      "kind": "bill",
+      "amountCents": 3850,
+      "payee": "Metro Gas",
+      "paid": true,
+      "source": "entry",
+      "labelId": "label-bill-gas",
+      "labelName": "Bill: Gas"
+    },
+    {
+      "typeId": "bill-internet",
+      "name": "Internet",
+      "kind": "bill",
+      "amountCents": 6000,
+      "payee": "Fiber Net",
+      "paid": true,
+      "source": "entry",
+      "labelId": "label-bill-internet",
+      "labelName": "Bill: Internet"
+    },
+    {
+      "typeId": "bill-phone",
+      "name": "Phone",
+      "kind": "bill",
+      "amountCents": 15500,
+      "payee": "AT&T",
+      "paid": true,
+      "source": "entry",
+      "labelId": "label-bill-phone",
+      "labelName": "Bill: Phone"
+    },
+    {
+      "typeId": "bill-trash",
+      "name": "Trash",
+      "kind": "bill",
+      "amountCents": 0,
+      "payee": "Waste Co",
+      "paid": true,
+      "source": "entry",
+      "labelId": "label-bill-trash",
+      "labelName": "Bill: Trash"
+    },
+    {
+      "typeId": "bill-insurance",
+      "name": "Insurance",
+      "kind": "bill",
+      "amountCents": 16500,
+      "payee": null,
+      "paid": true,
+      "source": "entry",
+      "labelId": "label-bill-insurance",
+      "labelName": "Bill: Insurance"
+    },
+    {
+      "typeId": "bill-water",
+      "name": "Water & sewer",
+      "kind": "bill",
+      "amountCents": 0,
+      "payee": "City Water",
+      "paid": true,
+      "source": "entry",
+      "labelId": "label-bill-water",
+      "labelName": "Bill: Water & sewer"
+    },
+    {
+      "typeId": "bill-credit",
+      "name": "Credit card",
+      "kind": "bill",
+      "amountCents": 180000,
+      "payee": null,
+      "paid": true,
+      "source": "entry",
+      "labelId": "label-bill-credit",
+      "labelName": "Bill: Credit card"
+    },
+    {
+      "typeId": "bill-hoa",
+      "name": "HOA",
+      "kind": "bill",
+      "amountCents": 9500,
+      "payee": null,
+      "paid": true,
+      "source": "entry",
+      "labelId": "label-bill-hoa",
+      "labelName": "Bill: HOA"
+    },
+    {
+      "typeId": "bill-citi",
+      "name": "Citi",
+      "kind": "bill",
+      "amountCents": 4000,
+      "payee": null,
+      "paid": true,
+      "source": "entry",
+      "labelId": "label-bill-citi",
+      "labelName": "Bill: Citi"
+    },
+    {
+      "typeId": "bill-target",
+      "name": "Target Card",
+      "kind": "bill",
+      "amountCents": 12000,
+      "payee": null,
+      "paid": true,
+      "source": "entry",
+      "labelId": "label-bill-target",
+      "labelName": "Bill: Target Card"
+    },
+    {
+      "typeId": "bill-min",
+      "name": "Account Min Balance",
+      "kind": "withholding",
+      "amountCents": 20000,
+      "payee": null,
+      "paid": true,
+      "source": "entry",
+      "labelId": null,
+      "labelName": null
+    },
+    {
+      "typeId": "bill-mortgage",
+      "name": "Mortgage holdout",
+      "kind": "withholding",
+      "amountCents": 85000,
+      "payee": null,
+      "paid": true,
+      "source": "entry",
+      "labelId": null,
+      "labelName": null
+    },
+    {
+      "typeId": "bill-loan",
+      "name": "Loan Payment",
+      "kind": "withholding",
+      "amountCents": 45000,
+      "payee": null,
+      "paid": true,
+      "source": "entry",
+      "labelId": null,
+      "labelName": null
+    }
+  ],
+  "balanceBeforeCents": 460000,
+  "billsTotalCents": 261560,
+  "withholdingTotalCents": 150000,
+  "leftCents": 48440
+}

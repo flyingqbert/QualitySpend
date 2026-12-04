@@ -28,7 +28,7 @@ const config = [
   {
     // PLAN §10 P3: money, basis points, goal and retirement figures are the server's; the app only words them. The
     // math that stays on the client lives in src/display (formatters, bar shares, typed totals) and the split-balance
-    // helper (src/display/split.ts when the split editor lands). Tests and the e2e mock server aren't app code.
+    // helper (src/display/split.ts). Tests and the e2e mock server aren't app code.
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/display/**", "src/**/*.test.{ts,tsx}"],
     plugins: { qs },

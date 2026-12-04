@@ -1,0 +1,130 @@
+{
+  "cases": [
+    {
+      "totalCents": 6419,
+      "lineCents": [
+        3820,
+        2599
+      ],
+      "allocatedCents": 6419,
+      "remainingCents": 0,
+      "fullyAllocated": true,
+      "text": "Fully allocated",
+      "allocatedText": "$64.19",
+      "autoCents": 0
+    },
+    {
+      "totalCents": 6419,
+      "lineCents": [
+        6419,
+        0
+      ],
+      "allocatedCents": 6419,
+      "remainingCents": 0,
+      "fullyAllocated": true,
+      "text": "Fully allocated",
+      "allocatedText": "$64.19",
+      "autoCents": 0
+    },
+    {
+      "totalCents": 6419,
+      "lineCents": [
+        3820,
+        2500
+      ],
+      "allocatedCents": 6320,
+      "remainingCents": 99,
+      "fullyAllocated": false,
+      "text": "$0.99 left to assign",
+      "allocatedText": "$63.20",
+      "autoCents": 99
+    },
+    {
+      "totalCents": 6419,
+      "lineCents": [
+        3820,
+        2699
+      ],
+      "allocatedCents": 6519,
+      "remainingCents": -100,
+      "fullyAllocated": false,
+      "text": "$1.00 over",
+      "allocatedText": "$65.19",
+      "autoCents": 0
+    },
+    {
+      "totalCents": 6419,
+      "lineCents": [],
+      "allocatedCents": 0,
+      "remainingCents": 6419,
+      "fullyAllocated": false,
+      "text": "$64.19 left to assign",
+      "allocatedText": "$0.00",
+      "autoCents": 6419
+    },
+    {
+      "totalCents": 100,
+      "lineCents": [
+        33,
+        33,
+        33
+      ],
+      "allocatedCents": 99,
+      "remainingCents": 1,
+      "fullyAllocated": false,
+      "text": "$0.01 left to assign",
+      "allocatedText": "$0.99",
+      "autoCents": 1
+    },
+    {
+      "totalCents": 0,
+      "lineCents": [
+        0
+      ],
+      "allocatedCents": 0,
+      "remainingCents": 0,
+      "fullyAllocated": true,
+      "text": "Fully allocated",
+      "allocatedText": "$0.00",
+      "autoCents": 0
+    },
+    {
+      "totalCents": -2500,
+      "lineCents": [
+        -1000,
+        -1500
+      ],
+      "allocatedCents": -2500,
+      "remainingCents": 0,
+      "fullyAllocated": true,
+      "text": "Fully allocated",
+      "allocatedText": "-$25.00",
+      "autoCents": 0
+    },
+    {
+      "totalCents": -2500,
+      "lineCents": [
+        -1000
+      ],
+      "allocatedCents": -1000,
+      "remainingCents": -1500,
+      "fullyAllocated": false,
+      "text": "$15.00 over",
+      "allocatedText": "-$10.00",
+      "autoCents": 0
+    },
+    {
+      "totalCents": 123456789,
+      "lineCents": [
+        100000000,
+        23456789
+      ],
+      "allocatedCents": 123456789,
+      "remainingCents": 0,
+      "fullyAllocated": true,
+      "text": "Fully allocated",
+      "allocatedText": "$1,234,567.89",
+      "autoCents": 0
+    }
+  ]
+}

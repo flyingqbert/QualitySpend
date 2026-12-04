@@ -1,0 +1,1991 @@
+{
+  "months": [
+    {
+      "name": "november",
+      "bills": {
+        "month": "2026-11",
+        "cards": [
+          {
+            "typeId": "bill-electric",
+            "name": "Electric",
+            "kind": "bill",
+            "amountCents": 14210,
+            "payee": "City Power",
+            "paid": true,
+            "source": "label",
+            "labelId": "label-bill-electric",
+            "labelName": "Bill: Electric"
+          },
+          {
+            "typeId": "bill-gas",
+            "name": "Gas",
+            "kind": "bill",
+            "amountCents": 3850,
+            "payee": "Metro Gas",
+            "paid": true,
+            "source": "entry",
+            "labelId": "label-bill-gas",
+            "labelName": "Bill: Gas"
+          },
+          {
+            "typeId": "bill-internet",
+            "name": "Internet",
+            "kind": "bill",
+            "amountCents": 6000,
+            "payee": "Fiber Net",
+            "paid": true,
+            "source": "entry",
+            "labelId": "label-bill-internet",
+            "labelName": "Bill: Internet"
+          },
+          {
+            "typeId": "bill-phone",
+            "name": "Phone",
+            "kind": "bill",
+            "amountCents": 15500,
+            "payee": "AT&T",
+            "paid": true,
+            "source": "entry",
+            "labelId": "label-bill-phone",
+            "labelName": "Bill: Phone"
+          },
+          {
+            "typeId": "bill-trash",
+            "name": "Trash",
+            "kind": "bill",
+            "amountCents": 0,
+            "payee": "Waste Co",
+            "paid": true,
+            "source": "entry",
+            "labelId": "label-bill-trash",
+            "labelName": "Bill: Trash"
+          },
+          {
+            "typeId": "bill-insurance",
+            "name": "Insurance",
+            "kind": "bill",
+            "amountCents": 16500,
+            "payee": null,
+            "paid": true,
+            "source": "entry",
+            "labelId": "label-bill-insurance",
+            "labelName": "Bill: Insurance"
+          },
+          {
+            "typeId": "bill-water",
+            "name": "Water & sewer",
+            "kind": "bill",
+            "amountCents": 0,
+            "payee": "City Water",
+            "paid": true,
+            "source": "entry",
+            "labelId": "label-bill-water",
+            "labelName": "Bill: Water & sewer"
+          },
+          {
+            "typeId": "bill-credit",
+            "name": "Credit card",
+            "kind": "bill",
+            "amountCents": 180000,
+            "payee": null,
+            "paid": true,
+            "source": "entry",
+            "labelId": "label-bill-credit",
+            "labelName": "Bill: Credit card"
+          },
+          {
+            "typeId": "bill-hoa",
+            "name": "HOA",
+            "kind": "bill",
+            "amountCents": 9500,
+            "payee": null,
+            "paid": true,
+            "source": "entry",
+            "labelId": "label-bill-hoa",
+            "labelName": "Bill: HOA"
+          },
+          {
+            "typeId": "bill-citi",
+            "name": "Citi",
+            "kind": "bill",
+            "amountCents": 4000,
+            "payee": null,
+            "paid": true,
+            "source": "entry",
+            "labelId": "label-bill-citi",
+            "labelName": "Bill: Citi"
+          },
+          {
+            "typeId": "bill-target",
+            "name": "Target Card",
+            "kind": "bill",
+            "amountCents": 12000,
+            "payee": null,
+            "paid": true,
+            "source": "entry",
+            "labelId": "label-bill-target",
+            "labelName": "Bill: Target Card"
+          },
+          {
+            "typeId": "bill-min",
+            "name": "Account Min Balance",
+            "kind": "withholding",
+            "amountCents": 20000,
+            "payee": null,
+            "paid": true,
+            "source": "entry",
+            "labelId": null,
+            "labelName": null
+          },
+          {
+            "typeId": "bill-mortgage",
+            "name": "Mortgage holdout",
+            "kind": "withholding",
+            "amountCents": 85000,
+            "payee": null,
+            "paid": true,
+            "source": "entry",
+            "labelId": null,
+            "labelName": null
+          },
+          {
+            "typeId": "bill-loan",
+            "name": "Loan Payment",
+            "kind": "withholding",
+            "amountCents": 45000,
+            "payee": null,
+            "paid": true,
+            "source": "entry",
+            "labelId": null,
+            "labelName": null
+          }
+        ],
+        "balanceBeforeCents": 460000,
+        "billsTotalCents": 261560,
+        "withholdingTotalCents": 150000,
+        "leftCents": 48440
+      },
+      "billsTotalText": "$2,615.60",
+      "withholdingTotalText": "$1,500.00",
+      "balanceBeforeText": "$4,600.00",
+      "leftText": "$484.40",
+      "billIds": [
+        "bill-electric",
+        "bill-gas",
+        "bill-internet",
+        "bill-phone",
+        "bill-trash",
+        "bill-insurance",
+        "bill-water",
+        "bill-credit",
+        "bill-hoa",
+        "bill-citi",
+        "bill-target"
+      ],
+      "withholdingIds": [
+        "bill-min",
+        "bill-mortgage",
+        "bill-loan"
+      ],
+      "cards": [
+        {
+          "typeId": "bill-electric",
+          "amountText": "$142.10",
+          "subtitle": "City Power",
+          "accessibilityText": "Electric, City Power, $142.10, paid"
+        },
+        {
+          "typeId": "bill-gas",
+          "amountText": "$38.50",
+          "subtitle": "Metro Gas",
+          "accessibilityText": "Gas, Metro Gas, $38.50, paid"
+        },
+        {
+          "typeId": "bill-internet",
+          "amountText": "$60.00",
+          "subtitle": "Fiber Net",
+          "accessibilityText": "Internet, Fiber Net, $60.00, paid"
+        },
+        {
+          "typeId": "bill-phone",
+          "amountText": "$155.00",
+          "subtitle": "AT&T",
+          "accessibilityText": "Phone, AT&T, $155.00, paid"
+        },
+        {
+          "typeId": "bill-trash",
+          "amountText": "$0.00",
+          "subtitle": "Waste Co",
+          "accessibilityText": "Trash, Waste Co, $0.00, paid"
+        },
+        {
+          "typeId": "bill-insurance",
+          "amountText": "$165.00",
+          "subtitle": null,
+          "accessibilityText": "Insurance, $165.00, paid"
+        },
+        {
+          "typeId": "bill-water",
+          "amountText": "$0.00",
+          "subtitle": "City Water",
+          "accessibilityText": "Water & sewer, City Water, $0.00, paid"
+        },
+        {
+          "typeId": "bill-credit",
+          "amountText": "$1,800.00",
+          "subtitle": null,
+          "accessibilityText": "Credit card, $1,800.00, paid"
+        },
+        {
+          "typeId": "bill-hoa",
+          "amountText": "$95.00",
+          "subtitle": null,
+          "accessibilityText": "HOA, $95.00, paid"
+        },
+        {
+          "typeId": "bill-citi",
+          "amountText": "$40.00",
+          "subtitle": null,
+          "accessibilityText": "Citi, $40.00, paid"
+        },
+        {
+          "typeId": "bill-target",
+          "amountText": "$120.00",
+          "subtitle": null,
+          "accessibilityText": "Target Card, $120.00, paid"
+        },
+        {
+          "typeId": "bill-min",
+          "amountText": "$200.00",
+          "subtitle": null,
+          "accessibilityText": "Account Min Balance, $200.00, paid"
+        },
+        {
+          "typeId": "bill-mortgage",
+          "amountText": "$850.00",
+          "subtitle": null,
+          "accessibilityText": "Mortgage holdout, $850.00, paid"
+        },
+        {
+          "typeId": "bill-loan",
+          "amountText": "$450.00",
+          "subtitle": null,
+          "accessibilityText": "Loan Payment, $450.00, paid"
+        }
+      ]
+    },
+    {
+      "name": "shapes",
+      "bills": {
+        "month": "2026-11",
+        "cards": [
+          {
+            "typeId": "bill-electric",
+            "name": "Electric",
+            "kind": "bill",
+            "amountCents": 14210,
+            "payee": "City Power",
+            "paid": true,
+            "source": "label",
+            "labelId": "label-bill-electric",
+            "labelName": "Bill: Electric"
+          },
+          {
+            "typeId": "bill-gas",
+            "name": "Gas",
+            "kind": "bill",
+            "amountCents": null,
+            "payee": "Metro Gas",
+            "paid": false,
+            "source": null,
+            "labelId": "label-bill-gas",
+            "labelName": "Bill: Gas"
+          },
+          {
+            "typeId": "bill-internet",
+            "name": "Internet",
+            "kind": "bill",
+            "amountCents": 6000,
+            "payee": "Fiber Net",
+            "paid": false,
+            "source": "manual",
+            "labelId": "label-bill-internet",
+            "labelName": "Bill: Internet"
+          },
+          {
+            "typeId": "bill-phone",
+            "name": "Phone",
+            "kind": "bill",
+            "amountCents": 15500,
+            "payee": "phone",
+            "paid": true,
+            "source": "entry",
+            "labelId": "label-bill-phone",
+            "labelName": "Bill: Phone"
+          },
+          {
+            "typeId": "bill-min",
+            "name": "Account Min Balance",
+            "kind": "withholding",
+            "amountCents": 20000,
+            "payee": null,
+            "paid": true,
+            "source": "carried",
+            "labelId": null,
+            "labelName": null
+          }
+        ],
+        "balanceBeforeCents": 10000,
+        "billsTotalCents": 35710,
+        "withholdingTotalCents": 20000,
+        "leftCents": -45710
+      },
+      "billsTotalText": "$357.10",
+      "withholdingTotalText": "$200.00",
+      "balanceBeforeText": "$100.00",
+      "leftText": "−$457.10",
+      "billIds": [
+        "bill-electric",
+        "bill-gas",
+        "bill-internet",
+        "bill-phone"
+      ],
+      "withholdingIds": [
+        "bill-min"
+      ],
+      "cards": [
+        {
+          "typeId": "bill-electric",
+          "amountText": "$142.10",
+          "subtitle": "City Power",
+          "accessibilityText": "Electric, City Power, $142.10, paid"
+        },
+        {
+          "typeId": "bill-gas",
+          "amountText": "—",
+          "subtitle": "Metro Gas",
+          "accessibilityText": "Gas, Metro Gas, no amount this month"
+        },
+        {
+          "typeId": "bill-internet",
+          "amountText": "$60.00",
+          "subtitle": "Not posted yet",
+          "accessibilityText": "Internet, Not posted yet, $60.00"
+        },
+        {
+          "typeId": "bill-phone",
+          "amountText": "$155.00",
+          "subtitle": null,
+          "accessibilityText": "Phone, $155.00, paid"
+        },
+        {
+          "typeId": "bill-min",
+          "amountText": "$200.00",
+          "subtitle": "From last month",
+          "accessibilityText": "Account Min Balance, From last month, $200.00, paid"
+        }
+      ]
+    },
+    {
+      "name": "noBalance",
+      "bills": {
+        "month": "2026-11",
+        "cards": [
+          {
+            "typeId": "bill-electric",
+            "name": "Electric",
+            "kind": "bill",
+            "amountCents": 14210,
+            "payee": "City Power",
+            "paid": true,
+            "source": "label",
+            "labelId": "label-bill-electric",
+            "labelName": "Bill: Electric"
+          },
+          {
+            "typeId": "bill-gas",
+            "name": "Gas",
+            "kind": "bill",
+            "amountCents": 3850,
+            "payee": "Metro Gas",
+            "paid": true,
+            "source": "entry",
+            "labelId": "label-bill-gas",
+            "labelName": "Bill: Gas"
+          },
+          {
+            "typeId": "bill-internet",
+            "name": "Internet",
+            "kind": "bill",
+            "amountCents": 6000,
+            "payee": "Fiber Net",
+            "paid": true,
+            "source": "entry",
+            "labelId": "label-bill-internet",
+            "labelName": "Bill: Internet"
+          },
+          {
+            "typeId": "bill-phone",
+            "name": "Phone",
+            "kind": "bill",
+            "amountCents": 15500,
+            "payee": "AT&T",
+            "paid": true,
+            "source": "entry",
+            "labelId": "label-bill-phone",
+            "labelName": "Bill: Phone"
+          },
+          {
+            "typeId": "bill-trash",
+            "name": "Trash",
+            "kind": "bill",
+            "amountCents": 0,
+            "payee": "Waste Co",
+            "paid": true,
+            "source": "entry",
+            "labelId": "label-bill-trash",
+            "labelName": "Bill: Trash"
+          },
+          {
+            "typeId": "bill-insurance",
+            "name": "Insurance",
+            "kind": "bill",
+            "amountCents": 16500,
+            "payee": null,
+            "paid": true,
+            "source": "entry",
+            "labelId": "label-bill-insurance",
+            "labelName": "Bill: Insurance"
+          },
+          {
+            "typeId": "bill-water",
+            "name": "Water & sewer",
+            "kind": "bill",
+            "amountCents": 0,
+            "payee": "City Water",
+            "paid": true,
+            "source": "entry",
+            "labelId": "label-bill-water",
+            "labelName": "Bill: Water & sewer"
+          },
+          {
+            "typeId": "bill-credit",
+            "name": "Credit card",
+            "kind": "bill",
+            "amountCents": 180000,
+            "payee": null,
+            "paid": true,
+            "source": "entry",
+            "labelId": "label-bill-credit",
+            "labelName": "Bill: Credit card"
+          },
+          {
+            "typeId": "bill-hoa",
+            "name": "HOA",
+            "kind": "bill",
+            "amountCents": 9500,
+            "payee": null,
+            "paid": true,
+            "source": "entry",
+            "labelId": "label-bill-hoa",
+            "labelName": "Bill: HOA"
+          },
+          {
+            "typeId": "bill-citi",
+            "name": "Citi",
+            "kind": "bill",
+            "amountCents": 4000,
+            "payee": null,
+            "paid": true,
+            "source": "entry",
+            "labelId": "label-bill-citi",
+            "labelName": "Bill: Citi"
+          },
+          {
+            "typeId": "bill-target",
+            "name": "Target Card",
+            "kind": "bill",
+            "amountCents": 12000,
+            "payee": null,
+            "paid": true,
+            "source": "entry",
+            "labelId": "label-bill-target",
+            "labelName": "Bill: Target Card"
+          },
+          {
+            "typeId": "bill-min",
+            "name": "Account Min Balance",
+            "kind": "withholding",
+            "amountCents": 20000,
+            "payee": null,
+            "paid": true,
+            "source": "entry",
+            "labelId": null,
+            "labelName": null
+          },
+          {
+            "typeId": "bill-mortgage",
+            "name": "Mortgage holdout",
+            "kind": "withholding",
+            "amountCents": 85000,
+            "payee": null,
+            "paid": true,
+            "source": "entry",
+            "labelId": null,
+            "labelName": null
+          },
+          {
+            "typeId": "bill-loan",
+            "name": "Loan Payment",
+            "kind": "withholding",
+            "amountCents": 45000,
+            "payee": null,
+            "paid": true,
+            "source": "entry",
+            "labelId": null,
+            "labelName": null
+          }
+        ],
+        "balanceBeforeCents": null,
+        "billsTotalCents": 261560,
+        "withholdingTotalCents": 150000,
+        "leftCents": null
+      },
+      "billsTotalText": "$2,615.60",
+      "withholdingTotalText": "$1,500.00",
+      "balanceBeforeText": null,
+      "leftText": null,
+      "billIds": [
+        "bill-electric",
+        "bill-gas",
+        "bill-internet",
+        "bill-phone",
+        "bill-trash",
+        "bill-insurance",
+        "bill-water",
+        "bill-credit",
+        "bill-hoa",
+        "bill-citi",
+        "bill-target"
+      ],
+      "withholdingIds": [
+        "bill-min",
+        "bill-mortgage",
+        "bill-loan"
+      ],
+      "cards": [
+        {
+          "typeId": "bill-electric",
+          "amountText": "$142.10",
+          "subtitle": "City Power",
+          "accessibilityText": "Electric, City Power, $142.10, paid"
+        },
+        {
+          "typeId": "bill-gas",
+          "amountText": "$38.50",
+          "subtitle": "Metro Gas",
+          "accessibilityText": "Gas, Metro Gas, $38.50, paid"
+        },
+        {
+          "typeId": "bill-internet",
+          "amountText": "$60.00",
+          "subtitle": "Fiber Net",
+          "accessibilityText": "Internet, Fiber Net, $60.00, paid"
+        },
+        {
+          "typeId": "bill-phone",
+          "amountText": "$155.00",
+          "subtitle": "AT&T",
+          "accessibilityText": "Phone, AT&T, $155.00, paid"
+        },
+        {
+          "typeId": "bill-trash",
+          "amountText": "$0.00",
+          "subtitle": "Waste Co",
+          "accessibilityText": "Trash, Waste Co, $0.00, paid"
+        },
+        {
+          "typeId": "bill-insurance",
+          "amountText": "$165.00",
+          "subtitle": null,
+          "accessibilityText": "Insurance, $165.00, paid"
+        },
+        {
+          "typeId": "bill-water",
+          "amountText": "$0.00",
+          "subtitle": "City Water",
+          "accessibilityText": "Water & sewer, City Water, $0.00, paid"
+        },
+        {
+          "typeId": "bill-credit",
+          "amountText": "$1,800.00",
+          "subtitle": null,
+          "accessibilityText": "Credit card, $1,800.00, paid"
+        },
+        {
+          "typeId": "bill-hoa",
+          "amountText": "$95.00",
+          "subtitle": null,
+          "accessibilityText": "HOA, $95.00, paid"
+        },
+        {
+          "typeId": "bill-citi",
+          "amountText": "$40.00",
+          "subtitle": null,
+          "accessibilityText": "Citi, $40.00, paid"
+        },
+        {
+          "typeId": "bill-target",
+          "amountText": "$120.00",
+          "subtitle": null,
+          "accessibilityText": "Target Card, $120.00, paid"
+        },
+        {
+          "typeId": "bill-min",
+          "amountText": "$200.00",
+          "subtitle": null,
+          "accessibilityText": "Account Min Balance, $200.00, paid"
+        },
+        {
+          "typeId": "bill-mortgage",
+          "amountText": "$850.00",
+          "subtitle": null,
+          "accessibilityText": "Mortgage holdout, $850.00, paid"
+        },
+        {
+          "typeId": "bill-loan",
+          "amountText": "$450.00",
+          "subtitle": null,
+          "accessibilityText": "Loan Payment, $450.00, paid"
+        }
+      ]
+    }
+  ],
+  "charts": [
+    {
+      "typeId": "bill-electric",
+      "chart": {
+        "points": [
+          {
+            "month": "2025-12",
+            "amountCents": 11000,
+            "payee": "City Power"
+          },
+          {
+            "month": "2026-01",
+            "amountCents": 20500,
+            "payee": "City Power"
+          },
+          {
+            "month": "2026-02",
+            "amountCents": 22000,
+            "payee": "City Power"
+          },
+          {
+            "month": "2026-03",
+            "amountCents": 13000,
+            "payee": "City Power"
+          },
+          {
+            "month": "2026-04",
+            "amountCents": 12500,
+            "payee": "City Power"
+          },
+          {
+            "month": "2026-05",
+            "amountCents": 13500,
+            "payee": "City Power"
+          },
+          {
+            "month": "2026-06",
+            "amountCents": 19000,
+            "payee": "City Power"
+          },
+          {
+            "month": "2026-07",
+            "amountCents": 32000,
+            "payee": "City Power"
+          },
+          {
+            "month": "2026-08",
+            "amountCents": 45500,
+            "payee": "City Power"
+          },
+          {
+            "month": "2026-09",
+            "amountCents": 38000,
+            "payee": "City Power"
+          },
+          {
+            "month": "2026-10",
+            "amountCents": 34000,
+            "payee": "City Power"
+          },
+          {
+            "month": "2026-11",
+            "amountCents": 14210,
+            "payee": "City Power"
+          }
+        ],
+        "averageCents": 22934,
+        "highCents": 45500,
+        "lowCents": 11000
+      },
+      "average": "$229.34",
+      "high": "$455.00",
+      "low": "$110.00",
+      "captions": [
+        "Dec 2025 · $110.00 · City Power",
+        "Jan 2026 · $205.00 · City Power",
+        "Feb 2026 · $220.00 · City Power",
+        "Mar 2026 · $130.00 · City Power",
+        "Apr 2026 · $125.00 · City Power",
+        "May 2026 · $135.00 · City Power",
+        "Jun 2026 · $190.00 · City Power",
+        "Jul 2026 · $320.00 · City Power",
+        "Aug 2026 · $455.00 · City Power",
+        "Sep 2026 · $380.00 · City Power",
+        "Oct 2026 · $340.00 · City Power",
+        "Nov 2026 · $142.10 · City Power"
+      ],
+      "payeeChanges": []
+    },
+    {
+      "typeId": "bill-gas",
+      "chart": {
+        "points": [
+          {
+            "month": "2025-12",
+            "amountCents": 3850,
+            "payee": null
+          },
+          {
+            "month": "2026-01",
+            "amountCents": 3850,
+            "payee": null
+          },
+          {
+            "month": "2026-02",
+            "amountCents": 3850,
+            "payee": null
+          },
+          {
+            "month": "2026-03",
+            "amountCents": 3850,
+            "payee": null
+          },
+          {
+            "month": "2026-04",
+            "amountCents": 3850,
+            "payee": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": 3850,
+            "payee": null
+          },
+          {
+            "month": "2026-06",
+            "amountCents": 3850,
+            "payee": null
+          },
+          {
+            "month": "2026-07",
+            "amountCents": 3850,
+            "payee": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": 3850,
+            "payee": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": 3850,
+            "payee": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": 3850,
+            "payee": null
+          },
+          {
+            "month": "2026-11",
+            "amountCents": 3850,
+            "payee": null
+          }
+        ],
+        "averageCents": 3850,
+        "highCents": 3850,
+        "lowCents": 3850
+      },
+      "average": "$38.50",
+      "high": "$38.50",
+      "low": "$38.50",
+      "captions": [
+        "Dec 2025 · $38.50",
+        "Jan 2026 · $38.50",
+        "Feb 2026 · $38.50",
+        "Mar 2026 · $38.50",
+        "Apr 2026 · $38.50",
+        "May 2026 · $38.50",
+        "Jun 2026 · $38.50",
+        "Jul 2026 · $38.50",
+        "Aug 2026 · $38.50",
+        "Sep 2026 · $38.50",
+        "Oct 2026 · $38.50",
+        "Nov 2026 · $38.50"
+      ],
+      "payeeChanges": []
+    },
+    {
+      "typeId": "bill-internet",
+      "chart": {
+        "points": [
+          {
+            "month": "2025-12",
+            "amountCents": 6000,
+            "payee": null
+          },
+          {
+            "month": "2026-01",
+            "amountCents": 6000,
+            "payee": null
+          },
+          {
+            "month": "2026-02",
+            "amountCents": 6000,
+            "payee": null
+          },
+          {
+            "month": "2026-03",
+            "amountCents": 6000,
+            "payee": null
+          },
+          {
+            "month": "2026-04",
+            "amountCents": 6000,
+            "payee": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": 6000,
+            "payee": null
+          },
+          {
+            "month": "2026-06",
+            "amountCents": 6000,
+            "payee": null
+          },
+          {
+            "month": "2026-07",
+            "amountCents": 6000,
+            "payee": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": 6000,
+            "payee": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": 6000,
+            "payee": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": 6000,
+            "payee": null
+          },
+          {
+            "month": "2026-11",
+            "amountCents": 6000,
+            "payee": null
+          }
+        ],
+        "averageCents": 6000,
+        "highCents": 6000,
+        "lowCents": 6000
+      },
+      "average": "$60.00",
+      "high": "$60.00",
+      "low": "$60.00",
+      "captions": [
+        "Dec 2025 · $60.00",
+        "Jan 2026 · $60.00",
+        "Feb 2026 · $60.00",
+        "Mar 2026 · $60.00",
+        "Apr 2026 · $60.00",
+        "May 2026 · $60.00",
+        "Jun 2026 · $60.00",
+        "Jul 2026 · $60.00",
+        "Aug 2026 · $60.00",
+        "Sep 2026 · $60.00",
+        "Oct 2026 · $60.00",
+        "Nov 2026 · $60.00"
+      ],
+      "payeeChanges": []
+    },
+    {
+      "typeId": "bill-phone",
+      "chart": {
+        "points": [
+          {
+            "month": "2025-12",
+            "amountCents": 9500,
+            "payee": "Verizon"
+          },
+          {
+            "month": "2026-01",
+            "amountCents": 30000,
+            "payee": "Verizon"
+          },
+          {
+            "month": "2026-02",
+            "amountCents": 30000,
+            "payee": "Verizon"
+          },
+          {
+            "month": "2026-03",
+            "amountCents": 25000,
+            "payee": "Verizon"
+          },
+          {
+            "month": "2026-04",
+            "amountCents": null,
+            "payee": "Verizon"
+          },
+          {
+            "month": "2026-05",
+            "amountCents": 31000,
+            "payee": "Verizon"
+          },
+          {
+            "month": "2026-06",
+            "amountCents": 26500,
+            "payee": "Verizon"
+          },
+          {
+            "month": "2026-07",
+            "amountCents": 26500,
+            "payee": "Verizon"
+          },
+          {
+            "month": "2026-08",
+            "amountCents": 26500,
+            "payee": "Verizon"
+          },
+          {
+            "month": "2026-09",
+            "amountCents": 0,
+            "payee": "Verizon"
+          },
+          {
+            "month": "2026-10",
+            "amountCents": 0,
+            "payee": "Verizon"
+          },
+          {
+            "month": "2026-11",
+            "amountCents": 15500,
+            "payee": "AT&T"
+          }
+        ],
+        "averageCents": 24500,
+        "highCents": 31000,
+        "lowCents": 9500
+      },
+      "average": "$245.00",
+      "high": "$310.00",
+      "low": "$95.00",
+      "captions": [
+        "Dec 2025 · $95.00 · Verizon",
+        "Jan 2026 · $300.00 · Verizon",
+        "Feb 2026 · $300.00 · Verizon",
+        "Mar 2026 · $250.00 · Verizon",
+        "Apr 2026 · no amount · Verizon",
+        "May 2026 · $310.00 · Verizon",
+        "Jun 2026 · $265.00 · Verizon",
+        "Jul 2026 · $265.00 · Verizon",
+        "Aug 2026 · $265.00 · Verizon",
+        "Sep 2026 · $0.00 · Verizon",
+        "Oct 2026 · $0.00 · Verizon",
+        "Nov 2026 · $155.00 · AT&T"
+      ],
+      "payeeChanges": [
+        {
+          "index": 11,
+          "text": "Verizon → AT&T"
+        }
+      ]
+    },
+    {
+      "typeId": "bill-trash",
+      "chart": {
+        "points": [
+          {
+            "month": "2025-12",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-01",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-02",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-03",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-04",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-06",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-07",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-11",
+            "amountCents": 0,
+            "payee": null
+          }
+        ],
+        "averageCents": null,
+        "highCents": null,
+        "lowCents": null
+      },
+      "average": "—",
+      "high": "—",
+      "low": "—",
+      "captions": [
+        "Dec 2025 · $0.00",
+        "Jan 2026 · $0.00",
+        "Feb 2026 · $0.00",
+        "Mar 2026 · $0.00",
+        "Apr 2026 · $0.00",
+        "May 2026 · $0.00",
+        "Jun 2026 · $0.00",
+        "Jul 2026 · $0.00",
+        "Aug 2026 · $0.00",
+        "Sep 2026 · $0.00",
+        "Oct 2026 · $0.00",
+        "Nov 2026 · $0.00"
+      ],
+      "payeeChanges": []
+    },
+    {
+      "typeId": "bill-insurance",
+      "chart": {
+        "points": [
+          {
+            "month": "2025-12",
+            "amountCents": 16500,
+            "payee": null
+          },
+          {
+            "month": "2026-01",
+            "amountCents": 16500,
+            "payee": null
+          },
+          {
+            "month": "2026-02",
+            "amountCents": 16500,
+            "payee": null
+          },
+          {
+            "month": "2026-03",
+            "amountCents": 16500,
+            "payee": null
+          },
+          {
+            "month": "2026-04",
+            "amountCents": 16500,
+            "payee": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": 16500,
+            "payee": null
+          },
+          {
+            "month": "2026-06",
+            "amountCents": 16500,
+            "payee": null
+          },
+          {
+            "month": "2026-07",
+            "amountCents": 16500,
+            "payee": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": 16500,
+            "payee": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": 16500,
+            "payee": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": 16500,
+            "payee": null
+          },
+          {
+            "month": "2026-11",
+            "amountCents": 16500,
+            "payee": null
+          }
+        ],
+        "averageCents": 16500,
+        "highCents": 16500,
+        "lowCents": 16500
+      },
+      "average": "$165.00",
+      "high": "$165.00",
+      "low": "$165.00",
+      "captions": [
+        "Dec 2025 · $165.00",
+        "Jan 2026 · $165.00",
+        "Feb 2026 · $165.00",
+        "Mar 2026 · $165.00",
+        "Apr 2026 · $165.00",
+        "May 2026 · $165.00",
+        "Jun 2026 · $165.00",
+        "Jul 2026 · $165.00",
+        "Aug 2026 · $165.00",
+        "Sep 2026 · $165.00",
+        "Oct 2026 · $165.00",
+        "Nov 2026 · $165.00"
+      ],
+      "payeeChanges": []
+    },
+    {
+      "typeId": "bill-water",
+      "chart": {
+        "points": [
+          {
+            "month": "2025-12",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-01",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-02",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-03",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-04",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-06",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-07",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": 0,
+            "payee": null
+          },
+          {
+            "month": "2026-11",
+            "amountCents": 0,
+            "payee": null
+          }
+        ],
+        "averageCents": null,
+        "highCents": null,
+        "lowCents": null
+      },
+      "average": "—",
+      "high": "—",
+      "low": "—",
+      "captions": [
+        "Dec 2025 · $0.00",
+        "Jan 2026 · $0.00",
+        "Feb 2026 · $0.00",
+        "Mar 2026 · $0.00",
+        "Apr 2026 · $0.00",
+        "May 2026 · $0.00",
+        "Jun 2026 · $0.00",
+        "Jul 2026 · $0.00",
+        "Aug 2026 · $0.00",
+        "Sep 2026 · $0.00",
+        "Oct 2026 · $0.00",
+        "Nov 2026 · $0.00"
+      ],
+      "payeeChanges": []
+    },
+    {
+      "typeId": "bill-credit",
+      "chart": {
+        "points": [
+          {
+            "month": "2025-12",
+            "amountCents": 180000,
+            "payee": null
+          },
+          {
+            "month": "2026-01",
+            "amountCents": 180000,
+            "payee": null
+          },
+          {
+            "month": "2026-02",
+            "amountCents": 180000,
+            "payee": null
+          },
+          {
+            "month": "2026-03",
+            "amountCents": 180000,
+            "payee": null
+          },
+          {
+            "month": "2026-04",
+            "amountCents": 180000,
+            "payee": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": 180000,
+            "payee": null
+          },
+          {
+            "month": "2026-06",
+            "amountCents": 180000,
+            "payee": null
+          },
+          {
+            "month": "2026-07",
+            "amountCents": 180000,
+            "payee": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": 180000,
+            "payee": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": 180000,
+            "payee": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": 180000,
+            "payee": null
+          },
+          {
+            "month": "2026-11",
+            "amountCents": 180000,
+            "payee": null
+          }
+        ],
+        "averageCents": 180000,
+        "highCents": 180000,
+        "lowCents": 180000
+      },
+      "average": "$1,800.00",
+      "high": "$1,800.00",
+      "low": "$1,800.00",
+      "captions": [
+        "Dec 2025 · $1,800.00",
+        "Jan 2026 · $1,800.00",
+        "Feb 2026 · $1,800.00",
+        "Mar 2026 · $1,800.00",
+        "Apr 2026 · $1,800.00",
+        "May 2026 · $1,800.00",
+        "Jun 2026 · $1,800.00",
+        "Jul 2026 · $1,800.00",
+        "Aug 2026 · $1,800.00",
+        "Sep 2026 · $1,800.00",
+        "Oct 2026 · $1,800.00",
+        "Nov 2026 · $1,800.00"
+      ],
+      "payeeChanges": []
+    },
+    {
+      "typeId": "bill-hoa",
+      "chart": {
+        "points": [
+          {
+            "month": "2025-12",
+            "amountCents": 9500,
+            "payee": null
+          },
+          {
+            "month": "2026-01",
+            "amountCents": 9500,
+            "payee": null
+          },
+          {
+            "month": "2026-02",
+            "amountCents": 9500,
+            "payee": null
+          },
+          {
+            "month": "2026-03",
+            "amountCents": 9500,
+            "payee": null
+          },
+          {
+            "month": "2026-04",
+            "amountCents": 9500,
+            "payee": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": 9500,
+            "payee": null
+          },
+          {
+            "month": "2026-06",
+            "amountCents": 9500,
+            "payee": null
+          },
+          {
+            "month": "2026-07",
+            "amountCents": 9500,
+            "payee": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": 9500,
+            "payee": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": 9500,
+            "payee": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": 9500,
+            "payee": null
+          },
+          {
+            "month": "2026-11",
+            "amountCents": 9500,
+            "payee": null
+          }
+        ],
+        "averageCents": 9500,
+        "highCents": 9500,
+        "lowCents": 9500
+      },
+      "average": "$95.00",
+      "high": "$95.00",
+      "low": "$95.00",
+      "captions": [
+        "Dec 2025 · $95.00",
+        "Jan 2026 · $95.00",
+        "Feb 2026 · $95.00",
+        "Mar 2026 · $95.00",
+        "Apr 2026 · $95.00",
+        "May 2026 · $95.00",
+        "Jun 2026 · $95.00",
+        "Jul 2026 · $95.00",
+        "Aug 2026 · $95.00",
+        "Sep 2026 · $95.00",
+        "Oct 2026 · $95.00",
+        "Nov 2026 · $95.00"
+      ],
+      "payeeChanges": []
+    },
+    {
+      "typeId": "bill-citi",
+      "chart": {
+        "points": [
+          {
+            "month": "2025-12",
+            "amountCents": 4000,
+            "payee": null
+          },
+          {
+            "month": "2026-01",
+            "amountCents": 4000,
+            "payee": null
+          },
+          {
+            "month": "2026-02",
+            "amountCents": 4000,
+            "payee": null
+          },
+          {
+            "month": "2026-03",
+            "amountCents": 4000,
+            "payee": null
+          },
+          {
+            "month": "2026-04",
+            "amountCents": 4000,
+            "payee": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": 4000,
+            "payee": null
+          },
+          {
+            "month": "2026-06",
+            "amountCents": 4000,
+            "payee": null
+          },
+          {
+            "month": "2026-07",
+            "amountCents": 4000,
+            "payee": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": 4000,
+            "payee": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": 4000,
+            "payee": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": 4000,
+            "payee": null
+          },
+          {
+            "month": "2026-11",
+            "amountCents": 4000,
+            "payee": null
+          }
+        ],
+        "averageCents": 4000,
+        "highCents": 4000,
+        "lowCents": 4000
+      },
+      "average": "$40.00",
+      "high": "$40.00",
+      "low": "$40.00",
+      "captions": [
+        "Dec 2025 · $40.00",
+        "Jan 2026 · $40.00",
+        "Feb 2026 · $40.00",
+        "Mar 2026 · $40.00",
+        "Apr 2026 · $40.00",
+        "May 2026 · $40.00",
+        "Jun 2026 · $40.00",
+        "Jul 2026 · $40.00",
+        "Aug 2026 · $40.00",
+        "Sep 2026 · $40.00",
+        "Oct 2026 · $40.00",
+        "Nov 2026 · $40.00"
+      ],
+      "payeeChanges": []
+    },
+    {
+      "typeId": "bill-target",
+      "chart": {
+        "points": [
+          {
+            "month": "2025-12",
+            "amountCents": 12000,
+            "payee": null
+          },
+          {
+            "month": "2026-01",
+            "amountCents": 12000,
+            "payee": null
+          },
+          {
+            "month": "2026-02",
+            "amountCents": 12000,
+            "payee": null
+          },
+          {
+            "month": "2026-03",
+            "amountCents": 12000,
+            "payee": null
+          },
+          {
+            "month": "2026-04",
+            "amountCents": 12000,
+            "payee": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": 12000,
+            "payee": null
+          },
+          {
+            "month": "2026-06",
+            "amountCents": 12000,
+            "payee": null
+          },
+          {
+            "month": "2026-07",
+            "amountCents": 12000,
+            "payee": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": 12000,
+            "payee": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": 12000,
+            "payee": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": 12000,
+            "payee": null
+          },
+          {
+            "month": "2026-11",
+            "amountCents": 12000,
+            "payee": null
+          }
+        ],
+        "averageCents": 12000,
+        "highCents": 12000,
+        "lowCents": 12000
+      },
+      "average": "$120.00",
+      "high": "$120.00",
+      "low": "$120.00",
+      "captions": [
+        "Dec 2025 · $120.00",
+        "Jan 2026 · $120.00",
+        "Feb 2026 · $120.00",
+        "Mar 2026 · $120.00",
+        "Apr 2026 · $120.00",
+        "May 2026 · $120.00",
+        "Jun 2026 · $120.00",
+        "Jul 2026 · $120.00",
+        "Aug 2026 · $120.00",
+        "Sep 2026 · $120.00",
+        "Oct 2026 · $120.00",
+        "Nov 2026 · $120.00"
+      ],
+      "payeeChanges": []
+    },
+    {
+      "typeId": "bill-min",
+      "chart": {
+        "points": [
+          {
+            "month": "2025-12",
+            "amountCents": 20000,
+            "payee": null
+          },
+          {
+            "month": "2026-01",
+            "amountCents": 20000,
+            "payee": null
+          },
+          {
+            "month": "2026-02",
+            "amountCents": 20000,
+            "payee": null
+          },
+          {
+            "month": "2026-03",
+            "amountCents": 20000,
+            "payee": null
+          },
+          {
+            "month": "2026-04",
+            "amountCents": 20000,
+            "payee": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": 20000,
+            "payee": null
+          },
+          {
+            "month": "2026-06",
+            "amountCents": 20000,
+            "payee": null
+          },
+          {
+            "month": "2026-07",
+            "amountCents": 20000,
+            "payee": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": 20000,
+            "payee": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": 20000,
+            "payee": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": 20000,
+            "payee": null
+          },
+          {
+            "month": "2026-11",
+            "amountCents": 20000,
+            "payee": null
+          }
+        ],
+        "averageCents": 20000,
+        "highCents": 20000,
+        "lowCents": 20000
+      },
+      "average": "$200.00",
+      "high": "$200.00",
+      "low": "$200.00",
+      "captions": [
+        "Dec 2025 · $200.00",
+        "Jan 2026 · $200.00",
+        "Feb 2026 · $200.00",
+        "Mar 2026 · $200.00",
+        "Apr 2026 · $200.00",
+        "May 2026 · $200.00",
+        "Jun 2026 · $200.00",
+        "Jul 2026 · $200.00",
+        "Aug 2026 · $200.00",
+        "Sep 2026 · $200.00",
+        "Oct 2026 · $200.00",
+        "Nov 2026 · $200.00"
+      ],
+      "payeeChanges": []
+    },
+    {
+      "typeId": "bill-mortgage",
+      "chart": {
+        "points": [
+          {
+            "month": "2025-12",
+            "amountCents": 85000,
+            "payee": null
+          },
+          {
+            "month": "2026-01",
+            "amountCents": 85000,
+            "payee": null
+          },
+          {
+            "month": "2026-02",
+            "amountCents": 85000,
+            "payee": null
+          },
+          {
+            "month": "2026-03",
+            "amountCents": 85000,
+            "payee": null
+          },
+          {
+            "month": "2026-04",
+            "amountCents": 85000,
+            "payee": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": 85000,
+            "payee": null
+          },
+          {
+            "month": "2026-06",
+            "amountCents": 85000,
+            "payee": null
+          },
+          {
+            "month": "2026-07",
+            "amountCents": 85000,
+            "payee": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": 85000,
+            "payee": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": 85000,
+            "payee": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": 85000,
+            "payee": null
+          },
+          {
+            "month": "2026-11",
+            "amountCents": 85000,
+            "payee": null
+          }
+        ],
+        "averageCents": 85000,
+        "highCents": 85000,
+        "lowCents": 85000
+      },
+      "average": "$850.00",
+      "high": "$850.00",
+      "low": "$850.00",
+      "captions": [
+        "Dec 2025 · $850.00",
+        "Jan 2026 · $850.00",
+        "Feb 2026 · $850.00",
+        "Mar 2026 · $850.00",
+        "Apr 2026 · $850.00",
+        "May 2026 · $850.00",
+        "Jun 2026 · $850.00",
+        "Jul 2026 · $850.00",
+        "Aug 2026 · $850.00",
+        "Sep 2026 · $850.00",
+        "Oct 2026 · $850.00",
+        "Nov 2026 · $850.00"
+      ],
+      "payeeChanges": []
+    },
+    {
+      "typeId": "bill-loan",
+      "chart": {
+        "points": [
+          {
+            "month": "2025-12",
+            "amountCents": 45000,
+            "payee": null
+          },
+          {
+            "month": "2026-01",
+            "amountCents": 45000,
+            "payee": null
+          },
+          {
+            "month": "2026-02",
+            "amountCents": 45000,
+            "payee": null
+          },
+          {
+            "month": "2026-03",
+            "amountCents": 45000,
+            "payee": null
+          },
+          {
+            "month": "2026-04",
+            "amountCents": 45000,
+            "payee": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": 45000,
+            "payee": null
+          },
+          {
+            "month": "2026-06",
+            "amountCents": 45000,
+            "payee": null
+          },
+          {
+            "month": "2026-07",
+            "amountCents": 45000,
+            "payee": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": 45000,
+            "payee": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": 45000,
+            "payee": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": 45000,
+            "payee": null
+          },
+          {
+            "month": "2026-11",
+            "amountCents": 45000,
+            "payee": null
+          }
+        ],
+        "averageCents": 45000,
+        "highCents": 45000,
+        "lowCents": 45000
+      },
+      "average": "$450.00",
+      "high": "$450.00",
+      "low": "$450.00",
+      "captions": [
+        "Dec 2025 · $450.00",
+        "Jan 2026 · $450.00",
+        "Feb 2026 · $450.00",
+        "Mar 2026 · $450.00",
+        "Apr 2026 · $450.00",
+        "May 2026 · $450.00",
+        "Jun 2026 · $450.00",
+        "Jul 2026 · $450.00",
+        "Aug 2026 · $450.00",
+        "Sep 2026 · $450.00",
+        "Oct 2026 · $450.00",
+        "Nov 2026 · $450.00"
+      ],
+      "payeeChanges": []
+    },
+    {
+      "typeId": "bill-none",
+      "chart": {
+        "points": [
+          {
+            "month": "2025-12",
+            "amountCents": null,
+            "payee": null
+          },
+          {
+            "month": "2026-01",
+            "amountCents": null,
+            "payee": null
+          },
+          {
+            "month": "2026-02",
+            "amountCents": null,
+            "payee": null
+          },
+          {
+            "month": "2026-03",
+            "amountCents": null,
+            "payee": null
+          },
+          {
+            "month": "2026-04",
+            "amountCents": null,
+            "payee": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": null,
+            "payee": null
+          },
+          {
+            "month": "2026-06",
+            "amountCents": null,
+            "payee": null
+          },
+          {
+            "month": "2026-07",
+            "amountCents": null,
+            "payee": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": null,
+            "payee": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": null,
+            "payee": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": null,
+            "payee": null
+          },
+          {
+            "month": "2026-11",
+            "amountCents": null,
+            "payee": null
+          }
+        ],
+        "averageCents": null,
+        "highCents": null,
+        "lowCents": null
+      },
+      "average": "—",
+      "high": "—",
+      "low": "—",
+      "captions": [
+        "Dec 2025 · no amount",
+        "Jan 2026 · no amount",
+        "Feb 2026 · no amount",
+        "Mar 2026 · no amount",
+        "Apr 2026 · no amount",
+        "May 2026 · no amount",
+        "Jun 2026 · no amount",
+        "Jul 2026 · no amount",
+        "Aug 2026 · no amount",
+        "Sep 2026 · no amount",
+        "Oct 2026 · no amount",
+        "Nov 2026 · no amount"
+      ],
+      "payeeChanges": []
+    }
+  ]
+}

@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import type { components } from "../src/api/schema";
 import { expect, type Page } from "@playwright/test";
 import budget from "../test/fixtures/budget-2026-11.json" with { type: "json" };
+import billsFixture from "../test/fixtures/bills-2026-11.json" with { type: "json" };
+import billsGolden from "../test/golden/bills.json" with { type: "json" };
 import budgetsGolden from "../test/golden/budgets.json" with { type: "json" };
 import categories from "../test/fixtures/categories.json" with { type: "json" };
 import connections from "../test/fixtures/connections.json" with { type: "json" };
@@ -37,6 +39,9 @@ export type Conn = components["schemas"]["ConnectionDto"];
 export type Sent = { method: string; path: string; query: URLSearchParams; body: unknown };
 type Cat = components["schemas"]["CategoryDto"];
 type Budget = components["schemas"]["BudgetMonthDto"];
+type BillMonth = components["schemas"]["BillMonthDto"];
+/** An archived category: only `?includeArchived=true` (Manage categories) sees it. */
+export const ARCHIVED_CATEGORY: Cat = { id: "cat-pets", name: "Pets", position: 7, monthlyBudgetCents: null, rollover: false, archived: true };
 /** A month with November's budgets and nothing spent (the golden "empty" shape). */
 const emptyBudget = budgetsGolden.months.find((m) => m.name === "empty")!.budget as Budget;
 
@@ -58,7 +63,12 @@ export async function mockApi(
   const conns: Conn[] = (options.connections ?? ((c) => c))(structuredClone(connections) as Conn[]);
   const sent: Sent[] = [];
   let deviceList = structuredClone(devices);
-  const cats: Cat[] = structuredClone(categories);
+  const cats: Cat[] = [...structuredClone(categories), structuredClone(ARCHIVED_CATEGORY)];
+  const bills: BillMonth = structuredClone(billsFixture) as BillMonth;
+  const billMonth = (month: string): BillMonth =>
+    month === "2026-11" ? bills : { month, cards: [], balanceBeforeCents: null, billsTotalCents: 0, withholdingTotalCents: 0, leftCents: null };
+  const clash = (name: string, except?: string) => cats.find((c) => c.id !== except && c.name.trim().toLowerCase() === name.trim().toLowerCase());
+  const duplicate = (name: string) => ({ code: "duplicate_name", message: `You already have a category called ${clash(name)!.name}.`, field: "name" });
   /** One-month budgets (PUT /v1/budgets/{month}/{categoryId}); null = No budget that month. */
   const overrides = new Map<string, number | null>();
   /**
@@ -136,7 +146,42 @@ export async function mockApi(
     }
     if (req.method() === "POST" && /^\/v1\/connections\/[^/]+\/sync$/.test(path)) return json(200, { added: 2, modified: 0, removed: 0 });
     if (get && path === "/v1/devices") return json(200, deviceList);
-    if (get && path === "/v1/categories") return json(200, cats);
+    if (get && path === "/v1/categories") {
+      const all = url.searchParams.get("includeArchived") === "true";
+      return json(200, [...cats].filter((c) => all || !c.archived).sort((a, b) => a.position - b.position));
+    }
+    if (req.method() === "POST" && path === "/v1/categories") {
+      const delay = options.delayMs?.(req.method(), path, body) ?? 0;
+      if (delay > 0) await new Promise((r) => setTimeout(r, delay));
+      const b = body as { name: string; monthlyBudgetCents: number | null; rollover: boolean };
+      if (clash(b.name)) return json(409, duplicate(b.name));
+      const c: Cat = { id: `cat-new-${cats.length}`, name: b.name.trim(), position: Math.max(...cats.map((x) => x.position)) + 1, monthlyBudgetCents: b.monthlyBudgetCents, rollover: b.rollover, archived: false };
+      cats.push(c);
+      return json(201, c);
+    }
+    if (req.method() === "POST" && path === "/v1/categories/reorder") {
+      const ids = (body as { ids: string[] }).ids;
+      if (ids.length !== cats.length || cats.some((c) => !ids.includes(c.id))) return json(400, { code: "bad_request", message: "ids must list every category", field: "ids" });
+      for (const c of cats) c.position = ids.indexOf(c.id);
+      return json(204);
+    }
+    const billsPath = /^\/v1\/bills\/(\d{4}-\d{2})$/.exec(path);
+    if (billsPath && get) return json(200, billMonth(billsPath[1]!));
+    const billChart = /^\/v1\/bill-types\/([^/]+)\/chart$/.exec(path);
+    if (billChart && get) {
+      const c = billsGolden.charts.find((x) => x.typeId === billChart[1]);
+      return c ? json(200, c.chart) : json(404, { code: "not_found", message: "Not found", field: null });
+    }
+    const billType = /^\/v1\/bill-types\/([^/]+)$/.exec(path);
+    if (billType && req.method() === "PATCH") {
+      const delay = options.delayMs?.(req.method(), path, body) ?? 0;
+      if (delay > 0) await new Promise((r) => setTimeout(r, delay));
+      const card = bills.cards.find((c) => c.typeId === billType[1])!;
+      const u = body as { labelId?: string; clearLabel?: boolean };
+      if (u.labelId) Object.assign(card, { labelId: u.labelId, labelName: labels.find((l) => l.id === u.labelId)?.name ?? card.labelName });
+      if (u.clearLabel) Object.assign(card, { labelId: null, labelName: null });
+      return json(200, card);
+    }
     if (get && path === "/v1/labels") return json(200, labels);
     if (get && path === "/v1/connections") return json(200, conns);
     if (req.method() === "POST" && path === "/v1/plaid/link-token") {
@@ -178,7 +223,10 @@ export async function mockApi(
       const delay = options.delayMs?.(req.method(), path, body) ?? 0;
       if (delay > 0) await new Promise((r) => setTimeout(r, delay));
       const c = cats.find((x) => x.id === category[1])!;
-      const u = body as { monthlyBudgetCents?: number; clearBudget?: boolean; rollover?: boolean };
+      const u = body as { name?: string; monthlyBudgetCents?: number; clearBudget?: boolean; rollover?: boolean; archived?: boolean };
+      if (typeof u.name === "string" && clash(u.name, c.id)) return json(409, duplicate(u.name));
+      if (typeof u.name === "string") c.name = u.name.trim();
+      if (typeof u.archived === "boolean") c.archived = u.archived;
       if (typeof u.monthlyBudgetCents === "number") c.monthlyBudgetCents = u.monthlyBudgetCents;
       if (u.clearBudget) c.monthlyBudgetCents = null;
       if (typeof u.rollover === "boolean") c.rollover = u.rollover;
@@ -206,6 +254,18 @@ export async function mockApi(
       if (typeof u.note === "string") t.note = (u.note as string).trim() || null;
       rows[i] = t;
       return json(200, t);
+    }
+    const splitsPath = /^\/v1\/transactions\/([^/]+)\/splits$/.exec(path);
+    if (splitsPath && req.method() === "PUT") {
+      const i = rows.findIndex((t) => t.id === splitsPath[1]);
+      const splits = (body as { splits: { categoryId: string; amountCents: number }[] }).splits;
+      const sum = splits.reduce((s, l) => s + l.amountCents, 0);
+      if (splits.length && sum !== rows[i]!.amountCents) {
+        const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+        return json(400, { code: "split_mismatch", message: `Split lines add up to ${money(sum)} but the transaction is ${money(rows[i]!.amountCents)}`, field: null });
+      }
+      rows[i] = { ...rows[i]!, splits, categorySource: "manual" };
+      return json(200, rows[i]);
     }
     if (req.method() === "POST" && path === "/v1/transactions/restore") {
       const items = (body as { items: (Partial<Txn> & { id: string })[] }).items.map((snap) => {
@@ -423,4 +483,18 @@ export async function mockIdentity(page: Page, mode: IdentityMode = "ok", opts: 
 /** Every call the stand-in identity provider got ([mockIdentity]). */
 export async function identityLog(page: Page): Promise<string[]> {
   return page.evaluate(() => JSON.parse(localStorage.getItem("qs.e2e.identityLog") ?? "[]"));
+}
+
+/**
+ * For a full-page screenshot: the phone's fixed tab bar is drawn once, at the end of the page (in the main area's
+ * bottom padding), instead of over whatever is under the viewport's bottom edge.
+ */
+export async function pinTabBarToPageEnd(page: Page) {
+  await page.evaluate(() => {
+    document.body.style.position = "relative";
+    document.body.style.minHeight = "100vh";
+    for (const nav of document.querySelectorAll<HTMLElement>("nav")) {
+      if (getComputedStyle(nav).position === "fixed") nav.style.position = "absolute";
+    }
+  });
 }

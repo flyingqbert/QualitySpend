@@ -136,3 +136,49 @@ export function TextAreaField({ label, value, onValueChange, hideLabel, descript
     </div>
   );
 }
+
+export interface SelectFieldProps {
+  label: string;
+  /** What's chosen ("Household"), or the placeholder ("Choose category") when [placeholder]. */
+  value: string;
+  placeholder?: boolean;
+  onClick: () => void;
+  hideLabel?: boolean;
+  /** Error line: 2px ink border + warning icon in ink (orange is reserved). */
+  error?: string;
+  className?: string;
+}
+
+/**
+ * Twin of QsSelectField: a field-shaped button that opens a picker (a sheet), with a chevron. Its accessible name is
+ * "label, value" (Android's contentDescription); the error is its description.
+ */
+export function SelectField({ label, value, placeholder = false, onClick, hideLabel, error, className }: SelectFieldProps) {
+  const id = useId();
+  return (
+    <div className={[styles.field, className].filter(Boolean).join(" ")}>
+      <span id={`${id}-label`} className={hideLabel ? "visually-hidden" : styles.label}>
+        {label}
+      </span>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-labelledby={`${id}-label ${id}-value`}
+        aria-describedby={error ? `${id}-err` : undefined}
+        onClick={onClick}
+        className={[styles.box, styles.select, error && styles.invalid].filter(Boolean).join(" ")}
+      >
+        <span id={`${id}-value`} className={[styles.selectValue, placeholder && styles.placeholder].filter(Boolean).join(" ")}>
+          {value}
+        </span>
+        <Icon name="ChevronDown" size={16} className={styles.chevron} />
+      </button>
+      {error ? (
+        <span id={`${id}-err`} className={styles.error}>
+          <Icon name="Warning" size={14} />
+          {error}
+        </span>
+      ) : null}
+    </div>
+  );
+}
