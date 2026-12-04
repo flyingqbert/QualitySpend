@@ -6,8 +6,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createApiClient, type Api, type TokenSource } from "@/api/client";
 import { deviceId, deviceName, timeZone } from "@/api/device";
 import type { AppError } from "@/api/errors";
-import { APP_VERSION } from "@/config";
+import { APP_VERSION, DEFAULT_API_BASE } from "@/config";
 import { devTokens, readDevSession, writeDevSession } from "./devAuth";
+import { createFirebaseIdentity, firebaseConfig } from "./firebaseIdentity";
+import type { Identity } from "./identity";
 
 export interface Session {
   api: Api;
@@ -16,6 +18,19 @@ export interface Session {
   deviceName: string;
   /** The dev user's name; null with a real sign-in. */
   devUser: string | null;
+}
+
+/**
+ * The identity provider: Firebase when NEXT_PUBLIC_FIREBASE_* are set, else null (only the dev user can sign in). Dev
+ * builds also take a stand-in from `window.__qsTestIdentity` (Playwright); production drops that branch.
+ */
+export function defaultIdentity(): Identity | null {
+  if (process.env.NEXT_PUBLIC_DEV_AUTH === "1") {
+    const stub = (window as Window & { __qsTestIdentity?: Identity }).__qsTestIdentity;
+    if (stub) return stub;
+  }
+  const config = firebaseConfig();
+  return config ? createFirebaseIdentity(config) : null;
 }
 
 export type SessionStatus = "loading" | "signedIn" | "signedOut";
@@ -27,6 +42,8 @@ interface SessionContextValue {
   ended: boolean;
   /** 426 upgrade_required was seen: the app is blocked until it reloads. */
   upgradeRequired: boolean;
+  /** Google, Apple and email sign-in; null when this build has no Firebase config. */
+  identity: Identity | null;
   /** Dev builds against a local API only; returns false when the server isn't local. */
   signInDev: (name: string, apiBase: string) => boolean;
   /**
@@ -51,14 +68,20 @@ export function useApi(): Api {
   return session.api;
 }
 
-export function SessionProvider({ children }: { children: ReactNode }) {
+/**
+ * [identity]: tests pass a fake (or null); left out, it's [defaultIdentity], made on mount (it reads `window`).
+ */
+export function SessionProvider({ children, identity: given }: { children: ReactNode; identity?: Identity | null }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<SessionStatus>("loading");
   const [session, setSession] = useState<Session | null>(null);
   const [upgradeRequired, setUpgradeRequired] = useState(false);
   const [ended, setEnded] = useState(false);
+  const [identity, setIdentity] = useState<Identity | null>(null);
   const endRef = useRef<(reason: AppError | null) => void>(() => {});
+  /** The identity user the open session belongs to (null: none, or the dev user). */
+  const openUid = useRef<string | null>(null);
 
   const open = useCallback((tokens: TokenSource, apiBase: string, devUser: string | null) => {
     const device = { id: deviceId(), name: deviceName(navigator.userAgent), timeZone: timeZone() };
@@ -72,6 +95,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     });
     setSession({ api, apiBase, deviceName: device.name, devUser });
     setStatus("signedIn");
+    setEnded(false);
   }, []);
 
   const endSession = useCallback(
@@ -83,17 +107,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       } catch {
         // Storage can be unavailable (private mode); nothing to clear then.
       }
-      // Firebase sign-out goes here once the web app is registered (no Firebase wiring yet).
+      openUid.current = null;
+      void identity?.signOut().catch(() => undefined);
       setSession(null);
       setStatus("signedOut");
       setEnded(true);
       router.replace(reason ? `/sign-in/?reason=${encodeURIComponent(reason.kind)}` : "/sign-in/");
     },
-    [queryClient, router],
+    [queryClient, router, identity],
   );
   endRef.current = endSession;
 
   useEffect(() => {
+    const id = given !== undefined ? given : defaultIdentity();
+    setIdentity(id);
     if (process.env.NEXT_PUBLIC_DEV_AUTH === "1") {
       const dev = readDevSession();
       if (dev) {
@@ -101,8 +128,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return;
       }
     }
-    setStatus("signedOut");
-  }, [open]);
+    if (!id) {
+      setStatus("signedOut");
+      return;
+    }
+    const tokens: TokenSource = { getToken: (force) => id.getIdToken(force) };
+    return id.onUserChanged((user) => {
+      if (user) {
+        if (openUid.current === user.uid) return;
+        queryClient.clear();
+        openUid.current = user.uid;
+        open(tokens, DEFAULT_API_BASE, null);
+      } else if (openUid.current !== null) {
+        // Signed out elsewhere (another tab): end here too.
+        endRef.current(null);
+      } else {
+        setStatus((s) => (s === "loading" ? "signedOut" : s));
+      }
+    });
+  }, [open, given, queryClient]);
 
   const signInDev = useCallback(
     (name: string, apiBase: string) => {
@@ -120,8 +164,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ status, session, ended, upgradeRequired, signInDev, endSession }),
-    [status, session, ended, upgradeRequired, signInDev, endSession],
+    () => ({ status, session, ended, upgradeRequired, identity, signInDev, endSession }),
+    [status, session, ended, upgradeRequired, identity, signInDev, endSession],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

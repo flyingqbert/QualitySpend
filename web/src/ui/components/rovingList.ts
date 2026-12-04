@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useLayoutEffect, useRef, type FocusEvent, type KeyboardEvent } from "react";
+import { useShortcuts } from "../shortcuts";
 
 const ROW = "[data-row]";
 
@@ -13,12 +14,13 @@ export interface RovingListOptions {
 
 /**
  * Roving tabindex for transaction lists and tables (PLAN §5): one tab stop (the open row, else the last focused,
- * else the first); Arrow keys or J/K move, Home/End jump, Enter opens. Rows are any elements with `data-row` and
+ * else the first); Arrow keys or J/K move (J/K only with Keyboard shortcuts on), Home/End jump, Enter opens. Rows are any elements with `data-row` and
  * `data-id` inside the container. Keys only act when focus is on a row, never on a control inside one.
  */
 export function useRovingList<T extends HTMLElement>({ currentId, onOpen }: RovingListOptions) {
   const ref = useRef<T>(null);
   const lastFocused = useRef<string | null>(null);
+  const [letters] = useShortcuts();
 
   useLayoutEffect(() => {
     const rows = Array.from(ref.current?.querySelectorAll<HTMLElement>(ROW) ?? []);
@@ -41,6 +43,7 @@ export function useRovingList<T extends HTMLElement>({ currentId, onOpen }: Rovi
       const rows = Array.from(ref.current?.querySelectorAll<HTMLElement>(ROW) ?? []);
       const i = rows.indexOf(row);
       let target: HTMLElement | undefined;
+      if (!letters && e.key.length === 1 && e.key !== " ") return;
       switch (e.key) {
         case "ArrowDown":
         case "j":
@@ -69,7 +72,7 @@ export function useRovingList<T extends HTMLElement>({ currentId, onOpen }: Rovi
       e.preventDefault();
       target?.focus();
     },
-    [onOpen],
+    [onOpen, letters],
   );
 
   return { ref, onKeyDown, onFocus };

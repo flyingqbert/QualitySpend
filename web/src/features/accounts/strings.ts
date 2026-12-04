@@ -31,4 +31,18 @@ export const ACCOUNTS = {
   linkNote: "Linked once for your whole account — your other devices see it automatically.",
   /** Institution name when Plaid didn't send one (Manage Plaid accounts group heading). */
   bankFallback: "Bank",
+  keyboard: "Keyboard",
+  shortcuts: "Keyboard shortcuts",
+  shortcutsDesc: "Single keys in Review and Transactions (J, K, digits, C, X, /). Turn off if they get in the way of a screen reader or voice control.",
+  signOutOtherTitle: (name: string) => `Sign out ${name}?`,
+  signOutOtherBody: "It will need to sign in again. Nothing else changes.",
+  signOutDevice: (name: string) => `Sign out ${name}`,
+  deviceSignedOut: (name: string) => `${name} is signed out.`,
+  deleteAccount: "Delete account",
+  deleteTitle: "Delete your account?",
+  deleteBody:
+    "Your banks are unlinked at Plaid, and every transaction, category, budget, rule and label is deleted. Every device is signed out. This can't be undone.",
+  deleteAfter: "You can sign in again later to start a new, empty account.",
+  deleteConfirm: "Delete my account",
+  deleting: "Deleting…",
 } as const;

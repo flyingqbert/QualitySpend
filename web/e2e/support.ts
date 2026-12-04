@@ -52,6 +52,7 @@ export async function mockApi(
   const rows: Txn[] = (options.rows ?? ((r) => r))(structuredClone(page1.items));
   const conns: Conn[] = (options.connections ?? ((c) => c))(structuredClone(connections) as Conn[]);
   const sent: Sent[] = [];
+  let deviceList = structuredClone(devices);
   const matches = (t: Txn, q: URLSearchParams) => {
     if (q.get("needsReview") === "true" && !t.needsReview) return false;
     if (q.get("pending") === "true" && !t.pending) return false;
@@ -101,7 +102,7 @@ export async function mockApi(
       return json(200, { ...overview, needsReviewCount: review.length, reviewPreview: review.slice(0, 5) });
     }
     if (req.method() === "POST" && /^\/v1\/connections\/[^/]+\/sync$/.test(path)) return json(200, { added: 2, modified: 0, removed: 0 });
-    if (get && path === "/v1/devices") return json(200, devices);
+    if (get && path === "/v1/devices") return json(200, deviceList);
     if (get && path === "/v1/categories") return json(200, categories);
     if (get && path === "/v1/labels") return json(200, labels);
     if (get && path === "/v1/connections") return json(200, conns);
@@ -198,6 +199,12 @@ export async function mockApi(
       }
       return json(200, { updated: targets.length, previous });
     }
+    if (req.method() === "DELETE" && path === "/v1/me") return json(204);
+    if (req.method() === "DELETE" && path.startsWith("/v1/devices/")) {
+      deviceList = deviceList.filter((d) => d.id !== path.slice("/v1/devices/".length));
+      return json(204);
+    }
+    if (req.method() === "POST" && path === "/v1/dev/reset") return json(200, { removed: 12, added: 12, failedConnections: 0 });
     if (req.method() === "POST" && path === "/v1/rules") {
       const b = body as { field: string; op: string; value: string; categoryId: string };
       return json(201, { rule: { id: "rule-new", ...b, labelIds: [], position: rules.length, enabled: true }, applied: 0 });
@@ -291,4 +298,76 @@ export async function plaidSessions(page: Page): Promise<{ token: string; receiv
 /** Any sessionStorage value holding a Plaid link token (there should be none once Link has ended). */
 export async function storedLinkTokens(page: Page): Promise<string[]> {
   return page.evaluate(() => Object.keys(sessionStorage).filter((k) => (sessionStorage.getItem(k) ?? "").includes("link-sandbox")));
+}
+
+/**
+ * How the stand-in identity provider answers: `ok` signs in at once, `fail` rejects with a Firebase-style error code,
+ * `hang` never finishes (a popup left open).
+ */
+export type IdentityMode = "ok" | "fail" | "hang";
+
+/**
+ * Stands in for Firebase (the web app isn't registered yet): dev builds take `window.__qsTestIdentity`. The user is
+ * kept in localStorage like Firebase's local persistence, so it survives a reload; every call is logged for
+ * [identityLog]. [user] starts signed in.
+ */
+export async function mockIdentity(page: Page, mode: IdentityMode = "ok", opts: { user?: boolean } = {}) {
+  await page.addInitScript(
+    ({ mode, signedIn }) => {
+      const KEY = "qs.e2e.identityUser";
+      const LOG = "qs.e2e.identityLog";
+      const matt = { uid: "firebase-matt", email: "matt@example.com", displayName: "Matt" };
+      // Signed in on the first load of the test only (window.name outlives sign-out clearing sessionStorage).
+      if (signedIn && window.name !== "qs-e2e-identity") {
+        window.name = "qs-e2e-identity";
+        localStorage.setItem(KEY, JSON.stringify(matt));
+      }
+      const listeners = new Set<(u: unknown) => void>();
+      const log = (e: string) => localStorage.setItem(LOG, JSON.stringify([...JSON.parse(localStorage.getItem(LOG) ?? "[]"), e]));
+      const user = () => JSON.parse(localStorage.getItem(KEY) ?? "null");
+      const set = (u: unknown) => {
+        if (u) localStorage.setItem(KEY, JSON.stringify(u));
+        else localStorage.removeItem(KEY);
+        for (const l of listeners) l(u);
+      };
+      const failure = (code: string) => Object.assign(new Error(code), { code });
+      const step = async (name: string, code: string) => {
+        log(name);
+        if (mode === "fail") throw failure(code);
+        if (mode === "hang") await new Promise(() => undefined);
+      };
+      (window as unknown as { __qsTestIdentity: unknown }).__qsTestIdentity = {
+        onUserChanged(cb: (u: unknown) => void) {
+          listeners.add(cb);
+          setTimeout(() => cb(user()), 0);
+          return () => listeners.delete(cb);
+        },
+        getIdToken: async () => (user() ? "firebase-id-token" : null),
+        async signInWithProvider(p: string) {
+          await step(`signIn:${p}`, "auth/internal-error");
+          set(matt);
+        },
+        completeRedirect: async () => undefined,
+        async sendEmailLink(email: string, url: string) {
+          await step(`sendEmailLink:${email} ${url}`, "auth/internal-error");
+        },
+        isEmailLink: async (url: string) => url.includes("oobCode="),
+        async completeEmailLink(email: string) {
+          await step(`completeEmailLink:${email}`, "auth/expired-action-code");
+          set(matt);
+        },
+        async signOut() {
+          log("signOut");
+          set(null);
+        },
+        deleteUser: async () => log("deleteUser"),
+      };
+    },
+    { mode, signedIn: !!opts.user },
+  );
+}
+
+/** Every call the stand-in identity provider got ([mockIdentity]). */
+export async function identityLog(page: Page): Promise<string[]> {
+  return page.evaluate(() => JSON.parse(localStorage.getItem("qs.e2e.identityLog") ?? "[]"));
 }

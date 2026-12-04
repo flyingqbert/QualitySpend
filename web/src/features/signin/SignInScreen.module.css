@@ -14,3 +14,29 @@
 @media (min-width: 640px) {
   .page { align-items: center; }
 }
+.buttons { display: flex; flex-direction: column; gap: var(--s-3); }
+.message:empty { display: none; }
+.same {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  margin: var(--s-4) 0 0;
+  font-size: var(--t-label);
+  font-weight: 500;
+  text-align: center;
+}
+.sameIcon { flex: none; color: var(--muted); }
+.terms { margin: var(--s-3) 0 0; font-size: var(--t-caption); color: var(--muted); text-align: center; }
+.finishing { display: flex; align-items: center; gap: var(--s-2); margin: 0; }
+.sentText { margin: 0; font-size: var(--t-body); }
+.sentActions { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); }
+.resendWait {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-h);
+  margin: 0;
+  font-size: var(--t-label);
+  font-weight: 500;
+  color: var(--muted);
+}

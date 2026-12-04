@@ -121,6 +121,35 @@ for (const mode of MODES) {
       await expectAxeClean(page);
     });
 
+    test("Delete account's destructive dialog matches the snapshot and is axe-clean", async ({ page }, info) => {
+      await open(page, mode);
+      await loaded(page);
+      await page.getByRole("button", { name: "Delete account" }).click();
+      const dialog = page.getByRole("alertdialog", { name: "Delete your account?" });
+      await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+      await expect(dialog).toHaveScreenshot(`accounts-delete-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+    });
+
+    test("signing out another device: the dialog matches the snapshot and is axe-clean", async ({ page }, info) => {
+      await open(page, mode);
+      await loaded(page);
+      await page.getByRole("button", { name: "Sign out Pixel 9" }).click();
+      const dialog = page.getByRole("alertdialog", { name: "Sign out Pixel 9?" });
+      await expect(dialog).toHaveScreenshot(`accounts-sign-out-other-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+    });
+
+    test("dev tools: Remove all transactions matches the snapshot and is axe-clean", async ({ page }, info) => {
+      await open(page, mode);
+      await loaded(page);
+      await page.getByRole("button", { name: "Remove all transactions…" }).click();
+      const sheet = page.getByRole("dialog", { name: "Remove all transactions" });
+      await expect(sheet.getByRole("switch", { name: "Also remove all rules" })).not.toBeChecked();
+      await expect(sheet).toHaveScreenshot(`accounts-dev-reset-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+    });
+
     test("the OAuth return while Link resumes matches the snapshot and is axe-clean", async ({ page }, info) => {
       await page.addInitScript(() => sessionStorage.setItem("qs.plaid.link", JSON.stringify({ linkToken: "link-sandbox-new", fixItemId: null })));
       await open(page, { ...mode, plaid: "hang", path: "/plaid/oauth/?oauth_state_id=e2e-state" });
@@ -389,5 +418,134 @@ test.describe("account settings", () => {
     await panel.getByRole("button", { name: "Remove limit" }).click();
     await expect.poll(() => sent.filter((r) => r.method === "PATCH").at(-1)?.body).toEqual({ clearCreditLimit: true });
     await expect(field).toHaveValue("");
+  });
+});
+
+test.describe("delete account, devices, dev tools", () => {
+  test("Delete account: DELETE /v1/me, then Sign in says the account was deleted and the dev session is gone", async ({ page }) => {
+    const { sent } = await open(page);
+    await loaded(page);
+    await page.getByRole("button", { name: "Delete account" }).click();
+    await page.getByRole("alertdialog", { name: "Delete your account?" }).getByRole("button", { name: "Delete my account" }).click();
+    await expect(page).toHaveURL(/\/sign-in\/\?reason=account_deleted$/);
+    await expect(page.getByText(errorWords("account_deleted").message)).toBeVisible();
+    expect(sent.filter((r) => r.method === "DELETE" && r.path === "/v1/me")).toHaveLength(1);
+    expect(await page.evaluate(() => sessionStorage.getItem("qs.devUser"))).toBeNull();
+  });
+
+  test("Delete account failing says why and keeps the dialog open", async ({ page }) => {
+    await open(page, {
+      override: (method, path) => (method === "DELETE" && path === "/v1/me" ? { status: 500, body: { code: "internal", message: "boom", field: null } } : undefined),
+    });
+    await loaded(page);
+    await page.getByRole("button", { name: "Delete account" }).click();
+    const dialog = page.getByRole("alertdialog", { name: "Delete your account?" });
+    await dialog.getByRole("button", { name: "Delete my account" }).click();
+    await expect(page.getByRole("status").filter({ hasText: errorWords("internal").message })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Delete my account" })).not.toHaveAttribute("aria-busy", "true");
+    await expect(page).toHaveURL(/\/accounts\/$/);
+  });
+
+  test("Sign out another device: the row leaves, the toast says so; a failure puts it back", async ({ page }) => {
+    let fail = false;
+    const { sent } = await open(page, {
+      override: (method, path) =>
+        fail && method === "DELETE" && path === "/v1/devices/device-iphone" ? { status: 500, body: { code: "internal", message: "boom", field: null } } : undefined,
+    });
+    await loaded(page);
+    const list = page.getByRole("list", { name: "Signed-in devices" });
+    await expect(list.getByRole("button", { name: /^Sign out/ })).toHaveText(["Sign out", "Sign out"]);
+    await page.getByRole("button", { name: "Sign out Pixel 9" }).click();
+    await page.getByRole("alertdialog", { name: "Sign out Pixel 9?" }).getByRole("button", { name: "Sign out" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Pixel 9 is signed out." })).toBeVisible();
+    expect(sent.some((r) => r.method === "DELETE" && r.path === "/v1/devices/device-pixel")).toBe(true);
+    await expect(list.getByRole("listitem")).toHaveCount(2);
+    await expect(list.getByText("Pixel 9")).toHaveCount(0);
+
+    fail = true;
+    await page.getByRole("button", { name: "Sign out iPhone" }).click();
+    await page.getByRole("alertdialog", { name: "Sign out iPhone?" }).getByRole("button", { name: "Sign out" }).click();
+    await expect(page.getByRole("status").filter({ hasText: errorWords("internal").message })).toBeVisible();
+    await expect(list.getByText("iPhone")).toBeVisible();
+    await expect(list.getByRole("listitem")).toHaveCount(2);
+    // This device has no Sign out of its own in the list (that's "Sign out of this device").
+    await expect(page.getByRole("button", { name: "Sign out Chrome on Mac" })).toHaveCount(0);
+  });
+
+  test("dev tools: Remove and re-sync sends the switches and says what happened", async ({ page }) => {
+    const { sent } = await open(page);
+    await loaded(page);
+    await page.getByRole("button", { name: "Remove all transactions…" }).click();
+    const sheet = page.getByRole("dialog", { name: "Remove all transactions" });
+    await sheet.getByRole("switch", { name: "Also remove all rules" }).click();
+    await sheet.getByRole("button", { name: "Remove and re-sync" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Removed 12 transactions, synced 12." })).toBeVisible();
+    await expect(sheet).toHaveCount(0);
+    expect(sent.find((r) => r.path === "/v1/dev/reset")!.body).toEqual({ removeRules: true, removeLabels: false });
+  });
+
+  test("dev tools: a failure says why and keeps the sheet", async ({ page }) => {
+    await open(page, {
+      override: (method, path) => (method === "POST" && path === "/v1/dev/reset" ? { status: 404, body: { code: "not_found", message: null, field: null } } : undefined),
+    });
+    await loaded(page);
+    await page.getByRole("button", { name: "Remove all transactions…" }).click();
+    const sheet = page.getByRole("dialog", { name: "Remove all transactions" });
+    await sheet.getByRole("button", { name: "Remove and re-sync" }).click();
+    await expect(page.getByRole("status").filter({ hasText: errorWords("not_found").message })).toBeVisible();
+    await expect(sheet).toBeVisible();
+  });
+});
+
+test.describe("keyboard shortcuts setting (WCAG 2.1.4)", () => {
+  test.beforeEach(({}, info) => test.skip(info.project.name !== "desktop", "the single-key shortcuts are a desktop path"));
+
+  async function turnOff(page: Page) {
+    const sw = page.getByRole("switch", { name: "Keyboard shortcuts" });
+    await expect(sw).toBeChecked();
+    await sw.click();
+    await expect(sw).not.toBeChecked();
+    await page.reload();
+    await expect(page.getByRole("switch", { name: "Keyboard shortcuts" })).not.toBeChecked();
+  }
+
+  test("off: Review's digits, C, J and Enter do nothing and their key hints go", async ({ page }) => {
+    const { sent } = await open(page);
+    await turnOff(page);
+    await page.goto("/review/");
+    const pane = page.getByRole("complementary", { name: "Transaction details" });
+    await expect(pane.getByRole("heading", { level: 2, name: "Chipotle" })).toBeFocused();
+    await expect(pane.locator("kbd")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Keyboard shortcuts" })).toHaveCount(0);
+    for (const key of ["1", "c", "Enter", "a", "m", "?"]) await page.keyboard.press(key);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(pane.getByRole("heading", { level: 2, name: "Chipotle" })).toBeVisible();
+    await page.getByRole("list", { name: "Needs review" }).getByRole("listitem").first().focus();
+    await page.keyboard.press("j");
+    await expect(page.getByRole("list", { name: "Needs review" }).getByRole("listitem").first()).toBeFocused();
+    // Arrows aren't character keys: they still move.
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("list", { name: "Needs review" }).getByRole("listitem").nth(1)).toBeFocused();
+    expect(sent.filter((r) => r.method === "PATCH")).toEqual([]);
+  });
+
+  test("off: Transactions' X and / do nothing; turning it back on restores them", async ({ page }) => {
+    await open(page);
+    await turnOff(page);
+    await page.goto("/transactions/");
+    await expect(page.getByText("12 transactions")).toBeVisible();
+    await page.locator('[data-id="txn-cub"]').focus();
+    await page.keyboard.press("x");
+    await expect(page.getByRole("toolbar")).toHaveCount(0);
+    await page.keyboard.press("/");
+    await expect(page.getByRole("searchbox", { name: "Search transactions" })).not.toBeFocused();
+
+    await page.goto("/accounts/");
+    await page.getByRole("switch", { name: "Keyboard shortcuts" }).click();
+    await expect(page.getByRole("switch", { name: "Keyboard shortcuts" })).toBeChecked();
+    await page.goto("/transactions/");
+    await page.locator('[data-id="txn-cub"]').focus();
+    await page.keyboard.press("x");
+    await expect(page.getByRole("toolbar", { name: "1 selected" })).toBeVisible();
   });
 });

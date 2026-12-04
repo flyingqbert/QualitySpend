@@ -28,8 +28,14 @@ Toolchain: Node 22 and pnpm 10 (`.nvmrc`, `engines`). On Matt's Mac:
    "Chrome on Mac" (platform `web`).
 
 The dev user only exists in builds with `NEXT_PUBLIC_DEV_AUTH=1` **and** a local API (`localhost`, `127.0.0.1`,
-`*.localhost`); production builds don't contain it (`pnpm build` fails if they do). Google/Apple/email sign-in comes once
-the web app is registered in Firebase.
+`*.localhost`); production builds don't contain it (`pnpm build` fails if they do), nor Accounts' dev tools (Remove all
+transactions), which need the same flag and a local API.
+
+**Google, Apple and email sign-in** (Firebase, PLAN §6) appear when the build has all four of
+`NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID` and
+`NEXT_PUBLIC_FIREBASE_APP_ID` (from the Firebase console's web app; not secrets, but set them in the shell or the host's
+build settings, not in git). Without them the buttons are hidden. The web app also needs the site's domain in Firebase ›
+Authentication › Authorized domains, Google and Apple enabled as providers, and Email link turned on.
 
 ## Commands
 

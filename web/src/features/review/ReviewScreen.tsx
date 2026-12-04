@@ -34,6 +34,7 @@ import {
 import { categoryUsage, lookups, toRowModel } from "../transactions/rowModel";
 import { TransactionDetail, type ReviewMode } from "../transactions/TransactionDetail";
 import { inShortcutScope, reviewKey, SHORTCUT_SCOPE } from "@/ui/keys";
+import { useShortcuts } from "@/ui/shortcuts";
 import { nextInQueue, previousInQueue } from "./queueOrder";
 import styles from "./ReviewScreen.module.css";
 
@@ -51,6 +52,8 @@ export function ReviewScreen() {
   const pathname = usePathname();
   const qc = useQueryClient();
   const split = useMediaQuery("(min-width: 1200px)");
+  // Accounts › Keyboard shortcuts off: no single-key shortcuts and no key hints (WCAG 2.1.4).
+  const [shortcuts] = useShortcuts();
 
   const queue = useReviewQueue();
   const recent = useTransactions(EMPTY_FILTER);
@@ -158,7 +161,7 @@ export function ReviewScreen() {
     },
     onHelp: () => setHelpOpen(true),
     focusOnOpen,
-    showKeys: split,
+    showKeys: split && shortcuts,
     keys,
   };
 
@@ -177,7 +180,7 @@ export function ReviewScreen() {
     if (split && row?.dataset.id && row.dataset.id !== openId) go(row.dataset.id, false);
   };
   const onListKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (split && inShortcutScope(e.target)) {
+    if (split && shortcuts && inShortcutScope(e.target)) {
       const k = reviewKey(e);
       // J/K and arrows move in the list (roving); every other shortcut acts on the open (= focused) row.
       if (k && k.kind !== "next" && k.kind !== "previous") {
@@ -190,7 +193,7 @@ export function ReviewScreen() {
     roving.onKeyDown(e);
   };
   const onPaneKeyDown = (e: KeyboardEvent<HTMLElement>) => {
-    if (e.defaultPrevented || !inShortcutScope(e.target)) return;
+    if (!shortcuts || e.defaultPrevented || !inShortcutScope(e.target)) return;
     if (keys.current?.(e)) e.preventDefault();
   };
 
@@ -231,7 +234,7 @@ export function ReviewScreen() {
           loaded ? (
             <div className={styles.headerActions}>
               <p className={styles.count}>{rows.length > 0 ? `${reviewQueueCount(rows.length)} · newest first` : reviewQueueCount(0)}</p>
-              {split ? (
+              {split && shortcuts ? (
                 <Button variant="text" size="small" onClick={() => setHelpOpen(true)} shortcut={<Kbd>?</Kbd>}>
                   Keyboard shortcuts
                 </Button>

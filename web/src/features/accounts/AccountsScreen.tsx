@@ -1,14 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import { useDevices, useMe, useSignOutThisDevice, type Device } from "@/data/account";
+import { useSession } from "@/auth/SessionProvider";
+import { isLocalApiBase } from "@/config";
+import { useDeleteAccount, useDevices, useMe, useSignOutDevice, useSignOutThisDevice, type Device } from "@/data/account";
 import { useConnections } from "@/data/connections";
 import { deviceSubtitle } from "@/display";
 import { isPreparing, usePlaidLink } from "@/features/plaid/PlaidLinkProvider";
 import { PageHeader } from "@/shell/AppShell";
 import { useTheme, type ThemePreference } from "@/shell/theme";
-import { Button, Card, ConfirmDialog, ErrorState, InlineErrorBanner, ListCard, NavigationRow, SegmentedControl, SkeletonList } from "@/ui";
+import {
+  Button,
+  Card,
+  ConfirmDialog,
+  ErrorState,
+  InlineErrorBanner,
+  LabeledSwitch,
+  ListCard,
+  NavigationRow,
+  SegmentedControl,
+  SkeletonList,
+  useToast,
+} from "@/ui";
+import { useShortcuts } from "@/ui/shortcuts";
 import { Banks } from "./Banks";
+import { DevTools } from "./DevTools";
 import { ACCOUNTS } from "./strings";
 import styles from "./AccountsScreen.module.css";
 
@@ -17,10 +33,13 @@ const THEME_LABELS = ["System", "Light", "Dark"] as const;
 
 /**
  * Accounts (PLAN §3, wireframe 9): the Banks column (connections with Sync now / Fix, Plaid Link, the accounts shown in
- * QualitySpend and their settings) beside Appearance and Signed-in devices; one column below 1024px. Delete account,
- * dev tools and the shortcuts setting come with P2b.
+ * QualitySpend and their settings) beside Appearance, Keyboard shortcuts, Signed-in devices and Delete account (last,
+ * in its own card, like Android); one column below 1024px. Dev builds against a local API add Android's dev tools.
  */
 export function AccountsScreen() {
+  const { session } = useSession();
+  // Inline check (not a shared constant) so production builds drop the dev tools and their strings.
+  const devTools = process.env.NEXT_PUBLIC_DEV_AUTH === "1" && !!session && isLocalApiBase(session.apiBase);
   return (
     <>
       <PageHeader title={ACCOUNTS.title} actions={<LinkAnother />} />
@@ -28,7 +47,10 @@ export function AccountsScreen() {
         <Banks />
         <div className={styles.stack}>
           <Appearance />
+          <Keyboard />
           <Devices />
+          <DeleteAccount />
+          {devTools ? <DevTools /> : null}
         </div>
       </div>
     </>
@@ -61,11 +83,24 @@ function Appearance() {
   );
 }
 
+/** WCAG 2.1.4: single-key shortcuts can be turned off (per browser). */
+function Keyboard() {
+  const [on, setOn] = useShortcuts();
+  return (
+    <Card as="section" title={ACCOUNTS.keyboard}>
+      <LabeledSwitch label={ACCOUNTS.shortcuts} description={ACCOUNTS.shortcutsDesc} checked={on} onCheckedChange={setOn} />
+    </Card>
+  );
+}
+
 function Devices() {
   const devices = useDevices();
   const me = useMe();
   const signOut = useSignOutThisDevice();
+  const signOutOther = useSignOutDevice();
+  const toast = useToast();
   const [confirming, setConfirming] = useState(false);
+  const [other, setOther] = useState<Device | null>(null);
   // The clock the subtitles are measured against: when the list arrived (a list refresh moves it).
   const now = devices.dataUpdatedAt ? new Date(devices.dataUpdatedAt) : new Date();
 
@@ -79,7 +114,7 @@ function Devices() {
           {devices.error ? <InlineErrorBanner message={devices.error.readMessage} onRetry={() => void devices.refetch()} /> : null}
           <ListCard as="ul" aria-labelledby="devices-title">
             {devices.data.map((d) => (
-              <DeviceRow key={d.id} device={d} now={now} />
+              <DeviceRow key={d.id} device={d} now={now} onSignOut={d.current ? undefined : () => setOther(d)} />
             ))}
           </ListCard>
         </>
@@ -103,15 +138,72 @@ function Devices() {
         loading={signOut.isPending}
         loadingText="Signing out…"
       />
+      <ConfirmDialog
+        open={other !== null}
+        onOpenChange={(open) => {
+          if (!open) setOther(null);
+        }}
+        title={other ? ACCOUNTS.signOutOtherTitle(other.displayName) : ""}
+        body={ACCOUNTS.signOutOtherBody}
+        confirmLabel="Sign out"
+        onConfirm={() => {
+          const d = other;
+          setOther(null);
+          if (!d) return;
+          // Optimistic: the row leaves at once and comes back if the server says no.
+          signOutOther.mutate(d, {
+            onSuccess: () => toast.show({ message: ACCOUNTS.deviceSignedOut(d.displayName) }),
+            onError: (e) => toast.show({ message: e.message }),
+          });
+        }}
+      />
     </section>
   );
 }
 
-function DeviceRow({ device, now }: { device: Device; now: Date }) {
-  return (
-    <li className={styles.device}>
+function DeviceRow({ device, now, onSignOut }: { device: Device; now: Date; onSignOut?: () => void }) {
+  const text = (
+    <>
       <span className={styles.deviceName}>{device.displayName}</span>
       <span className={styles.deviceSubtitle}>{deviceSubtitle(device, now)}</span>
+    </>
+  );
+  if (!onSignOut) return <li className={styles.device}>{text}</li>;
+  return (
+    <li className={styles.deviceRow}>
+      <span className={styles.device}>{text}</span>
+      <Button size="small" onClick={onSignOut} aria-label={ACCOUNTS.signOutDevice(device.displayName)}>
+        Sign out
+      </Button>
     </li>
+  );
+}
+
+/** Last, in its own card so it isn't hit while reaching for "Sign out of this device" (Android's DeleteAccountCard). */
+function DeleteAccount() {
+  const remove = useDeleteAccount();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <ListCard>
+        <NavigationRow title={ACCOUNTS.deleteAccount} icon="Trash" showChevron={false} destructive onClick={() => setOpen(true)} />
+      </ListCard>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={(o) => {
+          if (!remove.isPending) setOpen(o);
+        }}
+        title={ACCOUNTS.deleteTitle}
+        body={ACCOUNTS.deleteBody}
+        note={ACCOUNTS.deleteAfter}
+        confirmLabel={ACCOUNTS.deleteConfirm}
+        destructive
+        loading={remove.isPending}
+        loadingText={ACCOUNTS.deleting}
+        // On success this browser signs out (to Sign in, with "Your account was deleted"); only a failure stays here.
+        onConfirm={() => remove.mutate(undefined, { onError: (e) => toast.show({ message: e.message }) })}
+      />
+    </>
   );
 }

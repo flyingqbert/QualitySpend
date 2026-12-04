@@ -12,6 +12,7 @@
   color: var(--muted);
   margin: 0 0 var(--s-1);
 }
+.bodyText { margin: 0; font-size: var(--t-body); line-height: 1.45; }
 .caption { margin: 0; font-size: var(--t-caption); color: var(--muted); line-height: 1.4; }
 .mutedText { color: var(--muted); }
 .warningText { color: var(--warning); }
@@ -101,3 +102,11 @@
 }
 .deviceName { font-size: var(--t-body); font-weight: 500; overflow-wrap: anywhere; }
 .deviceSubtitle { font-size: var(--t-caption); color: var(--muted); }
+.deviceRow {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: var(--row-min-h);
+  padding: var(--s-2) var(--s-4);
+}
+.deviceRow .device { flex: 1; min-width: 0; padding: 0; }

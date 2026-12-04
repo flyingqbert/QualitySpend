@@ -23,6 +23,7 @@ import {
   bulkUndone,
 } from "@/display";
 import { BulkBar, BulkBarButton, Kbd, ListCard, NavigationRow, OptionGroup, OptionRow, Sheet, useToast } from "@/ui";
+import { useShortcuts } from "@/ui/shortcuts";
 import { allShownSelected, selectAllMatching, selectedCount, selectedShown, toggleShown, type Selection } from "./selection";
 import styles from "./TransactionsScreen.module.css";
 
@@ -54,6 +55,8 @@ type Menu = "category" | "labels" | "more" | null;
  * (`POST /v1/transactions/restore` with the response's previous state).
  */
 export function BulkActions({ selection, onSelectionChange, order, rows, filter, matching, categories, labels, showKeys, categoryRequest, onDone }: BulkActionsProps) {
+  // B is a single-key shortcut: its hint goes when Keyboard shortcuts are off (Esc stays).
+  const [shortcuts] = useShortcuts();
   const writer = useTxnWriter();
   const toast = useToast();
   const qc = useQueryClient();
@@ -129,7 +132,7 @@ export function BulkActions({ selection, onSelectionChange, order, rows, filter,
   return (
     <>
       <BulkBar count={label} detail={showKeys ? amounts : null} extra={extra} onEscape={clear}>
-        <BulkBarButton onClick={() => setMenu("category")} shortcut={showKeys ? <Kbd>B</Kbd> : undefined}>
+        <BulkBarButton onClick={() => setMenu("category")} shortcut={showKeys && shortcuts ? <Kbd>B</Kbd> : undefined}>
           {BULK.setCategory}
         </BulkBarButton>
         <BulkBarButton icon="Tag" onClick={() => setMenu("labels")}>

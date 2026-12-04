@@ -8,6 +8,7 @@ import { count, formatMoney } from "@/display";
 import { PageHeader } from "@/shell/AppShell";
 import { EmptyState, ErrorState, focusRow, InlineErrorBanner, Sheet, SkeletonList, Spinner, SplitPane, TextField, useMediaQuery } from "@/ui";
 import { inShortcutScope, selectionKey } from "@/ui/keys";
+import { useShortcuts } from "@/ui/shortcuts";
 import { BulkActions } from "./BulkActions";
 import { categoryUsage, lookups } from "./rowModel";
 import { TransactionDetail } from "./TransactionDetail";
@@ -49,6 +50,8 @@ export function TransactionsScreen() {
 
   const wide = useMediaQuery("(min-width: 1024px)");
   const split = useMediaQuery("(min-width: 1200px)");
+  // Accounts › Keyboard shortcuts off: X, Shift+X, B and / do nothing (Esc still clears a selection).
+  const [shortcuts] = useShortcuts();
 
   const list = useTransactions(filter);
   const summary = useTransactionSummary(filter);
@@ -109,7 +112,7 @@ export function TransactionsScreen() {
   const onListKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (e.defaultPrevented) return;
     const k = selectionKey(e);
-    if (!k) return;
+    if (!k || (!shortcuts && k.kind !== "clear")) return;
     const target = e.target as HTMLElement;
     if (k.kind === "clear") {
       if (!selecting || target.closest("input:not([type='checkbox']), textarea, [role='dialog']")) return;
@@ -227,11 +230,14 @@ function DetailSheet({ id, usage, onClose }: { id: string; usage: ReadonlyMap<st
 function SearchField({ value, onSearch }: { value: string; onSearch: (q: string) => void }) {
   const [text, setText] = useState(value);
   const pending = useRef<number | null>(null);
+  const [shortcuts] = useShortcuts();
   // The URL changed from elsewhere (Clear filters, back/forward): show it.
   useEffect(() => {
     if (pending.current === null) setText(value);
   }, [value]);
   useEffect(() => {
+    // `/` is a single-key shortcut: off with Accounts › Keyboard shortcuts.
+    if (!shortcuts) return;
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
       if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -241,7 +247,7 @@ function SearchField({ value, onSearch }: { value: string; onSearch: (q: string)
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  }, [shortcuts]);
   return (
     <TextField
       id={SEARCH_ID}

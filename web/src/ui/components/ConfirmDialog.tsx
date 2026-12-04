@@ -11,6 +11,8 @@ export interface ConfirmDialogProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   body: string;
+  /** A second paragraph under the body ("You can sign in again later…"). */
+  note?: string;
   confirmLabel: string;
   onConfirm: () => void;
   dismissLabel?: string;
@@ -32,6 +34,7 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   body,
+  note,
   confirmLabel,
   onConfirm,
   dismissLabel = "Cancel",
@@ -54,7 +57,10 @@ export function ConfirmDialog({
     return (
       <section role="group" aria-labelledby={`${inlineId}-t`} aria-describedby={`${inlineId}-b`} className={`${styles.card} ${styles.inline}`}>
         <h2 id={`${inlineId}-t`} className={styles.title}>{title}</h2>
-        <p id={`${inlineId}-b`} className={styles.body}>{body}</p>
+        <div id={`${inlineId}-b`} className={styles.text}>
+          <p className={styles.body}>{body}</p>
+          {note ? <p className={styles.body}>{note}</p> : null}
+        </div>
         {actions(<Button onClick={() => onOpenChange(false)}>{dismissLabel}</Button>)}
       </section>
     );
@@ -65,7 +71,16 @@ export function ConfirmDialog({
         <Dialog.Overlay className={styles.overlay} />
         <Dialog.Content role="alertdialog" onCloseAutoFocus={returnFocus} className={`${styles.card} ${styles.modal}`}>
           <Dialog.Title className={styles.title}>{title}</Dialog.Title>
-          <Dialog.Description className={styles.body}>{body}</Dialog.Description>
+          {note ? (
+            <Dialog.Description asChild>
+              <div className={styles.text}>
+                <p className={styles.body}>{body}</p>
+                <p className={styles.body}>{note}</p>
+              </div>
+            </Dialog.Description>
+          ) : (
+            <Dialog.Description className={styles.body}>{body}</Dialog.Description>
+          )}
           {actions(
             <Dialog.Close asChild>
               <Button>{dismissLabel}</Button>
