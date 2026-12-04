@@ -120,6 +120,13 @@ DTOs are in `shared.api` (`QualitySpendApi.bulkUpdate` / `restoreTransactions`).
 - **Review queue** = `needsReview=true` in the default order, `limit=200` (the max page): date desc, then id desc, which is
   exactly `transactionOrder` here (UUID text order = Postgres uuid order). `ReviewQueue.count` is the loaded rows; the
   true total is Overview's `needsReviewCount` or `/summary?needsReview=true`.
+  Its words (queue header, "1 of 6", the "Next: …" line, the sentence announced after Mark reviewed, "All caught up")
+  are `display/ReviewDisplay` (web Review and iOS), exported to `web/test/golden/review.json`. **Intentional
+  exception:** Android shows the overlapping lines from its own pluralized, localizable resources
+  (`strings_detail.xml` `detail_next` / `detail_last` / `detail_caught_up`, `strings_overview.xml` `overview_caught_up`),
+  so a wording change to the "Next: …" line, the last-one line or "All caught up" must edit both places.
+  `reviewedAnnouncement`, `position` and `confirmLabel` have no Android equivalent today (Android could adopt
+  `reviewedAnnouncement` for a TalkBack live region after Mark reviewed).
 - `POST /v1/transactions/bulk` (`BulkTransactionUpdate`): `ids` **or** `filter: TransactionFilterDto` (the list's filters as a
   body, resolved server-side over visible rows; 1,000 max, 400 `field = "filter"` above); changes `categoryId` (manual),
   `addLabelIds`, `removeLabelIds`, `markReviewed`/`reviewed` (`false` = back to Needs review), `excluded` (409

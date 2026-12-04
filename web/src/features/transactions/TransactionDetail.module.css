@@ -59,3 +59,13 @@
 .sheetStack { display: flex; flex-direction: column; gap: var(--s-3); }
 .checkList { display: flex; flex-direction: column; }
 .newLabel { display: flex; flex-direction: column; gap: var(--s-2); }
+/* Review: the detail takes focus after auto-advance in a sheet; it isn't a control, so no ring. */
+.detail:focus, .detail:focus-visible { outline: none; }
+/* Review: "Suggested: Dining out" + Confirm (1 click / C). Stacks when there's no room. */
+.confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); }
+.confirmText { margin: 0; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+/* Large text: Skip wraps under Mark reviewed instead of squeezing it. */
+.footerActions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.footerActions > :first-child { flex: 1 1 14rem; }
+.footerActions > :nth-child(2) { flex: 0 0 auto; }
+.nextLine { margin: var(--s-2) 0 0; text-align: center; color: var(--muted); font-size: var(--t-caption); }

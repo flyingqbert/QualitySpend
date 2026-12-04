@@ -17,6 +17,7 @@ import com.qualityspend.shared.api.MeResponse
 import com.qualityspend.shared.api.QualitySpendJson
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.display.DateFilter
+import com.qualityspend.shared.display.ReviewDisplay
 import com.qualityspend.shared.display.Formatters
 import com.qualityspend.shared.display.accessibilityText
 import com.qualityspend.shared.display.amountText
@@ -73,6 +74,7 @@ object WebGolden {
         "web/test/fixtures/me.json" to pretty(QualitySpendJson.encodeToJsonElement(webMe())),
         "web/test/fixtures/devices.json" to pretty(QualitySpendJson.encodeToJsonElement(webDevices())),
         "web/test/golden/transactions.json" to pretty(transactionDisplay()),
+        "web/test/golden/review.json" to pretty(reviewDisplay()),
         "web/test/fixtures/transactions.json" to pretty(QualitySpendJson.encodeToJsonElement(TransactionPage(data.transactions.map { it.toWire() }, null))),
         "web/test/fixtures/transactions-summary.json" to pretty(QualitySpendJson.encodeToJsonElement(summaryOf(data.transactions))),
         "web/test/fixtures/categories.json" to pretty(QualitySpendJson.encodeToJsonElement(data.categories.map { it.toWire() })),
@@ -285,6 +287,44 @@ object WebGolden {
         })
         put("recentMonths", buildJsonArray { DateFilter.recentMonths(today).forEach { add(JsonPrimitive(it.toString())) } })
         put("recentYears", buildJsonArray { DateFilter.recentYears(today).forEach { add(JsonPrimitive(it)) } })
+    }
+
+    // ---------- Review queue: header, position, "Next: …" line and the announcement after each item ----------
+
+    private fun reviewDisplay(): JsonObject = buildJsonObject {
+        // The fixture queue (needsReview, newest first), walked front to back as Mark reviewed would.
+        val queue = data.transactions.filter { it.needsReview }
+        val nameOf = { id: String? -> id?.let { cid -> data.categories.first { it.id == cid }.name } }
+        put("caughtUpTitle", ReviewDisplay.CAUGHT_UP_TITLE)
+        put("caughtUpBody", ReviewDisplay.CAUGHT_UP_BODY)
+        put("lastOne", ReviewDisplay.LAST_ONE)
+        put("queueIds", buildJsonArray { queue.forEach { add(JsonPrimitive(it.id)) } })
+        put("queueCounts", buildJsonArray {
+            listOf(0, 1, queue.size).forEach { n -> add(buildJsonObject { put("count", n); put("text", ReviewDisplay.queueCount(n)) }) }
+        })
+        put("steps", buildJsonArray {
+            queue.forEachIndexed { i, t ->
+                val next = queue.getOrNull(i + 1)
+                val remainingAfter = queue.size - 1 - i
+                add(buildJsonObject {
+                    put("id", t.id)
+                    put("merchant", t.merchant)
+                    put("categoryName", nameOf(t.categoryId))
+                    put("position", ReviewDisplay.position(i, queue.size))
+                    put("nextMerchant", next?.merchant)
+                    put("nextAmountCents", next?.amount?.cents?.let(::JsonPrimitive) ?: JsonNull)
+                    put("remainingAfter", remainingAfter)
+                    put("nextLine", ReviewDisplay.nextLine(next?.merchant, next?.amount, remainingAfter))
+                    put("leftAfterNext", remainingAfter - 1)
+                    put("announcement", ReviewDisplay.reviewedAnnouncement(t.merchant, nameOf(t.categoryId), next?.merchant, next?.amount, remainingAfter - 1))
+                })
+            }
+        })
+        put("suggestions", buildJsonArray {
+            data.categories.forEach { c ->
+                add(buildJsonObject { put("categoryName", c.name); put("suggestion", ReviewDisplay.suggestion(c.name)); put("confirm", ReviewDisplay.confirmLabel(c.name)) })
+            }
+        })
     }
 
     // ---------- AppError: the words for each server answer, for loads (readMessage) and saves (message) ----------

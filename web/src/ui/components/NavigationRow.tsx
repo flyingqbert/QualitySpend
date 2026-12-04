@@ -2,6 +2,7 @@
 
 import type { MouseEventHandler } from "react";
 import { Icon, type IconName } from "../icons/Icon";
+import { Kbd } from "./Kbd";
 import styles from "./NavigationRow.module.css";
 
 interface NavigationRowBase {
@@ -16,6 +17,8 @@ interface NavigationRowBase {
   accent?: boolean;
   /** Irreversible actions ("Delete account"): danger icon and title. Wins over accent. */
   destructive?: boolean;
+  /** Keyboard hint before the chevron ("M"). */
+  shortcut?: string;
   className?: string;
 }
 
@@ -27,7 +30,7 @@ export type NavigationRowProps = NavigationRowBase &
  * navigates (`href`), a button when it acts. One accessible name, read in visual order ("Rules 3").
  */
 export function NavigationRow(props: NavigationRowProps) {
-  const { title, subtitle, icon, trailing, showChevron = true, trailingIcon = "ChevronRight", accent, destructive, className } = props;
+  const { title, subtitle, icon, trailing, showChevron = true, trailingIcon = "ChevronRight", accent, destructive, shortcut, className } = props;
   const tone = destructive ? styles.destructive : accent ? styles.accent : undefined;
   const classes = [styles.row, tone, className].filter(Boolean).join(" ");
   const content = (
@@ -37,9 +40,10 @@ export function NavigationRow(props: NavigationRowProps) {
         <span className={styles.title}>{title}</span>
         {subtitle ? <span className={styles.subtitle}>{subtitle}</span> : null}
       </span>
-      {trailing || showChevron ? (
+      {trailing || showChevron || shortcut ? (
         <span className={styles.end}>
           {trailing ? <span className={styles.trailing}>{trailing}</span> : null}
+          {shortcut ? <Kbd>{shortcut}</Kbd> : null}
           {showChevron ? <Icon name={trailingIcon} size={18} className={styles.chevron} /> : null}
         </span>
       ) : null}

@@ -6,7 +6,7 @@ import { fromCode, type AppError } from "@/api/errors";
 import type { components } from "@/api/schema";
 import { useApi } from "@/auth/SessionProvider";
 import { applyRow, findCached, txKeys, undoTouches, type Touch, type TxnPage } from "./txnCache";
-import { toQuery, type Txn, type TxnFilter } from "./txnFilter";
+import { EMPTY_FILTER, toQuery, type Txn, type TxnFilter } from "./txnFilter";
 import { WriteQueue } from "./writeQueue";
 
 export type Category = components["schemas"]["CategoryDto"];
@@ -42,6 +42,35 @@ export function useTransactions(filter: TxnFilter) {
       unwrap(api.GET("/v1/transactions", { params: { query: { ...toQuery(filter), limit: PAGE_SIZE, ...(pageParam ? { cursor: pageParam } : {}) } }, signal })),
     getNextPageParam: (last) => last.nextCursor,
   });
+}
+
+/** Review queue size (PLAN §9 gap 11): `needsReview=true` in the server's default order, one page of up to 200. */
+export const REVIEW_QUEUE_LIMIT = 200;
+
+/**
+ * The needs-review queue (Review): the shared `ReviewQueue`. An infinite list like the others, so every edit patches
+ * it in place and a reviewed row leaves it at once; it isn't refetched after each write, so the order holds while
+ * triaging.
+ */
+export function useReviewQueue() {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: txKeys.reviewQueue,
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam, signal }): Promise<TxnPage> =>
+      unwrap(
+        api.GET("/v1/transactions", {
+          params: { query: { needsReview: true, limit: REVIEW_QUEUE_LIMIT, ...(pageParam ? { cursor: pageParam } : {}) } },
+          signal,
+        }),
+      ),
+    getNextPageParam: (last) => last.nextCursor,
+  });
+}
+
+/** How many need review (the Review nav badge and the Needs review chip): the server's count. */
+export function useReviewCount() {
+  return useTransactionSummary({ ...EMPTY_FILTER, review: true });
 }
 
 /** Server totals over everything [filter] matches (not just the loaded pages). */
@@ -138,6 +167,11 @@ export class TxnWriter {
     readonly api: Api,
     private readonly qc: QueryClient,
   ) {}
+
+  /** The newest copy of a row in the cache (with every optimistic patch applied). */
+  latest(id: string): Txn | undefined {
+    return findCached(this.qc, id);
+  }
 
   /** Files it under [categoryId] (null = Uncategorized) by hand: `manual`, so rules and syncs never overwrite it. */
   categorize(row: Txn, categoryId: string | null): Promise<ApiResult<Txn>> {

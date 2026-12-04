@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { Icon } from "../icons/Icon";
+import { Kbd } from "./Kbd";
 import styles from "./CheckboxRow.module.css";
 
 export interface CheckboxRowProps {
@@ -11,13 +12,15 @@ export interface CheckboxRowProps {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
+  /** Keyboard hint after the label ("A"). */
+  shortcut?: string;
 }
 
 /**
  * Twin of Android's CheckboxRow: an 18px box (32px hit area, 48px on touch) and its label; clicking the label toggles
  * it. A native checkbox, so Space toggles and the state is announced.
  */
-export function CheckboxRow({ label, description, checked, onCheckedChange, disabled }: CheckboxRowProps) {
+export function CheckboxRow({ label, description, checked, onCheckedChange, disabled, shortcut }: CheckboxRowProps) {
   const id = useId();
   return (
     <div className={styles.row}>
@@ -38,6 +41,12 @@ export function CheckboxRow({ label, description, checked, onCheckedChange, disa
       <span className={styles.text}>
         <label htmlFor={id} className={styles.label}>
           {label}
+          {shortcut ? (
+            <>
+              {" "}
+              <Kbd>{shortcut}</Kbd>
+            </>
+          ) : null}
         </label>
         {description ? (
           <span id={`${id}-d`} className={styles.description}>

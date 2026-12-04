@@ -1,0 +1,138 @@
+{
+  "caughtUpTitle": "All caught up",
+  "caughtUpBody": "Nothing left to review. New transactions show up here.",
+  "lastOne": "This is the last one to review",
+  "queueIds": [
+    "txn-chipotle",
+    "txn-amazon",
+    "txn-caribou",
+    "txn-walgreens",
+    "txn-speedway",
+    "txn-barnes"
+  ],
+  "queueCounts": [
+    {
+      "count": 0,
+      "text": "Nothing to review"
+    },
+    {
+      "count": 1,
+      "text": "1 to review"
+    },
+    {
+      "count": 6,
+      "text": "6 to review"
+    }
+  ],
+  "steps": [
+    {
+      "id": "txn-chipotle",
+      "merchant": "Chipotle",
+      "categoryName": "Dining out",
+      "position": "1 of 6",
+      "nextMerchant": "Amazon",
+      "nextAmountCents": 3499,
+      "remainingAfter": 5,
+      "nextLine": "Next: Amazon, $34.99 · 5 more to review",
+      "leftAfterNext": 4,
+      "announcement": "Filed Chipotle as Dining out. Next: Amazon, $34.99. 4 left."
+    },
+    {
+      "id": "txn-amazon",
+      "merchant": "Amazon",
+      "categoryName": null,
+      "position": "2 of 6",
+      "nextMerchant": "Caribou Coffee",
+      "nextAmountCents": 645,
+      "remainingAfter": 4,
+      "nextLine": "Next: Caribou Coffee, $6.45 · 4 more to review",
+      "leftAfterNext": 3,
+      "announcement": "Marked Amazon reviewed. Next: Caribou Coffee, $6.45. 3 left."
+    },
+    {
+      "id": "txn-caribou",
+      "merchant": "Caribou Coffee",
+      "categoryName": "Dining out",
+      "position": "3 of 6",
+      "nextMerchant": "Walgreens",
+      "nextAmountCents": 1837,
+      "remainingAfter": 3,
+      "nextLine": "Next: Walgreens, $18.37 · 3 more to review",
+      "leftAfterNext": 2,
+      "announcement": "Filed Caribou Coffee as Dining out. Next: Walgreens, $18.37. 2 left."
+    },
+    {
+      "id": "txn-walgreens",
+      "merchant": "Walgreens",
+      "categoryName": "Household",
+      "position": "4 of 6",
+      "nextMerchant": "Speedway",
+      "nextAmountCents": 3850,
+      "remainingAfter": 2,
+      "nextLine": "Next: Speedway, $38.50 · 2 more to review",
+      "leftAfterNext": 1,
+      "announcement": "Filed Walgreens as Household. Next: Speedway, $38.50. 1 left."
+    },
+    {
+      "id": "txn-speedway",
+      "merchant": "Speedway",
+      "categoryName": "Gas & transit",
+      "position": "5 of 6",
+      "nextMerchant": "Barnes & Noble",
+      "nextAmountCents": 2794,
+      "remainingAfter": 1,
+      "nextLine": "Next: Barnes & Noble, $27.94 · 1 more to review",
+      "leftAfterNext": 0,
+      "announcement": "Filed Speedway as Gas & transit. Next: Barnes & Noble, $27.94. Last one."
+    },
+    {
+      "id": "txn-barnes",
+      "merchant": "Barnes & Noble",
+      "categoryName": "Shopping",
+      "position": "6 of 6",
+      "nextMerchant": null,
+      "nextAmountCents": null,
+      "remainingAfter": 0,
+      "nextLine": "This is the last one to review",
+      "leftAfterNext": -1,
+      "announcement": "Filed Barnes & Noble as Shopping. All caught up."
+    }
+  ],
+  "suggestions": [
+    {
+      "categoryName": "Groceries",
+      "suggestion": "Suggested: Groceries",
+      "confirm": "Confirm Groceries"
+    },
+    {
+      "categoryName": "Dining out",
+      "suggestion": "Suggested: Dining out",
+      "confirm": "Confirm Dining out"
+    },
+    {
+      "categoryName": "Gas & transit",
+      "suggestion": "Suggested: Gas & transit",
+      "confirm": "Confirm Gas & transit"
+    },
+    {
+      "categoryName": "Household",
+      "suggestion": "Suggested: Household",
+      "confirm": "Confirm Household"
+    },
+    {
+      "categoryName": "Kids & school",
+      "suggestion": "Suggested: Kids & school",
+      "confirm": "Confirm Kids & school"
+    },
+    {
+      "categoryName": "Entertainment",
+      "suggestion": "Suggested: Entertainment",
+      "confirm": "Confirm Entertainment"
+    },
+    {
+      "categoryName": "Shopping",
+      "suggestion": "Suggested: Shopping",
+      "confirm": "Confirm Shopping"
+    }
+  ]
+}

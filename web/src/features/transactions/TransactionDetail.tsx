@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import type { ApiResult } from "@/api/client";
 import {
   useAccounts,
@@ -19,6 +19,8 @@ import {
   overBudgetNote,
   paidFromAccessibilityText,
   paidFromText,
+  reviewConfirmLabel,
+  reviewSuggestion,
   suggestedCategoryId,
   UNCATEGORIZED_NAME,
   weekdayDate,
@@ -30,6 +32,7 @@ import {
   ErrorState,
   Icon,
   IconButton,
+  Kbd,
   LabeledSwitch,
   ListCard,
   NavigationRow,
@@ -44,6 +47,7 @@ import {
   useToast,
   useToastClearance,
 } from "@/ui";
+import { reviewKey, SHORTCUT_SCOPE } from "../review/reviewKeys";
 import { alwaysRuleText, capInline, categoryOptions, categorySourceText, metaLine, type CategoryOption } from "./rowModel";
 import styles from "./TransactionDetail.module.css";
 
@@ -55,6 +59,38 @@ export interface TransactionDetailProps {
   usage: ReadonlyMap<string, number>;
   /** In a Sheet: the sheet draws the title (merchant) and Close itself. */
   inSheet?: boolean;
+  /** Opened from the review queue: Mark reviewed auto-advances, Confirm, the single-key shortcuts. */
+  review?: ReviewMode;
+}
+
+/** What Review gives the detail (PLAN §2: auto-advance, Confirm, keyboard model). */
+export interface ReviewMode {
+  /** "1 of 6"; null when the row isn't in the queue. */
+  position: string | null;
+  /** "Next: Amazon, $34.99 · 5 more to review" / "This is the last one to review". */
+  nextLine: string;
+  /** There's another row to Skip to. */
+  canSkip: boolean;
+  /**
+   * Mark reviewed / Confirm on [row] (its newest cached copy) is starting: Review opens the next row now and returns the
+   * sentence to announce, or null when [row] is already on its way out (nothing to do). [rule]: Always categorize is
+   * on (rows it files are skipped).
+   */
+  onAdvance: (row: Txn, rule: boolean) => string | null;
+  /** The write failed: open [id] again. */
+  onReopen: (id: string) => void;
+  /** Undo put [previous] back in the queue: open it again. */
+  onRestored: (previous: Txn) => void;
+  /** J / K (and the Skip button) from the pane. */
+  onSkip: (direction: 1 | -1) => void;
+  /** `?`. */
+  onHelp: () => void;
+  /** Move focus to the heading when this row opens (true after acting in the pane; false while moving in the list). */
+  focusOnOpen: boolean;
+  /** Show key hints next to their controls (wide screens). */
+  showKeys: boolean;
+  /** The pane registers its key handler here, so a focused list row can use it too. True = handled. */
+  keys: RefObject<((e: KeyboardEvent<HTMLElement>) => boolean) | null>;
 }
 
 const NOTE_SAVE_MS = 800;
@@ -64,7 +100,7 @@ const NOTE_SAVE_MS = 800;
  * `manual`), Always categorize (a Merchant-is rule), labels incl. a new one, note, Leave out of budgets, Mark
  * reviewed. Every edit is optimistic and offers Undo; failures roll back and say `error.message`.
  */
-export function TransactionDetail({ id, onClose, usage, inSheet = false }: TransactionDetailProps) {
+export function TransactionDetail({ id, onClose, usage, inSheet = false, review }: TransactionDetailProps) {
   const txn = useTransaction(id);
   const t = txn.data;
   if (!t) {
@@ -75,10 +111,10 @@ export function TransactionDetail({ id, onClose, usage, inSheet = false }: Trans
     );
   }
   // Per-row state (Always checkbox, note draft) starts fresh for each transaction.
-  return <DetailBody key={t.id} t={t} onClose={onClose} usage={usage} inSheet={inSheet} />;
+  return <DetailBody key={t.id} t={t} onClose={onClose} usage={usage} inSheet={inSheet} review={review} />;
 }
 
-function DetailBody({ t, onClose, usage, inSheet }: { t: Txn; onClose: () => void; usage: ReadonlyMap<string, number>; inSheet: boolean }) {
+function DetailBody({ t, onClose, usage, inSheet, review }: { t: Txn; onClose: () => void; usage: ReadonlyMap<string, number>; inSheet: boolean; review?: ReviewMode }) {
   const writer = useTxnWriter();
   const toast = useToast();
   const categoryData = useCategories().data;
@@ -88,13 +124,26 @@ function DetailBody({ t, onClose, usage, inSheet }: { t: Txn; onClose: () => voi
   const [always, setAlways] = useState(false);
   const [allOpen, setAllOpen] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const footer = useRef<HTMLDivElement>(null);
   useToastClearance(footer, t.needsReview);
 
-  // Opening a row moves focus to its heading (PLAN §5), so the pane is read from the top.
+  // Opening a row moves focus to its heading (PLAN §5), so the pane is read from the top. In a review sheet (no
+  // heading of its own) the detail itself takes focus, so the shortcuts keep working after auto-advance.
+  const focusOnOpen = review ? review.focusOnOpen : true;
   useEffect(() => {
-    if (!inSheet) heading.current?.focus();
-  }, [inSheet]);
+    if (!focusOnOpen) return;
+    if (!inSheet) {
+      heading.current?.focus();
+      return;
+    }
+    if (!review) return;
+    // After the sheet's own open focus (Radix focuses its first control in an effect of its own), without scrolling.
+    const frame = requestAnimationFrame(() => root.current?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+    // Only when this row opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const categoryName = (cid: string | null) => (cid ? (categories.find((c) => c.id === cid)?.name ?? UNCATEGORIZED_NAME) : UNCATEGORIZED_NAME);
   const currentName = t.categoryId ? (categories.find((c) => c.id === t.categoryId)?.name ?? null) : null;
@@ -125,6 +174,7 @@ function DetailBody({ t, onClose, usage, inSheet }: { t: Txn; onClose: () => voi
   };
 
   const markReviewed = async () => {
+    if (review) return reviewAndAdvance(review);
     const previous = t;
     const rule = always && t.categoryId !== null;
     if (failed(await writer.markReviewed(t))) return;
@@ -133,11 +183,91 @@ function DetailBody({ t, onClose, usage, inSheet }: { t: Txn; onClose: () => voi
     undoable(`${t.merchant} marked reviewed.${ruleOk ? " Rule added." : ""}`, previous);
   };
 
+  /**
+   * Review: the next row opens at once (Android's auto-advance) and the toast says the one sentence ("Filed Chipotle
+   * as Dining out. Next: Amazon, $34.99. 4 left.") with Undo. A failed write reopens this row; Undo reopens it too.
+   */
+  const reviewAndAdvance = async (r: ReviewMode) => {
+    // The newest copy: a digit pressed just before Enter has already filed it.
+    const row = writer.latest(t.id) ?? t;
+    if (!row.needsReview) return;
+    const rule = always && row.categoryId !== null && !isSplit(row);
+    const sentence = r.onAdvance(row, rule);
+    if (sentence === null) return;
+    const undo = () =>
+      void writer.restore(row).then((res) => {
+        if (!failed(res)) r.onRestored(row);
+      });
+    toast.show({ message: sentence, actionLabel: "Undo", onAction: undo });
+    const res = await writer.markReviewed(row);
+    if (!res.ok) {
+      toast.show({ message: res.error.message });
+      r.onReopen(row.id);
+      return;
+    }
+    if (rule && (await addRule(writer, row.merchant, row.categoryId!, toast.show))) {
+      toast.show({ message: `${sentence} Rule added.`, actionLabel: "Undo", onAction: undo });
+    }
+  };
+
   const setExcluded = async (excluded: boolean) => {
     const previous = t;
     if (failed(await writer.setExcluded(t, excluded))) return;
     undoable(excluded ? `${t.merchant} left out of budgets.` : `${t.merchant} counts in budgets again.`, previous);
   };
+
+  const uncategorizedOption: CategoryOption = { id: null, name: UNCATEGORIZED_NAME, selected: t.categoryId === null, suggested: false };
+  const confirmable = !!review && t.needsReview && suggested !== null && !isSplit(t);
+
+  /** The single-key shortcuts that act on this row (Review). The caller has checked focus is in scope. */
+  const onShortcut = (e: KeyboardEvent<HTMLElement>): boolean => {
+    if (!review) return false;
+    const k = reviewKey(e);
+    if (!k) return false;
+    switch (k.kind) {
+      case "markReviewed":
+        if (!t.needsReview) return false;
+        void markReviewed();
+        return true;
+      case "confirm":
+        if (!confirmable) return false;
+        void markReviewed();
+        return true;
+      case "always":
+        if (!ruleText) return false;
+        setAlways((a) => !a);
+        return true;
+      case "more":
+        if (isSplit(t)) return false;
+        setAllOpen(true);
+        return true;
+      case "digit": {
+        if (isSplit(t)) return false;
+        const o = k.n === 0 ? uncategorizedOption : inline[k.n - 1];
+        if (!o) return false;
+        void pick(o);
+        return true;
+      }
+      case "next":
+      case "previous":
+        review.onSkip(k.kind === "next" ? 1 : -1);
+        return true;
+      case "help":
+        review.onHelp();
+        return true;
+    }
+  };
+  const latestShortcut = useRef(onShortcut);
+  latestShortcut.current = onShortcut;
+  const reviewKeys = review?.keys;
+  useEffect(() => {
+    if (!reviewKeys) return;
+    const handler = (e: KeyboardEvent<HTMLElement>) => latestShortcut.current(e);
+    reviewKeys.current = handler;
+    return () => {
+      if (reviewKeys.current === handler) reviewKeys.current = null;
+    };
+  }, [reviewKeys]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     // Esc closes the pane. Keys from a sheet opened here (portaled, but React bubbles them) belong to that sheet.
@@ -147,11 +277,18 @@ function DetailBody({ t, onClose, usage, inSheet }: { t: Txn; onClose: () => voi
     }
   };
 
+  const showKeys = !!review?.showKeys;
+  const scope = review ? { [SHORTCUT_SCOPE]: "" } : {};
   const meta = metaLine(weekdayDate(t.date), account ? accountDisplayName(account) : undefined, t.pending);
 
   return (
-    <div className={styles.detail} onKeyDown={inSheet ? undefined : onKeyDown}>
-      {!inSheet ? (
+    <div ref={root} className={styles.detail} onKeyDown={inSheet ? undefined : onKeyDown} tabIndex={review ? -1 : undefined} {...scope}>
+      {review && !inSheet ? (
+        <div className={styles.topRow}>
+          {t.needsReview ? <NeedsReviewChip large /> : <span className={styles.muted}>Reviewed</span>}
+          {review.position ? <span className={styles.muted}>{review.position}</span> : null}
+        </div>
+      ) : !inSheet ? (
         <div className={styles.topRow}>
           {t.needsReview ? <NeedsReviewChip large /> : <span className={styles.muted}>Reviewed</span>}
           <IconButton icon="Close" label="Close details" tone="muted" onClick={onClose} />
@@ -166,7 +303,7 @@ function DetailBody({ t, onClose, usage, inSheet }: { t: Txn; onClose: () => voi
         <div className={styles.heroRow}>
           {/* In a sheet the merchant is the sheet's title; the pane names it here (focus lands on it). */}
           {inSheet ? null : (
-            <h2 ref={heading} tabIndex={-1} className={styles.heroTitle}>
+            <h2 ref={heading} tabIndex={-1} className={styles.heroTitle} {...scope}>
               {t.merchant}
             </h2>
           )}
@@ -179,6 +316,15 @@ function DetailBody({ t, onClose, usage, inSheet }: { t: Txn; onClose: () => voi
           </span>
         ) : null}
       </Card>
+
+      {confirmable && suggested ? (
+        <Card className={styles.confirm}>
+          <p className={styles.confirmText}>{reviewSuggestion(categoryName(suggested))}</p>
+          <Button variant="primary" icon="Check" onClick={() => void markReviewed()} shortcut={showKeys ? <Kbd>C</Kbd> : undefined}>
+            {reviewConfirmLabel(categoryName(suggested))}
+          </Button>
+        </Card>
+      ) : null}
 
       {isSplit(t) ? (
         <section className={styles.section} aria-labelledby={`split-${t.id}`}>
@@ -203,13 +349,20 @@ function DetailBody({ t, onClose, usage, inSheet }: { t: Txn; onClose: () => voi
             {categorySourceText(t) ? <span className={styles.caption}>{categorySourceText(t)}</span> : null}
           </div>
           <OptionGroup label="Category">
-            {inline.map((o) => (
-              <OptionRow key={o.id} title={o.name} selected={o.selected} suggested={o.suggested} onSelect={() => void pick(o)} />
+            {inline.map((o, i) => (
+              <OptionRow
+                key={o.id}
+                title={o.name}
+                selected={o.selected}
+                suggested={o.suggested}
+                onSelect={() => void pick(o)}
+                shortcut={showKeys && i < 9 ? String(i + 1) : undefined}
+              />
             ))}
           </OptionGroup>
           {all.length > inline.length || t.categoryId !== null ? (
             <ListCard>
-              <NavigationRow title="More categories…" onClick={() => setAllOpen(true)} />
+              <NavigationRow title="More categories…" onClick={() => setAllOpen(true)} shortcut={showKeys ? "M" : undefined} />
             </ListCard>
           ) : null}
           {overNote ? (
@@ -219,7 +372,13 @@ function DetailBody({ t, onClose, usage, inSheet }: { t: Txn; onClose: () => voi
             </p>
           ) : null}
           {ruleText ? (
-            <CheckboxRow label={ruleText} description="Creates a rule for future purchases. Manage it in Rules." checked={always} onCheckedChange={setAlways} />
+            <CheckboxRow
+              label={ruleText}
+              description="Creates a rule for future purchases. Manage it in Rules."
+              checked={always}
+              onCheckedChange={setAlways}
+              shortcut={showKeys ? "A" : undefined}
+            />
           ) : null}
         </section>
       )}
@@ -241,15 +400,41 @@ function DetailBody({ t, onClose, usage, inSheet }: { t: Txn; onClose: () => voi
 
       {t.needsReview ? (
         <div ref={footer} className={styles.footer}>
-          <Button variant="primary" size="large" icon="Check" fullWidth onClick={() => void markReviewed()}>
-            Mark reviewed
-          </Button>
+          {review ? (
+            <>
+              <div className={styles.footerActions}>
+                {/* With a suggestion, Confirm is the primary action; once another category is picked, this is. */}
+                <Button
+                  variant={confirmable ? "secondary" : "primary"}
+                  emphasis={confirmable}
+                  size="large"
+                  icon="Check"
+                  fullWidth
+                  onClick={() => void markReviewed()}
+                  shortcut={showKeys ? <Kbd>↵</Kbd> : undefined}
+                >
+                  Mark reviewed
+                </Button>
+                {/* Skip is the keyboard's J, for wide screens; on phones (like Android) the list is a tap away. */}
+                {review.canSkip && showKeys ? (
+                  <Button size="large" onClick={() => review.onSkip(1)} shortcut={showKeys ? <Kbd>J</Kbd> : undefined}>
+                    Skip
+                  </Button>
+                ) : null}
+              </div>
+              <p className={styles.nextLine}>{review.nextLine}</p>
+            </>
+          ) : (
+            <Button variant="primary" size="large" icon="Check" fullWidth onClick={() => void markReviewed()}>
+              Mark reviewed
+            </Button>
+          )}
         </div>
       ) : null}
 
       <Sheet open={allOpen} onOpenChange={setAllOpen} title="All categories">
         <OptionGroup label="All categories">
-          {[...all, { id: null, name: UNCATEGORIZED_NAME, selected: t.categoryId === null, suggested: false }].map((o) => (
+          {[...all, uncategorizedOption].map((o) => (
             <OptionRow key={o.id ?? "none"} title={o.name} selected={o.selected} suggested={o.suggested} onSelect={() => void pick(o)} />
           ))}
         </OptionGroup>

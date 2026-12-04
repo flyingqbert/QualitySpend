@@ -6,8 +6,10 @@ import { useEffect, type ReactNode } from "react";
 import { fromCode } from "@/api/errors";
 import { useSession } from "@/auth/SessionProvider";
 import { useMe } from "@/data/account";
+import { useReviewCount } from "@/data/transactions";
+import { reviewQueueCount } from "@/display";
 import { Button, Card, Icon, SkeletonList } from "@/ui";
-import { isActive, NAV_ITEMS } from "./nav";
+import { isActive, NAV_ITEMS, type NavItem } from "./nav";
 import { useNewVersion } from "./useNewVersion";
 import styles from "./AppShell.module.css";
 
@@ -63,16 +65,41 @@ function SideNav({ signedIn }: { signedIn: boolean }) {
           const active = isActive(pathname, item.href);
           return (
             <li key={item.href}>
-              <Link href={item.href} className={styles.navItem} aria-current={active ? "page" : undefined}>
-                <Icon name={item.icon} size={20} />
-                <span className={styles.navLabel}>{item.label}</span>
-              </Link>
+              {item.badge === "review" && signedIn ? (
+                <ReviewNavLink item={item} active={active} />
+              ) : (
+                <Link href={item.href} className={styles.navItem} aria-current={active ? "page" : undefined}>
+                  <Icon name={item.icon} size={20} />
+                  <span className={styles.navLabel}>{item.label}</span>
+                </Link>
+              )}
             </li>
           );
         })}
       </ul>
       {signedIn ? <WhoAmI /> : null}
     </nav>
+  );
+}
+
+/** Review with the needs-review count (the server's; hidden at 0 or until it loads), read as "Review, 6 to review". */
+function ReviewNavLink({ item, active }: { item: NavItem; active: boolean }) {
+  const n = useReviewCount().data?.count ?? 0;
+  return (
+    <Link
+      href={item.href}
+      className={styles.navItem}
+      aria-current={active ? "page" : undefined}
+      aria-label={n > 0 ? `${item.label}, ${reviewQueueCount(n)}` : undefined}
+    >
+      <Icon name={item.icon} size={20} />
+      <span className={styles.navLabel}>{item.label}</span>
+      {n > 0 ? (
+        <span className={styles.badge} aria-hidden="true">
+          {n}
+        </span>
+      ) : null}
+    </Link>
   );
 }
 

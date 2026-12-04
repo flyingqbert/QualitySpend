@@ -6,12 +6,14 @@ export interface NavItem {
   icon: IconName;
   /** One of the phone's four bottom tabs (Android's tabs); the rest are reached from Overview and Accounts. */
   tab?: boolean;
+  /** A count beside the label: "review" = the needs-review count. */
+  badge?: "review";
 }
 
 /** PLAN §3: the sidebar (desktop), icon rail (tablet) and bottom tabs (phone). */
 export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Overview", href: "/", icon: "Overview", tab: true },
-  { label: "Review", href: "/review/", icon: "CheckCircle" },
+  { label: "Review", href: "/review/", icon: "CheckCircle", badge: "review" },
   { label: "Transactions", href: "/transactions/", icon: "Transactions", tab: true },
   { label: "Budgets", href: "/budgets/", icon: "Budgets", tab: true },
   { label: "Rules", href: "/rules/", icon: "Rules" },
