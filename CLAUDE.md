@@ -69,7 +69,8 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
 ## Design rules (bar: 9.5/10 from a UI/UX review; current score 9.5)
 - Visual language: Space Grotesk 600 headings, Inter body (bundled fonts). Ground `#F6F6F3`, surface
   `#FFFFFF`, ink `#17181A`, muted `#55575C`, hairline `#DADBD6`, accent `#2153C4`, accent-soft `#E6ECFA`,
-  warning `#A9480A`/`#FBEBDD` **only** for over budget, needs re-auth and Free to spend below $0, danger `#B3261E` **only** for
+  warning `#A9480A`/`#FBEBDD` **only** for over budget (including a bill's Left below $0), needs re-auth and Free to spend below $0,
+  success `#1E6B45` **only** for Connected and Fully allocated, danger `#B3261E` **only** for
   actions that can't be undone (Delete account: `destructive = true` on `NavigationRow` / `QsPrimaryButton`),
   chart colors (`QsColors.series`, 6 + gray "Other", server-assigned `colorSlot`) **only** for the Budgets spending bar
   and the squares tying rows to it, and for the Retirement chart, timeline and person squares (`QsColors.person(slot)`). 1px hairlines, radii 12/8/pill,
@@ -96,5 +97,7 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
 - Not started: iOS app (SwiftUI on `shared`: `Shared.xcframework` + SKIE are ready, see `shared/CONTRACT.md` › iOS), web app,
   Google Cloud deployment (Cloud Run, Cloud SQL, Cloud Tasks, KMS), push notifications.
 - Plaid production (real BCU card) uses the free Trial plan; switching to paid Production ends Trial.
+- Changing one category's budget for a single month is desktop web only (wireframe 5), on purpose: phone web and
+  Android open the category's transactions instead.
 - Retirement calculator: done (typed in by hand, 1–2 people; wireframe v5). Its Overview card sits directly above
   the account card (Matt's call; keep it there) and opens Retirement. Pulling balances from Plaid is not built.
