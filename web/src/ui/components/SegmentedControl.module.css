@@ -1,0 +1,25 @@
+.track {
+  display: grid;
+  gap: 0;
+  padding: 3px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-pill);
+}
+.segment {
+  min-height: calc(var(--control-h) - 8px);
+  padding: 0.25rem var(--s-4);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--t-label);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.segment:hover:not(.selected) { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.selected { background: var(--accent-soft); color: var(--accent); font-weight: 600; }

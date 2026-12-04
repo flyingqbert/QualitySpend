@@ -1,0 +1,60 @@
+"use client";
+
+import type { MouseEventHandler } from "react";
+import { Icon, type IconName } from "../icons/Icon";
+import styles from "./NavigationRow.module.css";
+
+interface NavigationRowBase {
+  title: string;
+  subtitle?: string;
+  icon?: IconName;
+  /** Muted value at the end ("3", "System"). */
+  trailing?: string;
+  showChevron?: boolean;
+  trailingIcon?: IconName;
+  /** Action rows ("New category"): accent icon and title. */
+  accent?: boolean;
+  /** Irreversible actions ("Delete account"): danger icon and title. Wins over accent. */
+  destructive?: boolean;
+  className?: string;
+}
+
+export type NavigationRowProps = NavigationRowBase &
+  ({ href: string; onClick?: MouseEventHandler<HTMLAnchorElement> } | { href?: undefined; onClick: MouseEventHandler<HTMLButtonElement> });
+
+/**
+ * Twin of Android's NavigationRow: leading icon, title (+ subtitle), muted trailing value, chevron. A link when it
+ * navigates (`href`), a button when it acts. One accessible name, read in visual order ("Rules 3").
+ */
+export function NavigationRow(props: NavigationRowProps) {
+  const { title, subtitle, icon, trailing, showChevron = true, trailingIcon = "ChevronRight", accent, destructive, className } = props;
+  const tone = destructive ? styles.destructive : accent ? styles.accent : undefined;
+  const classes = [styles.row, tone, className].filter(Boolean).join(" ");
+  const content = (
+    <>
+      {icon ? <Icon name={icon} size={20} className={styles.icon} /> : null}
+      <span className={styles.text}>
+        <span className={styles.title}>{title}</span>
+        {subtitle ? <span className={styles.subtitle}>{subtitle}</span> : null}
+      </span>
+      {trailing || showChevron ? (
+        <span className={styles.end}>
+          {trailing ? <span className={styles.trailing}>{trailing}</span> : null}
+          {showChevron ? <Icon name={trailingIcon} size={18} className={styles.chevron} /> : null}
+        </span>
+      ) : null}
+    </>
+  );
+  if (props.href !== undefined) {
+    return (
+      <a href={props.href} onClick={props.onClick} className={classes}>
+        {content}
+      </a>
+    );
+  }
+  return (
+    <button type="button" onClick={props.onClick} className={classes}>
+      {content}
+    </button>
+  );
+}

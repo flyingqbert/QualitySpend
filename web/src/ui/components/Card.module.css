@@ -1,0 +1,20 @@
+.card {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-card);
+  min-width: 0;
+}
+.padded { padding: var(--s-4); }
+.dashed { border-style: dashed; border-color: var(--muted); }
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-3);
+  margin-bottom: var(--s-3);
+}
+.title { font-size: var(--t-card-title); line-height: 1.3; }
+
+.list { list-style: none; margin: 0; padding: 0; overflow: hidden; }
+.list > * + * { border-top: 1px solid var(--hairline); }

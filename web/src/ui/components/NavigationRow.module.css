@@ -1,0 +1,29 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-3);
+  width: 100%;
+  min-height: var(--row-min-h);
+  padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4);
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-body);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.row:focus-visible { outline-offset: -2px; border-radius: var(--r-card); }
+.icon { flex: none; }
+/* Wraps the trailing value under the title when the text is large instead of squeezing it. */
+.text { display: flex; flex-direction: column; flex: 1 1 10rem; min-width: 0; }
+.title { font-size: var(--t-body); font-weight: 500; }
+.subtitle { font-size: var(--t-caption); color: var(--muted); }
+.end { display: inline-flex; align-items: center; gap: var(--s-2); margin-inline-start: auto; }
+.trailing { font-size: var(--t-caption); color: var(--muted); }
+.chevron { color: var(--muted); flex: none; }
+.accent { color: var(--accent); }
+.accent .title { font-weight: 600; }
+.destructive { color: var(--danger); }

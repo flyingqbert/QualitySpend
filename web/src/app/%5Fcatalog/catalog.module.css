@@ -1,0 +1,24 @@
+.page { max-width: 1200px; margin: 0 auto; padding: var(--s-5) var(--s-4) 6rem; }
+.header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s-4); margin-bottom: var(--s-5); }
+.h1 { font-size: var(--t-page-title); line-height: 1.15; }
+.h2 { font-size: var(--t-card-title); line-height: 1.3; }
+.lead { margin: var(--s-1) 0 0; color: var(--muted); }
+.theme { width: min(20rem, 100%); }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-items: start; }
+@media (min-width: 1024px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.section { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+.stack { display: flex; flex-direction: column; gap: var(--s-3); }
+.stack p { margin: 0; }
+.wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-bottom: var(--s-3); }
+.icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+.iconCell { display: flex; align-items: center; gap: var(--s-2); font-size: var(--t-caption); color: var(--muted); }
+.iconCell svg { color: var(--ink); flex: none; }
+.pageTitle { font-family: var(--font-heading); font-weight: 600; font-size: var(--t-page-title); line-height: 1.15; }
+.heroAmount { font-family: var(--font-heading); font-weight: 600; font-size: var(--t-hero-amount); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.screenTitle { font-family: var(--font-heading); font-weight: 600; font-size: var(--t-screen-title); line-height: 1.15; }
+.monthTitle { font-family: var(--font-heading); font-weight: 600; font-size: var(--t-month-title); }
+.cardTitle { font-family: var(--font-heading); font-weight: 600; font-size: var(--t-card-title); }
+.body { font-size: var(--t-body); margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); }
+.label { font-size: var(--t-label); font-weight: 500; }
+.caption { font-size: var(--t-caption); color: var(--muted); margin: 0; }
+.amount { font-size: var(--t-body); font-weight: 600; font-variant-numeric: tabular-nums; }

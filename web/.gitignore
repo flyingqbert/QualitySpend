@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out-catalog/
+out/
+out-catalog/
+*.tsbuildinfo
+test-results/
+playwright-report/
+blob-report/
+next-env.d.ts

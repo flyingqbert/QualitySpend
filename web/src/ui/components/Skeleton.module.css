@@ -1,0 +1,9 @@
+.block { display: block; flex: none; border-radius: var(--r-pill); }
+.control { border-radius: var(--r-control); }
+.strong { background: var(--hairline); }
+.soft { background: var(--ground); }
+.row { display: flex; align-items: center; gap: var(--s-3); padding: 0.875rem var(--s-4); }
+.lines { display: flex; flex-direction: column; gap: var(--s-2); flex: 1; }
+.pulse { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }

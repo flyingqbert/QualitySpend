@@ -1,0 +1,20 @@
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--control-h);
+  height: var(--control-h);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  background: transparent;
+  cursor: pointer;
+}
+.outlined { background: var(--surface); border-color: var(--hairline); }
+.ink { color: var(--ink); }
+.muted { color: var(--muted); }
+.accent { color: var(--accent); }
+.iconButton:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.outlined:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 4%, var(--surface)); }
+.iconButton:disabled { opacity: 0.45; cursor: not-allowed; }

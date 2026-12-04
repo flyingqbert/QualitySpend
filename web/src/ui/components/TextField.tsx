@@ -1,0 +1,84 @@
+"use client";
+
+import { useId, type InputHTMLAttributes } from "react";
+import { Icon } from "../icons/Icon";
+import styles from "./TextField.module.css";
+
+export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "prefix"> {
+  label: string;
+  value: string;
+  onValueChange: (value: string) => void;
+  /** Hide the visible label (it stays the accessible name), e.g. a field inside a sentence. */
+  hideLabel?: boolean;
+  /** Inside the box, before the text ("$"). */
+  prefix?: string;
+  /** Right-aligned, tabular figures. */
+  numeric?: boolean;
+  /** Helper line under the field. */
+  description?: string;
+  /** Error line: 2px ink border + warning icon in ink (orange is reserved). */
+  error?: string;
+}
+
+/** Twin of QsTextField: label above, hairline box (2px accent when focused, 2px ink with an error line on error). */
+export function TextField({
+  label,
+  value,
+  onValueChange,
+  hideLabel,
+  prefix,
+  numeric,
+  description,
+  error,
+  id: idProp,
+  className,
+  ...rest
+}: TextFieldProps) {
+  const generated = useId();
+  const id = idProp ?? generated;
+  const describedBy = [description && `${id}-desc`, error && `${id}-err`].filter(Boolean).join(" ") || undefined;
+  return (
+    <div className={[styles.field, className].filter(Boolean).join(" ")}>
+      <label htmlFor={id} className={hideLabel ? "visually-hidden" : styles.label}>
+        {label}
+      </label>
+      <div className={[styles.box, error && styles.invalid].filter(Boolean).join(" ")}>
+        {prefix ? (
+          <span className={styles.prefix} aria-hidden="true">
+            {prefix}
+          </span>
+        ) : null}
+        <input
+          id={id}
+          className={[styles.input, numeric && styles.numeric].filter(Boolean).join(" ")}
+          value={value}
+          onChange={(e) => onValueChange(e.target.value)}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          {...rest}
+        />
+      </div>
+      {description ? (
+        <span id={`${id}-desc`} className={styles.description}>
+          {description}
+        </span>
+      ) : null}
+      {error ? (
+        <span id={`${id}-err`} className={styles.error}>
+          <Icon name="Warning" size={14} />
+          {error}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+export type MoneyFieldProps = Omit<TextFieldProps, "prefix" | "numeric" | "inputMode" | "type">;
+
+/**
+ * A dollar amount: "$" prefix, decimal keypad, tabular right-aligned figures. Takes and returns the typed text;
+ * converting to integer cents happens where the value is saved (shared money parsing comes with the formatters).
+ */
+export function MoneyField(props: MoneyFieldProps) {
+  return <TextField {...props} prefix="$" numeric inputMode="decimal" autoComplete="off" type="text" />;
+}

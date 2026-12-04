@@ -1,0 +1,72 @@
+/*
+ * QualitySpend design tokens (PLAN §5). Values come from Android's Color.kt (LightQsColors / DarkQsColors),
+ * QsTypography and QsShapes/QsSpacing: keep them in step. Usage rules (CLAUDE.md):
+ * - warning / warning-soft ONLY for over budget, needs re-auth and Free to spend below $0;
+ * - danger / on-danger ONLY for actions that can't be undone;
+ * - series-* ONLY for the Budgets spending bar (+ its squares) and Retirement (person 0 = series-6, 1 = series-2);
+ * - success ONLY where Android uses it ("Connected", "Fully allocated"), always with an icon and words.
+ * The dark block appears twice (system preference and data-theme="dark"); tokens.test.ts asserts they match.
+ */
+:root {
+  color-scheme: light;
+  --ground: #F6F6F3; --surface: #FFFFFF; --ink: #17181A; --muted: #55575C; --hairline: #DADBD6;
+  --accent: #2153C4; --accent-soft: #E6ECFA; --on-accent: #FFFFFF; --success: #1E6B45;
+  --warning: #A9480A; --warning-soft: #FBEBDD; --danger: #B3261E; --on-danger: #FFFFFF;
+  --inverse: #17181A; --on-inverse: #FFFFFF; --scrim: #17181A66;
+  --series-1: #2A78D6; --series-2: #1BAF7A; --series-3: #EDA100; --series-4: #E87BA4; --series-5: #008300;
+  --series-6: #6250D6; --series-other: #9C9A92;
+  --person-1: #6250D6; --person-2: #1BAF7A;
+
+  --r-card: 12px; --r-control: 8px; --r-pill: 999px; --r-sheet: 16px;
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px;
+
+  /* Type scale, 1:1 from QsTypography (px → rem at 16px root, so 150% text scales everything). */
+  --font-heading: var(--font-space-grotesk), "Space Grotesk", system-ui, sans-serif;
+  --font-body: var(--font-inter), Inter, system-ui, sans-serif;
+  --t-page-title: 1.75rem;   /* 28, desktop only */
+  --t-hero-amount: 2.125rem; /* 34 */
+  --t-screen-title: 1.625rem;/* 26 */
+  --t-detail-title: 1.5rem;  /* 24 */
+  --t-month-title: 1.125rem; /* 18 */
+  --t-card-title: 1.0625rem; /* 17 */
+  --t-button: 1rem;          /* 16 */
+  --t-body: 0.9375rem;       /* 15 */
+  --t-label: 0.875rem;       /* 14 */
+  --t-table: 0.875rem;       /* 14 */
+  --t-caption: 0.8125rem;    /* 13 */
+
+  /* Controls: compact on fine pointers (every target still ≥ 32px via .hit), 48px on touch (PLAN §4). */
+  --control-h: 2.5rem;
+  --control-h-large: 3rem;
+  --row-min-h: 3rem;
+  --focus-ring: 2px solid var(--accent);
+  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.12); /* popovers and dialogs only */
+}
+
+@media (pointer: coarse) {
+  :root { --control-h: 3rem; --control-h-large: 3.25rem; }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #111214; --surface: #1B1C1F; --ink: #ECECEA; --muted: #A4A6AB; --hairline: #35373B;
+    --accent: #8FADF2; --accent-soft: #1F2B4A; --on-accent: #0F1A33; --success: #6FCB9B;
+    --warning: #F2A46E; --warning-soft: #3A2416; --danger: #F2B8B5; --on-danger: #601410;
+    --inverse: #ECECEA; --on-inverse: #17181A; --scrim: #00000099;
+    --series-1: #3987E5; --series-2: #199E70; --series-3: #C98500; --series-4: #D55181; --series-5: #0CA30C;
+    --series-6: #9085E9; --series-other: #6E7075;
+    --person-1: #9085E9; --person-2: #2DBA86;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #111214; --surface: #1B1C1F; --ink: #ECECEA; --muted: #A4A6AB; --hairline: #35373B;
+  --accent: #8FADF2; --accent-soft: #1F2B4A; --on-accent: #0F1A33; --success: #6FCB9B;
+  --warning: #F2A46E; --warning-soft: #3A2416; --danger: #F2B8B5; --on-danger: #601410;
+  --inverse: #ECECEA; --on-inverse: #17181A; --scrim: #00000099;
+  --series-1: #3987E5; --series-2: #199E70; --series-3: #C98500; --series-4: #D55181; --series-5: #0CA30C;
+  --series-6: #9085E9; --series-other: #6E7075;
+  --person-1: #9085E9; --person-2: #2DBA86;
+}
