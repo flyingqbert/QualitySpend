@@ -447,6 +447,11 @@ data class OverviewDto(
     val connections: List<ConnectionDto>,
     /** Overview's Saving card: the goals that hold money (active or reached), display order. */
     val goalsSummary: GoalsSummaryDto = GoalsSummaryDto(),
+    /**
+     * Transactions that need review on visible accounts with "Count in Overview" off, any month. Overview leaves them
+     * out of [needsReviewCount] and [reviewPreview]; its caught-up card says they wait in Review.
+     */
+    val needsReviewElsewhereCount: Int = 0,
 )
 
 /**

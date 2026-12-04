@@ -79,6 +79,8 @@ export {
   overviewSpentIn,
   overviewBudgetBarLabel,
   overviewBudgetBarState,
+  overviewReviewElsewhere,
+  overviewReviewElsewhereAction,
   overviewSyncResult,
   overviewSyncOutcome,
   overviewSyncOutcomeText,

@@ -3199,7 +3199,7 @@ components:
           type: string
     OverviewDto:
       type: object
-      required: [month, budget, needsReviewCount, uncategorizedCount, reviewPreview, connections, goalsSummary]
+      required: [month, budget, needsReviewCount, uncategorizedCount, reviewPreview, connections, goalsSummary, needsReviewElsewhereCount]
       properties:
         month:
           type: string
@@ -3221,6 +3221,9 @@ components:
             "$ref": "#/components/schemas/ConnectionDto"
         goalsSummary:
           "$ref": "#/components/schemas/GoalsSummaryDto"
+        needsReviewElsewhereCount:
+          type: integer
+          format: int32
     PaidFromGoalDto:
       type: object
       required: [goalId, goalName, entryId, amountCents]

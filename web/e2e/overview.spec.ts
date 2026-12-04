@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import golden from "../test/golden/overview.json" with { type: "json" };
+import fixture from "../test/fixtures/overview-2026-11.json" with { type: "json" };
 import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, expectPageScreenshot, mockApi, MODES, signedIn, type Txn } from "./support";
 
 /**
@@ -30,6 +31,11 @@ async function open(
 }
 
 const allReviewed = (rows: Txn[]) => rows.map((t) => ({ ...t, needsReview: false }));
+/** Overview clear, two transactions left on accounts with Count in Overview off. */
+const reviewElsewhere: Override = (method, path) =>
+  method === "GET" && path === "/v1/overview"
+    ? { status: 200, body: { ...fixture, needsReviewCount: 0, reviewPreview: [], needsReviewElsewhereCount: 2 } }
+    : undefined;
 const summary = golden.summaries[0]!;
 
 for (const mode of MODES) {
@@ -76,10 +82,26 @@ for (const mode of MODES) {
       await expectAxeClean(page);
       await expectNoHorizontalOverflow(page);
     });
+
+    test("caught up here, with some left in accounts not counted here", async ({ page }, info) => {
+      await open(page, "/", { ...mode, override: reviewElsewhere });
+      const card = page.getByRole("status").filter({ hasText: "2 to review in accounts not counted here." });
+      await expect(card.getByText("All caught up", { exact: true })).toBeVisible();
+      await expect(card.getByRole("link", { name: "Review them" })).toBeVisible();
+      await expect(card.locator("..")).toHaveScreenshot(`overview-caught-up-elsewhere-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+      await expectNoHorizontalOverflow(page);
+    });
   });
 }
 
 test.describe("overview", () => {
+  test("Review them opens Review", async ({ page }) => {
+    await open(page, "/", { override: reviewElsewhere });
+    await page.getByRole("link", { name: "Review them" }).click();
+    await expect(page).toHaveURL(/\/review\/$/);
+  });
+
   test("cards follow Android's order; Retirement sits directly above the account card", async ({ page }, info) => {
     await open(page, "/");
     const order = await page.locator("main section, main a[aria-label^='Retirement'], main ul[aria-label='Bank sync status']").evaluateAll((els) =>

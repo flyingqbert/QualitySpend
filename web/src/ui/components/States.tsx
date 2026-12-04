@@ -86,15 +86,22 @@ export function InlineErrorBanner({ message, icon = "Offline", onRetry }: Inline
   );
 }
 
-/** Twin of CaughtUpState: a check in an accent-soft circle and one line ("All caught up. Nothing needs review."). */
-export function CaughtUpState({ text }: { text: string }) {
+/**
+ * Twin of CaughtUpState: a check in an accent-soft circle and one line ("All caught up. Nothing needs review."), plus
+ * an optional muted [detail] line and an [action] under it (Overview: what still waits in Review elsewhere).
+ */
+export function CaughtUpState({ text, detail, action }: { text: string; detail?: string; action?: ReactNode }) {
   return (
     <Card className={styles.caughtUp}>
       <div role="status" className={styles.caughtUpBody}>
         <span className={`${styles.tile} ${styles.soft}`}>
           <Icon name="Check" size={24} />
         </span>
-        <p className={styles.caughtUpText}>{text}</p>
+        <div className={styles.caughtUpLines}>
+          <p className={styles.caughtUpText}>{text}</p>
+          {detail ? <p className={styles.caughtUpDetail}>{detail}</p> : null}
+        </div>
+        {action}
       </div>
     </Card>
   );

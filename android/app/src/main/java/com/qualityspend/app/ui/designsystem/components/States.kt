@@ -67,21 +67,36 @@ fun EmptyState(
 
 /**
  * Needs review is empty (Overview's review card, the Needs review list): a check in an accent-soft circle and
- * one short sentence. Calm on purpose: no title, no action. TalkBack announces it when it appears.
+ * one short sentence. Calm on purpose: no title. TalkBack announces it when it appears. Overview adds a muted
+ * [detail] and an [actionLabel] when transactions still wait in Review on accounts it doesn't count.
  */
 @Composable
-fun CaughtUpState(text: String, modifier: Modifier = Modifier) {
+fun CaughtUpState(
+    text: String,
+    modifier: Modifier = Modifier,
+    detail: String? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
     val c = QsTheme.colors
     QsCard(modifier) {
         Column(
-            Modifier.fillMaxWidth().padding(vertical = 12.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            Modifier.fillMaxWidth().padding(vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            IconTile(size = 48.dp, shape = CircleShape, background = c.accentSoft, border = null) {
-                Icon(QsIcons.Check, contentDescription = null, tint = c.accent, modifier = Modifier.size(24.dp))
+            Column(
+                Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                IconTile(size = 48.dp, shape = CircleShape, background = c.accentSoft, border = null, modifier = Modifier.padding(bottom = 8.dp)) {
+                    Icon(QsIcons.Check, contentDescription = null, tint = c.accent, modifier = Modifier.size(24.dp))
+                }
+                Text(text, style = QsTheme.type.bodyMedium, color = c.ink, textAlign = TextAlign.Center)
+                if (detail != null) Text(detail, style = QsTheme.type.caption, color = c.muted, textAlign = TextAlign.Center)
             }
-            Text(text, style = QsTheme.type.bodyMedium, color = c.ink, textAlign = TextAlign.Center)
+            if (actionLabel != null && onAction != null) QsTextButton(actionLabel, onAction)
         }
     }
 }

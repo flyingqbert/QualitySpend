@@ -24,6 +24,8 @@ import {
   overviewReviewRowLine,
   overviewReviewTitle,
   overviewSpentIn,
+  overviewReviewElsewhere,
+  overviewReviewElsewhereAction,
   overviewSyncResult,
   overviewSyncOutcomeText,
   retirementDollars,
@@ -107,6 +109,8 @@ describe("Overview sentences (OverviewDisplay)", () => {
   it.each(w.counts)("count $n", (c) => {
     expect(overviewReviewTitle(c.n)).toBe(c.reviewTitle);
     expect(overviewReviewCaption(c.n)).toBe(c.reviewCaption);
+    expect(overviewReviewElsewhere(c.n)).toBe(c.reviewElsewhere ?? null);
+    expect(overviewReviewElsewhereAction(c.n)).toBe(c.reviewElsewhereAction);
     expect(overviewSyncResult(c.n)).toBe(c.syncResult);
   });
   it.each(w.rows)("$merchant", (r) => {

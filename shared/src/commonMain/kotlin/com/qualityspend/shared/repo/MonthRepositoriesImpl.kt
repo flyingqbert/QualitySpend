@@ -88,6 +88,9 @@ internal class OverviewRepositoryImpl(
         fun inScope(t: Transaction) = t.date.yearMonth == o.month && t.accountId in overviewAccounts
         fun needsReviewHere(t: Transaction) = inScope(t) && t.needsReview
         fun uncategorized(t: Transaction) = inScope(t) && t.countsInSpending && t.isUncategorized
+        // The caught-up card's other count: any month, on shown accounts with Count in Overview off.
+        val elsewhereAccounts = o.connections.flatMap { it.accounts }.filter { it.shown && !it.inOverview }.map { it.id }.toSet()
+        fun needsReviewElsewhere(t: Transaction) = t.needsReview && t.accountId in elsewhereAccounts
         fun delta(test: (Transaction) -> Boolean) = (if (test(a)) 1 else 0) - (if (test(b)) 1 else 0)
         val reviewDelta = delta(::needsReviewHere)
         val uncatDelta = delta(::uncategorized)
@@ -95,6 +98,7 @@ internal class OverviewRepositoryImpl(
         if (needsReviewHere(a)) preview = (preview + a).sortedWith(transactionOrder).take(OVERVIEW_REVIEW_PREVIEW)
         return o.copy(
             needsReviewCount = (o.needsReviewCount + reviewDelta).coerceAtLeast(0),
+            needsReviewElsewhereCount = (o.needsReviewElsewhereCount + delta(::needsReviewElsewhere)).coerceAtLeast(0),
             uncategorizedCount = (o.uncategorizedCount + uncatDelta).coerceAtLeast(0),
             reviewPreview = preview,
         )

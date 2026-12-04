@@ -1405,6 +1405,8 @@ export interface components {
             reviewPreview: components["schemas"]["TransactionDto"][];
             connections: components["schemas"]["ConnectionDto"][];
             goalsSummary: components["schemas"]["GoalsSummaryDto"];
+            /** Format: int32 */
+            needsReviewElsewhereCount: number;
         };
         PaidFromGoalDto: {
             goalId: string;

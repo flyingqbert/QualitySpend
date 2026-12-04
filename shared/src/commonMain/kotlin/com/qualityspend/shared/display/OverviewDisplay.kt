@@ -11,12 +11,21 @@ import com.qualityspend.shared.core.AppError
  * resources (`strings_overview.xml` `overview_review_title`, `overview_review_caption_uncat`, `overview_suggested`,
  * `overview_uncategorized_row`, `overview_confirm_a11y`, `overview_choose_a11y`, `overview_confirmed`,
  * `overview_reauth_title`, `overview_fix_a11y`, `overview_manage_connection`, `overview_spent_in`, `overview_budget_bar`,
- * `overview_budget_state`; `strings_common.xml` `common_sync_up_to_date` / `common_sync_new`), so changing that wording
+ * `overview_budget_state`, `overview_review_elsewhere`, `overview_review_elsewhere_action`; `strings_common.xml` `common_sync_up_to_date` / `common_sync_new`), so changing that wording
  * means editing both places. [loadErrorBody] has no Android equivalent (Android's ErrorState shows `readMessage`).
  */
 object OverviewDisplay {
     const val REVIEW_CAPTION = "Confirm or change each category"
     const val SYNC_UP_TO_DATE = "Up to date. No new transactions."
+
+    /**
+     * The caught-up card's second line when Overview is clear but accounts with Count in Overview off still have
+     * transactions to review: "1 to review in accounts not counted here." Null with none.
+     */
+    fun reviewElsewhere(count: Int): String? = if (count <= 0) null else "$count to review in accounts not counted here."
+
+    /** The link after [reviewElsewhere], opening Review: "Review it", "Review them". */
+    fun reviewElsewhereAction(count: Int): String = if (count == 1) "Review it" else "Review them"
 
     /** "6 transactions need review", "1 transaction needs review". */
     fun reviewTitle(count: Int): String = if (count == 1) "1 transaction needs review" else "$count transactions need review"

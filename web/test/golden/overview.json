@@ -2415,25 +2415,32 @@
         "n": 0,
         "reviewTitle": "0 transactions need review",
         "reviewCaption": "Confirm or change each category",
-        "syncResult": "Up to date. No new transactions."
+        "syncResult": "Up to date. No new transactions.",
+        "reviewElsewhereAction": "Review them"
       },
       {
         "n": 1,
         "reviewTitle": "1 transaction needs review",
         "reviewCaption": "Confirm categories, including 1 uncategorized",
-        "syncResult": "1 new transaction."
+        "syncResult": "1 new transaction.",
+        "reviewElsewhere": "1 to review in accounts not counted here.",
+        "reviewElsewhereAction": "Review it"
       },
       {
         "n": 2,
         "reviewTitle": "2 transactions need review",
         "reviewCaption": "Confirm categories, including 2 uncategorized",
-        "syncResult": "2 new transactions."
+        "syncResult": "2 new transactions.",
+        "reviewElsewhere": "2 to review in accounts not counted here.",
+        "reviewElsewhereAction": "Review them"
       },
       {
         "n": 6,
         "reviewTitle": "6 transactions need review",
         "reviewCaption": "Confirm categories, including 6 uncategorized",
-        "syncResult": "6 new transactions."
+        "syncResult": "6 new transactions.",
+        "reviewElsewhere": "6 to review in accounts not counted here.",
+        "reviewElsewhereAction": "Review them"
       }
     ],
     "rows": [

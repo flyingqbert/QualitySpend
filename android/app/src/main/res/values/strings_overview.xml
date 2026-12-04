@@ -31,6 +31,16 @@
     <string name="overview_choose_a11y">Choose a category for %1$s</string>
     <string name="overview_confirmed">%1$s confirmed as %2$s.</string>
     <string name="overview_caught_up">All caught up. Nothing needs review.</string>
+    <!-- Overview is clear, but accounts with Count in Overview off still have transactions to review. -->
+    <string name="overview_caught_up_title">All caught up</string>
+    <plurals name="overview_review_elsewhere">
+        <item quantity="one">%1$d to review in accounts not counted here.</item>
+        <item quantity="other">%1$d to review in accounts not counted here.</item>
+    </plurals>
+    <plurals name="overview_review_elsewhere_action">
+        <item quantity="one">Review it</item>
+        <item quantity="other">Review them</item>
+    </plurals>
     <string name="overview_loading">Loading overview</string>
     <string name="overview_top_categories">Top categories</string>
     <string name="overview_saving">Saving</string>

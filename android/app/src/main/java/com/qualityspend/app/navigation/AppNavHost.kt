@@ -34,7 +34,7 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
         composable<OverviewRoute> {
             OverviewScreenRoute(
                 onOpenTransaction = { id -> navController.navigate(TransactionDetailRoute(id, fromReview = true)) },
-                onOpenReviewList = { month -> navController.navigateToTab(TransactionsRoute(needsReview = true, month = month.toArg()), restore = false) },
+                onOpenReviewList = { month -> navController.navigateToTab(TransactionsRoute(needsReview = true, month = month?.toArg()), restore = false) },
                 onOpenBudgets = { navController.navigateToTab(BudgetsRoute()) },
                 // "All goals": Budgets on its Saving side, even if the tab was left on Spending.
                 onOpenSaving = { navController.navigateToTab(BudgetsRoute(saving = true), restore = false) },

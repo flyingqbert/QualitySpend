@@ -96,6 +96,18 @@ class OverviewSnapshotTest {
         }
     }
 
+    /** Overview is clear but accounts not counted here still have transactions to review. */
+    @Test fun caughtUpElsewhereCard() {
+        val state = previewOverviewState().copy(reviewCount = 0, reviewRows = emptyList(), reviewElsewhereCount = 2)
+        for (look in Look.entries) {
+            paparazzi.snap("overview_caught_up_elsewhere_card", look) {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
+                    com.qualityspend.app.feature.overview.ReviewCard(state, {}, {}, {})
+                }
+            }
+        }
+    }
+
     /** No budgets set: the summary is just the total, and Top categories show amounts only (no bars). */
     @Test fun noBudgets() {
         val base = previewOverviewState()

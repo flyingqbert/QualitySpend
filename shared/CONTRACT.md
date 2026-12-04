@@ -119,7 +119,9 @@ DTOs are in `shared.api` (`QualitySpendApi.bulkUpdate` / `restoreTransactions`).
   order is 400 `field = "cursor"`).
 - **Review queue** = `needsReview=true` in the default order, `limit=200` (the max page): date desc, then id desc, which is
   exactly `transactionOrder` here (UUID text order = Postgres uuid order). `ReviewQueue.count` is the loaded rows; the
-  true total is Overview's `needsReviewCount` or `/summary?needsReview=true`.
+  true total is `/summary?needsReview=true`. Overview's `needsReviewCount` counts only the month on screen on accounts
+  with Count in Overview on; its `needsReviewElsewhereCount` counts the shown accounts with it off, any month (the
+  caught-up card's "1 to review in accounts not counted here. Review it", which opens Review for every month).
   Its words (queue header, "1 of 6", the "Next: …" line, the sentence announced after Mark reviewed, "All caught up")
   are `display/ReviewDisplay` (web Review and iOS), exported to `web/test/golden/review.json`. **Intentional
   exception:** Android shows the overlapping lines from its own pluralized, localizable resources
@@ -129,7 +131,7 @@ DTOs are in `shared.api` (`QualitySpendApi.bulkUpdate` / `restoreTransactions`).
   `reviewedAnnouncement` for a TalkBack live region after Mark reviewed).
 - **Overview** (`GET /v1/overview`): its sentences with a count, name or state (Review card title/caption, a review
   row's line, Confirm's name and toast, re-auth title, Fix/Manage names, "Spent in November", the month bar's name and
-  value, Sync now's result, the error state's body) are `display/OverviewDisplay` (web Overview and iOS), exported with
+  value, Sync now's result, the caught-up card's other-accounts line and link, the error state's body) are `display/OverviewDisplay` (web Overview and iOS), exported with
   the cards' budget/goal/retirement/connection words to `web/test/golden/overview.json`. **Intentional exception:**
   Android shows the same words from its own pluralized, localizable resources (`strings_overview.xml`,
   `common_sync_*`), so a wording change must edit both places. `loadErrorBody` has no Android equivalent.

@@ -49,6 +49,8 @@ internal fun ReviewCard(
     onAction: (OverviewAction) -> Unit,
     onOpenTransaction: (String) -> Unit,
     onOpenReviewList: () -> Unit,
+    /** Needs review in every month: the caught-up card's "Review it" for accounts not counted here. */
+    onOpenAllReview: () -> Unit = onOpenReviewList,
 ) {
     // The last state with something to review: what the card shows while it fades out after the last one.
     val reviewing = state.reviewCount > 0
@@ -57,7 +59,17 @@ internal fun ReviewCard(
     val haptics = rememberQsHaptics()
     Column(Modifier.fillMaxWidth().qsAnimateContentSize()) {
         QsAnimatedVisibility(visible = !reviewing) {
-            CaughtUpState(stringResource(R.string.overview_caught_up))
+            val elsewhere = state.reviewElsewhereCount
+            if (elsewhere > 0) {
+                CaughtUpState(
+                    stringResource(R.string.overview_caught_up_title),
+                    detail = pluralStringResource(R.plurals.overview_review_elsewhere, elsewhere, elsewhere),
+                    actionLabel = pluralStringResource(R.plurals.overview_review_elsewhere_action, elsewhere),
+                    onAction = onOpenAllReview,
+                )
+            } else {
+                CaughtUpState(stringResource(R.string.overview_caught_up))
+            }
         }
         QsAnimatedVisibility(visible = reviewing) {
             ReviewListCard(

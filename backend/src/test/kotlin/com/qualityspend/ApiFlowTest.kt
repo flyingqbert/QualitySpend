@@ -623,6 +623,7 @@ class ApiFlowTest {
             val o: OverviewDto = matt.get("/v1/overview?month=2026-11").body()
             assertEquals("2026-11", o.month)
             assertEquals(2, o.needsReviewCount) // Chipotle, Amazon; Costco was reviewed, the card payment never needs review
+            assertEquals(0, o.needsReviewElsewhereCount) // every account counts in Overview
             assertEquals(1, o.uncategorizedCount) // Amazon; the excluded card payment doesn't count
             assertEquals(listOf("Chipotle", "Amazon"), o.reviewPreview.map { it.merchant })
             assertEquals(3499, o.budget.uncategorizedCents)
@@ -690,6 +691,8 @@ class ApiFlowTest {
             val o: OverviewDto = matt.get("/v1/overview?month=2026-11").body()
             assertEquals(1, o.needsReviewCount)
             assertEquals(listOf("Chipotle"), o.reviewPreview.map { it.merchant })
+            assertEquals(1, o.needsReviewElsewhereCount) // Amazon waits in Review; any month, so October counts it too
+            assertEquals(1, matt.get("/v1/overview?month=2026-10").body<OverviewDto>().needsReviewElsewhereCount)
             assertEquals(0, o.uncategorizedCount)
             assertEquals(2385L, o.budget.totalSpentCents)
             assertEquals(2385L, matt.get("/v1/budgets/2026-11").body<BudgetMonthDto>().totalSpentCents)
@@ -729,6 +732,10 @@ class ApiFlowTest {
             assertEquals(listOf("Chipotle"), matt.txns().map { it.merchant })
             assertTrue(matt.txns("?accountId=${checking.id}").isEmpty())
             assertTrue(matt.txns("?category=uncategorized").isEmpty())
+            // Hidden and out of Overview: Review doesn't show it, so the caught-up card doesn't count it.
+            matt.patch("/v1/accounts/${checking.id}") { setBody(AccountUpdate(inOverview = false)) }
+            assertEquals(0, matt.get("/v1/overview?month=2026-11").body<OverviewDto>().needsReviewElsewhereCount)
+            matt.patch("/v1/accounts/${checking.id}") { setBody(AccountUpdate(inOverview = true)) }
             val o: OverviewDto = matt.get("/v1/overview?month=2026-11").body()
             assertEquals(1, o.needsReviewCount)
             assertEquals(0, o.uncategorizedCount)

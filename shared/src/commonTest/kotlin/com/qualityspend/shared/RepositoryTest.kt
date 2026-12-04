@@ -283,6 +283,24 @@ class RepositoryTest {
         assertEquals(reviewIds, after.reviewPreview.map { it.id })
     }
 
+    @Test fun `reviewing on an account not counted in Overview lowers the caught-up card's other count at once`() = test { env ->
+        val month = BudgetMonthDto("2026-11", emptyList(), 0, 0, 0)
+        val accounts = listOf(AccountDto("acc-1", "Visa", "4417", "credit", "credit card"), AccountDto("acc-2", "Checking", "0921", "depository", "checking", inOverview = false))
+        env.server.on("GET /v1/overview") {
+            ok(json(OverviewDto("2026-11", month, 0, 0, emptyList(), listOf(ConnectionDto("item-1", "BCU", "connected", null, false, accounts)), needsReviewElsewhereCount = 1)))
+        }
+        val chk = sampleTxnDto("chk", date = "2026-10-02").copy(accountId = "acc-2")
+        env.server.on("GET /v1/transactions") { ok(json(TransactionPage(listOf(chk), null))) }
+        env.server.on("PATCH /v1/transactions/chk") { ok(json(chk.copy(needsReview = false))) }
+        val nov = YearMonth(2026, 11)
+        env.overview.refresh(nov)
+        env.txns.refreshReviewQueue()
+        assertEquals(1, env.overview.overview(nov).value.value!!.needsReviewElsewhereCount)
+        env.txns.markReviewed("chk")
+        val after = env.overview.overview(nov).await { it.value?.needsReviewElsewhereCount == 0 }.value!!
+        assertEquals(0, after.needsReviewCount) // October, on another account: Overview's own count is untouched
+    }
+
     @Test fun `Overview brings the Saving card's goals, and live goals win once loaded`() = test { env ->
         val month = BudgetMonthDto("2026-11", emptyList(), 0, 0, 0)
         fun goal(id: String, position: Int, status: String = "active", saved: Long = 10_000) = com.qualityspend.shared.api.SavingsGoalDto(

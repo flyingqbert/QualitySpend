@@ -137,6 +137,7 @@ internal fun OverviewDto.toDomain() = Overview(
     month = YearMonth.parse(month),
     budget = budget.toDomain(),
     needsReviewCount = needsReviewCount,
+    needsReviewElsewhereCount = needsReviewElsewhereCount,
     uncategorizedCount = uncategorizedCount,
     reviewPreview = reviewPreview.map { it.toDomain() },
     connections = connections.map { it.toDomain() },

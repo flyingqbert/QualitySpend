@@ -55,7 +55,8 @@ import com.qualityspend.shared.repo.PagedState
 fun OverviewRoute(
     onOpenTransaction: (id: String) -> Unit,
     /** "Review all": the Needs review list for the month on screen. */
-    onOpenReviewList: (YearMonth) -> Unit,
+    /** The Needs review list for a month, or for every month with null (the caught-up card's other accounts). */
+    onOpenReviewList: (YearMonth?) -> Unit,
     onOpenBudgets: () -> Unit,
     onOpenAccounts: () -> Unit,
     onOpenCategory: (categoryId: String, month: YearMonth) -> Unit = { _, _ -> },
@@ -110,7 +111,8 @@ fun OverviewScreen(
     onAction: (OverviewAction) -> Unit,
     onOpenTransaction: (String) -> Unit,
     /** "Review all": the Needs review list for the month on screen. */
-    onOpenReviewList: (YearMonth) -> Unit,
+    /** The Needs review list for a month, or for every month with null (the caught-up card's other accounts). */
+    onOpenReviewList: (YearMonth?) -> Unit,
     onOpenBudgets: () -> Unit,
     onOpenAccounts: () -> Unit,
     onOpenCategory: (categoryId: String, month: YearMonth) -> Unit = { _, _ -> },
@@ -144,7 +146,7 @@ fun OverviewScreen(
                         state.summary?.let { SummaryCard(it, onOpenRecent = if (state.isCurrentMonth) ({ onAction(OverviewAction.OpenRecent) }) else null) }
                         TopCategoriesCard(state, onOpenBudgets, onOpenCategory)
                         if (state.goals.isNotEmpty()) SavingCard(state.goals, state.savingTotal, onOpenSaving, onOpenGoal, state.savingSaved, state.savingGoal)
-                        ReviewCard(state, onAction, onOpenTransaction, onOpenReviewList = { state.month?.let(onOpenReviewList) })
+                        ReviewCard(state, onAction, onOpenTransaction, onOpenReviewList = { state.month?.let(onOpenReviewList) }, onOpenAllReview = { onOpenReviewList(null) })
                         state.retirement?.let { RetirementCard(it, onOpenRetirement, onAddRetirementPerson) }
                         if (state.connections.isNotEmpty()) SyncCard(state.connections, state.linkPreparing, onOpenAccounts) { onAction(OverviewAction.FixConnection(it)) }
                     }

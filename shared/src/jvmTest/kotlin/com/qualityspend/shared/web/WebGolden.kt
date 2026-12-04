@@ -572,6 +572,8 @@ object WebGolden {
                     add(buildJsonObject {
                         put("n", n); put("reviewTitle", OverviewDisplay.reviewTitle(n)); put("reviewCaption", OverviewDisplay.reviewCaption(n))
                         put("syncResult", OverviewDisplay.syncResult(n))
+                        OverviewDisplay.reviewElsewhere(n)?.let { put("reviewElsewhere", it) }
+                        put("reviewElsewhereAction", OverviewDisplay.reviewElsewhereAction(n))
                     })
                 }
             })

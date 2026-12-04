@@ -279,6 +279,8 @@ data class Overview(
     val connections: List<Connection>,
     /** The Saving card: the goals that hold money, from the same call. */
     val goalsSummary: GoalsSummary = GoalsSummary(),
+    /** Needs review on accounts not counted in Overview, any month (see `OverviewDto.needsReviewElsewhereCount`). */
+    val needsReviewElsewhereCount: Int = 0,
 ) {
     /**
      * The Saving card's goals: [live] (the goals repository, once something loaded it, so edits show at once) or else

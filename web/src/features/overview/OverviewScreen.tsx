@@ -24,12 +24,15 @@ import {
   overviewManageConnection as manageConnection,
   overviewReauthTitle as reauthTitle,
   overviewReviewCaption as reviewCaption,
+  overviewReviewElsewhere,
+  overviewReviewElsewhereAction,
   overviewReviewRowLine,
   overviewReviewTitle as reviewTitle,
   overviewSpentIn as spentIn,
   overviewSyncOutcome as syncMessage,
   recentMonths,
   retirementOverview,
+  REVIEW_CAUGHT_UP_TITLE,
   reviewQueueCount,
   savingTotalText,
   suggestedCategoryId,
@@ -165,6 +168,7 @@ export function OverviewScreen() {
         <ReviewCard
           key="review"
           count={reviewCount}
+          elsewhere={data.needsReviewElsewhereCount ?? 0}
           uncategorized={data.uncategorizedCount}
           rows={preview.slice(0, REVIEW_ROWS)}
           categoryName={categoryName}
@@ -336,18 +340,35 @@ function SavingCard({ goals, total }: { goals: readonly Goal[]; total: string | 
 
 function ReviewCard({
   count,
+  elsewhere,
   uncategorized,
   rows,
   categoryName,
   onConfirm,
 }: {
   count: number;
+  /** Needs review on accounts not counted in Overview: the caught-up card says so and links to Review. */
+  elsewhere: number;
   uncategorized: number;
   rows: readonly Txn[];
   categoryName: (id: string) => string | null;
   onConfirm: (row: Txn, category: string) => void;
 }) {
-  if (count === 0) return <CaughtUpState text={OVERVIEW.caughtUp} />;
+  if (count === 0) {
+    const detail = overviewReviewElsewhere(elsewhere);
+    if (!detail) return <CaughtUpState text={OVERVIEW.caughtUp} />;
+    return (
+      <CaughtUpState
+        text={REVIEW_CAUGHT_UP_TITLE}
+        detail={detail}
+        action={
+          <ButtonLink href="/review/" variant="text">
+            {overviewReviewElsewhereAction(elsewhere)}
+          </ButtonLink>
+        }
+      />
+    );
+  }
   return (
     <section className={`${styles.listCard} ${styles.review}`} aria-labelledby="overview-review">
       <div className={styles.reviewHead}>

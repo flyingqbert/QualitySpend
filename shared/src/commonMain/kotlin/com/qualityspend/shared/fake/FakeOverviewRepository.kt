@@ -24,6 +24,7 @@ internal class FakeOverviewRepository(private val b: FakeBackend) : OverviewRepo
             month = m,
             budget = b.budgetFor(m),
             needsReviewCount = review.size,
+            needsReviewElsewhereCount = b.visibleTxns().count { it.needsReview } - b.overviewTxns().count { it.needsReview },
             uncategorizedCount = b.spendingTxns().count { it.date.yearMonth == m && it.isUncategorized },
             reviewPreview = review.take(5),
             connections = b.connections.value,

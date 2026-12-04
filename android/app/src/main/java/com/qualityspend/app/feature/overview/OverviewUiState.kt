@@ -134,6 +134,8 @@ data class OverviewUiState(
     val recentOpen: Boolean = false,
     val summary: MonthSummaryModel? = null,
     val reviewCount: Int = 0,
+    /** Needs review on accounts not counted in Overview (any month): the caught-up card says so and opens Review. */
+    val reviewElsewhereCount: Int = 0,
     val uncategorizedCount: Int = 0,
     val reviewRows: List<ReviewRowModel> = emptyList(),
     val topCategories: List<BudgetRowModel> = emptyList(),
@@ -228,6 +230,7 @@ fun overviewUiState(
             hasBudget = o.budget.hasBudgets,
         ),
         reviewCount = (o.needsReviewCount - local.hiddenIds.count { id -> o.reviewPreview.any { it.id == id } }).coerceAtLeast(0),
+        reviewElsewhereCount = o.needsReviewElsewhereCount,
         uncategorizedCount = o.uncategorizedCount,
         reviewRows = o.reviewPreview.filterNot { it.id in local.hiddenIds }.take(OVERVIEW_REVIEW_ROWS).map { it.toReviewRow(categoryName) },
         topCategories = o.budget.topCategories(4).map { line ->

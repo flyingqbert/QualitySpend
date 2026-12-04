@@ -282,6 +282,10 @@ export const overviewSpentIn = (monthName: string): string => `Spent in ${monthN
 export const overviewBudgetBarLabel = (monthName: string): string => `${monthName} budget`;
 /** "78% of budget used, $615.63 left". */
 export const overviewBudgetBarState = (percent: number, leftText: string): string => `${percent}% of budget used, ${leftText}`;
+/** Port of `OverviewDisplay.reviewElsewhere`: "1 to review in accounts not counted here.", or null with none. */
+export const overviewReviewElsewhere = (count: number): string | null => (count <= 0 ? null : `${count} to review in accounts not counted here.`);
+/** Port of `OverviewDisplay.reviewElsewhereAction`: "Review it", "Review them". */
+export const overviewReviewElsewhereAction = (count: number): string => (count === 1 ? "Review it" : "Review them");
 /** Sync now's result: "Up to date. No new transactions.", "1 new transaction.", "3 new transactions." */
 export const overviewSyncResult = (added: number): string =>
   added === 0 ? OVERVIEW_SYNC_UP_TO_DATE : added === 1 ? "1 new transaction." : `${added} new transactions.`;

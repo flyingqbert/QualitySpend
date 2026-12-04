@@ -23,7 +23,7 @@ class OverviewService(
     private val savings: SavingsService,
 ) {
     suspend fun month(userId: UUID, month: YearMonth, zone: ZoneId): OverviewDto {
-        val (needsReview, uncategorized) = db.tx {
+        val (counts, elsewhere) = db.tx {
             val review = one(
                 "SELECT count(*) FROM $OVERVIEW_TRANSACTIONS t WHERE t.user_id = ? AND t.needs_review AND t.date >= ? AND t.date < ?",
                 userId, month.atDay(1), month.plusMonths(1).atDay(1),
@@ -33,13 +33,21 @@ class OverviewService(
                    WHERE t.user_id = ? AND $IS_UNCATEGORIZED AND t.date >= ? AND t.date < ?""",
                 userId, month.atDay(1), month.plusMonths(1).atDay(1),
             ) { it.getInt(1) }!!
-            review to uncat
+            // Overview's caught-up card: what still waits in Review on visible accounts with Count in Overview off, any month.
+            val other = one(
+                """SELECT count(*) FROM $VISIBLE_TRANSACTIONS t JOIN accounts oa ON oa.id = t.account_id
+                   WHERE t.user_id = ? AND t.needs_review AND NOT oa.in_overview""",
+                userId,
+            ) { it.getInt(1) }!!
+            (review to uncat) to other
         }
+        val (needsReview, uncategorized) = counts
         val preview = transactions.list(userId, TransactionFilter(month = month, needsReview = true, overviewOnly = true, limit = OVERVIEW_REVIEW_PREVIEW)).items
         return OverviewDto(
             month = month.toString(),
             budget = budgets.month(userId, month, zone),
             needsReviewCount = needsReview,
+            needsReviewElsewhereCount = elsewhere,
             uncategorizedCount = uncategorized,
             reviewPreview = preview,
             connections = connections.list(userId),
