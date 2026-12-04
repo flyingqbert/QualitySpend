@@ -1,0 +1,34 @@
+[
+  {
+    "id": "rule-holiday",
+    "field": "merchant",
+    "op": "contains",
+    "value": "Holiday",
+    "categoryId": "cat-gas",
+    "labelIds": [],
+    "position": 0,
+    "enabled": true
+  },
+  {
+    "id": "rule-schools",
+    "field": "merchant",
+    "op": "is",
+    "value": "Wayzata Public Schools",
+    "categoryId": "cat-kids",
+    "labelIds": [
+      "label-kids"
+    ],
+    "position": 1,
+    "enabled": true
+  },
+  {
+    "id": "rule-costco",
+    "field": "merchant",
+    "op": "contains",
+    "value": "Costco",
+    "categoryId": "cat-groceries",
+    "labelIds": [],
+    "position": 2,
+    "enabled": true
+  }
+]

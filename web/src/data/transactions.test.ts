@@ -1,0 +1,167 @@
+import { QueryClient } from "@tanstack/react-query";
+import { describe, expect, it } from "vitest";
+import rules from "../../test/fixtures/rules.json";
+import fixture from "../../test/fixtures/transactions.json";
+import type { Api } from "@/api/client";
+import { TxnWriter } from "./transactions";
+import { txKeys, type TxnPages } from "./txnCache";
+import { EMPTY_FILTER, type Txn } from "./txnFilter";
+
+/**
+ * TxnWriter against a real QueryClient and a scripted Api (openapi-fetch's `{ data, error, response }` shape):
+ * optimistic patches, rollback in every cached list, per-row bursts and Undo's partial failure.
+ */
+
+const rows = fixture.items as Txn[];
+const byId = (id: string) => structuredClone(rows.find((t) => t.id === id)!);
+
+type Res = { data?: unknown; error?: unknown; response: Response };
+const ok = (data: unknown, status = 200): Res => ({ data, response: new Response(null, { status }) });
+const fail = (status = 500): Res => ({ error: { code: "internal", message: "boom", field: null }, response: new Response(null, { status }) });
+
+function deferred() {
+  let resolve!: (r: Res) => void;
+  const promise = new Promise<Res>((res) => (resolve = res));
+  return { promise, resolve };
+}
+
+type Call = { method: string; path: string; init: { body?: unknown; params?: { path?: { id?: string } } } };
+
+/** An Api whose answers come from [answer] (a value or a promise), recording every call. */
+function fakeApi(answer: (c: Call) => Res | Promise<Res>) {
+  const calls: Call[] = [];
+  const method = (name: string) => (path: string, init: Call["init"] = {}) => {
+    const c = { method: name, path, init };
+    calls.push(c);
+    return Promise.resolve(answer(c));
+  };
+  const api = { GET: method("GET"), POST: method("POST"), PUT: method("PUT"), PATCH: method("PATCH"), DELETE: method("DELETE") } as unknown as Api;
+  return { api, calls };
+}
+
+const ALL = txKeys.list(EMPTY_FILTER);
+const DINING = txKeys.list({ ...EMPTY_FILTER, category: ["cat-dining"] });
+const REVIEW = txKeys.list({ ...EMPTY_FILTER, review: true });
+const page = (items: Txn[]): TxnPages => ({ pages: [{ items: structuredClone(items), nextCursor: null }], pageParams: [null] });
+
+function seeded() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  qc.setQueryData(ALL, page(rows));
+  qc.setQueryData(DINING, page(rows.filter((t) => t.categoryId === "cat-dining")));
+  qc.setQueryData(REVIEW, page(rows.filter((t) => t.needsReview)));
+  qc.setQueryData(txKeys.reviewQueue, page(rows.filter((t) => t.needsReview)));
+  qc.setQueryData(txKeys.one("txn-chipotle"), byId("txn-chipotle"));
+  const row = (key: readonly unknown[], id = "txn-chipotle") => qc.getQueryData<TxnPages>(key)!.pages[0]!.items.find((t) => t.id === id);
+  const ids = (key: readonly unknown[]) => qc.getQueryData<TxnPages>(key)!.pages[0]!.items.map((t) => t.id);
+  return { qc, row, ids };
+}
+
+describe("TxnWriter", () => {
+  it("categorize sends the id, files it as manual at once, and a failure restores it in every list, the detail and the queue", async () => {
+    const { qc, row, ids } = seeded();
+    const reply = deferred();
+    const { api, calls } = fakeApi(() => reply.promise);
+    const w = new TxnWriter(api, qc);
+    const diningBefore = ids(DINING);
+
+    const pending = w.categorize(byId("txn-chipotle"), "cat-groceries");
+    await new Promise((r) => setTimeout(r, 0));
+    expect(row(ALL)).toMatchObject({ categoryId: "cat-groceries", categorySource: "manual", splits: [] });
+    expect(row(REVIEW)?.categorySource).toBe("manual");
+    expect(row(txKeys.reviewQueue)?.categoryId).toBe("cat-groceries");
+    expect(qc.getQueryData<Txn>(txKeys.one("txn-chipotle"))?.categoryId).toBe("cat-groceries");
+    expect(row(DINING)).toBeUndefined();
+    expect(calls[0]).toMatchObject({ method: "PATCH", path: "/v1/transactions/{id}", init: { params: { path: { id: "txn-chipotle" } }, body: { categoryId: "cat-groceries" } } });
+
+    reply.resolve(fail());
+    const r = await pending;
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error.message).toBe("Something went wrong. Try again.");
+    expect(row(ALL)).toEqual(byId("txn-chipotle"));
+    expect(row(REVIEW)).toEqual(byId("txn-chipotle"));
+    expect(row(txKeys.reviewQueue)).toEqual(byId("txn-chipotle"));
+    expect(qc.getQueryData(txKeys.one("txn-chipotle"))).toEqual(byId("txn-chipotle"));
+    expect(ids(DINING)).toEqual(diningBefore);
+  });
+
+  it("categorize to Uncategorized sends clearCategory", async () => {
+    const { qc, row } = seeded();
+    const { api, calls } = fakeApi((c) => ok({ ...byId("txn-chipotle"), categoryId: null, categorySource: "manual", ...(c.init.body as object) }));
+    await new TxnWriter(api, qc).categorize(byId("txn-chipotle"), null);
+    expect(calls[0]!.init.body).toEqual({ clearCategory: true });
+    expect(row(ALL)).toMatchObject({ categoryId: null, categorySource: "manual" });
+  });
+
+  it("two writes to one row, the first fails: the row ends as the second's server copy, nothing refetches", async () => {
+    const { qc, row } = seeded();
+    const first = deferred();
+    const second = deferred();
+    const { api } = fakeApi((c) => ((c.init.body as { categoryId?: string }).categoryId ? first.promise : second.promise));
+    const w = new TxnWriter(api, qc);
+    const a = w.categorize(byId("txn-chipotle"), "cat-groceries");
+    const b = w.markReviewed(byId("txn-chipotle"));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(row(ALL)).toMatchObject({ categoryId: "cat-groceries", needsReview: false });
+    expect(row(REVIEW)).toBeUndefined();
+
+    first.resolve(fail());
+    expect((await a).ok).toBe(false);
+    // B is still in flight: its patch stays (A's failure doesn't roll anything back yet or refetch).
+    expect(row(ALL)).toMatchObject({ needsReview: false });
+    expect(qc.getQueryState(ALL)?.isInvalidated).toBe(false);
+
+    const serverB = { ...byId("txn-chipotle"), needsReview: false };
+    second.resolve(ok(serverB));
+    expect((await b).ok).toBe(true);
+    expect(row(ALL)).toEqual(serverB); // Dining out again: A's failed patch is gone
+    expect(row(DINING)).toEqual(serverB); // back in the list A's patch had removed it from
+    expect(row(REVIEW)).toBeUndefined(); // reviewed on the server
+    expect(qc.getQueryData(txKeys.one("txn-chipotle"))).toEqual(serverB);
+    expect(qc.getQueryState(ALL)?.isInvalidated).toBe(false);
+  });
+
+  it("two writes that both fail: the row is back as it was before either", async () => {
+    const { qc, row, ids } = seeded();
+    const { api } = fakeApi(() => fail());
+    const w = new TxnWriter(api, qc);
+    const reviewBefore = ids(REVIEW);
+    await Promise.all([w.categorize(byId("txn-chipotle"), "cat-groceries"), w.markReviewed(byId("txn-chipotle"))]);
+    expect(row(ALL)).toEqual(byId("txn-chipotle"));
+    expect(ids(REVIEW)).toEqual(reviewBefore);
+    expect(row(DINING)).toEqual(byId("txn-chipotle"));
+  });
+
+  it("Undo: /restore saved but the split lines didn't: the cache shows the restored row and the error is returned", async () => {
+    const { qc, row } = seeded();
+    const target = byId("txn-target"); // split Household / Kids & school
+    const filed: Txn = { ...target, categoryId: "cat-groceries", categorySource: "manual", splits: [] };
+    qc.setQueryData(ALL, page(rows.map((t) => (t.id === target.id ? filed : t))));
+    const restored = { ...target, splits: [] }; // /restore puts category etc. back; lines are a separate call
+    const { api, calls } = fakeApi((c) => (c.method === "POST" ? ok({ restored: 1, skipped: 0, items: [restored] }) : fail()));
+    const r = await new TxnWriter(api, qc).restore(target);
+    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual(["POST /v1/transactions/restore", "PUT /v1/transactions/{id}/splits"]);
+    expect(r.ok).toBe(false);
+    expect(row(ALL, target.id)).toEqual(restored);
+  });
+
+  it("Always categorize updates an existing Merchant-is rule, or creates one, applied to past purchases", async () => {
+    const { qc } = seeded();
+    const { api, calls } = fakeApi((c) => (c.method === "GET" ? ok(rules) : ok({ rule: { ...rules[0], id: "rule-x" }, applied: null })));
+    const w = new TxnWriter(api, qc);
+
+    expect((await w.alwaysCategorize(" wayzata public schools ", "cat-shopping")).ok).toBe(true);
+    expect(calls.at(-1)).toMatchObject({
+      method: "PUT",
+      path: "/v1/rules/{id}",
+      init: {
+        params: { path: { id: "rule-schools" } },
+        body: { field: "merchant", op: "is", value: "Wayzata Public Schools", categoryId: "cat-shopping", labelIds: ["label-kids"], enabled: true, applyToPast: true },
+      },
+    });
+
+    // "Holiday" is a contains rule, not Merchant is: a new rule.
+    expect((await w.alwaysCategorize("Holiday", "cat-gas")).ok).toBe(true);
+    expect(calls.at(-1)).toMatchObject({ method: "POST", path: "/v1/rules", init: { body: { field: "merchant", op: "is", value: "Holiday", categoryId: "cat-gas", applyToPast: true } } });
+    expect(qc.getQueryState(ALL)?.isInvalidated).toBe(true); // past purchases changed on the server
+  });
+});

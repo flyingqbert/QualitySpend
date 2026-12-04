@@ -1,0 +1,97 @@
+{
+  "month": "2026-11",
+  "lines": [
+    {
+      "categoryId": "cat-groceries",
+      "categoryName": "Groceries",
+      "budgetCents": 90000,
+      "carryInCents": 0,
+      "spentCents": 74218,
+      "remainingCents": 15782,
+      "rollover": true,
+      "colorSlot": 0,
+      "status": null,
+      "percent": null
+    },
+    {
+      "categoryId": "cat-dining",
+      "categoryName": "Dining out",
+      "budgetCents": 35000,
+      "carryInCents": 0,
+      "spentCents": 38940,
+      "remainingCents": -3940,
+      "rollover": false,
+      "colorSlot": 1,
+      "status": null,
+      "percent": null
+    },
+    {
+      "categoryId": "cat-gas",
+      "categoryName": "Gas & transit",
+      "budgetCents": 25000,
+      "carryInCents": 0,
+      "spentCents": 16822,
+      "remainingCents": 8178,
+      "rollover": false,
+      "colorSlot": 5,
+      "status": null,
+      "percent": null
+    },
+    {
+      "categoryId": "cat-household",
+      "categoryName": "Household",
+      "budgetCents": 30000,
+      "carryInCents": 0,
+      "spentCents": 21105,
+      "remainingCents": 8895,
+      "rollover": true,
+      "colorSlot": 4,
+      "status": null,
+      "percent": null
+    },
+    {
+      "categoryId": "cat-kids",
+      "categoryName": "Kids & school",
+      "budgetCents": 40000,
+      "carryInCents": 0,
+      "spentCents": 28690,
+      "remainingCents": 11310,
+      "rollover": true,
+      "colorSlot": 3,
+      "status": null,
+      "percent": null
+    },
+    {
+      "categoryId": "cat-entertainment",
+      "categoryName": "Entertainment",
+      "budgetCents": 15000,
+      "carryInCents": 0,
+      "spentCents": 9748,
+      "remainingCents": 5252,
+      "rollover": false,
+      "colorSlot": null,
+      "status": null,
+      "percent": null
+    },
+    {
+      "categoryId": "cat-shopping",
+      "categoryName": "Shopping",
+      "budgetCents": 45000,
+      "carryInCents": 0,
+      "spentCents": 28914,
+      "remainingCents": 16086,
+      "rollover": false,
+      "colorSlot": 2,
+      "status": null,
+      "percent": null
+    }
+  ],
+  "totalBudgetCents": 280000,
+  "totalSpentCents": 221936,
+  "uncategorizedCents": 3499,
+  "spentInBudgetedCents": null,
+  "leftCents": null,
+  "percent": null,
+  "asOf": null,
+  "daysLeft": null
+}

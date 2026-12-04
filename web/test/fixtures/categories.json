@@ -1,0 +1,58 @@
+[
+  {
+    "id": "cat-groceries",
+    "name": "Groceries",
+    "position": 0,
+    "monthlyBudgetCents": 90000,
+    "rollover": true,
+    "archived": false
+  },
+  {
+    "id": "cat-dining",
+    "name": "Dining out",
+    "position": 1,
+    "monthlyBudgetCents": 35000,
+    "rollover": false,
+    "archived": false
+  },
+  {
+    "id": "cat-gas",
+    "name": "Gas & transit",
+    "position": 2,
+    "monthlyBudgetCents": 25000,
+    "rollover": false,
+    "archived": false
+  },
+  {
+    "id": "cat-household",
+    "name": "Household",
+    "position": 3,
+    "monthlyBudgetCents": 30000,
+    "rollover": true,
+    "archived": false
+  },
+  {
+    "id": "cat-kids",
+    "name": "Kids & school",
+    "position": 4,
+    "monthlyBudgetCents": 40000,
+    "rollover": true,
+    "archived": false
+  },
+  {
+    "id": "cat-entertainment",
+    "name": "Entertainment",
+    "position": 5,
+    "monthlyBudgetCents": 15000,
+    "rollover": false,
+    "archived": false
+  },
+  {
+    "id": "cat-shopping",
+    "name": "Shopping",
+    "position": 6,
+    "monthlyBudgetCents": 45000,
+    "rollover": false,
+    "archived": false
+  }
+]

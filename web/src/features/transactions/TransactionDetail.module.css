@@ -1,0 +1,61 @@
+.detail { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+.topRow { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 2.5rem; }
+.muted { color: var(--muted); font-size: var(--t-label); }
+.hero { display: flex; flex-direction: column; gap: var(--s-1); }
+.heroRow { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-1) var(--s-3); }
+.heroTitle { font-family: var(--font-heading); font-weight: 600; font-size: var(--t-detail-title); line-height: 1.2; overflow-wrap: anywhere; outline: none; }
+/* Focus is moved here so the pane is read from the top; it isn't a control, so no ring. */
+.heroTitle:focus, .heroTitle:focus-visible { outline: none; }
+.heroAmount { font-family: var(--font-heading); font-weight: 600; font-size: var(--t-detail-title); }
+.meta { margin: 0; color: var(--muted); font-size: var(--t-label); }
+.paid { display: inline-flex; margin-top: var(--s-1); }
+.section { display: flex; flex-direction: column; gap: var(--s-2); }
+.sectionHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-1) var(--s-3); }
+.sectionTitle { font-family: var(--font-body); font-size: var(--t-label); font-weight: 600; color: var(--muted); margin: 0; }
+.caption { font-size: var(--t-caption); color: var(--muted); }
+.splitLine { display: flex; justify-content: space-between; gap: var(--s-3); min-height: var(--row-min-h); align-items: center; padding: var(--s-2) var(--s-4); font-weight: 500; }
+/* Over budget: the one place warning is used here (CLAUDE.md), always with an icon and words. */
+.over { display: flex; align-items: center; gap: var(--s-2); margin: 0; color: var(--warning); font-size: var(--t-label); font-weight: 500; }
+.labelRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.labelChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: 2rem;
+  padding: 0 var(--s-1) 0 var(--s-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  font-size: var(--t-label);
+  font-weight: 500;
+}
+.removeLabel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-inline-start: var(--s-1);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.removeLabel:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+.switchCard { }
+.switchRow { padding: var(--s-1) var(--s-4); }
+/* Mark reviewed stays reachable without scrolling: pinned to the bottom of whatever scrolls the detail
+   (the sticky split pane on desktop, the sheet body on phone). Ground behind it so content slides under. */
+.footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: var(--s-3) 0;
+  border-top: 1px solid var(--hairline);
+  background: var(--ground);
+}
+.sheetStack { display: flex; flex-direction: column; gap: var(--s-3); }
+.checkList { display: flex; flex-direction: column; }
+.newLabel { display: flex; flex-direction: column; gap: var(--s-2); }

@@ -1,0 +1,22 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: 2.125rem;
+  max-width: 100%;
+  padding: 0.25rem 0.8125rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--t-label);
+  font-weight: 500;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.chip:hover { background: color-mix(in srgb, var(--ink) 4%, var(--surface)); }
+.on, .on:hover { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (pointer: coarse) {
+  .chip { min-height: var(--control-h); }
+}

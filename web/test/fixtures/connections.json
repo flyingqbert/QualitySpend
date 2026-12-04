@@ -1,0 +1,56 @@
+[
+  {
+    "id": "item-bcu",
+    "institutionName": "Baxter Credit Union",
+    "status": "connected",
+    "lastSyncedAt": "2026-11-28T20:58:00Z",
+    "historyPending": false,
+    "accounts": [
+      {
+        "id": "acc-bcu-4417",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "shown": true,
+        "balanceCents": 41238,
+        "availableCents": 458762,
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": null,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 0,
+        "spendableCents": null,
+        "freeToSpendCents": null,
+        "breakdown": null
+      }
+    ]
+  },
+  {
+    "id": "item-sample",
+    "institutionName": "Sample bank",
+    "status": "needs_reauth",
+    "lastSyncedAt": "2026-11-25T21:00:00Z",
+    "historyPending": false,
+    "accounts": [
+      {
+        "id": "acc-sample-0000",
+        "name": "Checking",
+        "mask": "0000",
+        "type": "depository",
+        "subtype": "checking",
+        "shown": true,
+        "balanceCents": 718407,
+        "availableCents": 713407,
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 0,
+        "spendableCents": null,
+        "freeToSpendCents": null,
+        "breakdown": null
+      }
+    ]
+  }
+]

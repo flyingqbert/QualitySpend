@@ -2,7 +2,8 @@
   position: fixed;
   left: 0;
   right: 0;
-  bottom: var(--s-5);
+  /* --toast-clearance: set by useToastClearance so a pinned primary action isn't covered. */
+  bottom: max(var(--s-5), calc(var(--toast-clearance, 0px) + var(--s-2)));
   z-index: 50;
   display: flex;
   justify-content: center;

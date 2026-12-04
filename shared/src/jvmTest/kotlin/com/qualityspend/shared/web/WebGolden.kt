@@ -1,14 +1,41 @@
 package com.qualityspend.shared.web
 
+import com.qualityspend.shared.api.AccountDto
+import com.qualityspend.shared.api.BudgetLineDto
+import com.qualityspend.shared.api.BudgetMonthDto
+import com.qualityspend.shared.api.CategoryDto
+import com.qualityspend.shared.api.ConnectionDto
 import com.qualityspend.shared.api.DeviceDto
+import com.qualityspend.shared.api.LabelDto
+import com.qualityspend.shared.api.PaidFromGoalDto
+import com.qualityspend.shared.api.RuleDto
+import com.qualityspend.shared.api.SplitDto
+import com.qualityspend.shared.api.TransactionDto
+import com.qualityspend.shared.api.TransactionPage
+import com.qualityspend.shared.api.TransactionSummaryDto
 import com.qualityspend.shared.api.MeResponse
 import com.qualityspend.shared.api.QualitySpendJson
 import com.qualityspend.shared.core.AppError
+import com.qualityspend.shared.display.DateFilter
 import com.qualityspend.shared.display.Formatters
+import com.qualityspend.shared.display.accessibilityText
+import com.qualityspend.shared.display.amountText
+import com.qualityspend.shared.display.groupByDay
+import com.qualityspend.shared.display.overBudgetNote
+import com.qualityspend.shared.display.text
 import com.qualityspend.shared.display.deviceSubtitle
 import com.qualityspend.shared.fake.FakeQualitySpendData
+import com.qualityspend.shared.model.Account
+import com.qualityspend.shared.model.BudgetLine
+import com.qualityspend.shared.model.BudgetMonth
+import com.qualityspend.shared.model.Category
+import com.qualityspend.shared.model.CategorySource
+import com.qualityspend.shared.model.Connection
 import com.qualityspend.shared.model.Device
 import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.PaidFromGoal
+import com.qualityspend.shared.model.Rule
+import com.qualityspend.shared.model.Transaction
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -45,7 +72,42 @@ object WebGolden {
         "web/test/golden/errors.json" to pretty(errors()),
         "web/test/fixtures/me.json" to pretty(QualitySpendJson.encodeToJsonElement(webMe())),
         "web/test/fixtures/devices.json" to pretty(QualitySpendJson.encodeToJsonElement(webDevices())),
+        "web/test/golden/transactions.json" to pretty(transactionDisplay()),
+        "web/test/fixtures/transactions.json" to pretty(QualitySpendJson.encodeToJsonElement(TransactionPage(data.transactions.map { it.toWire() }, null))),
+        "web/test/fixtures/transactions-summary.json" to pretty(QualitySpendJson.encodeToJsonElement(summaryOf(data.transactions))),
+        "web/test/fixtures/categories.json" to pretty(QualitySpendJson.encodeToJsonElement(data.categories.map { it.toWire() })),
+        "web/test/fixtures/labels.json" to pretty(QualitySpendJson.encodeToJsonElement(data.labels.map { LabelDto(it.id, it.name) })),
+        "web/test/fixtures/connections.json" to pretty(QualitySpendJson.encodeToJsonElement(data.connections.map { it.toWire() })),
+        "web/test/fixtures/rules.json" to pretty(QualitySpendJson.encodeToJsonElement(data.rules.map { it.toWire() })),
+        "web/test/fixtures/budget-2026-11.json" to pretty(QualitySpendJson.encodeToJsonElement(data.budget.toWire())),
     )
+
+    // ---------- Wire forms of the fake data (what the server would send) ----------
+
+    private fun Transaction.toWire() = TransactionDto(
+        id, accountId, date.toString(), merchant, amount.cents, pending, categoryId, categorySource.wire, plaidCategory,
+        excluded, needsReview, note, labelIds, splits.map { SplitDto(it.categoryId, it.amount.cents) },
+        paidFromGoal?.let { PaidFromGoalDto(it.goalId, it.goalName, it.entryId, it.amount.cents) },
+    )
+
+    /** `GET /v1/transactions/summary`: every row counted; the total leaves out excluded rows (TransactionService.summary). */
+    private fun summaryOf(ts: List<Transaction>) =
+        TransactionSummaryDto(ts.size, ts.filterNot { it.excluded }.sumOf { it.amount.cents }, ts.count { it.excluded })
+
+    private fun Category.toWire() = CategoryDto(id, name, position, monthlyBudget?.cents, rollover, archived)
+
+    private fun Account.toWire() = AccountDto(
+        id, name, mask, type, subtype, shown, balance?.cents, available?.cents, creditLimit?.cents, manualCreditLimit?.cents,
+        inOverview, balanceUpdatedAt = null, setAsideCents = setAside.cents,
+    )
+
+    private fun Connection.toWire() = ConnectionDto(id, institutionName, status.wire, lastSyncedAt?.toString(), historyPending, accounts.map { it.toWire() })
+
+    private fun Rule.toWire() = RuleDto(id, field.wire, op.wire, value, categoryId, labelIds, position, enabled)
+
+    private fun BudgetLine.toWire() = BudgetLineDto(categoryId, categoryName, budget?.cents, carryIn.cents, spent.cents, remaining?.cents, rollover, colorSlot)
+
+    private fun BudgetMonth.toWire() = BudgetMonthDto(month.toString(), lines.map { it.toWire() }, totalBudget.cents, totalSpent.cents, uncategorized.cents)
 
     // ---------- Fixtures: the shared fake data, seen from the web browser ("Chrome on Mac" is this device) ----------
 
@@ -151,6 +213,78 @@ object WebGolden {
         put("counts", buildJsonArray {
             listOf(0, 1, 2).forEach { n -> add(buildJsonObject { put("n", n); put("one", "transaction"); put("text", Formatters.count(n, "transaction")) }) }
         })
+    }
+
+    // ---------- Transactions list + detail: the shared rules and words the web's port must match ----------
+
+    private fun transactionDisplay(): JsonObject = buildJsonObject {
+        val today = data.today
+        put("today", today.toString())
+        // A row from another year, so the year shows in its header.
+        val lastYear = data.amazon.copy(id = "txn-old", date = LocalDate(2025, 12, 31))
+        put("dayGroups", buildJsonArray {
+            groupByDay(data.transactions + lastYear, today).forEach { g ->
+                add(buildJsonObject {
+                    put("date", g.date.toString()); put("header", g.header)
+                    put("ids", buildJsonArray { g.items.forEach { add(JsonPrimitive(it.id)) } })
+                })
+            }
+        })
+        val excluded = data.costco.copy(id = "txn-payment", merchant = "BCU Visa payment", amount = Money(-125000), categoryId = null, categorySource = CategorySource.None, excluded = true)
+        val manualUncategorized = data.amazon.copy(id = "txn-manual-none", categorySource = CategorySource.Manual, needsReview = false)
+        put("rows", buildJsonArray {
+            (data.transactions + excluded + manualUncategorized).forEach { t ->
+                add(buildJsonObject {
+                    put("transaction", QualitySpendJson.encodeToJsonElement(t.toWire()))
+                    put("suggestedCategoryId", t.suggestedCategoryId)
+                    put("uncategorized", t.isUncategorized)
+                    put("split", t.isSplit)
+                    put("canPayFromSavings", t.canPayFromSavings)
+                    put("filedByChipotleRule", t.filedByMerchantRule(" chipotle "))
+                })
+            }
+        })
+        put("accountNames", buildJsonArray {
+            val noMask = data.bcuVisa.copy(id = "acc-nomask", name = "Joint savings", mask = null)
+            val emptyMask = data.bcuVisa.copy(id = "acc-emptymask", name = "Brokerage", mask = "")
+            (data.connections.flatMap { it.accounts } + noMask + emptyMask).forEach { a ->
+                add(buildJsonObject { put("account", QualitySpendJson.encodeToJsonElement(a.toWire())); put("displayName", a.displayName) })
+            }
+        })
+        put("paidFrom", buildJsonArray {
+            listOf(
+                PaidFromGoal(FakeQualitySpendData.GOAL_COUCH, "Couch", "entry-1", Money(21263)),
+                PaidFromGoal(FakeQualitySpendData.GOAL_TRIP, "Summer trip", "entry-2", Money(10000)),
+            ).forEach { p ->
+                add(buildJsonObject {
+                    put("paidFromGoal", QualitySpendJson.encodeToJsonElement(PaidFromGoalDto(p.goalId, p.goalName, p.entryId, p.amount.cents)))
+                    put("text", p.text); put("amountText", p.amountText); put("accessibilityText", p.accessibilityText)
+                })
+            }
+        })
+        put("overBudgetNotes", buildJsonArray {
+            val lines = data.budget.lines + data.budget.lines.first().copy(categoryId = "cat-none", categoryName = "Gifts", budget = null, remaining = null)
+            lines.forEach { l ->
+                add(buildJsonObject { put("line", QualitySpendJson.encodeToJsonElement(l.toWire())); put("text", l.overBudgetNote()) })
+            }
+        })
+        put("dateFilters", buildJsonArray {
+            listOf(
+                DateFilter.InMonth(data.month), DateFilter.InMonth(YearMonth(2025, 12)), DateFilter.InYear(2026),
+                DateFilter.range(LocalDate(2026, 11, 18), LocalDate(2026, 11, 3)), DateFilter.range(LocalDate(2025, 12, 20), LocalDate(2026, 1, 4)),
+            ).forEach { f ->
+                add(buildJsonObject {
+                    when (f) {
+                        is DateFilter.InMonth -> put("month", f.month.toString())
+                        is DateFilter.InYear -> put("year", f.year)
+                        is DateFilter.Range -> { put("from", f.from.toString()); put("to", f.to.toString()) }
+                    }
+                    put("label", f.label)
+                })
+            }
+        })
+        put("recentMonths", buildJsonArray { DateFilter.recentMonths(today).forEach { add(JsonPrimitive(it.toString())) } })
+        put("recentYears", buildJsonArray { DateFilter.recentYears(today).forEach { add(JsonPrimitive(it)) } })
     }
 
     // ---------- AppError: the words for each server answer, for loads (readMessage) and saves (message) ----------

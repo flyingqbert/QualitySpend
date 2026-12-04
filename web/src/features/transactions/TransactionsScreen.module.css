@@ -1,0 +1,56 @@
+.search { width: 22.5rem; max-width: calc(100vw - 2 * var(--s-4)); }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-bottom: var(--s-4); }
+.listColumn { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+.groups { display: flex; flex-direction: column; gap: var(--s-4); }
+.group { display: flex; flex-direction: column; gap: var(--s-2); }
+.dayHeader { font-family: var(--font-body); font-size: var(--t-label); font-weight: 600; color: var(--muted); margin: 0; }
+.muted { color: var(--muted); }
+.caption { display: block; font-size: var(--t-caption); color: var(--muted); font-weight: 400; }
+.noteLine { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 28rem; }
+.merchant { font-weight: 600; overflow-wrap: anywhere; }
+.chipRow { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+
+/* ---- Table ---- */
+.table td { vertical-align: middle; }
+.tableRow { cursor: pointer; }
+.tableRow:hover td { background: color-mix(in srgb, var(--ink) 3%, var(--surface)); }
+.tableRow[aria-current="true"] td { background: var(--accent-soft); }
+.tableRow:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+.groupRow th {
+  position: static;
+  padding: 0.375rem var(--s-3);
+  background: var(--ground);
+  color: var(--muted);
+  font-size: var(--t-caption);
+  font-weight: 600;
+  text-align: start;
+}
+.date { color: var(--muted); white-space: nowrap; }
+.amount { text-align: end; font-weight: 600; white-space: nowrap; }
+.folded { display: none; }
+/* Large text: Labels & status and Account fold under the merchant (wireframe 3), so nothing clips. */
+
+@container (max-width: 60rem) {
+  .colStatus, .colAccount { display: none; }
+  .folded { display: flex; flex-direction: column; gap: var(--s-1); margin-top: var(--s-1); }
+}
+
+/* ---- Footer, load more ---- */
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+  padding: var(--s-2) var(--s-1);
+  font-size: var(--t-label);
+}
+.loadMore { display: flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: var(--s-6); color: var(--muted); font-size: var(--t-label); }
+
+/* ---- Split pane detail ---- */
+.pane { padding: var(--s-1) 0 var(--s-4); }
+
+/* ---- Filter sheets ---- */
+.sheetStack { display: flex; flex-direction: column; gap: var(--s-3); }
+.sheetHeading { font-family: var(--font-body); font-size: var(--t-label); font-weight: 600; color: var(--muted); margin: var(--s-2) 0 0; }
+.checkList { display: flex; flex-direction: column; }
+.range { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--s-3); align-items: end; }

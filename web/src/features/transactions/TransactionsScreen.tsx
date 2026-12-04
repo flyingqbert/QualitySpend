@@ -1,0 +1,234 @@
+"use client";
+
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useAccounts, useCategories, useLabels, useTransaction, useTransactionSummary, useTransactions } from "@/data/transactions";
+import { defaultOrder, EMPTY_FILTER, effectiveOrder, filterFromParams, filterToParams, isNarrowed, type SortKey, type TxnFilter } from "@/data/txnFilter";
+import { count, formatMoney } from "@/display";
+import { PageHeader } from "@/shell/AppShell";
+import { EmptyState, ErrorState, focusRow, InlineErrorBanner, Sheet, SkeletonList, Spinner, SplitPane, TextField, useMediaQuery } from "@/ui";
+import { categoryUsage, lookups } from "./rowModel";
+import { TransactionDetail } from "./TransactionDetail";
+import { TransactionFilters } from "./TransactionFilters";
+import { TransactionList, TransactionTable, type ViewHandle } from "./TransactionViews";
+import styles from "./TransactionsScreen.module.css";
+
+const SEARCH_DEBOUNCE_MS = 300;
+const SEARCH_ID = "transactions-search";
+
+/** Today in this browser's time zone (YYYY-MM-DD), for the day headers. */
+export function localToday(now = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
+
+/**
+ * Transactions (PLAN §2–3, wireframes 3–4): search, filter chips, day-grouped list (phone/tablet) or a sortable table
+ * (≥ 1024px), server summary, infinite scroll. `?tx=` opens the detail: beside the list ≥ 1200px, a sheet below.
+ * The URL holds every filter, the sort and the open row.
+ */
+export function TransactionsScreen() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const filter = useMemo(() => filterFromParams(params), [params]);
+  const openId = params.get("tx");
+  const today = localToday();
+
+  const navigate = useCallback(
+    (f: TxnFilter, tx: string | null) => {
+      const qs = filterToParams(f, tx).toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [router, pathname],
+  );
+  const setFilter = useCallback((f: TxnFilter) => navigate(f, openId), [navigate, openId]);
+
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const split = useMediaQuery("(min-width: 1200px)");
+
+  const list = useTransactions(filter);
+  const summary = useTransactionSummary(filter);
+  const reviewSummary = useTransactionSummary({ ...EMPTY_FILTER, review: true });
+  const categories = useCategories();
+  const labels = useLabels();
+  const accounts = useAccounts();
+  const lk = useMemo(() => lookups(categories.data, labels.data, accounts.data), [categories.data, labels.data, accounts.data]);
+  const rows = useMemo(() => list.data?.pages.flatMap((p) => p.items) ?? [], [list.data]);
+  const usage = useMemo(() => categoryUsage(rows), [rows]);
+
+  const view = useRef<ViewHandle>(null);
+  const open = useCallback((id: string) => navigate(filter, id), [navigate, filter]);
+  const close = useCallback(() => {
+    navigate(filter, null);
+  }, [navigate, filter]);
+
+  // Esc / Close in the split pane: focus goes back to the row (the sheet does this itself via Radix).
+  const [returnTo, setReturnTo] = useState<string | null>(null);
+  useEffect(() => {
+    if (returnTo && !openId) {
+      focusRow(view.current?.container ?? null, returnTo);
+      setReturnTo(null);
+    }
+  }, [returnTo, openId]);
+
+  const onSort = (key: SortKey) => {
+    const order = filter.sort === key ? (effectiveOrder(filter) === "asc" ? "desc" : "asc") : defaultOrder(key);
+    setFilter({ ...filter, sort: key, order });
+  };
+
+  const detailInPane = !!openId && split;
+  const viewProps = { rows, filter, lookups: lk, today, openId, onOpen: open };
+  const body = (() => {
+    if (!list.data) {
+      return list.error ? (
+        <ErrorState message={list.error.readMessage} onRetry={() => void list.refetch()} retrying={list.isFetching} />
+      ) : (
+        <SkeletonList rows={6} label="Loading transactions" />
+      );
+    }
+    if (rows.length === 0) {
+      return isNarrowed({ ...filter, review: false }) ? (
+        <EmptyState title="No transactions match" body="Try a different search or clear the filters." icon="Search" actionLabel="Clear filters" onAction={() => setFilter({ ...EMPTY_FILTER, review: filter.review })} />
+      ) : filter.review ? (
+        <EmptyState title="All caught up" body="All caught up. New transactions show up here." />
+      ) : (
+        <EmptyState title="No transactions yet" body="New purchases on your linked card show up here within a few minutes." icon="Transactions" />
+      );
+    }
+    return wide && !detailInPane ? <TransactionTable ref={view} {...viewProps} onSort={onSort} /> : <TransactionList ref={view} {...viewProps} />;
+  })();
+
+  const listColumn = (
+    <div className={styles.listColumn}>
+      {list.data && list.error ? <InlineErrorBanner message={list.error.readMessage} onRetry={() => void list.refetch()} /> : null}
+      {body}
+      {rows.length > 0 ? <LoadMore hasMore={!!list.hasNextPage} loading={list.isFetchingNextPage} onMore={() => void list.fetchNextPage()} /> : null}
+      {list.data ? <SummaryFooter loaded={rows.length} summary={summary.data} hasMore={!!list.hasNextPage} failed={!!summary.error && !summary.data} /> : null}
+    </div>
+  );
+
+  return (
+    <>
+      <PageHeader title="Transactions" actions={<SearchField value={filter.q} onSearch={(q) => setFilter({ ...filter, q })} />} />
+      <TransactionFilters
+        filter={filter}
+        onChange={setFilter}
+        reviewCount={reviewSummary.data?.count}
+        categories={categories.data ?? []}
+        labels={labels.data ?? []}
+        accounts={accounts.data ?? []}
+        today={today}
+      />
+      <SplitPane
+        list={listColumn}
+        detail={
+          detailInPane ? (
+            <aside aria-label="Transaction details" className={styles.pane}>
+              <TransactionDetail
+                id={openId}
+                usage={usage}
+                onClose={() => {
+                  setReturnTo(openId);
+                  close();
+                }}
+              />
+            </aside>
+          ) : null
+        }
+      />
+      {openId && !split ? <DetailSheet id={openId} usage={usage} onClose={close} /> : null}
+    </>
+  );
+}
+
+/** Below 1200px the detail is a sheet: a right drawer from 640px, a bottom sheet on phones. */
+function DetailSheet({ id, usage, onClose }: { id: string; usage: ReadonlyMap<string, number>; onClose: () => void }) {
+  const t = useTransaction(id).data;
+  return (
+    <Sheet open onOpenChange={(o) => !o && onClose()} title={t?.merchant ?? "Transaction"} variant="panel">
+      <TransactionDetail id={id} usage={usage} onClose={onClose} inSheet />
+    </Sheet>
+  );
+}
+
+/** Search box; `/` focuses it. Typing applies after a short pause (Android: 300ms). */
+function SearchField({ value, onSearch }: { value: string; onSearch: (q: string) => void }) {
+  const [text, setText] = useState(value);
+  const pending = useRef<number | null>(null);
+  // The URL changed from elsewhere (Clear filters, back/forward): show it.
+  useEffect(() => {
+    if (pending.current === null) setText(value);
+  }, [value]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (el.closest("input, textarea, select, [contenteditable='true'], [role='dialog']")) return;
+      e.preventDefault();
+      document.getElementById(SEARCH_ID)?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+  return (
+    <TextField
+      id={SEARCH_ID}
+      label="Search transactions"
+      hideLabel
+      type="search"
+      placeholder="Search merchant, note or label"
+      className={styles.search}
+      value={text}
+      onValueChange={(v) => {
+        setText(v);
+        if (pending.current !== null) window.clearTimeout(pending.current);
+        pending.current = window.setTimeout(() => {
+          pending.current = null;
+          onSearch(v);
+        }, v ? SEARCH_DEBOUNCE_MS : 0);
+      }}
+    />
+  );
+}
+
+/** Infinite scroll: loads the next page when the end of the list comes into view. */
+function LoadMore({ hasMore, loading, onMore }: { hasMore: boolean; loading: boolean; onMore: () => void }) {
+  const sentinel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !hasMore || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) onMore();
+    }, { rootMargin: "400px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, onMore]);
+  if (!hasMore) return null;
+  return (
+    <div ref={sentinel} className={styles.loadMore} role="status">
+      {loading ? (
+        <>
+          <Spinner /> Loading more
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+/** "64 transactions · $2,219.36 · 9 excluded (payments, transfers, income)" from `/v1/transactions/summary`. */
+function SummaryFooter({ loaded, summary, hasMore, failed }: { loaded: number; summary: { count: number; totalCents: number; excludedCount: number } | undefined; hasMore: boolean; failed: boolean }) {
+  return (
+    <div className={styles.footer}>
+      {summary && hasMore ? <span className={styles.muted}>Showing {loaded} of {summary.count} · loads more as you scroll</span> : <span />}
+      {summary ? (
+        <span>
+          <strong>{count(summary.count, "transaction")}</strong> · <span className="num">{formatMoney(summary.totalCents)}</span>
+          {summary.excludedCount > 0 ? <span className={styles.muted}> · {summary.excludedCount} excluded (payments, transfers, income)</span> : null}
+        </span>
+      ) : failed ? (
+        <span className={styles.muted}>Couldn&apos;t add these up. Try again.</span>
+      ) : null}
+    </div>
+  );
+}

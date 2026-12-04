@@ -1,0 +1,25 @@
+.row { display: flex; align-items: flex-start; gap: var(--s-3); min-height: var(--row-min-h); padding: var(--s-2) 0; }
+.boxWrap { display: inline-flex; flex: none; width: 1.125rem; height: 1.125rem; margin-top: 0.125rem; }
+/* The native input covers the drawn box (and the 32px hit area via .hit), so clicks and focus land on it. */
+.input { position: absolute; inset: -7px; width: calc(100% + 14px); height: calc(100% + 14px); margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+.box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--muted);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--on-accent);
+}
+.input:checked + .box { background: var(--accent); border-color: var(--accent); }
+.input:focus-visible + .box { outline: var(--focus-ring); outline-offset: 2px; }
+.input:disabled { cursor: not-allowed; }
+.input:disabled + .box { opacity: 0.45; }
+.text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.label { font-size: var(--t-body); font-weight: 500; overflow-wrap: anywhere; cursor: pointer; }
+.description { font-size: var(--t-caption); color: var(--muted); }
+@media (pointer: coarse) {
+  .input { inset: -15px; width: calc(100% + 30px); height: calc(100% + 30px); }
+}

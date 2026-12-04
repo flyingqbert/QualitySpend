@@ -1,0 +1,730 @@
+{
+  "today": "2026-11-28",
+  "dayGroups": [
+    {
+      "date": "2026-11-28",
+      "header": "Today · Sat, Nov 28",
+      "ids": [
+        "txn-cub"
+      ]
+    },
+    {
+      "date": "2026-11-27",
+      "header": "Yesterday · Fri, Nov 27",
+      "ids": [
+        "txn-holiday",
+        "txn-chipotle"
+      ]
+    },
+    {
+      "date": "2026-11-26",
+      "header": "Thu, Nov 26",
+      "ids": [
+        "txn-target"
+      ]
+    },
+    {
+      "date": "2026-11-25",
+      "header": "Wed, Nov 25",
+      "ids": [
+        "txn-costco"
+      ]
+    },
+    {
+      "date": "2026-11-24",
+      "header": "Tue, Nov 24",
+      "ids": [
+        "txn-amazon"
+      ]
+    },
+    {
+      "date": "2026-11-23",
+      "header": "Mon, Nov 23",
+      "ids": [
+        "txn-amc"
+      ]
+    },
+    {
+      "date": "2026-11-22",
+      "header": "Sun, Nov 22",
+      "ids": [
+        "txn-wps"
+      ]
+    },
+    {
+      "date": "2026-11-21",
+      "header": "Sat, Nov 21",
+      "ids": [
+        "txn-caribou"
+      ]
+    },
+    {
+      "date": "2026-11-20",
+      "header": "Fri, Nov 20",
+      "ids": [
+        "txn-walgreens"
+      ]
+    },
+    {
+      "date": "2026-11-19",
+      "header": "Thu, Nov 19",
+      "ids": [
+        "txn-speedway"
+      ]
+    },
+    {
+      "date": "2026-11-18",
+      "header": "Wed, Nov 18",
+      "ids": [
+        "txn-barnes"
+      ]
+    },
+    {
+      "date": "2025-12-31",
+      "header": "Wed, Dec 31, 2025",
+      "ids": [
+        "txn-old"
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "transaction": {
+        "id": "txn-cub",
+        "accountId": "acc-bcu-4417",
+        "date": "2026-11-28",
+        "merchant": "Cub Foods",
+        "amountCents": 8642,
+        "pending": true,
+        "categoryId": "cat-groceries",
+        "categorySource": "plaid",
+        "plaidCategory": "FOOD_AND_DRINK_GROCERIES",
+        "excluded": false,
+        "needsReview": false,
+        "note": null,
+        "labelIds": [],
+        "splits": [],
+        "paidFromGoal": null
+      },
+      "suggestedCategoryId": "cat-groceries",
+      "uncategorized": false,
+      "split": false,
+      "canPayFromSavings": true,
+      "filedByChipotleRule": false
+    },
+    {
+      "transaction": {
+        "id": "txn-holiday",
+        "accountId": "acc-bcu-4417",
+        "date": "2026-11-27",
+        "merchant": "Holiday Station",
+        "amountCents": 4107,
+        "pending": false,
+        "categoryId": "cat-gas",
+        "categorySource": "rule",
+        "plaidCategory": "TRANSPORTATION_GAS",
+        "excluded": false,
+        "needsReview": false,
+        "note": null,
+        "labelIds": [],
+        "splits": [],
+        "paidFromGoal": null
+      },
+      "suggestedCategoryId": "cat-gas",
+      "uncategorized": false,
+      "split": false,
+      "canPayFromSavings": true,
+      "filedByChipotleRule": false
+    },
+    {
+      "transaction": {
+        "id": "txn-chipotle",
+        "accountId": "acc-bcu-4417",
+        "date": "2026-11-27",
+        "merchant": "Chipotle",
+        "amountCents": 2385,
+        "pending": false,
+        "categoryId": "cat-dining",
+        "categorySource": "plaid",
+        "plaidCategory": "FOOD_AND_DRINK_FAST_FOOD",
+        "excluded": false,
+        "needsReview": true,
+        "note": null,
+        "labelIds": [],
+        "splits": [],
+        "paidFromGoal": null
+      },
+      "suggestedCategoryId": "cat-dining",
+      "uncategorized": false,
+      "split": false,
+      "canPayFromSavings": true,
+      "filedByChipotleRule": true
+    },
+    {
+      "transaction": {
+        "id": "txn-target",
+        "accountId": "acc-bcu-4417",
+        "date": "2026-11-26",
+        "merchant": "Target",
+        "amountCents": 6419,
+        "pending": false,
+        "categoryId": "cat-household",
+        "categorySource": "manual",
+        "plaidCategory": "GENERAL_MERCHANDISE_SUPERSTORES",
+        "excluded": false,
+        "needsReview": false,
+        "note": null,
+        "labelIds": [
+          "label-kids"
+        ],
+        "splits": [
+          {
+            "categoryId": "cat-household",
+            "amountCents": 3820
+          },
+          {
+            "categoryId": "cat-kids",
+            "amountCents": 2599
+          }
+        ],
+        "paidFromGoal": null
+      },
+      "suggestedCategoryId": null,
+      "uncategorized": false,
+      "split": true,
+      "canPayFromSavings": true,
+      "filedByChipotleRule": false
+    },
+    {
+      "transaction": {
+        "id": "txn-costco",
+        "accountId": "acc-bcu-4417",
+        "date": "2026-11-25",
+        "merchant": "Costco",
+        "amountCents": 21263,
+        "pending": false,
+        "categoryId": "cat-groceries",
+        "categorySource": "rule",
+        "plaidCategory": "FOOD_AND_DRINK_GROCERIES",
+        "excluded": false,
+        "needsReview": false,
+        "note": null,
+        "labelIds": [],
+        "splits": [],
+        "paidFromGoal": null
+      },
+      "suggestedCategoryId": "cat-groceries",
+      "uncategorized": false,
+      "split": false,
+      "canPayFromSavings": true,
+      "filedByChipotleRule": false
+    },
+    {
+      "transaction": {
+        "id": "txn-amazon",
+        "accountId": "acc-bcu-4417",
+        "date": "2026-11-24",
+        "merchant": "Amazon",
+        "amountCents": 3499,
+        "pending": false,
+        "categoryId": null,
+        "categorySource": "none",
+        "plaidCategory": null,
+        "excluded": false,
+        "needsReview": true,
+        "note": null,
+        "labelIds": [],
+        "splits": [],
+        "paidFromGoal": null
+      },
+      "suggestedCategoryId": null,
+      "uncategorized": true,
+      "split": false,
+      "canPayFromSavings": true,
+      "filedByChipotleRule": false
+    },
+    {
+      "transaction": {
+        "id": "txn-amc",
+        "accountId": "acc-bcu-4417",
+        "date": "2026-11-23",
+        "merchant": "AMC Theatres",
+        "amountCents": 4800,
+        "pending": false,
+        "categoryId": "cat-entertainment",
+        "categorySource": "plaid",
+        "plaidCategory": "ENTERTAINMENT_TV_AND_MOVIES",
+        "excluded": false,
+        "needsReview": false,
+        "note": null,
+        "labelIds": [],
+        "splits": [],
+        "paidFromGoal": null
+      },
+      "suggestedCategoryId": "cat-entertainment",
+      "uncategorized": false,
+      "split": false,
+      "canPayFromSavings": true,
+      "filedByChipotleRule": false
+    },
+    {
+      "transaction": {
+        "id": "txn-wps",
+        "accountId": "acc-bcu-4417",
+        "date": "2026-11-22",
+        "merchant": "Wayzata Public Schools",
+        "amountCents": 5500,
+        "pending": false,
+        "categoryId": "cat-kids",
+        "categorySource": "rule",
+        "plaidCategory": null,
+        "excluded": false,
+        "needsReview": false,
+        "note": null,
+        "labelIds": [
+          "label-kids"
+        ],
+        "splits": [],
+        "paidFromGoal": null
+      },
+      "suggestedCategoryId": "cat-kids",
+      "uncategorized": false,
+      "split": false,
+      "canPayFromSavings": true,
+      "filedByChipotleRule": false
+    },
+    {
+      "transaction": {
+        "id": "txn-caribou",
+        "accountId": "acc-bcu-4417",
+        "date": "2026-11-21",
+        "merchant": "Caribou Coffee",
+        "amountCents": 645,
+        "pending": false,
+        "categoryId": "cat-dining",
+        "categorySource": "plaid",
+        "plaidCategory": "FOOD_AND_DRINK_COFFEE",
+        "excluded": false,
+        "needsReview": true,
+        "note": null,
+        "labelIds": [],
+        "splits": [],
+        "paidFromGoal": null
+      },
+      "suggestedCategoryId": "cat-dining",
+      "uncategorized": false,
+      "split": false,
+      "canPayFromSavings": true,
+      "filedByChipotleRule": false
+    },
+    {
+      "transaction": {
+        "id": "txn-walgreens",
+        "accountId": "acc-bcu-4417",
+        "date": "2026-11-20",
+        "merchant": "Walgreens",
+        "amountCents": 1837,
+        "pending": false,
+        "categoryId": "cat-household",
+        "categorySource": "plaid",
+        "plaidCategory": "MEDICAL_PHARMACIES_AND_SUPPLEMENTS",
+        "excluded": false,
+        "needsReview": true,
+        "note": null,
+        "labelIds": [],
+        "splits": [],
+        "paidFromGoal": null
+      },
+      "suggestedCategoryId": "cat-household",
+      "uncategorized": false,
+      "split": false,
+      "canPayFromSavings": true,
+      "filedByChipotleRule": false
+    },
+    {
+      "transaction": {
+        "id": "txn-speedway",
+        "accountId": "acc-bcu-4417",
+        "date": "2026-11-19",
+        "merchant": "Speedway",
+        "amountCents": 3850,
+        "pending": false,
+        "categoryId": "cat-gas",
+        "categorySource": "plaid",
+        "plaidCategory": "TRANSPORTATION_GAS",
+        "excluded": false,
+        "needsReview": true,
+        "note": null,
+        "labelIds": [],
+        "splits": [],
+        "paidFromGoal": null
+      },
+      "suggestedCategoryId": "cat-gas",
+      "uncategorized": false,
+      "split": false,
+      "canPayFromSavings": true,
+      "filedByChipotleRule": false
+    },
+    {
+      "transaction": {
+        "id": "txn-barnes",
+        "accountId": "acc-bcu-4417",
+        "date": "2026-11-18",
+        "merchant": "Barnes & Noble",
+        "amountCents": 2794,
+        "pending": false,
+        "categoryId": "cat-shopping",
+        "categorySource": "plaid",
+        "plaidCategory": "GENERAL_MERCHANDISE_BOOKSTORES_AND_NEWSSTANDS",
+        "excluded": false,
+        "needsReview": true,
+        "note": null,
+        "labelIds": [],
+        "splits": [],
+        "paidFromGoal": null
+      },
+      "suggestedCategoryId": "cat-shopping",
+      "uncategorized": false,
+      "split": false,
+      "canPayFromSavings": true,
+      "filedByChipotleRule": false
+    },
+    {
+      "transaction": {
+        "id": "txn-payment",
+        "accountId": "acc-bcu-4417",
+        "date": "2026-11-25",
+        "merchant": "BCU Visa payment",
+        "amountCents": -125000,
+        "pending": false,
+        "categoryId": null,
+        "categorySource": "none",
+        "plaidCategory": "FOOD_AND_DRINK_GROCERIES",
+        "excluded": true,
+        "needsReview": false,
+        "note": null,
+        "labelIds": [],
+        "splits": [],
+        "paidFromGoal": null
+      },
+      "suggestedCategoryId": null,
+      "uncategorized": false,
+      "split": false,
+      "canPayFromSavings": false,
+      "filedByChipotleRule": false
+    },
+    {
+      "transaction": {
+        "id": "txn-manual-none",
+        "accountId": "acc-bcu-4417",
+        "date": "2026-11-24",
+        "merchant": "Amazon",
+        "amountCents": 3499,
+        "pending": false,
+        "categoryId": null,
+        "categorySource": "manual",
+        "plaidCategory": null,
+        "excluded": false,
+        "needsReview": false,
+        "note": null,
+        "labelIds": [],
+        "splits": [],
+        "paidFromGoal": null
+      },
+      "suggestedCategoryId": null,
+      "uncategorized": true,
+      "split": false,
+      "canPayFromSavings": true,
+      "filedByChipotleRule": false
+    }
+  ],
+  "accountNames": [
+    {
+      "account": {
+        "id": "acc-bcu-4417",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "shown": true,
+        "balanceCents": 41238,
+        "availableCents": 458762,
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": null,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 0,
+        "spendableCents": null,
+        "freeToSpendCents": null,
+        "breakdown": null
+      },
+      "displayName": "BCU Visa Signature ••4417"
+    },
+    {
+      "account": {
+        "id": "acc-sample-0000",
+        "name": "Checking",
+        "mask": "0000",
+        "type": "depository",
+        "subtype": "checking",
+        "shown": true,
+        "balanceCents": 718407,
+        "availableCents": 713407,
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 0,
+        "spendableCents": null,
+        "freeToSpendCents": null,
+        "breakdown": null
+      },
+      "displayName": "Checking ••0000"
+    },
+    {
+      "account": {
+        "id": "acc-nomask",
+        "name": "Joint savings",
+        "mask": null,
+        "type": "credit",
+        "subtype": "credit card",
+        "shown": true,
+        "balanceCents": 41238,
+        "availableCents": 458762,
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": null,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 0,
+        "spendableCents": null,
+        "freeToSpendCents": null,
+        "breakdown": null
+      },
+      "displayName": "Joint savings"
+    },
+    {
+      "account": {
+        "id": "acc-emptymask",
+        "name": "Brokerage",
+        "mask": "",
+        "type": "credit",
+        "subtype": "credit card",
+        "shown": true,
+        "balanceCents": 41238,
+        "availableCents": 458762,
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": null,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 0,
+        "spendableCents": null,
+        "freeToSpendCents": null,
+        "breakdown": null
+      },
+      "displayName": "Brokerage"
+    }
+  ],
+  "paidFrom": [
+    {
+      "paidFromGoal": {
+        "goalId": "goal-couch",
+        "goalName": "Couch",
+        "entryId": "entry-1",
+        "amountCents": 21263
+      },
+      "text": "Paid from Couch",
+      "amountText": "$212.63",
+      "accessibilityText": "Paid from Couch, $212.63 from savings, left out of budgets"
+    },
+    {
+      "paidFromGoal": {
+        "goalId": "goal-trip",
+        "goalName": "Summer trip",
+        "entryId": "entry-2",
+        "amountCents": 10000
+      },
+      "text": "Paid from Summer trip",
+      "amountText": "$100.00",
+      "accessibilityText": "Paid from Summer trip, $100.00 from savings, left out of budgets"
+    }
+  ],
+  "overBudgetNotes": [
+    {
+      "line": {
+        "categoryId": "cat-groceries",
+        "categoryName": "Groceries",
+        "budgetCents": 90000,
+        "carryInCents": 0,
+        "spentCents": 74218,
+        "remainingCents": 15782,
+        "rollover": true,
+        "colorSlot": 0,
+        "status": null,
+        "percent": null
+      },
+      "text": null
+    },
+    {
+      "line": {
+        "categoryId": "cat-dining",
+        "categoryName": "Dining out",
+        "budgetCents": 35000,
+        "carryInCents": 0,
+        "spentCents": 38940,
+        "remainingCents": -3940,
+        "rollover": false,
+        "colorSlot": 1,
+        "status": null,
+        "percent": null
+      },
+      "text": "Dining out is over by $39.40 this month"
+    },
+    {
+      "line": {
+        "categoryId": "cat-gas",
+        "categoryName": "Gas & transit",
+        "budgetCents": 25000,
+        "carryInCents": 0,
+        "spentCents": 16822,
+        "remainingCents": 8178,
+        "rollover": false,
+        "colorSlot": 5,
+        "status": null,
+        "percent": null
+      },
+      "text": null
+    },
+    {
+      "line": {
+        "categoryId": "cat-household",
+        "categoryName": "Household",
+        "budgetCents": 30000,
+        "carryInCents": 0,
+        "spentCents": 21105,
+        "remainingCents": 8895,
+        "rollover": true,
+        "colorSlot": 4,
+        "status": null,
+        "percent": null
+      },
+      "text": null
+    },
+    {
+      "line": {
+        "categoryId": "cat-kids",
+        "categoryName": "Kids & school",
+        "budgetCents": 40000,
+        "carryInCents": 0,
+        "spentCents": 28690,
+        "remainingCents": 11310,
+        "rollover": true,
+        "colorSlot": 3,
+        "status": null,
+        "percent": null
+      },
+      "text": null
+    },
+    {
+      "line": {
+        "categoryId": "cat-entertainment",
+        "categoryName": "Entertainment",
+        "budgetCents": 15000,
+        "carryInCents": 0,
+        "spentCents": 9748,
+        "remainingCents": 5252,
+        "rollover": false,
+        "colorSlot": null,
+        "status": null,
+        "percent": null
+      },
+      "text": null
+    },
+    {
+      "line": {
+        "categoryId": "cat-shopping",
+        "categoryName": "Shopping",
+        "budgetCents": 45000,
+        "carryInCents": 0,
+        "spentCents": 28914,
+        "remainingCents": 16086,
+        "rollover": false,
+        "colorSlot": 2,
+        "status": null,
+        "percent": null
+      },
+      "text": null
+    },
+    {
+      "line": {
+        "categoryId": "cat-none",
+        "categoryName": "Gifts",
+        "budgetCents": null,
+        "carryInCents": 0,
+        "spentCents": 74218,
+        "remainingCents": null,
+        "rollover": true,
+        "colorSlot": 0,
+        "status": null,
+        "percent": null
+      },
+      "text": null
+    }
+  ],
+  "dateFilters": [
+    {
+      "month": "2026-11",
+      "label": "November 2026"
+    },
+    {
+      "month": "2025-12",
+      "label": "December 2025"
+    },
+    {
+      "year": 2026,
+      "label": "2026"
+    },
+    {
+      "from": "2026-11-03",
+      "to": "2026-11-18",
+      "label": "Nov 3 – Nov 18, 2026"
+    },
+    {
+      "from": "2025-12-20",
+      "to": "2026-01-04",
+      "label": "Dec 20, 2025 – Jan 4, 2026"
+    }
+  ],
+  "recentMonths": [
+    "2026-11",
+    "2026-10",
+    "2026-09",
+    "2026-08",
+    "2026-07",
+    "2026-06",
+    "2026-05",
+    "2026-04",
+    "2026-03",
+    "2026-02",
+    "2026-01",
+    "2025-12",
+    "2025-11",
+    "2025-10",
+    "2025-09",
+    "2025-08",
+    "2025-07",
+    "2025-06",
+    "2025-05",
+    "2025-04",
+    "2025-03",
+    "2025-02",
+    "2025-01",
+    "2024-12"
+  ],
+  "recentYears": [
+    2026,
+    2025,
+    2024,
+    2023,
+    2022
+  ]
+}

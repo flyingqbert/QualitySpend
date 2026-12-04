@@ -29,3 +29,5 @@
 .numeric { text-align: end; font-variant-numeric: tabular-nums; }
 .description { font-size: var(--t-caption); color: var(--muted); }
 .error { display: inline-flex; align-items: center; gap: var(--s-1); font-size: var(--t-caption); font-weight: 500; color: var(--ink); }
+.areaBox { align-items: stretch; padding-block: var(--s-1); }
+.area { resize: vertical; min-height: 3.5rem; line-height: 1.4; font-family: var(--font-body); }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type InputHTMLAttributes } from "react";
+import { useId, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { parseMoney } from "@/display/money";
 import { Icon } from "../icons/Icon";
 import styles from "./TextField.module.css";
@@ -97,5 +97,42 @@ export function MoneyField({ onValueChange, onCentsChange, ...props }: MoneyFiel
       autoComplete="off"
       type="text"
     />
+  );
+}
+
+export interface TextAreaFieldProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "value" | "onChange"> {
+  label: string;
+  value: string;
+  onValueChange: (value: string) => void;
+  hideLabel?: boolean;
+  description?: string;
+}
+
+/** A multi-line TextField (a transaction's note): same box, label and focus state; grows with its rows. */
+export function TextAreaField({ label, value, onValueChange, hideLabel, description, id: idProp, className, rows = 3, ...rest }: TextAreaFieldProps) {
+  const generated = useId();
+  const id = idProp ?? generated;
+  return (
+    <div className={[styles.field, className].filter(Boolean).join(" ")}>
+      <label htmlFor={id} className={hideLabel ? "visually-hidden" : styles.label}>
+        {label}
+      </label>
+      <div className={`${styles.box} ${styles.areaBox}`}>
+        <textarea
+          id={id}
+          className={`${styles.input} ${styles.area}`}
+          value={value}
+          rows={rows}
+          onChange={(e) => onValueChange(e.target.value)}
+          aria-describedby={description ? `${id}-desc` : undefined}
+          {...rest}
+        />
+      </div>
+      {description ? (
+        <span id={`${id}-desc`} className={styles.description}>
+          {description}
+        </span>
+      ) : null}
+    </div>
   );
 }

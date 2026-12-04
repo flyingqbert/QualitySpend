@@ -15,12 +15,21 @@ export {
   PaidFromChip,
   RollsOverChip,
 } from "./components/Chips";
-export { TextField, MoneyField, type TextFieldProps, type MoneyFieldProps } from "./components/TextField";
+export { TextField, MoneyField, TextAreaField, type TextFieldProps, type MoneyFieldProps, type TextAreaFieldProps } from "./components/TextField";
 export { SegmentedControl, type SegmentedControlProps } from "./components/SegmentedControl";
 export { Sheet, type SheetProps } from "./components/Sheet";
 export { ConfirmDialog, type ConfirmDialogProps } from "./components/ConfirmDialog";
-export { Toast, ToastProvider, useToast, type ToastOptions, type ToastProps } from "./components/Toast";
+export { Toast, ToastProvider, useToast, useToastClearance, type ToastOptions, type ToastProps } from "./components/Toast";
 export { EmptyState, ErrorState, InlineErrorBanner, type EmptyStateProps, type ErrorStateProps, type InlineErrorBannerProps } from "./components/States";
 export { SkeletonBlock, SkeletonList, type SkeletonBlockProps } from "./components/Skeleton";
 export { Kbd } from "./components/Kbd";
 export { Spinner } from "./components/Spinner";
+export { CheckboxRow, type CheckboxRowProps } from "./components/CheckboxRow";
+export { FilterChip, type FilterChipProps } from "./components/FilterChip";
+export { TransactionRow, type TransactionRowModel, type TransactionRowProps } from "./components/TransactionRow";
+export { DataTable, SortHeader, dataTableStyles, type SortHeaderProps } from "./components/DataTable";
+export { SplitPane, type SplitPaneProps } from "./components/SplitPane";
+export { moveFocus } from "./components/rovingFocus";
+export { useReturnFocus } from "./components/returnFocus";
+export { useRovingList, focusRow, type RovingListOptions } from "./components/rovingList";
+export { useMediaQuery } from "./components/useMediaQuery";

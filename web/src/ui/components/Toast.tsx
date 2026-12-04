@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { IconButton } from "./IconButton";
 import styles from "./Toast.module.css";
 
@@ -49,12 +49,49 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={api}>
       {children}
       <section aria-label="Notifications" className={styles.region}>
-        <div role="status" className={styles.stack}>
+        {/* aria-live too: Radix's modal layer leaves [aria-live] regions exposed, so a toast is read over a sheet. */}
+        <div role="status" aria-live="polite" className={styles.stack}>
           {current ? <ToastView key={current.id} toast={current} onDismiss={() => dismiss(current.id)} /> : null}
         </div>
       </section>
     </ToastContext.Provider>
   );
+}
+
+/**
+ * Keeps toasts clear of a pinned action (a sheet or pane footer with the primary button): while [ref] is mounted and
+ * on screen, the toast region sits just above its top edge instead of over it.
+ */
+export function useToastClearance(ref: RefObject<HTMLElement | null>, active = true) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!active || !el) return;
+    const root = document.documentElement;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const top = el.getBoundingClientRect().top;
+      const clear = top > 0 && top < window.innerHeight ? window.innerHeight - top : 0;
+      root.style.setProperty("--toast-clearance", `${Math.round(clear)}px`);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    measure();
+    // Capture: the footer moves when an inner scroller (the pane, the sheet body) scrolls, not just the window.
+    window.addEventListener("scroll", schedule, { passive: true, capture: true });
+    window.addEventListener("resize", schedule);
+    const layout = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    layout?.observe(document.body);
+    layout?.observe(el);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule, { capture: true });
+      window.removeEventListener("resize", schedule);
+      layout?.disconnect();
+      root.style.removeProperty("--toast-clearance");
+    };
+  }, [ref, active]);
 }
 
 function ToastView({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => void }) {
