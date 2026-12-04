@@ -403,6 +403,27 @@ history paging, completed, pause, delete); Pay from savings + Keep/Take out.
 Add person wizard), command palette, `?` help, performance, production hosting.
 *Done:* chart table and readouts equal the golden JSON for Matt + Kelly; preview requests are debounced (test);
 security header test passes against the chosen host's config; Lighthouse JS < 250 KB gz, LCP < 2s on Overview.
+*As built (P5a, Retirement and Add a person), where the web differs from Android:*
+- `/retirement/` (the Overview card links here; the placeholder is gone) and `/retirement/add/` (the wizard, a page).
+  Dock first on narrow screens, a sticky right column from 1024px; "Add a person" sits in the dock there and at the end
+  of the page below that (disabled with "A plan covers up to 2 people" at 2, not hidden).
+- Every figure is the server's. Android projects edits on the device; the web shows the saved answers plus pending
+  ones (`RetirementWriter` overrides) and their figures from `POST /v1/retirement/preview`, debounced 150 ms while a
+  slider moves and sent at once on release or a tap-save. Each preview is its own query (keyed by the request), so a
+  late answer can't replace a newer one (tested). Saves roll back on failure unless a newer edit owns the field.
+- The delete dialog's "Household income drops to $X" and the wizard's Dates / Years / review figures are previews with
+  everyone saved zeroed (balance, pay, contributions 0): the household without them / with the new person alone.
+  Adding and deleting wait for the server ("Saving…" / "Deleting…").
+- The chart is an SVG `role="slider"` (arrows, Page Up/Down, Home/End, drag) whose value text is the readout, plus
+  "Show as table" (a real table, golden-equal). Person colors only here (`--person-1/2`).
+- One Undo toast per tap-save visit when person settings close, as Android. No "Settings" header button and no 1.5×
+  collapse of the Returns block (it fits). `Slider` and `Stepper` are new design-system components, not yet in the
+  catalog. Lists in person settings show no hairlines between NavigationRows (an existing ListCard/NavigationRow CSS
+  clash, also in Goals; left for a design-system fix).
+- `:shared`: `RetirementScreenDisplay.withdrawalStartsAtAge` and a `RetirementDisplay.review` overload taking the
+  projection (Android uses both); `RetirementGolden.kt` exports `retirement.json` and the previews fixture the e2e mock
+  answers from. No backend changes.
+
 
 Parity checklist: Sign in P0/P2 · Overview, Transactions, Detail, Review P1 · Accounts, devices, delete, dev reset P2 ·
 Budgets, Edit budgets, Bills, Categories, Split P3 · Rules, Goals, Pay from savings P4 · Retirement + wizard P5.

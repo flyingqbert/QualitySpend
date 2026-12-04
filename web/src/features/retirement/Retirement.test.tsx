@@ -1,0 +1,217 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import createClient from "openapi-fetch";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import previews from "../../../test/fixtures/retirement-previews.json";
+import golden from "../../../test/golden/retirement.json";
+import type { Api, ApiPaths } from "@/api/client";
+import { wizardStopSummary } from "@/display/retirement";
+import { ToastProvider } from "@/ui";
+import { AddPersonScreen } from "./AddPersonScreen";
+import { RetirementScreen } from "./RetirementScreen";
+
+/**
+ * Retirement (P5a) against the typed client over a scripted fetch: the dock and cards say what the golden says, a tax
+ * chip saves and shows the server's preview, a failed save goes back with its error, Delete shows the household
+ * without the person, and the wizard checks a step before moving on.
+ */
+
+const holder = vi.hoisted(() => ({ api: null as unknown as Api, push: vi.fn() }));
+vi.mock("@/auth/SessionProvider", () => ({ useApi: () => holder.api }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: holder.push, back: vi.fn(), replace: vi.fn() }) }));
+
+type Reply = { status: number; body?: unknown };
+type Script = (method: string, path: string, body: unknown) => Reply | undefined | Promise<Reply | undefined>;
+const full = golden.plans.find((p) => p.name === "Matt + Kelly")!;
+const canonical = (v: unknown): unknown =>
+  Array.isArray(v)
+    ? v.map(canonical)
+    : v && typeof v === "object"
+      ? Object.fromEntries(
+          Object.keys(v)
+            .sort()
+            .filter((k) => (v as Record<string, unknown>)[k] !== null && !(k === "people" && ((v as Record<string, unknown[]>)[k] ?? []).length === 0))
+            .map((k) => [k, canonical((v as Record<string, unknown>)[k])]),
+        )
+      : v;
+
+function setup(Screen: () => React.ReactNode, script: Script = () => undefined, plan: unknown = full.retirement) {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  vi.stubGlobal("scrollTo", () => {});
+  vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("min-width: 1024px"), addEventListener() {}, removeEventListener() {} }));
+  const requests: { method: string; path: string; body: unknown }[] = [];
+  holder.api = createClient<ApiPaths>({
+    baseUrl: "http://api.test",
+    Request: class extends Request {
+      constructor(input: RequestInfo | URL, init?: RequestInit) {
+        super(input, { ...init, signal: undefined });
+      }
+    },
+    fetch: async (req) => {
+      const path = new URL(req.url).pathname;
+      const text = await req.text();
+      const body = text ? JSON.parse(text) : undefined;
+      requests.push({ method: req.method, path, body });
+      let reply = await script(req.method, path, body);
+      if (!reply) {
+        if (req.method === "GET" && path === "/v1/retirement") reply = { status: 200, body: plan };
+        else if (path === "/v1/retirement/preview") {
+          const hit = previews.find((p) => p.base === "full" && JSON.stringify(canonical(p.request)) === JSON.stringify(canonical(body)));
+          reply = { status: 200, body: hit?.response ?? plan };
+        } else if (req.method === "PATCH") reply = { status: 200, body: {} };
+        else reply = { status: 404, body: { code: "not_found", message: "Not found", field: null } };
+      }
+      return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), { status: reply.status, headers: { "content-type": "application/json" } });
+    },
+  });
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
+  render(
+    <QueryClientProvider client={qc}>
+      <ToastProvider>
+        <Screen />
+      </ToastProvider>
+    </QueryClientProvider>,
+  );
+  return { requests };
+}
+
+const dock = () => screen.getByRole("complementary", { name: "Monthly income in retirement" });
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-28T15:00:00"));
+  holder.push.mockReset();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("Retirement", () => {
+  it("shows the server's figures, worded as the golden", async () => {
+    setup(RetirementScreen);
+    expect(await screen.findByText(full.income.spendDownAfterTax)).toBeInTheDocument();
+    expect(within(dock()).getByText(full.income.keepPrincipalAfterTax)).toBeInTheDocument();
+    expect(screen.getByRole("slider", { name: "Balance over time" })).toHaveAttribute("aria-valuetext", full.chart.readout);
+    for (const c of full.cards) expect(screen.getByRole("button", { name: c.balanceDescription })).toBeInTheDocument();
+  });
+
+  it("a tax chip saves and the dock shows the preview of it", async () => {
+    const { requests } = setup(RetirementScreen);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: full.income.taxLinkDescription }));
+    await user.click(within(screen.getByRole("dialog", { name: "Tax in retirement" })).getByRole("button", { name: "25%" }));
+    const preview = previews.find((p) => JSON.stringify(canonical(p.request)) === JSON.stringify({ settings: { taxRateBp: 2500 } }))!;
+    const after = Math.round(preview.response.projection!.spendDownMonthly.afterTaxCents / 100).toLocaleString("en-US");
+    expect(await within(dock()).findByText(`$${after}`)).toBeInTheDocument();
+    expect(requests.filter((r) => r.method === "PATCH").map((r) => r.body)).toEqual([{ taxRateBp: 2500 }]);
+  });
+
+  it("a failed save goes back, with the save's error", async () => {
+    setup(RetirementScreen, (m) => (m === "PATCH" ? { status: 500, body: { code: "internal", message: "Boom", field: null } } : undefined));
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: full.income.taxLinkDescription }));
+    await user.click(within(screen.getByRole("dialog", { name: "Tax in retirement" })).getByRole("button", { name: "25%" }));
+    expect(await screen.findByText("Something went wrong. Try again.")).toBeInTheDocument();
+    await waitFor(() => expect(within(dock()).getByRole("button", { name: full.income.taxLinkDescription })).toBeInTheDocument());
+  });
+
+  it("Delete says what the household has left, from a preview without the person", async () => {
+    setup(RetirementScreen);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Kelly's settings" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Kelly's settings" })).getByRole("button", { name: "Delete person" }));
+    const kelly = full.editors.find((e) => e.id === "person-kelly")!;
+    expect(await screen.findByText(`Household income drops to ${kelly.deleteMonthly} a month after tax (spend it down). This can't be undone.`)).toBeInTheDocument();
+  });
+
+  it("with nobody yet, the empty state opens the wizard", async () => {
+    setup(RetirementScreen, () => undefined, { ...full.retirement, people: [], projection: null });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Add a person" }));
+    expect(holder.push).toHaveBeenCalledWith("/retirement/add/");
+  });
+});
+
+const mattPlan = golden.plans.find((p) => p.name === "Matt")!.retirement;
+const wizardPreviews = previews.filter((p) => p.base === "matt");
+const summaryOf = (i: number) => wizardStopSummary(wizardPreviews[i]!.response.projection!.people.find((x) => x.personId !== "person-matt")!);
+
+/** Who, pay and balance answered on Matt's plan; Next lands on the dates step. */
+async function toDates(user: ReturnType<typeof userEvent.setup>, balance = "1") {
+  await screen.findByRole("heading", { name: "Who are you adding?" });
+  await user.type(screen.getByRole("textbox", { name: "Name" }), "Kelly");
+  for (let i = 0; i < 5; i++) await user.click(screen.getByRole("button", { name: "Previous year" }));
+  await user.click(screen.getByRole("button", { name: "July 1981" }));
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  await user.type(await screen.findByRole("textbox", { name: "Salary, per year" }), "1");
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  await user.type(await screen.findByRole("textbox", { name: "Balance in dollars" }), balance);
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  await screen.findByRole("heading", { name: "When does Kelly stop working?" });
+}
+
+describe("Add a person", () => {
+  it("an answer changed after the figures came never shows the old figures as the new ones", async () => {
+    let calls = 0;
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    setup(
+      AddPersonScreen,
+      async (m, path) => {
+        if (path !== "/v1/retirement/preview") return undefined;
+        calls++;
+        if (calls === 1) return { status: 200, body: wizardPreviews[0]!.response };
+        await held;
+        return { status: 200, body: wizardPreviews[1]!.response };
+      },
+      mattPlan,
+    );
+    const user = userEvent.setup();
+    await toDates(user);
+    expect(await screen.findByText(summaryOf(0))).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    const field = await screen.findByRole("textbox", { name: "Balance in dollars" });
+    await user.clear(field);
+    await user.type(field, "2");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("heading", { name: "When does Kelly stop working?" });
+    expect(screen.queryByText(summaryOf(0))).not.toBeInTheDocument();
+    expect(screen.getByText("Working out the numbers…")).toBeInTheDocument();
+    release();
+    expect(await screen.findByText(summaryOf(1))).toBeInTheDocument();
+  });
+
+  it("a failed preview says so, shows no figures and Save waits", async () => {
+    setup(AddPersonScreen, (m, path) => (path === "/v1/retirement/preview" ? { status: 500, body: { code: "internal", message: "Boom", field: null } } : undefined), mattPlan);
+    const user = userEvent.setup();
+    await toDates(user);
+    expect(await screen.findByText(/^Couldn't work out the numbers for these answers\./)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(await screen.findByRole("button", { name: "Next" }));
+    await screen.findByRole("heading", { name: "Check the answers" });
+    expect(screen.getByText(/^Couldn't work out the numbers/)).toBeInTheDocument();
+    expect(screen.queryByText(/^At 7% \/ 5%/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
+  it("Next checks the step first, then moves on", async () => {
+    setup(AddPersonScreen, () => undefined, { ...full.retirement, people: [], projection: null });
+    const user = userEvent.setup();
+    await screen.findByRole("heading", { name: "Who are you adding?" });
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Step 1 of 5")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Progress" })).toHaveAttribute("aria-valuenow", "1");
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Ann");
+    await user.click(screen.getAllByRole("button", { name: /^January / })[0]!);
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByRole("heading", { name: "Pay and contributions" })).toBeInTheDocument();
+    expect(screen.getByText("Step 2 of 5")).toBeInTheDocument();
+  });
+
+  it("at 2 people it says so instead", async () => {
+    setup(AddPersonScreen);
+    expect(await screen.findByText("Retirement already covers 2 people. Delete one to add someone else.")).toBeInTheDocument();
+  });
+});

@@ -1,5 +1,5 @@
-import { ComingSoon } from "@/shell/ComingSoon";
+import { RetirementScreen } from "@/features/retirement/RetirementScreen";
 
 export default function RetirementPage() {
-  return <ComingSoon title="Retirement" icon="Calendar" />;
+  return <RetirementScreen />;
 }

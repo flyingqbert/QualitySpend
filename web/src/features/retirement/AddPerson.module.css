@@ -1,0 +1,29 @@
+/* ---- Add a person (wireframe v5, Design A): one question per step in a readable column ---- */
+.screen { display: flex; flex-direction: column; gap: var(--s-3); width: 100%; max-width: 36rem; margin: 0 auto; }
+.head { display: flex; align-items: center; gap: var(--s-2); margin-left: calc(-1 * var(--s-2)); }
+.title { flex: 1 1 auto; margin: 0; font-family: var(--font-heading); font-size: var(--t-card-title); font-weight: 600; color: var(--ink); }
+.stepLabel { flex: none; font-size: var(--t-caption); color: var(--muted); }
+.progress { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.segment, .segmentDone { display: block; height: 4px; border-radius: 999px; background: var(--hairline); }
+.segmentDone { background: var(--accent); }
+.form { display: flex; flex-direction: column; gap: var(--s-4); margin-top: var(--s-2); }
+.question { margin: 0; font-family: var(--font-heading); font-size: var(--t-detail-title); font-weight: 600; color: var(--ink); line-height: 1.25; }
+.question:focus { outline: none; }
+.question:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.group { display: flex; flex-direction: column; gap: var(--s-2); }
+.label { margin: 0; font-size: var(--t-label); font-weight: 500; color: var(--ink); }
+.help { margin: 0; font-size: var(--t-caption); color: var(--muted); }
+.body { margin: 0; font-size: var(--t-body); color: var(--muted); }
+.projection.projection { background: var(--accent-soft); border-color: transparent; }
+.projection p { margin: 0; font-size: var(--t-body); color: var(--ink); line-height: 1.5; }
+.projection strong { font-weight: 600; }
+.nowrap { white-space: nowrap; }
+.actions { display: flex; padding-top: var(--s-2); }
+@media (min-width: 768px) {
+  .actions { justify-content: flex-end; }
+  .actions > * { width: auto; min-width: 10rem; }
+}
+/* Phone: the tab bar is fixed over the bottom; scrolling Next / Save into view (focus, Tab) keeps it above the bar. */
+@media (max-width: 639px) {
+  .actions > * { scroll-margin-bottom: calc(3.5rem + 1px + env(safe-area-inset-bottom) + var(--s-3)); }
+}

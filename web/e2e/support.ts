@@ -15,6 +15,8 @@ import paychecks from "../test/fixtures/paycheck-candidates.json" with { type: "
 import me from "../test/fixtures/me.json" with { type: "json" };
 import overview from "../test/fixtures/overview-2026-11.json" with { type: "json" };
 import retirement from "../test/fixtures/retirement.json" with { type: "json" };
+import retirementPreviews from "../test/fixtures/retirement-previews.json" with { type: "json" };
+import retirementGolden from "../test/golden/retirement.json" with { type: "json" };
 import rules from "../test/fixtures/rules.json" with { type: "json" };
 import page1 from "../test/fixtures/transactions.json" with { type: "json" };
 
@@ -51,6 +53,33 @@ export const ARCHIVED_CATEGORY: Cat = { id: "cat-pets", name: "Pets", position: 
 /** A month with November's budgets and nothing spent (the golden "empty" shape). */
 const emptyBudget = budgetsGolden.months.find((m) => m.name === "empty")!.budget as Budget;
 
+type RetirementBase = "full" | "matt";
+type RetirementDto = components["schemas"]["RetirementDto"];
+const RETIREMENT_PLANS: Record<RetirementBase, RetirementDto> = {
+  full: retirement as RetirementDto,
+  matt: retirementGolden.plans.find((p) => p.name === "Matt")!.retirement as RetirementDto,
+};
+/** A request with its nulls (and an empty people list) dropped and keys sorted: how the previews fixture is matched. */
+const canonical = (v: unknown): unknown => {
+  if (Array.isArray(v)) return v.map(canonical);
+  if (v && typeof v === "object") {
+    const out: Record<string, unknown> = {};
+    for (const k of Object.keys(v).sort()) {
+      const x = (v as Record<string, unknown>)[k];
+      if (x === null || x === undefined || (k === "people" && Array.isArray(x) && x.length === 0)) continue;
+      out[k] = canonical(x);
+    }
+    return out;
+  }
+  return v;
+};
+/** `POST /v1/retirement/preview` as the server answered it in `RetirementGolden.kt` (the mock can't do the math). */
+const previewFor = (base: RetirementBase, request: unknown): RetirementDto | null => {
+  const key = JSON.stringify(canonical(request));
+  const hit = retirementPreviews.find((p) => p.base === base && JSON.stringify(canonical(p.request)) === key);
+  return hit ? (hit.response as RetirementDto) : null;
+};
+
 /** A tiny in-memory backend: lists filter and sort like the server for the fields the fixtures use; PATCH saves. */
 export async function mockApi(
   page: Page,
@@ -63,6 +92,8 @@ export async function mockApi(
     goals?: (list: GoalDto[]) => GoalDto[];
     /** The linked banks `GET /v1/connections` starts with (default: the fixture). */
     connections?: (list: Conn[]) => Conn[];
+    /** The retirement plan `GET /v1/retirement` starts with: Matt + Kelly (default), Matt alone, or nobody yet. */
+    retirement?: RetirementBase | "empty";
     /** Answers first: a status + body, "hang" (never answers: a loading state), or undefined for the default. */
     override?: (method: string, path: string, query: URLSearchParams) => { status: number; body?: unknown } | "hang" | undefined;
   } = {},
@@ -70,6 +101,30 @@ export async function mockApi(
   const rows: Txn[] = (options.rows ?? ((r) => r))(structuredClone(page1.items));
   const conns: Conn[] = (options.connections ?? ((c) => c))(structuredClone(connections) as Conn[]);
   const sent: Sent[] = [];
+  /**
+   * Retirement: the starting plan ([base]) and the edits saved since, as one preview request against it; the plan the
+   * server would return is the fixture's preview of that request (or the base with the answers, figures unchanged).
+   */
+  let retirementBase: RetirementBase | null = options.retirement === "empty" ? null : (options.retirement ?? "full");
+  const retirementEdits: { settings: Record<string, unknown>; people: Record<string, Record<string, unknown>> } = { settings: {}, people: {} };
+  const retirementPlan = (): RetirementDto => {
+    if (!retirementBase) return { settings: RETIREMENT_PLANS.full.settings, people: [], projection: null };
+    const base = RETIREMENT_PLANS[retirementBase];
+    // Only what differs from the base, like the web's own preview requests.
+    const differs = (from: Record<string, unknown>, c: Record<string, unknown>) => Object.fromEntries(Object.entries(c).filter(([k, v]) => from[k] !== v));
+    const request = {
+      settings: differs(base.settings, retirementEdits.settings),
+      people: base.people.map((p) => ({ id: p.id, ...differs(p, retirementEdits.people[p.id] ?? {}) })).filter((p) => Object.keys(p).length > 1),
+    };
+    if (Object.keys(request.settings).length === 0 && request.people.length === 0) return base;
+    const hit = previewFor(retirementBase, request);
+    if (hit) return hit;
+    return {
+      ...base,
+      settings: { ...base.settings, ...retirementEdits.settings },
+      people: base.people.map((p) => ({ ...p, ...retirementEdits.people[p.id] })),
+    };
+  };
   let deviceList = structuredClone(devices);
   const cats: Cat[] = [...structuredClone(categories), structuredClone(ARCHIVED_CATEGORY)];
   const ruleList: RuleDto[] = structuredClone(rules) as RuleDto[];
@@ -176,7 +231,38 @@ export async function mockApi(
     if (forced === "hang") return;
     if (forced) return json(forced.status, forced.body);
     if (get && path === "/v1/me") return json(200, me);
-    if (get && path === "/v1/retirement") return json(200, retirement);
+    if (get && path === "/v1/retirement") return json(200, retirementPlan());
+    if (req.method() === "POST" && path === "/v1/retirement/preview") {
+      if (!retirementBase) return json(200, retirementPlan());
+      return json(200, previewFor(retirementBase, body) ?? retirementPlan());
+    }
+    if (req.method() === "PATCH" && path === "/v1/retirement/settings") {
+      Object.assign(retirementEdits.settings, body);
+      return json(200, retirementPlan().settings);
+    }
+    const retirementPerson = /^\/v1\/retirement\/people\/([^/]+)$/.exec(path);
+    if (retirementPerson && req.method() === "PATCH") {
+      const id = retirementPerson[1]!;
+      retirementEdits.people[id] = { ...retirementEdits.people[id], ...(body as object) };
+      return json(200, retirementPlan().people.find((p) => p.id === id));
+    }
+    if (retirementPerson && req.method() === "DELETE") {
+      // Kelly leaves Matt + Kelly: Matt's own plan. (No other delete has a fixture.)
+      if (retirementBase === "full" && retirementPerson[1] === "person-kelly") retirementBase = "matt";
+      else retirementBase = null;
+      retirementEdits.settings = {};
+      retirementEdits.people = {};
+      return json(204);
+    }
+    if (req.method() === "POST" && path === "/v1/retirement/people") {
+      // Kelly as the fixture has her joins Matt: Matt + Kelly. (Other additions have no fixture.)
+      const kelly = RETIREMENT_PLANS.full.people[1]!;
+      const b = body as Record<string, unknown>;
+      const same = Object.entries(b).every(([k, v]) => (kelly as Record<string, unknown>)[k] === v);
+      if (retirementBase !== "matt" || !same) return json(400, { code: "validation", message: "No fixture for this person.", field: null });
+      retirementBase = "full";
+      return json(201, kelly);
+    }
     if (get && path === "/v1/overview") {
       // November is the fixture (its review rows from the live rows, so a confirmed one leaves); other months are empty.
       const month = url.searchParams.get("month") ?? "2026-11";

@@ -427,7 +427,11 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   `withdrawalFixText` / `withdrawalFixButton` ("Start at 62"), `visitMessage` (the Undo snackbar: "Kelly stops working Jul 2038").
   `RetirementScreenDisplay`: `lanes(household)` (timeline phase shares on one scale), `returnsChanged(settings)`,
   `taxChoices(settings)` (presets 15–32% + "Other"), `withdrawalAgeStepper` / `yearsStepper` (enabled − / +),
-  `latestStopMonth`, `stopShownYear`, `canWorkLonger`.
+  `latestStopMonth`, `stopShownYear`, `canWorkLonger`, `withdrawalStartsAtAge(birthMonth, withdrawalAge, projection)`
+  (the "Jul 2041, at 60" vs "at the stop date" label). `RetirementDisplay.review(draft, settings, projection, monthly,
+  today)` builds the wizard's review from a given projection (the web's comes from a preview); `review(draft, settings,
+  today)` projects on the device and calls it. Exported to `web/test/golden/retirement.json` and
+  `web/test/fixtures/retirement-previews.json` (`RetirementGolden.kt`).
 - Retirement input (`model/RetirementInput.kt`, shared by person settings and the Add person wizard, same limits as
   `RetirementMath.problem`): `parseAmount` / `parsePercent` ("2.5" → 250 bp), `amountText` / `percentText`, `birthRange`
   (18 to 100 today, not after the stop month), `stopRange` (this month to when withdrawals start), `withdrawalFixAge`,

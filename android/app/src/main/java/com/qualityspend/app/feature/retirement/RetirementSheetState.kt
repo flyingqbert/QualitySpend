@@ -117,11 +117,10 @@ internal fun sheetUi(sheet: RetirementSheet, r: Retirement, settings: Retirement
         is RetirementSheet.Stop -> person(sheet.personId)?.let { p -> stopUi(p, sheet.year, today) }
         is RetirementSheet.WithdrawalAge -> person(sheet.personId)?.let { p ->
             val proj = RetirementMath.project(p, settings, today)
-            val turns = RetirementMath.turns(p.birthMonth, p.withdrawalAge)
             val stepper = RetirementScreenDisplay.withdrawalAgeStepper(p, proj, today)
             RetirementSheetUi.WithdrawalAge(
                 age = p.withdrawalAge,
-                startText = if (proj.withdrawalMonth == turns) {
+                startText = if (RetirementScreenDisplay.withdrawalStartsAtAge(p.birthMonth, p.withdrawalAge, proj)) {
                     UiText.res(R.string.retirement_start_label, Formatters.monthShort(proj.withdrawalMonth), p.withdrawalAge)
                 } else {
                     UiText.res(R.string.retirement_start_label_stop, Formatters.monthShort(proj.withdrawalMonth))

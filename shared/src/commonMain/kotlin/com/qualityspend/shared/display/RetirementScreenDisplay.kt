@@ -62,6 +62,13 @@ object RetirementScreenDisplay {
     fun stopShownYear(p: RetirementPerson, year: Int?, range: ClosedRange<YearMonth>): Int =
         year ?: p.stopWorkMonth.year.coerceIn(range.start.year, range.endInclusive.year)
 
+    /**
+     * Withdrawals start the month the person turns [withdrawalAge] ("Jul 2041, at 60"); false when the stop month pushes
+     * them later ("Jul 2043, at the stop date"). [r] is the person's projection.
+     */
+    fun withdrawalStartsAtAge(birthMonth: YearMonth, withdrawalAge: Int, r: RetirementProjection): Boolean =
+        r.withdrawalMonth == RetirementMath.turns(birthMonth, withdrawalAge)
+
     /** "Work longer" (start withdrawals a year later) is offered below the oldest withdrawal age. */
     fun canWorkLonger(p: RetirementPerson): Boolean = p.withdrawalAge < RetirementMath.WITHDRAWAL_AGE_MAX
 }

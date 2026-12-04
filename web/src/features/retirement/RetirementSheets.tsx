@@ -1,0 +1,443 @@
+"use client";
+
+import type { FormEvent } from "react";
+import { useState } from "react";
+import type { RetirementPerson, RetirementPlan, RetirementProjection, RetirementWriter, PersonChange } from "@/data/retirement";
+import { useRetirementPreview, zeroedPerson } from "@/data/retirement";
+import { formatMoney, monthShort } from "@/display";
+import {
+  ageTodayText,
+  birthRange,
+  canWorkLonger,
+  clampYears,
+  inRange,
+  latestStopMonth,
+  nameProblem,
+  parseAmount,
+  parsePercent,
+  payFormFrom,
+  paySummary,
+  payText,
+  percentProblem,
+  percentText,
+  RETIREMENT,
+  retirementMoney,
+  steppedAge,
+  stopRange,
+  stopShownYear,
+  taxChoices,
+  balanceUpdatedText,
+  validatePay,
+  withdrawalAgeStepper,
+  withdrawalFix,
+  withdrawalFixAge,
+  withdrawalStartsAtAge,
+  workLonger,
+  yearsStepper,
+  amountText,
+  type RetirementPayForm,
+} from "@/display/retirement";
+import { Button, ConfirmDialog, FilterChip, ListCard, MonthGridPicker, NavigationRow, Sheet, TextField } from "@/ui";
+import { BalanceField, NameField, PayFields, WithdrawalAgeField, WithdrawalFixBox, YearsField } from "./RetirementFields";
+import { RETIREMENT_WORDS as W } from "./strings";
+import styles from "./Retirement.module.css";
+
+/** Which dialog is open (one at a time; an editor opened from person settings goes back to it when closed). */
+export type RetirementSheet =
+  | { kind: "settings"; id: string }
+  | { kind: "balance"; id: string; text: string; error: string | null; fromSettings: boolean }
+  | { kind: "name"; id: string; text: string; error: string | null }
+  | { kind: "birth"; id: string }
+  | { kind: "pay"; id: string; form: RetirementPayForm }
+  | { kind: "stop"; id: string; year: number | null }
+  | { kind: "age"; id: string }
+  | { kind: "years"; id: string }
+  | { kind: "tax" }
+  | { kind: "taxOther"; text: string; error: string | null }
+  | { kind: "delete"; id: string };
+
+export type PersonField = "balance" | "name" | "birth" | "pay" | "stop" | "age" | "years";
+
+/** The person an editor belongs to when it was opened from their settings (closing goes back there). */
+export function editorOf(s: RetirementSheet | null): string | null {
+  if (!s) return null;
+  switch (s.kind) {
+    case "balance":
+      return s.fromSettings ? s.id : null;
+    case "name":
+    case "birth":
+    case "pay":
+    case "stop":
+    case "age":
+    case "years":
+    case "delete":
+      return s.id;
+    default:
+      return null;
+  }
+}
+
+/** Tap-save editors: each tap saves, and closing person settings offers one Undo for the whole visit. */
+export const tapSaves = (s: RetirementSheet) => s.kind === "birth" || s.kind === "stop" || s.kind === "age" || s.kind === "years";
+
+export function balanceSheet(p: RetirementPerson, fromSettings: boolean): RetirementSheet {
+  return { kind: "balance", id: p.id, text: amountText(p.balanceCents), error: null, fromSettings };
+}
+
+export function fieldSheet(p: RetirementPerson, field: PersonField): RetirementSheet {
+  switch (field) {
+    case "balance":
+      return balanceSheet(p, true);
+    case "name":
+      return { kind: "name", id: p.id, text: p.name, error: null };
+    case "pay":
+      return { kind: "pay", id: p.id, form: payFormFrom(p) };
+    case "stop":
+      return { kind: "stop", id: p.id, year: null };
+    default:
+      return { kind: field, id: p.id };
+  }
+}
+
+/**
+ * Retirement's dialogs (Android `RetirementSheetContent` + the delete dialog). Tap-save editors (birth, stop month,
+ * withdrawal age, years) save on each tap; typed ones (balance, name, pay, a typed tax rate) have Save. Every save
+ * shows at once (the preview's figures) and goes back with the save's error if the server says no.
+ */
+export function RetirementSheets({
+  sheet,
+  plan,
+  projection,
+  today,
+  zone,
+  writer,
+  onSheet,
+  onClose,
+  onCloseAll,
+  onError,
+}: {
+  sheet: RetirementSheet | null;
+  /** The answers as shown (saved, plus saves on their way). */
+  plan: RetirementPlan;
+  projection: RetirementProjection | null;
+  today: string;
+  zone: string;
+  writer: RetirementWriter;
+  onSheet: (s: RetirementSheet) => void;
+  /** Close (or back to person settings, for an editor opened there). */
+  onClose: () => void;
+  /** Close everything (a deleted person's settings can't stay open). */
+  onCloseAll: () => void;
+  onError: (message: string) => void;
+}) {
+  const [deleting, setDeleting] = useState(false);
+  const person = sheet && "id" in sheet ? (plan.people.find((p) => p.id === sheet.id) ?? null) : null;
+  const proj = person ? (projection?.people.find((r) => r.personId === person.id) ?? null) : null;
+  const deleteBody = useDeleteBody(sheet?.kind === "delete" ? sheet.id : null, plan);
+
+  const save = (id: string, change: PersonChange) => {
+    void writer.updatePerson(id, change).then((r) => {
+      if (!r.ok) onError(r.error.message);
+    });
+  };
+  const saveSettings = (change: { taxRateBp: number }) => {
+    void writer.updateSettings(change).then((r) => {
+      if (!r.ok) onError(r.error.message);
+    });
+  };
+  const open = (v: boolean) => {
+    if (!v) onClose();
+  };
+
+  if (!sheet) return null;
+
+  if (sheet.kind === "tax" || sheet.kind === "taxOther") {
+    const tax = taxChoices(plan.settings);
+    if (sheet.kind === "tax") {
+      return (
+        <Sheet open onOpenChange={open} title={W.taxTitle} subtitle={W.taxSubtitle}>
+          <div className={styles.chips} role="group" aria-label={W.taxChoices}>
+            {tax.presets.map((o) => (
+              <FilterChip
+                key={o.bp}
+                label={o.text}
+                selected={o.selected}
+                onClick={() => {
+                  saveSettings({ taxRateBp: o.bp });
+                  onClose();
+                }}
+              />
+            ))}
+            <FilterChip
+              label={tax.otherSelected ? tax.otherText : W.taxOther}
+              selected={tax.otherSelected}
+              onClick={() => onSheet({ kind: "taxOther", text: percentText(plan.settings.taxRateBp), error: null })}
+            />
+          </div>
+        </Sheet>
+      );
+    }
+    const submit = (e?: FormEvent) => {
+      e?.preventDefault();
+      const bp = parsePercent(sheet.text, RETIREMENT.TAX_MAX_BP, false);
+      if (bp === null) return onSheet({ ...sheet, error: percentProblem(RETIREMENT.TAX_MAX_BP) });
+      saveSettings({ taxRateBp: bp });
+      onClose();
+    };
+    return (
+      <Sheet open onOpenChange={open} title={W.taxTitle} subtitle={W.taxSubtitle} footer={<SaveButton form="retirement-tax" />}>
+        <form id="retirement-tax" onSubmit={submit} noValidate>
+          <TextField
+            label={W.taxField}
+            hideLabel
+            value={sheet.text}
+            onValueChange={(t) => onSheet({ ...sheet, text: t, error: null })}
+            numeric
+            inputMode="decimal"
+            autoComplete="off"
+            autoFocus
+            error={sheet.error ?? undefined}
+          />
+        </form>
+      </Sheet>
+    );
+  }
+
+  if (!person) return null;
+  const close = onClose;
+
+  switch (sheet.kind) {
+    case "settings": {
+      const rows: { field: PersonField; title: string; value: string }[] = [
+        { field: "balance", title: W.balanceToday, value: formatMoney(person.balanceCents) },
+        { field: "name", title: W.name, value: person.name },
+        { field: "birth", title: W.birthDate, value: W.birthValue(monthShort(person.birthMonth), ageTodayText(person, today)) },
+        { field: "pay", title: W.pay, value: payText(person) },
+        { field: "stop", title: W.stopsWorking, value: monthShort(person.stopWorkMonth) },
+        ...(proj
+          ? [
+              { field: "age" as const, title: W.withdrawalsStartAt, value: W.withdrawalValue(person.withdrawalAge, monthShort(proj.withdrawalMonth)) },
+              { field: "years" as const, title: W.moneyLasts, value: W.yearsValue(person.retirementYears, monthShort(proj.endMonth)) },
+            ]
+          : []),
+      ];
+      return (
+        <Sheet open onOpenChange={open} title={W.personSettings(person.name)}>
+          <div className={styles.settings}>
+            <ListCard>
+              {rows.map((r) => (
+                <NavigationRow key={r.field} title={r.title} subtitle={r.value} onClick={() => onSheet(fieldSheet(person, r.field))} />
+              ))}
+            </ListCard>
+            <ListCard>
+              <NavigationRow title={W.deletePerson} destructive showChevron={false} onClick={() => onSheet({ kind: "delete", id: person.id })} />
+            </ListCard>
+          </div>
+        </Sheet>
+      );
+    }
+
+    case "balance": {
+      const submit = (e?: FormEvent) => {
+        e?.preventDefault();
+        const cents = parseAmount(sheet.text);
+        if (cents === null) return onSheet({ ...sheet, error: RETIREMENT.AMOUNT_PROBLEM });
+        close();
+        save(person.id, { balanceCents: cents });
+      };
+      return (
+        <Sheet open onOpenChange={open} title={W.balanceTitle(person.name)} subtitle={W.balanceUpdated(balanceUpdatedText(person, zone))} footer={<SaveButton form="retirement-balance" />}>
+          <form id="retirement-balance" onSubmit={submit} noValidate className={styles.form}>
+            <p className={styles.caption}>{W.balanceLabel}</p>
+            <BalanceField value={sheet.text} onChange={(t) => onSheet({ ...sheet, text: t, error: null })} error={sheet.error} autoFocus />
+          </form>
+        </Sheet>
+      );
+    }
+
+    case "name": {
+      const submit = (e?: FormEvent) => {
+        e?.preventDefault();
+        const problem = nameProblem(sheet.text);
+        if (problem) return onSheet({ ...sheet, error: problem });
+        close();
+        if (sheet.text.trim() !== person.name) save(person.id, { name: sheet.text.trim() });
+      };
+      return (
+        <Sheet open onOpenChange={open} title={W.name} footer={<SaveButton form="retirement-name" />}>
+          <form id="retirement-name" onSubmit={submit} noValidate>
+            <NameField value={sheet.text} onChange={(t) => onSheet({ ...sheet, text: t, error: null })} error={sheet.error} autoFocus />
+          </form>
+        </Sheet>
+      );
+    }
+
+    case "pay": {
+      const submit = (e?: FormEvent) => {
+        e?.preventDefault();
+        const { form, values } = validatePay(sheet.form);
+        if (!values) return onSheet({ ...sheet, form });
+        close();
+        const change: PersonChange = {};
+        for (const k of ["salaryCents", "contributionBp", "matchBp", "matchUpToBp", "pensionBp"] as const) if (values[k] !== person[k]) change[k] = values[k];
+        if (Object.keys(change).length) save(person.id, change);
+      };
+      return (
+        <Sheet open onOpenChange={open} title={W.pay} footer={<SaveButton form="retirement-pay" />}>
+          <form id="retirement-pay" onSubmit={submit} noValidate>
+            <PayFields form={sheet.form} summary={paySummary(sheet.form)} onChange={(form) => onSheet({ ...sheet, form })} />
+          </form>
+        </Sheet>
+      );
+    }
+
+    case "birth": {
+      const range = birthRange(person, today);
+      const fix = withdrawalFix(person, today);
+      return (
+        <Sheet open onOpenChange={open} title={W.birthTitle(person.name)} subtitle={W.birthSubtitle(ageTodayText(person, today))}>
+          <div className={styles.form}>
+            <MonthGridPicker
+              selected={person.birthMonth}
+              isEnabled={(m) => inRange(m, range)}
+              onPick={(m) => {
+                save(person.id, { birthMonth: m });
+                // Withdrawals now land before the stop month: stay for the one-tap fix; otherwise back to settings.
+                if (withdrawalFixAge({ ...person, birthMonth: m }, today) === null) close();
+              }}
+            />
+            {fix ? (
+              <WithdrawalFixBox
+                fix={fix}
+                onFix={() => {
+                  save(person.id, { withdrawalAge: fix.age });
+                  close();
+                }}
+              />
+            ) : null}
+          </div>
+        </Sheet>
+      );
+    }
+
+    case "stop": {
+      const range = stopRange(person, today);
+      const shown = stopShownYear(person, sheet.year, range);
+      const longer = canWorkLonger(person) ? workLonger(person) : null;
+      return (
+        <Sheet open onOpenChange={open} title={W.stopTitle(person.name)} subtitle={W.stopSubtitle(monthShort(person.stopWorkMonth))}>
+          <div className={styles.form}>
+            <MonthGridPicker
+              key={shown}
+              selected={person.stopWorkMonth}
+              initialYear={shown}
+              isEnabled={(m) => inRange(m, range)}
+              onPick={(m) => {
+                save(person.id, { stopWorkMonth: m });
+                close();
+              }}
+            />
+            <p className={styles.caption}>{W.stopLatest(monthShort(latestStopMonth(person, today)), person.withdrawalAge)}</p>
+            {longer ? (
+              <Button
+                variant="text"
+                className={styles.pullLeft}
+                onClick={() => {
+                  save(person.id, { withdrawalAge: longer.withdrawalAge });
+                  onSheet({ ...sheet, year: longer.year });
+                }}
+              >
+                {W.workLonger(longer.withdrawalAge)}
+              </Button>
+            ) : null}
+          </div>
+        </Sheet>
+      );
+    }
+
+    case "age": {
+      const stepper = proj ? withdrawalAgeStepper(person, proj, today) : { canDecrease: false, canIncrease: false };
+      const start = proj
+        ? withdrawalStartsAtAge(person.birthMonth, person.withdrawalAge, proj)
+          ? W.startLabel(monthShort(proj.withdrawalMonth), person.withdrawalAge)
+          : W.startLabelStop(monthShort(proj.withdrawalMonth))
+        : "";
+      return (
+        <Sheet open onOpenChange={open} title={W.withdrawalsStartAt} subtitle={W.tappingSaves}>
+          <div className={styles.form}>
+            <WithdrawalAgeField
+              age={person.withdrawalAge}
+              startText={start}
+              canDecrease={stepper.canDecrease}
+              canIncrease={stepper.canIncrease}
+              onStep={(d) => save(person.id, { withdrawalAge: steppedAge(person.withdrawalAge, d) })}
+            />
+            {proj ? <p className={styles.caption}>{W.notBeforeStop(monthShort(proj.stopMonth), proj.stopAge)}</p> : null}
+          </div>
+        </Sheet>
+      );
+    }
+
+    case "years": {
+      const stepper = yearsStepper(person);
+      return (
+        <Sheet open onOpenChange={open} title={W.moneyLasts} subtitle={W.tappingSaves}>
+          <YearsField
+            years={person.retirementYears}
+            untilText={proj ? W.yearsUntil(monthShort(proj.endMonth), proj.endAge) : ""}
+            canDecrease={stepper.canDecrease}
+            canIncrease={stepper.canIncrease}
+            onSet={(n) => save(person.id, { retirementYears: clampYears(n) })}
+          />
+        </Sheet>
+      );
+    }
+
+    case "delete":
+      return (
+        <ConfirmDialog
+          open
+          onOpenChange={(v) => {
+            if (!v && !deleting) close();
+          }}
+          title={W.deleteTitle(person.name)}
+          body={plan.people.length < 2 ? W.deleteBodyLast : deleteBody ? W.deleteBody(deleteBody) : W.deleteBodyWaiting}
+          confirmLabel={W.delete}
+          dismissLabel={W.cancel}
+          destructive
+          loading={deleting}
+          loadingText={W.deleting}
+          onConfirm={() => {
+            setDeleting(true);
+            void writer.deletePerson(person.id).then((r) => {
+              setDeleting(false);
+              if (r.ok) onCloseAll();
+              else {
+                onError(r.error.message);
+                onClose();
+              }
+            });
+          }}
+        />
+      );
+  }
+}
+
+function SaveButton({ form }: { form: string }) {
+  return (
+    <Button type="submit" form={form} variant="primary" fullWidth>
+      {W.save}
+    </Button>
+  );
+}
+
+/**
+ * The delete dialog's "Household income drops to $4,429 a month": the server's preview of the plan with this person's
+ * money at $0 (their share of the household's income is then nothing). Null while it loads, or with one person.
+ */
+function useDeleteBody(id: string | null, plan: RetirementPlan): string | null {
+  const body = id && plan.people.length > 1 ? { people: [zeroedPerson(id)] } : null;
+  const preview = useRetirementPreview(body, { immediate: true });
+  const cents = preview.data?.projection?.spendDownMonthly.afterTaxCents;
+  return body && cents !== undefined ? retirementMoney(cents) : null;
+}

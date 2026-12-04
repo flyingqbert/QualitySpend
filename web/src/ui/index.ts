@@ -41,3 +41,5 @@ export { ReorderList, moved, dropIndex, type ReorderListProps } from "./componen
 export { BudgetProgressBar, BudgetProgressRow, CategorySwatch, type BudgetProgressBarProps, type BudgetProgressRowProps, type BudgetRowModel } from "./components/Progress";
 export { OverByText, ConnectionStatusText, type ConnectionState } from "./components/Status";
 export { MonthGridPicker, MonthSwitcher, type MonthGridPickerProps, type MonthSwitcherProps } from "./components/MonthPicker";
+export { Slider, type SliderProps } from "./components/Slider";
+export { Stepper, type StepperProps } from "./components/Stepper";

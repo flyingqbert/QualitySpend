@@ -1,0 +1,143 @@
+"use client";
+
+import { useId } from "react";
+import { RETIREMENT, yearsShort, type RetirementPayForm, type RetirementWithdrawalFix } from "@/display/retirement";
+import { Button, FilterChip, Icon, InfoNote, MoneyField, Stepper, TextField } from "@/ui";
+import { RETIREMENT_WORDS as W } from "./strings";
+import styles from "./Retirement.module.css";
+
+/*
+ * One control per answer about a person (Android RetirementFields.kt), shared by person settings' editors and the Add
+ * person wizard. Copy rule: the person's name appears only in the dialog or step title, never in these.
+ */
+
+/** An error sentence: ink with a warning icon (orange is reserved). */
+export function FieldError({ children, id }: { children: string; id?: string }) {
+  return (
+    <p className={styles.fieldError} id={id}>
+      <Icon name="Warning" size={16} />
+      <span>{children}</span>
+    </p>
+  );
+}
+
+export function NameField({ value, onChange, error, autoFocus }: { value: string; onChange: (v: string) => void; error: string | null; autoFocus?: boolean }) {
+  return <TextField label={W.name} value={value} onValueChange={onChange} error={error ?? undefined} autoComplete="off" autoCapitalize="words" spellCheck={false} maxLength={80} autoFocus={autoFocus} />;
+}
+
+/** The balance today: "$" + amount (cents allowed). The label is the dialog's caption. */
+export function BalanceField({ value, onChange, error, autoFocus }: { value: string; onChange: (v: string) => void; error: string | null; autoFocus?: boolean }) {
+  return <MoneyField label={W.balanceField} hideLabel value={value} onValueChange={onChange} error={error ?? undefined} autoFocus={autoFocus} />;
+}
+
+/** Withdrawals would start before the stop month: the reason and the one-tap "Start at 62". */
+export function WithdrawalFixBox({ fix, onFix }: { fix: RetirementWithdrawalFix; onFix: () => void }) {
+  return (
+    <div className={styles.fix}>
+      <FieldError>{fix.text}</FieldError>
+      <Button size="small" emphasis onClick={onFix}>
+        {fix.button}
+      </Button>
+    </div>
+  );
+}
+
+/** Salary, what the person puts in, the employer match (and its cap) and a pension, with the live yearly sum. */
+export function PayFields({ form, summary, onChange }: { form: RetirementPayForm; summary: string | null; onChange: (f: RetirementPayForm) => void }) {
+  return (
+    <div className={styles.payFields}>
+      <MoneyField label={W.salary} value={form.salaryText} onValueChange={(t) => onChange({ ...form, salaryText: t, salaryError: null })} error={form.salaryError ?? undefined} />
+      <div className={styles.percentRows}>
+        <PercentRow title={W.putsIn} sub={W.ofPay} value={form.contributionText} error={form.contributionError} onChange={(t) => onChange({ ...form, contributionText: t, contributionError: null })} />
+        <PercentRow title={W.employerAdds} sub={W.ofContribution} value={form.matchText} error={form.matchError} onChange={(t) => onChange({ ...form, matchText: t, matchError: null })} />
+        <PercentRow title={W.matchStopsAt} sub={W.ofPay} value={form.matchUpToText} error={form.matchUpToError} onChange={(t) => onChange({ ...form, matchUpToText: t, matchUpToError: null })} />
+        <PercentRow title={W.pension} sub={W.ofPayOptional} value={form.pensionText} error={form.pensionError} onChange={(t) => onChange({ ...form, pensionText: t, pensionError: null })} />
+      </div>
+      {summary ? (
+        <div aria-live="polite">
+          <InfoNote icon="Calendar">{summary}</InfoNote>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function PercentRow({ title, sub, value, error, onChange }: { title: string; sub: string; value: string; error: string | null; onChange: (t: string) => void }) {
+  const id = useId();
+  return (
+    <div className={styles.percentRow}>
+      <div className={styles.percentLine}>
+        <span className={styles.percentText} aria-hidden="true">
+          <span className={styles.percentTitle}>{title}</span>
+          <span className={styles.percentSub}>{sub}</span>
+        </span>
+        <TextField
+          label={`${title}, ${sub}, percent`}
+          hideLabel
+          value={value}
+          onValueChange={onChange}
+          numeric
+          inputMode="decimal"
+          autoComplete="off"
+          className={styles.percentField}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-err` : undefined}
+        />
+        <span className={styles.percentSign} aria-hidden="true">
+          %
+        </span>
+      </div>
+      {error ? <FieldError id={`${id}-err`}>{error}</FieldError> : null}
+    </div>
+  );
+}
+
+/** A stepper with its title and what it means ("Age … Jul 2041, at 60"); stacked at large text. */
+export function StepperRow({
+  title,
+  subtitle,
+  value,
+  valueDescription,
+  canDecrease,
+  canIncrease,
+  onStep,
+}: {
+  title: string;
+  subtitle: string;
+  value: string;
+  valueDescription: string;
+  canDecrease: boolean;
+  canIncrease: boolean;
+  onStep: (delta: -1 | 1) => void;
+}) {
+  return (
+    <div className={styles.stepperRow}>
+      <div className={styles.stepperText}>
+        <span className={styles.percentTitle}>{title}</span>
+        <span className={styles.percentSub} aria-live="polite">
+          {subtitle}
+        </span>
+      </div>
+      <Stepper label={title} value={value} valueDescription={valueDescription} canDecrease={canDecrease} canIncrease={canIncrease} onStep={onStep} />
+    </div>
+  );
+}
+
+/** "Age [−] 60 [+]" with when withdrawals start under it. */
+export function WithdrawalAgeField(p: { age: number; startText: string; canDecrease: boolean; canIncrease: boolean; onStep: (d: -1 | 1) => void }) {
+  return <StepperRow title={W.age} subtitle={p.startText} value={String(p.age)} valueDescription={W.ageValue(p.age)} canDecrease={p.canDecrease} canIncrease={p.canIncrease} onStep={p.onStep} />;
+}
+
+/** How long the money lasts: 25 / 30 / 35 / 40 years, and a stepper for any number. */
+export function YearsField({ years, untilText, canDecrease, canIncrease, onSet }: { years: number; untilText: string; canDecrease: boolean; canIncrease: boolean; onSet: (n: number) => void }) {
+  return (
+    <div className={styles.yearsField}>
+      <div className={styles.chips} role="group" aria-label={W.yearsChoices}>
+        {RETIREMENT.YEARS_PRESETS.map((n) => (
+          <FilterChip key={n} label={yearsShort(n)} selected={n === years} onClick={() => onSet(n)} />
+        ))}
+      </div>
+      <StepperRow title={W.yearsAny} subtitle={untilText} value={yearsShort(years)} valueDescription={W.yearsCount(years)} canDecrease={canDecrease} canIncrease={canIncrease} onStep={(d) => onSet(years + d)} />
+    </div>
+  );
+}

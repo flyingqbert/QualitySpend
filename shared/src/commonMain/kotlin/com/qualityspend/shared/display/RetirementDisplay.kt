@@ -186,7 +186,15 @@ object RetirementDisplay {
     fun review(d: RetirementPersonDraft, settings: RetirementSettings, today: YearMonth): RetirementReview {
         val p = d.asPerson()
         val r = RetirementMath.project(p, settings, today)
-        val monthly = RetirementMath.household(listOf(p), settings, today).spendDown.afterTax
+        return review(d, settings, r, RetirementMath.household(listOf(p), settings, today).spendDown.afterTax, today)
+    }
+
+    /**
+     * The review worded from a projection worked out elsewhere: [r] is the draft's own and [monthly] its "spend it down"
+     * income after tax on its own (the web gets both from `POST /v1/retirement/preview`).
+     */
+    fun review(d: RetirementPersonDraft, settings: RetirementSettings, r: RetirementProjection, monthly: Money, today: YearMonth): RetirementReview {
+        val p = d.asPerson()
         val atWithdrawal = dollars(r.atWithdrawal)
         val perMonth = "${dollars(monthly)}/mo"
         return RetirementReview(

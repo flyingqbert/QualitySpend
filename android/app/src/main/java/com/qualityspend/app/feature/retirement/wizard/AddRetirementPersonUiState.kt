@@ -6,6 +6,7 @@ import com.qualityspend.app.feature.common.UiMessage
 import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.shared.display.Formatters
 import com.qualityspend.shared.display.RetirementDisplay
+import com.qualityspend.shared.display.RetirementScreenDisplay
 import com.qualityspend.shared.display.RetirementWithdrawalFix
 import com.qualityspend.shared.model.RetirementInput
 import com.qualityspend.shared.model.RetirementMath
@@ -202,7 +203,7 @@ private fun datesUi(d: RetirementPersonDraft, settings: RetirementSettings, toda
         earliest = range.start,
         latest = range.endInclusive,
         age = d.withdrawalAge,
-        startText = if (r.withdrawalMonth == RetirementMath.turns(d.birthMonth, d.withdrawalAge)) {
+        startText = if (RetirementScreenDisplay.withdrawalStartsAtAge(d.birthMonth, d.withdrawalAge, r)) {
             UiText.res(R.string.retirement_start_label, Formatters.monthShort(r.withdrawalMonth), d.withdrawalAge)
         } else {
             UiText.res(R.string.retirement_start_label_stop, Formatters.monthShort(r.withdrawalMonth))
