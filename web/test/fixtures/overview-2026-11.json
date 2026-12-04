@@ -1,0 +1,363 @@
+{
+  "month": "2026-11",
+  "budget": {
+    "month": "2026-11",
+    "lines": [
+      {
+        "categoryId": "cat-groceries",
+        "categoryName": "Groceries",
+        "budgetCents": 90000,
+        "carryInCents": 0,
+        "spentCents": 74218,
+        "remainingCents": 15782,
+        "rollover": true,
+        "colorSlot": 0,
+        "status": "under",
+        "percent": 82
+      },
+      {
+        "categoryId": "cat-dining",
+        "categoryName": "Dining out",
+        "budgetCents": 35000,
+        "carryInCents": 0,
+        "spentCents": 38940,
+        "remainingCents": -3940,
+        "rollover": false,
+        "colorSlot": 1,
+        "status": "over",
+        "percent": 111
+      },
+      {
+        "categoryId": "cat-gas",
+        "categoryName": "Gas & transit",
+        "budgetCents": 25000,
+        "carryInCents": 0,
+        "spentCents": 16822,
+        "remainingCents": 8178,
+        "rollover": false,
+        "colorSlot": 5,
+        "status": "under",
+        "percent": 67
+      },
+      {
+        "categoryId": "cat-household",
+        "categoryName": "Household",
+        "budgetCents": 30000,
+        "carryInCents": 0,
+        "spentCents": 21105,
+        "remainingCents": 8895,
+        "rollover": true,
+        "colorSlot": 4,
+        "status": "under",
+        "percent": 70
+      },
+      {
+        "categoryId": "cat-kids",
+        "categoryName": "Kids & school",
+        "budgetCents": 40000,
+        "carryInCents": 0,
+        "spentCents": 28690,
+        "remainingCents": 11310,
+        "rollover": true,
+        "colorSlot": 3,
+        "status": "under",
+        "percent": 72
+      },
+      {
+        "categoryId": "cat-entertainment",
+        "categoryName": "Entertainment",
+        "budgetCents": 15000,
+        "carryInCents": 0,
+        "spentCents": 9748,
+        "remainingCents": 5252,
+        "rollover": false,
+        "colorSlot": null,
+        "status": "under",
+        "percent": 65
+      },
+      {
+        "categoryId": "cat-shopping",
+        "categoryName": "Shopping",
+        "budgetCents": 45000,
+        "carryInCents": 0,
+        "spentCents": 28914,
+        "remainingCents": 16086,
+        "rollover": false,
+        "colorSlot": 2,
+        "status": "under",
+        "percent": 64
+      }
+    ],
+    "totalBudgetCents": 280000,
+    "totalSpentCents": 221936,
+    "uncategorizedCents": 3499,
+    "spentInBudgetedCents": 218437,
+    "leftCents": 61563,
+    "percent": 78,
+    "asOf": "2026-11-28",
+    "daysLeft": 2
+  },
+  "needsReviewCount": 6,
+  "uncategorizedCount": 1,
+  "reviewPreview": [
+    {
+      "id": "txn-chipotle",
+      "accountId": "acc-bcu-4417",
+      "date": "2026-11-27",
+      "merchant": "Chipotle",
+      "amountCents": 2385,
+      "pending": false,
+      "categoryId": "cat-dining",
+      "categorySource": "plaid",
+      "plaidCategory": "FOOD_AND_DRINK_FAST_FOOD",
+      "excluded": false,
+      "needsReview": true,
+      "note": null,
+      "labelIds": [],
+      "splits": [],
+      "paidFromGoal": null,
+      "ruleId": null
+    },
+    {
+      "id": "txn-amazon",
+      "accountId": "acc-bcu-4417",
+      "date": "2026-11-24",
+      "merchant": "Amazon",
+      "amountCents": 3499,
+      "pending": false,
+      "categoryId": null,
+      "categorySource": "none",
+      "plaidCategory": null,
+      "excluded": false,
+      "needsReview": true,
+      "note": null,
+      "labelIds": [],
+      "splits": [],
+      "paidFromGoal": null,
+      "ruleId": null
+    },
+    {
+      "id": "txn-caribou",
+      "accountId": "acc-bcu-4417",
+      "date": "2026-11-21",
+      "merchant": "Caribou Coffee",
+      "amountCents": 645,
+      "pending": false,
+      "categoryId": "cat-dining",
+      "categorySource": "plaid",
+      "plaidCategory": "FOOD_AND_DRINK_COFFEE",
+      "excluded": false,
+      "needsReview": true,
+      "note": null,
+      "labelIds": [],
+      "splits": [],
+      "paidFromGoal": null,
+      "ruleId": null
+    },
+    {
+      "id": "txn-walgreens",
+      "accountId": "acc-bcu-4417",
+      "date": "2026-11-20",
+      "merchant": "Walgreens",
+      "amountCents": 1837,
+      "pending": false,
+      "categoryId": "cat-household",
+      "categorySource": "plaid",
+      "plaidCategory": "MEDICAL_PHARMACIES_AND_SUPPLEMENTS",
+      "excluded": false,
+      "needsReview": true,
+      "note": null,
+      "labelIds": [],
+      "splits": [],
+      "paidFromGoal": null,
+      "ruleId": null
+    },
+    {
+      "id": "txn-speedway",
+      "accountId": "acc-bcu-4417",
+      "date": "2026-11-19",
+      "merchant": "Speedway",
+      "amountCents": 3850,
+      "pending": false,
+      "categoryId": "cat-gas",
+      "categorySource": "plaid",
+      "plaidCategory": "TRANSPORTATION_GAS",
+      "excluded": false,
+      "needsReview": true,
+      "note": null,
+      "labelIds": [],
+      "splits": [],
+      "paidFromGoal": null,
+      "ruleId": null
+    }
+  ],
+  "connections": [
+    {
+      "id": "item-bcu",
+      "institutionName": "Baxter Credit Union",
+      "status": "connected",
+      "lastSyncedAt": "2026-11-28T20:58:00Z",
+      "historyPending": false,
+      "accounts": [
+        {
+          "id": "acc-bcu-4417",
+          "name": "BCU Visa Signature",
+          "mask": "4417",
+          "type": "credit",
+          "subtype": "credit card",
+          "shown": true,
+          "balanceCents": 41238,
+          "availableCents": 458762,
+          "creditLimitCents": 500000,
+          "manualCreditLimitCents": null,
+          "inOverview": true,
+          "balanceUpdatedAt": null,
+          "setAsideCents": 0,
+          "spendableCents": null,
+          "freeToSpendCents": null,
+          "breakdown": null
+        }
+      ]
+    },
+    {
+      "id": "item-sample",
+      "institutionName": "Sample bank",
+      "status": "needs_reauth",
+      "lastSyncedAt": "2026-11-25T21:00:00Z",
+      "historyPending": false,
+      "accounts": [
+        {
+          "id": "acc-sample-0000",
+          "name": "Checking",
+          "mask": "0000",
+          "type": "depository",
+          "subtype": "checking",
+          "shown": true,
+          "balanceCents": 718407,
+          "availableCents": 713407,
+          "creditLimitCents": null,
+          "manualCreditLimitCents": null,
+          "inOverview": true,
+          "balanceUpdatedAt": null,
+          "setAsideCents": 0,
+          "spendableCents": 713407,
+          "freeToSpendCents": 713407,
+          "breakdown": [
+            {
+              "kind": "balance",
+              "label": "Balance",
+              "amountCents": 718407,
+              "goalId": null
+            },
+            {
+              "kind": "pending",
+              "label": "Pending",
+              "amountCents": 5000,
+              "goalId": null
+            },
+            {
+              "kind": "goal",
+              "label": "Couch",
+              "amountCents": 170000,
+              "goalId": "goal-couch"
+            },
+            {
+              "kind": "goal",
+              "label": "Summer trip",
+              "amountCents": 300000,
+              "goalId": "goal-trip"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "goalsSummary": {
+    "goals": [
+      {
+        "id": "goal-couch",
+        "name": "Couch",
+        "position": 0,
+        "goalCents": 500000,
+        "accountId": "acc-sample-0000",
+        "contributionCents": 20000,
+        "schedule": "day_of_month",
+        "scheduleDay": 1,
+        "status": "active",
+        "savedCents": 170000,
+        "scheduleStart": "2026-05-20",
+        "scheduledThrough": "2026-11-01",
+        "paycheck": null,
+        "autoIncrease": null,
+        "kept": false,
+        "autoSave": true,
+        "paused": false,
+        "derived": {
+          "asOf": "2026-11-28",
+          "leftCents": 330000,
+          "percent": 34,
+          "effectiveContributionCents": 20000,
+          "nextContribution": {
+            "date": "2026-12-01",
+            "amountCents": 20000,
+            "paychecksAway": null,
+            "text": "Next: $200 on Dec 1"
+          },
+          "increaseNextOn": null,
+          "projectedReachMonth": "2028-04",
+          "projectionText": "Reaches $5,000 by Apr 2028",
+          "pausedByAccount": false,
+          "canPause": true,
+          "canWithdraw": true,
+          "canPayFrom": true,
+          "statusKey": "schedule",
+          "statusText": "$200 on the 1st",
+          "scheduleText": "$200 on the 1st",
+          "progressText": "$3,300 to go · next $200 on Dec 1",
+          "increaseText": null
+        }
+      },
+      {
+        "id": "goal-trip",
+        "name": "Summer trip",
+        "position": 1,
+        "goalCents": 300000,
+        "accountId": "acc-sample-0000",
+        "contributionCents": 25000,
+        "schedule": "day_of_month",
+        "scheduleDay": 15,
+        "status": "reached",
+        "savedCents": 300000,
+        "scheduleStart": "2026-02-01",
+        "scheduledThrough": "2026-11-15",
+        "paycheck": null,
+        "autoIncrease": null,
+        "kept": false,
+        "autoSave": true,
+        "paused": false,
+        "derived": {
+          "asOf": "2026-11-28",
+          "leftCents": 0,
+          "percent": 100,
+          "effectiveContributionCents": 25000,
+          "nextContribution": null,
+          "increaseNextOn": null,
+          "projectedReachMonth": null,
+          "projectionText": null,
+          "pausedByAccount": false,
+          "canPause": false,
+          "canWithdraw": true,
+          "canPayFrom": true,
+          "statusKey": "reached",
+          "statusText": "Goal reached",
+          "scheduleText": "$250 on the 15th",
+          "progressText": "Goal reached",
+          "increaseText": null
+        }
+      }
+    ],
+    "count": 2,
+    "totalSavedCents": 470000,
+    "totalGoalCents": 800000
+  }
+}

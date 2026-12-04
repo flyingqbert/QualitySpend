@@ -1,0 +1,75 @@
+package com.qualityspend.shared.display
+
+import com.qualityspend.shared.core.AppError
+
+/**
+ * Overview's sentences that carry a count, a name or a state (web Overview, and iOS when it lands): the Review card's
+ * title and caption, a review row's second line, Confirm's name and toast, the re-auth card, the account card's
+ * controls, the Spent card's heading and bar, Sync now's result, and the error state's body.
+ *
+ * Intentional exception (as [ReviewDisplay]): Android shows the same words from its own pluralized, localizable
+ * resources (`strings_overview.xml` `overview_review_title`, `overview_review_caption_uncat`, `overview_suggested`,
+ * `overview_uncategorized_row`, `overview_confirm_a11y`, `overview_choose_a11y`, `overview_confirmed`,
+ * `overview_reauth_title`, `overview_fix_a11y`, `overview_manage_connection`, `overview_spent_in`, `overview_budget_bar`,
+ * `overview_budget_state`; `strings_common.xml` `common_sync_up_to_date` / `common_sync_new`), so changing that wording
+ * means editing both places. [loadErrorBody] has no Android equivalent (Android's ErrorState shows `readMessage`).
+ */
+object OverviewDisplay {
+    const val REVIEW_CAPTION = "Confirm or change each category"
+    const val SYNC_UP_TO_DATE = "Up to date. No new transactions."
+
+    /** "6 transactions need review", "1 transaction needs review". */
+    fun reviewTitle(count: Int): String = if (count == 1) "1 transaction needs review" else "$count transactions need review"
+
+    /** "Confirm categories, including 1 uncategorized", or [REVIEW_CAPTION] with none. */
+    fun reviewCaption(uncategorized: Int): String =
+        if (uncategorized > 0) "Confirm categories, including $uncategorized uncategorized" else REVIEW_CAPTION
+
+    /** A review row's second line: "Suggested: Dining out · Fri, Nov 27", or "Uncategorized · Tue, Nov 24". */
+    fun reviewRowLine(suggestedName: String?, date: String): String =
+        if (suggestedName != null) "Suggested: $suggestedName · $date" else "Uncategorized · $date"
+
+    /** Confirm's accessible name: "Confirm Chipotle as Dining out". */
+    fun confirmA11y(merchant: String, categoryName: String): String = "Confirm $merchant as $categoryName"
+
+    /** Choose's accessible name: "Choose a category for Amazon". */
+    fun chooseA11y(merchant: String): String = "Choose a category for $merchant"
+
+    /** After Confirm (with Undo): "Chipotle confirmed as Dining out." */
+    fun confirmed(merchant: String, categoryName: String): String = "$merchant confirmed as $categoryName."
+
+    /** "Checking ••0000 needs re-auth". */
+    fun reauthTitle(connectionName: String): String = "$connectionName needs re-auth"
+
+    /** "Fix connection for Checking ••0000". */
+    fun fixA11y(connectionName: String): String = "Fix connection for $connectionName"
+
+    /** "Manage BCU Visa Signature ••4417 connection". */
+    fun manageConnection(connectionName: String): String = "Manage $connectionName connection"
+
+    /** "Spent in November". */
+    fun spentIn(monthName: String): String = "Spent in $monthName"
+
+    /** The month bar's name: "November budget". */
+    fun budgetBarLabel(monthName: String): String = "$monthName budget"
+
+    /** The month bar's value: "78% of budget used, $615.63 left". */
+    fun budgetBarState(percent: Int, leftText: String): String = "$percent% of budget used, $leftText"
+
+    /** Sync now's result: [SYNC_UP_TO_DATE], "1 new transaction.", "3 new transactions." */
+    fun syncResult(added: Int): String = when (added) {
+        0 -> SYNC_UP_TO_DATE
+        1 -> "1 new transaction."
+        else -> "$added new transactions."
+    }
+
+    /**
+     * The body under "Couldn't load this" when nothing is cached: says what to do without repeating the title.
+     * [AppError.readMessage] stays the snackbar/banner wording.
+     */
+    fun loadErrorBody(error: AppError): String = when (error) {
+        AppError.Offline -> "Check your connection and try again."
+        is AppError.Server, is AppError.Plaid -> "Something went wrong on our end."
+        else -> error.readMessage
+    }
+}

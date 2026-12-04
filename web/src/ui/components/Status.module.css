@@ -1,0 +1,9 @@
+.over { display: inline-flex; align-items: center; gap: var(--s-1); color: var(--warning); font-size: var(--t-caption); }
+.strong { font-weight: 600; }
+.icon { flex: none; }
+
+.connection { display: inline-flex; align-items: flex-start; gap: var(--s-1); font-size: var(--t-label); }
+.connection .icon { margin-top: 0.1em; }
+.compact { font-size: var(--t-caption); font-weight: 400; }
+.connected { color: var(--success); }
+.reauth { color: var(--warning); }

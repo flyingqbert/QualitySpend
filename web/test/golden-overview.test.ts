@@ -1,0 +1,135 @@
+/**
+ * Golden parity for Overview (PLAN §8): the TypeScript ports of the `:shared` words the Overview cards show equal what
+ * `:shared` produces from the server's derived values (test/golden/overview.json, `pnpm golden`).
+ */
+import { describe, expect, it } from "vitest";
+import {
+  budgetLineDisplay,
+  budgetSummary,
+  connectionSyncDetail,
+  connectionTitle,
+  goalRowDisplay,
+  OVERVIEW_REVIEW_CAPTION,
+  OVERVIEW_SYNC_UP_TO_DATE,
+  overviewBudgetBarLabel,
+  overviewBudgetBarState,
+  overviewChooseA11y,
+  overviewConfirmA11y,
+  overviewConfirmed,
+  overviewFixA11y,
+  overviewLoadErrorBody,
+  overviewManageConnection,
+  overviewReauthTitle,
+  overviewReviewCaption,
+  overviewReviewRowLine,
+  overviewReviewTitle,
+  overviewSpentIn,
+  overviewSyncResult,
+  retirementDollars,
+  retirementOverview,
+  savingTotalText,
+  topCategories,
+} from "@/display";
+import { fromCode, OFFLINE } from "@/api/errors";
+import golden from "./golden/overview.json";
+import overview from "./fixtures/overview-2026-11.json";
+import retirement from "./fixtures/retirement.json";
+
+describe("Spent card", () => {
+  it.each(golden.summaries)("$today $ofText $totalCaption", (c) => {
+    const s = budgetSummary(c.budget);
+    expect(s.hasBudgets).toBe(c.hasBudgets);
+    expect(s.daysLeftText).toBe(c.daysLeftText);
+    expect(s.totalSpentText).toBe(c.totalSpentText);
+    expect(s.totalCaption).toBe(c.totalCaption);
+    if (!c.hasBudgets) return;
+    expect(s.spentText).toBe(c.spentText);
+    expect(s.ofText).toBe(c.ofText);
+    expect(s.leftText).toBe(c.leftText);
+    expect(s.over).toBe(c.over);
+    expect(s.percent).toBe(c.percent);
+  });
+  it("the fixture is the first case", () => expect(overview.budget).toEqual(golden.summaries[0]!.budget));
+});
+
+describe("Top categories", () => {
+  it("most spent first, four of them", () => expect(topCategories(overview.budget.lines).map((l) => l.categoryId)).toEqual(golden.topCategoryIds));
+  it.each(golden.lines)("$name", (c) => {
+    const d = budgetLineDisplay(c.line);
+    expect(d.name).toBe(c.name);
+    expect(d.spentText).toBe(c.spentText);
+    expect(d.ofText).toBe(c.ofText);
+    expect(d.statusText).toBe(c.statusText);
+    expect(d.over).toBe(c.over);
+    expect(d.percent).toBe(c.percent);
+    expect(d.accessibilityText).toBe(c.accessibilityText);
+  });
+});
+
+describe("Saving card", () => {
+  it("total", () => expect(savingTotalText(overview.goalsSummary)).toBe(golden.saving.totalText));
+  it.each(golden.saving.goals)("$goal.name $statusText", (c) => {
+    const d = goalRowDisplay(c.goal);
+    expect(d.savedText).toBe(c.savedText);
+    expect(d.ofText).toBe(c.ofText);
+    expect(d.statusText).toBe(c.statusText);
+    expect(d.percent).toBe(c.percent);
+    expect(d.reached).toBe(c.reached);
+    expect(d.savingPaused).toBe(c.savingPaused);
+    expect(d.accessibilityText).toBe(c.accessibilityText);
+    expect(d.barLabel).toBe(c.barLabel);
+    expect(d.barState).toBe(c.barState);
+  });
+});
+
+describe("Retirement card", () => {
+  it.each(golden.retirement.map((r, i) => ({ ...r, i })))("case $i", (c) => {
+    expect(retirementOverview(c.retirement.projection)).toEqual(c.overview);
+  });
+  it("the fixture is the first case", () => expect(retirement).toEqual(golden.retirement[0]!.retirement));
+  it.each(golden.dollars)("$cents", (c) => expect(retirementDollars(c.cents)).toBe(c.text));
+});
+
+describe("account card", () => {
+  it.each(golden.connections)("$connection.id", (c) => {
+    expect(connectionTitle(c.connection)).toBe(c.title);
+    expect(connectionSyncDetail(c.connection, golden.now)).toBe(c.syncDetail);
+  });
+});
+
+describe("Overview sentences (OverviewDisplay)", () => {
+  const w = golden.words;
+  it("constants", () => {
+    expect(OVERVIEW_REVIEW_CAPTION).toBe(w.reviewCaptionNone);
+    expect(OVERVIEW_SYNC_UP_TO_DATE).toBe(w.syncUpToDate);
+  });
+  it.each(w.counts)("count $n", (c) => {
+    expect(overviewReviewTitle(c.n)).toBe(c.reviewTitle);
+    expect(overviewReviewCaption(c.n)).toBe(c.reviewCaption);
+    expect(overviewSyncResult(c.n)).toBe(c.syncResult);
+  });
+  it.each(w.rows)("$merchant", (r) => {
+    const suggested = (r as { suggestedName?: string | null }).suggestedName ?? null;
+    expect(overviewReviewRowLine(suggested, r.date)).toBe(r.line);
+    expect(overviewChooseA11y(r.merchant)).toBe(r.chooseA11y);
+    if (suggested) {
+      const s = r as { confirmA11y: string; confirmed: string };
+      expect(overviewConfirmA11y(r.merchant, suggested)).toBe(s.confirmA11y);
+      expect(overviewConfirmed(r.merchant, suggested)).toBe(s.confirmed);
+    }
+  });
+  it.each(w.connectionNames)("$name", (c) => {
+    expect(overviewReauthTitle(c.name)).toBe(c.reauthTitle);
+    expect(overviewFixA11y(c.name)).toBe(c.fixA11y);
+    expect(overviewManageConnection(c.name)).toBe(c.manageConnection);
+  });
+  it.each(w.months)("$monthName", (m) => {
+    expect(overviewSpentIn(m.monthName)).toBe(m.spentIn);
+    expect(overviewBudgetBarLabel(m.monthName)).toBe(m.budgetBarLabel);
+  });
+  it.each(w.barStates)("$text", (b) => expect(overviewBudgetBarState(b.percent, b.leftText)).toBe(b.text));
+  it.each(w.loadErrorBodies.map((c, i) => ({ ...c, i })))("error body $i", (c) => {
+    const e = "offline" in c ? OFFLINE : fromCode(c.status!, c.code ?? null, c.message ?? null);
+    expect(overviewLoadErrorBody(e)).toBe(c.body);
+  });
+});

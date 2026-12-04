@@ -6,6 +6,8 @@ import connections from "../test/fixtures/connections.json" with { type: "json" 
 import devices from "../test/fixtures/devices.json" with { type: "json" };
 import labels from "../test/fixtures/labels.json" with { type: "json" };
 import me from "../test/fixtures/me.json" with { type: "json" };
+import overview from "../test/fixtures/overview-2026-11.json" with { type: "json" };
+import retirement from "../test/fixtures/retirement.json" with { type: "json" };
 import rules from "../test/fixtures/rules.json" with { type: "json" };
 import page1 from "../test/fixtures/transactions.json" with { type: "json" };
 
@@ -39,6 +41,8 @@ export async function mockApi(
     delayMs?: (method: string, path: string, body: unknown) => number;
     /** What the unfiltered summary (and an unfiltered bulk) says match, as if more rows existed than are loaded. */
     allCount?: number;
+    /** Answers first: a status + body, "hang" (never answers: a loading state), or undefined for the default. */
+    override?: (method: string, path: string, query: URLSearchParams) => { status: number; body?: unknown } | "hang" | undefined;
   } = {},
 ) {
   const rows: Txn[] = (options.rows ?? ((r) => r))(structuredClone(page1.items));
@@ -70,7 +74,28 @@ export async function mockApi(
     const json = (status: number, b?: unknown) =>
       route.fulfill({ status, headers: { ...CORS, "content-type": "application/json" }, body: b === undefined ? "" : JSON.stringify(b) });
     const get = req.method() === "GET";
+    const forced = options.override?.(req.method(), path, url.searchParams);
+    if (forced === "hang") return;
+    if (forced) return json(forced.status, forced.body);
     if (get && path === "/v1/me") return json(200, me);
+    if (get && path === "/v1/retirement") return json(200, retirement);
+    if (get && path === "/v1/overview") {
+      // November is the fixture (its review rows from the live rows, so a confirmed one leaves); other months are empty.
+      const month = url.searchParams.get("month") ?? "2026-11";
+      const review = rows.filter((t) => t.needsReview && t.date.startsWith(month));
+      if (month !== "2026-11") {
+        return json(200, {
+          ...overview,
+          month,
+          budget: { ...overview.budget, month, lines: [], totalSpentCents: 0, uncategorizedCents: 0, spentInBudgetedCents: 0, leftCents: overview.budget.totalBudgetCents, percent: 0, daysLeft: null },
+          needsReviewCount: 0,
+          uncategorizedCount: 0,
+          reviewPreview: [],
+        });
+      }
+      return json(200, { ...overview, needsReviewCount: review.length, reviewPreview: review.slice(0, 5) });
+    }
+    if (req.method() === "POST" && /^\/v1\/connections\/[^/]+\/sync$/.test(path)) return json(200, { added: 2, modified: 0, removed: 0 });
     if (get && path === "/v1/devices") return json(200, devices);
     if (get && path === "/v1/categories") return json(200, categories);
     if (get && path === "/v1/labels") return json(200, labels);

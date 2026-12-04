@@ -1,0 +1,577 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useMemo, useState } from "react";
+import { useOverview, useRetirement, useSyncAll, type Overview, type Retirement } from "@/data/overview";
+import { useCategories, useTxnWriter } from "@/data/transactions";
+import type { Txn } from "@/data/txnFilter";
+import {
+  budgetLineDisplay,
+  budgetSummary,
+  connectionSyncDetail,
+  connectionTitle,
+  formatMoney,
+  goalRowDisplay,
+  monthTitle,
+  overviewBudgetBarLabel as budgetBarLabel,
+  overviewBudgetBarState as budgetBarState,
+  overviewChooseA11y as chooseA11y,
+  overviewConfirmA11y as confirmA11y,
+  overviewConfirmed as confirmed,
+  overviewFixA11y as fixA11y,
+  overviewLoadErrorBody,
+  overviewManageConnection as manageConnection,
+  overviewReauthTitle as reauthTitle,
+  overviewReviewCaption as reviewCaption,
+  overviewReviewRowLine,
+  overviewReviewTitle as reviewTitle,
+  overviewSpentIn as spentIn,
+  overviewSyncResult as syncMessage,
+  recentMonths,
+  retirementOverview,
+  reviewQueueCount,
+  savingTotalText,
+  suggestedCategoryId,
+  topCategories,
+  weekdayDate,
+} from "@/display";
+import { PageHeader } from "@/shell/AppShell";
+import {
+  BudgetProgressBar,
+  BudgetProgressRow,
+  Button,
+  ButtonLink,
+  Card,
+  CaughtUpState,
+  ConnectionStatusText,
+  EmptyState,
+  ErrorState,
+  Icon,
+  IconLink,
+  InlineErrorBanner,
+  MonthSwitcher,
+  OverByText,
+  PendingChip,
+  SkeletonBlock,
+  useMediaQuery,
+  useToast,
+  type BudgetRowModel,
+} from "@/ui";
+import { localToday } from "../transactions/TransactionsScreen";
+import { OVERVIEW } from "./strings";
+import styles from "./OverviewScreen.module.css";
+
+/** How many review rows Overview shows inline (Android's OVERVIEW_REVIEW_ROWS). */
+const REVIEW_ROWS = 3;
+/** The month picker's range: this month and the 11 before (Android's month sheet). */
+const MONTH_OPTIONS = 12;
+const MONTH = /^\d{4}-\d{2}$/;
+
+type Connection = Overview["connections"][number];
+type Goal = Overview["goalsSummary"]["goals"][number];
+
+/**
+ * Overview (PLAN §3, wireframe 1; Android `feature/overview`): `?month=` picks the month (this month by default). Every
+ * Android card in Android's order: re-auth first, Spent, Top categories, Saving, Review, Retirement (directly above
+ * the account card, Matt's call), the account card. From 1024px the "act now" cards (Review, Saving) take the right
+ * column. Every number is the server's; the screen only words it.
+ */
+export function OverviewScreen() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const today = localToday();
+  const thisMonth = today.slice(0, 7);
+  const options = useMemo(() => recentMonths(today, MONTH_OPTIONS), [today]);
+  const param = params.get("month");
+  const month = param && MONTH.test(param) ? param : thisMonth;
+  const wide = useMediaQuery("(min-width: 1024px)");
+
+  const overview = useOverview(month);
+  const retirement = useRetirement();
+  const categories = useCategories();
+  const sync = useSyncAll();
+  const toast = useToast();
+  const writer = useTxnWriter();
+
+  // Rows confirmed here that the server's preview may still hold (hidden at once; Android's hiddenIds).
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+  const hide = (id: string, on: boolean) =>
+    setHidden((s) => {
+      const n = new Set(s);
+      if (on) n.add(id);
+      else n.delete(id);
+      return n;
+    });
+
+  const pickMonth = useCallback(
+    (m: string) => router.push(m === thisMonth ? pathname : `${pathname}?month=${m}`, { scroll: false }),
+    [router, pathname, thisMonth],
+  );
+
+  const categoryName = (id: string) => categories.data?.find((c) => c.id === id)?.name ?? null;
+
+  /** One click: keep the suggested category and mark it reviewed. Instant; back on failure; Undo in the toast. */
+  const confirm = async (row: Txn, category: string) => {
+    hide(row.id, true);
+    const r = await writer.markReviewed(row);
+    if (!r.ok) {
+      hide(row.id, false);
+      toast.show({ message: r.error.message });
+      return;
+    }
+    toast.show({
+      message: confirmed(row.merchant, category),
+      actionLabel: "Undo",
+      onAction: async () => {
+        const u = await writer.restore(row);
+        hide(row.id, false);
+        if (!u.ok) toast.show({ message: u.error.message });
+      },
+    });
+  };
+
+  const runSync = () =>
+    sync.mutate(undefined, {
+      onSuccess: (t) => toast.show({ message: syncMessage(t.added) }),
+      onError: (e) => toast.show({ message: e.readMessage }),
+    });
+
+  const data = overview.data;
+  const body = (() => {
+    if (!data) {
+      return overview.error ? (
+        <ErrorState message={overviewLoadErrorBody(overview.error)} onRetry={() => void overview.refetch()} retrying={overview.isFetching} />
+      ) : (
+        <OverviewSkeleton wide={wide} />
+      );
+    }
+    if (data.connections.length === 0) {
+      return <EmptyState icon="Bank" title={OVERVIEW.linkTitle} body={OVERVIEW.linkBody} actionLabel={OVERVIEW.linkAction} onAction={() => router.push("/accounts/")} />;
+    }
+    const current = data.month === thisMonth;
+    const preview = data.reviewPreview.filter((t) => !hidden.has(t.id));
+    const reviewCount = Math.max(0, data.needsReviewCount - data.reviewPreview.filter((t) => hidden.has(t.id)).length);
+    const reauth = data.connections.filter((c) => c.status === "needs_reauth");
+    const goals = current ? data.goalsSummary.goals : [];
+    const cards = {
+      spent: <SpentCard key="spent" data={data} current={current} />,
+      top: <TopCategoriesCard key="top" data={data} />,
+      saving: goals.length ? <SavingCard key="saving" goals={goals} total={savingTotalText(data.goalsSummary)} /> : null,
+      review: (
+        <ReviewCard
+          key="review"
+          count={reviewCount}
+          uncategorized={data.uncategorizedCount}
+          rows={preview.slice(0, REVIEW_ROWS)}
+          categoryName={categoryName}
+          onConfirm={confirm}
+        />
+      ),
+      retirement: retirement.data ? <RetirementCard key="retirement" plan={retirement.data} /> : null,
+      account: <AccountCard key="account" connections={data.connections} now={overview.dataUpdatedAt ? new Date(overview.dataUpdatedAt) : new Date()} />,
+    };
+    return (
+      <div className={styles.page} aria-busy={overview.isPlaceholderData || undefined}>
+        {overview.error ? <InlineErrorBanner message={overview.error.readMessage} onRetry={() => void overview.refetch()} /> : null}
+        {/* A paused connection is the most urgent thing here: first, with the fix one click away. */}
+        {reauth.map((c) => (
+          <ReauthCard key={c.id} connection={c} />
+        ))}
+        {wide ? (
+          <div className={styles.columns}>
+            <div className={styles.column}>
+              {cards.spent}
+              {cards.top}
+              {cards.retirement}
+              {cards.account}
+            </div>
+            <div className={styles.column}>
+              {cards.review}
+              {cards.saving}
+            </div>
+          </div>
+        ) : (
+          <div className={styles.column}>
+            {cards.spent}
+            {cards.top}
+            {cards.saving}
+            {cards.review}
+            {cards.retirement}
+            {cards.account}
+          </div>
+        )}
+      </div>
+    );
+  })();
+
+  return (
+    <>
+      <PageHeader
+        title={OVERVIEW.title}
+        actions={
+          <>
+            <MonthSwitcher month={month} options={options} onChange={pickMonth} />
+            <Button icon="Sync" onClick={runSync} loading={sync.isPending} loadingText={OVERVIEW.syncing}>
+              {OVERVIEW.syncNow}
+            </Button>
+          </>
+        }
+      />
+      {body}
+    </>
+  );
+}
+
+// ---------- Cards ----------
+
+function SpentCard({ data, current }: { data: Overview; current: boolean }) {
+  const s = budgetSummary(data.budget);
+  const monthName = monthTitle(data.month).split(" ")[0]!;
+  return (
+    <Card as="section" className={styles.spent} aria-labelledby="overview-spent">
+      <div className={styles.spentHead}>
+        <h2 id="overview-spent" className={styles.eyebrow}>
+          {spentIn(monthName)}
+        </h2>
+        {s.daysLeftText ? <span className={styles.caption}>{s.daysLeftText}</span> : null}
+      </div>
+      <p className={styles.hero}>
+        <span className={`${styles.heroAmount} num`}>{s.totalSpentText}</span> <span className={styles.caption}>{s.totalCaption}</span>
+      </p>
+      {s.hasBudgets ? (
+        <>
+          <BudgetProgressBar percent={s.percent} over={s.over} size="large" label={budgetBarLabel(monthName)} valueText={budgetBarState(s.percent, s.leftText)} />
+          <p className={styles.budgetLine}>
+            <span className="num">
+              <strong>{s.spentText}</strong> <span className={styles.muted}>{s.ofText}</span>
+            </span>
+            {s.over ? <OverByText>{s.leftText}</OverByText> : <span className={`${styles.muted} num`}>{s.leftText}</span>}
+          </p>
+        </>
+      ) : null}
+      {current ? (
+        <div>
+          <ButtonLink href="/transactions/" variant="text" icon="Clock" className={styles.pullLeft}>
+            {OVERVIEW.recent}
+          </ButtonLink>
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
+function TopCategoriesCard({ data }: { data: Overview }) {
+  const lines = topCategories(data.budget.lines);
+  return (
+    <section className={`${styles.listCard}`} aria-labelledby="overview-top">
+      <div className={styles.listHead}>
+        <h2 id="overview-top" className={styles.cardTitle}>
+          {OVERVIEW.topCategories}
+        </h2>
+        <ButtonLink href={`/budgets/?month=${data.month}`} variant="text">
+          {OVERVIEW.seeBudgets}
+        </ButtonLink>
+      </div>
+      {lines.length === 0 ? (
+        <p className={styles.emptyLine}>{OVERVIEW.topCategoriesEmpty}</p>
+      ) : (
+        <ul className={styles.rows}>
+          {lines.map((l) => {
+            const d = budgetLineDisplay(l);
+            const model: BudgetRowModel = { ...d, rollsOver: l.rollover };
+            return (
+              <li key={l.categoryId}>
+                <BudgetProgressRow model={model} showRollover={false} href={`/transactions/?month=${data.month}&category=${encodeURIComponent(l.categoryId)}`} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function SavingCard({ goals, total }: { goals: readonly Goal[]; total: string | null }) {
+  return (
+    <section className={styles.listCard} aria-labelledby="overview-saving">
+      <div className={styles.listHead}>
+        <div className={styles.listHeadText}>
+          <h2 id="overview-saving" className={styles.cardTitle}>
+            {OVERVIEW.saving}
+          </h2>
+          {total ? <p className={`${styles.caption} num`}>{total}</p> : null}
+        </div>
+        <ButtonLink href="/budgets/?view=saving" variant="text">
+          {OVERVIEW.allGoals}
+        </ButtonLink>
+      </div>
+      <ul className={styles.rows}>
+        {goals.map((g) => {
+          const d = goalRowDisplay(g);
+          const model: BudgetRowModel = {
+            name: d.name,
+            spentText: d.savedText,
+            ofText: d.ofText,
+            statusText: d.statusText,
+            over: false,
+            percent: d.percent,
+            accessibilityText: d.accessibilityText,
+            done: d.reached,
+            paused: d.savingPaused,
+          };
+          return (
+            <li key={g.id}>
+              <BudgetProgressRow model={model} href={`/budgets/?view=saving&goal=${encodeURIComponent(g.id)}`} />
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function ReviewCard({
+  count,
+  uncategorized,
+  rows,
+  categoryName,
+  onConfirm,
+}: {
+  count: number;
+  uncategorized: number;
+  rows: readonly Txn[];
+  categoryName: (id: string) => string | null;
+  onConfirm: (row: Txn, category: string) => void;
+}) {
+  if (count === 0) return <CaughtUpState text={OVERVIEW.caughtUp} />;
+  return (
+    <section className={`${styles.listCard} ${styles.review}`} aria-labelledby="overview-review">
+      <div className={styles.reviewHead}>
+        <span className={styles.reviewTile} aria-hidden="true">
+          <Icon name="CheckCircle" size={22} />
+        </span>
+        <div className={styles.reviewHeadText}>
+          <h2 id="overview-review" className={styles.strong}>
+            {reviewTitle(count)}
+          </h2>
+          <p className={styles.caption}>{reviewCaption(uncategorized)}</p>
+        </div>
+        {/* The whole band opens Review (the link's hit area covers it). */}
+        <Link href="/review/" className={styles.reviewAll} aria-label={`${OVERVIEW.reviewAll}, ${reviewQueueCount(count)}`}>
+          {OVERVIEW.reviewAll}
+          <Icon name="ChevronRight" size={16} />
+        </Link>
+      </div>
+      <ul className={styles.rows}>
+        {rows.map((t) => (
+          <ReviewRow key={t.id} row={t} categoryName={categoryName} onConfirm={onConfirm} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ReviewRow({ row, categoryName, onConfirm }: { row: Txn; categoryName: (id: string) => string | null; onConfirm: (row: Txn, category: string) => void }) {
+  const suggestedId = suggestedCategoryId(row);
+  const suggested = suggestedId ? categoryName(suggestedId) : null;
+  const date = weekdayDate(row.date);
+  const href = `/review/?id=${encodeURIComponent(row.id)}`;
+  return (
+    <li className={styles.reviewItem}>
+      <div className={styles.reviewRow}>
+        <Link href={href} className={styles.reviewBody}>
+          <span className={styles.reviewText}>
+            <span className={styles.merchant}>{row.merchant}</span>
+            <span className={styles.caption}>{overviewReviewRowLine(suggested, date)}</span>
+            {row.pending ? (
+              <span className={styles.chipLine}>
+                <PendingChip />
+              </span>
+            ) : null}
+          </span>
+          <span className={`${styles.amount} num ${row.pending ? styles.muted : ""}`}>{formatMoney(row.amountCents)}</span>
+        </Link>
+        <span className={styles.reviewAction}>
+          {suggested ? (
+            <Button size="small" icon="Check" emphasis aria-label={confirmA11y(row.merchant, suggested)} onClick={() => onConfirm(row, suggested)}>
+              {OVERVIEW.confirm}
+            </Button>
+          ) : (
+            <ButtonLink href={href} size="small" aria-label={chooseA11y(row.merchant)}>
+              {OVERVIEW.choose}
+            </ButtonLink>
+          )}
+        </span>
+      </div>
+    </li>
+  );
+}
+
+/** Retirement, directly above the account card: today's balance and the monthly income after tax; one link. */
+function RetirementCard({ plan }: { plan: Retirement }) {
+  const o = plan.people.length ? retirementOverview(plan.projection) : null;
+  if (!o) {
+    return (
+      <Card as="section" title={OVERVIEW.retirementTitle} className={styles.retirementSetUp}>
+        <p className={styles.bodyMuted}>{OVERVIEW.retirementBody}</p>
+        <div>
+          <ButtonLink href="/retirement/" variant="text" icon="Plus" aria-label={OVERVIEW.retirementAddA11y} className={styles.pullLeft}>
+            {OVERVIEW.retirementAdd}
+          </ButtonLink>
+        </div>
+      </Card>
+    );
+  }
+  return (
+    <Link href="/retirement/" className={styles.retirement} aria-label={o.description}>
+      <span className={styles.retirementHead}>
+        <span className={styles.eyebrow}>{o.title}</span>
+        <Icon name="ChevronRight" size={20} className={styles.mutedIcon} />
+      </span>
+      <span className={`${styles.retirementAmount} num`}>{o.balance}</span>
+      <span className={`${styles.small} num`}>
+        <strong>{o.monthly}</strong> <span className={styles.muted}>{o.rest}</span>
+      </span>
+    </Link>
+  );
+}
+
+/** Re-auth surfaced first: warning tile, what's wrong, one click to fix it. */
+function ReauthCard({ connection }: { connection: Connection }) {
+  const name = connectionTitle(connection);
+  return (
+    <Card as="section" className={styles.reauth} aria-labelledby={`reauth-${connection.id}`}>
+      <div className={styles.reauthHead}>
+        <span className={styles.warningTile} aria-hidden="true">
+          <Icon name="Warning" size={22} />
+        </span>
+        <div>
+          <h2 id={`reauth-${connection.id}`} className={styles.strong}>
+            {reauthTitle(name)}
+          </h2>
+          <p className={styles.caption}>{OVERVIEW.reauthBody}</p>
+        </div>
+      </div>
+      {/* Plaid Link (update mode) comes with Accounts (P2); until then Fix opens Accounts. */}
+      <ButtonLink href="/accounts/" variant="primary" fullWidth aria-label={fixA11y(name)}>
+        {OVERVIEW.reauthAction}
+      </ButtonLink>
+    </Card>
+  );
+}
+
+function AccountCard({ connections, now }: { connections: readonly Connection[]; now: Date }) {
+  return (
+    <ul className={`${styles.listCard} ${styles.rows}`} aria-label={OVERVIEW.syncSection}>
+      {connections.map((c) => {
+        const name = connectionTitle(c);
+        const reauth = c.status === "needs_reauth";
+        return (
+          <li key={c.id} className={styles.syncRow}>
+            <Icon name="Accounts" size={22} className={styles.mutedIcon} />
+            <span className={styles.syncText}>
+              <span className={styles.syncTitle}>{name}</span>
+              <ConnectionStatusText state={reauth ? "needs_reauth" : "connected"} detail={reauth ? null : connectionSyncDetail(c, now)} compact />
+            </span>
+            {reauth ? (
+              <ButtonLink href="/accounts/" size="small" aria-label={fixA11y(name)}>
+                {OVERVIEW.fix}
+              </ButtonLink>
+            ) : (
+              <IconLink href="/accounts/" icon="ChevronRight" outlined label={manageConnection(name)} />
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+// ---------- Loading ----------
+
+/** The first load: the Spent, Top categories and Review cards' shapes (Android's OverviewSkeleton). */
+function OverviewSkeleton({ wide }: { wide: boolean }) {
+  const spent = (
+    <Card className={styles.skeletonCard}>
+      <div className={styles.skeletonRow}>
+        <SkeletonBlock width="7.5rem" height="0.75rem" />
+        <SkeletonBlock width="4.5rem" height="0.75rem" strong={false} />
+      </div>
+      <div className={styles.skeletonRow}>
+        <SkeletonBlock width="9.5rem" height="2rem" shape="control" />
+        <SkeletonBlock width="5.5rem" height="0.75rem" strong={false} />
+      </div>
+      <SkeletonBlock height="0.625rem" />
+      <div className={styles.skeletonRow}>
+        <SkeletonBlock width="8rem" height="0.75rem" />
+        <SkeletonBlock width="5rem" height="0.75rem" strong={false} />
+      </div>
+    </Card>
+  );
+  const top = (
+    <div className={styles.listCard}>
+      <div className={`${styles.skeletonRow} ${styles.skeletonHead}`}>
+        <SkeletonBlock width="8.25rem" height="1rem" />
+        <SkeletonBlock width="4.5rem" height="0.75rem" strong={false} />
+      </div>
+      <div className={styles.rows}>
+        {["7rem", "5.25rem", "8rem", "6rem"].map((w, i) => (
+          <div key={w} className={styles.skeletonLine}>
+            <div className={styles.skeletonCol}>
+              <SkeletonBlock width={w} height="0.75rem" />
+              <SkeletonBlock height="0.375rem" />
+            </div>
+            <div className={`${styles.skeletonCol} ${styles.skeletonEnd}`}>
+              <SkeletonBlock width={i % 2 === 0 ? "7rem" : "6rem"} height="0.75rem" />
+              <SkeletonBlock width="4.5rem" height="0.625rem" strong={false} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+  const review = (
+    <div className={styles.listCard}>
+      <div className={`${styles.skeletonRow} ${styles.skeletonHead}`}>
+        <SkeletonBlock width="2.5rem" height="2.5rem" strong={false} />
+        <div className={styles.skeletonCol}>
+          <SkeletonBlock width="9rem" height="0.875rem" />
+          <SkeletonBlock width="11.5rem" height="0.625rem" strong={false} />
+        </div>
+      </div>
+      <div className={styles.rows}>
+        {["7.5rem", "6rem"].map((w) => (
+          <div key={w} className={styles.skeletonLine}>
+            <div className={styles.skeletonCol}>
+              <SkeletonBlock width={w} height="0.75rem" />
+              <SkeletonBlock width="9.5rem" height="0.625rem" strong={false} />
+            </div>
+            <SkeletonBlock width="3.5rem" height="0.75rem" />
+            <SkeletonBlock width="5rem" height="2rem" strong={false} shape="control" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+  return (
+    <div role="status" aria-label={OVERVIEW.loading} className={styles.skeleton}>
+      {wide ? (
+        <div className={styles.columns}>
+          <div className={styles.column}>
+            {spent}
+            {top}
+          </div>
+          <div className={styles.column}>{review}</div>
+        </div>
+      ) : (
+        <div className={styles.column}>
+          {spent}
+          {top}
+          {review}
+        </div>
+      )}
+    </div>
+  );
+}

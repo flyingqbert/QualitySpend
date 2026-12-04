@@ -1,0 +1,2914 @@
+{
+  "today": "2026-11-28",
+  "now": "2026-11-28T21:00:00Z",
+  "summaries": [
+    {
+      "budget": {
+        "month": "2026-11",
+        "lines": [
+          {
+            "categoryId": "cat-groceries",
+            "categoryName": "Groceries",
+            "budgetCents": 90000,
+            "carryInCents": 0,
+            "spentCents": 74218,
+            "remainingCents": 15782,
+            "rollover": true,
+            "colorSlot": 0,
+            "status": "under",
+            "percent": 82
+          },
+          {
+            "categoryId": "cat-dining",
+            "categoryName": "Dining out",
+            "budgetCents": 35000,
+            "carryInCents": 0,
+            "spentCents": 38940,
+            "remainingCents": -3940,
+            "rollover": false,
+            "colorSlot": 1,
+            "status": "over",
+            "percent": 111
+          },
+          {
+            "categoryId": "cat-gas",
+            "categoryName": "Gas & transit",
+            "budgetCents": 25000,
+            "carryInCents": 0,
+            "spentCents": 16822,
+            "remainingCents": 8178,
+            "rollover": false,
+            "colorSlot": 5,
+            "status": "under",
+            "percent": 67
+          },
+          {
+            "categoryId": "cat-household",
+            "categoryName": "Household",
+            "budgetCents": 30000,
+            "carryInCents": 0,
+            "spentCents": 21105,
+            "remainingCents": 8895,
+            "rollover": true,
+            "colorSlot": 4,
+            "status": "under",
+            "percent": 70
+          },
+          {
+            "categoryId": "cat-kids",
+            "categoryName": "Kids & school",
+            "budgetCents": 40000,
+            "carryInCents": 0,
+            "spentCents": 28690,
+            "remainingCents": 11310,
+            "rollover": true,
+            "colorSlot": 3,
+            "status": "under",
+            "percent": 72
+          },
+          {
+            "categoryId": "cat-entertainment",
+            "categoryName": "Entertainment",
+            "budgetCents": 15000,
+            "carryInCents": 0,
+            "spentCents": 9748,
+            "remainingCents": 5252,
+            "rollover": false,
+            "colorSlot": null,
+            "status": "under",
+            "percent": 65
+          },
+          {
+            "categoryId": "cat-shopping",
+            "categoryName": "Shopping",
+            "budgetCents": 45000,
+            "carryInCents": 0,
+            "spentCents": 28914,
+            "remainingCents": 16086,
+            "rollover": false,
+            "colorSlot": 2,
+            "status": "under",
+            "percent": 64
+          }
+        ],
+        "totalBudgetCents": 280000,
+        "totalSpentCents": 221936,
+        "uncategorizedCents": 3499,
+        "spentInBudgetedCents": 218437,
+        "leftCents": 61563,
+        "percent": 78,
+        "asOf": "2026-11-28",
+        "daysLeft": 2
+      },
+      "today": "2026-11-28",
+      "hasBudgets": true,
+      "daysLeftText": "2 days left",
+      "totalSpentText": "$2,219.36",
+      "totalCaption": "total, incl. $34.99 uncategorized",
+      "spentText": "$2,184.37",
+      "ofText": "of $2,800 · 78%",
+      "leftText": "$615.63 left",
+      "over": false,
+      "percent": 78
+    },
+    {
+      "budget": {
+        "month": "2026-11",
+        "lines": [
+          {
+            "categoryId": "cat-groceries",
+            "categoryName": "Groceries",
+            "budgetCents": 90000,
+            "carryInCents": 0,
+            "spentCents": 74218,
+            "remainingCents": 15782,
+            "rollover": true,
+            "colorSlot": 0,
+            "status": "under",
+            "percent": 82
+          },
+          {
+            "categoryId": "cat-dining",
+            "categoryName": "Dining out",
+            "budgetCents": 35000,
+            "carryInCents": 0,
+            "spentCents": 38940,
+            "remainingCents": -3940,
+            "rollover": false,
+            "colorSlot": 1,
+            "status": "over",
+            "percent": 111
+          },
+          {
+            "categoryId": "cat-gas",
+            "categoryName": "Gas & transit",
+            "budgetCents": 25000,
+            "carryInCents": 0,
+            "spentCents": 16822,
+            "remainingCents": 8178,
+            "rollover": false,
+            "colorSlot": 5,
+            "status": "under",
+            "percent": 67
+          },
+          {
+            "categoryId": "cat-household",
+            "categoryName": "Household",
+            "budgetCents": 30000,
+            "carryInCents": 0,
+            "spentCents": 21105,
+            "remainingCents": 8895,
+            "rollover": true,
+            "colorSlot": 4,
+            "status": "under",
+            "percent": 70
+          },
+          {
+            "categoryId": "cat-kids",
+            "categoryName": "Kids & school",
+            "budgetCents": 40000,
+            "carryInCents": 0,
+            "spentCents": 28690,
+            "remainingCents": 11310,
+            "rollover": true,
+            "colorSlot": 3,
+            "status": "under",
+            "percent": 72
+          },
+          {
+            "categoryId": "cat-entertainment",
+            "categoryName": "Entertainment",
+            "budgetCents": 15000,
+            "carryInCents": 0,
+            "spentCents": 9748,
+            "remainingCents": 5252,
+            "rollover": false,
+            "colorSlot": null,
+            "status": "under",
+            "percent": 65
+          },
+          {
+            "categoryId": "cat-shopping",
+            "categoryName": "Shopping",
+            "budgetCents": 45000,
+            "carryInCents": 0,
+            "spentCents": 28914,
+            "remainingCents": 16086,
+            "rollover": false,
+            "colorSlot": 2,
+            "status": "under",
+            "percent": 64
+          }
+        ],
+        "totalBudgetCents": 280000,
+        "totalSpentCents": 221936,
+        "uncategorizedCents": 3499,
+        "spentInBudgetedCents": 218437,
+        "leftCents": 61563,
+        "percent": 78,
+        "asOf": "2026-12-01",
+        "daysLeft": null
+      },
+      "today": "2026-12-01",
+      "hasBudgets": true,
+      "daysLeftText": null,
+      "totalSpentText": "$2,219.36",
+      "totalCaption": "total, incl. $34.99 uncategorized",
+      "spentText": "$2,184.37",
+      "ofText": "of $2,800 · 78%",
+      "leftText": "$615.63 left",
+      "over": false,
+      "percent": 78
+    },
+    {
+      "budget": {
+        "month": "2026-11",
+        "lines": [
+          {
+            "categoryId": "cat-groceries",
+            "categoryName": "Groceries",
+            "budgetCents": 90000,
+            "carryInCents": 0,
+            "spentCents": 74218,
+            "remainingCents": 15782,
+            "rollover": true,
+            "colorSlot": 0,
+            "status": "under",
+            "percent": 82
+          },
+          {
+            "categoryId": "cat-dining",
+            "categoryName": "Dining out",
+            "budgetCents": 35000,
+            "carryInCents": 0,
+            "spentCents": 38940,
+            "remainingCents": -3940,
+            "rollover": false,
+            "colorSlot": 1,
+            "status": "over",
+            "percent": 111
+          },
+          {
+            "categoryId": "cat-gas",
+            "categoryName": "Gas & transit",
+            "budgetCents": 25000,
+            "carryInCents": 0,
+            "spentCents": 16822,
+            "remainingCents": 8178,
+            "rollover": false,
+            "colorSlot": 5,
+            "status": "under",
+            "percent": 67
+          },
+          {
+            "categoryId": "cat-household",
+            "categoryName": "Household",
+            "budgetCents": 30000,
+            "carryInCents": 0,
+            "spentCents": 21105,
+            "remainingCents": 8895,
+            "rollover": true,
+            "colorSlot": 4,
+            "status": "under",
+            "percent": 70
+          },
+          {
+            "categoryId": "cat-kids",
+            "categoryName": "Kids & school",
+            "budgetCents": 40000,
+            "carryInCents": 0,
+            "spentCents": 28690,
+            "remainingCents": 11310,
+            "rollover": true,
+            "colorSlot": 3,
+            "status": "under",
+            "percent": 72
+          },
+          {
+            "categoryId": "cat-entertainment",
+            "categoryName": "Entertainment",
+            "budgetCents": 15000,
+            "carryInCents": 0,
+            "spentCents": 9748,
+            "remainingCents": 5252,
+            "rollover": false,
+            "colorSlot": null,
+            "status": "under",
+            "percent": 65
+          },
+          {
+            "categoryId": "cat-shopping",
+            "categoryName": "Shopping",
+            "budgetCents": 45000,
+            "carryInCents": 0,
+            "spentCents": 28914,
+            "remainingCents": 16086,
+            "rollover": false,
+            "colorSlot": 2,
+            "status": "under",
+            "percent": 64
+          }
+        ],
+        "totalBudgetCents": 200000,
+        "totalSpentCents": 221936,
+        "uncategorizedCents": 3499,
+        "spentInBudgetedCents": 218437,
+        "leftCents": -18437,
+        "percent": 109,
+        "asOf": "2026-11-28",
+        "daysLeft": 2
+      },
+      "today": "2026-11-28",
+      "hasBudgets": true,
+      "daysLeftText": "2 days left",
+      "totalSpentText": "$2,219.36",
+      "totalCaption": "total, incl. $34.99 uncategorized",
+      "spentText": "$2,184.37",
+      "ofText": "of $2,000 · 109%",
+      "leftText": "Over by $184.37",
+      "over": true,
+      "percent": 109
+    },
+    {
+      "budget": {
+        "month": "2026-11",
+        "lines": [
+          {
+            "categoryId": "cat-groceries",
+            "categoryName": "Groceries",
+            "budgetCents": 90000,
+            "carryInCents": 0,
+            "spentCents": 74218,
+            "remainingCents": 15782,
+            "rollover": true,
+            "colorSlot": 0,
+            "status": "under",
+            "percent": 82
+          },
+          {
+            "categoryId": "cat-dining",
+            "categoryName": "Dining out",
+            "budgetCents": 35000,
+            "carryInCents": 0,
+            "spentCents": 38940,
+            "remainingCents": -3940,
+            "rollover": false,
+            "colorSlot": 1,
+            "status": "over",
+            "percent": 111
+          },
+          {
+            "categoryId": "cat-gas",
+            "categoryName": "Gas & transit",
+            "budgetCents": 25000,
+            "carryInCents": 0,
+            "spentCents": 16822,
+            "remainingCents": 8178,
+            "rollover": false,
+            "colorSlot": 5,
+            "status": "under",
+            "percent": 67
+          },
+          {
+            "categoryId": "cat-household",
+            "categoryName": "Household",
+            "budgetCents": 30000,
+            "carryInCents": 0,
+            "spentCents": 21105,
+            "remainingCents": 8895,
+            "rollover": true,
+            "colorSlot": 4,
+            "status": "under",
+            "percent": 70
+          },
+          {
+            "categoryId": "cat-kids",
+            "categoryName": "Kids & school",
+            "budgetCents": 40000,
+            "carryInCents": 0,
+            "spentCents": 28690,
+            "remainingCents": 11310,
+            "rollover": true,
+            "colorSlot": 3,
+            "status": "under",
+            "percent": 72
+          },
+          {
+            "categoryId": "cat-entertainment",
+            "categoryName": "Entertainment",
+            "budgetCents": 15000,
+            "carryInCents": 0,
+            "spentCents": 9748,
+            "remainingCents": 5252,
+            "rollover": false,
+            "colorSlot": null,
+            "status": "under",
+            "percent": 65
+          },
+          {
+            "categoryId": "cat-shopping",
+            "categoryName": "Shopping",
+            "budgetCents": 45000,
+            "carryInCents": 0,
+            "spentCents": 28914,
+            "remainingCents": 16086,
+            "rollover": false,
+            "colorSlot": 2,
+            "status": "under",
+            "percent": 64
+          }
+        ],
+        "totalBudgetCents": 280000,
+        "totalSpentCents": 221936,
+        "uncategorizedCents": 0,
+        "spentInBudgetedCents": 218437,
+        "leftCents": 61563,
+        "percent": 78,
+        "asOf": "2026-11-30",
+        "daysLeft": 0
+      },
+      "today": "2026-11-30",
+      "hasBudgets": true,
+      "daysLeftText": "Last day",
+      "totalSpentText": "$2,219.36",
+      "totalCaption": "total",
+      "spentText": "$2,184.37",
+      "ofText": "of $2,800 · 78%",
+      "leftText": "$615.63 left",
+      "over": false,
+      "percent": 78
+    },
+    {
+      "budget": {
+        "month": "2026-11",
+        "lines": [
+          {
+            "categoryId": "cat-groceries",
+            "categoryName": "Groceries",
+            "budgetCents": null,
+            "carryInCents": 0,
+            "spentCents": 74218,
+            "remainingCents": null,
+            "rollover": true,
+            "colorSlot": 0,
+            "status": "no_budget",
+            "percent": null
+          },
+          {
+            "categoryId": "cat-dining",
+            "categoryName": "Dining out",
+            "budgetCents": null,
+            "carryInCents": 0,
+            "spentCents": 38940,
+            "remainingCents": null,
+            "rollover": false,
+            "colorSlot": 1,
+            "status": "no_budget",
+            "percent": null
+          },
+          {
+            "categoryId": "cat-gas",
+            "categoryName": "Gas & transit",
+            "budgetCents": null,
+            "carryInCents": 0,
+            "spentCents": 16822,
+            "remainingCents": null,
+            "rollover": false,
+            "colorSlot": 5,
+            "status": "no_budget",
+            "percent": null
+          },
+          {
+            "categoryId": "cat-household",
+            "categoryName": "Household",
+            "budgetCents": null,
+            "carryInCents": 0,
+            "spentCents": 21105,
+            "remainingCents": null,
+            "rollover": true,
+            "colorSlot": 4,
+            "status": "no_budget",
+            "percent": null
+          },
+          {
+            "categoryId": "cat-kids",
+            "categoryName": "Kids & school",
+            "budgetCents": null,
+            "carryInCents": 0,
+            "spentCents": 28690,
+            "remainingCents": null,
+            "rollover": true,
+            "colorSlot": 3,
+            "status": "no_budget",
+            "percent": null
+          },
+          {
+            "categoryId": "cat-entertainment",
+            "categoryName": "Entertainment",
+            "budgetCents": null,
+            "carryInCents": 0,
+            "spentCents": 9748,
+            "remainingCents": null,
+            "rollover": false,
+            "colorSlot": null,
+            "status": "no_budget",
+            "percent": null
+          },
+          {
+            "categoryId": "cat-shopping",
+            "categoryName": "Shopping",
+            "budgetCents": null,
+            "carryInCents": 0,
+            "spentCents": 28914,
+            "remainingCents": null,
+            "rollover": false,
+            "colorSlot": 2,
+            "status": "no_budget",
+            "percent": null
+          }
+        ],
+        "totalBudgetCents": 0,
+        "totalSpentCents": 221936,
+        "uncategorizedCents": 3499,
+        "spentInBudgetedCents": 0,
+        "leftCents": 0,
+        "percent": 0,
+        "asOf": "2026-11-28",
+        "daysLeft": 2
+      },
+      "today": "2026-11-28",
+      "hasBudgets": false,
+      "daysLeftText": "2 days left",
+      "totalSpentText": "$2,219.36",
+      "totalCaption": "total, incl. $34.99 uncategorized",
+      "spentText": "$0.00",
+      "ofText": "of $0 · 0%",
+      "leftText": "$0.00 left",
+      "over": false,
+      "percent": 0
+    }
+  ],
+  "topCategoryIds": [
+    "cat-groceries",
+    "cat-dining",
+    "cat-shopping",
+    "cat-kids"
+  ],
+  "lines": [
+    {
+      "line": {
+        "categoryId": "cat-groceries",
+        "categoryName": "Groceries",
+        "budgetCents": 90000,
+        "carryInCents": 0,
+        "spentCents": 74218,
+        "remainingCents": 15782,
+        "rollover": true,
+        "colorSlot": 0,
+        "status": "under",
+        "percent": 82
+      },
+      "name": "Groceries",
+      "spentText": "$742.18",
+      "ofText": "of $900",
+      "statusText": "$157.82 left",
+      "over": false,
+      "percent": 82,
+      "accessibilityText": "Groceries, $742.18 of $900, $157.82 left, 82% of budget"
+    },
+    {
+      "line": {
+        "categoryId": "cat-dining",
+        "categoryName": "Dining out",
+        "budgetCents": 35000,
+        "carryInCents": 0,
+        "spentCents": 38940,
+        "remainingCents": -3940,
+        "rollover": false,
+        "colorSlot": 1,
+        "status": "over",
+        "percent": 111
+      },
+      "name": "Dining out",
+      "spentText": "$389.40",
+      "ofText": "of $350",
+      "statusText": "Over by $39.40",
+      "over": true,
+      "percent": 111,
+      "accessibilityText": "Dining out, $389.40 of $350, over by $39.40, 111% of budget"
+    },
+    {
+      "line": {
+        "categoryId": "cat-gas",
+        "categoryName": "Gas & transit",
+        "budgetCents": 25000,
+        "carryInCents": 0,
+        "spentCents": 16822,
+        "remainingCents": 8178,
+        "rollover": false,
+        "colorSlot": 5,
+        "status": "under",
+        "percent": 67
+      },
+      "name": "Gas & transit",
+      "spentText": "$168.22",
+      "ofText": "of $250",
+      "statusText": "$81.78 left",
+      "over": false,
+      "percent": 67,
+      "accessibilityText": "Gas & transit, $168.22 of $250, $81.78 left, 67% of budget"
+    },
+    {
+      "line": {
+        "categoryId": "cat-household",
+        "categoryName": "Household",
+        "budgetCents": 30000,
+        "carryInCents": 0,
+        "spentCents": 21105,
+        "remainingCents": 8895,
+        "rollover": true,
+        "colorSlot": 4,
+        "status": "under",
+        "percent": 70
+      },
+      "name": "Household",
+      "spentText": "$211.05",
+      "ofText": "of $300",
+      "statusText": "$88.95 left",
+      "over": false,
+      "percent": 70,
+      "accessibilityText": "Household, $211.05 of $300, $88.95 left, 70% of budget"
+    },
+    {
+      "line": {
+        "categoryId": "cat-kids",
+        "categoryName": "Kids & school",
+        "budgetCents": 40000,
+        "carryInCents": 0,
+        "spentCents": 28690,
+        "remainingCents": 11310,
+        "rollover": true,
+        "colorSlot": 3,
+        "status": "under",
+        "percent": 72
+      },
+      "name": "Kids & school",
+      "spentText": "$286.90",
+      "ofText": "of $400",
+      "statusText": "$113.10 left",
+      "over": false,
+      "percent": 72,
+      "accessibilityText": "Kids & school, $286.90 of $400, $113.10 left, 72% of budget"
+    },
+    {
+      "line": {
+        "categoryId": "cat-entertainment",
+        "categoryName": "Entertainment",
+        "budgetCents": 15000,
+        "carryInCents": 0,
+        "spentCents": 9748,
+        "remainingCents": 5252,
+        "rollover": false,
+        "colorSlot": null,
+        "status": "under",
+        "percent": 65
+      },
+      "name": "Entertainment",
+      "spentText": "$97.48",
+      "ofText": "of $150",
+      "statusText": "$52.52 left",
+      "over": false,
+      "percent": 65,
+      "accessibilityText": "Entertainment, $97.48 of $150, $52.52 left, 65% of budget"
+    },
+    {
+      "line": {
+        "categoryId": "cat-shopping",
+        "categoryName": "Shopping",
+        "budgetCents": 45000,
+        "carryInCents": 0,
+        "spentCents": 28914,
+        "remainingCents": 16086,
+        "rollover": false,
+        "colorSlot": 2,
+        "status": "under",
+        "percent": 64
+      },
+      "name": "Shopping",
+      "spentText": "$289.14",
+      "ofText": "of $450",
+      "statusText": "$160.86 left",
+      "over": false,
+      "percent": 64,
+      "accessibilityText": "Shopping, $289.14 of $450, $160.86 left, 64% of budget"
+    },
+    {
+      "line": {
+        "categoryId": "cat-none",
+        "categoryName": "Gifts",
+        "budgetCents": null,
+        "carryInCents": 0,
+        "spentCents": 74218,
+        "remainingCents": null,
+        "rollover": true,
+        "colorSlot": 0,
+        "status": "no_budget",
+        "percent": null
+      },
+      "name": "Gifts",
+      "spentText": "$742.18",
+      "ofText": null,
+      "statusText": "No budget",
+      "over": false,
+      "percent": null,
+      "accessibilityText": "Gifts, $742.18 spent, no budget"
+    },
+    {
+      "line": {
+        "categoryId": "cat-zero",
+        "categoryName": "Pets",
+        "budgetCents": 0,
+        "carryInCents": 0,
+        "spentCents": 1200,
+        "remainingCents": -1200,
+        "rollover": true,
+        "colorSlot": 0,
+        "status": "over",
+        "percent": 100
+      },
+      "name": "Pets",
+      "spentText": "$12.00",
+      "ofText": "of $0",
+      "statusText": "Over by $12.00",
+      "over": true,
+      "percent": 100,
+      "accessibilityText": "Pets, $12.00 of $0, over by $12.00, 100% of budget"
+    }
+  ],
+  "saving": {
+    "totalText": "$4,700 saved of $8,000",
+    "goals": [
+      {
+        "goal": {
+          "id": "goal-couch",
+          "name": "Couch",
+          "position": 0,
+          "goalCents": 500000,
+          "accountId": "acc-sample-0000",
+          "contributionCents": 20000,
+          "schedule": "day_of_month",
+          "scheduleDay": 1,
+          "status": "active",
+          "savedCents": 170000,
+          "scheduleStart": "2026-05-20",
+          "scheduledThrough": "2026-11-01",
+          "paycheck": null,
+          "autoIncrease": null,
+          "kept": false,
+          "autoSave": true,
+          "paused": false,
+          "derived": {
+            "asOf": "2026-11-28",
+            "leftCents": 330000,
+            "percent": 34,
+            "effectiveContributionCents": 20000,
+            "nextContribution": {
+              "date": "2026-12-01",
+              "amountCents": 20000,
+              "paychecksAway": null,
+              "text": "Next: $200 on Dec 1"
+            },
+            "increaseNextOn": null,
+            "projectedReachMonth": "2028-04",
+            "projectionText": "Reaches $5,000 by Apr 2028",
+            "pausedByAccount": false,
+            "canPause": true,
+            "canWithdraw": true,
+            "canPayFrom": true,
+            "statusKey": "schedule",
+            "statusText": "$200 on the 1st",
+            "scheduleText": "$200 on the 1st",
+            "progressText": "$3,300 to go · next $200 on Dec 1",
+            "increaseText": null
+          }
+        },
+        "savedText": "$1,700",
+        "ofText": "of $5,000",
+        "statusText": "$200 on the 1st",
+        "percent": 34,
+        "reached": false,
+        "savingPaused": false,
+        "accessibilityText": "Couch, $1,700 of $5,000 saved, 34%, $200 on the 1st",
+        "barLabel": "Couch goal",
+        "barState": "34% saved"
+      },
+      {
+        "goal": {
+          "id": "goal-trip",
+          "name": "Summer trip",
+          "position": 1,
+          "goalCents": 300000,
+          "accountId": "acc-sample-0000",
+          "contributionCents": 25000,
+          "schedule": "day_of_month",
+          "scheduleDay": 15,
+          "status": "reached",
+          "savedCents": 300000,
+          "scheduleStart": "2026-02-01",
+          "scheduledThrough": "2026-11-15",
+          "paycheck": null,
+          "autoIncrease": null,
+          "kept": false,
+          "autoSave": true,
+          "paused": false,
+          "derived": {
+            "asOf": "2026-11-28",
+            "leftCents": 0,
+            "percent": 100,
+            "effectiveContributionCents": 25000,
+            "nextContribution": null,
+            "increaseNextOn": null,
+            "projectedReachMonth": null,
+            "projectionText": null,
+            "pausedByAccount": false,
+            "canPause": false,
+            "canWithdraw": true,
+            "canPayFrom": true,
+            "statusKey": "reached",
+            "statusText": "Goal reached",
+            "scheduleText": "$250 on the 15th",
+            "progressText": "Goal reached",
+            "increaseText": null
+          }
+        },
+        "savedText": "$3,000",
+        "ofText": "of $3,000",
+        "statusText": "Goal reached",
+        "percent": 100,
+        "reached": true,
+        "savingPaused": false,
+        "accessibilityText": "Summer trip, $3,000 of $3,000 saved, 100%, goal reached",
+        "barLabel": "Summer trip goal",
+        "barState": "100% saved"
+      },
+      {
+        "goal": {
+          "id": "goal-couch",
+          "name": "Couch",
+          "position": 0,
+          "goalCents": 500000,
+          "accountId": "acc-sample-0000",
+          "contributionCents": 20000,
+          "schedule": "day_of_month",
+          "scheduleDay": 1,
+          "status": "active",
+          "savedCents": 170000,
+          "scheduleStart": "2026-05-20",
+          "scheduledThrough": "2026-11-01",
+          "paycheck": null,
+          "autoIncrease": null,
+          "kept": false,
+          "autoSave": true,
+          "paused": true,
+          "derived": {
+            "asOf": "2026-11-28",
+            "leftCents": 330000,
+            "percent": 34,
+            "effectiveContributionCents": 20000,
+            "nextContribution": null,
+            "increaseNextOn": null,
+            "projectedReachMonth": null,
+            "projectionText": null,
+            "pausedByAccount": false,
+            "canPause": true,
+            "canWithdraw": true,
+            "canPayFrom": true,
+            "statusKey": "saving_paused",
+            "statusText": "Paused",
+            "scheduleText": "$200 on the 1st",
+            "progressText": "$3,300 to go",
+            "increaseText": null
+          }
+        },
+        "savedText": "$1,700",
+        "ofText": "of $5,000",
+        "statusText": "Paused",
+        "percent": 34,
+        "reached": false,
+        "savingPaused": true,
+        "accessibilityText": "Couch, $1,700 of $5,000 saved, 34%, paused",
+        "barLabel": "Couch goal",
+        "barState": "34% saved"
+      }
+    ]
+  },
+  "retirement": [
+    {
+      "retirement": {
+        "settings": {
+          "roiBeforeBp": 700,
+          "roiAfterBp": 500,
+          "taxRateBp": 2800
+        },
+        "people": [
+          {
+            "id": "person-matt",
+            "position": 0,
+            "name": "Matt",
+            "birthMonth": "1979-09",
+            "salaryCents": 18219900,
+            "contributionBp": 0,
+            "matchBp": 10000,
+            "matchUpToBp": 0,
+            "pensionBp": 0,
+            "balanceCents": 100770058,
+            "balanceUpdatedAt": "2026-11-03T18:00:00Z",
+            "stopWorkMonth": "2035-09",
+            "withdrawalAge": 60,
+            "retirementYears": 40
+          },
+          {
+            "id": "person-kelly",
+            "position": 1,
+            "name": "Kelly",
+            "birthMonth": "1981-07",
+            "salaryCents": 10294800,
+            "contributionBp": 400,
+            "matchBp": 7500,
+            "matchUpToBp": 400,
+            "pensionBp": 0,
+            "balanceCents": 41667281,
+            "balanceUpdatedAt": "2026-11-03T18:00:00Z",
+            "stopWorkMonth": "2037-07",
+            "withdrawalAge": 60,
+            "retirementYears": 40
+          }
+        ],
+        "projection": {
+          "asOfMonth": "2026-11",
+          "people": [
+            {
+              "personId": "person-matt",
+              "yearsWorking": 8.833333333333334,
+              "yearsWaiting": 4.0,
+              "retirementYears": 40,
+              "stopMonth": "2035-09",
+              "withdrawalMonth": "2039-09",
+              "endMonth": "2079-09",
+              "stopAge": 56,
+              "withdrawalStartAge": 60,
+              "endAge": 100,
+              "yearlyContributionCents": 0,
+              "atStopWorkCents": 183184284,
+              "atWithdrawalCents": 240117229,
+              "parts": {
+                "todayCents": 100770058,
+                "addedCents": 0,
+                "growthCents": 139347171
+              },
+              "spendDownYearlyCents": 13993591,
+              "keepPrincipalYearlyCents": 12005861,
+              "withdrawalStartYear": 2038.8333333333333
+            },
+            {
+              "personId": "person-kelly",
+              "yearsWorking": 10.666666666666666,
+              "yearsWaiting": 4.0,
+              "retirementYears": 40,
+              "stopMonth": "2037-07",
+              "withdrawalMonth": "2041-07",
+              "endMonth": "2081-07",
+              "stopAge": 56,
+              "withdrawalStartAge": 60,
+              "endAge": 100,
+              "yearlyContributionCents": 720636,
+              "atStopWorkCents": 96638630,
+              "atWithdrawalCents": 126673531,
+              "parts": {
+                "todayCents": 41667281,
+                "addedCents": 7686784,
+                "growthCents": 77319466
+              },
+              "spendDownYearlyCents": 7382300,
+              "keepPrincipalYearlyCents": 6333677,
+              "withdrawalStartYear": 2040.6666666666667
+            }
+          ],
+          "spendDownMonthly": {
+            "beforeTaxCents": 1781324,
+            "afterTaxCents": 1282553
+          },
+          "keepPrincipalMonthly": {
+            "beforeTaxCents": 1528295,
+            "afterTaxCents": 1100372
+          },
+          "fullFromMonth": "2041-07",
+          "balanceTodayCents": 142437339,
+          "sumAtStartsCents": 366790759,
+          "parts": {
+            "todayCents": 142437339,
+            "addedCents": 7686784,
+            "growthCents": 216666636
+          },
+          "chart": {
+            "series": [
+              [
+                {
+                  "year": 2026.0,
+                  "balanceCents": 100770058,
+                  "phase": "working"
+                },
+                {
+                  "year": 2027.0,
+                  "balanceCents": 107823962,
+                  "phase": "working"
+                },
+                {
+                  "year": 2028.0,
+                  "balanceCents": 115371639,
+                  "phase": "working"
+                },
+                {
+                  "year": 2029.0,
+                  "balanceCents": 123447654,
+                  "phase": "working"
+                },
+                {
+                  "year": 2030.0,
+                  "balanceCents": 132088990,
+                  "phase": "working"
+                },
+                {
+                  "year": 2031.0,
+                  "balanceCents": 141335219,
+                  "phase": "working"
+                },
+                {
+                  "year": 2032.0,
+                  "balanceCents": 151228685,
+                  "phase": "working"
+                },
+                {
+                  "year": 2033.0,
+                  "balanceCents": 161814693,
+                  "phase": "working"
+                },
+                {
+                  "year": 2034.0,
+                  "balanceCents": 173141721,
+                  "phase": "working"
+                },
+                {
+                  "year": 2035.0,
+                  "balanceCents": 185261641,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2036.0,
+                  "balanceCents": 198229956,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2037.0,
+                  "balanceCents": 212106053,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2038.0,
+                  "balanceCents": 226953477,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2038.8,
+                  "balanceCents": 240117229,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2039.8,
+                  "balanceCents": 238129499,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2040.8,
+                  "balanceCents": 236042384,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2041.8,
+                  "balanceCents": 233850913,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2042.8,
+                  "balanceCents": 231549868,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2043.8,
+                  "balanceCents": 229133770,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2044.8,
+                  "balanceCents": 226596868,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2045.8,
+                  "balanceCents": 223933121,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2046.8,
+                  "balanceCents": 221136187,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2047.8,
+                  "balanceCents": 218199406,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2048.8,
+                  "balanceCents": 215115785,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2049.8,
+                  "balanceCents": 211877984,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2050.8,
+                  "balanceCents": 208478293,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2051.8,
+                  "balanceCents": 204908617,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2052.8,
+                  "balanceCents": 201160457,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2053.8,
+                  "balanceCents": 197224889,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2054.8,
+                  "balanceCents": 193092543,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2055.8,
+                  "balanceCents": 188753580,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2056.8,
+                  "balanceCents": 184197668,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2057.8,
+                  "balanceCents": 179413961,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2058.8,
+                  "balanceCents": 174391069,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2059.8,
+                  "balanceCents": 169117032,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2060.8,
+                  "balanceCents": 163579293,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2061.8,
+                  "balanceCents": 157764667,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2062.8,
+                  "balanceCents": 151659310,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2063.8,
+                  "balanceCents": 145248685,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2064.8,
+                  "balanceCents": 138517528,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2065.8,
+                  "balanceCents": 131449814,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2066.8,
+                  "balanceCents": 124028714,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2067.8,
+                  "balanceCents": 116236559,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2068.8,
+                  "balanceCents": 108054797,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2069.8,
+                  "balanceCents": 99463946,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2070.8,
+                  "balanceCents": 90443553,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2071.8,
+                  "balanceCents": 80972140,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2072.8,
+                  "balanceCents": 71027157,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2073.8,
+                  "balanceCents": 60584924,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2074.8,
+                  "balanceCents": 49620579,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2075.8,
+                  "balanceCents": 38108018,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2076.8,
+                  "balanceCents": 26019828,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2077.8,
+                  "balanceCents": 13327229,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2078.8,
+                  "balanceCents": 0,
+                  "phase": "drawing"
+                }
+              ],
+              [
+                {
+                  "year": 2026.0,
+                  "balanceCents": 41667281,
+                  "phase": "working"
+                },
+                {
+                  "year": 2027.0,
+                  "balanceCents": 45304627,
+                  "phase": "working"
+                },
+                {
+                  "year": 2028.0,
+                  "balanceCents": 49196587,
+                  "phase": "working"
+                },
+                {
+                  "year": 2029.0,
+                  "balanceCents": 53360984,
+                  "phase": "working"
+                },
+                {
+                  "year": 2030.0,
+                  "balanceCents": 57816888,
+                  "phase": "working"
+                },
+                {
+                  "year": 2031.0,
+                  "balanceCents": 62584707,
+                  "phase": "working"
+                },
+                {
+                  "year": 2032.0,
+                  "balanceCents": 67686272,
+                  "phase": "working"
+                },
+                {
+                  "year": 2033.0,
+                  "balanceCents": 73144947,
+                  "phase": "working"
+                },
+                {
+                  "year": 2034.0,
+                  "balanceCents": 78985729,
+                  "phase": "working"
+                },
+                {
+                  "year": 2035.0,
+                  "balanceCents": 85235367,
+                  "phase": "working"
+                },
+                {
+                  "year": 2036.0,
+                  "balanceCents": 91922478,
+                  "phase": "working"
+                },
+                {
+                  "year": 2037.0,
+                  "balanceCents": 98842872,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2038.0,
+                  "balanceCents": 105761873,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2039.0,
+                  "balanceCents": 113165204,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2040.0,
+                  "balanceCents": 121086769,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2040.7,
+                  "balanceCents": 126673531,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2041.7,
+                  "balanceCents": 125624907,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2042.7,
+                  "balanceCents": 124523852,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2043.7,
+                  "balanceCents": 123367744,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2044.7,
+                  "balanceCents": 122153831,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2045.7,
+                  "balanceCents": 120879222,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2046.7,
+                  "balanceCents": 119540882,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2047.7,
+                  "balanceCents": 118135626,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2048.7,
+                  "balanceCents": 116660107,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2049.7,
+                  "balanceCents": 115110812,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2050.7,
+                  "balanceCents": 113484052,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2051.7,
+                  "balanceCents": 111775954,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2052.7,
+                  "balanceCents": 109982451,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2053.7,
+                  "balanceCents": 108099273,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2054.7,
+                  "balanceCents": 106121937,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2055.7,
+                  "balanceCents": 104045733,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2056.7,
+                  "balanceCents": 101865719,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2057.7,
+                  "balanceCents": 99576705,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2058.7,
+                  "balanceCents": 97173240,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2059.7,
+                  "balanceCents": 94649601,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2060.7,
+                  "balanceCents": 91999781,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2061.7,
+                  "balanceCents": 89217469,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2062.7,
+                  "balanceCents": 86296042,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2063.7,
+                  "balanceCents": 83228544,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2064.7,
+                  "balanceCents": 80007671,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2065.7,
+                  "balanceCents": 76625754,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2066.7,
+                  "balanceCents": 73074741,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2067.7,
+                  "balanceCents": 69346178,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2068.7,
+                  "balanceCents": 65431186,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2069.7,
+                  "balanceCents": 61320445,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2070.7,
+                  "balanceCents": 57004167,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2071.7,
+                  "balanceCents": 52472075,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2072.7,
+                  "balanceCents": 47713378,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2073.7,
+                  "balanceCents": 42716747,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2074.7,
+                  "balanceCents": 37470284,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2075.7,
+                  "balanceCents": 31961498,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2076.7,
+                  "balanceCents": 26177272,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2077.7,
+                  "balanceCents": 20103835,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2078.7,
+                  "balanceCents": 13726726,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2079.7,
+                  "balanceCents": 7030762,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2080.7,
+                  "balanceCents": 0,
+                  "phase": "drawing"
+                }
+              ]
+            ],
+            "years": [
+              2026,
+              2027,
+              2028,
+              2029,
+              2030,
+              2031,
+              2032,
+              2033,
+              2034,
+              2035,
+              2036,
+              2037,
+              2038,
+              2039,
+              2040,
+              2041,
+              2042,
+              2043,
+              2044,
+              2045,
+              2046,
+              2047,
+              2048,
+              2049,
+              2050,
+              2051,
+              2052,
+              2053,
+              2054,
+              2055,
+              2056,
+              2057,
+              2058,
+              2059,
+              2060,
+              2061,
+              2062,
+              2063,
+              2064,
+              2065,
+              2066,
+              2067,
+              2068,
+              2069,
+              2070,
+              2071,
+              2072,
+              2073,
+              2074,
+              2075,
+              2076,
+              2077,
+              2078,
+              2079,
+              2080,
+              2081
+            ],
+            "valuesCents": [
+              [
+                100770058,
+                107823962,
+                115371639,
+                123447654,
+                132088990,
+                141335219,
+                151228685,
+                161814693,
+                173141721,
+                185261641,
+                198229956,
+                212106053,
+                226953477,
+                239719683,
+                237712076,
+                235604090,
+                233390704,
+                231066648,
+                228626390,
+                226064119,
+                223373734,
+                220548831,
+                217582682,
+                214468225,
+                211198046,
+                207764358,
+                204158985,
+                200373343,
+                196398420,
+                192224750,
+                187842398,
+                183240927,
+                178409383,
+                173336262,
+                168009484,
+                162416368,
+                156543596,
+                150377185,
+                143902454,
+                137103985,
+                129965594,
+                122470283,
+                114600207,
+                106336627,
+                97659867,
+                88549270,
+                78983143,
+                68938710,
+                58392055,
+                47318067,
+                35690380,
+                23481308,
+                10661783,
+                0,
+                0,
+                0
+              ],
+              [
+                41667281,
+                45304627,
+                49196587,
+                53360984,
+                57816888,
+                62584707,
+                67686272,
+                73144947,
+                78985729,
+                85235367,
+                91922478,
+                98842872,
+                105761873,
+                113165204,
+                121086769,
+                126358944,
+                125294591,
+                124177020,
+                123003570,
+                121771448,
+                120477720,
+                119119305,
+                117692970,
+                116195318,
+                114622784,
+                112971623,
+                111237903,
+                109417498,
+                107506072,
+                105499076,
+                103391729,
+                101179015,
+                98855665,
+                96416148,
+                93854655,
+                91165087,
+                88341041,
+                85375793,
+                82262282,
+                78993096,
+                75560450,
+                71956172,
+                68171680,
+                64197964,
+                60025562,
+                55644539,
+                51044466,
+                46214389,
+                41142808,
+                35817648,
+                30226230,
+                24355241,
+                18190702,
+                11717937,
+                4921533,
+                0
+              ]
+            ],
+            "totalsCents": [
+              142437339,
+              153128589,
+              164568226,
+              176808638,
+              189905878,
+              203919926,
+              218914957,
+              234959640,
+              252127450,
+              270497008,
+              290152434,
+              310948925,
+              332715350,
+              352884887,
+              358798845,
+              361963034,
+              358685295,
+              355243668,
+              351629960,
+              347835567,
+              343851454,
+              339668136,
+              335275652,
+              330663543,
+              325820830,
+              320735981,
+              315396888,
+              309790841,
+              303904492,
+              297723826,
+              291234127,
+              284419942,
+              277265048,
+              269752410,
+              261864139,
+              253581455,
+              244884637,
+              235752978,
+              226164736,
+              216097081,
+              205526044,
+              194426455,
+              182771887,
+              170534591,
+              157685429,
+              144193809,
+              130027609,
+              115153099,
+              99534863,
+              83135715,
+              65916610,
+              47836549,
+              28852485,
+              11717937,
+              4921533,
+              0
+            ],
+            "peakCents": 362924626,
+            "peakMonth": "2041-07",
+            "endYear": 2081,
+            "stopYears": [
+              2034.8333333333333,
+              2036.6666666666667
+            ],
+            "withdrawalYears": [
+              2038.8333333333333,
+              2040.6666666666667
+            ]
+          }
+        }
+      },
+      "overview": {
+        "title": "Retirement savings today",
+        "balance": "$1,424,373.39",
+        "monthly": "$12,826/mo",
+        "rest": "after tax starting in 2041",
+        "description": "Retirement savings today $1,424,373.39. $12,826 a month after tax starting in 2041. Open Retirement"
+      }
+    },
+    {
+      "retirement": {
+        "settings": {
+          "roiBeforeBp": 700,
+          "roiAfterBp": 500,
+          "taxRateBp": 2800
+        },
+        "people": [
+          {
+            "id": "person-matt",
+            "position": 0,
+            "name": "Matt",
+            "birthMonth": "1979-09",
+            "salaryCents": 18219900,
+            "contributionBp": 0,
+            "matchBp": 10000,
+            "matchUpToBp": 0,
+            "pensionBp": 0,
+            "balanceCents": 100770058,
+            "balanceUpdatedAt": "2026-11-03T18:00:00Z",
+            "stopWorkMonth": "2035-09",
+            "withdrawalAge": 60,
+            "retirementYears": 40
+          }
+        ],
+        "projection": {
+          "asOfMonth": "2026-11",
+          "people": [
+            {
+              "personId": "person-matt",
+              "yearsWorking": 8.833333333333334,
+              "yearsWaiting": 4.0,
+              "retirementYears": 40,
+              "stopMonth": "2035-09",
+              "withdrawalMonth": "2039-09",
+              "endMonth": "2079-09",
+              "stopAge": 56,
+              "withdrawalStartAge": 60,
+              "endAge": 100,
+              "yearlyContributionCents": 0,
+              "atStopWorkCents": 183184284,
+              "atWithdrawalCents": 240117229,
+              "parts": {
+                "todayCents": 100770058,
+                "addedCents": 0,
+                "growthCents": 139347171
+              },
+              "spendDownYearlyCents": 13993591,
+              "keepPrincipalYearlyCents": 12005861,
+              "withdrawalStartYear": 2038.8333333333333
+            }
+          ],
+          "spendDownMonthly": {
+            "beforeTaxCents": 1166133,
+            "afterTaxCents": 839615
+          },
+          "keepPrincipalMonthly": {
+            "beforeTaxCents": 1000488,
+            "afterTaxCents": 720352
+          },
+          "fullFromMonth": "2039-09",
+          "balanceTodayCents": 100770058,
+          "sumAtStartsCents": 240117229,
+          "parts": {
+            "todayCents": 100770058,
+            "addedCents": 0,
+            "growthCents": 139347171
+          },
+          "chart": {
+            "series": [
+              [
+                {
+                  "year": 2026.0,
+                  "balanceCents": 100770058,
+                  "phase": "working"
+                },
+                {
+                  "year": 2027.0,
+                  "balanceCents": 107823962,
+                  "phase": "working"
+                },
+                {
+                  "year": 2028.0,
+                  "balanceCents": 115371639,
+                  "phase": "working"
+                },
+                {
+                  "year": 2029.0,
+                  "balanceCents": 123447654,
+                  "phase": "working"
+                },
+                {
+                  "year": 2030.0,
+                  "balanceCents": 132088990,
+                  "phase": "working"
+                },
+                {
+                  "year": 2031.0,
+                  "balanceCents": 141335219,
+                  "phase": "working"
+                },
+                {
+                  "year": 2032.0,
+                  "balanceCents": 151228685,
+                  "phase": "working"
+                },
+                {
+                  "year": 2033.0,
+                  "balanceCents": 161814693,
+                  "phase": "working"
+                },
+                {
+                  "year": 2034.0,
+                  "balanceCents": 173141721,
+                  "phase": "working"
+                },
+                {
+                  "year": 2035.0,
+                  "balanceCents": 185261641,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2036.0,
+                  "balanceCents": 198229956,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2037.0,
+                  "balanceCents": 212106053,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2038.0,
+                  "balanceCents": 226953477,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2038.8,
+                  "balanceCents": 240117229,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2039.8,
+                  "balanceCents": 238129499,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2040.8,
+                  "balanceCents": 236042384,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2041.8,
+                  "balanceCents": 233850913,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2042.8,
+                  "balanceCents": 231549868,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2043.8,
+                  "balanceCents": 229133770,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2044.8,
+                  "balanceCents": 226596868,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2045.8,
+                  "balanceCents": 223933121,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2046.8,
+                  "balanceCents": 221136187,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2047.8,
+                  "balanceCents": 218199406,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2048.8,
+                  "balanceCents": 215115785,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2049.8,
+                  "balanceCents": 211877984,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2050.8,
+                  "balanceCents": 208478293,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2051.8,
+                  "balanceCents": 204908617,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2052.8,
+                  "balanceCents": 201160457,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2053.8,
+                  "balanceCents": 197224889,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2054.8,
+                  "balanceCents": 193092543,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2055.8,
+                  "balanceCents": 188753580,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2056.8,
+                  "balanceCents": 184197668,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2057.8,
+                  "balanceCents": 179413961,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2058.8,
+                  "balanceCents": 174391069,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2059.8,
+                  "balanceCents": 169117032,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2060.8,
+                  "balanceCents": 163579293,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2061.8,
+                  "balanceCents": 157764667,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2062.8,
+                  "balanceCents": 151659310,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2063.8,
+                  "balanceCents": 145248685,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2064.8,
+                  "balanceCents": 138517528,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2065.8,
+                  "balanceCents": 131449814,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2066.8,
+                  "balanceCents": 124028714,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2067.8,
+                  "balanceCents": 116236559,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2068.8,
+                  "balanceCents": 108054797,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2069.8,
+                  "balanceCents": 99463946,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2070.8,
+                  "balanceCents": 90443553,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2071.8,
+                  "balanceCents": 80972140,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2072.8,
+                  "balanceCents": 71027157,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2073.8,
+                  "balanceCents": 60584924,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2074.8,
+                  "balanceCents": 49620579,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2075.8,
+                  "balanceCents": 38108018,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2076.8,
+                  "balanceCents": 26019828,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2077.8,
+                  "balanceCents": 13327229,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2078.8,
+                  "balanceCents": 0,
+                  "phase": "drawing"
+                }
+              ]
+            ],
+            "years": [
+              2026,
+              2027,
+              2028,
+              2029,
+              2030,
+              2031,
+              2032,
+              2033,
+              2034,
+              2035,
+              2036,
+              2037,
+              2038,
+              2039,
+              2040,
+              2041,
+              2042,
+              2043,
+              2044,
+              2045,
+              2046,
+              2047,
+              2048,
+              2049,
+              2050,
+              2051,
+              2052,
+              2053,
+              2054,
+              2055,
+              2056,
+              2057,
+              2058,
+              2059,
+              2060,
+              2061,
+              2062,
+              2063,
+              2064,
+              2065,
+              2066,
+              2067,
+              2068,
+              2069,
+              2070,
+              2071,
+              2072,
+              2073,
+              2074,
+              2075,
+              2076,
+              2077,
+              2078,
+              2079
+            ],
+            "valuesCents": [
+              [
+                100770058,
+                107823962,
+                115371639,
+                123447654,
+                132088990,
+                141335219,
+                151228685,
+                161814693,
+                173141721,
+                185261641,
+                198229956,
+                212106053,
+                226953477,
+                239719683,
+                237712076,
+                235604090,
+                233390704,
+                231066648,
+                228626390,
+                226064119,
+                223373734,
+                220548831,
+                217582682,
+                214468225,
+                211198046,
+                207764358,
+                204158985,
+                200373343,
+                196398420,
+                192224750,
+                187842398,
+                183240927,
+                178409383,
+                173336262,
+                168009484,
+                162416368,
+                156543596,
+                150377185,
+                143902454,
+                137103985,
+                129965594,
+                122470283,
+                114600207,
+                106336627,
+                97659867,
+                88549270,
+                78983143,
+                68938710,
+                58392055,
+                47318067,
+                35690380,
+                23481308,
+                10661783,
+                0
+              ]
+            ],
+            "totalsCents": [
+              100770058,
+              107823962,
+              115371639,
+              123447654,
+              132088990,
+              141335219,
+              151228685,
+              161814693,
+              173141721,
+              185261641,
+              198229956,
+              212106053,
+              226953477,
+              239719683,
+              237712076,
+              235604090,
+              233390704,
+              231066648,
+              228626390,
+              226064119,
+              223373734,
+              220548831,
+              217582682,
+              214468225,
+              211198046,
+              207764358,
+              204158985,
+              200373343,
+              196398420,
+              192224750,
+              187842398,
+              183240927,
+              178409383,
+              173336262,
+              168009484,
+              162416368,
+              156543596,
+              150377185,
+              143902454,
+              137103985,
+              129965594,
+              122470283,
+              114600207,
+              106336627,
+              97659867,
+              88549270,
+              78983143,
+              68938710,
+              58392055,
+              47318067,
+              35690380,
+              23481308,
+              10661783,
+              0
+            ],
+            "peakCents": 240117229,
+            "peakMonth": "2039-09",
+            "endYear": 2079,
+            "stopYears": [
+              2034.8333333333333
+            ],
+            "withdrawalYears": [
+              2038.8333333333333
+            ]
+          }
+        }
+      },
+      "overview": {
+        "title": "Retirement savings today",
+        "balance": "$1,007,700.58",
+        "monthly": "$8,396/mo",
+        "rest": "after tax starting in 2039",
+        "description": "Retirement savings today $1,007,700.58. $8,396 a month after tax starting in 2039. Open Retirement"
+      }
+    },
+    {
+      "retirement": {
+        "settings": {
+          "roiBeforeBp": 700,
+          "roiAfterBp": 500,
+          "taxRateBp": 2800
+        },
+        "people": [],
+        "projection": null
+      },
+      "overview": null
+    }
+  ],
+  "dollars": [
+    {
+      "cents": 0,
+      "text": "$0"
+    },
+    {
+      "cents": 49,
+      "text": "$0"
+    },
+    {
+      "cents": 50,
+      "text": "$1"
+    },
+    {
+      "cents": -49,
+      "text": "$0"
+    },
+    {
+      "cents": -50,
+      "text": "-$1"
+    },
+    {
+      "cents": 1275149,
+      "text": "$12,751"
+    },
+    {
+      "cents": 1275150,
+      "text": "$12,752"
+    },
+    {
+      "cents": -1275150,
+      "text": "-$12,752"
+    },
+    {
+      "cents": 161294000,
+      "text": "$1,612,940"
+    }
+  ],
+  "words": {
+    "reviewCaptionNone": "Confirm or change each category",
+    "syncUpToDate": "Up to date. No new transactions.",
+    "counts": [
+      {
+        "n": 0,
+        "reviewTitle": "0 transactions need review",
+        "reviewCaption": "Confirm or change each category",
+        "syncResult": "Up to date. No new transactions."
+      },
+      {
+        "n": 1,
+        "reviewTitle": "1 transaction needs review",
+        "reviewCaption": "Confirm categories, including 1 uncategorized",
+        "syncResult": "1 new transaction."
+      },
+      {
+        "n": 2,
+        "reviewTitle": "2 transactions need review",
+        "reviewCaption": "Confirm categories, including 2 uncategorized",
+        "syncResult": "2 new transactions."
+      },
+      {
+        "n": 6,
+        "reviewTitle": "6 transactions need review",
+        "reviewCaption": "Confirm categories, including 6 uncategorized",
+        "syncResult": "6 new transactions."
+      }
+    ],
+    "rows": [
+      {
+        "merchant": "Chipotle",
+        "suggestedName": "Dining out",
+        "date": "Fri, Nov 27",
+        "line": "Suggested: Dining out · Fri, Nov 27",
+        "chooseA11y": "Choose a category for Chipotle",
+        "confirmA11y": "Confirm Chipotle as Dining out",
+        "confirmed": "Chipotle confirmed as Dining out."
+      },
+      {
+        "merchant": "Amazon",
+        "suggestedName": null,
+        "date": "Tue, Nov 24",
+        "line": "Uncategorized · Tue, Nov 24",
+        "chooseA11y": "Choose a category for Amazon"
+      },
+      {
+        "merchant": "Caribou Coffee",
+        "suggestedName": "Dining out",
+        "date": "Sat, Nov 21",
+        "line": "Suggested: Dining out · Sat, Nov 21",
+        "chooseA11y": "Choose a category for Caribou Coffee",
+        "confirmA11y": "Confirm Caribou Coffee as Dining out",
+        "confirmed": "Caribou Coffee confirmed as Dining out."
+      },
+      {
+        "merchant": "Walgreens",
+        "suggestedName": "Household",
+        "date": "Fri, Nov 20",
+        "line": "Suggested: Household · Fri, Nov 20",
+        "chooseA11y": "Choose a category for Walgreens",
+        "confirmA11y": "Confirm Walgreens as Household",
+        "confirmed": "Walgreens confirmed as Household."
+      },
+      {
+        "merchant": "Speedway",
+        "suggestedName": "Gas & transit",
+        "date": "Thu, Nov 19",
+        "line": "Suggested: Gas & transit · Thu, Nov 19",
+        "chooseA11y": "Choose a category for Speedway",
+        "confirmA11y": "Confirm Speedway as Gas & transit",
+        "confirmed": "Speedway confirmed as Gas & transit."
+      }
+    ],
+    "connectionNames": [
+      {
+        "name": "BCU Visa Signature ••4417",
+        "reauthTitle": "BCU Visa Signature ••4417 needs re-auth",
+        "fixA11y": "Fix connection for BCU Visa Signature ••4417",
+        "manageConnection": "Manage BCU Visa Signature ••4417 connection"
+      },
+      {
+        "name": "Checking ••0000",
+        "reauthTitle": "Checking ••0000 needs re-auth",
+        "fixA11y": "Fix connection for Checking ••0000",
+        "manageConnection": "Manage Checking ••0000 connection"
+      }
+    ],
+    "months": [
+      {
+        "monthName": "November",
+        "spentIn": "Spent in November",
+        "budgetBarLabel": "November budget"
+      },
+      {
+        "monthName": "October",
+        "spentIn": "Spent in October",
+        "budgetBarLabel": "October budget"
+      }
+    ],
+    "barStates": [
+      {
+        "percent": 78,
+        "leftText": "$615.63 left",
+        "text": "78% of budget used, $615.63 left"
+      },
+      {
+        "percent": 109,
+        "leftText": "Over by $184.37",
+        "text": "109% of budget used, Over by $184.37"
+      },
+      {
+        "percent": 0,
+        "leftText": "$0.00 left",
+        "text": "0% of budget used, $0.00 left"
+      }
+    ],
+    "loadErrorBodies": [
+      {
+        "offline": true,
+        "body": "Check your connection and try again."
+      },
+      {
+        "status": 401,
+        "code": "unauthorized",
+        "message": "Missing or invalid token",
+        "body": "Sign in again to continue."
+      },
+      {
+        "status": 401,
+        "code": "device_signed_out",
+        "message": "This device was signed out",
+        "body": "This device was signed out. Sign in again."
+      },
+      {
+        "status": 401,
+        "code": "account_deleted",
+        "message": "Account deleted",
+        "body": "Your account was deleted. Sign in to start a new one."
+      },
+      {
+        "status": 401,
+        "code": null,
+        "message": null,
+        "body": "Sign in again to continue."
+      },
+      {
+        "status": 409,
+        "code": "needs_reauth",
+        "message": "Item needs re-auth",
+        "body": "The bank needs you to sign in again."
+      },
+      {
+        "status": 409,
+        "code": "duplicate_name",
+        "message": "A category named Groceries already exists",
+        "body": "A category named Groceries already exists"
+      },
+      {
+        "status": 409,
+        "code": "duplicate_name",
+        "message": null,
+        "body": "That name is already used."
+      },
+      {
+        "status": 409,
+        "code": "duplicate_rule",
+        "message": null,
+        "body": "You already have a rule for that. Edit it instead."
+      },
+      {
+        "status": 400,
+        "code": "split_mismatch",
+        "message": "Split lines must add up to $23.85",
+        "body": "Split lines must add up to $23.85"
+      },
+      {
+        "status": 400,
+        "code": "split_mismatch",
+        "message": null,
+        "body": "Split lines must add up to the total."
+      },
+      {
+        "status": 409,
+        "code": "already_linked",
+        "message": null,
+        "body": "This bank login is already linked."
+      },
+      {
+        "status": 404,
+        "code": "not_found",
+        "message": null,
+        "body": "It's no longer there."
+      },
+      {
+        "status": 404,
+        "code": "not_found",
+        "message": "Goal not found",
+        "body": "Goal not found"
+      },
+      {
+        "status": 404,
+        "code": null,
+        "message": null,
+        "body": "It's no longer there."
+      },
+      {
+        "status": 400,
+        "code": "bad_request",
+        "message": "Goal must be more than $0",
+        "body": "Goal must be more than $0"
+      },
+      {
+        "status": 400,
+        "code": "bad_request",
+        "message": null,
+        "body": "Check what you entered."
+      },
+      {
+        "status": 400,
+        "code": "missing_device",
+        "message": "X-Device-Id header is required",
+        "body": "X-Device-Id header is required"
+      },
+      {
+        "status": 409,
+        "code": "goal_closed",
+        "message": null,
+        "body": "This goal is complete. Reopen it to change its history."
+      },
+      {
+        "status": 409,
+        "code": "already_paid",
+        "message": null,
+        "body": "That purchase is already paid from a goal."
+      },
+      {
+        "status": 426,
+        "code": "upgrade_required",
+        "message": "This version of QualitySpend is no longer supported. Update the app to keep going.",
+        "body": "This version of QualitySpend is out of date. Update the app to keep going."
+      },
+      {
+        "status": 426,
+        "code": null,
+        "message": null,
+        "body": "This version of QualitySpend is out of date. Update the app to keep going."
+      },
+      {
+        "status": 502,
+        "code": "plaid_error",
+        "message": "ITEM_LOGIN_REQUIRED",
+        "body": "Something went wrong on our end."
+      },
+      {
+        "status": 500,
+        "code": "internal",
+        "message": "Something went wrong",
+        "body": "Something went wrong on our end."
+      },
+      {
+        "status": 409,
+        "code": "paid_from_savings",
+        "message": "Paid from savings",
+        "body": "Something went wrong on our end."
+      },
+      {
+        "status": 409,
+        "code": "count_changed",
+        "message": "The list changed: 213 transactions match now, not 214. Check it and try again.",
+        "body": "The list changed: 213 transactions match now, not 214. Check it and try again."
+      },
+      {
+        "status": 409,
+        "code": "count_changed",
+        "message": null,
+        "body": "The list changed. Check it and try again."
+      },
+      {
+        "status": 503,
+        "code": null,
+        "message": null,
+        "body": "Something went wrong on our end."
+      }
+    ]
+  },
+  "connections": [
+    {
+      "connection": {
+        "id": "item-bcu",
+        "institutionName": "Baxter Credit Union",
+        "status": "connected",
+        "lastSyncedAt": "2026-11-28T20:58:00Z",
+        "historyPending": false,
+        "accounts": [
+          {
+            "id": "acc-bcu-4417",
+            "name": "BCU Visa Signature",
+            "mask": "4417",
+            "type": "credit",
+            "subtype": "credit card",
+            "shown": true,
+            "balanceCents": 41238,
+            "availableCents": 458762,
+            "creditLimitCents": 500000,
+            "manualCreditLimitCents": null,
+            "inOverview": true,
+            "balanceUpdatedAt": null,
+            "setAsideCents": 0,
+            "spendableCents": null,
+            "freeToSpendCents": null,
+            "breakdown": null
+          }
+        ]
+      },
+      "title": "BCU Visa Signature ••4417",
+      "syncDetail": "synced 2 min ago"
+    },
+    {
+      "connection": {
+        "id": "item-sample",
+        "institutionName": "Sample bank",
+        "status": "needs_reauth",
+        "lastSyncedAt": "2026-11-25T21:00:00Z",
+        "historyPending": false,
+        "accounts": [
+          {
+            "id": "acc-sample-0000",
+            "name": "Checking",
+            "mask": "0000",
+            "type": "depository",
+            "subtype": "checking",
+            "shown": true,
+            "balanceCents": 718407,
+            "availableCents": 713407,
+            "creditLimitCents": null,
+            "manualCreditLimitCents": null,
+            "inOverview": true,
+            "balanceUpdatedAt": null,
+            "setAsideCents": 0,
+            "spendableCents": null,
+            "freeToSpendCents": null,
+            "breakdown": null
+          }
+        ]
+      },
+      "title": "Checking ••0000",
+      "syncDetail": "syncing paused"
+    },
+    {
+      "connection": {
+        "id": "item-history",
+        "institutionName": "Baxter Credit Union",
+        "status": "connected",
+        "lastSyncedAt": "2026-11-28T20:58:00Z",
+        "historyPending": true,
+        "accounts": [
+          {
+            "id": "acc-bcu-4417",
+            "name": "BCU Visa Signature",
+            "mask": "4417",
+            "type": "credit",
+            "subtype": "credit card",
+            "shown": true,
+            "balanceCents": 41238,
+            "availableCents": 458762,
+            "creditLimitCents": 500000,
+            "manualCreditLimitCents": null,
+            "inOverview": true,
+            "balanceUpdatedAt": null,
+            "setAsideCents": 0,
+            "spendableCents": null,
+            "freeToSpendCents": null,
+            "breakdown": null
+          }
+        ]
+      },
+      "title": "BCU Visa Signature ••4417",
+      "syncDetail": "syncing history…"
+    },
+    {
+      "connection": {
+        "id": "item-new",
+        "institutionName": "Baxter Credit Union",
+        "status": "connected",
+        "lastSyncedAt": null,
+        "historyPending": false,
+        "accounts": [
+          {
+            "id": "acc-bcu-4417",
+            "name": "BCU Visa Signature",
+            "mask": "4417",
+            "type": "credit",
+            "subtype": "credit card",
+            "shown": true,
+            "balanceCents": 41238,
+            "availableCents": 458762,
+            "creditLimitCents": 500000,
+            "manualCreditLimitCents": null,
+            "inOverview": true,
+            "balanceUpdatedAt": null,
+            "setAsideCents": 0,
+            "spendableCents": null,
+            "freeToSpendCents": null,
+            "breakdown": null
+          }
+        ]
+      },
+      "title": "BCU Visa Signature ••4417",
+      "syncDetail": null
+    },
+    {
+      "connection": {
+        "id": "item-two",
+        "institutionName": "Baxter Credit Union",
+        "status": "connected",
+        "lastSyncedAt": "2026-11-28T20:58:00Z",
+        "historyPending": false,
+        "accounts": [
+          {
+            "id": "acc-bcu-4417",
+            "name": "BCU Visa Signature",
+            "mask": "4417",
+            "type": "credit",
+            "subtype": "credit card",
+            "shown": true,
+            "balanceCents": 41238,
+            "availableCents": 458762,
+            "creditLimitCents": 500000,
+            "manualCreditLimitCents": null,
+            "inOverview": true,
+            "balanceUpdatedAt": null,
+            "setAsideCents": 0,
+            "spendableCents": null,
+            "freeToSpendCents": null,
+            "breakdown": null
+          },
+          {
+            "id": "acc-two",
+            "name": "BCU Checking",
+            "mask": "0921",
+            "type": "credit",
+            "subtype": "credit card",
+            "shown": true,
+            "balanceCents": 41238,
+            "availableCents": 458762,
+            "creditLimitCents": 500000,
+            "manualCreditLimitCents": null,
+            "inOverview": true,
+            "balanceUpdatedAt": null,
+            "setAsideCents": 0,
+            "spendableCents": null,
+            "freeToSpendCents": null,
+            "breakdown": null
+          }
+        ]
+      },
+      "title": "Baxter Credit Union",
+      "syncDetail": "synced 2 min ago"
+    },
+    {
+      "connection": {
+        "id": "item-none",
+        "institutionName": null,
+        "status": "connected",
+        "lastSyncedAt": "2026-11-28T20:58:00Z",
+        "historyPending": false,
+        "accounts": []
+      },
+      "title": "Bank account",
+      "syncDetail": "synced 2 min ago"
+    },
+    {
+      "connection": {
+        "id": "item-old",
+        "institutionName": "Baxter Credit Union",
+        "status": "connected",
+        "lastSyncedAt": "2026-11-25T21:00:00Z",
+        "historyPending": false,
+        "accounts": [
+          {
+            "id": "acc-bcu-4417",
+            "name": "BCU Visa Signature",
+            "mask": "4417",
+            "type": "credit",
+            "subtype": "credit card",
+            "shown": true,
+            "balanceCents": 41238,
+            "availableCents": 458762,
+            "creditLimitCents": 500000,
+            "manualCreditLimitCents": null,
+            "inOverview": true,
+            "balanceUpdatedAt": null,
+            "setAsideCents": 0,
+            "spendableCents": null,
+            "freeToSpendCents": null,
+            "breakdown": null
+          }
+        ]
+      },
+      "title": "BCU Visa Signature ••4417",
+      "syncDetail": "synced 3 days ago"
+    }
+  ]
+}

@@ -1,0 +1,911 @@
+{
+  "settings": {
+    "roiBeforeBp": 700,
+    "roiAfterBp": 500,
+    "taxRateBp": 2800
+  },
+  "people": [
+    {
+      "id": "person-matt",
+      "position": 0,
+      "name": "Matt",
+      "birthMonth": "1979-09",
+      "salaryCents": 18219900,
+      "contributionBp": 0,
+      "matchBp": 10000,
+      "matchUpToBp": 0,
+      "pensionBp": 0,
+      "balanceCents": 100770058,
+      "balanceUpdatedAt": "2026-11-03T18:00:00Z",
+      "stopWorkMonth": "2035-09",
+      "withdrawalAge": 60,
+      "retirementYears": 40
+    },
+    {
+      "id": "person-kelly",
+      "position": 1,
+      "name": "Kelly",
+      "birthMonth": "1981-07",
+      "salaryCents": 10294800,
+      "contributionBp": 400,
+      "matchBp": 7500,
+      "matchUpToBp": 400,
+      "pensionBp": 0,
+      "balanceCents": 41667281,
+      "balanceUpdatedAt": "2026-11-03T18:00:00Z",
+      "stopWorkMonth": "2037-07",
+      "withdrawalAge": 60,
+      "retirementYears": 40
+    }
+  ],
+  "projection": {
+    "asOfMonth": "2026-11",
+    "people": [
+      {
+        "personId": "person-matt",
+        "yearsWorking": 8.833333333333334,
+        "yearsWaiting": 4.0,
+        "retirementYears": 40,
+        "stopMonth": "2035-09",
+        "withdrawalMonth": "2039-09",
+        "endMonth": "2079-09",
+        "stopAge": 56,
+        "withdrawalStartAge": 60,
+        "endAge": 100,
+        "yearlyContributionCents": 0,
+        "atStopWorkCents": 183184284,
+        "atWithdrawalCents": 240117229,
+        "parts": {
+          "todayCents": 100770058,
+          "addedCents": 0,
+          "growthCents": 139347171
+        },
+        "spendDownYearlyCents": 13993591,
+        "keepPrincipalYearlyCents": 12005861,
+        "withdrawalStartYear": 2038.8333333333333
+      },
+      {
+        "personId": "person-kelly",
+        "yearsWorking": 10.666666666666666,
+        "yearsWaiting": 4.0,
+        "retirementYears": 40,
+        "stopMonth": "2037-07",
+        "withdrawalMonth": "2041-07",
+        "endMonth": "2081-07",
+        "stopAge": 56,
+        "withdrawalStartAge": 60,
+        "endAge": 100,
+        "yearlyContributionCents": 720636,
+        "atStopWorkCents": 96638630,
+        "atWithdrawalCents": 126673531,
+        "parts": {
+          "todayCents": 41667281,
+          "addedCents": 7686784,
+          "growthCents": 77319466
+        },
+        "spendDownYearlyCents": 7382300,
+        "keepPrincipalYearlyCents": 6333677,
+        "withdrawalStartYear": 2040.6666666666667
+      }
+    ],
+    "spendDownMonthly": {
+      "beforeTaxCents": 1781324,
+      "afterTaxCents": 1282553
+    },
+    "keepPrincipalMonthly": {
+      "beforeTaxCents": 1528295,
+      "afterTaxCents": 1100372
+    },
+    "fullFromMonth": "2041-07",
+    "balanceTodayCents": 142437339,
+    "sumAtStartsCents": 366790759,
+    "parts": {
+      "todayCents": 142437339,
+      "addedCents": 7686784,
+      "growthCents": 216666636
+    },
+    "chart": {
+      "series": [
+        [
+          {
+            "year": 2026.0,
+            "balanceCents": 100770058,
+            "phase": "working"
+          },
+          {
+            "year": 2027.0,
+            "balanceCents": 107823962,
+            "phase": "working"
+          },
+          {
+            "year": 2028.0,
+            "balanceCents": 115371639,
+            "phase": "working"
+          },
+          {
+            "year": 2029.0,
+            "balanceCents": 123447654,
+            "phase": "working"
+          },
+          {
+            "year": 2030.0,
+            "balanceCents": 132088990,
+            "phase": "working"
+          },
+          {
+            "year": 2031.0,
+            "balanceCents": 141335219,
+            "phase": "working"
+          },
+          {
+            "year": 2032.0,
+            "balanceCents": 151228685,
+            "phase": "working"
+          },
+          {
+            "year": 2033.0,
+            "balanceCents": 161814693,
+            "phase": "working"
+          },
+          {
+            "year": 2034.0,
+            "balanceCents": 173141721,
+            "phase": "working"
+          },
+          {
+            "year": 2035.0,
+            "balanceCents": 185261641,
+            "phase": "waiting"
+          },
+          {
+            "year": 2036.0,
+            "balanceCents": 198229956,
+            "phase": "waiting"
+          },
+          {
+            "year": 2037.0,
+            "balanceCents": 212106053,
+            "phase": "waiting"
+          },
+          {
+            "year": 2038.0,
+            "balanceCents": 226953477,
+            "phase": "waiting"
+          },
+          {
+            "year": 2038.8,
+            "balanceCents": 240117229,
+            "phase": "waiting"
+          },
+          {
+            "year": 2039.8,
+            "balanceCents": 238129499,
+            "phase": "drawing"
+          },
+          {
+            "year": 2040.8,
+            "balanceCents": 236042384,
+            "phase": "drawing"
+          },
+          {
+            "year": 2041.8,
+            "balanceCents": 233850913,
+            "phase": "drawing"
+          },
+          {
+            "year": 2042.8,
+            "balanceCents": 231549868,
+            "phase": "drawing"
+          },
+          {
+            "year": 2043.8,
+            "balanceCents": 229133770,
+            "phase": "drawing"
+          },
+          {
+            "year": 2044.8,
+            "balanceCents": 226596868,
+            "phase": "drawing"
+          },
+          {
+            "year": 2045.8,
+            "balanceCents": 223933121,
+            "phase": "drawing"
+          },
+          {
+            "year": 2046.8,
+            "balanceCents": 221136187,
+            "phase": "drawing"
+          },
+          {
+            "year": 2047.8,
+            "balanceCents": 218199406,
+            "phase": "drawing"
+          },
+          {
+            "year": 2048.8,
+            "balanceCents": 215115785,
+            "phase": "drawing"
+          },
+          {
+            "year": 2049.8,
+            "balanceCents": 211877984,
+            "phase": "drawing"
+          },
+          {
+            "year": 2050.8,
+            "balanceCents": 208478293,
+            "phase": "drawing"
+          },
+          {
+            "year": 2051.8,
+            "balanceCents": 204908617,
+            "phase": "drawing"
+          },
+          {
+            "year": 2052.8,
+            "balanceCents": 201160457,
+            "phase": "drawing"
+          },
+          {
+            "year": 2053.8,
+            "balanceCents": 197224889,
+            "phase": "drawing"
+          },
+          {
+            "year": 2054.8,
+            "balanceCents": 193092543,
+            "phase": "drawing"
+          },
+          {
+            "year": 2055.8,
+            "balanceCents": 188753580,
+            "phase": "drawing"
+          },
+          {
+            "year": 2056.8,
+            "balanceCents": 184197668,
+            "phase": "drawing"
+          },
+          {
+            "year": 2057.8,
+            "balanceCents": 179413961,
+            "phase": "drawing"
+          },
+          {
+            "year": 2058.8,
+            "balanceCents": 174391069,
+            "phase": "drawing"
+          },
+          {
+            "year": 2059.8,
+            "balanceCents": 169117032,
+            "phase": "drawing"
+          },
+          {
+            "year": 2060.8,
+            "balanceCents": 163579293,
+            "phase": "drawing"
+          },
+          {
+            "year": 2061.8,
+            "balanceCents": 157764667,
+            "phase": "drawing"
+          },
+          {
+            "year": 2062.8,
+            "balanceCents": 151659310,
+            "phase": "drawing"
+          },
+          {
+            "year": 2063.8,
+            "balanceCents": 145248685,
+            "phase": "drawing"
+          },
+          {
+            "year": 2064.8,
+            "balanceCents": 138517528,
+            "phase": "drawing"
+          },
+          {
+            "year": 2065.8,
+            "balanceCents": 131449814,
+            "phase": "drawing"
+          },
+          {
+            "year": 2066.8,
+            "balanceCents": 124028714,
+            "phase": "drawing"
+          },
+          {
+            "year": 2067.8,
+            "balanceCents": 116236559,
+            "phase": "drawing"
+          },
+          {
+            "year": 2068.8,
+            "balanceCents": 108054797,
+            "phase": "drawing"
+          },
+          {
+            "year": 2069.8,
+            "balanceCents": 99463946,
+            "phase": "drawing"
+          },
+          {
+            "year": 2070.8,
+            "balanceCents": 90443553,
+            "phase": "drawing"
+          },
+          {
+            "year": 2071.8,
+            "balanceCents": 80972140,
+            "phase": "drawing"
+          },
+          {
+            "year": 2072.8,
+            "balanceCents": 71027157,
+            "phase": "drawing"
+          },
+          {
+            "year": 2073.8,
+            "balanceCents": 60584924,
+            "phase": "drawing"
+          },
+          {
+            "year": 2074.8,
+            "balanceCents": 49620579,
+            "phase": "drawing"
+          },
+          {
+            "year": 2075.8,
+            "balanceCents": 38108018,
+            "phase": "drawing"
+          },
+          {
+            "year": 2076.8,
+            "balanceCents": 26019828,
+            "phase": "drawing"
+          },
+          {
+            "year": 2077.8,
+            "balanceCents": 13327229,
+            "phase": "drawing"
+          },
+          {
+            "year": 2078.8,
+            "balanceCents": 0,
+            "phase": "drawing"
+          }
+        ],
+        [
+          {
+            "year": 2026.0,
+            "balanceCents": 41667281,
+            "phase": "working"
+          },
+          {
+            "year": 2027.0,
+            "balanceCents": 45304627,
+            "phase": "working"
+          },
+          {
+            "year": 2028.0,
+            "balanceCents": 49196587,
+            "phase": "working"
+          },
+          {
+            "year": 2029.0,
+            "balanceCents": 53360984,
+            "phase": "working"
+          },
+          {
+            "year": 2030.0,
+            "balanceCents": 57816888,
+            "phase": "working"
+          },
+          {
+            "year": 2031.0,
+            "balanceCents": 62584707,
+            "phase": "working"
+          },
+          {
+            "year": 2032.0,
+            "balanceCents": 67686272,
+            "phase": "working"
+          },
+          {
+            "year": 2033.0,
+            "balanceCents": 73144947,
+            "phase": "working"
+          },
+          {
+            "year": 2034.0,
+            "balanceCents": 78985729,
+            "phase": "working"
+          },
+          {
+            "year": 2035.0,
+            "balanceCents": 85235367,
+            "phase": "working"
+          },
+          {
+            "year": 2036.0,
+            "balanceCents": 91922478,
+            "phase": "working"
+          },
+          {
+            "year": 2037.0,
+            "balanceCents": 98842872,
+            "phase": "waiting"
+          },
+          {
+            "year": 2038.0,
+            "balanceCents": 105761873,
+            "phase": "waiting"
+          },
+          {
+            "year": 2039.0,
+            "balanceCents": 113165204,
+            "phase": "waiting"
+          },
+          {
+            "year": 2040.0,
+            "balanceCents": 121086769,
+            "phase": "waiting"
+          },
+          {
+            "year": 2040.7,
+            "balanceCents": 126673531,
+            "phase": "waiting"
+          },
+          {
+            "year": 2041.7,
+            "balanceCents": 125624907,
+            "phase": "drawing"
+          },
+          {
+            "year": 2042.7,
+            "balanceCents": 124523852,
+            "phase": "drawing"
+          },
+          {
+            "year": 2043.7,
+            "balanceCents": 123367744,
+            "phase": "drawing"
+          },
+          {
+            "year": 2044.7,
+            "balanceCents": 122153831,
+            "phase": "drawing"
+          },
+          {
+            "year": 2045.7,
+            "balanceCents": 120879222,
+            "phase": "drawing"
+          },
+          {
+            "year": 2046.7,
+            "balanceCents": 119540882,
+            "phase": "drawing"
+          },
+          {
+            "year": 2047.7,
+            "balanceCents": 118135626,
+            "phase": "drawing"
+          },
+          {
+            "year": 2048.7,
+            "balanceCents": 116660107,
+            "phase": "drawing"
+          },
+          {
+            "year": 2049.7,
+            "balanceCents": 115110812,
+            "phase": "drawing"
+          },
+          {
+            "year": 2050.7,
+            "balanceCents": 113484052,
+            "phase": "drawing"
+          },
+          {
+            "year": 2051.7,
+            "balanceCents": 111775954,
+            "phase": "drawing"
+          },
+          {
+            "year": 2052.7,
+            "balanceCents": 109982451,
+            "phase": "drawing"
+          },
+          {
+            "year": 2053.7,
+            "balanceCents": 108099273,
+            "phase": "drawing"
+          },
+          {
+            "year": 2054.7,
+            "balanceCents": 106121937,
+            "phase": "drawing"
+          },
+          {
+            "year": 2055.7,
+            "balanceCents": 104045733,
+            "phase": "drawing"
+          },
+          {
+            "year": 2056.7,
+            "balanceCents": 101865719,
+            "phase": "drawing"
+          },
+          {
+            "year": 2057.7,
+            "balanceCents": 99576705,
+            "phase": "drawing"
+          },
+          {
+            "year": 2058.7,
+            "balanceCents": 97173240,
+            "phase": "drawing"
+          },
+          {
+            "year": 2059.7,
+            "balanceCents": 94649601,
+            "phase": "drawing"
+          },
+          {
+            "year": 2060.7,
+            "balanceCents": 91999781,
+            "phase": "drawing"
+          },
+          {
+            "year": 2061.7,
+            "balanceCents": 89217469,
+            "phase": "drawing"
+          },
+          {
+            "year": 2062.7,
+            "balanceCents": 86296042,
+            "phase": "drawing"
+          },
+          {
+            "year": 2063.7,
+            "balanceCents": 83228544,
+            "phase": "drawing"
+          },
+          {
+            "year": 2064.7,
+            "balanceCents": 80007671,
+            "phase": "drawing"
+          },
+          {
+            "year": 2065.7,
+            "balanceCents": 76625754,
+            "phase": "drawing"
+          },
+          {
+            "year": 2066.7,
+            "balanceCents": 73074741,
+            "phase": "drawing"
+          },
+          {
+            "year": 2067.7,
+            "balanceCents": 69346178,
+            "phase": "drawing"
+          },
+          {
+            "year": 2068.7,
+            "balanceCents": 65431186,
+            "phase": "drawing"
+          },
+          {
+            "year": 2069.7,
+            "balanceCents": 61320445,
+            "phase": "drawing"
+          },
+          {
+            "year": 2070.7,
+            "balanceCents": 57004167,
+            "phase": "drawing"
+          },
+          {
+            "year": 2071.7,
+            "balanceCents": 52472075,
+            "phase": "drawing"
+          },
+          {
+            "year": 2072.7,
+            "balanceCents": 47713378,
+            "phase": "drawing"
+          },
+          {
+            "year": 2073.7,
+            "balanceCents": 42716747,
+            "phase": "drawing"
+          },
+          {
+            "year": 2074.7,
+            "balanceCents": 37470284,
+            "phase": "drawing"
+          },
+          {
+            "year": 2075.7,
+            "balanceCents": 31961498,
+            "phase": "drawing"
+          },
+          {
+            "year": 2076.7,
+            "balanceCents": 26177272,
+            "phase": "drawing"
+          },
+          {
+            "year": 2077.7,
+            "balanceCents": 20103835,
+            "phase": "drawing"
+          },
+          {
+            "year": 2078.7,
+            "balanceCents": 13726726,
+            "phase": "drawing"
+          },
+          {
+            "year": 2079.7,
+            "balanceCents": 7030762,
+            "phase": "drawing"
+          },
+          {
+            "year": 2080.7,
+            "balanceCents": 0,
+            "phase": "drawing"
+          }
+        ]
+      ],
+      "years": [
+        2026,
+        2027,
+        2028,
+        2029,
+        2030,
+        2031,
+        2032,
+        2033,
+        2034,
+        2035,
+        2036,
+        2037,
+        2038,
+        2039,
+        2040,
+        2041,
+        2042,
+        2043,
+        2044,
+        2045,
+        2046,
+        2047,
+        2048,
+        2049,
+        2050,
+        2051,
+        2052,
+        2053,
+        2054,
+        2055,
+        2056,
+        2057,
+        2058,
+        2059,
+        2060,
+        2061,
+        2062,
+        2063,
+        2064,
+        2065,
+        2066,
+        2067,
+        2068,
+        2069,
+        2070,
+        2071,
+        2072,
+        2073,
+        2074,
+        2075,
+        2076,
+        2077,
+        2078,
+        2079,
+        2080,
+        2081
+      ],
+      "valuesCents": [
+        [
+          100770058,
+          107823962,
+          115371639,
+          123447654,
+          132088990,
+          141335219,
+          151228685,
+          161814693,
+          173141721,
+          185261641,
+          198229956,
+          212106053,
+          226953477,
+          239719683,
+          237712076,
+          235604090,
+          233390704,
+          231066648,
+          228626390,
+          226064119,
+          223373734,
+          220548831,
+          217582682,
+          214468225,
+          211198046,
+          207764358,
+          204158985,
+          200373343,
+          196398420,
+          192224750,
+          187842398,
+          183240927,
+          178409383,
+          173336262,
+          168009484,
+          162416368,
+          156543596,
+          150377185,
+          143902454,
+          137103985,
+          129965594,
+          122470283,
+          114600207,
+          106336627,
+          97659867,
+          88549270,
+          78983143,
+          68938710,
+          58392055,
+          47318067,
+          35690380,
+          23481308,
+          10661783,
+          0,
+          0,
+          0
+        ],
+        [
+          41667281,
+          45304627,
+          49196587,
+          53360984,
+          57816888,
+          62584707,
+          67686272,
+          73144947,
+          78985729,
+          85235367,
+          91922478,
+          98842872,
+          105761873,
+          113165204,
+          121086769,
+          126358944,
+          125294591,
+          124177020,
+          123003570,
+          121771448,
+          120477720,
+          119119305,
+          117692970,
+          116195318,
+          114622784,
+          112971623,
+          111237903,
+          109417498,
+          107506072,
+          105499076,
+          103391729,
+          101179015,
+          98855665,
+          96416148,
+          93854655,
+          91165087,
+          88341041,
+          85375793,
+          82262282,
+          78993096,
+          75560450,
+          71956172,
+          68171680,
+          64197964,
+          60025562,
+          55644539,
+          51044466,
+          46214389,
+          41142808,
+          35817648,
+          30226230,
+          24355241,
+          18190702,
+          11717937,
+          4921533,
+          0
+        ]
+      ],
+      "totalsCents": [
+        142437339,
+        153128589,
+        164568226,
+        176808638,
+        189905878,
+        203919926,
+        218914957,
+        234959640,
+        252127450,
+        270497008,
+        290152434,
+        310948925,
+        332715350,
+        352884887,
+        358798845,
+        361963034,
+        358685295,
+        355243668,
+        351629960,
+        347835567,
+        343851454,
+        339668136,
+        335275652,
+        330663543,
+        325820830,
+        320735981,
+        315396888,
+        309790841,
+        303904492,
+        297723826,
+        291234127,
+        284419942,
+        277265048,
+        269752410,
+        261864139,
+        253581455,
+        244884637,
+        235752978,
+        226164736,
+        216097081,
+        205526044,
+        194426455,
+        182771887,
+        170534591,
+        157685429,
+        144193809,
+        130027609,
+        115153099,
+        99534863,
+        83135715,
+        65916610,
+        47836549,
+        28852485,
+        11717937,
+        4921533,
+        0
+      ],
+      "peakCents": 362924626,
+      "peakMonth": "2041-07",
+      "endYear": 2081,
+      "stopYears": [
+        2034.8333333333333,
+        2036.6666666666667
+      ],
+      "withdrawalYears": [
+        2038.8333333333333,
+        2040.6666666666667
+      ]
+    }
+  }
+}

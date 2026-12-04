@@ -13,6 +13,33 @@ import com.qualityspend.shared.api.SplitDto
 import com.qualityspend.shared.api.TransactionDto
 import com.qualityspend.shared.api.TransactionPage
 import com.qualityspend.shared.api.TransactionSummaryDto
+import com.qualityspend.shared.api.GoalsSummaryDto
+import com.qualityspend.shared.api.OVERVIEW_REVIEW_PREVIEW
+import com.qualityspend.shared.api.OverviewDto
+import com.qualityspend.shared.api.RetirementDto
+import com.qualityspend.shared.api.RetirementPersonDto
+import com.qualityspend.shared.api.RetirementSettingsDto
+import com.qualityspend.shared.display.BudgetStatus
+import com.qualityspend.shared.display.RetirementDisplay
+import com.qualityspend.shared.display.OverviewDisplay
+import com.qualityspend.shared.display.connectionSyncDetail
+import com.qualityspend.shared.display.connectionTitle
+import com.qualityspend.shared.display.display
+import com.qualityspend.shared.display.hasBudgets
+import com.qualityspend.shared.display.summary
+import com.qualityspend.shared.display.topCategories
+import com.qualityspend.shared.display.totalText
+import com.qualityspend.shared.model.ConnectionStatus
+import com.qualityspend.shared.model.GoalStatus
+import com.qualityspend.shared.model.Retirement
+import com.qualityspend.shared.model.RetirementMath
+import com.qualityspend.shared.model.projectionDto
+import com.qualityspend.shared.model.toDomain
+import com.qualityspend.shared.model.toDto
+import com.qualityspend.shared.model.withDerived
+import com.qualityspend.shared.model.withFigures
+import com.qualityspend.shared.model.withFreeToSpend
+import kotlinx.datetime.yearMonth
 import com.qualityspend.shared.api.MeResponse
 import com.qualityspend.shared.api.QualitySpendJson
 import com.qualityspend.shared.core.AppError
@@ -86,6 +113,9 @@ object WebGolden {
         "web/test/fixtures/connections.json" to pretty(QualitySpendJson.encodeToJsonElement(data.connections.map { it.toWire() })),
         "web/test/fixtures/rules.json" to pretty(QualitySpendJson.encodeToJsonElement(data.rules.map { it.toWire() })),
         "web/test/fixtures/budget-2026-11.json" to pretty(QualitySpendJson.encodeToJsonElement(data.budget.toWire())),
+        "web/test/fixtures/overview-2026-11.json" to pretty(QualitySpendJson.encodeToJsonElement(overviewWire())),
+        "web/test/fixtures/retirement.json" to pretty(QualitySpendJson.encodeToJsonElement(retirementWire(data.retirement))),
+        "web/test/golden/overview.json" to pretty(overviewDisplay()),
     )
 
     // ---------- Wire forms of the fake data (what the server would send) ----------
@@ -383,6 +413,193 @@ object WebGolden {
         put("undone", buildJsonArray {
             listOf(3 to 0, 2 to 1, 0 to 2, 1000 to 0, 998 to 2).forEach { (restored, skipped) ->
                 add(buildJsonObject { put("restored", restored); put("skipped", skipped); put("text", BulkDisplay.undone(restored, skipped)) })
+            }
+        })
+    }
+
+    // ---------- Overview: the month's cards as GET /v1/overview and GET /v1/retirement send them, and their words ----------
+
+    /** `GET /v1/overview?month=2026-11` for the fake data, built like OverviewService (with the W0.5 derived values). */
+    private fun overviewWire(): OverviewDto {
+        val accounts = data.connections.flatMap { it.accounts }
+        val goals = data.goals.map { g -> g.toDto().withDerived(data.today, accountCanHold = accounts.any { it.id == g.accountId && it.canHoldGoal }) }
+        val holding = goals.filter { GoalStatus.parse(it.status).holdsMoney }
+        val inMonth = data.transactions.filter { it.date.yearMonth == data.month }
+        val review = inMonth.filter { it.needsReview }
+        return OverviewDto(
+            month = data.month.toString(),
+            budget = data.budget.toWire().withFigures(data.today),
+            needsReviewCount = review.size,
+            uncategorizedCount = inMonth.count { it.isUncategorized && it.countsInSpending },
+            reviewPreview = review.take(OVERVIEW_REVIEW_PREVIEW).map { it.toWire() },
+            connections = data.connections.map { c -> c.toWire().let { w -> w.copy(accounts = w.accounts.map { it.withFreeToSpend(goals) }) } },
+            goalsSummary = GoalsSummaryDto(holding, holding.size, holding.sumOf { it.savedCents }, holding.sumOf { it.goalCents }),
+        )
+    }
+
+    /** `GET /v1/retirement` for [r] as of the fake data's month (RetirementService: the projection is the server's). */
+    private fun retirementWire(r: Retirement) = RetirementDto(
+        RetirementSettingsDto(r.settings.roiBeforeBp, r.settings.roiAfterBp, r.settings.taxRateBp),
+        r.people.map { p ->
+            RetirementPersonDto(
+                p.id, p.position, p.name, p.birthMonth.toString(), p.salary.cents, p.contributionBp, p.matchBp, p.matchUpToBp,
+                p.pensionBp, p.balance.cents, p.balanceUpdatedAt.toString(), p.stopWorkMonth.toString(), p.withdrawalAge, p.retirementYears,
+            )
+        },
+        RetirementMath.projectionDto(r.people, r.settings, data.month),
+    )
+
+    private fun overviewDisplay(): JsonObject = buildJsonObject {
+        val today = data.today
+        val wire = overviewWire()
+        val o = wire.toDomain()
+        put("today", today.toString())
+        put("now", data.now.toString())
+        // The Spent card: this month (days left), a past month, over budget, nothing uncategorized, no budgets at all.
+        val nov = data.budget
+        val cases = listOf(
+            nov to today,
+            nov to LocalDate(2026, 12, 1),
+            nov.copy(totalBudget = Money(200_000)) to today,
+            nov.copy(uncategorized = Money.ZERO) to LocalDate(2026, 11, 30),
+            nov.copy(lines = nov.lines.map { it.copy(budget = null, remaining = null, carryIn = Money.ZERO) }, totalBudget = Money.ZERO) to today,
+        )
+        put("summaries", buildJsonArray {
+            cases.forEach { (b, day) ->
+                val dto = b.toWire().withFigures(day)
+                val m = dto.toDomain()
+                val s = m.summary(day)
+                add(buildJsonObject {
+                    put("budget", QualitySpendJson.encodeToJsonElement(dto)); put("today", day.toString())
+                    put("hasBudgets", m.hasBudgets); put("daysLeftText", s.daysLeftText)
+                    put("totalSpentText", s.totalSpentText); put("totalCaption", s.totalCaption)
+                    put("spentText", s.spentText); put("ofText", s.ofText); put("leftText", s.leftText)
+                    put("over", s.over); put("percent", s.percent)
+                })
+            }
+        })
+        put("topCategoryIds", buildJsonArray { o.budget.topCategories(4).forEach { add(JsonPrimitive(it.categoryId)) } })
+        put("lines", buildJsonArray {
+            val first = nov.lines.first()
+            val extra = listOf(
+                first.copy(categoryId = "cat-none", categoryName = "Gifts", budget = null, remaining = null, carryIn = Money.ZERO),
+                first.copy(categoryId = "cat-zero", categoryName = "Pets", budget = Money.ZERO, carryIn = Money.ZERO, spent = Money(1_200), remaining = Money(-1_200)),
+            )
+            val month = nov.copy(lines = nov.lines + extra).toWire().withFigures(today)
+            month.lines.forEach { dto ->
+                val d = month.toDomain().lines.first { it.categoryId == dto.categoryId }.display()
+                add(buildJsonObject {
+                    put("line", QualitySpendJson.encodeToJsonElement(dto))
+                    put("name", d.name); put("spentText", d.spentText); put("ofText", d.ofText); put("statusText", d.statusText)
+                    put("over", d.status == BudgetStatus.Over); put("percent", d.percent?.let(::JsonPrimitive) ?: JsonNull)
+                    put("accessibilityText", d.accessibilityText)
+                })
+            }
+        })
+        put("saving", buildJsonObject {
+            put("totalText", o.goalsSummary.totalText())
+            val accounts = o.connections.flatMap { it.accounts }
+            // The fixture's goals, plus Couch with "Pause saving" on (the paused row).
+            val pausedCouch = data.couch.copy(savingPaused = true).toDto().withDerived(today, accountCanHold = true)
+            put("goals", buildJsonArray {
+                (wire.goalsSummary.goals + pausedCouch).forEach { dto ->
+                    val d = dto.toDomain().display(today, accounts)
+                    add(buildJsonObject {
+                        put("goal", QualitySpendJson.encodeToJsonElement(dto))
+                        put("savedText", d.savedText); put("ofText", d.ofText); put("statusText", d.statusText); put("percent", d.percent)
+                        put("reached", d.reached); put("savingPaused", d.savingPaused)
+                        put("accessibilityText", d.accessibilityText); put("barLabel", d.barLabel); put("barState", d.barState)
+                    })
+                }
+            })
+        })
+        put("retirement", buildJsonArray {
+            listOf(data.retirement, data.retirement.copy(people = data.retirement.people.take(1)), Retirement()).forEach { r ->
+                val dto = retirementWire(r)
+                val ov = RetirementDisplay.overview(dto.toDomain(), data.month)
+                add(buildJsonObject {
+                    put("retirement", QualitySpendJson.encodeToJsonElement(dto))
+                    put("overview", ov?.let { v ->
+                        buildJsonObject { put("title", v.title); put("balance", v.balance); put("monthly", v.monthly); put("rest", v.rest); put("description", v.description) }
+                    } ?: JsonNull)
+                })
+            }
+        })
+        put("dollars", buildJsonArray {
+            listOf(0L, 49L, 50L, -49L, -50L, 1_275_149L, 1_275_150L, -1_275_150L, 161_294_000L).forEach { c ->
+                add(buildJsonObject { put("cents", c); put("text", RetirementDisplay.dollars(Money(c))) })
+            }
+        })
+        put("words", buildJsonObject {
+            put("reviewCaptionNone", OverviewDisplay.REVIEW_CAPTION)
+            put("syncUpToDate", OverviewDisplay.SYNC_UP_TO_DATE)
+            put("counts", buildJsonArray {
+                listOf(0, 1, 2, 6).forEach { n ->
+                    add(buildJsonObject {
+                        put("n", n); put("reviewTitle", OverviewDisplay.reviewTitle(n)); put("reviewCaption", OverviewDisplay.reviewCaption(n))
+                        put("syncResult", OverviewDisplay.syncResult(n))
+                    })
+                }
+            })
+            put("rows", buildJsonArray {
+                wire.reviewPreview.forEach { t ->
+                    val suggested = t.toDomain().suggestedCategoryId?.let { id -> data.categories.first { it.id == id }.name }
+                    val date = Formatters.weekdayDate(LocalDate.parse(t.date))
+                    add(buildJsonObject {
+                        put("merchant", t.merchant); put("suggestedName", suggested); put("date", date)
+                        put("line", OverviewDisplay.reviewRowLine(suggested, date))
+                        put("chooseA11y", OverviewDisplay.chooseA11y(t.merchant))
+                        if (suggested != null) {
+                            put("confirmA11y", OverviewDisplay.confirmA11y(t.merchant, suggested))
+                            put("confirmed", OverviewDisplay.confirmed(t.merchant, suggested))
+                        }
+                    })
+                }
+            })
+            put("connectionNames", buildJsonArray {
+                o.connections.map(::connectionTitle).forEach { n ->
+                    add(buildJsonObject {
+                        put("name", n); put("reauthTitle", OverviewDisplay.reauthTitle(n)); put("fixA11y", OverviewDisplay.fixA11y(n))
+                        put("manageConnection", OverviewDisplay.manageConnection(n))
+                    })
+                }
+            })
+            put("months", buildJsonArray {
+                listOf("November", "October").forEach { m ->
+                    add(buildJsonObject {
+                        put("monthName", m); put("spentIn", OverviewDisplay.spentIn(m)); put("budgetBarLabel", OverviewDisplay.budgetBarLabel(m))
+                    })
+                }
+            })
+            put("barStates", buildJsonArray {
+                listOf(78 to "$615.63 left", 109 to "Over by $184.37", 0 to "$0.00 left").forEach { (p, left) ->
+                    add(buildJsonObject { put("percent", p); put("leftText", left); put("text", OverviewDisplay.budgetBarState(p, left)) })
+                }
+            })
+            put("loadErrorBodies", buildJsonArray {
+                add(buildJsonObject { put("offline", true); put("body", OverviewDisplay.loadErrorBody(AppError.Offline)) })
+                errorCases.forEach { c ->
+                    add(buildJsonObject {
+                        put("status", c.status); put("code", c.code); put("message", c.message)
+                        put("body", OverviewDisplay.loadErrorBody(AppError.fromCode(c.status, c.code, c.message, field = c.field)))
+                    })
+                }
+            })
+        })
+        put("connections", buildJsonArray {
+            val bcu = data.bcu
+            val cases = data.connections + listOf(
+                bcu.copy(id = "item-history", historyPending = true),
+                bcu.copy(id = "item-new", lastSyncedAt = null),
+                bcu.copy(id = "item-two", accounts = bcu.accounts + data.bcuVisa.copy(id = "acc-two", name = "BCU Checking", mask = "0921")),
+                bcu.copy(id = "item-none", institutionName = null, accounts = emptyList()),
+                bcu.copy(id = "item-old", lastSyncedAt = data.now - 3.days, status = ConnectionStatus.Connected),
+            )
+            cases.forEach { c ->
+                add(buildJsonObject {
+                    put("connection", QualitySpendJson.encodeToJsonElement(c.toWire()))
+                    put("title", connectionTitle(c)); put("syncDetail", connectionSyncDetail(c, data.now))
+                })
             }
         })
     }

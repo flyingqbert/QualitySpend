@@ -31,3 +31,7 @@
 }
 .bannerIcon { color: var(--muted); flex: none; }
 .bannerText { flex: 1; min-width: 0; margin: 0; padding: 0.625rem 0; font-size: var(--t-caption); }
+
+.caughtUp { padding: var(--s-5) var(--s-4); }
+.caughtUpBody { display: flex; flex-direction: column; align-items: center; gap: var(--s-3); text-align: center; }
+.caughtUpText { margin: 0; font-size: var(--t-body); font-weight: 500; }

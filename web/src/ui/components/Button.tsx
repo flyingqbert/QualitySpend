@@ -1,6 +1,7 @@
 "use client";
 
-import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from "react";
+import Link from "next/link";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, MouseEvent, ReactNode } from "react";
 import { Icon, type IconName } from "../icons/Icon";
 import { Spinner } from "./Spinner";
 import styles from "./Button.module.css";
@@ -81,5 +82,32 @@ export function Button({
       </span>
       {shortcut && !loading ? <span className={styles.shortcut}>{shortcut}</span> : null}
     </button>
+  );
+}
+
+export interface ButtonLinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "children" | "href"> {
+  href: string;
+  children: ReactNode;
+  variant?: Exclude<ButtonVariant, "destructive">;
+  size?: ButtonSize;
+  icon?: IconName;
+  /** An icon after the label ("Review all ›"). */
+  trailingIcon?: IconName;
+  emphasis?: boolean;
+  fullWidth?: boolean;
+}
+
+/** A [Button] that navigates (a client-side link): "See all budgets", "Choose", "Fix connection". */
+export function ButtonLink({ href, children, variant = "secondary", size = "medium", icon, trailingIcon, emphasis, fullWidth, className, ...rest }: ButtonLinkProps) {
+  const classes = [styles.button, styles.link, styles[variant], styles[size], emphasis && styles.emphasis, fullWidth && styles.fullWidth, variant === "text" && "hit", className]
+    .filter(Boolean)
+    .join(" ");
+  const iconSize = size === "small" ? 16 : 18;
+  return (
+    <Link href={href} className={classes} {...rest}>
+      {icon ? <Icon name={icon} size={iconSize} /> : null}
+      <span className={styles.label}>{children}</span>
+      {trailingIcon ? <Icon name={trailingIcon} size={16} /> : null}
+    </Link>
   );
 }

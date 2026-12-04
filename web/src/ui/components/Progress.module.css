@@ -1,0 +1,62 @@
+.track {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-width: 0;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--hairline);
+  overflow: hidden;
+}
+.large { flex: none; width: 100%; height: 10px; }
+.fill { position: absolute; inset: 0 auto 0 0; border-radius: var(--r-pill); transition: width 320ms ease; }
+.under { background: var(--accent); }
+.over { background: var(--warning); }
+.muted { background: var(--muted); }
+
+/* ---- BudgetProgressRow ---- */
+.container { container-type: inline-size; }
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: 4rem;
+  padding: 0.625rem var(--s-4);
+  color: var(--ink);
+}
+.link { padding-inline-end: var(--s-2); text-decoration: none; }
+.link:hover { background: color-mix(in srgb, var(--ink) 4%, var(--surface)); }
+.link:focus-visible { outline-offset: -2px; }
+.chevron { flex: none; color: var(--muted); }
+
+.body { display: flex; flex-direction: column; gap: 0.375rem; flex: 1; min-width: 0; }
+.top { display: flex; align-items: center; gap: var(--s-2); }
+.nameWrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) 0.375rem; flex: 1; min-width: 0; }
+.name { font-size: var(--t-body); font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+.amounts { font-size: var(--t-label); white-space: nowrap; }
+.amounts strong { font-weight: 600; }
+.of { color: var(--muted); }
+.bottom { display: flex; align-items: center; gap: var(--s-3); }
+.status {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 7.625rem;
+  font-size: var(--t-caption);
+  color: var(--muted);
+  text-align: end;
+}
+.statusIcon { display: inline-flex; align-items: center; gap: var(--s-1); font-weight: 500; }
+.done { color: var(--accent); }
+
+.spentOnly { display: flex; align-items: center; gap: var(--s-2); flex: 1; min-width: 0; }
+.spentOnly .name { flex: 1; }
+.spentOnlyAmount { font-weight: 600; white-space: nowrap; }
+
+/* Narrow (a phone at 150% text, a desktop column at 150%): name, amounts, bar and status each on their own line. */
+@container (max-width: 20rem) {
+  .top { flex-direction: column; align-items: flex-start; gap: 0.375rem; }
+  .amounts { white-space: normal; }
+  .bottom { flex-direction: column; align-items: stretch; gap: 0.375rem; }
+  .bottom .track { flex: none; }
+  .status { justify-content: flex-start; min-width: 0; text-align: start; }
+}

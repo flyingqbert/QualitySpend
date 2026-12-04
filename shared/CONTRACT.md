@@ -127,6 +127,12 @@ DTOs are in `shared.api` (`QualitySpendApi.bulkUpdate` / `restoreTransactions`).
   so a wording change to the "Next: …" line, the last-one line or "All caught up" must edit both places.
   `reviewedAnnouncement`, `position` and `confirmLabel` have no Android equivalent today (Android could adopt
   `reviewedAnnouncement` for a TalkBack live region after Mark reviewed).
+- **Overview** (`GET /v1/overview`): its sentences with a count, name or state (Review card title/caption, a review
+  row's line, Confirm's name and toast, re-auth title, Fix/Manage names, "Spent in November", the month bar's name and
+  value, Sync now's result, the error state's body) are `display/OverviewDisplay` (web Overview and iOS), exported with
+  the cards' budget/goal/retirement/connection words to `web/test/golden/overview.json`. **Intentional exception:**
+  Android shows the same words from its own pluralized, localizable resources (`strings_overview.xml`,
+  `common_sync_*`), so a wording change must edit both places. `loadErrorBody` has no Android equivalent.
 - `POST /v1/transactions/bulk` (`BulkTransactionUpdate`): `ids` **or** `filter: TransactionFilterDto` (the list's filters as a
   body, resolved server-side over visible rows; 1,000 max, 400 `field = "filter"` above); changes `categoryId` (manual),
   `addLabelIds`, `removeLabelIds`, `markReviewed`/`reviewed` (`false` = back to Needs review), `excluded` (409

@@ -1,0 +1,41 @@
+.picker { display: flex; flex-direction: column; gap: var(--s-2); }
+.stepper { display: flex; align-items: center; justify-content: center; gap: var(--s-2); }
+.year { min-width: 4.5rem; text-align: center; font-family: var(--font-heading); font-size: var(--t-month-title); font-weight: 600; }
+.grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); }
+.month {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-1);
+  width: 100%;
+  min-height: var(--control-h-large);
+  padding: 0 var(--s-1);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--t-label);
+  cursor: pointer;
+}
+.month:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 4%, var(--surface)); }
+.month:disabled { opacity: 0.45; cursor: not-allowed; }
+.selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.selected:hover:not(:disabled) { background: var(--accent-soft); }
+
+.switcher { display: inline-flex; align-items: center; gap: var(--s-2); }
+.current {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: var(--control-h);
+  padding: 0 var(--s-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--t-label);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.current:hover { background: color-mix(in srgb, var(--ink) 4%, var(--surface)); }

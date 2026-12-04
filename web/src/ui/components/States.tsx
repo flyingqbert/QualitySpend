@@ -85,3 +85,17 @@ export function InlineErrorBanner({ message, icon = "Offline", onRetry }: Inline
     </Card>
   );
 }
+
+/** Twin of CaughtUpState: a check in an accent-soft circle and one line ("All caught up. Nothing needs review."). */
+export function CaughtUpState({ text }: { text: string }) {
+  return (
+    <Card className={styles.caughtUp}>
+      <div role="status" className={styles.caughtUpBody}>
+        <span className={`${styles.tile} ${styles.soft}`}>
+          <Icon name="Check" size={24} />
+        </span>
+        <p className={styles.caughtUpText}>{text}</p>
+      </div>
+    </Card>
+  );
+}
