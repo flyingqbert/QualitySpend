@@ -391,6 +391,11 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   (`Blank`, `TooLong`); `goalAccountOptions(connections)` / `editorAccountOptions(connections, currentId)` (a hidden current
   account first, `unavailable`); `goal.accountName(accounts)`, `goal.canTakeOut`, `goal.freesText`;
   `GoalHistoryWindow.of(loaded, showingAll, serverHasMore)` (5 lines, "Show all (N)", "Show all" while pages are left).
+  The whole form check: `GoalFormInput` (the editor's typed text; `GoalFormInput.from(goal)`) → `input.check(accountRequired)`
+  = `GoalFormCheck(problems: Map<GoalFormField, GoalFormProblem>, draft: GoalDraft?)`, a draft only when there are no
+  problems. Android's `GoalForm.validate()` maps the problems to its strings; the web's port is golden-tested
+  (`GoalsGolden.kt`, which also covers the create body, `changesFrom`, the panel strings for Couch and Summer trip,
+  history lines, paycheck subtitles, the pay picker and "left in" texts).
 - Rule editor (`RuleFormDisplay.kt`; error words stay per platform): `RuleDraft.problems(): List<RuleProblem>` — `Value`
   (blank) or `Amount` (an amount rule's value isn't a dollar amount ≥ 0), then `Then` (no category and no label). Empty means
   Save (and the keyboard's Done) can go; the value is trimmed. `RuleDraft.saveValue()`: the value to send (trimmed, an

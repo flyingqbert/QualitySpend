@@ -80,6 +80,20 @@ internal fun removeProblem(goal: SavingsGoal?, entry: SavingsEntry?): AppError? 
     else -> null
 }
 
+/** What creating [this] sends; null without an account. */
+internal fun GoalDraft.createRequest(): CreateGoalRequest? {
+    val accountId = accountId ?: return null
+    return CreateGoalRequest(
+        name.trim(), goal.cents, accountId, if (autoSave) contribution.cents else 0,
+        schedule = (if (paycheck != null) GoalSchedule.Paycheck else GoalSchedule.DayOfMonth).wire,
+        scheduleDay = scheduleDay,
+        paycheckPayer = paycheck?.payer,
+        paycheckEvery = paycheck?.every ?: 1,
+        autoIncrease = increase?.toDto(),
+        autoSave = autoSave,
+    )
+}
+
 /** Only the fields of [draft] that differ from [before] (everything when nothing is cached). */
 internal fun GoalDraft.changesFrom(before: SavingsGoal?): UpdateGoalRequest {
     val name = name.trim()
@@ -233,16 +247,7 @@ internal class GoalsRepositoryImpl(
 
     override suspend fun create(draft: GoalDraft): ApiResult<SavingsGoal> {
         draft.problem()?.let { return ApiResult.Err(it) }
-        val accountId = draft.accountId ?: return ApiResult.Err(AppError.Validation("Pick an account."))
-        val req = CreateGoalRequest(
-            draft.name.trim(), draft.goal.cents, accountId, if (draft.autoSave) draft.contribution.cents else 0,
-            schedule = (if (draft.paycheck != null) GoalSchedule.Paycheck else GoalSchedule.DayOfMonth).wire,
-            scheduleDay = draft.scheduleDay,
-            paycheckPayer = draft.paycheck?.payer,
-            paycheckEvery = draft.paycheck?.every ?: 1,
-            autoIncrease = draft.increase?.toDto(),
-            autoSave = draft.autoSave,
-        )
+        val req = draft.createRequest() ?: return ApiResult.Err(AppError.Validation("Pick an account."))
         return api.createGoal(req).map { it.toDomain() }.also { r ->
             if (r is ApiResult.Ok) _goals.update { it.copy(value = (it.value.orEmpty() + r.value).sorted()) }
         }

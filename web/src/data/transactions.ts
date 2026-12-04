@@ -5,6 +5,7 @@ import { call, unwrap, type Api, type ApiResult } from "@/api/client";
 import { fromCode, type AppError } from "@/api/errors";
 import type { components } from "@/api/schema";
 import { useApi } from "@/auth/SessionProvider";
+import { GOAL_PENDING_PREFIX, paidAmountCents } from "@/display/goals";
 import { splitMismatchText } from "@/display/split";
 import { applyRow, findCached, txKeys, undoTouches, type Touch, type TxnPage, type TxnPages } from "./txnCache";
 import { EMPTY_FILTER, toBulkFilter, toQuery, type Txn, type TxnFilter } from "./txnFilter";
@@ -22,6 +23,7 @@ type BulkBody = components["schemas"]["BulkTransactionUpdate"];
 export type TxnSnapshot = components["schemas"]["TransactionSnapshotDto"];
 export type BulkResult = components["schemas"]["BulkUpdateResponse"];
 export type RestoreResult = components["schemas"]["RestoreTransactionsResponse"];
+export type PaidFromGoalResult = components["schemas"]["PaidFromGoalResult"];
 
 /** One bulk bar action (PLAN §9 gap 10). */
 export type BulkChange =
@@ -290,6 +292,38 @@ export class TxnWriter {
       // The restore itself saved: the cache shows that row (not the pre-Undo one) and the caller says why the lines didn't.
       return { result: put, row: put.ok ? put.value : row };
     });
+  }
+
+  /**
+   * "Pay from savings" (shared `payFromGoal`): the row reads "Paid from Couch" at once (a pending line: what the goal
+   * gives, at most what it holds) and is left out of budgets; back as it was if the server says no. The result has the
+   * goal as the server left it (the caller puts it in the goals cache).
+   */
+  async payFromGoal(row: Txn, goal: { id: string; name: string; savedCents: number }): Promise<ApiResult<PaidFromGoalResult>> {
+    let paid: PaidFromGoalResult | null = null;
+    const id = row.id;
+    const pending = { goalId: goal.id, goalName: goal.name, entryId: `${GOAL_PENDING_PREFIX}${id}`, amountCents: paidAmountCents(row.amountCents, goal.savedCents) };
+    const r = await this.write(id, (t) => ({ ...t, paidFromGoal: pending }), async () => {
+      const res = await call(this.api.POST("/v1/transactions/{id}/paid-from-goal", { params: { path: { id } }, body: { goalId: goal.id } }));
+      if (!res.ok) return { result: res, row: null };
+      paid = res.value;
+      return { result: { ok: true, value: res.value.transaction }, row: res.value.transaction };
+    });
+    return r.ok && paid ? { ok: true, value: paid } : r.ok ? { ok: false, error: fromCode(500, "internal", null) } : r;
+  }
+
+  /** Undo "Paid from savings": back in budgets at once; the goal gets its money back (the server's answer). */
+  async removePaidFromGoal(row: Txn): Promise<ApiResult<PaidFromGoalResult>> {
+    if (row.paidFromGoal?.entryId.startsWith(GOAL_PENDING_PREFIX)) return { ok: false, error: fromCode(400, "bad_request", "Still saving. Try again in a moment.") };
+    let paid: PaidFromGoalResult | null = null;
+    const id = row.id;
+    const r = await this.write(id, (t) => ({ ...t, paidFromGoal: null }), async () => {
+      const res = await call(this.api.DELETE("/v1/transactions/{id}/paid-from-goal", { params: { path: { id } } }));
+      if (!res.ok) return { result: res, row: null };
+      paid = res.value;
+      return { result: { ok: true, value: res.value.transaction }, row: res.value.transaction };
+    });
+    return r.ok && paid ? { ok: true, value: paid } : r.ok ? { ok: false, error: fromCode(500, "internal", null) } : r;
   }
 
   /**

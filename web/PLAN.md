@@ -375,6 +375,29 @@ history paging, completed, pause, delete); Pay from savings + Keep/Take out.
 - Freshness: every rule write refetches rules, Overview and Budgets; a rule applied to past transactions and Run all
   rules also refetch every cached transaction list, detail and the review queue (rule-filed rows skip review). Not
   built: "Matches 7 past transactions" (needs a preview count the API doesn't have).
+*As built (P4b, savings goals and Pay from savings), where the web differs from Android:*
+- Goals live on Budgets › Saving (`?view=saving&goal=`), as Android: progress rows for active and reached goals,
+  "Completed goals N", "New goal" (also a primary button in the page header). Selecting a goal opens its panel beside
+  the list from 1024px (focus moves to its name; Esc / Close) and a sheet below that. Panel strings are the server's
+  `derived` texts as sent, worded by `src/display/goals.ts` (golden: `GoalsGolden.kt`, Couch and Summer trip and more).
+- One dialog at a time, as Android's sheets: Add money / Take money out, a history line's Remove, Completed goals and
+  the editor replace the phone's panel sheet while open; closing a panel opened from Completed goals goes back there.
+- The editor is one dialog (Android's sheet, same order) with the paycheck picker replacing it while open (choosing
+  Paycheck with none picked opens the picker at once). Save runs the shared form check (`GoalFormInput.check`, now in
+  `:shared` and used by Android too). The notes under the form are `POST /v1/goals/preview`, debounced 300 ms.
+  No accounts: an empty state with Link an account.
+- Writes: status, pause, delete and removing a history line are optimistic and roll back; money added or taken out
+  and edits wait for the server (the dialog shows "Saving…"), so the web never adds amounts. Toasts carry Undo as on
+  Android (Undo of Add money removes that line; Undo of a removed line restores it).
+- History: 5 lines, "Show all (N)", then older pages as the list's end scrolls into view (IntersectionObserver).
+- Pay from savings sits in the detail's last card, above Leave out of budgets (Android puts it in the Split card; the
+  web's Split row is its own card). The picker lists goals with `derived.canPayFrom`; the row then reads "Paid from
+  Couch · $212.63 · Left out of budgets" with Remove ("Saving…" while pending). Keep / Take out is asked only for a goal
+  that had reached its target and still holds money (`goalPayment`, golden-tested with `paidAmountCents` against shared
+  `GoalPayment` / `GoalMath.paidAmount`); a goal still saving keeps what's left. The picker is titled "Pay from savings"
+  (Android: "Pay from a goal"); Remove is a 48px target.
+  On a phone, selecting a toast's Undo closes the detail sheet (Radix outside click); the Undo still runs.
+- No backend changes.
 
 **P5 Retirement and polish.** Needs gap 5. Retirement (chart + table, people, dock with sliders, editors, tax, delete,
 Add person wizard), command palette, `?` help, performance, production hosting.

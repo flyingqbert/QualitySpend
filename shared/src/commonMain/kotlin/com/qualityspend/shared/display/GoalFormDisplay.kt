@@ -2,7 +2,10 @@ package com.qualityspend.shared.display
 
 import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.Connection
+import com.qualityspend.shared.model.GoalDraft
 import com.qualityspend.shared.model.GoalMath
+import com.qualityspend.shared.model.GoalSchedule
+import com.qualityspend.shared.model.PaycheckSchedule
 import com.qualityspend.shared.model.IncreaseKind
 import com.qualityspend.shared.model.IncreasePlan
 import com.qualityspend.shared.model.Money
@@ -115,4 +118,109 @@ data class GoalHistoryWindow(
             )
         }
     }
+}
+
+/** A field of the New / Edit goal form, for [GoalFormInput.check]'s problems. */
+enum class GoalFormField { Name, Goal, Account, Amount, Day, Paycheck, Every, Increase, IncreaseMonths }
+
+/** What's wrong with one field; each app words it (Android string resources, the web's strings). */
+enum class GoalFormProblem {
+    NameBlank, NameTooLong, GoalMissing, GoalTooLarge, AccountMissing, AmountMissing, AmountTooLarge, DayInvalid,
+    PaycheckMissing, EveryInvalid, IncreasePercentInvalid, IncreaseAmountInvalid, IncreaseMonthsInvalid,
+}
+
+/**
+ * The goal editor as typed (Android's `GoalForm` without its error texts): Auto save on is an amount, when (day 1–28
+ * or the last day, or every N paychecks from a payer) and an optional auto increase; off is none of those.
+ */
+data class GoalFormInput(
+    val name: String = "",
+    val goalText: String = "",
+    val accountId: String? = null,
+    val autoSave: Boolean = true,
+    val amountText: String = "",
+    val schedule: GoalSchedule = GoalSchedule.DayOfMonth,
+    val dayText: String = "1",
+    val lastDay: Boolean = false,
+    val paycheck: PaycheckSchedule? = null,
+    val everyText: String = "1",
+    val increaseOn: Boolean = false,
+    val increaseKind: IncreaseKind = IncreaseKind.Percent,
+    val increaseText: String = "",
+    val increaseMonthsText: String = DEFAULT_INCREASE_MONTHS,
+) {
+    companion object {
+        /** A raise a year, by default. */
+        const val DEFAULT_INCREASE_MONTHS = "12"
+
+        /** The form for editing [g]. */
+        fun from(g: SavingsGoal) = GoalFormInput(
+            name = g.name,
+            goalText = g.goal.plainShort(),
+            accountId = g.accountId,
+            autoSave = g.autoSave,
+            amountText = if (g.contribution.cents > 0) g.contribution.plainShort() else "",
+            schedule = g.schedule,
+            dayText = if (g.scheduleDay == GoalMath.LAST_DAY) "28" else g.scheduleDay.toString(),
+            lastDay = g.scheduleDay == GoalMath.LAST_DAY,
+            paycheck = g.paycheck,
+            everyText = (g.paycheck?.every ?: 1).toString(),
+            increaseOn = g.increase != null,
+            increaseKind = g.increase?.plan?.kind ?: IncreaseKind.Percent,
+            increaseText = g.increase?.plan?.valueText().orEmpty(),
+            increaseMonthsText = g.increase?.plan?.everyMonths?.toString() ?: DEFAULT_INCREASE_MONTHS,
+        )
+    }
+}
+
+/** [GoalFormInput.check]: each field's problem (in form order), and the draft to save when there are none. */
+data class GoalFormCheck(val problems: Map<GoalFormField, GoalFormProblem>, val draft: GoalDraft?)
+
+private fun amountFormProblem(text: String, missing: GoalFormProblem, tooLarge: GoalFormProblem): GoalFormProblem? =
+    when (GoalInput.amountProblem(text)) {
+        GoalAmountProblem.Missing -> missing
+        GoalAmountProblem.TooLarge -> tooLarge
+        null -> null
+    }
+
+/**
+ * Save's check. [accountRequired] is false only when editing a goal that already had no account (its bank was
+ * removed): it can still be renamed. Auto save off hides the amount, schedule and increase: none is checked or sent.
+ * On paychecks (or with Auto save off) the day isn't used (it's kept for switching back), so a cleared day doesn't block.
+ */
+fun GoalFormInput.check(accountRequired: Boolean = true): GoalFormCheck {
+    val onPaychecks = autoSave && schedule == GoalSchedule.Paycheck
+    val increasing = autoSave && increaseOn
+    val typedDay = GoalInput.day(dayText, lastDay)
+    val day = if (onPaychecks || !autoSave) typedDay ?: 1 else typedDay
+    val every = GoalInput.paycheckEvery(everyText)
+    val increaseValue = GoalInput.increaseValue(increaseText, increaseKind)
+    val months = GoalInput.increaseMonths(increaseMonthsText)
+    val problems = linkedMapOf<GoalFormField, GoalFormProblem>()
+    when (GoalInput.nameProblem(name)) {
+        GoalNameProblem.Blank -> problems[GoalFormField.Name] = GoalFormProblem.NameBlank
+        GoalNameProblem.TooLong -> problems[GoalFormField.Name] = GoalFormProblem.NameTooLong
+        null -> {}
+    }
+    amountFormProblem(goalText, GoalFormProblem.GoalMissing, GoalFormProblem.GoalTooLarge)?.let { problems[GoalFormField.Goal] = it }
+    if (accountId == null && accountRequired) problems[GoalFormField.Account] = GoalFormProblem.AccountMissing
+    if (autoSave) amountFormProblem(amountText, GoalFormProblem.AmountMissing, GoalFormProblem.AmountTooLarge)?.let { problems[GoalFormField.Amount] = it }
+    if (day == null) problems[GoalFormField.Day] = GoalFormProblem.DayInvalid
+    if (onPaychecks && paycheck == null) problems[GoalFormField.Paycheck] = GoalFormProblem.PaycheckMissing
+    if (onPaychecks && every == null) problems[GoalFormField.Every] = GoalFormProblem.EveryInvalid
+    if (increasing && increaseValue == null) {
+        problems[GoalFormField.Increase] =
+            if (increaseKind == IncreaseKind.Percent) GoalFormProblem.IncreasePercentInvalid else GoalFormProblem.IncreaseAmountInvalid
+    }
+    if (increasing && months == null) problems[GoalFormField.IncreaseMonths] = GoalFormProblem.IncreaseMonthsInvalid
+    if (problems.isNotEmpty() || day == null) return GoalFormCheck(problems, null)
+    return GoalFormCheck(
+        problems,
+        GoalDraft(
+            name.trim(), Money.parse(goalText)!!, accountId, if (autoSave) Money.parse(amountText)!! else Money.ZERO, day,
+            paycheck = if (onPaychecks) paycheck!!.copy(every = every!!) else null,
+            increase = if (increasing) IncreasePlan(increaseKind, increaseValue!!, months!!) else null,
+            autoSave = autoSave,
+        ),
+    )
 }

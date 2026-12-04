@@ -1,0 +1,210 @@
+{
+  "goal-couch": {
+    "items": [
+      {
+        "id": "goal-couch-e11",
+        "goalId": "goal-couch",
+        "kind": "scheduled",
+        "amountCents": 20000,
+        "onDate": "2026-11-01",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-11-01T14:00:00Z",
+        "fromPaycheck": false
+      },
+      {
+        "id": "goal-couch-e10",
+        "goalId": "goal-couch",
+        "kind": "scheduled",
+        "amountCents": 20000,
+        "onDate": "2026-10-01",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-10-01T14:00:00Z",
+        "fromPaycheck": false
+      },
+      {
+        "id": "goal-couch-e9",
+        "goalId": "goal-couch",
+        "kind": "scheduled",
+        "amountCents": 20000,
+        "onDate": "2026-09-01",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-09-01T14:00:00Z",
+        "fromPaycheck": false
+      },
+      {
+        "id": "goal-couch-e20",
+        "goalId": "goal-couch",
+        "kind": "one_time",
+        "amountCents": 50000,
+        "onDate": "2026-08-14",
+        "transactionId": null,
+        "note": "Work bonus",
+        "createdAt": "2026-08-14T14:00:00Z",
+        "fromPaycheck": false
+      },
+      {
+        "id": "goal-couch-e8",
+        "goalId": "goal-couch",
+        "kind": "scheduled",
+        "amountCents": 20000,
+        "onDate": "2026-08-01",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-08-01T14:00:00Z",
+        "fromPaycheck": false
+      },
+      {
+        "id": "goal-couch-e7",
+        "goalId": "goal-couch",
+        "kind": "scheduled",
+        "amountCents": 20000,
+        "onDate": "2026-07-01",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-07-01T14:00:00Z",
+        "fromPaycheck": false
+      },
+      {
+        "id": "goal-couch-e6",
+        "goalId": "goal-couch",
+        "kind": "scheduled",
+        "amountCents": 20000,
+        "onDate": "2026-06-01",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-06-01T14:00:00Z",
+        "fromPaycheck": false
+      }
+    ],
+    "nextCursor": null
+  },
+  "goal-trip": {
+    "items": [
+      {
+        "id": "goal-trip-e11",
+        "goalId": "goal-trip",
+        "kind": "scheduled",
+        "amountCents": 25000,
+        "onDate": "2026-11-15",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-11-15T14:00:00Z",
+        "fromPaycheck": false
+      },
+      {
+        "id": "goal-trip-e10",
+        "goalId": "goal-trip",
+        "kind": "scheduled",
+        "amountCents": 25000,
+        "onDate": "2026-10-15",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-10-15T14:00:00Z",
+        "fromPaycheck": false
+      },
+      {
+        "id": "goal-trip-e9",
+        "goalId": "goal-trip",
+        "kind": "scheduled",
+        "amountCents": 25000,
+        "onDate": "2026-09-15",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-09-15T14:00:00Z",
+        "fromPaycheck": false
+      },
+      {
+        "id": "goal-trip-e8",
+        "goalId": "goal-trip",
+        "kind": "scheduled",
+        "amountCents": 25000,
+        "onDate": "2026-08-15",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-08-15T14:00:00Z",
+        "fromPaycheck": false
+      },
+      {
+        "id": "goal-trip-e7",
+        "goalId": "goal-trip",
+        "kind": "scheduled",
+        "amountCents": 25000,
+        "onDate": "2026-07-15",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-07-15T14:00:00Z",
+        "fromPaycheck": false
+      },
+      {
+        "id": "goal-trip-e6",
+        "goalId": "goal-trip",
+        "kind": "scheduled",
+        "amountCents": 25000,
+        "onDate": "2026-06-15",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-06-15T14:00:00Z",
+        "fromPaycheck": false
+      },
+      {
+        "id": "goal-trip-e5",
+        "goalId": "goal-trip",
+        "kind": "scheduled",
+        "amountCents": 25000,
+        "onDate": "2026-05-15",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-05-15T14:00:00Z",
+        "fromPaycheck": false
+      },
+      {
+        "id": "goal-trip-e4",
+        "goalId": "goal-trip",
+        "kind": "scheduled",
+        "amountCents": 25000,
+        "onDate": "2026-04-15",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-04-15T14:00:00Z",
+        "fromPaycheck": false
+      },
+      {
+        "id": "goal-trip-e20",
+        "goalId": "goal-trip",
+        "kind": "one_time",
+        "amountCents": 50000,
+        "onDate": "2026-04-02",
+        "transactionId": null,
+        "note": "Tax refund",
+        "createdAt": "2026-04-02T14:00:00Z",
+        "fromPaycheck": false
+      },
+      {
+        "id": "goal-trip-e3",
+        "goalId": "goal-trip",
+        "kind": "scheduled",
+        "amountCents": 25000,
+        "onDate": "2026-03-15",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-03-15T14:00:00Z",
+        "fromPaycheck": false
+      },
+      {
+        "id": "goal-trip-e2",
+        "goalId": "goal-trip",
+        "kind": "scheduled",
+        "amountCents": 25000,
+        "onDate": "2026-02-15",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-02-15T14:00:00Z",
+        "fromPaycheck": false
+      }
+    ],
+    "nextCursor": null
+  }
+}

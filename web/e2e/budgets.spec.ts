@@ -5,8 +5,8 @@ import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, mockApi, MOD
 
 /**
  * Budgets › Spending and Edit budgets (P3a): light, dark and 150% text at 1280 and 390, axe-clean, no overflow, for
- * November, a selected bar piece with its table, the category panel (desktop), loading, error, no budgets, the
- * Saving placeholder, Edit budgets and its highlighted amounts. November's numbers equal the golden JSON.
+ * November, a selected bar piece with its table, the category panel (desktop), loading, error, no budgets, Edit
+ * budgets and its highlighted amounts. November's numbers equal the golden JSON.
  *
  * Bills (P3b): November's cards and math, a card's 12-month chart, Left below $0, loading, error and a month without
  * bills, in the same modes; November's totals equal the golden bills JSON, and a bill's label is set from its chart.
@@ -116,11 +116,6 @@ for (const mode of MODES) {
       await check(page, `budgets-empty-${info.project.name}-${mode.name}.png`);
     });
 
-    test("Saving is a placeholder for now", async ({ page }, info) => {
-      await open(page, "/budgets/?view=saving", { ...mode, ready: (p) => expect(p.getByRole("heading", { name: "Not on the web yet" })).toBeVisible() });
-      await check(page, `budgets-saving-${info.project.name}-${mode.name}.png`);
-    });
-
     test("Bills, November", async ({ page }, info) => {
       await open(page, "/budgets/?view=bills", { ...mode, ready: billsReady });
       await expect(page.getByRole("region", { name: "This month's math" })).toContainText(BILLS_NOV.leftText!);
@@ -226,7 +221,8 @@ test.describe("budgets", () => {
     expect(sent.some((s) => s.path === "/v1/bills/2025-03")).toBe(true);
     await expect(page.getByRole("link", { name: "Edit budgets" })).toHaveCount(0);
     await page.getByRole("tab", { name: "Saving" }).click();
-    await expect(page.getByRole("heading", { name: "Not on the web yet" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Savings goals" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "New goal" }).first()).toBeVisible();
     await page.getByRole("tab", { name: "Spending" }).click();
     await expect(page.getByRole("link", { name: "Edit budgets" })).toHaveAttribute("href", "/budgets/edit/?month=2025-03");
   });

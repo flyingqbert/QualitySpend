@@ -7,16 +7,14 @@ import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.display.GoalAmountProblem
 import com.qualityspend.shared.display.GoalInput
-import com.qualityspend.shared.display.GoalNameProblem
-import com.qualityspend.shared.display.plainShort
-import com.qualityspend.shared.display.valueText
-import com.qualityspend.shared.display.increaseText
+import com.qualityspend.shared.display.GoalFormField
+import com.qualityspend.shared.display.GoalFormInput
+import com.qualityspend.shared.display.GoalFormProblem
+import com.qualityspend.shared.display.check
 import com.qualityspend.shared.model.GoalDraft
 import com.qualityspend.shared.model.GoalMath
 import com.qualityspend.shared.model.GoalSchedule
 import com.qualityspend.shared.model.IncreaseKind
-import com.qualityspend.shared.model.IncreasePlan
-import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.PaycheckSchedule
 import com.qualityspend.shared.model.SavingsGoal
 
@@ -63,24 +61,14 @@ data class GoalForm(
 
     companion object {
         /** A raise a year, by default. */
-        const val DEFAULT_INCREASE_MONTHS = "12"
+        const val DEFAULT_INCREASE_MONTHS = GoalFormInput.DEFAULT_INCREASE_MONTHS
 
-        fun from(g: SavingsGoal) = GoalForm(
-            name = g.name,
-            goalText = g.goal.plainShort(),
-            accountId = g.accountId,
-            autoSave = g.autoSave,
-            amountText = if (g.contribution.cents > 0) g.contribution.plainShort() else "",
-            schedule = g.schedule,
-            dayText = if (g.scheduleDay == GoalMath.LAST_DAY) "28" else g.scheduleDay.toString(),
-            lastDay = g.scheduleDay == GoalMath.LAST_DAY,
-            paycheck = g.paycheck,
-            everyText = (g.paycheck?.every ?: 1).toString(),
-            increaseOn = g.increase != null,
-            increaseKind = g.increase?.plan?.kind ?: IncreaseKind.Percent,
-            increaseText = g.increase?.plan?.valueText().orEmpty(),
-            increaseMonthsText = g.increase?.plan?.everyMonths?.toString() ?: DEFAULT_INCREASE_MONTHS,
-        )
+        fun from(g: SavingsGoal): GoalForm = GoalFormInput.from(g).let { f ->
+            GoalForm(
+                f.name, f.goalText, f.accountId, f.autoSave, f.amountText, f.schedule, f.dayText, f.lastDay, f.paycheck, f.everyText,
+                f.increaseOn, f.increaseKind, f.increaseText, f.increaseMonthsText,
+            )
+        }
     }
 }
 
@@ -90,47 +78,47 @@ internal fun moneyError(text: String, empty: Int): UiText? = when (GoalInput.amo
     null -> null
 }
 
+/** What the shared check reads (the typed form, without its error texts). */
+fun GoalForm.input() = GoalFormInput(
+    name, goalText, accountId, autoSave, amountText, schedule, dayText, lastDay, paycheck, everyText,
+    increaseOn, increaseKind, increaseText, increaseMonthsText,
+)
+
+private fun GoalFormProblem.text(): UiText = when (this) {
+    GoalFormProblem.NameBlank -> UiText.res(R.string.goal_error_name)
+    GoalFormProblem.NameTooLong -> UiText.res(R.string.goal_error_name_long, GoalMath.NAME_MAX)
+    GoalFormProblem.GoalMissing -> UiText.res(R.string.goal_error_amount)
+    GoalFormProblem.GoalTooLarge, GoalFormProblem.AmountTooLarge -> UiText.res(R.string.goal_error_too_large)
+    GoalFormProblem.AccountMissing -> UiText.res(R.string.goal_error_account)
+    GoalFormProblem.AmountMissing -> UiText.res(R.string.goal_error_contribution)
+    GoalFormProblem.DayInvalid -> UiText.res(R.string.goal_error_day)
+    GoalFormProblem.PaycheckMissing -> UiText.res(R.string.goal_error_paycheck)
+    GoalFormProblem.EveryInvalid -> UiText.res(R.string.goal_error_every, GoalMath.PAYCHECK_EVERY_MAX)
+    GoalFormProblem.IncreasePercentInvalid -> UiText.res(R.string.goal_error_increase_percent)
+    GoalFormProblem.IncreaseAmountInvalid -> UiText.res(R.string.goal_error_increase_amount)
+    GoalFormProblem.IncreaseMonthsInvalid -> UiText.res(R.string.goal_error_increase_months, GoalMath.INCREASE_MONTHS_MAX)
+}
+
 /**
- * Checks the form; returns the form with its field errors set, and the draft when it's valid. [accountRequired]
- * is false only when editing a goal that already had no account (its bank was removed): it can still be renamed.
+ * Checks the form (shared [check]); returns the form with its field errors set, and the draft when it's valid.
+ * [accountRequired] is false only when editing a goal that already had no account (its bank was removed): it can
+ * still be renamed.
  */
 fun GoalForm.validate(accountRequired: Boolean = true): Pair<GoalForm, GoalDraft?> {
-    // Auto save off hides the amount, schedule and increase: none of them is checked or sent.
-    val onPaychecks = autoSave && schedule == GoalSchedule.Paycheck
-    val increaseOn = autoSave && increaseOn
-    val typedDay = GoalInput.day(dayText, lastDay)
-    // On paychecks (or with Auto save off) the day isn't used (it's kept for switching back), so a cleared day field doesn't block saving.
-    val day = if (onPaychecks || !autoSave) typedDay ?: 1 else typedDay
-    val every = GoalInput.paycheckEvery(everyText)
-    val increaseValue = GoalInput.increaseValue(increaseText, increaseKind)
-    val months = GoalInput.increaseMonths(increaseMonthsText)
+    val c = input().check(accountRequired)
+    fun err(f: GoalFormField) = c.problems[f]?.text()
     val checked = copy(
-        nameError = when (GoalInput.nameProblem(name)) {
-            GoalNameProblem.Blank -> UiText.res(R.string.goal_error_name)
-            GoalNameProblem.TooLong -> UiText.res(R.string.goal_error_name_long, GoalMath.NAME_MAX)
-            null -> null
-        },
-        goalError = moneyError(goalText, R.string.goal_error_amount),
-        accountError = if (accountId == null && accountRequired) UiText.res(R.string.goal_error_account) else null,
-        amountError = if (autoSave) moneyError(amountText, R.string.goal_error_contribution) else null,
-        dayError = if (day == null) UiText.res(R.string.goal_error_day) else null,
-        paycheckError = if (onPaychecks && paycheck == null) UiText.res(R.string.goal_error_paycheck) else null,
-        everyError = if (onPaychecks && every == null) UiText.res(R.string.goal_error_every, GoalMath.PAYCHECK_EVERY_MAX) else null,
-        increaseError = when {
-            !increaseOn || increaseValue != null -> null
-            increaseKind == IncreaseKind.Percent -> UiText.res(R.string.goal_error_increase_percent)
-            else -> UiText.res(R.string.goal_error_increase_amount)
-        },
-        increaseMonthsError = if (increaseOn && months == null) UiText.res(R.string.goal_error_increase_months, GoalMath.INCREASE_MONTHS_MAX) else null,
+        nameError = err(GoalFormField.Name),
+        goalError = err(GoalFormField.Goal),
+        accountError = err(GoalFormField.Account),
+        amountError = err(GoalFormField.Amount),
+        dayError = err(GoalFormField.Day),
+        paycheckError = err(GoalFormField.Paycheck),
+        everyError = err(GoalFormField.Every),
+        increaseError = err(GoalFormField.Increase),
+        increaseMonthsError = err(GoalFormField.IncreaseMonths),
     )
-    val errors = with(checked) { listOf(nameError, goalError, accountError, amountError, dayError, paycheckError, everyError, increaseError, increaseMonthsError) }
-    if (errors.any { it != null } || day == null) return checked to null
-    return checked to GoalDraft(
-        name.trim(), Money.parse(goalText)!!, accountId, if (autoSave) Money.parse(amountText)!! else Money.ZERO, day,
-        paycheck = if (onPaychecks) paycheck!!.copy(every = every!!) else null,
-        increase = if (increaseOn) IncreasePlan(increaseKind, increaseValue!!, months!!) else null,
-        autoSave = autoSave,
-    )
+    return checked to c.draft
 }
 
 /** The form after a failed save: a duplicate name goes under Name, anything else is a snackbar. */

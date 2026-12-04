@@ -1,0 +1,40 @@
+[
+  {
+    "payer": "acme corp payroll",
+    "name": "Acme Corp Payroll",
+    "cadenceDays": 14,
+    "recent": [
+      {
+        "date": "2026-11-27",
+        "amountCents": 215000
+      },
+      {
+        "date": "2026-11-13",
+        "amountCents": 215000
+      },
+      {
+        "date": "2026-10-30",
+        "amountCents": 215000
+      },
+      {
+        "date": "2026-10-16",
+        "amountCents": 215000
+      }
+    ]
+  },
+  {
+    "payer": "venmo",
+    "name": "Venmo",
+    "cadenceDays": null,
+    "recent": [
+      {
+        "date": "2026-11-03",
+        "amountCents": 4000
+      },
+      {
+        "date": "2026-10-12",
+        "amountCents": 2500
+      }
+    ]
+  }
+]

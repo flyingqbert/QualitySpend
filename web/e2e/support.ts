@@ -8,7 +8,10 @@ import budgetsGolden from "../test/golden/budgets.json" with { type: "json" };
 import categories from "../test/fixtures/categories.json" with { type: "json" };
 import connections from "../test/fixtures/connections.json" with { type: "json" };
 import devices from "../test/fixtures/devices.json" with { type: "json" };
+import goalEntries from "../test/fixtures/goal-entries.json" with { type: "json" };
+import goalsFixture from "../test/fixtures/goals.json" with { type: "json" };
 import labels from "../test/fixtures/labels.json" with { type: "json" };
+import paychecks from "../test/fixtures/paycheck-candidates.json" with { type: "json" };
 import me from "../test/fixtures/me.json" with { type: "json" };
 import overview from "../test/fixtures/overview-2026-11.json" with { type: "json" };
 import retirement from "../test/fixtures/retirement.json" with { type: "json" };
@@ -34,12 +37,14 @@ const CORS = {
 };
 
 
-export type Txn = Omit<(typeof page1.items)[number], "note"> & { note: string | null };
+export type Txn = Omit<(typeof page1.items)[number], "note" | "paidFromGoal"> & { note: string | null; paidFromGoal: components["schemas"]["TransactionDto"]["paidFromGoal"] };
 export type Conn = components["schemas"]["ConnectionDto"];
 export type Sent = { method: string; path: string; query: URLSearchParams; body: unknown };
 type Cat = components["schemas"]["CategoryDto"];
 type RuleDto = components["schemas"]["RuleDto"];
 type Budget = components["schemas"]["BudgetMonthDto"];
+type GoalDto = components["schemas"]["SavingsGoalDto"];
+type GoalEntryDto = components["schemas"]["SavingsEntryDto"];
 type BillMonth = components["schemas"]["BillMonthDto"];
 /** An archived category: only `?includeArchived=true` (Manage categories) sees it. */
 export const ARCHIVED_CATEGORY: Cat = { id: "cat-pets", name: "Pets", position: 7, monthlyBudgetCents: null, rollover: false, archived: true };
@@ -54,6 +59,8 @@ export async function mockApi(
     delayMs?: (method: string, path: string, body: unknown) => number;
     /** What the unfiltered summary (and an unfiltered bulk) says match, as if more rows existed than are loaded. */
     allCount?: number;
+    /** The savings goals `GET /v1/goals` starts with (default: Couch and Summer trip). */
+    goals?: (list: GoalDto[]) => GoalDto[];
     /** The linked banks `GET /v1/connections` starts with (default: the fixture). */
     connections?: (list: Conn[]) => Conn[];
     /** Answers first: a status + body, "hang" (never answers: a loading state), or undefined for the default. */
@@ -66,6 +73,16 @@ export async function mockApi(
   let deviceList = structuredClone(devices);
   const cats: Cat[] = [...structuredClone(categories), structuredClone(ARCHIVED_CATEGORY)];
   const ruleList: RuleDto[] = structuredClone(rules) as RuleDto[];
+  const goalList: GoalDto[] = (options.goals ?? ((g) => g))(structuredClone(goalsFixture) as GoalDto[]);
+  const ledgers = new Map<string, GoalEntryDto[]>(Object.entries(structuredClone(goalEntries) as Record<string, { items: GoalEntryDto[] }>).map(([k, v]) => [k, v.items]));
+  const removedEntries = new Map<string, GoalEntryDto>();
+  /** A goal after its saved amount changed: reached at its target, and closed (paid) when emptied by a purchase. */
+  const resave = (g: GoalDto, savedCents: number, emptiedBy: "purchase" | null = null): GoalDto => {
+    const status = g.status === "completed" || g.status === "paid" ? g.status : savedCents <= 0 && emptiedBy ? "paid" : savedCents >= g.goalCents ? "reached" : "active";
+    const percent = Math.min(100, Math.floor((savedCents * 100) / g.goalCents));
+    const holds = status === "active" || status === "reached";
+    return { ...g, savedCents, status, derived: g.derived ? { ...g.derived, percent, leftCents: Math.max(0, g.goalCents - savedCents), canWithdraw: savedCents > 0, canPayFrom: holds && savedCents > 0 } : g.derived };
+  };
   /** Like the server's matcher for the fields the fixtures use (merchant, amount, account, bank category). */
   const ruleMatches = (r: RuleDto, t: Txn) => {
     const v = r.value.toLowerCase();
@@ -380,6 +397,82 @@ export async function mockApi(
         rows[i] = n;
       }
       return json(200, { updated: targets.length, previous });
+    }
+    // ---- Savings goals ----
+    if (get && path === "/v1/goals") return json(200, [...goalList].sort((a, b) => a.position - b.position));
+    if (get && path === "/v1/goals/paycheck-candidates") return json(200, paychecks);
+    if (req.method() === "POST" && path === "/v1/goals/preview") return json(200, { derived: goalList[0]?.derived ?? (goalsFixture[0]!.derived as GoalDto["derived"]) });
+    if (req.method() === "POST" && path === "/v1/goals") {
+      const b = body as Partial<GoalDto>;
+      const g: GoalDto = { ...(structuredClone(goalsFixture[0]) as GoalDto), ...b, id: `goal-new-${goalList.length}`, position: goalList.length, savedCents: 0, status: "active", paused: false, kept: false } as GoalDto;
+      goalList.push(resave(g, 0));
+      ledgers.set(g.id, []);
+      return json(201, goalList.at(-1));
+    }
+    const goalPath = /^\/v1\/goals\/(goal-[^/]+)(?:\/entries(?:\/([^/]+)(\/restore)?)?)?$/.exec(path);
+    if (goalPath) {
+      const [, gid, entryId, restore] = goalPath;
+      const gi = goalList.findIndex((g) => g.id === gid);
+      if (gi < 0) return json(404, { code: "not_found", message: "Not found", field: null });
+      const g = goalList[gi]!;
+      const ledger = ledgers.get(gid!) ?? [];
+      const isEntries = path.includes("/entries");
+      if (!isEntries && req.method() === "PATCH") {
+        const u = body as Partial<GoalDto>;
+        let n = { ...g, ...u } as GoalDto;
+        if (n.derived && typeof u.paused === "boolean") n = { ...n, derived: { ...n.derived, statusText: u.paused ? "Saving paused" : g.derived!.statusText } };
+        goalList[gi] = n;
+        return json(200, n);
+      }
+      if (!isEntries && req.method() === "DELETE") {
+        goalList.splice(gi, 1);
+        for (const [i, t] of rows.entries()) if (t.paidFromGoal?.goalId === gid) rows[i] = { ...t, paidFromGoal: null, excluded: false };
+        return json(204);
+      }
+      if (isEntries && !entryId && get) return json(200, { items: ledger, nextCursor: null });
+      if (isEntries && !entryId && req.method() === "POST") {
+        const b = body as { kind: "one_time" | "withdrawal"; amountCents: number; note: string | null };
+        const signed = b.kind === "withdrawal" ? -b.amountCents : b.amountCents;
+        const entry: GoalEntryDto = { id: `entry-${ledger.length + 100}`, goalId: gid!, kind: b.kind, amountCents: signed, onDate: "2026-11-28", transactionId: null, note: b.note, createdAt: new Date().toISOString(), fromPaycheck: false };
+        ledgers.set(gid!, [entry, ...ledger]);
+        goalList[gi] = resave(g, g.savedCents + signed);
+        return json(201, { entry, goal: goalList[gi] });
+      }
+      const e = entryId ? (ledger.find((x) => x.id === entryId) ?? removedEntries.get(entryId)) : undefined;
+      if (e && req.method() === "DELETE") {
+        ledgers.set(gid!, ledger.filter((x) => x.id !== entryId));
+        removedEntries.set(e.id, e);
+        goalList[gi] = resave(g, g.savedCents - e.amountCents);
+        return json(200, goalList[gi]);
+      }
+      if (e && restore && req.method() === "POST") {
+        ledgers.set(gid!, [e, ...ledger].sort((a, b) => (a.onDate < b.onDate ? 1 : a.onDate > b.onDate ? -1 : 0)));
+        goalList[gi] = resave(g, g.savedCents + e.amountCents);
+        return json(200, { entry: e, goal: goalList[gi] });
+      }
+    }
+    const paidPath = /^\/v1\/transactions\/([^/]+)\/paid-from-goal$/.exec(path);
+    if (paidPath) {
+      const ti = rows.findIndex((t) => t.id === paidPath[1]);
+      const t = rows[ti]!;
+      if (req.method() === "POST") {
+        const gi = goalList.findIndex((g) => g.id === (body as { goalId: string }).goalId);
+        const g = goalList[gi]!;
+        const amountCents = Math.min(t.amountCents, g.savedCents);
+        const entry: GoalEntryDto = { id: `entry-paid-${t.id}`, goalId: g.id, kind: "paid", amountCents: -amountCents, onDate: t.date, transactionId: t.id, note: t.merchant, createdAt: new Date().toISOString(), fromPaycheck: false };
+        ledgers.set(g.id, [entry, ...(ledgers.get(g.id) ?? [])]);
+        goalList[gi] = resave(g, g.savedCents - amountCents, "purchase");
+        rows[ti] = { ...t, excluded: true, paidFromGoal: { goalId: g.id, goalName: g.name, entryId: entry.id, amountCents } };
+        return json(200, { transaction: rows[ti], goal: goalList[gi] });
+      }
+      if (req.method() === "DELETE" && t.paidFromGoal) {
+        const p = t.paidFromGoal;
+        const gi = goalList.findIndex((g) => g.id === p.goalId);
+        ledgers.set(p.goalId, (ledgers.get(p.goalId) ?? []).filter((x) => x.id !== p.entryId));
+        goalList[gi] = resave({ ...goalList[gi]!, status: goalList[gi]!.status === "paid" ? "active" : goalList[gi]!.status }, goalList[gi]!.savedCents + p.amountCents);
+        rows[ti] = { ...t, excluded: false, paidFromGoal: null };
+        return json(200, { transaction: rows[ti], goal: goalList[gi] });
+      }
     }
     if (req.method() === "DELETE" && path === "/v1/me") return json(204);
     if (req.method() === "DELETE" && path.startsWith("/v1/devices/")) {

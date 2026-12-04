@@ -44,8 +44,6 @@ export const BUDGETS = {
   recent: "This month's transactions",
   noTransactions: "No transactions in this category this month.",
   amountError: "Enter an amount like 250 or 49.99.",
-  comingTitle: "Not on the web yet",
-  comingBody: (view: string) => `${view} is coming to the web in a later release. Use the Android app for now.`,
 } as const;
 
 export const BUDGET_EDIT = {

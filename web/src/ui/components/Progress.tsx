@@ -84,6 +84,10 @@ export interface BudgetProgressRowProps {
   model: BudgetRowModel;
   /** Where the row goes (that category's transactions, the goal): the whole row is one link with a chevron. */
   href?: string;
+  /** Opens something on this screen (a goal's panel): the whole row is one button with a chevron. */
+  onClick?: () => void;
+  /** The row whose panel is open (`aria-current`). */
+  current?: boolean;
   showRollover?: boolean;
 }
 
@@ -92,7 +96,7 @@ export interface BudgetProgressRowProps {
  * One accessible name per row. Stacks name / amounts / bar / status when its container is narrow (a phone at 150% text,
  * a desktop column), so nothing clips. A category without a budget is just the name and the amount.
  */
-export function BudgetProgressRow({ model: m, href, showRollover = true }: BudgetProgressRowProps) {
+export function BudgetProgressRow({ model: m, href, onClick, current, showRollover = true }: BudgetProgressRowProps) {
   const swatch = m.swatchSlot !== undefined ? <CategorySwatch slot={m.swatchSlot} /> : null;
   const body =
     m.ofText === null || m.percent === null ? (
@@ -149,6 +153,16 @@ export function BudgetProgressRow({ model: m, href, showRollover = true }: Budge
           {body}
           <Icon name="ChevronRight" size={16} className={styles.chevron} />
         </Link>
+      </div>
+    );
+  }
+  if (onClick) {
+    return (
+      <div className={styles.container}>
+        <button type="button" onClick={onClick} className={`${styles.row} ${styles.link} ${styles.button}`} aria-label={m.accessibilityText} aria-current={current || undefined}>
+          {body}
+          <Icon name="ChevronRight" size={16} className={styles.chevron} />
+        </button>
       </div>
     );
   }

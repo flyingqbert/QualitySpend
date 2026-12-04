@@ -48,6 +48,7 @@ import {
   useToastClearance,
 } from "@/ui";
 import { reviewKey, SHORTCUT_SCOPE } from "@/ui/keys";
+import { PayFromSavings } from "../goals/PayFromSavings";
 import { SplitEntryRow, SplitSummary } from "../split/SplitEntry";
 import { alwaysRuleText, capInline, categoryOptions, categorySourceText, metaLine, type CategoryOption } from "./rowModel";
 import styles from "./TransactionDetail.module.css";
@@ -398,6 +399,7 @@ function DetailBody({ t, onClose, usage, inSheet, review }: { t: Txn; onClose: (
       <Note t={t} writer={writer} onError={(m) => toast.show({ message: m })} />
 
       <ListCard className={styles.switchCard}>
+        <PayFromSavings t={t} writer={writer} />
         <div className={styles.switchRow}>
           <LabeledSwitch
             label="Leave out of budgets"

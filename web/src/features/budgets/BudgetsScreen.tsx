@@ -51,6 +51,8 @@ import {
   useMediaQuery,
   useToast,
 } from "@/ui";
+import { SavingView, useSavingOverlay } from "../goals/SavingView";
+import { GOALS } from "../goals/strings";
 import { localToday } from "../transactions/TransactionsScreen";
 import { Bills } from "./Bills";
 import { SpendingBar } from "./SpendingBar";
@@ -79,7 +81,7 @@ const transactionsHref = (month: string, categoryId: string) => `/transactions/?
  * `?month=` the month (this month by default; up to next month, as Android). Spending: the spending bar (+ its table),
  * Uncategorized, and every category most spent first. From 1024px the categories are a table; selecting one opens its
  * panel beside it (`?category=`) with the month override and its transactions. Below 1024px a row opens that
- * category's transactions, as on Android. Bills: the month's bill cards (Bills.tsx). Saving comes in a later phase.
+ * category's transactions, as on Android. Bills: the month's bill cards (Bills.tsx). Saving: savings goals (`?goal=` opens one; goals/SavingView.tsx).
  */
 export function BudgetsScreen() {
   const params = useSearchParams();
@@ -111,12 +113,17 @@ export function BudgetsScreen() {
   );
 
   const viewIndex = VIEWS.indexOf(view);
+  const [savingOverlay, setSavingOverlay] = useSavingOverlay();
   return (
     <>
       <PageHeader
         title={BUDGETS.title}
         actions={
-          view === "saving" ? null : (
+          view === "saving" ? (
+            <Button variant="primary" icon="Plus" onClick={() => setSavingOverlay({ kind: "editor", goalId: null })}>
+              {GOALS.newGoal}
+            </Button>
+          ) : (
             <>
               <MonthSwitcher month={month} options={options} onChange={(m) => go({ month: m, category: null })} />
               {/* Edit budgets is about the month's categories: only on Spending (as Android). */}
@@ -134,7 +141,7 @@ export function BudgetsScreen() {
           label={BUDGETS.viewLabel}
           options={BUDGETS.views}
           selectedIndex={viewIndex}
-          onSelect={(i) => go({ view: VIEWS[i]!, category: null })}
+          onSelect={(i) => go({ view: VIEWS[i]!, category: null, goal: null })}
           controls={VIEWS.map((v) => `budgets-${v}`)}
           className={styles.views}
         />
@@ -145,7 +152,7 @@ export function BudgetsScreen() {
         ) : view === "bills" ? (
           <Bills month={month} />
         ) : (
-          <EmptyState icon="Savings" title={BUDGETS.comingTitle} body={BUDGETS.comingBody(BUDGETS.views[viewIndex]!)} />
+          <SavingView goalId={params.get("goal")} onOpenGoal={(id) => go({ goal: id }, true)} overlay={savingOverlay} setOverlay={setSavingOverlay} />
         )}
       </div>
     </>

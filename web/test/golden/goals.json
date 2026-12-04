@@ -1,0 +1,2084 @@
+{
+  "today": "2026-11-28",
+  "panels": [
+    {
+      "name": "Couch",
+      "goal": {
+        "id": "goal-couch",
+        "name": "Couch",
+        "position": 0,
+        "goalCents": 500000,
+        "accountId": "acc-sample-0000",
+        "contributionCents": 20000,
+        "schedule": "day_of_month",
+        "scheduleDay": 1,
+        "status": "active",
+        "savedCents": 170000,
+        "scheduleStart": "2026-05-20",
+        "scheduledThrough": "2026-11-01",
+        "paycheck": null,
+        "autoIncrease": null,
+        "kept": false,
+        "autoSave": true,
+        "paused": false,
+        "derived": {
+          "asOf": "2026-11-28",
+          "leftCents": 330000,
+          "percent": 34,
+          "effectiveContributionCents": 20000,
+          "nextContribution": {
+            "date": "2026-12-01",
+            "amountCents": 20000,
+            "paychecksAway": null,
+            "text": "Next: $200 on Dec 1"
+          },
+          "increaseNextOn": null,
+          "projectedReachMonth": "2028-04",
+          "projectionText": "Reaches $5,000 by Apr 2028",
+          "pausedByAccount": false,
+          "canPause": true,
+          "canWithdraw": true,
+          "canPayFrom": true,
+          "statusKey": "schedule",
+          "statusText": "$200 on the 1st",
+          "scheduleText": "$200 on the 1st",
+          "progressText": "$3,300 to go · next $200 on Dec 1",
+          "increaseText": null
+        }
+      },
+      "title": "Couch",
+      "savedText": "$1,700",
+      "ofText": "of $5,000",
+      "statusText": "$200 on the 1st",
+      "progressLine": "$3,300 to go · next $200 on Dec 1",
+      "percent": 34,
+      "reached": false,
+      "completed": false,
+      "paused": false,
+      "savingPaused": false,
+      "accountText": "Checking ••0000",
+      "canTakeOut": true,
+      "canPause": true,
+      "canPayFrom": true,
+      "freesText": "$1,700",
+      "increaseText": null,
+      "accessibilityText": "Couch, $1,700 of $5,000 saved, 34%, $200 on the 1st",
+      "barLabel": "Couch goal",
+      "barState": "34% saved"
+    },
+    {
+      "name": "Summer trip",
+      "goal": {
+        "id": "goal-trip",
+        "name": "Summer trip",
+        "position": 1,
+        "goalCents": 300000,
+        "accountId": "acc-sample-0000",
+        "contributionCents": 25000,
+        "schedule": "day_of_month",
+        "scheduleDay": 15,
+        "status": "reached",
+        "savedCents": 300000,
+        "scheduleStart": "2026-02-01",
+        "scheduledThrough": "2026-11-15",
+        "paycheck": null,
+        "autoIncrease": null,
+        "kept": false,
+        "autoSave": true,
+        "paused": false,
+        "derived": {
+          "asOf": "2026-11-28",
+          "leftCents": 0,
+          "percent": 100,
+          "effectiveContributionCents": 25000,
+          "nextContribution": null,
+          "increaseNextOn": null,
+          "projectedReachMonth": null,
+          "projectionText": null,
+          "pausedByAccount": false,
+          "canPause": false,
+          "canWithdraw": true,
+          "canPayFrom": true,
+          "statusKey": "reached",
+          "statusText": "Goal reached",
+          "scheduleText": "$250 on the 15th",
+          "progressText": "Goal reached",
+          "increaseText": null
+        }
+      },
+      "title": "Summer trip",
+      "savedText": "$3,000",
+      "ofText": "of $3,000",
+      "statusText": "Goal reached",
+      "progressLine": "Goal reached",
+      "percent": 100,
+      "reached": true,
+      "completed": false,
+      "paused": false,
+      "savingPaused": false,
+      "accountText": "Checking ••0000",
+      "canTakeOut": true,
+      "canPause": false,
+      "canPayFrom": true,
+      "freesText": "$3,000",
+      "increaseText": null,
+      "accessibilityText": "Summer trip, $3,000 of $3,000 saved, 100%, goal reached",
+      "barLabel": "Summer trip goal",
+      "barState": "100% saved"
+    },
+    {
+      "name": "Couch paused",
+      "goal": {
+        "id": "goal-couch",
+        "name": "Couch",
+        "position": 0,
+        "goalCents": 500000,
+        "accountId": "acc-sample-0000",
+        "contributionCents": 20000,
+        "schedule": "day_of_month",
+        "scheduleDay": 1,
+        "status": "active",
+        "savedCents": 170000,
+        "scheduleStart": "2026-05-20",
+        "scheduledThrough": "2026-11-01",
+        "paycheck": null,
+        "autoIncrease": null,
+        "kept": false,
+        "autoSave": true,
+        "paused": true,
+        "derived": {
+          "asOf": "2026-11-28",
+          "leftCents": 330000,
+          "percent": 34,
+          "effectiveContributionCents": 20000,
+          "nextContribution": null,
+          "increaseNextOn": null,
+          "projectedReachMonth": null,
+          "projectionText": null,
+          "pausedByAccount": false,
+          "canPause": true,
+          "canWithdraw": true,
+          "canPayFrom": true,
+          "statusKey": "saving_paused",
+          "statusText": "Paused",
+          "scheduleText": "$200 on the 1st",
+          "progressText": "$3,300 to go",
+          "increaseText": null
+        }
+      },
+      "title": "Couch",
+      "savedText": "$1,700",
+      "ofText": "of $5,000",
+      "statusText": "Paused",
+      "progressLine": "$3,300 to go",
+      "percent": 34,
+      "reached": false,
+      "completed": false,
+      "paused": false,
+      "savingPaused": true,
+      "accountText": "Checking ••0000",
+      "canTakeOut": true,
+      "canPause": true,
+      "canPayFrom": true,
+      "freesText": "$1,700",
+      "increaseText": null,
+      "accessibilityText": "Couch, $1,700 of $5,000 saved, 34%, paused",
+      "barLabel": "Couch goal",
+      "barState": "34% saved"
+    },
+    {
+      "name": "Couch increasing",
+      "goal": {
+        "id": "goal-couch",
+        "name": "Couch",
+        "position": 0,
+        "goalCents": 500000,
+        "accountId": "acc-sample-0000",
+        "contributionCents": 20000,
+        "schedule": "day_of_month",
+        "scheduleDay": 1,
+        "status": "active",
+        "savedCents": 170000,
+        "scheduleStart": "2026-05-20",
+        "scheduledThrough": "2026-11-01",
+        "paycheck": null,
+        "autoIncrease": {
+          "kind": "percent",
+          "value": 500,
+          "everyMonths": 12,
+          "nextOn": "2027-05-20",
+          "anchorOn": "2027-05-20"
+        },
+        "kept": false,
+        "autoSave": true,
+        "paused": false,
+        "derived": {
+          "asOf": "2026-11-28",
+          "leftCents": 330000,
+          "percent": 34,
+          "effectiveContributionCents": 20000,
+          "nextContribution": {
+            "date": "2026-12-01",
+            "amountCents": 20000,
+            "paychecksAway": null,
+            "text": "Next: $200 on Dec 1"
+          },
+          "increaseNextOn": "2027-05-20",
+          "projectedReachMonth": "2028-03",
+          "projectionText": "Reaches $5,000 by Mar 2028",
+          "pausedByAccount": false,
+          "canPause": true,
+          "canWithdraw": true,
+          "canPayFrom": true,
+          "statusKey": "schedule",
+          "statusText": "$200 on the 1st",
+          "scheduleText": "$200 on the 1st",
+          "progressText": "$3,300 to go · next $200 on Dec 1",
+          "increaseText": "Increases 5% every 12 months · next on May 20"
+        }
+      },
+      "title": "Couch",
+      "savedText": "$1,700",
+      "ofText": "of $5,000",
+      "statusText": "$200 on the 1st",
+      "progressLine": "$3,300 to go · next $200 on Dec 1",
+      "percent": 34,
+      "reached": false,
+      "completed": false,
+      "paused": false,
+      "savingPaused": false,
+      "accountText": "Checking ••0000",
+      "canTakeOut": true,
+      "canPause": true,
+      "canPayFrom": true,
+      "freesText": "$1,700",
+      "increaseText": "Increases 5% every 12 months · next on May 20",
+      "accessibilityText": "Couch, $1,700 of $5,000 saved, 34%, $200 on the 1st",
+      "barLabel": "Couch goal",
+      "barState": "34% saved"
+    },
+    {
+      "name": "Couch without an account",
+      "goal": {
+        "id": "goal-couch",
+        "name": "Couch",
+        "position": 0,
+        "goalCents": 500000,
+        "accountId": null,
+        "contributionCents": 20000,
+        "schedule": "day_of_month",
+        "scheduleDay": 1,
+        "status": "active",
+        "savedCents": 170000,
+        "scheduleStart": "2026-05-20",
+        "scheduledThrough": "2026-11-01",
+        "paycheck": null,
+        "autoIncrease": null,
+        "kept": false,
+        "autoSave": true,
+        "paused": false,
+        "derived": {
+          "asOf": "2026-11-28",
+          "leftCents": 330000,
+          "percent": 34,
+          "effectiveContributionCents": 20000,
+          "nextContribution": null,
+          "increaseNextOn": null,
+          "projectedReachMonth": null,
+          "projectionText": null,
+          "pausedByAccount": true,
+          "canPause": false,
+          "canWithdraw": true,
+          "canPayFrom": true,
+          "statusKey": "needs_account",
+          "statusText": "Paused: pick an account",
+          "scheduleText": "$200 on the 1st",
+          "progressText": "$3,300 to go",
+          "increaseText": null
+        }
+      },
+      "title": "Couch",
+      "savedText": "$1,700",
+      "ofText": "of $5,000",
+      "statusText": "Paused: pick an account",
+      "progressLine": "$3,300 to go",
+      "percent": 34,
+      "reached": false,
+      "completed": false,
+      "paused": true,
+      "savingPaused": false,
+      "accountText": null,
+      "canTakeOut": true,
+      "canPause": false,
+      "canPayFrom": true,
+      "freesText": "$1,700",
+      "increaseText": null,
+      "accessibilityText": "Couch, $1,700 of $5,000 saved, 34%, paused: pick an account",
+      "barLabel": "Couch goal",
+      "barState": "34% saved"
+    },
+    {
+      "name": "Couch completed",
+      "goal": {
+        "id": "goal-couch",
+        "name": "Couch",
+        "position": 0,
+        "goalCents": 500000,
+        "accountId": "acc-sample-0000",
+        "contributionCents": 20000,
+        "schedule": "day_of_month",
+        "scheduleDay": 1,
+        "status": "completed",
+        "savedCents": 170000,
+        "scheduleStart": "2026-05-20",
+        "scheduledThrough": "2026-11-01",
+        "paycheck": null,
+        "autoIncrease": null,
+        "kept": false,
+        "autoSave": true,
+        "paused": false,
+        "derived": {
+          "asOf": "2026-11-28",
+          "leftCents": 330000,
+          "percent": 34,
+          "effectiveContributionCents": 20000,
+          "nextContribution": null,
+          "increaseNextOn": null,
+          "projectedReachMonth": null,
+          "projectionText": null,
+          "pausedByAccount": false,
+          "canPause": false,
+          "canWithdraw": false,
+          "canPayFrom": false,
+          "statusKey": "completed",
+          "statusText": "Completed",
+          "scheduleText": "$200 on the 1st",
+          "progressText": "Completed",
+          "increaseText": null
+        }
+      },
+      "title": "Couch",
+      "savedText": "$1,700",
+      "ofText": "of $5,000",
+      "statusText": "Completed",
+      "progressLine": "Completed",
+      "percent": 34,
+      "reached": false,
+      "completed": true,
+      "paused": false,
+      "savingPaused": false,
+      "accountText": "Checking ••0000",
+      "canTakeOut": false,
+      "canPause": false,
+      "canPayFrom": false,
+      "freesText": "$1,700",
+      "increaseText": null,
+      "accessibilityText": "Couch, $1,700 of $5,000 saved, 34%, completed",
+      "barLabel": "Couch goal",
+      "barState": "34% saved"
+    },
+    {
+      "name": "Trip kept",
+      "goal": {
+        "id": "goal-trip",
+        "name": "Summer trip",
+        "position": 1,
+        "goalCents": 300000,
+        "accountId": "acc-sample-0000",
+        "contributionCents": 25000,
+        "schedule": "day_of_month",
+        "scheduleDay": 15,
+        "status": "reached",
+        "savedCents": 15000,
+        "scheduleStart": "2026-02-01",
+        "scheduledThrough": "2026-11-15",
+        "paycheck": null,
+        "autoIncrease": null,
+        "kept": true,
+        "autoSave": true,
+        "paused": false,
+        "derived": {
+          "asOf": "2026-11-28",
+          "leftCents": 285000,
+          "percent": 5,
+          "effectiveContributionCents": 25000,
+          "nextContribution": null,
+          "increaseNextOn": null,
+          "projectedReachMonth": null,
+          "projectionText": null,
+          "pausedByAccount": false,
+          "canPause": false,
+          "canWithdraw": true,
+          "canPayFrom": true,
+          "statusKey": "kept",
+          "statusText": "Kept · not saving",
+          "scheduleText": "$250 on the 15th",
+          "progressText": "Kept · not saving",
+          "increaseText": null
+        }
+      },
+      "title": "Summer trip",
+      "savedText": "$150",
+      "ofText": "of $3,000",
+      "statusText": "Kept · not saving",
+      "progressLine": "Kept · not saving",
+      "percent": 5,
+      "reached": true,
+      "completed": false,
+      "paused": false,
+      "savingPaused": false,
+      "accountText": "Checking ••0000",
+      "canTakeOut": true,
+      "canPause": false,
+      "canPayFrom": true,
+      "freesText": "$150",
+      "increaseText": null,
+      "accessibilityText": "Summer trip, $150 of $3,000 saved, 5%, kept · not saving",
+      "barLabel": "Summer trip goal",
+      "barState": "5% saved"
+    },
+    {
+      "name": "Empty",
+      "goal": {
+        "id": "goal-new",
+        "name": "Bike",
+        "position": 0,
+        "goalCents": 500000,
+        "accountId": "acc-sample-0000",
+        "contributionCents": 20000,
+        "schedule": "day_of_month",
+        "scheduleDay": 1,
+        "status": "active",
+        "savedCents": 0,
+        "scheduleStart": "2026-05-20",
+        "scheduledThrough": null,
+        "paycheck": null,
+        "autoIncrease": null,
+        "kept": false,
+        "autoSave": true,
+        "paused": false,
+        "derived": {
+          "asOf": "2026-11-28",
+          "leftCents": 500000,
+          "percent": 0,
+          "effectiveContributionCents": 20000,
+          "nextContribution": {
+            "date": "2026-11-28",
+            "amountCents": 20000,
+            "paychecksAway": null,
+            "text": "Next: $200 on Nov 28"
+          },
+          "increaseNextOn": null,
+          "projectedReachMonth": "2028-06",
+          "projectionText": "Reaches $5,000 by Jun 2028",
+          "pausedByAccount": false,
+          "canPause": true,
+          "canWithdraw": false,
+          "canPayFrom": false,
+          "statusKey": "schedule",
+          "statusText": "$200 on the 1st",
+          "scheduleText": "$200 on the 1st",
+          "progressText": "$5,000 to go · next $200 on Nov 28",
+          "increaseText": null
+        }
+      },
+      "title": "Bike",
+      "savedText": "$0",
+      "ofText": "of $5,000",
+      "statusText": "$200 on the 1st",
+      "progressLine": "$5,000 to go · next $200 on Nov 28",
+      "percent": 0,
+      "reached": false,
+      "completed": false,
+      "paused": false,
+      "savingPaused": false,
+      "accountText": "Checking ••0000",
+      "canTakeOut": false,
+      "canPause": true,
+      "canPayFrom": false,
+      "freesText": null,
+      "increaseText": null,
+      "accessibilityText": "Bike, $0 of $5,000 saved, 0%, $200 on the 1st",
+      "barLabel": "Bike goal",
+      "barState": "0% saved"
+    }
+  ],
+  "entries": [
+    {
+      "entry": {
+        "id": "goal-couch-e11",
+        "goalId": "goal-couch",
+        "kind": "scheduled",
+        "amountCents": 20000,
+        "onDate": "2026-11-01",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-11-01T14:00:00Z",
+        "fromPaycheck": false
+      },
+      "title": "Monthly",
+      "amountText": "+$200.00",
+      "dateText": "Nov 1",
+      "note": null,
+      "added": true,
+      "accessibilityText": "Monthly, +$200.00, Nov 1"
+    },
+    {
+      "entry": {
+        "id": "goal-couch-e10",
+        "goalId": "goal-couch",
+        "kind": "scheduled",
+        "amountCents": 20000,
+        "onDate": "2026-10-01",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-10-01T14:00:00Z",
+        "fromPaycheck": false
+      },
+      "title": "Monthly",
+      "amountText": "+$200.00",
+      "dateText": "Oct 1",
+      "note": null,
+      "added": true,
+      "accessibilityText": "Monthly, +$200.00, Oct 1"
+    },
+    {
+      "entry": {
+        "id": "goal-couch-e9",
+        "goalId": "goal-couch",
+        "kind": "scheduled",
+        "amountCents": 20000,
+        "onDate": "2026-09-01",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-09-01T14:00:00Z",
+        "fromPaycheck": false
+      },
+      "title": "Monthly",
+      "amountText": "+$200.00",
+      "dateText": "Sep 1",
+      "note": null,
+      "added": true,
+      "accessibilityText": "Monthly, +$200.00, Sep 1"
+    },
+    {
+      "entry": {
+        "id": "goal-couch-e20",
+        "goalId": "goal-couch",
+        "kind": "one_time",
+        "amountCents": 50000,
+        "onDate": "2026-08-14",
+        "transactionId": null,
+        "note": "Work bonus",
+        "createdAt": "2026-08-14T14:00:00Z",
+        "fromPaycheck": false
+      },
+      "title": "Added",
+      "amountText": "+$500.00",
+      "dateText": "Aug 14",
+      "note": "Work bonus",
+      "added": true,
+      "accessibilityText": "Added, +$500.00, Aug 14, Work bonus"
+    },
+    {
+      "entry": {
+        "id": "goal-couch-e8",
+        "goalId": "goal-couch",
+        "kind": "scheduled",
+        "amountCents": 20000,
+        "onDate": "2026-08-01",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-08-01T14:00:00Z",
+        "fromPaycheck": false
+      },
+      "title": "Monthly",
+      "amountText": "+$200.00",
+      "dateText": "Aug 1",
+      "note": null,
+      "added": true,
+      "accessibilityText": "Monthly, +$200.00, Aug 1"
+    },
+    {
+      "entry": {
+        "id": "goal-couch-e7",
+        "goalId": "goal-couch",
+        "kind": "scheduled",
+        "amountCents": 20000,
+        "onDate": "2026-07-01",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-07-01T14:00:00Z",
+        "fromPaycheck": false
+      },
+      "title": "Monthly",
+      "amountText": "+$200.00",
+      "dateText": "Jul 1",
+      "note": null,
+      "added": true,
+      "accessibilityText": "Monthly, +$200.00, Jul 1"
+    },
+    {
+      "entry": {
+        "id": "goal-couch-e6",
+        "goalId": "goal-couch",
+        "kind": "scheduled",
+        "amountCents": 20000,
+        "onDate": "2026-06-01",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-06-01T14:00:00Z",
+        "fromPaycheck": false
+      },
+      "title": "Monthly",
+      "amountText": "+$200.00",
+      "dateText": "Jun 1",
+      "note": null,
+      "added": true,
+      "accessibilityText": "Monthly, +$200.00, Jun 1"
+    },
+    {
+      "entry": {
+        "id": "goal-trip-e11",
+        "goalId": "goal-trip",
+        "kind": "scheduled",
+        "amountCents": 25000,
+        "onDate": "2026-11-15",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-11-15T14:00:00Z",
+        "fromPaycheck": false
+      },
+      "title": "Monthly",
+      "amountText": "+$250.00",
+      "dateText": "Nov 15",
+      "note": null,
+      "added": true,
+      "accessibilityText": "Monthly, +$250.00, Nov 15"
+    },
+    {
+      "entry": {
+        "id": "goal-trip-e10",
+        "goalId": "goal-trip",
+        "kind": "scheduled",
+        "amountCents": 25000,
+        "onDate": "2026-10-15",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-10-15T14:00:00Z",
+        "fromPaycheck": false
+      },
+      "title": "Monthly",
+      "amountText": "+$250.00",
+      "dateText": "Oct 15",
+      "note": null,
+      "added": true,
+      "accessibilityText": "Monthly, +$250.00, Oct 15"
+    },
+    {
+      "entry": {
+        "id": "e-out",
+        "goalId": "goal-couch",
+        "kind": "withdrawal",
+        "amountCents": -5000,
+        "onDate": "2026-11-20",
+        "transactionId": null,
+        "note": "  new tires ",
+        "createdAt": "2026-11-28T21:00:00Z",
+        "fromPaycheck": false
+      },
+      "title": "Taken out",
+      "amountText": "-$50.00",
+      "dateText": "Nov 20",
+      "note": "new tires",
+      "added": false,
+      "accessibilityText": "Taken out, -$50.00, Nov 20, new tires"
+    },
+    {
+      "entry": {
+        "id": "e-paid",
+        "goalId": "goal-couch",
+        "kind": "paid",
+        "amountCents": -21263,
+        "onDate": "2025-12-03",
+        "transactionId": "t1",
+        "note": null,
+        "createdAt": "2026-11-28T21:00:00Z",
+        "fromPaycheck": false
+      },
+      "title": "Paid",
+      "amountText": "-$212.63",
+      "dateText": "Dec 3, 2025",
+      "note": null,
+      "added": false,
+      "accessibilityText": "Paid, -$212.63, Dec 3, 2025"
+    },
+    {
+      "entry": {
+        "id": "e-pay",
+        "goalId": "goal-couch",
+        "kind": "scheduled",
+        "amountCents": 10000,
+        "onDate": "2026-11-27",
+        "transactionId": null,
+        "note": null,
+        "createdAt": "2026-11-28T21:00:00Z",
+        "fromPaycheck": true
+      },
+      "title": "Paycheck",
+      "amountText": "+$100.00",
+      "dateText": "Nov 27",
+      "note": null,
+      "added": true,
+      "accessibilityText": "Paycheck, +$100.00, Nov 27"
+    }
+  ],
+  "historyWindows": [
+    {
+      "loaded": 7,
+      "showingAll": false,
+      "serverHasMore": false,
+      "shown": 5,
+      "more": 7,
+      "showAll": false,
+      "hasMore": false
+    },
+    {
+      "loaded": 7,
+      "showingAll": true,
+      "serverHasMore": false,
+      "shown": 7,
+      "more": 0,
+      "showAll": false,
+      "hasMore": false
+    },
+    {
+      "loaded": 3,
+      "showingAll": false,
+      "serverHasMore": false,
+      "shown": 3,
+      "more": 0,
+      "showAll": false,
+      "hasMore": false
+    },
+    {
+      "loaded": 50,
+      "showingAll": false,
+      "serverHasMore": true,
+      "shown": 5,
+      "more": 0,
+      "showAll": true,
+      "hasMore": false
+    },
+    {
+      "loaded": 50,
+      "showingAll": true,
+      "serverHasMore": true,
+      "shown": 50,
+      "more": 0,
+      "showAll": false,
+      "hasMore": true
+    },
+    {
+      "loaded": 5,
+      "showingAll": false,
+      "serverHasMore": false,
+      "shown": 5,
+      "more": 0,
+      "showAll": false,
+      "hasMore": false
+    },
+    {
+      "loaded": 0,
+      "showingAll": false,
+      "serverHasMore": false,
+      "shown": 0,
+      "more": 0,
+      "showAll": false,
+      "hasMore": false
+    }
+  ],
+  "forms": [
+    {
+      "name": "empty",
+      "input": {
+        "name": "",
+        "goalText": "",
+        "accountId": null,
+        "autoSave": true,
+        "amountText": "",
+        "schedule": "day_of_month",
+        "dayText": "1",
+        "lastDay": false,
+        "paycheck": null,
+        "everyText": "1",
+        "increaseOn": false,
+        "increaseKind": "percent",
+        "increaseText": "",
+        "increaseMonthsText": "12"
+      },
+      "accountRequired": true,
+      "problems": {
+        "name": "nameBlank",
+        "goal": "goalMissing",
+        "account": "accountMissing",
+        "amount": "amountMissing"
+      },
+      "create": null
+    },
+    {
+      "name": "valid day",
+      "input": {
+        "name": "  Couch ",
+        "goalText": "5,000",
+        "accountId": "acc-sample-0000",
+        "autoSave": true,
+        "amountText": "200",
+        "schedule": "day_of_month",
+        "dayText": "1",
+        "lastDay": false,
+        "paycheck": null,
+        "everyText": "1",
+        "increaseOn": false,
+        "increaseKind": "percent",
+        "increaseText": "",
+        "increaseMonthsText": "12"
+      },
+      "accountRequired": true,
+      "problems": {},
+      "create": {
+        "name": "Couch",
+        "goalCents": 500000,
+        "accountId": "acc-sample-0000",
+        "contributionCents": 20000,
+        "schedule": "day_of_month",
+        "scheduleDay": 1,
+        "paycheckPayer": null,
+        "paycheckEvery": 1,
+        "autoIncrease": null,
+        "autoSave": true
+      }
+    },
+    {
+      "name": "last day",
+      "input": {
+        "name": "Couch",
+        "goalText": "5000",
+        "accountId": "acc-sample-0000",
+        "autoSave": true,
+        "amountText": "200",
+        "schedule": "day_of_month",
+        "dayText": "",
+        "lastDay": true,
+        "paycheck": null,
+        "everyText": "1",
+        "increaseOn": false,
+        "increaseKind": "percent",
+        "increaseText": "",
+        "increaseMonthsText": "12"
+      },
+      "accountRequired": true,
+      "problems": {},
+      "create": {
+        "name": "Couch",
+        "goalCents": 500000,
+        "accountId": "acc-sample-0000",
+        "contributionCents": 20000,
+        "schedule": "day_of_month",
+        "scheduleDay": 31,
+        "paycheckPayer": null,
+        "paycheckEvery": 1,
+        "autoIncrease": null,
+        "autoSave": true
+      }
+    },
+    {
+      "name": "bad day",
+      "input": {
+        "name": "Couch",
+        "goalText": "5000",
+        "accountId": "acc-sample-0000",
+        "autoSave": true,
+        "amountText": "200",
+        "schedule": "day_of_month",
+        "dayText": "29",
+        "lastDay": false,
+        "paycheck": null,
+        "everyText": "1",
+        "increaseOn": false,
+        "increaseKind": "percent",
+        "increaseText": "",
+        "increaseMonthsText": "12"
+      },
+      "accountRequired": true,
+      "problems": {
+        "day": "dayInvalid"
+      },
+      "create": null
+    },
+    {
+      "name": "too large",
+      "input": {
+        "name": "Couch",
+        "goalText": "20000000",
+        "accountId": "acc-sample-0000",
+        "autoSave": true,
+        "amountText": "10000001",
+        "schedule": "day_of_month",
+        "dayText": "1",
+        "lastDay": false,
+        "paycheck": null,
+        "everyText": "1",
+        "increaseOn": false,
+        "increaseKind": "percent",
+        "increaseText": "",
+        "increaseMonthsText": "12"
+      },
+      "accountRequired": true,
+      "problems": {
+        "goal": "goalTooLarge",
+        "amount": "amountTooLarge"
+      },
+      "create": null
+    },
+    {
+      "name": "long name",
+      "input": {
+        "name": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "goalText": "10",
+        "accountId": "acc-sample-0000",
+        "autoSave": true,
+        "amountText": "1",
+        "schedule": "day_of_month",
+        "dayText": "1",
+        "lastDay": false,
+        "paycheck": null,
+        "everyText": "1",
+        "increaseOn": false,
+        "increaseKind": "percent",
+        "increaseText": "",
+        "increaseMonthsText": "12"
+      },
+      "accountRequired": true,
+      "problems": {
+        "name": "nameTooLong"
+      },
+      "create": null
+    },
+    {
+      "name": "auto save off",
+      "input": {
+        "name": "Gift",
+        "goalText": "100",
+        "accountId": "acc-sample-0000",
+        "autoSave": false,
+        "amountText": "",
+        "schedule": "day_of_month",
+        "dayText": "",
+        "lastDay": false,
+        "paycheck": null,
+        "everyText": "1",
+        "increaseOn": true,
+        "increaseKind": "percent",
+        "increaseText": "",
+        "increaseMonthsText": "12"
+      },
+      "accountRequired": true,
+      "problems": {},
+      "create": {
+        "name": "Gift",
+        "goalCents": 10000,
+        "accountId": "acc-sample-0000",
+        "contributionCents": 0,
+        "schedule": "day_of_month",
+        "scheduleDay": 1,
+        "paycheckPayer": null,
+        "paycheckEvery": 1,
+        "autoIncrease": null,
+        "autoSave": false
+      }
+    },
+    {
+      "name": "paycheck missing",
+      "input": {
+        "name": "Trip",
+        "goalText": "100",
+        "accountId": "acc-sample-0000",
+        "autoSave": true,
+        "amountText": "10",
+        "schedule": "paycheck",
+        "dayText": "",
+        "lastDay": false,
+        "paycheck": null,
+        "everyText": "99",
+        "increaseOn": false,
+        "increaseKind": "percent",
+        "increaseText": "",
+        "increaseMonthsText": "12"
+      },
+      "accountRequired": true,
+      "problems": {
+        "paycheck": "paycheckMissing",
+        "every": "everyInvalid"
+      },
+      "create": null
+    },
+    {
+      "name": "paycheck",
+      "input": {
+        "name": "Trip",
+        "goalText": "3000",
+        "accountId": "acc-sample-0000",
+        "autoSave": true,
+        "amountText": "100",
+        "schedule": "paycheck",
+        "dayText": "1",
+        "lastDay": false,
+        "paycheck": {
+          "payer": "acme corp payroll",
+          "payerName": "Acme Corp Payroll",
+          "every": 1,
+          "counted": 0,
+          "lastOn": "2026-11-27",
+          "cadenceDays": 14
+        },
+        "everyText": "2",
+        "increaseOn": false,
+        "increaseKind": "percent",
+        "increaseText": "",
+        "increaseMonthsText": "12"
+      },
+      "accountRequired": true,
+      "problems": {},
+      "create": {
+        "name": "Trip",
+        "goalCents": 300000,
+        "accountId": "acc-sample-0000",
+        "contributionCents": 10000,
+        "schedule": "paycheck",
+        "scheduleDay": 1,
+        "paycheckPayer": "acme corp payroll",
+        "paycheckEvery": 2,
+        "autoIncrease": null,
+        "autoSave": true
+      }
+    },
+    {
+      "name": "increase percent",
+      "input": {
+        "name": "Trip",
+        "goalText": "3000",
+        "accountId": "acc-sample-0000",
+        "autoSave": true,
+        "amountText": "100",
+        "schedule": "day_of_month",
+        "dayText": "1",
+        "lastDay": false,
+        "paycheck": null,
+        "everyText": "1",
+        "increaseOn": true,
+        "increaseKind": "percent",
+        "increaseText": "2.5",
+        "increaseMonthsText": "6"
+      },
+      "accountRequired": true,
+      "problems": {},
+      "create": {
+        "name": "Trip",
+        "goalCents": 300000,
+        "accountId": "acc-sample-0000",
+        "contributionCents": 10000,
+        "schedule": "day_of_month",
+        "scheduleDay": 1,
+        "paycheckPayer": null,
+        "paycheckEvery": 1,
+        "autoIncrease": {
+          "kind": "percent",
+          "value": 250,
+          "everyMonths": 6,
+          "nextOn": null,
+          "anchorOn": null
+        },
+        "autoSave": true
+      }
+    },
+    {
+      "name": "increase bad",
+      "input": {
+        "name": "Trip",
+        "goalText": "3000",
+        "accountId": "acc-sample-0000",
+        "autoSave": true,
+        "amountText": "100",
+        "schedule": "day_of_month",
+        "dayText": "1",
+        "lastDay": false,
+        "paycheck": null,
+        "everyText": "1",
+        "increaseOn": true,
+        "increaseKind": "percent",
+        "increaseText": "150",
+        "increaseMonthsText": "0"
+      },
+      "accountRequired": true,
+      "problems": {
+        "increase": "increasePercentInvalid",
+        "increaseMonths": "increaseMonthsInvalid"
+      },
+      "create": null
+    },
+    {
+      "name": "increase amount",
+      "input": {
+        "name": "Trip",
+        "goalText": "3000",
+        "accountId": "acc-sample-0000",
+        "autoSave": true,
+        "amountText": "100",
+        "schedule": "day_of_month",
+        "dayText": "1",
+        "lastDay": false,
+        "paycheck": null,
+        "everyText": "1",
+        "increaseOn": true,
+        "increaseKind": "amount",
+        "increaseText": "25.50",
+        "increaseMonthsText": "12"
+      },
+      "accountRequired": true,
+      "problems": {},
+      "create": {
+        "name": "Trip",
+        "goalCents": 300000,
+        "accountId": "acc-sample-0000",
+        "contributionCents": 10000,
+        "schedule": "day_of_month",
+        "scheduleDay": 1,
+        "paycheckPayer": null,
+        "paycheckEvery": 1,
+        "autoIncrease": {
+          "kind": "amount",
+          "value": 2550,
+          "everyMonths": 12,
+          "nextOn": null,
+          "anchorOn": null
+        },
+        "autoSave": true
+      }
+    },
+    {
+      "name": "increase amount bad",
+      "input": {
+        "name": "Trip",
+        "goalText": "3000",
+        "accountId": "acc-sample-0000",
+        "autoSave": true,
+        "amountText": "100",
+        "schedule": "day_of_month",
+        "dayText": "1",
+        "lastDay": false,
+        "paycheck": null,
+        "everyText": "1",
+        "increaseOn": true,
+        "increaseKind": "amount",
+        "increaseText": "",
+        "increaseMonthsText": "12"
+      },
+      "accountRequired": true,
+      "problems": {
+        "increase": "increaseAmountInvalid"
+      },
+      "create": null
+    },
+    {
+      "name": "no account, edit",
+      "input": {
+        "name": "Couch",
+        "goalText": "5000",
+        "accountId": null,
+        "autoSave": true,
+        "amountText": "200",
+        "schedule": "day_of_month",
+        "dayText": "1",
+        "lastDay": false,
+        "paycheck": null,
+        "everyText": "1",
+        "increaseOn": false,
+        "increaseKind": "percent",
+        "increaseText": "",
+        "increaseMonthsText": "12"
+      },
+      "accountRequired": false,
+      "problems": {},
+      "create": null
+    }
+  ],
+  "edits": [
+    {
+      "name": "unchanged",
+      "goalId": "goal-couch",
+      "input": {
+        "name": "Couch",
+        "goalText": "5000",
+        "accountId": "acc-sample-0000",
+        "autoSave": true,
+        "amountText": "200",
+        "schedule": "day_of_month",
+        "dayText": "1",
+        "lastDay": false,
+        "paycheck": null,
+        "everyText": "1",
+        "increaseOn": false,
+        "increaseKind": "percent",
+        "increaseText": "",
+        "increaseMonthsText": "12"
+      },
+      "update": {
+        "name": null,
+        "goalCents": null,
+        "accountId": null,
+        "contributionCents": null,
+        "schedule": null,
+        "scheduleDay": null,
+        "status": null,
+        "paycheckPayer": null,
+        "paycheckEvery": null,
+        "autoIncrease": null,
+        "autoSave": null,
+        "paused": null
+      }
+    },
+    {
+      "name": "renamed",
+      "goalId": "goal-couch",
+      "input": {
+        "name": "Sofa",
+        "goalText": "5000",
+        "accountId": "acc-sample-0000",
+        "autoSave": true,
+        "amountText": "200",
+        "schedule": "day_of_month",
+        "dayText": "1",
+        "lastDay": false,
+        "paycheck": null,
+        "everyText": "1",
+        "increaseOn": false,
+        "increaseKind": "percent",
+        "increaseText": "",
+        "increaseMonthsText": "12"
+      },
+      "update": {
+        "name": "Sofa",
+        "goalCents": null,
+        "accountId": null,
+        "contributionCents": null,
+        "schedule": null,
+        "scheduleDay": null,
+        "status": null,
+        "paycheckPayer": null,
+        "paycheckEvery": null,
+        "autoIncrease": null,
+        "autoSave": null,
+        "paused": null
+      }
+    },
+    {
+      "name": "new amount and day",
+      "goalId": "goal-couch",
+      "input": {
+        "name": "Couch",
+        "goalText": "5000",
+        "accountId": "acc-sample-0000",
+        "autoSave": true,
+        "amountText": "250",
+        "schedule": "day_of_month",
+        "dayText": "",
+        "lastDay": true,
+        "paycheck": null,
+        "everyText": "1",
+        "increaseOn": false,
+        "increaseKind": "percent",
+        "increaseText": "",
+        "increaseMonthsText": "12"
+      },
+      "update": {
+        "name": null,
+        "goalCents": null,
+        "accountId": null,
+        "contributionCents": 25000,
+        "schedule": null,
+        "scheduleDay": 31,
+        "status": null,
+        "paycheckPayer": null,
+        "paycheckEvery": null,
+        "autoIncrease": null,
+        "autoSave": null,
+        "paused": null
+      }
+    },
+    {
+      "name": "auto save off",
+      "goalId": "goal-couch",
+      "input": {
+        "name": "Couch",
+        "goalText": "5000",
+        "accountId": "acc-sample-0000",
+        "autoSave": false,
+        "amountText": "200",
+        "schedule": "day_of_month",
+        "dayText": "1",
+        "lastDay": false,
+        "paycheck": null,
+        "everyText": "1",
+        "increaseOn": false,
+        "increaseKind": "percent",
+        "increaseText": "",
+        "increaseMonthsText": "12"
+      },
+      "update": {
+        "name": null,
+        "goalCents": null,
+        "accountId": null,
+        "contributionCents": null,
+        "schedule": null,
+        "scheduleDay": null,
+        "status": null,
+        "paycheckPayer": null,
+        "paycheckEvery": null,
+        "autoIncrease": null,
+        "autoSave": false,
+        "paused": null
+      }
+    },
+    {
+      "name": "to paychecks with an increase",
+      "goalId": "goal-couch",
+      "input": {
+        "name": "Couch",
+        "goalText": "5000",
+        "accountId": "acc-sample-0000",
+        "autoSave": true,
+        "amountText": "200",
+        "schedule": "paycheck",
+        "dayText": "1",
+        "lastDay": false,
+        "paycheck": {
+          "payer": "acme corp payroll",
+          "payerName": "Acme Corp Payroll",
+          "every": 1,
+          "counted": 0,
+          "lastOn": "2026-11-27",
+          "cadenceDays": 14
+        },
+        "everyText": "1",
+        "increaseOn": true,
+        "increaseKind": "percent",
+        "increaseText": "5",
+        "increaseMonthsText": "12"
+      },
+      "update": {
+        "name": null,
+        "goalCents": null,
+        "accountId": null,
+        "contributionCents": null,
+        "schedule": "paycheck",
+        "scheduleDay": null,
+        "status": null,
+        "paycheckPayer": "acme corp payroll",
+        "paycheckEvery": 1,
+        "autoIncrease": {
+          "kind": "percent",
+          "value": 500,
+          "everyMonths": 12,
+          "nextOn": null,
+          "anchorOn": null
+        },
+        "autoSave": null,
+        "paused": null
+      }
+    },
+    {
+      "name": "increase off",
+      "goalId": "goal-couch",
+      "goal": {
+        "id": "goal-couch",
+        "name": "Couch",
+        "position": 0,
+        "goalCents": 500000,
+        "accountId": "acc-sample-0000",
+        "contributionCents": 20000,
+        "schedule": "day_of_month",
+        "scheduleDay": 1,
+        "status": "active",
+        "savedCents": 170000,
+        "scheduleStart": "2026-05-20",
+        "scheduledThrough": "2026-11-01",
+        "paycheck": null,
+        "autoIncrease": {
+          "kind": "percent",
+          "value": 500,
+          "everyMonths": 12,
+          "nextOn": "2027-05-20",
+          "anchorOn": "2027-05-20"
+        },
+        "kept": false,
+        "autoSave": true,
+        "paused": false,
+        "derived": {
+          "asOf": "2026-11-28",
+          "leftCents": 330000,
+          "percent": 34,
+          "effectiveContributionCents": 20000,
+          "nextContribution": {
+            "date": "2026-12-01",
+            "amountCents": 20000,
+            "paychecksAway": null,
+            "text": "Next: $200 on Dec 1"
+          },
+          "increaseNextOn": "2027-05-20",
+          "projectedReachMonth": "2028-03",
+          "projectionText": "Reaches $5,000 by Mar 2028",
+          "pausedByAccount": false,
+          "canPause": true,
+          "canWithdraw": true,
+          "canPayFrom": true,
+          "statusKey": "schedule",
+          "statusText": "$200 on the 1st",
+          "scheduleText": "$200 on the 1st",
+          "progressText": "$3,300 to go · next $200 on Dec 1",
+          "increaseText": "Increases 5% every 12 months · next on May 20"
+        }
+      },
+      "input": {
+        "name": "Couch",
+        "goalText": "5000",
+        "accountId": "acc-sample-0000",
+        "autoSave": true,
+        "amountText": "200",
+        "schedule": "day_of_month",
+        "dayText": "1",
+        "lastDay": false,
+        "paycheck": null,
+        "everyText": "1",
+        "increaseOn": false,
+        "increaseKind": "percent",
+        "increaseText": "5",
+        "increaseMonthsText": "12"
+      },
+      "update": {
+        "name": null,
+        "goalCents": null,
+        "accountId": null,
+        "contributionCents": null,
+        "schedule": null,
+        "scheduleDay": null,
+        "status": null,
+        "paycheckPayer": null,
+        "paycheckEvery": null,
+        "autoIncrease": {
+          "kind": "off",
+          "value": 0,
+          "everyMonths": 0,
+          "nextOn": null,
+          "anchorOn": null
+        },
+        "autoSave": null,
+        "paused": null
+      }
+    }
+  ],
+  "fromGoal": [
+    {
+      "goal": {
+        "id": "goal-couch",
+        "name": "Couch",
+        "position": 0,
+        "goalCents": 500000,
+        "accountId": "acc-sample-0000",
+        "contributionCents": 20000,
+        "schedule": "day_of_month",
+        "scheduleDay": 1,
+        "status": "active",
+        "savedCents": 170000,
+        "scheduleStart": "2026-05-20",
+        "scheduledThrough": "2026-11-01",
+        "paycheck": null,
+        "autoIncrease": null,
+        "kept": false,
+        "autoSave": true,
+        "paused": false,
+        "derived": {
+          "asOf": "2026-11-28",
+          "leftCents": 330000,
+          "percent": 34,
+          "effectiveContributionCents": 20000,
+          "nextContribution": {
+            "date": "2026-12-01",
+            "amountCents": 20000,
+            "paychecksAway": null,
+            "text": "Next: $200 on Dec 1"
+          },
+          "increaseNextOn": null,
+          "projectedReachMonth": "2028-04",
+          "projectionText": "Reaches $5,000 by Apr 2028",
+          "pausedByAccount": false,
+          "canPause": true,
+          "canWithdraw": true,
+          "canPayFrom": true,
+          "statusKey": "schedule",
+          "statusText": "$200 on the 1st",
+          "scheduleText": "$200 on the 1st",
+          "progressText": "$3,300 to go · next $200 on Dec 1",
+          "increaseText": null
+        }
+      },
+      "input": {
+        "name": "Couch",
+        "goalText": "5000",
+        "accountId": "acc-sample-0000",
+        "autoSave": true,
+        "amountText": "200",
+        "schedule": "day_of_month",
+        "dayText": "1",
+        "lastDay": false,
+        "paycheck": null,
+        "everyText": "1",
+        "increaseOn": false,
+        "increaseKind": "percent",
+        "increaseText": "",
+        "increaseMonthsText": "12"
+      }
+    },
+    {
+      "goal": {
+        "id": "goal-trip",
+        "name": "Summer trip",
+        "position": 1,
+        "goalCents": 300000,
+        "accountId": "acc-sample-0000",
+        "contributionCents": 25000,
+        "schedule": "paycheck",
+        "scheduleDay": 15,
+        "status": "reached",
+        "savedCents": 300000,
+        "scheduleStart": "2026-02-01",
+        "scheduledThrough": "2026-11-15",
+        "paycheck": {
+          "payer": "acme corp payroll",
+          "payerName": "Acme Corp Payroll",
+          "every": 2,
+          "counted": 0,
+          "lastOn": "2026-11-27",
+          "cadenceDays": 14
+        },
+        "autoIncrease": {
+          "kind": "percent",
+          "value": 250,
+          "everyMonths": 6,
+          "nextOn": "2027-02-01",
+          "anchorOn": "2027-02-01"
+        },
+        "kept": false,
+        "autoSave": true,
+        "paused": false,
+        "derived": {
+          "asOf": "2026-11-28",
+          "leftCents": 0,
+          "percent": 100,
+          "effectiveContributionCents": 25000,
+          "nextContribution": null,
+          "increaseNextOn": "2027-02-01",
+          "projectedReachMonth": null,
+          "projectionText": null,
+          "pausedByAccount": false,
+          "canPause": false,
+          "canWithdraw": true,
+          "canPayFrom": true,
+          "statusKey": "reached",
+          "statusText": "Goal reached",
+          "scheduleText": "$250 every other paycheck",
+          "progressText": "Goal reached",
+          "increaseText": null
+        }
+      },
+      "input": {
+        "name": "Summer trip",
+        "goalText": "3000",
+        "accountId": "acc-sample-0000",
+        "autoSave": true,
+        "amountText": "250",
+        "schedule": "paycheck",
+        "dayText": "15",
+        "lastDay": false,
+        "paycheck": {
+          "payer": "acme corp payroll",
+          "payerName": "Acme Corp Payroll",
+          "every": 2,
+          "counted": 0,
+          "lastOn": "2026-11-27",
+          "cadenceDays": 14
+        },
+        "everyText": "2",
+        "increaseOn": true,
+        "increaseKind": "percent",
+        "increaseText": "2.5",
+        "increaseMonthsText": "6"
+      }
+    },
+    {
+      "goal": {
+        "id": "goal-couch",
+        "name": "Couch",
+        "position": 0,
+        "goalCents": 500000,
+        "accountId": "acc-sample-0000",
+        "contributionCents": 2550,
+        "schedule": "day_of_month",
+        "scheduleDay": 31,
+        "status": "active",
+        "savedCents": 170000,
+        "scheduleStart": "2026-05-20",
+        "scheduledThrough": "2026-11-01",
+        "paycheck": null,
+        "autoIncrease": {
+          "kind": "amount",
+          "value": 2550,
+          "everyMonths": 1,
+          "nextOn": "2026-12-01",
+          "anchorOn": "2026-12-01"
+        },
+        "kept": false,
+        "autoSave": false,
+        "paused": false,
+        "derived": {
+          "asOf": "2026-11-28",
+          "leftCents": 330000,
+          "percent": 34,
+          "effectiveContributionCents": 2550,
+          "nextContribution": null,
+          "increaseNextOn": "2026-12-01",
+          "projectedReachMonth": null,
+          "projectionText": null,
+          "pausedByAccount": false,
+          "canPause": false,
+          "canWithdraw": true,
+          "canPayFrom": true,
+          "statusKey": "auto_save_off",
+          "statusText": "Auto save off",
+          "scheduleText": null,
+          "progressText": "$3,300 to go",
+          "increaseText": "Increases $25.50 every month · next on Dec 1"
+        }
+      },
+      "input": {
+        "name": "Couch",
+        "goalText": "5000",
+        "accountId": "acc-sample-0000",
+        "autoSave": false,
+        "amountText": "25.50",
+        "schedule": "day_of_month",
+        "dayText": "28",
+        "lastDay": true,
+        "paycheck": null,
+        "everyText": "1",
+        "increaseOn": true,
+        "increaseKind": "amount",
+        "increaseText": "25.50",
+        "increaseMonthsText": "1"
+      }
+    }
+  ],
+  "positiveAmounts": [
+    {
+      "text": "50",
+      "label": "$50"
+    },
+    {
+      "text": "50.5",
+      "label": "$50.50"
+    },
+    {
+      "text": "1,200",
+      "label": "$1,200"
+    },
+    {
+      "text": "$12",
+      "label": "$12"
+    },
+    {
+      "text": "0",
+      "label": null
+    },
+    {
+      "text": "",
+      "label": null
+    },
+    {
+      "text": "lots",
+      "label": null
+    },
+    {
+      "text": "-5",
+      "label": null
+    },
+    {
+      "text": "0.01",
+      "label": "$0.01"
+    }
+  ],
+  "paycheckSubtitles": [
+    {
+      "payer": "acme corp payroll",
+      "index": 0,
+      "subtitle": "Every 2 weeks · last $2,150 on Nov 27"
+    },
+    {
+      "payer": "venmo",
+      "index": 1,
+      "subtitle": "2 deposits · last $40 on Nov 3"
+    },
+    {
+      "candidate": {
+        "payer": "acme corp payroll",
+        "name": "Acme Corp Payroll",
+        "cadenceDays": 7,
+        "recent": [
+          {
+            "date": "2026-11-03",
+            "amountCents": 4000
+          }
+        ]
+      },
+      "subtitle": "Every week · last $40 on Nov 3"
+    },
+    {
+      "candidate": {
+        "payer": "acme corp payroll",
+        "name": "Acme Corp Payroll",
+        "cadenceDays": 30,
+        "recent": [
+          {
+            "date": "2026-11-03",
+            "amountCents": 4000
+          }
+        ]
+      },
+      "subtitle": "Every month · last $40 on Nov 3"
+    },
+    {
+      "candidate": {
+        "payer": "acme corp payroll",
+        "name": "Acme Corp Payroll",
+        "cadenceDays": 91,
+        "recent": [
+          {
+            "date": "2026-11-03",
+            "amountCents": 4000
+          }
+        ]
+      },
+      "subtitle": "Every 3 months · last $40 on Nov 3"
+    },
+    {
+      "candidate": {
+        "payer": "acme corp payroll",
+        "name": "Acme Corp Payroll",
+        "cadenceDays": 365,
+        "recent": [
+          {
+            "date": "2026-11-03",
+            "amountCents": 4000
+          }
+        ]
+      },
+      "subtitle": "Every year · last $40 on Nov 3"
+    },
+    {
+      "candidate": {
+        "payer": "acme corp payroll",
+        "name": "Acme Corp Payroll",
+        "cadenceDays": 10,
+        "recent": [
+          {
+            "date": "2026-11-03",
+            "amountCents": 4000
+          }
+        ]
+      },
+      "subtitle": "Every 10 days · last $40 on Nov 3"
+    },
+    {
+      "candidate": {
+        "payer": "acme corp payroll",
+        "name": "Acme Corp Payroll",
+        "cadenceDays": null,
+        "recent": [
+          {
+            "date": "2026-11-03",
+            "amountCents": 4000
+          }
+        ]
+      },
+      "subtitle": "1 deposit · last $40 on Nov 3"
+    }
+  ],
+  "payPicker": [
+    {
+      "savedCents": 170000,
+      "purchaseCents": 21263,
+      "subtitle": "$1,700 saved"
+    },
+    {
+      "savedCents": 170000,
+      "purchaseCents": 170000,
+      "subtitle": "$1,700 saved"
+    },
+    {
+      "savedCents": 10000,
+      "purchaseCents": 21263,
+      "subtitle": "$100 saved · covers $100 of $212.63"
+    },
+    {
+      "savedCents": 300000,
+      "purchaseCents": 300001,
+      "subtitle": "$3,000 saved · covers $3,000 of $3,000.01"
+    }
+  ],
+  "moneyLeft": [
+    {
+      "goal": {
+        "id": "goal-trip",
+        "name": "Summer trip",
+        "position": 1,
+        "goalCents": 300000,
+        "accountId": "acc-sample-0000",
+        "contributionCents": 25000,
+        "schedule": "day_of_month",
+        "scheduleDay": 15,
+        "status": "reached",
+        "savedCents": 15000,
+        "scheduleStart": "2026-02-01",
+        "scheduledThrough": "2026-11-15",
+        "paycheck": null,
+        "autoIncrease": null,
+        "kept": true,
+        "autoSave": true,
+        "paused": false,
+        "derived": {
+          "asOf": "2026-11-28",
+          "leftCents": 285000,
+          "percent": 5,
+          "effectiveContributionCents": 25000,
+          "nextContribution": null,
+          "increaseNextOn": null,
+          "projectedReachMonth": null,
+          "projectionText": null,
+          "pausedByAccount": false,
+          "canPause": false,
+          "canWithdraw": true,
+          "canPayFrom": true,
+          "statusKey": "kept",
+          "statusText": "Kept · not saving",
+          "scheduleText": "$250 on the 15th",
+          "progressText": "Kept · not saving",
+          "increaseText": null
+        }
+      },
+      "title": "$150 left in Summer trip",
+      "keepText": "Keep $150 in Summer trip",
+      "takeOutText": "Take $150 out",
+      "stillInText": "$150 still in Summer trip"
+    },
+    {
+      "goal": {
+        "id": "goal-couch",
+        "name": "Couch",
+        "position": 0,
+        "goalCents": 500000,
+        "accountId": "acc-sample-0000",
+        "contributionCents": 20000,
+        "schedule": "day_of_month",
+        "scheduleDay": 1,
+        "status": "active",
+        "savedCents": 148737,
+        "scheduleStart": "2026-05-20",
+        "scheduledThrough": "2026-11-01",
+        "paycheck": null,
+        "autoIncrease": null,
+        "kept": false,
+        "autoSave": true,
+        "paused": false,
+        "derived": {
+          "asOf": "2026-11-28",
+          "leftCents": 351263,
+          "percent": 30,
+          "effectiveContributionCents": 20000,
+          "nextContribution": {
+            "date": "2026-12-01",
+            "amountCents": 20000,
+            "paychecksAway": null,
+            "text": "Next: $200 on Dec 1"
+          },
+          "increaseNextOn": null,
+          "projectedReachMonth": "2028-05",
+          "projectionText": "Reaches $5,000 by May 2028",
+          "pausedByAccount": false,
+          "canPause": true,
+          "canWithdraw": true,
+          "canPayFrom": true,
+          "statusKey": "schedule",
+          "statusText": "$200 on the 1st",
+          "scheduleText": "$200 on the 1st",
+          "progressText": "$3,512.63 to go · next $200 on Dec 1",
+          "increaseText": null
+        }
+      },
+      "title": "$1,487.37 left in Couch",
+      "keepText": "Keep $1,487.37 in Couch",
+      "takeOutText": "Take $1,487.37 out",
+      "stillInText": "$1,487.37 still in Couch"
+    }
+  ],
+  "paidAmounts": [
+    {
+      "purchaseCents": 21263,
+      "savedCents": 170000,
+      "paidCents": 21263
+    },
+    {
+      "purchaseCents": 21263,
+      "savedCents": 10000,
+      "paidCents": 10000
+    },
+    {
+      "purchaseCents": 21263,
+      "savedCents": 0,
+      "paidCents": 0
+    },
+    {
+      "purchaseCents": 5000,
+      "savedCents": 5000,
+      "paidCents": 5000
+    },
+    {
+      "purchaseCents": 300001,
+      "savedCents": 300000,
+      "paidCents": 300000
+    }
+  ],
+  "paymentOutcomes": [
+    {
+      "name": "reached, money left",
+      "statusBefore": "reached",
+      "reachedBefore": true,
+      "after": {
+        "status": "reached",
+        "savedCents": 278737,
+        "kept": true
+      },
+      "moneyLeft": true,
+      "asksKeepOrTakeOut": true
+    },
+    {
+      "name": "reached and kept, money left",
+      "statusBefore": "reached",
+      "reachedBefore": true,
+      "after": {
+        "status": "reached",
+        "savedCents": 10000,
+        "kept": true
+      },
+      "moneyLeft": true,
+      "asksKeepOrTakeOut": true
+    },
+    {
+      "name": "active, money left",
+      "statusBefore": "active",
+      "reachedBefore": false,
+      "after": {
+        "status": "active",
+        "savedCents": 148737,
+        "kept": false
+      },
+      "moneyLeft": true,
+      "asksKeepOrTakeOut": false
+    },
+    {
+      "name": "active, emptied",
+      "statusBefore": "active",
+      "reachedBefore": false,
+      "after": {
+        "status": "paid",
+        "savedCents": 0,
+        "kept": false
+      },
+      "moneyLeft": false,
+      "asksKeepOrTakeOut": false
+    },
+    {
+      "name": "reached, emptied exactly",
+      "statusBefore": "reached",
+      "reachedBefore": true,
+      "after": {
+        "status": "paid",
+        "savedCents": 0,
+        "kept": false
+      },
+      "moneyLeft": false,
+      "asksKeepOrTakeOut": false
+    },
+    {
+      "name": "completed (closed)",
+      "statusBefore": "completed",
+      "reachedBefore": false,
+      "after": {
+        "status": "completed",
+        "savedCents": 148737,
+        "kept": false
+      },
+      "moneyLeft": false,
+      "asksKeepOrTakeOut": false
+    }
+  ],
+  "accountOptions": [
+    {
+      "currentId": null,
+      "options": [
+        {
+          "id": "acc-sample-0000",
+          "title": "Checking ••0000",
+          "subtitle": "Sample bank",
+          "unavailable": false
+        }
+      ]
+    },
+    {
+      "currentId": "acc-sample-0000",
+      "options": [
+        {
+          "id": "acc-sample-0000",
+          "title": "Checking ••0000",
+          "subtitle": "Sample bank",
+          "unavailable": false
+        }
+      ]
+    },
+    {
+      "currentId": "acc-bcu-4417",
+      "options": [
+        {
+          "id": "acc-bcu-4417",
+          "title": "BCU Visa Signature ••4417",
+          "subtitle": "Baxter Credit Union",
+          "unavailable": true
+        },
+        {
+          "id": "acc-sample-0000",
+          "title": "Checking ••0000",
+          "subtitle": "Sample bank",
+          "unavailable": false
+        }
+      ]
+    }
+  ]
+}

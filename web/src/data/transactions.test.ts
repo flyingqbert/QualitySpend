@@ -239,3 +239,52 @@ describe("TxnWriter", () => {
     });
   });
 });
+
+describe("TxnWriter › Pay from savings", () => {
+  const couch = { id: "goal-couch", name: "Couch", savedCents: 10_000 };
+  const costco = () => byId("txn-costco");
+  const paidRow = { ...costco(), excluded: true, paidFromGoal: { goalId: "goal-couch", goalName: "Couch", entryId: "entry-paid", amountCents: 10_000 } };
+  const goalAfter = { id: "goal-couch", name: "Couch", status: "paid", savedCents: 0 };
+
+  it("pays at once with a pending line of what the goal holds; a 500 restores the row and says why", async () => {
+    const { qc, row } = seeded();
+    const reply = deferred();
+    const { api, calls } = fakeApi(() => reply.promise);
+    const w = new TxnWriter(api, qc);
+    const pending = w.payFromGoal(costco(), couch);
+    await new Promise((r) => setTimeout(r, 0));
+    // At most what the goal holds ($100 of $212.63), marked pending until the server answers.
+    expect(row(ALL, "txn-costco")?.paidFromGoal).toEqual({ goalId: "goal-couch", goalName: "Couch", entryId: "pending-txn-costco", amountCents: 10_000 });
+    expect(calls[0]).toMatchObject({ method: "POST", path: "/v1/transactions/{id}/paid-from-goal", init: { body: { goalId: "goal-couch" } } });
+    reply.resolve(fail());
+    const r = await pending;
+    expect(!r.ok && r.error.message).toBe("Something went wrong. Try again.");
+    expect(row(ALL, "txn-costco")).toEqual(costco());
+  });
+
+  it("Remove is refused while the payment is still saving (no request)", async () => {
+    const { qc } = seeded();
+    const { api, calls } = fakeApi(() => ok(null));
+    const pendingRow = { ...costco(), paidFromGoal: { goalId: "goal-couch", goalName: "Couch", entryId: "pending-txn-costco", amountCents: 10_000 } };
+    const r = await new TxnWriter(api, qc).removePaidFromGoal(pendingRow);
+    expect(!r.ok && r.error.message).toBe("Still saving. Try again in a moment.");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("pay, then Remove, then pay again (Undo): each takes the server's row and returns its goal", async () => {
+    const { qc, row } = seeded();
+    const { api, calls } = fakeApi((c) =>
+      c.method === "POST" ? ok({ transaction: paidRow, goal: goalAfter }) : ok({ transaction: costco(), goal: { ...goalAfter, status: "active", savedCents: 10_000 } }),
+    );
+    const w = new TxnWriter(api, qc);
+    const paid = await w.payFromGoal(costco(), couch);
+    expect(paid.ok && paid.value.goal).toEqual(goalAfter);
+    expect(row(ALL, "txn-costco")).toEqual(paidRow);
+    const back = await w.removePaidFromGoal(row(ALL, "txn-costco")!);
+    expect(back.ok && back.value.goal.status).toBe("active");
+    expect(row(ALL, "txn-costco")?.paidFromGoal).toBeNull();
+    await w.payFromGoal(row(ALL, "txn-costco")!, couch);
+    expect(row(ALL, "txn-costco")).toEqual(paidRow);
+    expect(calls.map((c) => c.method)).toEqual(["POST", "DELETE", "POST"]);
+  });
+});

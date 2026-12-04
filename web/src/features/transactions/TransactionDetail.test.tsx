@@ -9,8 +9,10 @@ import connections from "../../../test/fixtures/connections.json";
 import labels from "../../../test/fixtures/labels.json";
 import rules from "../../../test/fixtures/rules.json";
 import fixture from "../../../test/fixtures/transactions.json";
+import goalsFixture from "../../../test/fixtures/goals.json";
 import createClient from "openapi-fetch";
 import type { Api, ApiPaths } from "@/api/client";
+import type { Goal } from "@/data/goals";
 import { txKeys, type TxnPages } from "@/data/txnCache";
 import { EMPTY_FILTER, type Txn } from "@/data/txnFilter";
 import { ToastProvider } from "@/ui";
@@ -28,6 +30,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: holder.push, back:
 
 const rows = fixture.items as Txn[];
 const byId = (id: string) => rows.find((t) => t.id === id)!;
+const goals = goalsFixture as unknown as Goal[];
 
 type Reply = { status: number; body?: unknown };
 type Script = (method: string, path: string, body: unknown) => Reply | Promise<Reply> | undefined;
@@ -208,5 +211,54 @@ describe("TransactionDetail writes", () => {
     const dialog = await screen.findByRole("dialog", { name: "Split" });
     expect(within(dialog).getByRole("status")).toHaveTextContent("Fully allocated");
     expect(within(dialog).getByRole("button", { name: "Remove split" })).toBeInTheDocument();
+  });
+});
+
+describe("Pay from savings", () => {
+  beforeEach(() => vi.useRealTimers());
+  const costco = byId("txn-costco");
+  const trip = goals.find((g) => g.id === "goal-trip")!;
+  const paidRow = (goal: { id: string; name: string }) => ({
+    ...costco,
+    excluded: true,
+    paidFromGoal: { goalId: goal.id, goalName: goal.name, entryId: "entry-paid", amountCents: costco.amountCents },
+  });
+  const withGoals = (script: Script): Script => (m, path, body) => script(m, path, body) ?? (m === "GET" && path === "/v1/goals" ? { status: 200, body: goals } : undefined);
+
+  it("a goal that had reached its target asks Keep or Take out; Keep says it's paid, with Undo", async () => {
+    const { requests } = setup(
+      withGoals((m, path) =>
+        m === "POST" && path === "/v1/transactions/txn-costco/paid-from-goal"
+          ? { status: 200, body: { transaction: paidRow(trip), goal: { ...trip, savedCents: 278737 } } }
+          : undefined,
+      ),
+      { id: "txn-costco" },
+    );
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /^Pay from savings/ }));
+    const picker = await screen.findByRole("dialog", { name: "Pay from savings" });
+    expect(within(picker).getByText("$1,700 saved")).toBeInTheDocument();
+    expect(within(picker).getByText("$3,000 saved")).toBeInTheDocument();
+    await user.click(within(picker).getByRole("radio", { name: /Summer trip/ }));
+    expect(requests.find((r) => r.method === "POST" && r.path === "/v1/transactions/txn-costco/paid-from-goal")?.body).toEqual({ goalId: "goal-trip" });
+    const left = await screen.findByRole("dialog", { name: "$2,787.37 left in Summer trip" });
+    await user.click(within(left).getByRole("button", { name: "Keep $2,787.37 in Summer trip" }));
+    expect(await screen.findByText("Paid from Summer trip. Left out of budgets.", { selector: "[role=status] *" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Paid from Summer trip, $212.63 from savings, left out of budgets" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove payment from Summer trip" })).toBeEnabled();
+  });
+
+  it("paying shows at once (Saving…) and goes back with the save error", async () => {
+    const reply = deferred();
+    setup(withGoals((m, path) => (m === "POST" && path === "/v1/transactions/txn-costco/paid-from-goal" ? reply.promise : undefined)), { id: "txn-costco" });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /^Pay from savings/ }));
+    await user.click(within(await screen.findByRole("dialog", { name: "Pay from savings" })).getByRole("radio", { name: /Couch/ }));
+    const remove = await screen.findByRole("button", { name: "Remove payment from Couch" });
+    expect(remove).toBeDisabled();
+    expect(remove).toHaveTextContent("Saving…");
+    reply.resolve({ status: 500, body: { code: "internal", message: "Boom", field: null } });
+    expect(await screen.findByRole("button", { name: /^Pay from savings/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove payment from Couch" })).not.toBeInTheDocument();
   });
 });

@@ -67,6 +67,8 @@ for (const mode of MODES) {
       await pickLine(page, page, 2, "Household");
       await amount(page, 2).fill("1");
       await expect(balance(page)).toContainText("$1.00 over · lines add up to $87.42");
+      // Focus can land back on the category select after the pick, or not; its ring made this capture flaky.
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       await check(page, `split-over-${info.project.name}-${mode.name}.png`);
     });
 
@@ -111,7 +113,9 @@ for (const mode of MODES) {
       await page.getByRole("button", { name: /^Split transaction/ }).click();
       const dialog = page.getByRole("dialog", { name: "Split" });
       await expect(balance(dialog)).toContainText("Choose a category for line 2");
-      await check(page, `split-dialog-${info.project.name}-${mode.name}.png`, false);
+      // The list behind the dialog settles at slightly different scroll positions run to run; frame the dialog only.
+      await expect(dialog).toHaveScreenshot(`split-dialog-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
     });
   });
 }
