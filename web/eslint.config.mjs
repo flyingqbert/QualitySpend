@@ -12,7 +12,7 @@ const compat = new FlatCompat({
 });
 
 const config = [
-  { ignores: ["node_modules/**", ".next/**", "out/**", "out-catalog/**", "test-results/**", "playwright-report/**", "next-env.d.ts"] },
+  { ignores: ["node_modules/**", ".next/**", ".next-dev/**", "out/**", "out-catalog/**", "test-results/**", "playwright-report/**", "next-env.d.ts"] },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
     rules: {

@@ -2,6 +2,7 @@ import { execSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants.js";
 
 /**
  * Static export only (PLAN §1): no API routes, no middleware, no server-only segments.
@@ -25,28 +26,31 @@ const version = appVersion();
 mkdirSync(join(process.cwd(), "public"), { recursive: true });
 writeFileSync(join(process.cwd(), "public", "version.json"), `${JSON.stringify({ version })}\n`);
 
-const config: NextConfig = {
-  output: "export",
-  trailingSlash: true,
-  reactStrictMode: true,
-  poweredByHeader: false,
-  images: { unoptimized: true },
-  pageExtensions: catalog ? ["tsx", "ts", "catalog.tsx"] : ["tsx", "ts"],
-  // With `output: "export"` the distDir is where the static files land; the catalog gets its own.
-  ...(catalog ? { distDir: "out-catalog" } : {}),
-  // Always defined, so the bundler sees a literal and drops dev-only branches when NEXT_PUBLIC_DEV_AUTH isn't "1".
-  env: {
-    NEXT_PUBLIC_APP_VERSION: version,
-    NEXT_PUBLIC_DEV_AUTH: process.env.NEXT_PUBLIC_DEV_AUTH ?? "",
-    NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL ?? "",
-    // Firebase web config (PLAN §6). Any one missing: no Google/Apple/email buttons; the dev user still works locally.
-    NEXT_PUBLIC_FIREBASE_API_KEY: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "",
-    NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ?? "",
-    NEXT_PUBLIC_FIREBASE_PROJECT_ID: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "",
-    NEXT_PUBLIC_FIREBASE_APP_ID: process.env.NEXT_PUBLIC_FIREBASE_APP_ID ?? "",
-  },
-  // `pnpm lint` runs ESLint on its own (part of `pnpm check`).
-  eslint: { ignoreDuringBuilds: true },
-};
+function config(phase: string): NextConfig {
+  return {
+    output: "export",
+    trailingSlash: true,
+    reactStrictMode: true,
+    poweredByHeader: false,
+    images: { unoptimized: true },
+    pageExtensions: catalog ? ["tsx", "ts", "catalog.tsx"] : ["tsx", "ts"],
+    // With `output: "export"` the distDir is where the static files land; the catalog gets its own. `next dev` gets its
+    // own too, so a `pnpm build` (part of `pnpm check`) never overwrites the files a running dev server is serving.
+    ...(catalog ? { distDir: "out-catalog" } : phase === PHASE_DEVELOPMENT_SERVER ? { distDir: ".next-dev" } : {}),
+    // Always defined, so the bundler sees a literal and drops dev-only branches when NEXT_PUBLIC_DEV_AUTH isn't "1".
+    env: {
+      NEXT_PUBLIC_APP_VERSION: version,
+      NEXT_PUBLIC_DEV_AUTH: process.env.NEXT_PUBLIC_DEV_AUTH ?? "",
+      NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL ?? "",
+      // Firebase web config (PLAN §6). Any one missing: no Google/Apple/email buttons; the dev user still works locally.
+      NEXT_PUBLIC_FIREBASE_API_KEY: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "",
+      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ?? "",
+      NEXT_PUBLIC_FIREBASE_PROJECT_ID: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "",
+      NEXT_PUBLIC_FIREBASE_APP_ID: process.env.NEXT_PUBLIC_FIREBASE_APP_ID ?? "",
+    },
+    // `pnpm lint` runs ESLint on its own (part of `pnpm check`).
+    eslint: { ignoreDuringBuilds: true },
+  };
+}
 
 export default config;
