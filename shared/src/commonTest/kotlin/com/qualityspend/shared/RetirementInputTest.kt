@@ -170,4 +170,8 @@ class RetirementInputTest {
         assertNotNull(sp.markers.single { !it.stop })
         assertEquals(1, sp.markers.size)
     }
+
+    @Test fun `match applies once something goes in`() {
+        assertEquals(listOf(false, false, false, true, true), listOf("", "0", "0.0", "abc", "3").map(RetirementDisplay::payMatchApplies))
+    }
 }

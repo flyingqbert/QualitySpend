@@ -7,7 +7,7 @@ export const CATEGORIES = {
   intro: "Your categories, in the order they appear in pickers and on Budgets.",
   reorderHint: "Drag a category, or use the arrows, to change the order.",
   reorder: "Reorder",
-  done: "Done",
+  finishReordering: "Finish reordering",
   active: "Active",
   archived: "Archived",
   loading: "Loading categories",

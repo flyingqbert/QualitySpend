@@ -363,7 +363,9 @@ test.describe("account settings", () => {
     await count.click();
     await expect(count).not.toBeChecked();
     await expect.poll(() => sent.find((r) => r.method === "PATCH")?.body).toEqual({ inOverview: false });
-    await panel.getByRole("button", { name: "Done" }).click();
+    // Switches save at once: no Done, only the header's Close.
+    await expect(panel.getByRole("button", { name: "Done" })).toHaveCount(0);
+    await panel.getByRole("button", { name: "Close" }).click();
     await expect(page.getByRole("button", { name: /credit card, \$412\.38 owed, .*not counted in Overview$/ })).toBeVisible();
     await expect(page.getByText("Credit card · Not in Overview")).toBeVisible();
 
@@ -395,7 +397,7 @@ test.describe("account settings", () => {
     await sheet.getByRole("switch", { name: checking.showLabel }).click();
     await expect(sheet.getByText(golden.words.active[1]!.summary)).toBeVisible();
     await expect.poll(() => sent.find((r) => r.method === "PATCH")?.body).toEqual({ shown: false });
-    await sheet.getByRole("button", { name: "Done" }).click();
+    await sheet.getByRole("button", { name: "Close" }).click();
     await expect(page.getByRole("button", { name: checking.accessibilityLabel })).toHaveCount(0);
   });
 
@@ -412,7 +414,7 @@ test.describe("account settings", () => {
     await expect.poll(() => sent.find((r) => r.method === "PATCH")?.body).toEqual({ creditLimitCents: 450000 });
     await expect(field).toHaveValue("4500.00");
     const manual = golden.accounts.find((a) => a.account.id === "acc-manual")!;
-    await panel.getByRole("button", { name: "Done" }).click();
+    await panel.getByRole("button", { name: "Close" }).click();
     await expect(page.getByText(manual.detailText!)).toBeVisible();
     await page.getByRole("button", { name: /^BCU Visa Signature ••4417, credit card/ }).click();
     await panel.getByRole("button", { name: "Remove limit" }).click();

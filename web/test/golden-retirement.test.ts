@@ -25,6 +25,7 @@ import {
   payFormFrom,
   payText,
   paySummary,
+  payMatchApplies,
   payForm,
   percent,
   percentProblem,
@@ -238,4 +239,8 @@ describe.each(golden.wizard)("wizard: $name", (script) => {
       }
     });
   });
+});
+
+describe("the match fields (RetirementDisplay.payMatchApplies)", () => {
+  it.each(golden.matchApplies)("“$contributionText”", (c) => expect(payMatchApplies(c.contributionText)).toBe(c.applies));
 });

@@ -123,6 +123,21 @@ for (const mode of MODES) {
       await checkPart(page, pay, `retirement-pay-${info.project.name}-${mode.name}.png`);
     });
 
+    test("Matt's pay at 0% Puts in: the match is off and says why", async ({ page }) => {
+      // Matt's fixture already puts in 0%, so "Matt's pay" above is this state's snapshot; typing 4 turns the match on.
+      await open(page, "/retirement/", mode);
+      const d = await settingsOf(page, "Matt");
+      await d.getByRole("button", { name: /^Pay and contributions/ }).click();
+      const pay = page.getByRole("dialog", { name: "Pay and contributions" });
+      await pay.getByRole("textbox", { name: /^Puts in/ }).fill("0");
+      await expect(pay.getByRole("textbox", { name: /^Employer adds/ })).toBeDisabled();
+      await expect(pay.getByRole("textbox", { name: /^Match stops at/ })).toBeDisabled();
+      await expect(pay.getByText("Match applies once you put something in", { exact: true }).first()).toBeVisible();
+      await pay.getByRole("textbox", { name: /^Puts in/ }).fill("4");
+      await expect(pay.getByRole("textbox", { name: /^Employer adds/ })).toBeEnabled();
+      await expect(pay.getByText("Match applies once you put something in", { exact: true })).toHaveCount(0);
+    });
+
     test("the tax rate", async ({ page }, info) => {
       const sent = await open(page, "/retirement/", mode);
       await dock(page).getByRole("button", { name: full.income.taxLinkDescription }).click();

@@ -100,6 +100,7 @@ export const RETIREMENT_WORDS = {
   ofPay: "of pay",
   ofContribution: "of the contribution",
   ofPayOptional: "of pay, optional",
+  matchNeedsContribution: "Match applies once you put something in",
 
   // Add a person
   wizardTitle: "Add a person",

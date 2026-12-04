@@ -25,6 +25,7 @@ import {
   overviewReviewTitle,
   overviewSpentIn,
   overviewSyncResult,
+  overviewSyncOutcomeText,
   retirementDollars,
   retirementOverview,
   savingTotalText,
@@ -131,5 +132,11 @@ describe("Overview sentences (OverviewDisplay)", () => {
   it.each(w.loadErrorBodies.map((c, i) => ({ ...c, i })))("error body $i", (c) => {
     const e = "offline" in c ? OFFLINE : fromCode(c.status!, c.code ?? null, c.message ?? null);
     expect(overviewLoadErrorBody(e)).toBe(c.body);
+  });
+});
+
+describe("Sync now across banks (OverviewDisplay.syncOutcome)", () => {
+  it.each(golden.words.syncOutcomes)("$case", (c) => {
+    expect(overviewSyncOutcomeText(c.added, c.synced, c.failed, c.firstReadMessage, c.reauth)).toBe(c.text);
   });
 });

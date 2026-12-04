@@ -217,8 +217,9 @@ export function ReviewScreen() {
       <div ref={roving.ref} onKeyDown={onListKeyDown} onFocus={onListFocus}>
         <ListCard as="ul" aria-label="Needs review">
           {rows.map((t) => (
-            // Every row here needs review, so the chip would only repeat the page's title.
-            <TransactionRow key={t.id} model={toRowModel({ ...t, needsReview: false }, lk)} current={t.id === openId} onOpen={onOpen} />
+            // Every row here needs review, so the chip would only repeat the page's title. A rule's or the bank's pick
+            // isn't filed yet: it reads "Suggested: …" (neutral), as on the detail and Android's Overview rows.
+            <TransactionRow key={t.id} model={toRowModel({ ...t, needsReview: false }, lk, { suggestion: true })} current={t.id === openId} onOpen={onOpen} />
           ))}
         </ListCard>
       </div>

@@ -8,3 +8,4 @@
   line-height: 1.4;
 }
 .icon { flex: none; margin-top: 0.0625rem; }
+.error { color: var(--ink); font-weight: 500; }

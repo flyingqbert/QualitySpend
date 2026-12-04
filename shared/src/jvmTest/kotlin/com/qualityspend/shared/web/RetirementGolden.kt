@@ -120,6 +120,11 @@ object RetirementGolden {
         put("money", money())
         put("input", input())
         put("pay", pay())
+        put("matchApplies", buildJsonArray {
+            listOf("", "0", "0.0", "abc", "3").forEach { t ->
+                add(buildJsonObject { put("contributionText", t); put("applies", RetirementDisplay.payMatchApplies(t)) })
+            }
+        })
         put("visits", visits())
         put("reviews", reviews())
         put("wizard", wizard())

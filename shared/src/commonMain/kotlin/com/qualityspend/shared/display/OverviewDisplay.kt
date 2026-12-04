@@ -64,6 +64,32 @@ object OverviewDisplay {
     }
 
     /**
+     * Sync now's toast across every bank (web; Android hasn't adopted it yet and still shows [syncResult] or the first
+     * error). [syncedNames] synced, [failedNames] failed for a reason other than re-auth (the first one's
+     * [firstReadMessage] is shown), [reauthNames] need reconnecting (skipped or answered `needs_reauth`).
+     * - every bank synced: [syncResult] ("3 new transactions.").
+     * - some failed: "Synced 3 new from BCU, but Checking failed: You're offline. Try again." / "Nothing new from BCU, but …".
+     * - all failed: [firstReadMessage].
+     * - nothing synced, every bank needs re-auth: "BCU needs reconnecting" / "2 banks need reconnecting".
+     */
+    fun syncOutcome(added: Int, syncedNames: List<String>, failedNames: List<String>, firstReadMessage: String?, reauthNames: List<String>): String {
+        if (failedNames.isNotEmpty()) {
+            val failed = "${nameList(failedNames)} failed: ${firstReadMessage.orEmpty()}"
+            if (syncedNames.isEmpty()) return firstReadMessage.orEmpty()
+            val from = nameList(syncedNames)
+            return if (added == 0) "Nothing new from $from, but $failed" else "Synced $added new from $from, but $failed"
+        }
+        if (syncedNames.isEmpty() && reauthNames.isNotEmpty()) {
+            return if (reauthNames.size == 1) "${reauthNames[0]} needs reconnecting" else "${reauthNames.size} banks need reconnecting"
+        }
+        return syncResult(added)
+    }
+
+    /** "BCU", "BCU and Checking", "BCU, Checking and Savings". */
+    private fun nameList(names: List<String>): String =
+        if (names.size <= 1) names.firstOrNull().orEmpty() else names.dropLast(1).joinToString(", ") + " and " + names.last()
+
+    /**
      * The body under "Couldn't load this" when nothing is cached: says what to do without repeating the title.
      * [AppError.readMessage] stays the snackbar/banner wording.
      */

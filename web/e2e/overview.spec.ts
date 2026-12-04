@@ -119,6 +119,14 @@ test.describe("overview", () => {
     await expect(page.getByRole("heading", { name: "6 transactions need review" })).toBeVisible();
   });
 
+  test("?month= that isn't a month the picker offers falls back to this month", async ({ page }) => {
+    for (const bad of ["2026-13", "2026-00", "2026-1", "2024-11", "2027-01"]) {
+      const sent = await open(page, `/?month=${bad}`);
+      await expect(page.getByRole("button", { name: "Next month" })).toBeDisabled();
+      expect(sent.some((s) => s.path === "/v1/overview" && s.query.get("month") !== "2026-11")).toBe(false);
+    }
+  });
+
   test("month switcher: previous month and the grid picker write ?month=", async ({ page }) => {
     const sent = await open(page, "/");
     await expect(page.getByRole("button", { name: "Next month" })).toBeDisabled();

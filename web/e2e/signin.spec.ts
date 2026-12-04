@@ -48,7 +48,7 @@ for (const mode of MODES) {
     test("a failed sign-in's message matches the snapshot and is axe-clean", async ({ page }, info) => {
       await open(page, { ...mode, identity: "fail" });
       await page.getByRole("button", { name: "Continue with Google" }).click();
-      await expect(buttons(page).getByRole("status")).toHaveText("Couldn't sign in with Google. Try again.");
+      await expect(buttons(page).getByRole("alert")).toHaveText("Couldn't sign in with Google. Try again.");
       await expect(buttons(page)).toHaveScreenshot(`signin-failed-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
     });
@@ -135,7 +135,7 @@ test.describe("sign in flows", () => {
 
   test("a spent email link says so and offers the buttons again", async ({ page }) => {
     await open(page, { identity: "fail", path: LINK, email: "matt@example.com" });
-    await expect(buttons(page).getByRole("status")).toHaveText("That link has expired or was already used. Send a new one.");
+    await expect(buttons(page).getByRole("alert")).toHaveText("That link has expired or was already used. Send a new one.");
     await expect(page).toHaveURL(/\/sign-in\/$/);
   });
 

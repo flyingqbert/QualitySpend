@@ -131,7 +131,7 @@ describe("ManageCategoriesScreen", () => {
     await waitFor(() => expect(requests.filter((r) => r.path === "/v1/categories/reorder")).toHaveLength(6));
     expect(qc.getQueryData<Category[]>(categoryKeys.withArchived)!.find((c) => c.id === "cat-groceries")!.position).toBe(6);
 
-    await user.click(screen.getByRole("button", { name: "Done" }));
+    await user.click(screen.getByRole("button", { name: "Finish reordering" }));
     expect(screen.getByRole("button", { name: "Groceries $900 a month · Rolls over" })).toBeInTheDocument();
   });
 

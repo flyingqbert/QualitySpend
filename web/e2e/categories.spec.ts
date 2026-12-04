@@ -129,7 +129,7 @@ test.describe("categories", () => {
       await page.keyboard.press("Enter");
     }
     await expect(page.getByRole("button", { name: "Move Groceries up" })).toBeFocused();
-    await page.getByRole("button", { name: "Done" }).click();
+    await page.getByRole("button", { name: "Finish reordering" }).click();
     await page.reload();
     await page.getByRole("button", { name: "Reorder" }).click();
     await expect.poll(() => names(page)).toEqual([...ORDER.filter((n) => n !== "Groceries"), "Groceries"]);

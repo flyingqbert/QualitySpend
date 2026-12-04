@@ -40,14 +40,18 @@ describe("IdentitySignIn", () => {
     expect(fake.identity.signInWithProvider).toHaveBeenLastCalledWith("apple");
   });
 
-  it("a failure says why (politely announced); a closed popup says nothing", async () => {
+  it("a failure says why (an alert, in ink with an icon); a closed popup says nothing", async () => {
     const fake = await setup();
     fake.fail("signInWithProvider", new SignInError("Couldn't sign in with Apple. Try again."));
     await userEvent.click(screen.getByRole("button", { name: "Continue with Apple" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Couldn't sign in with Apple. Try again.");
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveAttribute("aria-live", "assertive");
+    expect(alert).toHaveTextContent("Couldn't sign in with Apple. Try again.");
+    expect(alert.querySelector("p")).toHaveClass("error");
+    expect(alert.querySelector("svg")).not.toBeNull();
     fake.fail("signInWithProvider", new SignInError("Cancelled", true));
     await userEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
-    expect(screen.getByRole("status")).toHaveTextContent("");
+    expect(screen.getByRole("alert")).toHaveTextContent("");
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeEnabled();
   });
 
@@ -68,7 +72,7 @@ describe("IdentitySignIn", () => {
     const fake = fakeIdentity();
     fake.fail("completeRedirect", new SignInError("Couldn't sign in with Google. Try again."));
     await setup(fake);
-    expect(screen.getByRole("status")).toHaveTextContent("Couldn't sign in with Google. Try again.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't sign in with Google. Try again.");
   });
 
   it("email: checks the address, sends the link back to /sign-in/, remembers the address, then counts down to Resend", async () => {
@@ -130,7 +134,7 @@ describe("IdentitySignIn", () => {
     expect(screen.getByRole("heading", { name: "Finish signing in" })).toBeInTheDocument();
     await userEvent.type(screen.getByRole("textbox", { name: "Email address" }), "kelly@example.com{Enter}");
     expect(fake.identity.completeEmailLink).toHaveBeenCalledWith("kelly@example.com", expect.stringContaining("oobCode=abc"));
-    expect(screen.getByRole("status")).toHaveTextContent("That link has expired or was already used. Send a new one.");
+    expect(screen.getByRole("alert")).toHaveTextContent("That link has expired or was already used. Send a new one.");
     expect(router.replace).toHaveBeenCalledWith("/sign-in/");
     expect(screen.getByRole("button", { name: "Continue with email" })).toBeInTheDocument();
   });

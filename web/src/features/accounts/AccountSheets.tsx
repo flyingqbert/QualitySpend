@@ -30,7 +30,7 @@ function useAccountSwitch() {
 /**
  * One account's settings, from its row (Android `AccountSettingsSheet`, a right-side panel from 640px): what's set
  * aside and Free to spend, Show in QualitySpend, Count in Overview & budgets, and (cards and credit lines) a typed-in
- * credit limit. Switches apply at once; the limit saves with Save limit or Enter.
+ * credit limit. Switches apply at once (no Done: the header's Close shuts it); the limit saves with Save limit or Enter.
  */
 export function AccountSettingsSheet({ account, onClose, shownCount }: { account: Account | null; onClose: () => void; shownCount: number }) {
   return (
@@ -42,11 +42,6 @@ export function AccountSettingsSheet({ account, onClose, shownCount }: { account
       title={account ? accountDisplayName(account) : ""}
       subtitle={account ? typeLabel(account) : undefined}
       variant="panel"
-      footer={
-        <Button variant="primary" fullWidth onClick={onClose}>
-          {ACCOUNTS.done}
-        </Button>
-      }
     >
       {account ? <AccountSettings account={account} shownCount={shownCount} /> : null}
     </Sheet>
@@ -164,7 +159,7 @@ export function BreakdownCard({ breakdown: b }: { breakdown: SetAsideBreakdown }
 
 /**
  * Manage Plaid accounts (Android `ManageAccountsSheet`): every account, grouped by bank, with a switch each. Changes
- * apply at once; the last shown account can't be turned off.
+ * apply at once (no Done; the header's Close shuts it); the last shown account can't be turned off.
  */
 export function ManageAccountsSheet({ open, onOpenChange, connections }: { open: boolean; onOpenChange: (open: boolean) => void; connections: readonly Connection[] }) {
   const setSwitch = useAccountSwitch();
@@ -176,14 +171,7 @@ export function ManageAccountsSheet({ open, onOpenChange, connections }: { open:
       onOpenChange={onOpenChange}
       title={ACCOUNTS.manage}
       subtitle={accountsActiveSummary(shown, accounts.length)}
-      footer={
-        <div className={styles.manageFooter}>
-          <p className={styles.caption}>{ACCOUNTS.manageNote}</p>
-          <Button variant="primary" fullWidth onClick={() => onOpenChange(false)}>
-            {ACCOUNTS.done}
-          </Button>
-        </div>
-      }
+      footer={<p className={styles.caption}>{ACCOUNTS.manageNote}</p>}
     >
       <div className={styles.manage}>
         {connections

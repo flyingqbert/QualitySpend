@@ -35,4 +35,16 @@ class OverviewDisplayTest {
         assertEquals("Something went wrong on our end.", OverviewDisplay.loadErrorBody(AppError.Server("internal")))
         assertEquals(AppError.NotFound().readMessage, OverviewDisplay.loadErrorBody(AppError.NotFound()))
     }
+
+    @Test fun `sync outcome across banks`() {
+        val off = AppError.Offline.readMessage
+        val none = emptyList<String>()
+        assertEquals("3 new transactions.", OverviewDisplay.syncOutcome(3, listOf("BCU", "Checking"), none, null, none))
+        assertEquals("Synced 3 new from BCU, but Checking failed: $off", OverviewDisplay.syncOutcome(3, listOf("BCU"), listOf("Checking"), off, none))
+        assertEquals("Nothing new from BCU, but Checking and Amex failed: $off", OverviewDisplay.syncOutcome(0, listOf("BCU"), listOf("Checking", "Amex"), off, none))
+        assertEquals(off, OverviewDisplay.syncOutcome(0, none, listOf("BCU", "Checking"), off, none))
+        assertEquals("Up to date. No new transactions.", OverviewDisplay.syncOutcome(0, listOf("BCU"), none, null, listOf("Checking")))
+        assertEquals("BCU needs reconnecting", OverviewDisplay.syncOutcome(0, none, none, null, listOf("BCU")))
+        assertEquals("2 banks need reconnecting", OverviewDisplay.syncOutcome(0, none, none, null, listOf("BCU", "Checking")))
+    }
 }

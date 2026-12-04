@@ -436,6 +436,13 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   `RetirementMath.problem`): `parseAmount` / `parsePercent` ("2.5" → 250 bp), `amountText` / `percentText`, `birthRange`
   (18 to 100 today, not after the stop month), `stopRange` (this month to when withdrawals start), `withdrawalFixAge`,
   and `RetirementPayForm` (typed pay fields → `validate()` with an error sentence per field, `values()` → `RetirementPay`).
+- Adopted by web only so far (Android hasn't adopted these yet; iOS should use them):
+  `RetirementDisplay.payMatchApplies(contributionText)` (the employer match fields are off while "Puts in" is 0%; blank
+  is 0; an invalid percent leaves them on; golden `retirement.json` › `matchApplies`), and
+  `OverviewDisplay.syncOutcome(added, syncedNames, failedNames, firstReadMessage, reauthNames)` (Sync now's toast across
+  banks: "Synced 3 new from BCU, but Checking failed: …", "Nothing new from BCU, but …", "BCU needs reconnecting" /
+  "2 banks need reconnecting" when every bank needs re-auth; golden `overview.json` › `words.syncOutcomes`). The caller
+  aggregates per bank (sync every bank not already `needs_reauth`; a `needs_reauth` answer counts as re-auth, not failure).
 
 ## Repositories (`shared.repo`)
 

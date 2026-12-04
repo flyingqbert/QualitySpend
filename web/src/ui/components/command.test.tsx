@@ -86,6 +86,20 @@ describe("ShortcutHelp", () => {
     const palette = within(dialog).getByText("Jump to a screen, action or transaction").closest("div")!;
     expect(within(palette).getAllByText(/./, { selector: "kbd" }).map((k) => k.textContent)).toEqual(["⌘", "K"]);
     expect(within(dialog).queryByText(/Single-key shortcuts are off/)).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/need a keyboard/)).not.toBeInTheDocument();
+  });
+
+  it("touch-only phone: says a keyboard is needed; every row stays (only a keyboard opens the help there)", () => {
+    render(<ShortcutHelp open onOpenChange={() => {}} groups={SHORTCUT_GROUPS} mac lettersOn touchOnly />);
+    const dialog = screen.getByRole("dialog", { name: "Keyboard shortcuts" });
+    expect(within(dialog).getByText("These need a keyboard.")).toBeInTheDocument();
+    expect(within(dialog).getByText("Jump to a screen, action or transaction")).toBeInTheDocument();
+  });
+
+  it("touch-only with the sidebar's Jump to: keeps the row and says where to open it", () => {
+    render(<ShortcutHelp open onOpenChange={() => {}} groups={SHORTCUT_GROUPS} mac lettersOn touchOnly jumpButton />);
+    expect(screen.getByText("These need a keyboard. Without one, Jump to in the sidebar opens the same list.")).toBeInTheDocument();
+    expect(screen.getByText("Jump to a screen, action or transaction")).toBeInTheDocument();
   });
 
   it("says Ctrl elsewhere, and notes when single keys are off", () => {

@@ -6,10 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import previews from "../../../test/fixtures/retirement-previews.json";
 import golden from "../../../test/golden/retirement.json";
 import type { Api, ApiPaths } from "@/api/client";
-import { wizardStopSummary } from "@/display/retirement";
+import { useState } from "react";
+import { payForm, wizardStopSummary, type RetirementPayForm } from "@/display/retirement";
 import { ToastProvider } from "@/ui";
 import { AddPersonScreen } from "./AddPersonScreen";
 import { RetirementScreen } from "./RetirementScreen";
+import { PayFields } from "./RetirementFields";
 
 /**
  * Retirement (P5a) against the typed client over a scripted fetch: the dock and cards say what the golden says, a tax
@@ -213,5 +215,35 @@ describe("Add a person", () => {
   it("at 2 people it says so instead", async () => {
     setup(AddPersonScreen);
     expect(await screen.findByText("Retirement already covers 2 people. Delete one to add someone else.")).toBeInTheDocument();
+  });
+});
+
+describe("Pay editor", () => {
+  function Pay({ initial }: { initial: RetirementPayForm }) {
+    const [form, setForm] = useState(initial);
+    return <PayFields form={form} summary={null} onChange={setForm} />;
+  }
+
+  it("at 0% Puts in, the match fields are off and say why; a contribution turns them on", async () => {
+    render(<Pay initial={payForm({ salaryText: "90,000", contributionText: "0", matchText: "50", matchUpToText: "6" })} />);
+    const adds = screen.getByRole("textbox", { name: /^Employer adds/ });
+    const cap = screen.getByRole("textbox", { name: /^Match stops at/ });
+    expect(adds).toBeDisabled();
+    expect(cap).toBeDisabled();
+    expect(adds).toHaveAccessibleDescription("Match applies once you put something in");
+    expect(cap).toHaveAccessibleDescription("Match applies once you put something in");
+    // Said once on screen, under Employer adds.
+    expect(screen.getAllByText("Match applies once you put something in").filter((e) => !e.classList.contains("visually-hidden"))).toHaveLength(1);
+
+    await userEvent.type(screen.getByRole("textbox", { name: /^Puts in/ }), "{Backspace}4");
+    expect(adds).toBeEnabled();
+    expect(cap).toBeEnabled();
+    expect(screen.queryByText("Match applies once you put something in")).toBeNull();
+    expect(adds).toHaveValue("50");
+  });
+
+  it("a contribution that isn't a valid percent yet leaves the match on", () => {
+    render(<Pay initial={payForm({ contributionText: "abc" })} />);
+    expect(screen.getByRole("textbox", { name: /^Employer adds/ })).toBeEnabled();
   });
 });

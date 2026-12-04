@@ -20,6 +20,18 @@ describe("row model", () => {
     expect(toRowModel({ ...byId("txn-costco"), note: "Bulk run\n\nfor the party" }, lk).accessibleName).toBe("Costco, Groceries, Bulk run for the party, $212.63");
   });
 
+  it("review queue: a rule's or the bank's pick reads as Suggested, not as filed; a hand pick or none stays as is", () => {
+    const chipotle = byId("txn-chipotle");
+    const asQueue = (t: Txn) => toRowModel({ ...t, needsReview: false }, lk, { suggestion: true });
+    expect(asQueue({ ...chipotle, categorySource: "plaid" })).toMatchObject({ suggestion: "Suggested: Dining out", accessibleName: "Chipotle, Suggested: Dining out, $23.85" });
+    expect(asQueue({ ...chipotle, categorySource: "rule" }).suggestion).toBe("Suggested: Dining out");
+    expect(asQueue({ ...chipotle, categorySource: "manual" })).toMatchObject({ suggestion: null, accessibleName: "Chipotle, Dining out, $23.85" });
+    expect(asQueue(byId("txn-amazon")).suggestion).toBeNull();
+    expect(asQueue(byId("txn-target")).suggestion).toBeNull();
+    // Outside the queue (Transactions), the plain chip as before.
+    expect(toRowModel({ ...chipotle, categorySource: "plaid" }, lk).suggestion).toBeNull();
+  });
+
   it("detail line and rule text", () => {
     expect(metaLine("Fri, Nov 27", lk.accountName("acc-bcu-4417"), false)).toBe("Fri, Nov 27 · BCU Visa Signature ••4417 · Posted");
     expect(alwaysRuleText(byId("txn-chipotle"), "Dining out")).toBe("Always categorize Chipotle as Dining out");

@@ -6,6 +6,7 @@ import {
   isSplit,
   isUncategorized,
   paidFromText,
+  reviewSuggestion,
   suggestedCategoryId,
   UNCATEGORIZED_NAME,
 } from "@/display";
@@ -30,14 +31,19 @@ export function lookups(categories: readonly Category[] | undefined, labels: rea
   };
 }
 
-/** Android's `Transaction.toRowModel`: what a row shows, plus its one accessible sentence. */
-export function toRowModel(t: Txn, lk: Lookups): TransactionRowModel {
+/**
+ * Android's `Transaction.toRowModel`: what a row shows, plus its one accessible sentence. [opts.suggestion] (the review
+ * queue): a rule's or the bank's pick reads "Suggested: Dining out" in the neutral Suggested chip, not as filed.
+ */
+export function toRowModel(t: Txn, lk: Lookups, opts: { suggestion?: boolean } = {}): TransactionRowModel {
   const split = isSplit(t);
+  const suggestedId = opts.suggestion && !split ? suggestedCategoryId(t) : null;
   const m: Omit<TransactionRowModel, "accessibleName"> = {
     id: t.id,
     merchant: t.merchant,
     amount: formatMoney(t.amountCents),
     category: lk.categoryName(t.categoryId),
+    suggestion: suggestedId !== null ? reviewSuggestion(lk.categoryName(suggestedId)) : null,
     uncategorized: isUncategorized(t),
     pending: t.pending,
     needsReview: t.needsReview,
@@ -59,7 +65,7 @@ export function accessibleName(m: Omit<TransactionRowModel, "accessibleName">): 
   return [
     m.merchant,
     m.splitCategories,
-    m.splitCount >= 2 ? `Split · ${m.splitCount}` : m.category,
+    m.splitCount >= 2 ? `Split · ${m.splitCount}` : (m.suggestion ?? m.category),
     m.pending ? "Pending" : null,
     m.needsReview ? "Needs review" : null,
     m.paidFrom,

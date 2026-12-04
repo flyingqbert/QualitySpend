@@ -47,9 +47,12 @@ export function PendingChip() {
   );
 }
 
-/** "Suggested" on the rule/bank pick in a picker: neutral, no dot, so it never reads as Needs review. */
-export function SuggestedChip() {
-  return <StaticChip className={styles.suggested}>Suggested</StaticChip>;
+/**
+ * "Suggested" on the rule/bank pick in a picker, or "Suggested: Dining out" on a review-queue row (the category isn't
+ * filed until confirmed): neutral and muted, no dot, so it never reads as Needs review or as a filed category.
+ */
+export function SuggestedChip({ text = "Suggested" }: { text?: string }) {
+  return <StaticChip className={styles.suggested}>{text}</StaticChip>;
 }
 
 /** "Split · 2". */

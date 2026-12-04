@@ -16,7 +16,6 @@ export const ACCOUNTS = {
   manage: "Manage Plaid accounts",
   accountSettings: "Account settings",
   noBalance: "No balance",
-  done: "Done",
   showInApp: "Show in QualitySpend",
   countInOverview: "Count in Overview & budgets",
   countInOverviewDesc: "Off: still in Transactions and search, left out of Overview and budget totals",

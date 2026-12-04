@@ -235,7 +235,7 @@ export interface ConnectionLike {
 }
 
 /** `connectionTitle`: one account goes by its own name, several by the bank's; "Bank account" as a last resort. */
-export function connectionTitle(c: ConnectionLike): string {
+export function connectionTitle(c: Pick<ConnectionLike, "institutionName" | "accounts">): string {
   if (c.accounts.length === 1) return accountDisplayName(c.accounts[0]!);
   const first = c.accounts[0];
   return c.institutionName ?? (first ? accountDisplayName(first) : "Bank account");
@@ -285,6 +285,52 @@ export const overviewBudgetBarState = (percent: number, leftText: string): strin
 /** Sync now's result: "Up to date. No new transactions.", "1 new transaction.", "3 new transactions." */
 export const overviewSyncResult = (added: number): string =>
   added === 0 ? OVERVIEW_SYNC_UP_TO_DATE : added === 1 ? "1 new transaction." : `${added} new transactions.`;
+
+/** "BCU", "BCU and Checking", "BCU, Checking and Savings". */
+const nameList = (names: readonly string[]): string =>
+  names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+
+/**
+ * Port of `OverviewDisplay.syncOutcome`: Sync now's toast across every bank. Every bank synced: `overviewSyncResult`;
+ * some failed: "Synced 3 new from BCU, but Checking failed: …" / "Nothing new from BCU, but …"; all failed: the first
+ * failure's readMessage; nothing synced and every bank needs re-auth: "BCU needs reconnecting" / "2 banks need reconnecting".
+ */
+export function overviewSyncOutcomeText(
+  added: number,
+  syncedNames: readonly string[],
+  failedNames: readonly string[],
+  firstReadMessage: string | null,
+  reauthNames: readonly string[],
+): string {
+  if (failedNames.length > 0) {
+    const failed = `${nameList(failedNames)} failed: ${firstReadMessage ?? ""}`;
+    if (syncedNames.length === 0) return firstReadMessage ?? "";
+    const from = nameList(syncedNames);
+    return added === 0 ? `Nothing new from ${from}, but ${failed}` : `Synced ${added} new from ${from}, but ${failed}`;
+  }
+  if (syncedNames.length === 0 && reauthNames.length > 0) {
+    return reauthNames.length === 1 ? `${reauthNames[0]} needs reconnecting` : `${reauthNames.length} banks need reconnecting`;
+  }
+  return overviewSyncResult(added);
+}
+
+type Named = Pick<ConnectionLike, "institutionName" | "accounts">;
+
+/** Sync now's toast from what `syncConnections` did: names each bank by `connectionTitle`, then `overviewSyncOutcomeText`. */
+export function overviewSyncOutcome(o: {
+  totals: { added: number };
+  synced: readonly Named[];
+  failed: readonly { connection: Named; error: { readMessage: string } }[];
+  reauth: readonly Named[];
+}): string {
+  return overviewSyncOutcomeText(
+    o.totals.added,
+    o.synced.map(connectionTitle),
+    o.failed.map((f) => connectionTitle(f.connection)),
+    o.failed[0]?.error.readMessage ?? null,
+    o.reauth.map(connectionTitle),
+  );
+}
 
 /** The body under "Couldn't load this" (not a repeat of the title); `readMessage` stays the banner/toast wording. */
 export function overviewLoadErrorBody(error: { kind: string; readMessage: string }): string {

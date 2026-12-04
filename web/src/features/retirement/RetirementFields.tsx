@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { RETIREMENT, yearsShort, type RetirementPayForm, type RetirementWithdrawalFix } from "@/display/retirement";
+import { payMatchApplies, RETIREMENT, yearsShort, type RetirementPayForm, type RetirementWithdrawalFix } from "@/display/retirement";
 import { Button, FilterChip, Icon, InfoNote, MoneyField, Stepper, TextField } from "@/ui";
 import { RETIREMENT_WORDS as W } from "./strings";
 import styles from "./Retirement.module.css";
@@ -44,13 +44,30 @@ export function WithdrawalFixBox({ fix, onFix }: { fix: RetirementWithdrawalFix;
 
 /** Salary, what the person puts in, the employer match (and its cap) and a pension, with the live yearly sum. */
 export function PayFields({ form, summary, onChange }: { form: RetirementPayForm; summary: string | null; onChange: (f: RetirementPayForm) => void }) {
+  // At 0% "Puts in" the match adds nothing: its two fields are off, with the reason under the first.
+  const match = payMatchApplies(form.contributionText);
   return (
     <div className={styles.payFields}>
       <MoneyField label={W.salary} value={form.salaryText} onValueChange={(t) => onChange({ ...form, salaryText: t, salaryError: null })} error={form.salaryError ?? undefined} />
       <div className={styles.percentRows}>
         <PercentRow title={W.putsIn} sub={W.ofPay} value={form.contributionText} error={form.contributionError} onChange={(t) => onChange({ ...form, contributionText: t, contributionError: null })} />
-        <PercentRow title={W.employerAdds} sub={W.ofContribution} value={form.matchText} error={form.matchError} onChange={(t) => onChange({ ...form, matchText: t, matchError: null })} />
-        <PercentRow title={W.matchStopsAt} sub={W.ofPay} value={form.matchUpToText} error={form.matchUpToError} onChange={(t) => onChange({ ...form, matchUpToText: t, matchUpToError: null })} />
+        <PercentRow
+          title={W.employerAdds}
+          sub={W.ofContribution}
+          value={form.matchText}
+          error={form.matchError}
+          disabledNote={match ? null : W.matchNeedsContribution}
+          onChange={(t) => onChange({ ...form, matchText: t, matchError: null })}
+        />
+        <PercentRow
+          title={W.matchStopsAt}
+          sub={W.ofPay}
+          value={form.matchUpToText}
+          error={form.matchUpToError}
+          disabledNote={match ? null : W.matchNeedsContribution}
+          showNote={false}
+          onChange={(t) => onChange({ ...form, matchUpToText: t, matchUpToError: null })}
+        />
         <PercentRow title={W.pension} sub={W.ofPayOptional} value={form.pensionText} error={form.pensionError} onChange={(t) => onChange({ ...form, pensionText: t, pensionError: null })} />
       </div>
       {summary ? (
@@ -62,10 +79,29 @@ export function PayFields({ form, summary, onChange }: { form: RetirementPayForm
   );
 }
 
-function PercentRow({ title, sub, value, error, onChange }: { title: string; sub: string; value: string; error: string | null; onChange: (t: string) => void }) {
+function PercentRow({
+  title,
+  sub,
+  value,
+  error,
+  disabledNote = null,
+  showNote = true,
+  onChange,
+}: {
+  title: string;
+  sub: string;
+  value: string;
+  error: string | null;
+  /** Why the field is off (it is while this is set); shown under it unless [showNote] is false (said once for a pair). */
+  disabledNote?: string | null;
+  showNote?: boolean;
+  onChange: (t: string) => void;
+}) {
   const id = useId();
+  const disabled = disabledNote !== null;
+  const describedBy = [error && `${id}-err`, disabled && `${id}-off`].filter(Boolean).join(" ") || undefined;
   return (
-    <div className={styles.percentRow}>
+    <div className={disabled ? `${styles.percentRow} ${styles.percentOff}` : styles.percentRow}>
       <div className={styles.percentLine}>
         <span className={styles.percentText} aria-hidden="true">
           <span className={styles.percentTitle}>{title}</span>
@@ -80,14 +116,20 @@ function PercentRow({ title, sub, value, error, onChange }: { title: string; sub
           inputMode="decimal"
           autoComplete="off"
           className={styles.percentField}
+          disabled={disabled}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-err` : undefined}
+          aria-describedby={describedBy}
         />
         <span className={styles.percentSign} aria-hidden="true">
           %
         </span>
       </div>
       {error ? <FieldError id={`${id}-err`}>{error}</FieldError> : null}
+      {disabled ? (
+        <span id={`${id}-off`} className={showNote ? styles.percentNote : "visually-hidden"}>
+          {disabledNote}
+        </span>
+      ) : null}
     </div>
   );
 }

@@ -38,14 +38,15 @@ export function useRetirement() {
 }
 
 /**
- * Sync now (Android's pull to refresh, shared `ConnectionsRepository.syncAll`): every connected bank, one after the
- * other; a bank that needs re-auth shows on its row, not as an error. Then everything a sync can change refetches
+ * Sync now (Android's pull to refresh, shared `ConnectionsRepository.syncAll`): every bank but those needing re-auth,
+ * one after the other; a bank that needs re-auth shows on its row, not as an error. One bank failing keeps the others'
+ * totals (`SyncOutcome`). Then everything a sync can change refetches
  * (PLAN §7 freshness map: all but `me`, `devices` and `retirement`).
  */
 export function useSyncAll() {
   const api = useApi();
   const qc = useQueryClient();
-  return useMutation<SyncTotals, AppError>({
+  return useMutation<SyncOutcome, AppError>({
     mutationFn: async () => {
       const connections = await qc.fetchQuery({
         queryKey: setupKeys.connections,
@@ -61,24 +62,51 @@ export function useSyncAll() {
   });
 }
 
+/** One bank in a Sync now run: its id, status and what its row is called (`connectionTitle`). */
+export type SyncConnection = {
+  id: string;
+  status: string;
+  institutionName: string | null;
+  accounts: readonly { name: string; mask?: string | null }[];
+};
+
+/** What Sync now did: the totals from the banks that synced, which ones did, which failed (and why), which need re-auth. */
+export type SyncOutcome = {
+  totals: SyncTotals;
+  synced: SyncConnection[];
+  failed: { connection: SyncConnection; error: AppError }[];
+  /** Skipped (already `needs_reauth`) or answered `needs_reauth` now. */
+  reauth: SyncConnection[];
+};
+
 /**
- * Syncs each connected bank in turn and adds up what came in. A bank that needs re-auth isn't an error (its row says
- * so); any other failure (offline, server) is, even when a re-auth answer came first.
+ * Syncs every bank in turn except one known to need re-auth (its row says so), and adds up what came in. A status
+ * this client doesn't know is still tried: the server answers for it rather than the bank being skipped silently.
+ * A re-auth answer isn't a failure. When some banks synced and others failed, the totals are kept and the failures
+ * listed (`overviewSyncOutcome`, from `:shared` `OverviewDisplay.syncOutcome`, words them); when none synced and one failed, the first failure is thrown.
  */
-export async function syncConnections(
-  connections: readonly { id: string; status: string }[],
+export async function syncConnections<C extends SyncConnection>(
+  connections: readonly C[],
   syncOne: (id: string) => Promise<ApiResult<SyncTotals>>,
-): Promise<SyncTotals> {
-  const total: SyncTotals = { added: 0, modified: 0, removed: 0 };
-  let failure: AppError | null = null;
-  for (const c of connections.filter((c) => c.status === "connected")) {
+): Promise<SyncOutcome> {
+  const totals: SyncTotals = { added: 0, modified: 0, removed: 0 };
+  const synced: SyncConnection[] = [];
+  const failed: SyncOutcome["failed"] = [];
+  const reauth: SyncConnection[] = [];
+  for (const c of connections) {
+    if (c.status === "needs_reauth") {
+      reauth.push(c);
+      continue;
+    }
     const r = await syncOne(c.id);
     if (r.ok) {
-      total.added += r.value.added;
-      total.modified += r.value.modified;
-      total.removed += r.value.removed;
-    } else if (!failure && r.error.kind !== "needs_reauth") failure = r.error;
+      totals.added += r.value.added;
+      totals.modified += r.value.modified;
+      totals.removed += r.value.removed;
+      synced.push(c);
+    } else if (r.error.kind === "needs_reauth") reauth.push(c);
+    else failed.push({ connection: c, error: r.error });
   }
-  if (failure) throw failure;
-  return total;
+  if (synced.length === 0 && failed.length > 0) throw failed[0]!.error;
+  return { totals, synced, failed, reauth };
 }

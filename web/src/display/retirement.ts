@@ -805,6 +805,14 @@ export function payValues(f: RetirementPayForm): RetirementPayValues | null {
   return { salaryCents, contributionBp, matchBp, matchUpToBp, pensionBp };
 }
 
+/**
+ * Port of `RetirementDisplay.payMatchApplies` (golden `matchApplies`): the employer match fields take input except
+ * while "Puts in" is 0% (blank counts as 0); while the contribution isn't a valid percent they stay on.
+ */
+export function payMatchApplies(contributionText: string): boolean {
+  return parsePercent(contributionText, RETIREMENT.PERCENT_MAX_BP) !== 0;
+}
+
 /** The form with an error on every wrong field, and the values when there are none. */
 export function validatePay(f: RetirementPayForm): { form: RetirementPayForm; values: RetirementPayValues | null } {
   const pct = (text: string, max: number) => (parsePercent(text, max) === null ? percentProblem(max) : null);

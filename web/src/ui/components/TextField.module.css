@@ -24,6 +24,9 @@
   outline: none;
 }
 .input::placeholder { color: var(--muted); opacity: 1; }
+/* Disabled: the ground behind it and muted text (the screen says why next to it; never color alone). */
+.box:has(> .input:disabled) { background: var(--ground); }
+.input:disabled { color: var(--muted); cursor: not-allowed; }
 /* The box draws the focus state (2px accent border), so the input itself has no separate ring. */
 .input:focus-visible { outline: none; }
 .numeric { text-align: end; font-variant-numeric: tabular-nums; }

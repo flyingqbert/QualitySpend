@@ -15,6 +15,7 @@ import {
   bulkMovedToNeedsReview,
   bulkSelectAllMatching,
   bulkSelectedAmounts,
+  bulkSelectedDetail,
   bulkSelectedCount,
   bulkSelectLabel,
   bulkSelectShown,
@@ -49,4 +50,16 @@ describe("bulk words", () => {
   });
   it.each(golden.amounts)("$cents", (a) => expect(bulkSelectedAmounts(a.cents)).toBe(a.text));
   it.each(golden.undone)("$restored back, $skipped skipped", (u) => expect(bulkUndone(u.restored, u.skipped)).toBe(u.text));
+});
+
+describe("bulk bar detail (web-only)", () => {
+  it("up to three: each amount, as bulkSelectedAmounts", () => {
+    expect(bulkSelectedDetail([])).toBeNull();
+    expect(bulkSelectedDetail([8642, 21263, 4107])).toBe("$86.42 · $212.63 · $41.07");
+  });
+  it("four or more: their total, refunds taken off", () => {
+    expect(bulkSelectedDetail([8642, 21263, 4107, 2385])).toBe("$363.97");
+    expect(bulkSelectedDetail([10000, 10000, 10000, 10000, 1230])).toBe("$412.30");
+    expect(bulkSelectedDetail([5000, 5000, 5000, -20000])).toBe("-$50.00");
+  });
 });

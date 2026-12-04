@@ -9,7 +9,7 @@ import { useGoals } from "@/data/goals";
 import { useSyncAll } from "@/data/overview";
 import { useRuleWriter } from "@/data/rules";
 import { useCategories } from "@/data/transactions";
-import { formatMoney, goalRowDisplay, isSplit, overviewSyncResult, rulesRanText, UNCATEGORIZED_NAME, weekdayDate } from "@/display";
+import { formatMoney, goalRowDisplay, isSplit, overviewSyncOutcome, rulesRanText, UNCATEGORIZED_NAME, weekdayDate } from "@/display";
 import { sendIntent } from "@/shell/intents";
 import { useTheme } from "@/shell/theme";
 import { useToast } from "@/ui";
@@ -73,7 +73,7 @@ export function Palette({ open, onOpenChange, onHelp }: { open: boolean; onOpenC
       case "sync":
         toast.show({ message: PALETTE.syncing });
         return void sync.mutateAsync().then(
-          (t) => toast.show({ message: overviewSyncResult(t.added) }),
+          (o) => toast.show({ message: overviewSyncOutcome(o) }),
           (e: { readMessage: string }) => toast.show({ message: e.readMessage }),
         );
       case "runAllRules":

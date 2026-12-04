@@ -598,6 +598,31 @@ object WebGolden {
                     })
                 }
             })
+            put("syncOutcomes", buildJsonArray {
+                val offline = AppError.Offline.readMessage
+                data class Case(val case: String, val added: Int, val synced: List<String>, val failed: List<String>, val message: String?, val reauth: List<String>)
+                listOf(
+                    Case("all ok", 3, listOf("BCU", "Checking ••0000"), emptyList(), null, emptyList()),
+                    Case("all ok, one new", 1, listOf("BCU"), emptyList(), null, listOf("Savings ••1234")),
+                    Case("one of two failed", 3, listOf("BCU"), listOf("Checking ••0000"), offline, emptyList()),
+                    Case("two of three failed", 1, listOf("BCU"), listOf("Checking ••0000", "Amex"), offline, emptyList()),
+                    Case("all failed", 0, emptyList(), listOf("BCU", "Checking ••0000"), offline, emptyList()),
+                    Case("nothing new", 0, listOf("BCU", "Checking ••0000"), emptyList(), null, emptyList()),
+                    Case("nothing new, one failed", 0, listOf("BCU"), listOf("Checking ••0000"), offline, emptyList()),
+                    Case("every bank needs re-auth (one)", 0, emptyList(), emptyList(), null, listOf("BCU")),
+                    Case("every bank needs re-auth (two)", 0, emptyList(), emptyList(), null, listOf("BCU", "Checking ••0000")),
+                    Case("no banks", 0, emptyList(), emptyList(), null, emptyList()),
+                ).forEach { c ->
+                    add(buildJsonObject {
+                        put("case", c.case); put("added", c.added)
+                        put("synced", buildJsonArray { c.synced.forEach { add(JsonPrimitive(it)) } })
+                        put("failed", buildJsonArray { c.failed.forEach { add(JsonPrimitive(it)) } })
+                        put("firstReadMessage", c.message)
+                        put("reauth", buildJsonArray { c.reauth.forEach { add(JsonPrimitive(it)) } })
+                        put("text", OverviewDisplay.syncOutcome(c.added, c.synced, c.failed, c.message, c.reauth))
+                    })
+                }
+            })
             put("months", buildJsonArray {
                 listOf("November", "October").forEach { m ->
                     add(buildJsonObject {

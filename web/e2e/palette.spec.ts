@@ -66,6 +66,8 @@ for (const mode of MODES) {
       await expect(help).toBeVisible();
       await expect(help.getByRole("region", { name: "Everywhere" })).toBeVisible();
       await expect(help.getByRole("region", { name: "Rule editor" })).toBeAttached();
+      // The phone project is touch-only (no hover, coarse pointer): a note says these need a keyboard.
+      await expect(help.getByText("These need a keyboard.")).toHaveCount(info.project.name === "phone" ? 1 : 0);
       await check(page, `help-${info.project.name}-${mode.name}.png`);
       await page.keyboard.press("Escape");
       await expect(help).toHaveCount(0);

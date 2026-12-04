@@ -100,8 +100,12 @@ export function IdentitySignIn({ identity }: { identity: Identity }) {
   return (
     <Card as="section" aria-label="Sign in">
       <div className={styles.buttons}>
-        <div role="status" className={styles.message}>
-          {message ? <InfoNote icon="Warning">{message}</InfoNote> : null}
+        <div role="alert" aria-live="assertive" className={styles.message}>
+          {message ? (
+            <InfoNote icon="Warning" tone="error">
+              {message}
+            </InfoNote>
+          ) : null}
         </div>
         {/* TODO(brand): Apple's and Google's official marks go here as leading icons (from their kits; never redrawn). */}
         <Button
@@ -241,7 +245,13 @@ export function EmailSheet({ identity, open, onOpenChange, inline }: { identity:
             {SIGN_IN.sent(sentTo)}
           </p>
           <InfoNote icon="Clock">{SIGN_IN.linkNote}</InfoNote>
-          {error ? <InfoNote icon="Warning">{error}</InfoNote> : null}
+          <div role="alert" aria-live="assertive" className={styles.message}>
+            {error ? (
+              <InfoNote icon="Warning" tone="error">
+                {error}
+              </InfoNote>
+            ) : null}
+          </div>
           <div className={styles.sentActions}>
             {/* The countdown is information (readable muted text, like Android), not a dimmed button; no live region, or it
                 would be read out every second. */}

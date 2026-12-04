@@ -32,6 +32,14 @@ export const bulkSelectedCount = (count: number): string => `${count} selected`;
 /** Up to three amounts ("$86.42 · $212.63 · $41.07"); null for none or more. */
 export const bulkSelectedAmounts = (cents: readonly number[]): string | null =>
   cents.length === 0 || cents.length > 3 ? null : cents.map(formatMoney).join(" · ");
+/**
+ * Web-only: the bulk bar's line after the count. Up to three, each amount (`bulkSelectedAmounts`); from four on, where
+ * a list of amounts would no longer fit, their total ("5 selected · $412.30"). Null for none.
+ */
+export function bulkSelectedDetail(cents: readonly number[]): string | null {
+  if (cents.length <= 3) return bulkSelectedAmounts(cents);
+  return formatMoney(cents.reduce((sum, c) => sum + c, 0));
+}
 /** "Select all 214 matching". */
 export const bulkSelectAllMatching = (count: number): string => `Select all ${grouped(count)} matching`;
 /** "All 214 matching selected". */

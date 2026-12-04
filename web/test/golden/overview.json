@@ -2495,6 +2495,129 @@
         "manageConnection": "Manage Checking ••0000 connection"
       }
     ],
+    "syncOutcomes": [
+      {
+        "case": "all ok",
+        "added": 3,
+        "synced": [
+          "BCU",
+          "Checking ••0000"
+        ],
+        "failed": [],
+        "firstReadMessage": null,
+        "reauth": [],
+        "text": "3 new transactions."
+      },
+      {
+        "case": "all ok, one new",
+        "added": 1,
+        "synced": [
+          "BCU"
+        ],
+        "failed": [],
+        "firstReadMessage": null,
+        "reauth": [
+          "Savings ••1234"
+        ],
+        "text": "1 new transaction."
+      },
+      {
+        "case": "one of two failed",
+        "added": 3,
+        "synced": [
+          "BCU"
+        ],
+        "failed": [
+          "Checking ••0000"
+        ],
+        "firstReadMessage": "You're offline. Try again.",
+        "reauth": [],
+        "text": "Synced 3 new from BCU, but Checking ••0000 failed: You're offline. Try again."
+      },
+      {
+        "case": "two of three failed",
+        "added": 1,
+        "synced": [
+          "BCU"
+        ],
+        "failed": [
+          "Checking ••0000",
+          "Amex"
+        ],
+        "firstReadMessage": "You're offline. Try again.",
+        "reauth": [],
+        "text": "Synced 1 new from BCU, but Checking ••0000 and Amex failed: You're offline. Try again."
+      },
+      {
+        "case": "all failed",
+        "added": 0,
+        "synced": [],
+        "failed": [
+          "BCU",
+          "Checking ••0000"
+        ],
+        "firstReadMessage": "You're offline. Try again.",
+        "reauth": [],
+        "text": "You're offline. Try again."
+      },
+      {
+        "case": "nothing new",
+        "added": 0,
+        "synced": [
+          "BCU",
+          "Checking ••0000"
+        ],
+        "failed": [],
+        "firstReadMessage": null,
+        "reauth": [],
+        "text": "Up to date. No new transactions."
+      },
+      {
+        "case": "nothing new, one failed",
+        "added": 0,
+        "synced": [
+          "BCU"
+        ],
+        "failed": [
+          "Checking ••0000"
+        ],
+        "firstReadMessage": "You're offline. Try again.",
+        "reauth": [],
+        "text": "Nothing new from BCU, but Checking ••0000 failed: You're offline. Try again."
+      },
+      {
+        "case": "every bank needs re-auth (one)",
+        "added": 0,
+        "synced": [],
+        "failed": [],
+        "firstReadMessage": null,
+        "reauth": [
+          "BCU"
+        ],
+        "text": "BCU needs reconnecting"
+      },
+      {
+        "case": "every bank needs re-auth (two)",
+        "added": 0,
+        "synced": [],
+        "failed": [],
+        "firstReadMessage": null,
+        "reauth": [
+          "BCU",
+          "Checking ••0000"
+        ],
+        "text": "2 banks need reconnecting"
+      },
+      {
+        "case": "no banks",
+        "added": 0,
+        "synced": [],
+        "failed": [],
+        "firstReadMessage": null,
+        "reauth": [],
+        "text": "Up to date. No new transactions."
+      }
+    ],
     "months": [
       {
         "monthName": "November",

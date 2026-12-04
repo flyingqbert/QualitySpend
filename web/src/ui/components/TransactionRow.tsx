@@ -2,7 +2,7 @@
 
 import { Icon } from "../icons/Icon";
 import { Checkbox } from "./Checkbox";
-import { CategoryChip, LabelChip, NeedsReviewChip, PaidFromChip, PendingChip, SplitChip } from "./Chips";
+import { CategoryChip, LabelChip, NeedsReviewChip, PaidFromChip, PendingChip, SplitChip, SuggestedChip } from "./Chips";
 import styles from "./TransactionRow.module.css";
 
 /** Everything a transaction row shows, already formatted (keeps the design system free of API types). */
@@ -13,6 +13,8 @@ export interface TransactionRowModel {
   amount: string;
   /** Category name or "Uncategorized"; ignored when split. */
   category: string;
+  /** A rule's or the bank's pick not yet confirmed ("Suggested: Dining out"): shown instead of the category chip. */
+  suggestion?: string | null;
   uncategorized: boolean;
   pending: boolean;
   needsReview: boolean;
@@ -68,7 +70,13 @@ export function TransactionRow({ model: m, current = false, onOpen, selection }:
         <span className={styles.merchant}>{m.merchant}</span>
         {m.splitCategories ? <span className={styles.caption}>{m.splitCategories}</span> : null}
         <span className={styles.chips}>
-          {m.splitCount >= 2 ? <SplitChip parts={m.splitCount} /> : <CategoryChip name={m.category} uncategorized={m.uncategorized} />}
+          {m.splitCount >= 2 ? (
+            <SplitChip parts={m.splitCount} />
+          ) : m.suggestion ? (
+            <SuggestedChip text={m.suggestion} />
+          ) : (
+            <CategoryChip name={m.category} uncategorized={m.uncategorized} />
+          )}
           {m.pending ? <PendingChip /> : null}
           {m.needsReview ? <NeedsReviewChip /> : null}
           {m.paidFrom ? <PaidFromChip text={m.paidFrom} /> : null}

@@ -111,7 +111,7 @@ export function ManageCategoriesScreen() {
         actions={
           active.length > 1 ? (
             <Button variant={reordering ? "primary" : "secondary"} onClick={() => setReordering((r) => !r)}>
-              {reordering ? CATEGORIES.done : CATEGORIES.reorder}
+              {reordering ? CATEGORIES.finishReordering : CATEGORIES.reorder}
             </Button>
           ) : null
         }

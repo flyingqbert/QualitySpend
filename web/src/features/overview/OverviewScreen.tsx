@@ -27,7 +27,7 @@ import {
   overviewReviewRowLine,
   overviewReviewTitle as reviewTitle,
   overviewSpentIn as spentIn,
-  overviewSyncResult as syncMessage,
+  overviewSyncOutcome as syncMessage,
   recentMonths,
   retirementOverview,
   reviewQueueCount,
@@ -61,6 +61,7 @@ import {
   type BudgetRowModel,
 } from "@/ui";
 import { localToday } from "@/data/today";
+import { overviewMonth } from "./month";
 import { OVERVIEW } from "./strings";
 import styles from "./OverviewScreen.module.css";
 
@@ -68,7 +69,6 @@ import styles from "./OverviewScreen.module.css";
 const REVIEW_ROWS = 3;
 /** The month picker's range: this month and the 11 before (Android's month sheet). */
 const MONTH_OPTIONS = 12;
-const MONTH = /^\d{4}-\d{2}$/;
 
 type Connection = Overview["connections"][number];
 type Goal = Overview["goalsSummary"]["goals"][number];
@@ -86,8 +86,7 @@ export function OverviewScreen() {
   const today = localToday();
   const thisMonth = today.slice(0, 7);
   const options = useMemo(() => recentMonths(today, MONTH_OPTIONS), [today]);
-  const param = params.get("month");
-  const month = param && MONTH.test(param) ? param : thisMonth;
+  const month = overviewMonth(params.get("month"), options, thisMonth);
   const wide = useMediaQuery("(min-width: 1024px)");
 
   const overview = useOverview(month);
@@ -137,7 +136,7 @@ export function OverviewScreen() {
 
   const runSync = () =>
     sync.mutate(undefined, {
-      onSuccess: (t) => toast.show({ message: syncMessage(t.added) }),
+      onSuccess: (o) => toast.show({ message: syncMessage(o) }),
       onError: (e) => toast.show({ message: e.readMessage }),
     });
 

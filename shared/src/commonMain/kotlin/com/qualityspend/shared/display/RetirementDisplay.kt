@@ -140,6 +140,14 @@ object RetirementDisplay {
         return "${dollars(d.salary)} · $contributions"
     }
 
+    /**
+     * Whether the employer match fields take input: not while "Puts in" is 0% (blank counts as 0), since a match of
+     * nothing adds nothing. While the contribution isn't a valid percent yet ("abc") they stay on. (Web uses it; Android
+     * hasn't adopted it yet.)
+     */
+    fun payMatchApplies(contributionText: String): Boolean =
+        RetirementInput.parsePercent(contributionText, RetirementMath.PERCENT_MAX_BP) != 0
+
     /** The live sum under the pay fields: "$7,206 a year goes in: $4,118 contribution + $3,088 match."; null while a field is wrong. */
     fun paySummary(form: RetirementPayForm): String? {
         val c = form.values()?.contribution ?: return null

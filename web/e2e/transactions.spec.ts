@@ -163,6 +163,8 @@ test.describe("transactions behavior", () => {
     await page.getByRole("checkbox", { name: "Select Costco, $212.63" }).click({ modifiers: ["Shift"] });
     const bar = page.getByRole("toolbar", { name: "5 selected" });
     await expect(bar).toBeVisible();
+    // From four on, the total stands in for the list of amounts (the amounts line is a desktop affordance, like the key hints).
+    if (test.info().project.name === "desktop") await expect(bar).toContainText("5 selected · $428.16");
     // A checkbox click selects; it never opens the row.
     await expect(page).toHaveURL(/\/transactions\/$/);
 

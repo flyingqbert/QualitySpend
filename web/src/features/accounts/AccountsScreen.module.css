@@ -90,7 +90,6 @@
 .manage { display: flex; flex-direction: column; gap: var(--s-3); }
 .groupTitle { font-family: var(--font-body); font-size: var(--t-label); font-weight: 500; color: var(--muted); margin: 0 0 2px; }
 .manageRows > * + * { border-top: 1px solid var(--hairline); }
-.manageFooter { display: flex; flex-direction: column; gap: 6px; }
 
 /* ---------- Signed-in devices ---------- */
 .device {

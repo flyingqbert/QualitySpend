@@ -8,7 +8,7 @@ import styles from "./BulkBar.module.css";
 export interface BulkBarProps {
   /** "3 selected" (also the toolbar's name). */
   count: string;
-  /** Muted line after the count ("$86.42 · $212.63 · $41.07"). */
+  /** Muted, after the count and a "·" ("$86.42 · $212.63 · $41.07", or the total "$412.30"). */
   detail?: string | null;
   /** "Select all 214 matching" and the like, after the count. */
   extra?: ReactNode;
@@ -34,8 +34,10 @@ export function BulkBar({ count, detail, extra, children, onEscape }: BulkBarPro
   return (
     <div role="toolbar" aria-label={count} className={styles.bar} onKeyDown={onKeyDown}>
       <div className={styles.summary}>
-        <span className={styles.count}>{count}</span>
-        {detail ? <span className={`${styles.detail} num`}>{detail}</span> : null}
+        <span>
+          <span className={styles.count}>{count}</span>
+          {detail ? <span className={`${styles.detail} num`}> · {detail}</span> : null}
+        </span>
         {extra}
       </div>
       <div className={styles.actions}>{children}</div>

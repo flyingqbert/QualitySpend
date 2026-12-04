@@ -16,7 +16,7 @@ import {
   bulkMarkedReviewed,
   bulkMovedToNeedsReview,
   bulkSelectAllMatching,
-  bulkSelectedAmounts,
+  bulkSelectedDetail,
   bulkSelectedCount,
   bulkSelectShown,
   bulkTooManyMatching,
@@ -71,7 +71,7 @@ export function BulkActions({ selection, onSelectionChange, order, rows, filter,
   const allShown = allShownSelected(selection, order);
   const byId = new Map(rows.map((t) => [t.id, t]));
   const selectedRows = shownIds.flatMap((id) => byId.get(id) ?? []);
-  const amounts = selection.all ? null : bulkSelectedAmounts(selectedRows.map((t) => t.amountCents));
+  const amounts = selection.all ? null : bulkSelectedDetail(selectedRows.map((t) => t.amountCents));
   const label = selection.all ? bulkAllMatchingSelected(count) : bulkSelectedCount(count);
   const more = matching !== null && matching > order.length;
 
