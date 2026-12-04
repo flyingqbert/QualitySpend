@@ -20,6 +20,12 @@ import com.qualityspend.shared.api.RetirementDto
 import com.qualityspend.shared.api.RetirementPersonDto
 import com.qualityspend.shared.api.RetirementSettingsDto
 import com.qualityspend.shared.display.BudgetStatus
+import com.qualityspend.shared.display.AccountsDisplay
+import com.qualityspend.shared.display.balanceDisplay
+import com.qualityspend.shared.display.connectionDetail
+import com.qualityspend.shared.display.connectionSourceText
+import com.qualityspend.shared.display.setAsideBreakdown
+import com.qualityspend.shared.api.SavingsGoalDto
 import com.qualityspend.shared.display.RetirementDisplay
 import com.qualityspend.shared.display.OverviewDisplay
 import com.qualityspend.shared.display.connectionSyncDetail
@@ -110,12 +116,13 @@ object WebGolden {
         "web/test/fixtures/transactions-summary.json" to pretty(QualitySpendJson.encodeToJsonElement(summaryOf(data.transactions))),
         "web/test/fixtures/categories.json" to pretty(QualitySpendJson.encodeToJsonElement(data.categories.map { it.toWire() })),
         "web/test/fixtures/labels.json" to pretty(QualitySpendJson.encodeToJsonElement(data.labels.map { LabelDto(it.id, it.name) })),
-        "web/test/fixtures/connections.json" to pretty(QualitySpendJson.encodeToJsonElement(data.connections.map { it.toWire() })),
+        "web/test/fixtures/connections.json" to pretty(QualitySpendJson.encodeToJsonElement(connectionsWire())),
         "web/test/fixtures/rules.json" to pretty(QualitySpendJson.encodeToJsonElement(data.rules.map { it.toWire() })),
         "web/test/fixtures/budget-2026-11.json" to pretty(QualitySpendJson.encodeToJsonElement(data.budget.toWire())),
         "web/test/fixtures/overview-2026-11.json" to pretty(QualitySpendJson.encodeToJsonElement(overviewWire())),
         "web/test/fixtures/retirement.json" to pretty(QualitySpendJson.encodeToJsonElement(retirementWire(data.retirement))),
         "web/test/golden/overview.json" to pretty(overviewDisplay()),
+        "web/test/golden/accounts.json" to pretty(accountsDisplay()),
     )
 
     // ---------- Wire forms of the fake data (what the server would send) ----------
@@ -432,7 +439,8 @@ object WebGolden {
             needsReviewCount = review.size,
             uncategorizedCount = inMonth.count { it.isUncategorized && it.countsInSpending },
             reviewPreview = review.take(OVERVIEW_REVIEW_PREVIEW).map { it.toWire() },
-            connections = data.connections.map { c -> c.toWire().let { w -> w.copy(accounts = w.accounts.map { it.withFreeToSpend(goals) }) } },
+            // The same accounts as GET /v1/connections (fixtures/connections.json): one source for set aside and Free to spend.
+            connections = connectionsWire(),
             goalsSummary = GoalsSummaryDto(holding, holding.size, holding.sumOf { it.savedCents }, holding.sumOf { it.goalCents }),
         )
     }
@@ -601,6 +609,115 @@ object WebGolden {
                     put("title", connectionTitle(c)); put("syncDetail", connectionSyncDetail(c, data.now))
                 })
             }
+        })
+    }
+
+    // ---------- Accounts: connections as GET /v1/connections sends them, and the Accounts screen's words ----------
+
+    private val goalDtos get() = data.goals.map { it.toDto() }
+
+    /** An account as the server sends it: `setAsideCents` from the goals holding money in it, then Free to spend (gap 6). */
+    private fun Account.wire(goals: List<SavingsGoalDto> = goalDtos): AccountDto {
+        val held = goals.filter { it.accountId == id && GoalStatus.parse(it.status).holdsMoney }.sumOf { it.savedCents }
+        return toWire().copy(setAsideCents = held).withFreeToSpend(goals)
+    }
+
+    /** `GET /v1/connections` for the fake data (ConnectionService: set aside and Free to spend per account). */
+    private fun connectionsWire(): List<ConnectionDto> = data.connections.map { c -> c.toWire().copy(accounts = c.accounts.map { it.wire() }) }
+
+    private fun accountsDisplay(): JsonObject = buildJsonObject {
+        val now = data.now
+        put("now", now.toString())
+        put("connections", buildJsonArray {
+            val bcu = data.bcu
+            val checking = Account("acc-two", "BCU Checking", "0921", "depository", "checking", balance = Money(325_019), available = Money(325_019))
+            val cases = data.connections + listOf(
+                bcu.copy(id = "item-history", historyPending = true),
+                bcu.copy(id = "item-new", lastSyncedAt = null),
+                bcu.copy(id = "item-two", accounts = bcu.accounts + checking),
+                bcu.copy(id = "item-two-nameless", institutionName = null, accounts = bcu.accounts + checking),
+                bcu.copy(id = "item-nameless", institutionName = null),
+                bcu.copy(id = "item-none", institutionName = null, accounts = emptyList()),
+                bcu.copy(id = "item-old", lastSyncedAt = now - 3.days),
+            )
+            cases.forEach { c ->
+                val wire = c.toWire().copy(accounts = c.accounts.map { it.wire() })
+                val domain = wire.toDomain()
+                val title = connectionTitle(domain)
+                add(buildJsonObject {
+                    put("connection", QualitySpendJson.encodeToJsonElement(wire))
+                    put("title", title); put("sourceText", connectionSourceText(domain)); put("detail", connectionDetail(domain, now))
+                    put("syncLabel", AccountsDisplay.syncLabel(title)); put("fixLabel", AccountsDisplay.fixLabel(title))
+                })
+            }
+        })
+        // Balance rows and the settings breakdown: the shapes Android words differently (cards, limits, set aside, below $0).
+        put("accounts", buildJsonArray {
+            val visa = data.bcuVisa
+            val sample = data.sampleBank.accounts.single()
+            val overGoal = data.couch.copy(id = "goal-big", name = "House", accountId = "acc-tight", saved = Money(400_000))
+            val savingsGoal = data.couch.copy(id = "goal-rainy", name = "Rainy day", accountId = "acc-savings", saved = Money(50_000))
+            val availOnlyGoal = data.couch.copy(id = "goal-avail", name = "Gifts", accountId = "acc-avail", saved = Money(10_000))
+            val pausedGoal = data.couch.copy(id = "goal-paused", name = "Bike", accountId = "acc-nobal", saved = Money(25_000), savingPaused = true)
+            val goals = goalDtos + listOf(overGoal, savingsGoal, availOnlyGoal, pausedGoal).map { it.toDto() }
+            val cases = listOf(
+                visa,
+                visa.copy(id = "acc-manual", manualCreditLimit = Money(450_000)),
+                visa.copy(id = "acc-over", balance = Money(512_000), available = null),
+                visa.copy(id = "acc-bcu-quirk", available = Money(0), creditLimit = null),
+                visa.copy(id = "acc-no-limit", available = null, creditLimit = null),
+                visa.copy(id = "acc-card-nobal", balance = null),
+                visa.copy(id = "acc-hidden-overview", inOverview = false),
+                sample,
+                sample.copy(id = "acc-plain", available = Money(713_407)),
+                sample.copy(id = "acc-same", available = Money(718_407)),
+                sample.copy(id = "acc-tight", balance = Money(320_000), available = Money(300_000)),
+                Account("acc-savings", "Savings", "1234", "depository", "savings", balance = Money(100_000), available = Money(120_000), inOverview = false),
+                Account("acc-avail", "Checking", "5555", "depository", "checking", available = Money(80_000)),
+                Account("acc-nobal", "Checking", "7777", "depository", "checking"),
+                Account("acc-loc", "Line of credit", "8080", "loan", "line of credit", balance = Money(120_000), creditLimit = Money(1_000_000)),
+                Account("acc-student", "Student loan", "9090", "loan", "student", balance = Money(1_250_000), available = Money(0)),
+                Account("acc-mortgage", "Home", null, "loan", "mortgage", balance = Money(25_000_000)),
+                Account("acc-hsa", "Health savings", "3131", "depository", "hsa", balance = Money(40_000)),
+            )
+            cases.forEach { a ->
+                val wire = a.wire(goals)
+                val domain = wire.toDomain()
+                val d = domain.balanceDisplay()
+                val b = domain.setAsideBreakdown(null)
+                add(buildJsonObject {
+                    put("account", QualitySpendJson.encodeToJsonElement(wire))
+                    put("title", d.title); put("typeLabel", d.typeLabel); put("balanceText", d.balanceText); put("detailText", d.detailText)
+                    put("creditUsed", d.creditUsed?.let { JsonPrimitive(it) } ?: JsonNull); put("overLimit", d.overLimit)
+                    put("accessibilityLabel", d.accessibilityLabel); put("notInOverview", d.notInOverview)
+                    put("setAsideText", d.setAsideText); put("freeOver", d.freeOver)
+                    put("canSetLimit", domain.canSetCreditLimit)
+                    put("typeLine", if (d.notInOverview) AccountsDisplay.notInOverview(d.typeLabel) else d.typeLabel)
+                    put("showLabel", AccountsDisplay.showLabel(d.title)); put("creditUsedLabel", AccountsDisplay.creditUsedLabel(d.title))
+                    put("creditLimitHelp", AccountsDisplay.creditLimitHelp(domain.creditLimit?.format()))
+                    put("breakdown", b?.let { bd ->
+                        buildJsonObject {
+                            put("lines", buildJsonArray {
+                                bd.lines.forEach { l -> add(buildJsonObject { put("label", l.label); put("amountText", l.amountText); put("kind", l.kind.name.lowercase()) }) }
+                            })
+                            put("freeLabel", bd.freeLabel); put("freeText", bd.freeText); put("over", bd.over); put("overText", bd.overText)
+                            put("accessibilityText", bd.accessibilityText)
+                        }
+                    } ?: JsonNull)
+                })
+            }
+        })
+        put("words", buildJsonObject {
+            put("fixed", AccountsDisplay.FIXED); put("syncFix", AccountsDisplay.SYNC_FIX); put("limitInvalid", AccountsDisplay.LIMIT_INVALID)
+            put("lastAccountLocked", AccountsDisplay.LAST_ACCOUNT_LOCKED)
+            put("linked", buildJsonArray {
+                listOf("Baxter Credit Union", null).forEach { n -> add(buildJsonObject { put("institutionName", n); put("text", AccountsDisplay.linked(n)) }) }
+            })
+            put("active", buildJsonArray {
+                listOf(1 to 1, 1 to 2, 2 to 2, 4 to 9).forEach { (a, t) ->
+                    add(buildJsonObject { put("active", a); put("total", t); put("summary", AccountsDisplay.activeSummary(a, t)); put("manageLabel", AccountsDisplay.manageLabel(a, t)) })
+                }
+            })
         })
     }
 

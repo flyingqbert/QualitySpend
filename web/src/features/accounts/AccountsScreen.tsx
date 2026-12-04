@@ -2,28 +2,48 @@
 
 import { useState } from "react";
 import { useDevices, useMe, useSignOutThisDevice, type Device } from "@/data/account";
+import { useConnections } from "@/data/connections";
 import { deviceSubtitle } from "@/display";
+import { isPreparing, usePlaidLink } from "@/features/plaid/PlaidLinkProvider";
 import { PageHeader } from "@/shell/AppShell";
 import { useTheme, type ThemePreference } from "@/shell/theme";
-import { Card, ConfirmDialog, ErrorState, InlineErrorBanner, ListCard, NavigationRow, SegmentedControl, SkeletonList } from "@/ui";
+import { Button, Card, ConfirmDialog, ErrorState, InlineErrorBanner, ListCard, NavigationRow, SegmentedControl, SkeletonList } from "@/ui";
+import { Banks } from "./Banks";
+import { ACCOUNTS } from "./strings";
 import styles from "./AccountsScreen.module.css";
 
 const THEMES: readonly ThemePreference[] = ["system", "light", "dark"];
 const THEME_LABELS = ["System", "Light", "Dark"] as const;
 
 /**
- * Accounts, P0 slice (PLAN §3, §10): Appearance, Signed-in devices and "Sign out of this device". Connections,
- * set aside, categories, delete account and dev tools come with P5.
+ * Accounts (PLAN §3, wireframe 9): the Banks column (connections with Sync now / Fix, Plaid Link, the accounts shown in
+ * QualitySpend and their settings) beside Appearance and Signed-in devices; one column below 1024px. Delete account,
+ * dev tools and the shortcuts setting come with P2b.
  */
 export function AccountsScreen() {
   return (
     <>
-      <PageHeader title="Accounts" />
-      <div className={styles.stack}>
-        <Appearance />
-        <Devices />
+      <PageHeader title={ACCOUNTS.title} actions={<LinkAnother />} />
+      <div className={styles.columns}>
+        <Banks />
+        <div className={styles.stack}>
+          <Appearance />
+          <Devices />
+        </div>
       </div>
     </>
+  );
+}
+
+/** "Link another account" in the header, once a bank is linked (the empty state has its own Link your bank). */
+function LinkAnother() {
+  const connections = useConnections();
+  const plaid = usePlaidLink();
+  if (!connections.data?.length) return null;
+  return (
+    <Button variant="primary" icon="Plus" onClick={plaid.link} loading={isPreparing(plaid.preparing, { kind: "new" })} loadingText={ACCOUNTS.openingPlaid}>
+      {ACCOUNTS.linkAnother}
+    </Button>
   );
 }
 

@@ -239,9 +239,9 @@
           "manualCreditLimitCents": null,
           "inOverview": true,
           "balanceUpdatedAt": null,
-          "setAsideCents": 0,
+          "setAsideCents": 470000,
           "spendableCents": 713407,
-          "freeToSpendCents": 713407,
+          "freeToSpendCents": 243407,
           "breakdown": [
             {
               "kind": "balance",

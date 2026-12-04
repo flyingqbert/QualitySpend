@@ -1,4 +1,9 @@
-.stack { display: flex; flex-direction: column; gap: var(--s-5); max-width: 720px; }
+/* Wireframe 9: Banks beside Settings from 1024px; one column (max 720) below. */
+.columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); max-width: 720px; }
+@media (min-width: 1024px) {
+  .columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); max-width: 1200px; align-items: start; }
+}
+.stack { display: flex; flex-direction: column; gap: var(--s-5); min-width: 0; }
 .section { display: flex; flex-direction: column; gap: var(--s-2); }
 .sectionTitle {
   font-family: var(--font-body);
@@ -7,6 +12,86 @@
   color: var(--muted);
   margin: 0 0 var(--s-1);
 }
+.caption { margin: 0; font-size: var(--t-caption); color: var(--muted); line-height: 1.4; }
+.mutedText { color: var(--muted); }
+.warningText { color: var(--warning); }
+
+/* ---------- Connection card ---------- */
+.connection { container-type: inline-size; }
+.connectionBody { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-3); align-items: start; }
+.connectionText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.connectionTitle { font-family: var(--font-body); font-size: var(--t-body); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.status { display: flex; flex-direction: column; gap: 2px; margin-top: var(--s-1); }
+.connectionAction { grid-column: 1 / -1; }
+/* Wide enough (and not at large text, where rem grows): the action sits on the right of the text. */
+@container (min-width: 26rem) {
+  .connectionBody { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .connectionAction { grid-column: auto; align-self: center; min-width: 8rem; }
+}
+.tile,
+.warningTile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--r-control);
+}
+.tile { background: var(--ground); border: 1px solid var(--hairline); color: var(--ink); }
+.warningTile { background: var(--warning-soft); color: var(--warning); }
+
+/* ---------- Accounts in QualitySpend ---------- */
+.inApp { container-type: inline-size; }
+.summary { margin: calc(-1 * var(--s-2)) 0 var(--s-3); font-size: var(--t-label); font-weight: 500; }
+.balanceList { list-style: none; margin: 0 0 var(--s-3); padding: 0; border-top: 1px solid var(--hairline); }
+.balanceList > li { border-bottom: 1px solid var(--hairline); }
+.balanceRow {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+  min-height: var(--row-min-h);
+  padding: var(--s-3) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.balanceRow:hover .balanceTitle { text-decoration: underline; }
+.balanceMain { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.balanceTop,
+.balanceBottom { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-1) var(--s-2); flex-wrap: wrap; }
+.balanceBottom { align-items: center; }
+.balanceTitle { font-size: var(--t-body); font-weight: 500; overflow-wrap: anywhere; min-width: 0; }
+.amount { font-size: var(--t-body); font-weight: 600; }
+.typeLine { font-size: var(--t-caption); color: var(--muted); }
+.detail { font-size: var(--t-caption); color: var(--muted); }
+.balanceBottom :global(.num) { font-variant-numeric: tabular-nums; }
+.setAside { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-caption); font-weight: 500; }
+.savingsIcon { flex: none; color: var(--accent); }
+.bar { display: flex; }
+.chevron { flex: none; color: var(--muted); }
+
+/* ---------- Account settings panel ---------- */
+.settings { display: flex; flex-direction: column; gap: var(--s-4); }
+.switchRow { padding: var(--s-3) var(--s-4); }
+.limit { display: flex; flex-direction: column; gap: var(--s-2); }
+.limitActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.breakdown { display: flex; flex-direction: column; gap: var(--s-2); font-size: var(--t-body); }
+.breakdownLine,
+.breakdownFree { display: flex; justify-content: space-between; gap: var(--s-3); }
+.breakdownFree { padding-top: var(--s-2); border-top: 1px solid var(--hairline); font-weight: 600; }
+
+/* ---------- Manage Plaid accounts ---------- */
+.manage { display: flex; flex-direction: column; gap: var(--s-3); }
+.groupTitle { font-family: var(--font-body); font-size: var(--t-label); font-weight: 500; color: var(--muted); margin: 0 0 2px; }
+.manageRows > * + * { border-top: 1px solid var(--hairline); }
+.manageFooter { display: flex; flex-direction: column; gap: 6px; }
+
+/* ---------- Signed-in devices ---------- */
 .device {
   display: flex;
   flex-direction: column;

@@ -1,8 +1,16 @@
 # Website
 
 Next.js (App Router, static export) client for the same backend as the apps. Plan, routes and phases: [`PLAN.md`](PLAN.md).
-P0 is in: design system + `/_catalog`, API client, app shell, dev-user sign-in, Accounts (appearance, signed-in devices,
-sign out of this device). The other sections show a "Not on the web yet" placeholder.
+P0 is in: design system + `/_catalog`, API client, app shell, dev-user sign-in. P1: Overview, Review, Transactions. P2a:
+Accounts (connections with Sync now / Fix, Plaid web Link incl. the OAuth return on `/plaid/oauth/`, Manage Plaid
+accounts, account settings with Free to spend; appearance, signed-in devices, sign out of this device). The other
+sections show a "Not on the web yet" placeholder.
+
+**Plaid Link** loads `https://cdn.plaid.com/link/v2/stable/link-initialize.js` only when Link opens (never bundled; the
+CSP allows that exact URL). Link tokens are created with `platform: "web"`; the server adds the OAuth `redirect_uri`
+from `PLAID_WEB_REDIRECT_URIS` (an OAuth bank needs it registered in the Plaid dashboard; non-OAuth Sandbox banks link
+without it). The `link_token` sits in `sessionStorage` (`qs.plaid.link`) only for an OAuth bank's round trip and is
+removed when Link ends and when `/plaid/oauth/` reads it. The e2e specs mock `window.Plaid` (no network to Plaid).
 
 ## Run locally
 

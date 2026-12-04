@@ -36,6 +36,8 @@ import {
   topCategories,
   weekdayDate,
 } from "@/display";
+import { isPreparing, usePlaidLink } from "@/features/plaid/PlaidLinkProvider";
+import { ACCOUNTS } from "@/features/accounts/strings";
 import { PageHeader } from "@/shell/AppShell";
 import {
   BudgetProgressBar,
@@ -45,7 +47,7 @@ import {
   Card,
   CaughtUpState,
   ConnectionStatusText,
-  EmptyState,
+  LinkBankCard,
   ErrorState,
   Icon,
   IconLink,
@@ -92,6 +94,7 @@ export function OverviewScreen() {
   const retirement = useRetirement();
   const categories = useCategories();
   const sync = useSyncAll();
+  const plaid = usePlaidLink();
   const toast = useToast();
   const writer = useTxnWriter();
 
@@ -148,7 +151,7 @@ export function OverviewScreen() {
       );
     }
     if (data.connections.length === 0) {
-      return <EmptyState icon="Bank" title={OVERVIEW.linkTitle} body={OVERVIEW.linkBody} actionLabel={OVERVIEW.linkAction} onAction={() => router.push("/accounts/")} />;
+      return <LinkBankCard title={OVERVIEW.linkTitle} body={OVERVIEW.linkBody} onLink={plaid.link} preparing={isPreparing(plaid.preparing, { kind: "new" })} />;
     }
     const current = data.month === thisMonth;
     const preview = data.reviewPreview.filter((t) => !hidden.has(t.id));
@@ -440,6 +443,7 @@ function RetirementCard({ plan }: { plan: Retirement }) {
 
 /** Re-auth surfaced first: warning tile, what's wrong, one click to fix it. */
 function ReauthCard({ connection }: { connection: Connection }) {
+  const plaid = usePlaidLink();
   const name = connectionTitle(connection);
   return (
     <Card as="section" className={styles.reauth} aria-labelledby={`reauth-${connection.id}`}>
@@ -454,15 +458,23 @@ function ReauthCard({ connection }: { connection: Connection }) {
           <p className={styles.caption}>{OVERVIEW.reauthBody}</p>
         </div>
       </div>
-      {/* Plaid Link (update mode) comes with Accounts (P2); until then Fix opens Accounts. */}
-      <ButtonLink href="/accounts/" variant="primary" fullWidth aria-label={fixA11y(name)}>
+      {/* Plaid Link in update mode, right here (one click, as Android). */}
+      <Button
+        variant="primary"
+        fullWidth
+        aria-label={fixA11y(name)}
+        onClick={() => plaid.fix(connection.id)}
+        loading={isPreparing(plaid.preparing, { kind: "fix", itemId: connection.id })}
+        loadingText={ACCOUNTS.openingPlaid}
+      >
         {OVERVIEW.reauthAction}
-      </ButtonLink>
+      </Button>
     </Card>
   );
 }
 
 function AccountCard({ connections, now }: { connections: readonly Connection[]; now: Date }) {
+  const plaid = usePlaidLink();
   return (
     <ul className={`${styles.listCard} ${styles.rows}`} aria-label={OVERVIEW.syncSection}>
       {connections.map((c) => {
@@ -476,9 +488,15 @@ function AccountCard({ connections, now }: { connections: readonly Connection[];
               <ConnectionStatusText state={reauth ? "needs_reauth" : "connected"} detail={reauth ? null : connectionSyncDetail(c, now)} compact />
             </span>
             {reauth ? (
-              <ButtonLink href="/accounts/" size="small" aria-label={fixA11y(name)}>
+              <Button
+                size="small"
+                aria-label={fixA11y(name)}
+                onClick={() => plaid.fix(c.id)}
+                loading={isPreparing(plaid.preparing, { kind: "fix", itemId: c.id })}
+                loadingText={ACCOUNTS.openingPlaid}
+              >
                 {OVERVIEW.fix}
-              </ButtonLink>
+              </Button>
             ) : (
               <IconLink href="/accounts/" icon="ChevronRight" outlined label={manageConnection(name)} />
             )}

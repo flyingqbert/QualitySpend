@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import type { AppError } from "@/api/errors";
 import { SessionProvider } from "@/auth/SessionProvider";
+import { PlaidLinkProvider } from "@/features/plaid/PlaidLinkProvider";
 import { ToastProvider } from "@/ui";
 import { ThemeProvider } from "./theme";
 
@@ -33,7 +34,9 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={client}>
       <ThemeProvider>
         <SessionProvider>
-          <ToastProvider>{children}</ToastProvider>
+          <ToastProvider>
+            <PlaidLinkProvider>{children}</PlaidLinkProvider>
+          </ToastProvider>
         </SessionProvider>
       </ThemeProvider>
     </QueryClientProvider>

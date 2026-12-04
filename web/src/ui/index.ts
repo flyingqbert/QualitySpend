@@ -20,6 +20,8 @@ export { SegmentedControl, type SegmentedControlProps } from "./components/Segme
 export { Sheet, type SheetProps } from "./components/Sheet";
 export { ConfirmDialog, type ConfirmDialogProps } from "./components/ConfirmDialog";
 export { Toast, ToastProvider, useToast, useToastClearance, type ToastOptions, type ToastProps } from "./components/Toast";
+export { LinkBankCard, type LinkBankCardProps } from "./components/LinkBankCard";
+export { InfoNote } from "./components/InfoNote";
 export { CaughtUpState, EmptyState, ErrorState, InlineErrorBanner, type EmptyStateProps, type ErrorStateProps, type InlineErrorBannerProps } from "./components/States";
 export { SkeletonBlock, SkeletonList, type SkeletonBlockProps } from "./components/Skeleton";
 export { Kbd } from "./components/Kbd";

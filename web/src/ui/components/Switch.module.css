@@ -36,3 +36,5 @@
 .text { display: flex; flex-direction: column; flex: 1; min-width: 0; cursor: pointer; }
 .label { font-size: var(--t-body); font-weight: 500; }
 .description { font-size: var(--t-caption); color: var(--muted); }
+.note { display: flex; align-items: center; gap: var(--s-1); margin-top: 2px; font-size: var(--t-caption); color: var(--ink); }
+.noteIcon { flex: none; color: var(--muted); }

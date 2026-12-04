@@ -25,7 +25,6 @@ export const OVERVIEW = {
   reauthAction: "Fix connection",
   linkTitle: "Link your bank",
   linkBody: "Connect your card once and transactions show up on every device.",
-  linkAction: "Link a bank account",
   syncNow: "Sync now",
   syncing: "Syncing…",
 } as const;

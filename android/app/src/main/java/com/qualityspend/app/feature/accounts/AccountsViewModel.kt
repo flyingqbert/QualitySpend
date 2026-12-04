@@ -1,6 +1,7 @@
 package com.qualityspend.app.feature.accounts
 
 import com.qualityspend.shared.display.shownAccountCount
+import com.qualityspend.shared.display.AccountsDisplay
 import com.qualityspend.app.core.auth.DeleteAccount
 import com.qualityspend.app.feature.common.syncMessage
 import com.qualityspend.app.feature.common.UiText
@@ -142,7 +143,7 @@ class AccountsViewModel(
         if (form.savingLimit) return
         val limit = if (clear) null else Money.parse(form.limitText.trim())?.takeIf { it.cents > 0 }
         if (!clear && limit == null) {
-            local.update { it.copy(accountSettingsForm = form.copy(limitError = "Enter a limit like 5,000")) }
+            local.update { it.copy(accountSettingsForm = form.copy(limitError = AccountsDisplay.LIMIT_INVALID)) }
             return
         }
         local.update { it.copy(accountSettingsForm = form.copy(savingLimit = true, limitError = null)) }

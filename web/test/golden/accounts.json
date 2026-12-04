@@ -1,0 +1,1233 @@
+{
+  "now": "2026-11-28T21:00:00Z",
+  "connections": [
+    {
+      "connection": {
+        "id": "item-bcu",
+        "institutionName": "Baxter Credit Union",
+        "status": "connected",
+        "lastSyncedAt": "2026-11-28T20:58:00Z",
+        "historyPending": false,
+        "accounts": [
+          {
+            "id": "acc-bcu-4417",
+            "name": "BCU Visa Signature",
+            "mask": "4417",
+            "type": "credit",
+            "subtype": "credit card",
+            "shown": true,
+            "balanceCents": 41238,
+            "availableCents": 458762,
+            "creditLimitCents": 500000,
+            "manualCreditLimitCents": null,
+            "inOverview": true,
+            "balanceUpdatedAt": null,
+            "setAsideCents": 0,
+            "spendableCents": null,
+            "freeToSpendCents": null,
+            "breakdown": null
+          }
+        ]
+      },
+      "title": "BCU Visa Signature ••4417",
+      "sourceText": "Baxter Credit Union · via Plaid",
+      "detail": "Last synced 2 min ago · updates arrive automatically",
+      "syncLabel": "Sync now: check BCU Visa Signature ••4417 for new transactions",
+      "fixLabel": "Fix connection for BCU Visa Signature ••4417"
+    },
+    {
+      "connection": {
+        "id": "item-sample",
+        "institutionName": "Sample bank",
+        "status": "needs_reauth",
+        "lastSyncedAt": "2026-11-25T21:00:00Z",
+        "historyPending": false,
+        "accounts": [
+          {
+            "id": "acc-sample-0000",
+            "name": "Checking",
+            "mask": "0000",
+            "type": "depository",
+            "subtype": "checking",
+            "shown": true,
+            "balanceCents": 718407,
+            "availableCents": 713407,
+            "creditLimitCents": null,
+            "manualCreditLimitCents": null,
+            "inOverview": true,
+            "balanceUpdatedAt": null,
+            "setAsideCents": 470000,
+            "spendableCents": 713407,
+            "freeToSpendCents": 243407,
+            "breakdown": [
+              {
+                "kind": "balance",
+                "label": "Balance",
+                "amountCents": 718407,
+                "goalId": null
+              },
+              {
+                "kind": "pending",
+                "label": "Pending",
+                "amountCents": 5000,
+                "goalId": null
+              },
+              {
+                "kind": "goal",
+                "label": "Couch",
+                "amountCents": 170000,
+                "goalId": "goal-couch"
+              },
+              {
+                "kind": "goal",
+                "label": "Summer trip",
+                "amountCents": 300000,
+                "goalId": "goal-trip"
+              }
+            ]
+          }
+        ]
+      },
+      "title": "Checking ••0000",
+      "sourceText": "Sample bank · via Plaid",
+      "detail": "Syncing is paused. Fix opens Plaid to sign in again; every device resumes.",
+      "syncLabel": "Sync now: check Checking ••0000 for new transactions",
+      "fixLabel": "Fix connection for Checking ••0000"
+    },
+    {
+      "connection": {
+        "id": "item-history",
+        "institutionName": "Baxter Credit Union",
+        "status": "connected",
+        "lastSyncedAt": "2026-11-28T20:58:00Z",
+        "historyPending": true,
+        "accounts": [
+          {
+            "id": "acc-bcu-4417",
+            "name": "BCU Visa Signature",
+            "mask": "4417",
+            "type": "credit",
+            "subtype": "credit card",
+            "shown": true,
+            "balanceCents": 41238,
+            "availableCents": 458762,
+            "creditLimitCents": 500000,
+            "manualCreditLimitCents": null,
+            "inOverview": true,
+            "balanceUpdatedAt": null,
+            "setAsideCents": 0,
+            "spendableCents": null,
+            "freeToSpendCents": null,
+            "breakdown": null
+          }
+        ]
+      },
+      "title": "BCU Visa Signature ••4417",
+      "sourceText": "Baxter Credit Union · via Plaid",
+      "detail": "Syncing your history. This can take a few minutes.",
+      "syncLabel": "Sync now: check BCU Visa Signature ••4417 for new transactions",
+      "fixLabel": "Fix connection for BCU Visa Signature ••4417"
+    },
+    {
+      "connection": {
+        "id": "item-new",
+        "institutionName": "Baxter Credit Union",
+        "status": "connected",
+        "lastSyncedAt": null,
+        "historyPending": false,
+        "accounts": [
+          {
+            "id": "acc-bcu-4417",
+            "name": "BCU Visa Signature",
+            "mask": "4417",
+            "type": "credit",
+            "subtype": "credit card",
+            "shown": true,
+            "balanceCents": 41238,
+            "availableCents": 458762,
+            "creditLimitCents": 500000,
+            "manualCreditLimitCents": null,
+            "inOverview": true,
+            "balanceUpdatedAt": null,
+            "setAsideCents": 0,
+            "spendableCents": null,
+            "freeToSpendCents": null,
+            "breakdown": null
+          }
+        ]
+      },
+      "title": "BCU Visa Signature ••4417",
+      "sourceText": "Baxter Credit Union · via Plaid",
+      "detail": "Updates arrive automatically",
+      "syncLabel": "Sync now: check BCU Visa Signature ••4417 for new transactions",
+      "fixLabel": "Fix connection for BCU Visa Signature ••4417"
+    },
+    {
+      "connection": {
+        "id": "item-two",
+        "institutionName": "Baxter Credit Union",
+        "status": "connected",
+        "lastSyncedAt": "2026-11-28T20:58:00Z",
+        "historyPending": false,
+        "accounts": [
+          {
+            "id": "acc-bcu-4417",
+            "name": "BCU Visa Signature",
+            "mask": "4417",
+            "type": "credit",
+            "subtype": "credit card",
+            "shown": true,
+            "balanceCents": 41238,
+            "availableCents": 458762,
+            "creditLimitCents": 500000,
+            "manualCreditLimitCents": null,
+            "inOverview": true,
+            "balanceUpdatedAt": null,
+            "setAsideCents": 0,
+            "spendableCents": null,
+            "freeToSpendCents": null,
+            "breakdown": null
+          },
+          {
+            "id": "acc-two",
+            "name": "BCU Checking",
+            "mask": "0921",
+            "type": "depository",
+            "subtype": "checking",
+            "shown": true,
+            "balanceCents": 325019,
+            "availableCents": 325019,
+            "creditLimitCents": null,
+            "manualCreditLimitCents": null,
+            "inOverview": true,
+            "balanceUpdatedAt": null,
+            "setAsideCents": 0,
+            "spendableCents": 325019,
+            "freeToSpendCents": 325019,
+            "breakdown": null
+          }
+        ]
+      },
+      "title": "Baxter Credit Union",
+      "sourceText": "via Plaid · 2 accounts",
+      "detail": "Last synced 2 min ago · updates arrive automatically",
+      "syncLabel": "Sync now: check Baxter Credit Union for new transactions",
+      "fixLabel": "Fix connection for Baxter Credit Union"
+    },
+    {
+      "connection": {
+        "id": "item-two-nameless",
+        "institutionName": null,
+        "status": "connected",
+        "lastSyncedAt": "2026-11-28T20:58:00Z",
+        "historyPending": false,
+        "accounts": [
+          {
+            "id": "acc-bcu-4417",
+            "name": "BCU Visa Signature",
+            "mask": "4417",
+            "type": "credit",
+            "subtype": "credit card",
+            "shown": true,
+            "balanceCents": 41238,
+            "availableCents": 458762,
+            "creditLimitCents": 500000,
+            "manualCreditLimitCents": null,
+            "inOverview": true,
+            "balanceUpdatedAt": null,
+            "setAsideCents": 0,
+            "spendableCents": null,
+            "freeToSpendCents": null,
+            "breakdown": null
+          },
+          {
+            "id": "acc-two",
+            "name": "BCU Checking",
+            "mask": "0921",
+            "type": "depository",
+            "subtype": "checking",
+            "shown": true,
+            "balanceCents": 325019,
+            "availableCents": 325019,
+            "creditLimitCents": null,
+            "manualCreditLimitCents": null,
+            "inOverview": true,
+            "balanceUpdatedAt": null,
+            "setAsideCents": 0,
+            "spendableCents": 325019,
+            "freeToSpendCents": 325019,
+            "breakdown": null
+          }
+        ]
+      },
+      "title": "BCU Visa Signature ••4417",
+      "sourceText": "Bank · via Plaid · 2 accounts",
+      "detail": "Last synced 2 min ago · updates arrive automatically",
+      "syncLabel": "Sync now: check BCU Visa Signature ••4417 for new transactions",
+      "fixLabel": "Fix connection for BCU Visa Signature ••4417"
+    },
+    {
+      "connection": {
+        "id": "item-nameless",
+        "institutionName": null,
+        "status": "connected",
+        "lastSyncedAt": "2026-11-28T20:58:00Z",
+        "historyPending": false,
+        "accounts": [
+          {
+            "id": "acc-bcu-4417",
+            "name": "BCU Visa Signature",
+            "mask": "4417",
+            "type": "credit",
+            "subtype": "credit card",
+            "shown": true,
+            "balanceCents": 41238,
+            "availableCents": 458762,
+            "creditLimitCents": 500000,
+            "manualCreditLimitCents": null,
+            "inOverview": true,
+            "balanceUpdatedAt": null,
+            "setAsideCents": 0,
+            "spendableCents": null,
+            "freeToSpendCents": null,
+            "breakdown": null
+          }
+        ]
+      },
+      "title": "BCU Visa Signature ••4417",
+      "sourceText": "Bank · via Plaid",
+      "detail": "Last synced 2 min ago · updates arrive automatically",
+      "syncLabel": "Sync now: check BCU Visa Signature ••4417 for new transactions",
+      "fixLabel": "Fix connection for BCU Visa Signature ••4417"
+    },
+    {
+      "connection": {
+        "id": "item-none",
+        "institutionName": null,
+        "status": "connected",
+        "lastSyncedAt": "2026-11-28T20:58:00Z",
+        "historyPending": false,
+        "accounts": []
+      },
+      "title": "Bank account",
+      "sourceText": "Bank · via Plaid",
+      "detail": "Last synced 2 min ago · updates arrive automatically",
+      "syncLabel": "Sync now: check Bank account for new transactions",
+      "fixLabel": "Fix connection for Bank account"
+    },
+    {
+      "connection": {
+        "id": "item-old",
+        "institutionName": "Baxter Credit Union",
+        "status": "connected",
+        "lastSyncedAt": "2026-11-25T21:00:00Z",
+        "historyPending": false,
+        "accounts": [
+          {
+            "id": "acc-bcu-4417",
+            "name": "BCU Visa Signature",
+            "mask": "4417",
+            "type": "credit",
+            "subtype": "credit card",
+            "shown": true,
+            "balanceCents": 41238,
+            "availableCents": 458762,
+            "creditLimitCents": 500000,
+            "manualCreditLimitCents": null,
+            "inOverview": true,
+            "balanceUpdatedAt": null,
+            "setAsideCents": 0,
+            "spendableCents": null,
+            "freeToSpendCents": null,
+            "breakdown": null
+          }
+        ]
+      },
+      "title": "BCU Visa Signature ••4417",
+      "sourceText": "Baxter Credit Union · via Plaid",
+      "detail": "Last synced 3 days ago · updates arrive automatically",
+      "syncLabel": "Sync now: check BCU Visa Signature ••4417 for new transactions",
+      "fixLabel": "Fix connection for BCU Visa Signature ••4417"
+    }
+  ],
+  "accounts": [
+    {
+      "account": {
+        "id": "acc-bcu-4417",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "shown": true,
+        "balanceCents": 41238,
+        "availableCents": 458762,
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": null,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 0,
+        "spendableCents": null,
+        "freeToSpendCents": null,
+        "breakdown": null
+      },
+      "title": "BCU Visa Signature ••4417",
+      "typeLabel": "Credit card",
+      "balanceText": "$412.38",
+      "detailText": "$4,587.62 available of $5,000.00",
+      "creditUsed": 0.082476,
+      "overLimit": false,
+      "accessibilityLabel": "BCU Visa Signature ••4417, credit card, $412.38 owed, $4,587.62 available of $5,000.00",
+      "notInOverview": false,
+      "setAsideText": null,
+      "freeOver": false,
+      "canSetLimit": true,
+      "typeLine": "Credit card",
+      "showLabel": "Show BCU Visa Signature ••4417 in QualitySpend",
+      "creditUsedLabel": "BCU Visa Signature ••4417 credit used",
+      "creditLimitHelp": "Your bank reports $5,000.00. Enter a different limit to use yours instead.",
+      "breakdown": null
+    },
+    {
+      "account": {
+        "id": "acc-manual",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "shown": true,
+        "balanceCents": 41238,
+        "availableCents": 458762,
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": 450000,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 0,
+        "spendableCents": null,
+        "freeToSpendCents": null,
+        "breakdown": null
+      },
+      "title": "BCU Visa Signature ••4417",
+      "typeLabel": "Credit card",
+      "balanceText": "$412.38",
+      "detailText": "$4,087.62 available of $4,500.00",
+      "creditUsed": 0.09164,
+      "overLimit": false,
+      "accessibilityLabel": "BCU Visa Signature ••4417, credit card, $412.38 owed, $4,087.62 available of $4,500.00",
+      "notInOverview": false,
+      "setAsideText": null,
+      "freeOver": false,
+      "canSetLimit": true,
+      "typeLine": "Credit card",
+      "showLabel": "Show BCU Visa Signature ••4417 in QualitySpend",
+      "creditUsedLabel": "BCU Visa Signature ••4417 credit used",
+      "creditLimitHelp": "Your bank reports $5,000.00. Enter a different limit to use yours instead.",
+      "breakdown": null
+    },
+    {
+      "account": {
+        "id": "acc-over",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "shown": true,
+        "balanceCents": 512000,
+        "availableCents": null,
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": null,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 0,
+        "spendableCents": null,
+        "freeToSpendCents": null,
+        "breakdown": null
+      },
+      "title": "BCU Visa Signature ••4417",
+      "typeLabel": "Credit card",
+      "balanceText": "$5,120.00",
+      "detailText": "Over limit by $120.00",
+      "creditUsed": 1.0,
+      "overLimit": true,
+      "accessibilityLabel": "BCU Visa Signature ••4417, credit card, $5,120.00 owed, Over limit by $120.00",
+      "notInOverview": false,
+      "setAsideText": null,
+      "freeOver": false,
+      "canSetLimit": true,
+      "typeLine": "Credit card",
+      "showLabel": "Show BCU Visa Signature ••4417 in QualitySpend",
+      "creditUsedLabel": "BCU Visa Signature ••4417 credit used",
+      "creditLimitHelp": "Your bank reports $5,000.00. Enter a different limit to use yours instead.",
+      "breakdown": null
+    },
+    {
+      "account": {
+        "id": "acc-bcu-quirk",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "shown": true,
+        "balanceCents": 41238,
+        "availableCents": 0,
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 0,
+        "spendableCents": null,
+        "freeToSpendCents": null,
+        "breakdown": null
+      },
+      "title": "BCU Visa Signature ••4417",
+      "typeLabel": "Credit card",
+      "balanceText": "$412.38",
+      "detailText": null,
+      "creditUsed": null,
+      "overLimit": false,
+      "accessibilityLabel": "BCU Visa Signature ••4417, credit card, $412.38 owed",
+      "notInOverview": false,
+      "setAsideText": null,
+      "freeOver": false,
+      "canSetLimit": true,
+      "typeLine": "Credit card",
+      "showLabel": "Show BCU Visa Signature ••4417 in QualitySpend",
+      "creditUsedLabel": "BCU Visa Signature ••4417 credit used",
+      "creditLimitHelp": "Your bank doesn't report a limit. Enter it to see how much credit is left.",
+      "breakdown": null
+    },
+    {
+      "account": {
+        "id": "acc-no-limit",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "shown": true,
+        "balanceCents": 41238,
+        "availableCents": null,
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 0,
+        "spendableCents": null,
+        "freeToSpendCents": null,
+        "breakdown": null
+      },
+      "title": "BCU Visa Signature ••4417",
+      "typeLabel": "Credit card",
+      "balanceText": "$412.38",
+      "detailText": null,
+      "creditUsed": null,
+      "overLimit": false,
+      "accessibilityLabel": "BCU Visa Signature ••4417, credit card, $412.38 owed",
+      "notInOverview": false,
+      "setAsideText": null,
+      "freeOver": false,
+      "canSetLimit": true,
+      "typeLine": "Credit card",
+      "showLabel": "Show BCU Visa Signature ••4417 in QualitySpend",
+      "creditUsedLabel": "BCU Visa Signature ••4417 credit used",
+      "creditLimitHelp": "Your bank doesn't report a limit. Enter it to see how much credit is left.",
+      "breakdown": null
+    },
+    {
+      "account": {
+        "id": "acc-card-nobal",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "shown": true,
+        "balanceCents": null,
+        "availableCents": 458762,
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": null,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 0,
+        "spendableCents": null,
+        "freeToSpendCents": null,
+        "breakdown": null
+      },
+      "title": "BCU Visa Signature ••4417",
+      "typeLabel": "Credit card",
+      "balanceText": null,
+      "detailText": "Balance not reported yet",
+      "creditUsed": null,
+      "overLimit": false,
+      "accessibilityLabel": "BCU Visa Signature ••4417, credit card, Balance not reported yet",
+      "notInOverview": false,
+      "setAsideText": null,
+      "freeOver": false,
+      "canSetLimit": true,
+      "typeLine": "Credit card",
+      "showLabel": "Show BCU Visa Signature ••4417 in QualitySpend",
+      "creditUsedLabel": "BCU Visa Signature ••4417 credit used",
+      "creditLimitHelp": "Your bank reports $5,000.00. Enter a different limit to use yours instead.",
+      "breakdown": null
+    },
+    {
+      "account": {
+        "id": "acc-hidden-overview",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "shown": true,
+        "balanceCents": 41238,
+        "availableCents": 458762,
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": null,
+        "inOverview": false,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 0,
+        "spendableCents": null,
+        "freeToSpendCents": null,
+        "breakdown": null
+      },
+      "title": "BCU Visa Signature ••4417",
+      "typeLabel": "Credit card",
+      "balanceText": "$412.38",
+      "detailText": "$4,587.62 available of $5,000.00",
+      "creditUsed": 0.082476,
+      "overLimit": false,
+      "accessibilityLabel": "BCU Visa Signature ••4417, credit card, $412.38 owed, $4,587.62 available of $5,000.00, not counted in Overview",
+      "notInOverview": true,
+      "setAsideText": null,
+      "freeOver": false,
+      "canSetLimit": true,
+      "typeLine": "Credit card · Not in Overview",
+      "showLabel": "Show BCU Visa Signature ••4417 in QualitySpend",
+      "creditUsedLabel": "BCU Visa Signature ••4417 credit used",
+      "creditLimitHelp": "Your bank reports $5,000.00. Enter a different limit to use yours instead.",
+      "breakdown": null
+    },
+    {
+      "account": {
+        "id": "acc-sample-0000",
+        "name": "Checking",
+        "mask": "0000",
+        "type": "depository",
+        "subtype": "checking",
+        "shown": true,
+        "balanceCents": 718407,
+        "availableCents": 713407,
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 470000,
+        "spendableCents": 713407,
+        "freeToSpendCents": 243407,
+        "breakdown": [
+          {
+            "kind": "balance",
+            "label": "Balance",
+            "amountCents": 718407,
+            "goalId": null
+          },
+          {
+            "kind": "pending",
+            "label": "Pending",
+            "amountCents": 5000,
+            "goalId": null
+          },
+          {
+            "kind": "goal",
+            "label": "Couch",
+            "amountCents": 170000,
+            "goalId": "goal-couch"
+          },
+          {
+            "kind": "goal",
+            "label": "Summer trip",
+            "amountCents": 300000,
+            "goalId": "goal-trip"
+          }
+        ]
+      },
+      "title": "Checking ••0000",
+      "typeLabel": "Checking",
+      "balanceText": "$7,184.07",
+      "detailText": "$2,434.07 free to spend",
+      "creditUsed": null,
+      "overLimit": false,
+      "accessibilityLabel": "Checking ••0000, checking, balance $7,184.07, $4,700.00 set aside, $2,434.07 free to spend",
+      "notInOverview": false,
+      "setAsideText": "$4,700.00 set aside",
+      "freeOver": false,
+      "canSetLimit": false,
+      "typeLine": "Checking",
+      "showLabel": "Show Checking ••0000 in QualitySpend",
+      "creditUsedLabel": "Checking ••0000 credit used",
+      "creditLimitHelp": "Your bank doesn't report a limit. Enter it to see how much credit is left.",
+      "breakdown": {
+        "lines": [
+          {
+            "label": "Balance",
+            "amountText": "$7,184.07",
+            "kind": "balance"
+          },
+          {
+            "label": "Pending",
+            "amountText": "($50.00)",
+            "kind": "subtraction"
+          },
+          {
+            "label": "Couch",
+            "amountText": "($1,700.00)",
+            "kind": "subtraction"
+          },
+          {
+            "label": "Summer trip",
+            "amountText": "($3,000.00)",
+            "kind": "subtraction"
+          }
+        ],
+        "freeLabel": "Free to spend",
+        "freeText": "$2,434.07",
+        "over": false,
+        "overText": null,
+        "accessibilityText": "Balance $7,184.07, pending $50.00, Couch $1,700.00 set aside, Summer trip $3,000.00 set aside, free to spend $2,434.07"
+      }
+    },
+    {
+      "account": {
+        "id": "acc-plain",
+        "name": "Checking",
+        "mask": "0000",
+        "type": "depository",
+        "subtype": "checking",
+        "shown": true,
+        "balanceCents": 718407,
+        "availableCents": 713407,
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 0,
+        "spendableCents": 713407,
+        "freeToSpendCents": 713407,
+        "breakdown": null
+      },
+      "title": "Checking ••0000",
+      "typeLabel": "Checking",
+      "balanceText": "$7,184.07",
+      "detailText": "$7,134.07 available",
+      "creditUsed": null,
+      "overLimit": false,
+      "accessibilityLabel": "Checking ••0000, checking, balance $7,184.07, $7,134.07 available",
+      "notInOverview": false,
+      "setAsideText": null,
+      "freeOver": false,
+      "canSetLimit": false,
+      "typeLine": "Checking",
+      "showLabel": "Show Checking ••0000 in QualitySpend",
+      "creditUsedLabel": "Checking ••0000 credit used",
+      "creditLimitHelp": "Your bank doesn't report a limit. Enter it to see how much credit is left.",
+      "breakdown": null
+    },
+    {
+      "account": {
+        "id": "acc-same",
+        "name": "Checking",
+        "mask": "0000",
+        "type": "depository",
+        "subtype": "checking",
+        "shown": true,
+        "balanceCents": 718407,
+        "availableCents": 718407,
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 0,
+        "spendableCents": 718407,
+        "freeToSpendCents": 718407,
+        "breakdown": null
+      },
+      "title": "Checking ••0000",
+      "typeLabel": "Checking",
+      "balanceText": "$7,184.07",
+      "detailText": null,
+      "creditUsed": null,
+      "overLimit": false,
+      "accessibilityLabel": "Checking ••0000, checking, balance $7,184.07",
+      "notInOverview": false,
+      "setAsideText": null,
+      "freeOver": false,
+      "canSetLimit": false,
+      "typeLine": "Checking",
+      "showLabel": "Show Checking ••0000 in QualitySpend",
+      "creditUsedLabel": "Checking ••0000 credit used",
+      "creditLimitHelp": "Your bank doesn't report a limit. Enter it to see how much credit is left.",
+      "breakdown": null
+    },
+    {
+      "account": {
+        "id": "acc-tight",
+        "name": "Checking",
+        "mask": "0000",
+        "type": "depository",
+        "subtype": "checking",
+        "shown": true,
+        "balanceCents": 320000,
+        "availableCents": 300000,
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 400000,
+        "spendableCents": 300000,
+        "freeToSpendCents": -100000,
+        "breakdown": [
+          {
+            "kind": "balance",
+            "label": "Balance",
+            "amountCents": 320000,
+            "goalId": null
+          },
+          {
+            "kind": "pending",
+            "label": "Pending",
+            "amountCents": 20000,
+            "goalId": null
+          },
+          {
+            "kind": "goal",
+            "label": "House",
+            "amountCents": 400000,
+            "goalId": "goal-big"
+          }
+        ]
+      },
+      "title": "Checking ••0000",
+      "typeLabel": "Checking",
+      "balanceText": "$3,200.00",
+      "detailText": "−$1,000.00 free to spend",
+      "creditUsed": null,
+      "overLimit": false,
+      "accessibilityLabel": "Checking ••0000, checking, balance $3,200.00, $4,000.00 set aside, $1,000.00 more set aside than in the account",
+      "notInOverview": false,
+      "setAsideText": "$4,000.00 set aside",
+      "freeOver": true,
+      "canSetLimit": false,
+      "typeLine": "Checking",
+      "showLabel": "Show Checking ••0000 in QualitySpend",
+      "creditUsedLabel": "Checking ••0000 credit used",
+      "creditLimitHelp": "Your bank doesn't report a limit. Enter it to see how much credit is left.",
+      "breakdown": {
+        "lines": [
+          {
+            "label": "Balance",
+            "amountText": "$3,200.00",
+            "kind": "balance"
+          },
+          {
+            "label": "Pending",
+            "amountText": "($200.00)",
+            "kind": "subtraction"
+          },
+          {
+            "label": "House",
+            "amountText": "($4,000.00)",
+            "kind": "subtraction"
+          }
+        ],
+        "freeLabel": "Free to spend",
+        "freeText": "−$1,000.00",
+        "over": true,
+        "overText": "$1,000.00 more set aside than in the account",
+        "accessibilityText": "Balance $3,200.00, pending $200.00, House $4,000.00 set aside, free to spend −$1,000.00, $1,000.00 more set aside than in the account"
+      }
+    },
+    {
+      "account": {
+        "id": "acc-savings",
+        "name": "Savings",
+        "mask": "1234",
+        "type": "depository",
+        "subtype": "savings",
+        "shown": true,
+        "balanceCents": 100000,
+        "availableCents": 120000,
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "inOverview": false,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 50000,
+        "spendableCents": 120000,
+        "freeToSpendCents": 70000,
+        "breakdown": [
+          {
+            "kind": "balance",
+            "label": "Balance",
+            "amountCents": 100000,
+            "goalId": null
+          },
+          {
+            "kind": "adjustment",
+            "label": "Bank adjustment",
+            "amountCents": 20000,
+            "goalId": null
+          },
+          {
+            "kind": "goal",
+            "label": "Rainy day",
+            "amountCents": 50000,
+            "goalId": "goal-rainy"
+          }
+        ]
+      },
+      "title": "Savings ••1234",
+      "typeLabel": "Savings",
+      "balanceText": "$1,000.00",
+      "detailText": "$700.00 free to spend",
+      "creditUsed": null,
+      "overLimit": false,
+      "accessibilityLabel": "Savings ••1234, savings, balance $1,000.00, $500.00 set aside, $700.00 free to spend, not counted in Overview",
+      "notInOverview": true,
+      "setAsideText": "$500.00 set aside",
+      "freeOver": false,
+      "canSetLimit": false,
+      "typeLine": "Savings · Not in Overview",
+      "showLabel": "Show Savings ••1234 in QualitySpend",
+      "creditUsedLabel": "Savings ••1234 credit used",
+      "creditLimitHelp": "Your bank doesn't report a limit. Enter it to see how much credit is left.",
+      "breakdown": {
+        "lines": [
+          {
+            "label": "Balance",
+            "amountText": "$1,000.00",
+            "kind": "balance"
+          },
+          {
+            "label": "Bank adjustment",
+            "amountText": "+$200.00",
+            "kind": "adjustment"
+          },
+          {
+            "label": "Rainy day",
+            "amountText": "($500.00)",
+            "kind": "subtraction"
+          }
+        ],
+        "freeLabel": "Free to spend",
+        "freeText": "$700.00",
+        "over": false,
+        "overText": null,
+        "accessibilityText": "Balance $1,000.00, bank adjustment plus $200.00, Rainy day $500.00 set aside, free to spend $700.00"
+      }
+    },
+    {
+      "account": {
+        "id": "acc-avail",
+        "name": "Checking",
+        "mask": "5555",
+        "type": "depository",
+        "subtype": "checking",
+        "shown": true,
+        "balanceCents": null,
+        "availableCents": 80000,
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 10000,
+        "spendableCents": 80000,
+        "freeToSpendCents": 70000,
+        "breakdown": [
+          {
+            "kind": "available",
+            "label": "Available (balance not reported)",
+            "amountCents": 80000,
+            "goalId": null
+          },
+          {
+            "kind": "goal",
+            "label": "Gifts",
+            "amountCents": 10000,
+            "goalId": "goal-avail"
+          }
+        ]
+      },
+      "title": "Checking ••5555",
+      "typeLabel": "Checking",
+      "balanceText": null,
+      "detailText": "Balance not reported yet",
+      "creditUsed": null,
+      "overLimit": false,
+      "accessibilityLabel": "Checking ••5555, checking, $100.00 set aside, Balance not reported yet",
+      "notInOverview": false,
+      "setAsideText": "$100.00 set aside",
+      "freeOver": false,
+      "canSetLimit": false,
+      "typeLine": "Checking",
+      "showLabel": "Show Checking ••5555 in QualitySpend",
+      "creditUsedLabel": "Checking ••5555 credit used",
+      "creditLimitHelp": "Your bank doesn't report a limit. Enter it to see how much credit is left.",
+      "breakdown": {
+        "lines": [
+          {
+            "label": "Available (balance not reported)",
+            "amountText": "$800.00",
+            "kind": "balance"
+          },
+          {
+            "label": "Gifts",
+            "amountText": "($100.00)",
+            "kind": "subtraction"
+          }
+        ],
+        "freeLabel": "Free to spend",
+        "freeText": "$700.00",
+        "over": false,
+        "overText": null,
+        "accessibilityText": "Available $800.00, Gifts $100.00 set aside, free to spend $700.00"
+      }
+    },
+    {
+      "account": {
+        "id": "acc-nobal",
+        "name": "Checking",
+        "mask": "7777",
+        "type": "depository",
+        "subtype": "checking",
+        "shown": true,
+        "balanceCents": null,
+        "availableCents": null,
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 25000,
+        "spendableCents": null,
+        "freeToSpendCents": null,
+        "breakdown": [
+          {
+            "kind": "goal",
+            "label": "Bike",
+            "amountCents": 25000,
+            "goalId": "goal-paused"
+          }
+        ]
+      },
+      "title": "Checking ••7777",
+      "typeLabel": "Checking",
+      "balanceText": null,
+      "detailText": "Balance not reported yet",
+      "creditUsed": null,
+      "overLimit": false,
+      "accessibilityLabel": "Checking ••7777, checking, $250.00 set aside, Balance not reported yet",
+      "notInOverview": false,
+      "setAsideText": "$250.00 set aside",
+      "freeOver": false,
+      "canSetLimit": false,
+      "typeLine": "Checking",
+      "showLabel": "Show Checking ••7777 in QualitySpend",
+      "creditUsedLabel": "Checking ••7777 credit used",
+      "creditLimitHelp": "Your bank doesn't report a limit. Enter it to see how much credit is left.",
+      "breakdown": {
+        "lines": [
+          {
+            "label": "Bike",
+            "amountText": "($250.00)",
+            "kind": "subtraction"
+          }
+        ],
+        "freeLabel": "Free to spend",
+        "freeText": "Not reported yet",
+        "over": false,
+        "overText": null,
+        "accessibilityText": "Bike $250.00 set aside, free to spend not reported yet"
+      }
+    },
+    {
+      "account": {
+        "id": "acc-loc",
+        "name": "Line of credit",
+        "mask": "8080",
+        "type": "loan",
+        "subtype": "line of credit",
+        "shown": true,
+        "balanceCents": 120000,
+        "availableCents": null,
+        "creditLimitCents": 1000000,
+        "manualCreditLimitCents": null,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 0,
+        "spendableCents": null,
+        "freeToSpendCents": null,
+        "breakdown": null
+      },
+      "title": "Line of credit ••8080",
+      "typeLabel": "Line of credit loan",
+      "balanceText": "$1,200.00",
+      "detailText": "$8,800.00 available of $10,000.00",
+      "creditUsed": 0.12,
+      "overLimit": false,
+      "accessibilityLabel": "Line of credit ••8080, line of credit loan, $1,200.00 owed, $8,800.00 available of $10,000.00",
+      "notInOverview": false,
+      "setAsideText": null,
+      "freeOver": false,
+      "canSetLimit": true,
+      "typeLine": "Line of credit loan",
+      "showLabel": "Show Line of credit ••8080 in QualitySpend",
+      "creditUsedLabel": "Line of credit ••8080 credit used",
+      "creditLimitHelp": "Your bank reports $10,000.00. Enter a different limit to use yours instead.",
+      "breakdown": null
+    },
+    {
+      "account": {
+        "id": "acc-student",
+        "name": "Student loan",
+        "mask": "9090",
+        "type": "loan",
+        "subtype": "student",
+        "shown": true,
+        "balanceCents": 1250000,
+        "availableCents": 0,
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 0,
+        "spendableCents": null,
+        "freeToSpendCents": null,
+        "breakdown": null
+      },
+      "title": "Student loan ••9090",
+      "typeLabel": "Student loan",
+      "balanceText": "$12,500.00",
+      "detailText": null,
+      "creditUsed": null,
+      "overLimit": false,
+      "accessibilityLabel": "Student loan ••9090, student loan, $12,500.00 owed",
+      "notInOverview": false,
+      "setAsideText": null,
+      "freeOver": false,
+      "canSetLimit": false,
+      "typeLine": "Student loan",
+      "showLabel": "Show Student loan ••9090 in QualitySpend",
+      "creditUsedLabel": "Student loan ••9090 credit used",
+      "creditLimitHelp": "Your bank doesn't report a limit. Enter it to see how much credit is left.",
+      "breakdown": null
+    },
+    {
+      "account": {
+        "id": "acc-mortgage",
+        "name": "Home",
+        "mask": null,
+        "type": "loan",
+        "subtype": "mortgage",
+        "shown": true,
+        "balanceCents": 25000000,
+        "availableCents": null,
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 0,
+        "spendableCents": null,
+        "freeToSpendCents": null,
+        "breakdown": null
+      },
+      "title": "Home",
+      "typeLabel": "Mortgage",
+      "balanceText": "$250,000.00",
+      "detailText": null,
+      "creditUsed": null,
+      "overLimit": false,
+      "accessibilityLabel": "Home, mortgage, $250,000.00 owed",
+      "notInOverview": false,
+      "setAsideText": null,
+      "freeOver": false,
+      "canSetLimit": false,
+      "typeLine": "Mortgage",
+      "showLabel": "Show Home in QualitySpend",
+      "creditUsedLabel": "Home credit used",
+      "creditLimitHelp": "Your bank doesn't report a limit. Enter it to see how much credit is left.",
+      "breakdown": null
+    },
+    {
+      "account": {
+        "id": "acc-hsa",
+        "name": "Health savings",
+        "mask": "3131",
+        "type": "depository",
+        "subtype": "hsa",
+        "shown": true,
+        "balanceCents": 40000,
+        "availableCents": null,
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "inOverview": true,
+        "balanceUpdatedAt": null,
+        "setAsideCents": 0,
+        "spendableCents": 40000,
+        "freeToSpendCents": 40000,
+        "breakdown": null
+      },
+      "title": "Health savings ••3131",
+      "typeLabel": "HSA",
+      "balanceText": "$400.00",
+      "detailText": null,
+      "creditUsed": null,
+      "overLimit": false,
+      "accessibilityLabel": "Health savings ••3131, hsa, balance $400.00",
+      "notInOverview": false,
+      "setAsideText": null,
+      "freeOver": false,
+      "canSetLimit": false,
+      "typeLine": "HSA",
+      "showLabel": "Show Health savings ••3131 in QualitySpend",
+      "creditUsedLabel": "Health savings ••3131 credit used",
+      "creditLimitHelp": "Your bank doesn't report a limit. Enter it to see how much credit is left.",
+      "breakdown": null
+    }
+  ],
+  "words": {
+    "fixed": "Connection fixed. Syncing resumes on every device.",
+    "syncFix": "Fix the bank connection to sync again.",
+    "limitInvalid": "Enter a limit like 5,000",
+    "lastAccountLocked": "On. Can't turn off: at least one account must stay in QualitySpend",
+    "linked": [
+      {
+        "institutionName": "Baxter Credit Union",
+        "text": "Linked Baxter Credit Union. Transactions appear here and on your other devices within a few minutes."
+      },
+      {
+        "institutionName": null,
+        "text": "Linked your bank. Transactions appear here and on your other devices within a few minutes."
+      }
+    ],
+    "active": [
+      {
+        "active": 1,
+        "total": 1,
+        "summary": "1 of 1 account active",
+        "manageLabel": "Manage Plaid accounts, 1 of 1 active"
+      },
+      {
+        "active": 1,
+        "total": 2,
+        "summary": "1 of 2 accounts active",
+        "manageLabel": "Manage Plaid accounts, 1 of 2 active"
+      },
+      {
+        "active": 2,
+        "total": 2,
+        "summary": "2 of 2 accounts active",
+        "manageLabel": "Manage Plaid accounts, 2 of 2 active"
+      },
+      {
+        "active": 4,
+        "total": 9,
+        "summary": "4 of 9 accounts active",
+        "manageLabel": "Manage Plaid accounts, 4 of 9 active"
+      }
+    ]
+  }
+}

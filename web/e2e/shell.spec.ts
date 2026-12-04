@@ -4,7 +4,7 @@ import devices from "../test/fixtures/devices.json" with { type: "json" };
 import me from "../test/fixtures/me.json" with { type: "json" };
 
 /**
- * App shell + Accounts + Sign in (PLAN §8, P0): light, dark and 150% text at 1280 and 390, axe-clean, against the dev
+ * App shell + Sign in (PLAN §8, P0; Accounts has its own spec): light, dark and 150% text at 1280 and 390, axe-clean, against the dev
  * export (`pnpm build:catalog`, NEXT_PUBLIC_DEV_AUTH=1) with the API mocked from :shared's fixtures.
  */
 
@@ -98,13 +98,6 @@ async function expectNoHorizontalOverflow(page: Page) {
 
 for (const mode of MODES) {
   test.describe(`shell ${mode.name}`, () => {
-    test("Accounts matches the snapshot, is axe-clean and doesn't overflow", async ({ page }, info) => {
-      await openAccounts(page, mode.colorScheme, mode.fontScale);
-      await expect(page).toHaveScreenshot(`accounts-${info.project.name}-${mode.name}.png`, { fullPage: true });
-      await expectAxeClean(page);
-      await expectNoHorizontalOverflow(page);
-    });
-
     test("Sign in matches the snapshot, is axe-clean and doesn't overflow", async ({ page }, info) => {
       await openSignIn(page, mode.colorScheme, mode.fontScale);
       await expect(page).toHaveScreenshot(`sign-in-${info.project.name}-${mode.name}.png`, { fullPage: true });

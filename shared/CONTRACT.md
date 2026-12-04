@@ -133,6 +133,16 @@ DTOs are in `shared.api` (`QualitySpendApi.bulkUpdate` / `restoreTransactions`).
   the cards' budget/goal/retirement/connection words to `web/test/golden/overview.json`. **Intentional exception:**
   Android shows the same words from its own pluralized, localizable resources (`strings_overview.xml`,
   `common_sync_*`), so a wording change must edit both places. `loadErrorBody` has no Android equivalent.
+- **Accounts**: the sentences with a name, count or state ("2 of 2 accounts active", Manage's and Sync now's names, a
+  switch's "Show … in QualitySpend" and the last-account lock, "Credit card · Not in Overview", the credit limit helper,
+  Link's and Fix's results, Sync now's re-auth result) are `display/AccountsDisplay`; Android's `AccountsUiState` builds
+  its Kotlin-side labels from it. Exported to `web/test/golden/accounts.json` with `connectionTitle` /
+  `connectionSourceText` / `connectionDetail`, `balanceDisplay` and `setAsideBreakdown` (from the server's `breakdown`)
+  for each card and account shape; `web/test/fixtures/connections.json` (and Overview's fixture, from the same accounts)
+  carries the server's `setAsideCents` and Free to spend fields. The web words `freeToSpendCents` and `breakdown` exactly
+  as sent and never recomputes them; the local fallback in `setAsideBreakdown` / `freeToSpend` (goal edits not yet
+  refreshed, or no server lines) is Android/iOS only. **Intentional exception:** the lines Android shows from `strings_accounts.xml` / `common_sync_fix`
+  (fixed, linked, not in Overview, credit used, credit limit helper, Fix's name) must be edited in both places.
 - `POST /v1/transactions/bulk` (`BulkTransactionUpdate`): `ids` **or** `filter: TransactionFilterDto` (the list's filters as a
   body, resolved server-side over visible rows; 1,000 max, 400 `field = "filter"` above); changes `categoryId` (manual),
   `addLabelIds`, `removeLabelIds`, `markReviewed`/`reviewed` (`false` = back to Needs review), `excluded` (409

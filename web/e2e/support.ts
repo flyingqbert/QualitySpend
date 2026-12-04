@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import type { components } from "../src/api/schema";
 import { expect, type Page } from "@playwright/test";
 import budget from "../test/fixtures/budget-2026-11.json" with { type: "json" };
 import categories from "../test/fixtures/categories.json" with { type: "json" };
@@ -31,6 +32,7 @@ const CORS = {
 
 
 export type Txn = Omit<(typeof page1.items)[number], "note"> & { note: string | null };
+export type Conn = components["schemas"]["ConnectionDto"];
 export type Sent = { method: string; path: string; query: URLSearchParams; body: unknown };
 
 /** A tiny in-memory backend: lists filter and sort like the server for the fields the fixtures use; PATCH saves. */
@@ -41,11 +43,14 @@ export async function mockApi(
     delayMs?: (method: string, path: string, body: unknown) => number;
     /** What the unfiltered summary (and an unfiltered bulk) says match, as if more rows existed than are loaded. */
     allCount?: number;
+    /** The linked banks `GET /v1/connections` starts with (default: the fixture). */
+    connections?: (list: Conn[]) => Conn[];
     /** Answers first: a status + body, "hang" (never answers: a loading state), or undefined for the default. */
     override?: (method: string, path: string, query: URLSearchParams) => { status: number; body?: unknown } | "hang" | undefined;
   } = {},
 ) {
   const rows: Txn[] = (options.rows ?? ((r) => r))(structuredClone(page1.items));
+  const conns: Conn[] = (options.connections ?? ((c) => c))(structuredClone(connections) as Conn[]);
   const sent: Sent[] = [];
   const matches = (t: Txn, q: URLSearchParams) => {
     if (q.get("needsReview") === "true" && !t.needsReview) return false;
@@ -99,7 +104,30 @@ export async function mockApi(
     if (get && path === "/v1/devices") return json(200, devices);
     if (get && path === "/v1/categories") return json(200, categories);
     if (get && path === "/v1/labels") return json(200, labels);
-    if (get && path === "/v1/connections") return json(200, connections);
+    if (get && path === "/v1/connections") return json(200, conns);
+    if (req.method() === "POST" && path === "/v1/plaid/link-token") {
+      const b = body as { itemId?: string | null };
+      return json(200, { linkToken: `link-sandbox-${b.itemId ?? "new"}`, expiration: "2026-11-28T21:30:00Z" });
+    }
+    if (req.method() === "POST" && path === "/v1/plaid/exchange") return json(200, conns[0]);
+    const reauth = /^\/v1\/connections\/([^/]+)\/reauth-complete$/.exec(path);
+    if (reauth && req.method() === "POST") {
+      const c = conns.find((x) => x.id === reauth[1])!;
+      c.status = "connected";
+      return json(200, c);
+    }
+    const account = /^\/v1\/accounts\/([^/]+)$/.exec(path);
+    if (account && req.method() === "PATCH") {
+      const delay = options.delayMs?.(req.method(), path, body) ?? 0;
+      if (delay > 0) await new Promise((r) => setTimeout(r, delay));
+      const a = conns.flatMap((c) => c.accounts).find((x) => x.id === account[1])!;
+      const u = body as { shown?: boolean; inOverview?: boolean; creditLimitCents?: number; clearCreditLimit?: boolean };
+      if (typeof u.shown === "boolean") a.shown = u.shown;
+      if (typeof u.inOverview === "boolean") a.inOverview = u.inOverview;
+      if (typeof u.creditLimitCents === "number") a.manualCreditLimitCents = u.creditLimitCents;
+      if (u.clearCreditLimit) a.manualCreditLimitCents = null;
+      return json(200, a);
+    }
     if (get && path === "/v1/rules") return json(200, rules);
     if (get && path.startsWith("/v1/budgets/")) return json(200, path.endsWith("2026-11") ? budget : { ...budget, month: path.slice(-7), lines: [] });
     if (get && path === "/v1/transactions") return json(200, { items: sorted(rows.filter((t) => matches(t, url.searchParams)), url.searchParams), nextCursor: null });
@@ -198,3 +226,69 @@ export async function expectNoHorizontalOverflow(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
+
+/**
+ * How the mocked Plaid Link ends: success, closed, failed with Plaid's message, an OAuth bank's round trip, never
+ * (`hang`: Link stays loading), `create` throwing on the first session only, or the script failing to load.
+ */
+export type PlaidMode = "success" | "exit" | "exit-error" | "oauth" | "hang" | "throw-once" | "script-error";
+export const PLAID_SCRIPT = "https://cdn.plaid.com/link/v2/stable/link-initialize.js";
+export const PLAID_ERROR = "The institution is down for maintenance. Try again later.";
+
+/**
+ * Stands in for Plaid's CDN script (no network to Plaid): `window.Plaid.create` records each session (token, the
+ * OAuth return URL, and what sessionStorage held at that moment) in localStorage, then ends as [mode] says. Returns a
+ * reader for what the page loaded from cdn.plaid.com.
+ */
+export async function mockPlaid(page: Page, mode: PlaidMode) {
+  const scripts: string[] = [];
+  await page.route("https://cdn.plaid.com/**", (route) => {
+    scripts.push(route.request().url());
+    if (route.request().url() !== PLAID_SCRIPT || mode === "script-error") return route.abort();
+    return route.fulfill({ status: 200, contentType: "text/javascript", body: plaidScript(mode) });
+  });
+  return { scripts };
+}
+
+function plaidScript(mode: PlaidMode) {
+  return `
+window.Plaid = {
+  create: function (config) {
+    var log = JSON.parse(localStorage.getItem("qs.e2e.plaid") || "[]");
+    log.push({ token: config.token, receivedRedirectUri: config.receivedRedirectUri || null, stored: sessionStorage.getItem("qs.plaid.link") });
+    localStorage.setItem("qs.e2e.plaid", JSON.stringify(log));
+    var mode = ${JSON.stringify(mode)};
+    if (mode === "throw-once" && log.length === 1) throw new Error("Plaid broke");
+    return {
+      open: function () {
+        setTimeout(function () {
+          if (mode === "hang") return;
+          if (config.onLoad) config.onLoad();
+          if (mode === "oauth" && !config.receivedRedirectUri) {
+            location.assign("/plaid/oauth/?oauth_state_id=e2e-state");
+            return;
+          }
+          if (mode === "exit") return config.onExit(null, {});
+          if (mode === "exit-error") return config.onExit({ error_type: "INSTITUTION_ERROR", error_code: "INSTITUTION_DOWN", error_message: "institution down", display_message: ${JSON.stringify(PLAID_ERROR)} }, {});
+          config.onSuccess("public-sandbox-e2e", {
+            institution: { name: "Baxter Credit Union", institution_id: "ins_e2e" },
+            accounts: [{ id: "a1", name: "BCU Visa Signature", mask: "4417", type: "credit", subtype: "credit card" }],
+          });
+        }, 50);
+      },
+      exit: function () {},
+      destroy: function () {},
+    };
+  },
+};`;
+}
+
+/** Every Plaid Link session the page created (see [mockPlaid]). */
+export async function plaidSessions(page: Page): Promise<{ token: string; receivedRedirectUri: string | null; stored: string | null }[]> {
+  return page.evaluate(() => JSON.parse(localStorage.getItem("qs.e2e.plaid") || "[]"));
+}
+
+/** Any sessionStorage value holding a Plaid link token (there should be none once Link has ended). */
+export async function storedLinkTokens(page: Page): Promise<string[]> {
+  return page.evaluate(() => Object.keys(sessionStorage).filter((k) => (sessionStorage.getItem(k) ?? "").includes("link-sandbox")));
+}

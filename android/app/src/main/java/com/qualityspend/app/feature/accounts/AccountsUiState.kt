@@ -8,7 +8,8 @@ import com.qualityspend.app.core.plaid.PendingPlaidLink
 import com.qualityspend.app.ui.designsystem.components.ConnectionState
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.display.AccountBalanceDisplay
-import com.qualityspend.shared.display.Formatters
+import com.qualityspend.shared.display.AccountsDisplay
+import com.qualityspend.shared.display.connectionDetail
 import com.qualityspend.shared.display.SetAsideBreakdown
 import com.qualityspend.shared.display.balanceDisplay
 import com.qualityspend.shared.display.setAsideBreakdown
@@ -166,11 +167,11 @@ data class DevResetForm(val removeRules: Boolean = false, val removeLabels: Bool
 
 /** "4 of 9 accounts active" */
 val AccountsUiState.activeAccountsSummary: String
-    get() = "$activeAccountCount of $totalAccountCount ${if (totalAccountCount == 1) "account" else "accounts"} active"
+    get() = AccountsDisplay.activeSummary(activeAccountCount, totalAccountCount)
 
 /** TalkBack name of the card's button: "Manage Plaid accounts, 4 of 9 active". */
 val AccountsUiState.manageAccountsLabel: String
-    get() = "Manage Plaid accounts, $activeAccountCount of $totalAccountCount active"
+    get() = AccountsDisplay.manageLabel(activeAccountCount, totalAccountCount)
 
 /** Devices list open: the person's choice, else open for the normal household case (≤ 3 devices). */
 val AccountsUiState.devicesExpanded: Boolean get() = devicesExpandedOverride ?: (devices.size <= 3)
@@ -220,8 +221,8 @@ fun Account.toRowModel(shownCount: Int): AccountRowModel {
         typeLabel = typeLabel,
         shown = shown,
         canToggle = !locked,
-        accessibilityLabel = "Show $displayName in QualitySpend",
-        stateDescription = if (locked) "On. Can't turn off: at least one account must stay in QualitySpend" else null,
+        accessibilityLabel = AccountsDisplay.showLabel(displayName),
+        stateDescription = if (locked) AccountsDisplay.LAST_ACCOUNT_LOCKED else null,
     )
 }
 
@@ -238,12 +239,8 @@ fun Connection.toCardModel(now: Instant, shownCount: Int = accounts.count { it.s
             subtitle = connectionSourceText(this),
             name = institution,
             state = ConnectionState.Connected,
-            detail = when {
-                historyPending -> "Syncing your history. This can take a few minutes."
-                lastSyncedAt != null -> "Last synced ${Formatters.ago(lastSyncedAt!!, now)} · updates arrive automatically"
-                else -> "Updates arrive automatically"
-            },
-            syncLabel = "Sync now: check $title for new transactions",
+            detail = connectionDetail(this, now),
+            syncLabel = AccountsDisplay.syncLabel(title),
             accounts = rows,
         )
         ConnectionStatus.NeedsReauth -> ConnectionCardModel(
@@ -252,8 +249,8 @@ fun Connection.toCardModel(now: Instant, shownCount: Int = accounts.count { it.s
             subtitle = connectionSourceText(this),
             name = institution,
             state = ConnectionState.NeedsReauth,
-            detail = "Syncing is paused. Fix opens Plaid to sign in again; every device resumes.",
-            syncLabel = "Sync now: check $title for new transactions",
+            detail = connectionDetail(this, now),
+            syncLabel = AccountsDisplay.syncLabel(title),
             accounts = rows,
         )
     }

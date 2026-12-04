@@ -2,6 +2,7 @@
 
 import * as RadixSwitch from "@radix-ui/react-switch";
 import { useId } from "react";
+import { Icon } from "../icons/Icon";
 import styles from "./Switch.module.css";
 
 export interface SwitchProps {
@@ -30,11 +31,16 @@ export interface LabeledSwitchProps {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
+  /** Screen readers: a fuller name than the visible label ("Show Checking ••0000 in QualitySpend"). */
+  accessibilityLabel?: string;
+  /** A visible line under the description saying why it's disabled ("Keep at least one account shown"). */
+  note?: string;
 }
 
 /** Twin of QsLabeledSwitch: the label (and helper line) and the switch; clicking the label toggles it. */
-export function LabeledSwitch({ label, description, checked, onCheckedChange, disabled }: LabeledSwitchProps) {
+export function LabeledSwitch({ label, description, checked, onCheckedChange, disabled, accessibilityLabel, note }: LabeledSwitchProps) {
   const id = useId();
+  const describedBy = [description && `${id}-d`, note && `${id}-n`].filter(Boolean).join(" ") || undefined;
   return (
     <div className={styles.row}>
       <label htmlFor={id} className={styles.text}>
@@ -46,14 +52,20 @@ export function LabeledSwitch({ label, description, checked, onCheckedChange, di
             {description}
           </span>
         ) : null}
+        {note ? (
+          <span id={`${id}-n`} className={styles.note}>
+            <Icon name="Lock" size={14} className={styles.noteIcon} />
+            {note}
+          </span>
+        ) : null}
       </label>
       <Switch
         id={id}
         checked={checked}
         onCheckedChange={onCheckedChange}
         disabled={disabled}
-        aria-labelledby={`${id}-l`}
-        aria-describedby={description ? `${id}-d` : undefined} />
+        {...(accessibilityLabel ? { "aria-label": accessibilityLabel } : { "aria-labelledby": `${id}-l` })}
+        aria-describedby={describedBy} />
     </div>
   );
 }

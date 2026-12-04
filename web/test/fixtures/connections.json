@@ -46,10 +46,35 @@
         "manualCreditLimitCents": null,
         "inOverview": true,
         "balanceUpdatedAt": null,
-        "setAsideCents": 0,
-        "spendableCents": null,
-        "freeToSpendCents": null,
-        "breakdown": null
+        "setAsideCents": 470000,
+        "spendableCents": 713407,
+        "freeToSpendCents": 243407,
+        "breakdown": [
+          {
+            "kind": "balance",
+            "label": "Balance",
+            "amountCents": 718407,
+            "goalId": null
+          },
+          {
+            "kind": "pending",
+            "label": "Pending",
+            "amountCents": 5000,
+            "goalId": null
+          },
+          {
+            "kind": "goal",
+            "label": "Couch",
+            "amountCents": 170000,
+            "goalId": "goal-couch"
+          },
+          {
+            "kind": "goal",
+            "label": "Summer trip",
+            "amountCents": 300000,
+            "goalId": "goal-trip"
+          }
+        ]
       }
     ]
   }
