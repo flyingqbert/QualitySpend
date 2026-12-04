@@ -164,4 +164,78 @@ describe("TxnWriter", () => {
     expect(calls.at(-1)).toMatchObject({ method: "POST", path: "/v1/rules", init: { body: { field: "merchant", op: "is", value: "Holiday", categoryId: "cat-gas", applyToPast: true } } });
     expect(qc.getQueryState(ALL)?.isInvalidated).toBe(true); // past purchases changed on the server
   });
+
+  it("bulk patches every selected row in every list at once, and a failure puts each back where it was", async () => {
+    const { qc, row, ids } = seeded();
+    const reply = deferred();
+    const { api, calls } = fakeApi(() => reply.promise);
+    const w = new TxnWriter(api, qc);
+    const reviewBefore = ids(REVIEW);
+    const queueBefore = ids(txKeys.reviewQueue);
+    const picked = ["txn-chipotle", "txn-amazon"];
+
+    const pending = w.bulk({ ids: picked }, { kind: "reviewed", reviewed: true });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls[0]).toMatchObject({ method: "POST", path: "/v1/transactions/bulk", init: { body: { ids: picked, reviewed: true } } });
+    for (const id of picked) {
+      expect(row(ALL, id)?.needsReview).toBe(false);
+      expect(row(REVIEW, id)).toBeUndefined();
+      expect(row(txKeys.reviewQueue, id)).toBeUndefined();
+    }
+    expect(qc.getQueryData<Txn>(txKeys.one("txn-chipotle"))?.needsReview).toBe(false);
+
+    reply.resolve(fail());
+    const r = await pending;
+    expect(r.ok).toBe(false);
+    expect(ids(REVIEW)).toEqual(reviewBefore);
+    expect(ids(txKeys.reviewQueue)).toEqual(queueBefore);
+    for (const id of picked) expect(row(ALL, id)).toEqual(byId(id));
+    expect(qc.getQueryData<Txn>(txKeys.one("txn-chipotle"))).toEqual(byId("txn-chipotle"));
+  });
+
+  it("bulk by filter sends the filter and the count shown, patches that list's loaded rows, and refetches lists after", async () => {
+    const { qc, row } = seeded();
+    const { api, calls } = fakeApi(() => ok({ updated: 2, previous: [] }));
+    const w = new TxnWriter(api, qc);
+    const dining = { ...EMPTY_FILTER, category: ["cat-dining"] };
+    const diningIds = rows.filter((t) => t.categoryId === "cat-dining").map((t) => t.id);
+
+    const r = await w.bulk({ filter: dining, expectedCount: 2 }, { kind: "addLabel", labelId: "lbl-kids" });
+    expect(r.ok).toBe(true);
+    expect(calls[0]!.init.body).toMatchObject({ filter: { category: ["cat-dining"], needsReview: null, search: null, overview: false }, expectedCount: 2, addLabelIds: ["lbl-kids"] });
+    expect(calls[0]!.init.body).not.toHaveProperty("ids");
+    for (const id of diningIds) expect(row(ALL, id)?.labelIds).toContain("lbl-kids");
+    expect(qc.getQueryState(ALL)?.isInvalidated).toBe(true);
+    expect(qc.getQueryState(txKeys.reviewQueue)?.isInvalidated).toBe(true);
+  });
+
+  it("a bulk category is manual and drops the rule link; Undo sends the previous state back (rule link included) and shows the server's rows", async () => {
+    const { qc, row } = seeded();
+    const holiday = byId("txn-holiday");
+    expect(holiday).toMatchObject({ categorySource: "rule", ruleId: "rule-holiday" });
+    const previous = [{ id: holiday.id, categoryId: holiday.categoryId, categorySource: holiday.categorySource, ruleId: holiday.ruleId, excluded: false, needsReview: holiday.needsReview, labelIds: holiday.labelIds }];
+    const { api, calls } = fakeApi((c) =>
+      c.path === "/v1/transactions/bulk" ? ok({ updated: 1, previous }) : ok({ restored: 1, skipped: 0, items: [holiday] }),
+    );
+    const w = new TxnWriter(api, qc);
+
+    const r = await w.bulk({ ids: [holiday.id] }, { kind: "category", categoryId: "cat-groceries" });
+    expect(row(ALL, holiday.id)).toMatchObject({ categoryId: "cat-groceries", categorySource: "manual", ruleId: null });
+    expect(r.ok && r.value.previous).toEqual(previous);
+
+    const u = await w.restoreMany(r.ok ? r.value.previous : []);
+    expect(u.ok && u.value).toMatchObject({ restored: 1, skipped: 0 });
+    expect(calls[1]).toMatchObject({ method: "POST", path: "/v1/transactions/restore", init: { body: { items: previous } } });
+    expect(row(ALL, holiday.id)).toEqual(holiday);
+  });
+
+  it("single-row Undo keeps a rule-filed row's rule link", async () => {
+    const { qc } = seeded();
+    const holiday = byId("txn-holiday");
+    const { api, calls } = fakeApi(() => ok({ restored: 1, skipped: 0, items: [holiday] }));
+    await new TxnWriter(api, qc).restore(holiday);
+    expect(calls[0]!.init.body).toEqual({
+      items: [{ id: holiday.id, categoryId: holiday.categoryId, categorySource: "rule", ruleId: "rule-holiday", excluded: holiday.excluded, needsReview: holiday.needsReview, labelIds: holiday.labelIds }],
+    });
+  });
 });

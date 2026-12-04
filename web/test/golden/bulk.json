@@ -1,0 +1,281 @@
+{
+  "max": 1000,
+  "words": {
+    "setCategory": "Set category",
+    "labels": "Labels",
+    "markReviewed": "Mark reviewed",
+    "more": "More",
+    "clear": "Clear",
+    "needsReview": "Back to Needs review",
+    "exclude": "Leave out of budgets",
+    "include": "Count in budgets",
+    "addLabel": "Add a label",
+    "removeLabel": "Remove a label",
+    "toolbarLabel": "Selected transactions",
+    "nothingChanged": "Nothing to change. The list may have changed."
+  },
+  "selectLabels": [
+    {
+      "id": "txn-cub",
+      "text": "Select Cub Foods, $86.42"
+    },
+    {
+      "id": "txn-holiday",
+      "text": "Select Holiday Station, $41.07"
+    },
+    {
+      "id": "txn-chipotle",
+      "text": "Select Chipotle, $23.85"
+    },
+    {
+      "id": "txn-target",
+      "text": "Select Target, $64.19"
+    },
+    {
+      "id": "txn-costco",
+      "text": "Select Costco, $212.63"
+    },
+    {
+      "id": "txn-amazon",
+      "text": "Select Amazon, $34.99"
+    },
+    {
+      "id": "txn-amc",
+      "text": "Select AMC Theatres, $48.00"
+    },
+    {
+      "id": "txn-wps",
+      "text": "Select Wayzata Public Schools, $55.00"
+    },
+    {
+      "id": "txn-caribou",
+      "text": "Select Caribou Coffee, $6.45"
+    },
+    {
+      "id": "txn-walgreens",
+      "text": "Select Walgreens, $18.37"
+    },
+    {
+      "id": "txn-speedway",
+      "text": "Select Speedway, $38.50"
+    },
+    {
+      "id": "txn-barnes",
+      "text": "Select Barnes & Noble, $27.94"
+    }
+  ],
+  "counts": [
+    {
+      "n": 0,
+      "selectShown": "Select all 0 shown",
+      "selected": "0 selected",
+      "selectAllMatching": "Select all 0 matching",
+      "allMatchingSelected": "All 0 matching selected",
+      "tooManyMatching": "0 match. Narrow the filters to change up to 1,000 at once.",
+      "filed": "Filed 0 as Groceries.",
+      "labelAdded": "Added Kids to 0.",
+      "labelRemoved": "Removed Kids from 0.",
+      "markedReviewed": "Marked 0 reviewed.",
+      "movedToNeedsReview": "Moved 0 back to Needs review.",
+      "excluded": "Left 0 out of budgets.",
+      "included": "Counted 0 in budgets again."
+    },
+    {
+      "n": 1,
+      "selectShown": "Select all 1 shown",
+      "selected": "1 selected",
+      "selectAllMatching": "Select all 1 matching",
+      "allMatchingSelected": "All 1 matching selected",
+      "tooManyMatching": "1 match. Narrow the filters to change up to 1,000 at once.",
+      "filed": "Filed 1 as Groceries.",
+      "labelAdded": "Added Kids to 1.",
+      "labelRemoved": "Removed Kids from 1.",
+      "markedReviewed": "Marked 1 reviewed.",
+      "movedToNeedsReview": "Moved 1 back to Needs review.",
+      "excluded": "Left 1 out of budgets.",
+      "included": "Counted 1 in budgets again."
+    },
+    {
+      "n": 3,
+      "selectShown": "Select all 3 shown",
+      "selected": "3 selected",
+      "selectAllMatching": "Select all 3 matching",
+      "allMatchingSelected": "All 3 matching selected",
+      "tooManyMatching": "3 match. Narrow the filters to change up to 1,000 at once.",
+      "filed": "Filed 3 as Groceries.",
+      "labelAdded": "Added Kids to 3.",
+      "labelRemoved": "Removed Kids from 3.",
+      "markedReviewed": "Marked 3 reviewed.",
+      "movedToNeedsReview": "Moved 3 back to Needs review.",
+      "excluded": "Left 3 out of budgets.",
+      "included": "Counted 3 in budgets again."
+    },
+    {
+      "n": 12,
+      "selectShown": "Select all 12 shown",
+      "selected": "12 selected",
+      "selectAllMatching": "Select all 12 matching",
+      "allMatchingSelected": "All 12 matching selected",
+      "tooManyMatching": "12 match. Narrow the filters to change up to 1,000 at once.",
+      "filed": "Filed 12 as Groceries.",
+      "labelAdded": "Added Kids to 12.",
+      "labelRemoved": "Removed Kids from 12.",
+      "markedReviewed": "Marked 12 reviewed.",
+      "movedToNeedsReview": "Moved 12 back to Needs review.",
+      "excluded": "Left 12 out of budgets.",
+      "included": "Counted 12 in budgets again."
+    },
+    {
+      "n": 214,
+      "selectShown": "Select all 214 shown",
+      "selected": "214 selected",
+      "selectAllMatching": "Select all 214 matching",
+      "allMatchingSelected": "All 214 matching selected",
+      "tooManyMatching": "214 match. Narrow the filters to change up to 1,000 at once.",
+      "filed": "Filed 214 as Groceries.",
+      "labelAdded": "Added Kids to 214.",
+      "labelRemoved": "Removed Kids from 214.",
+      "markedReviewed": "Marked 214 reviewed.",
+      "movedToNeedsReview": "Moved 214 back to Needs review.",
+      "excluded": "Left 214 out of budgets.",
+      "included": "Counted 214 in budgets again."
+    },
+    {
+      "n": 999,
+      "selectShown": "Select all 999 shown",
+      "selected": "999 selected",
+      "selectAllMatching": "Select all 999 matching",
+      "allMatchingSelected": "All 999 matching selected",
+      "tooManyMatching": "999 match. Narrow the filters to change up to 1,000 at once.",
+      "filed": "Filed 999 as Groceries.",
+      "labelAdded": "Added Kids to 999.",
+      "labelRemoved": "Removed Kids from 999.",
+      "markedReviewed": "Marked 999 reviewed.",
+      "movedToNeedsReview": "Moved 999 back to Needs review.",
+      "excluded": "Left 999 out of budgets.",
+      "included": "Counted 999 in budgets again."
+    },
+    {
+      "n": 1000,
+      "selectShown": "Select all 1000 shown",
+      "selected": "1000 selected",
+      "selectAllMatching": "Select all 1,000 matching",
+      "allMatchingSelected": "All 1,000 matching selected",
+      "tooManyMatching": "1,000 match. Narrow the filters to change up to 1,000 at once.",
+      "filed": "Filed 1,000 as Groceries.",
+      "labelAdded": "Added Kids to 1,000.",
+      "labelRemoved": "Removed Kids from 1,000.",
+      "markedReviewed": "Marked 1,000 reviewed.",
+      "movedToNeedsReview": "Moved 1,000 back to Needs review.",
+      "excluded": "Left 1,000 out of budgets.",
+      "included": "Counted 1,000 in budgets again."
+    },
+    {
+      "n": 1001,
+      "selectShown": "Select all 1001 shown",
+      "selected": "1001 selected",
+      "selectAllMatching": "Select all 1,001 matching",
+      "allMatchingSelected": "All 1,001 matching selected",
+      "tooManyMatching": "1,001 match. Narrow the filters to change up to 1,000 at once.",
+      "filed": "Filed 1,001 as Groceries.",
+      "labelAdded": "Added Kids to 1,001.",
+      "labelRemoved": "Removed Kids from 1,001.",
+      "markedReviewed": "Marked 1,001 reviewed.",
+      "movedToNeedsReview": "Moved 1,001 back to Needs review.",
+      "excluded": "Left 1,001 out of budgets.",
+      "included": "Counted 1,001 in budgets again."
+    },
+    {
+      "n": 1214,
+      "selectShown": "Select all 1214 shown",
+      "selected": "1214 selected",
+      "selectAllMatching": "Select all 1,214 matching",
+      "allMatchingSelected": "All 1,214 matching selected",
+      "tooManyMatching": "1,214 match. Narrow the filters to change up to 1,000 at once.",
+      "filed": "Filed 1,214 as Groceries.",
+      "labelAdded": "Added Kids to 1,214.",
+      "labelRemoved": "Removed Kids from 1,214.",
+      "markedReviewed": "Marked 1,214 reviewed.",
+      "movedToNeedsReview": "Moved 1,214 back to Needs review.",
+      "excluded": "Left 1,214 out of budgets.",
+      "included": "Counted 1,214 in budgets again."
+    },
+    {
+      "n": 12345,
+      "selectShown": "Select all 12345 shown",
+      "selected": "12345 selected",
+      "selectAllMatching": "Select all 12,345 matching",
+      "allMatchingSelected": "All 12,345 matching selected",
+      "tooManyMatching": "12,345 match. Narrow the filters to change up to 1,000 at once.",
+      "filed": "Filed 12,345 as Groceries.",
+      "labelAdded": "Added Kids to 12,345.",
+      "labelRemoved": "Removed Kids from 12,345.",
+      "markedReviewed": "Marked 12,345 reviewed.",
+      "movedToNeedsReview": "Moved 12,345 back to Needs review.",
+      "excluded": "Left 12,345 out of budgets.",
+      "included": "Counted 12,345 in budgets again."
+    }
+  ],
+  "amounts": [
+    {
+      "cents": [],
+      "text": null
+    },
+    {
+      "cents": [
+        8642
+      ],
+      "text": "$86.42"
+    },
+    {
+      "cents": [
+        8642,
+        21263,
+        4107
+      ],
+      "text": "$86.42 · $212.63 · $41.07"
+    },
+    {
+      "cents": [
+        8642,
+        21263,
+        4107,
+        2385
+      ],
+      "text": null
+    },
+    {
+      "cents": [
+        -125000
+      ],
+      "text": "-$1,250.00"
+    }
+  ],
+  "undone": [
+    {
+      "restored": 3,
+      "skipped": 0,
+      "text": "Put 3 back."
+    },
+    {
+      "restored": 2,
+      "skipped": 1,
+      "text": "Put 2 back. 1 couldn't be: it's gone or hidden now."
+    },
+    {
+      "restored": 0,
+      "skipped": 2,
+      "text": "Put 0 back. 2 couldn't be: they're gone or hidden now."
+    },
+    {
+      "restored": 1000,
+      "skipped": 0,
+      "text": "Put 1,000 back."
+    },
+    {
+      "restored": 998,
+      "skipped": 2,
+      "text": "Put 998 back. 2 couldn't be: they're gone or hidden now."
+    }
+  ]
+}

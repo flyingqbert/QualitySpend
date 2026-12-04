@@ -19,6 +19,23 @@ export class WriteQueue {
     return next;
   }
 
+  /**
+   * One write that touches every id in [ids] (a bulk change): runs after every earlier write to any of them has settled,
+   * and later writes to any of them wait for it.
+   */
+  runAll<T>(ids: readonly string[], fn: () => Promise<T>): Promise<T> {
+    const unique = [...new Set(ids)];
+    const prev = Promise.all(unique.map((id) => this.tails.get(id) ?? Promise.resolve()));
+    this.running++;
+    const next = prev.then(fn, fn).finally(() => {
+      this.running--;
+      for (const id of unique) if (this.tails.get(id) === tail) this.tails.delete(id);
+    });
+    const tail = next.catch(() => undefined);
+    for (const id of unique) this.tails.set(id, tail);
+    return next;
+  }
+
   /** No write is queued or in flight (for any id). */
   get idle(): boolean {
     return this.running === 0;

@@ -1,16 +1,19 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useAccounts, useCategories, useLabels, useTransaction, useTransactionSummary, useTransactions } from "@/data/transactions";
 import { defaultOrder, EMPTY_FILTER, effectiveOrder, filterFromParams, filterToParams, isNarrowed, type SortKey, type TxnFilter } from "@/data/txnFilter";
 import { count, formatMoney } from "@/display";
 import { PageHeader } from "@/shell/AppShell";
 import { EmptyState, ErrorState, focusRow, InlineErrorBanner, Sheet, SkeletonList, Spinner, SplitPane, TextField, useMediaQuery } from "@/ui";
+import { inShortcutScope, selectionKey } from "@/ui/keys";
+import { BulkActions } from "./BulkActions";
 import { categoryUsage, lookups } from "./rowModel";
 import { TransactionDetail } from "./TransactionDetail";
 import { TransactionFilters } from "./TransactionFilters";
-import { TransactionList, TransactionTable, type ViewHandle } from "./TransactionViews";
+import { NO_SELECTION, selectedCount, selectRange, toggle, toggleShown, type Selection } from "./selection";
+import { displayOrder, TransactionList, TransactionTable, type ViewHandle, type ViewSelection } from "./TransactionViews";
 import styles from "./TransactionsScreen.module.css";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -72,13 +75,64 @@ export function TransactionsScreen() {
     }
   }, [returnTo, openId]);
 
+  // Bulk selection: kept per filter (sorting keeps it; any other filter change starts over).
+  const selectionKeyOf = filterToParams({ ...filter, sort: "date", order: null }).toString();
+  const [selectionState, setSelectionState] = useState<{ key: string; s: Selection }>({ key: selectionKeyOf, s: NO_SELECTION });
+  const selection = selectionState.key === selectionKeyOf ? selectionState.s : NO_SELECTION;
+  const setSelection = useCallback((s: Selection) => setSelectionState({ key: selectionKeyOf, s }), [selectionKeyOf]);
+  const order = useMemo(() => displayOrder(rows, filter, today), [rows, filter, today]);
+  const matching = summary.data?.count ?? null;
+  const selecting = selectedCount(selection, order, matching) > 0;
+  const [categoryRequest, setCategoryRequest] = useState(0);
+
+  const viewSelection: ViewSelection = {
+    isSelected: (id) => selection.ids.has(id),
+    onToggle: (id, checked, shift) => setSelection(shift && checked ? selectRange(selection, id, order) : toggle(selection, id, checked)),
+    allShown: order.length > 0 && order.every((id) => selection.ids.has(id)),
+    someShown: order.some((id) => selection.ids.has(id)),
+    onToggleShown: () => setSelection(toggleShown(selection, order)),
+  };
+
+  /** After the bar closes: focus back on the last toggled row (else the first), once the bar and any sheet are gone. */
+  const focusList = useCallback(
+    (anchor: string | null) => {
+      window.setTimeout(() => {
+        const container = view.current?.container ?? null;
+        if (anchor && focusRow(container, anchor)) return;
+        container?.querySelector<HTMLElement>("[data-row]")?.focus();
+      }, 0);
+    },
+    [],
+  );
+
+  /** X / Shift+X on a row, B with a selection, Esc anywhere in the list (PLAN §2 keyboard model). */
+  const onListKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.defaultPrevented) return;
+    const k = selectionKey(e);
+    if (!k) return;
+    const target = e.target as HTMLElement;
+    if (k.kind === "clear") {
+      if (!selecting || target.closest("input:not([type='checkbox']), textarea, [role='dialog']")) return;
+      e.preventDefault();
+      setSelection({ ...NO_SELECTION, anchor: selection.anchor });
+      return;
+    }
+    if (!inShortcutScope(target)) return;
+    const id = target.closest<HTMLElement>("[data-row]")?.dataset.id;
+    if (!id) return;
+    e.preventDefault();
+    if (k.kind === "toggle") setSelection(toggle(selection, id));
+    else if (k.kind === "range") setSelection(selectRange(selection, id, order));
+    else if (selecting) setCategoryRequest((n) => n + 1);
+  };
+
   const onSort = (key: SortKey) => {
     const order = filter.sort === key ? (effectiveOrder(filter) === "asc" ? "desc" : "asc") : defaultOrder(key);
     setFilter({ ...filter, sort: key, order });
   };
 
   const detailInPane = !!openId && split;
-  const viewProps = { rows, filter, lookups: lk, today, openId, onOpen: open };
+  const viewProps = { rows, filter, lookups: lk, today, openId, onOpen: open, selection: viewSelection };
   const body = (() => {
     if (!list.data) {
       return list.error ? (
@@ -102,7 +156,7 @@ export function TransactionsScreen() {
   const listColumn = (
     <div className={styles.listColumn}>
       {list.data && list.error ? <InlineErrorBanner message={list.error.readMessage} onRetry={() => void list.refetch()} /> : null}
-      {body}
+      <div onKeyDown={onListKeyDown}>{body}</div>
       {rows.length > 0 ? <LoadMore hasMore={!!list.hasNextPage} loading={list.isFetchingNextPage} onMore={() => void list.fetchNextPage()} /> : null}
       {list.data ? <SummaryFooter loaded={rows.length} summary={summary.data} hasMore={!!list.hasNextPage} failed={!!summary.error && !summary.data} /> : null}
     </div>
@@ -111,15 +165,32 @@ export function TransactionsScreen() {
   return (
     <>
       <PageHeader title="Transactions" actions={<SearchField value={filter.q} onSearch={(q) => setFilter({ ...filter, q })} />} />
-      <TransactionFilters
-        filter={filter}
-        onChange={setFilter}
-        reviewCount={reviewSummary.data?.count}
-        categories={categories.data ?? []}
-        labels={labels.data ?? []}
-        accounts={accounts.data ?? []}
-        today={today}
-      />
+      {/* While rows are selected the bulk bar takes the filter row's place (wireframe 3). */}
+      {selecting ? (
+        <BulkActions
+          selection={selection}
+          onSelectionChange={setSelection}
+          order={order}
+          rows={rows}
+          filter={filter}
+          matching={matching}
+          categories={categories.data ?? []}
+          labels={labels.data ?? []}
+          showKeys={wide}
+          categoryRequest={categoryRequest}
+          onDone={() => focusList(selection.anchor)}
+        />
+      ) : (
+        <TransactionFilters
+          filter={filter}
+          onChange={setFilter}
+          reviewCount={reviewSummary.data?.count}
+          categories={categories.data ?? []}
+          labels={labels.data ?? []}
+          accounts={accounts.data ?? []}
+          today={today}
+        />
+      )}
       <SplitPane
         list={listColumn}
         detail={

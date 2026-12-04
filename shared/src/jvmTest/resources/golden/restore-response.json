@@ -33,7 +33,8 @@
         "goalName": "Vacation",
         "entryId": "entry-9",
         "amountCents": -4217
-      }
+      },
+      "ruleId": null
     }
   ]
 }

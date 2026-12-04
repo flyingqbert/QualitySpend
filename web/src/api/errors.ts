@@ -81,6 +81,8 @@ export function fromCode(status: number, code: string | null | undefined, messag
       return same("validation", message ?? "This goal is complete. Reopen it to change its history.", { field: null });
     case "already_paid":
       return same("validation", message ?? "That purchase is already paid from a goal.", { field: null });
+    case "count_changed":
+      return same("validation", message ?? "The list changed. Check it and try again.", { field: null });
   }
   switch (status) {
     case 401:

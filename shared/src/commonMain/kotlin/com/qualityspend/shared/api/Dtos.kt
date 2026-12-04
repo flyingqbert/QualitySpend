@@ -180,6 +180,11 @@ data class TransactionDto(
     val splits: List<SplitDto>,
     /** Paid from a savings goal: left out of budgets and Overview spending in full. Null otherwise. */
     val paidFromGoal: PaidFromGoalDto? = null,
+    /**
+     * The rule that filed it when [categorySource] is `rule` (null otherwise, or when that rule was deleted). Undo sends
+     * it back in a [TransactionSnapshotDto], so a restored row keeps its rule link.
+     */
+    val ruleId: String? = null,
 )
 
 /** A purchase paid from savings: which goal, and what the goal's `paid` ledger entry took (at most what was saved). */
@@ -239,6 +244,11 @@ data class BulkTransactionUpdate(
     val reviewed: Boolean? = null,
     /** Not spending (card payment, transfer, income) or back to spending. */
     val excluded: Boolean? = null,
+    /**
+     * With [filter] only: how many rows the client showed as matching ("Select all 214 matching"). When the filter now
+     * matches a different number the change is refused (409 `count_changed`), so it never touches rows nobody saw.
+     */
+    val expectedCount: Int? = null,
 )
 
 /** The `GET /v1/transactions` filters as a body (bulk "Select all N matching"). Same meaning as the query parameters. */

@@ -47,7 +47,7 @@ import {
   useToast,
   useToastClearance,
 } from "@/ui";
-import { reviewKey, SHORTCUT_SCOPE } from "../review/reviewKeys";
+import { reviewKey, SHORTCUT_SCOPE } from "@/ui/keys";
 import { alwaysRuleText, capInline, categoryOptions, categorySourceText, metaLine, type CategoryOption } from "./rowModel";
 import styles from "./TransactionDetail.module.css";
 

@@ -1139,6 +1139,8 @@ export interface components {
             markReviewed?: boolean;
             reviewed?: boolean | null;
             excluded?: boolean | null;
+            /** Format: int32 */
+            expectedCount?: number | null;
         };
         BulkUpdateResponse: {
             /** Format: int32 */
@@ -1811,6 +1813,7 @@ export interface components {
             labelIds: string[];
             splits: components["schemas"]["SplitDto"][];
             paidFromGoal: components["schemas"]["PaidFromGoalDto"] | null;
+            ruleId: string | null;
         };
         TransactionFilterDto: {
             month?: string | null;
@@ -4397,7 +4400,7 @@ export interface operations {
             };
             400: components["responses"]["E400"];
             401: components["responses"]["E401"];
-            /** @description Conflict: paid_from_savings */
+            /** @description Conflict: paid_from_savings, count_changed */
             409: {
                 headers: {
                     [name: string]: unknown;

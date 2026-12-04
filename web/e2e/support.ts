@@ -32,7 +32,15 @@ export type Txn = Omit<(typeof page1.items)[number], "note"> & { note: string | 
 export type Sent = { method: string; path: string; query: URLSearchParams; body: unknown };
 
 /** A tiny in-memory backend: lists filter and sort like the server for the fields the fixtures use; PATCH saves. */
-export async function mockApi(page: Page, options: { rows?: (rows: Txn[]) => Txn[]; delayMs?: (method: string, path: string, body: unknown) => number } = {}) {
+export async function mockApi(
+  page: Page,
+  options: {
+    rows?: (rows: Txn[]) => Txn[];
+    delayMs?: (method: string, path: string, body: unknown) => number;
+    /** What the unfiltered summary (and an unfiltered bulk) says match, as if more rows existed than are loaded. */
+    allCount?: number;
+  } = {},
+) {
   const rows: Txn[] = (options.rows ?? ((r) => r))(structuredClone(page1.items));
   const sent: Sent[] = [];
   const matches = (t: Txn, q: URLSearchParams) => {
@@ -72,7 +80,8 @@ export async function mockApi(page: Page, options: { rows?: (rows: Txn[]) => Txn
     if (get && path === "/v1/transactions") return json(200, { items: sorted(rows.filter((t) => matches(t, url.searchParams)), url.searchParams), nextCursor: null });
     if (get && path === "/v1/transactions/summary") {
       const m = rows.filter((t) => matches(t, url.searchParams));
-      return json(200, { count: m.length, totalCents: m.filter((t) => !t.excluded).reduce((s, t) => s + t.amountCents, 0), excludedCount: m.filter((t) => t.excluded).length });
+      const count = options.allCount !== undefined && url.searchParams.size === 0 ? options.allCount : m.length;
+      return json(200, { count, totalCents: m.filter((t) => !t.excluded).reduce((s, t) => s + t.amountCents, 0), excludedCount: m.filter((t) => t.excluded).length });
     }
     const one = /^\/v1\/transactions\/([^/]+)$/.exec(path);
     if (one && get) return json(200, rows.find((t) => t.id === one[1]));
@@ -94,12 +103,47 @@ export async function mockApi(page: Page, options: { rows?: (rows: Txn[]) => Txn
     if (req.method() === "POST" && path === "/v1/transactions/restore") {
       const items = (body as { items: (Partial<Txn> & { id: string })[] }).items.map((snap) => {
         const i = rows.findIndex((t) => t.id === snap.id);
-        const fields: Partial<Txn> & { ruleId?: unknown } = { ...snap };
-        delete fields.ruleId;
-        rows[i] = { ...rows[i]!, ...fields };
+        rows[i] = { ...rows[i]!, ...snap };
         return rows[i];
       });
-      return json(200, { items });
+      return json(200, { restored: items.length, skipped: 0, items });
+    }
+    if (req.method() === "POST" && path === "/v1/transactions/bulk") {
+      const b = body as {
+        ids?: string[];
+        filter?: { search?: string | null; needsReview?: boolean | null; pending?: boolean | null; category?: string[] } | null;
+        expectedCount?: number | null;
+        categoryId?: string | null;
+        addLabelIds?: string[];
+        removeLabelIds?: string[];
+        reviewed?: boolean | null;
+        excluded?: boolean | null;
+      };
+      let targets: Txn[];
+      if (b.filter) {
+        const q = new URLSearchParams();
+        if (b.filter.search) q.set("search", b.filter.search);
+        if (b.filter.needsReview) q.set("needsReview", "true");
+        if (b.filter.pending) q.set("pending", "true");
+        for (const c of b.filter.category ?? []) q.append("category", c);
+        targets = rows.filter((t) => matches(t, q));
+        const count = options.allCount !== undefined && q.size === 0 ? options.allCount : targets.length;
+        if (b.expectedCount != null && b.expectedCount !== count) {
+          return json(409, { code: "count_changed", message: `The list changed: ${count} transactions match now, not ${b.expectedCount}. Check it and try again.`, field: null });
+        }
+      } else targets = rows.filter((t) => b.ids?.includes(t.id));
+      const previous = targets.map((t) => ({ id: t.id, categoryId: t.categoryId, categorySource: t.categorySource, ruleId: t.ruleId, excluded: t.excluded, needsReview: t.needsReview, labelIds: t.labelIds }));
+      for (const t of targets) {
+        const i = rows.indexOf(t);
+        const n = { ...t };
+        if (b.categoryId) Object.assign(n, { categoryId: b.categoryId, categorySource: "manual", ruleId: null });
+        if (b.addLabelIds?.length) n.labelIds = [...new Set([...n.labelIds, ...b.addLabelIds])];
+        if (b.removeLabelIds?.length) n.labelIds = n.labelIds.filter((l) => !b.removeLabelIds!.includes(l));
+        if (typeof b.reviewed === "boolean") n.needsReview = !b.reviewed;
+        if (typeof b.excluded === "boolean") n.excluded = b.excluded;
+        rows[i] = n;
+      }
+      return json(200, { updated: targets.length, previous });
     }
     if (req.method() === "POST" && path === "/v1/rules") {
       const b = body as { field: string; op: string; value: string; categoryId: string };

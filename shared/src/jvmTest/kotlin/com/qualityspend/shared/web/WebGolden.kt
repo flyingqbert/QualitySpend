@@ -17,6 +17,7 @@ import com.qualityspend.shared.api.MeResponse
 import com.qualityspend.shared.api.QualitySpendJson
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.display.DateFilter
+import com.qualityspend.shared.display.BulkDisplay
 import com.qualityspend.shared.display.ReviewDisplay
 import com.qualityspend.shared.display.Formatters
 import com.qualityspend.shared.display.accessibilityText
@@ -36,6 +37,8 @@ import com.qualityspend.shared.model.Device
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.PaidFromGoal
 import com.qualityspend.shared.model.Rule
+import com.qualityspend.shared.model.RuleField
+import com.qualityspend.shared.model.RuleOp
 import com.qualityspend.shared.model.Transaction
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -75,6 +78,7 @@ object WebGolden {
         "web/test/fixtures/devices.json" to pretty(QualitySpendJson.encodeToJsonElement(webDevices())),
         "web/test/golden/transactions.json" to pretty(transactionDisplay()),
         "web/test/golden/review.json" to pretty(reviewDisplay()),
+        "web/test/golden/bulk.json" to pretty(bulkDisplay()),
         "web/test/fixtures/transactions.json" to pretty(QualitySpendJson.encodeToJsonElement(TransactionPage(data.transactions.map { it.toWire() }, null))),
         "web/test/fixtures/transactions-summary.json" to pretty(QualitySpendJson.encodeToJsonElement(summaryOf(data.transactions))),
         "web/test/fixtures/categories.json" to pretty(QualitySpendJson.encodeToJsonElement(data.categories.map { it.toWire() })),
@@ -90,7 +94,16 @@ object WebGolden {
         id, accountId, date.toString(), merchant, amount.cents, pending, categoryId, categorySource.wire, plaidCategory,
         excluded, needsReview, note, labelIds, splits.map { SplitDto(it.categoryId, it.amount.cents) },
         paidFromGoal?.let { PaidFromGoalDto(it.goalId, it.goalName, it.entryId, it.amount.cents) },
+        ruleId = filingRule()?.id,
     )
+
+    /** The rule that filed a `rule` row: the first (by position) Merchant rule for its category that matches it. */
+    private fun Transaction.filingRule(): Rule? = if (categorySource != CategorySource.Rule) null else data.rules
+        .sortedBy { it.position }
+        .firstOrNull { r ->
+            r.categoryId == categoryId && r.field == RuleField.Merchant &&
+                if (r.op == RuleOp.Is) merchant.equals(r.value, ignoreCase = true) else merchant.contains(r.value, ignoreCase = true)
+        }
 
     /** `GET /v1/transactions/summary`: every row counted; the total leaves out excluded rows (TransactionService.summary). */
     private fun summaryOf(ts: List<Transaction>) =
@@ -327,6 +340,53 @@ object WebGolden {
         })
     }
 
+    // ---------- Bulk bar: checkbox labels, the bar, "Select all N matching", the toast and Undo ----------
+
+    private fun bulkDisplay(): JsonObject = buildJsonObject {
+        val nameOf = { id: String? -> id?.let { cid -> data.categories.first { it.id == cid }.name } }
+        put("max", BulkDisplay.MAX)
+        put("words", buildJsonObject {
+            put("setCategory", BulkDisplay.SET_CATEGORY); put("labels", BulkDisplay.LABELS); put("markReviewed", BulkDisplay.MARK_REVIEWED)
+            put("more", BulkDisplay.MORE); put("clear", BulkDisplay.CLEAR); put("needsReview", BulkDisplay.NEEDS_REVIEW)
+            put("exclude", BulkDisplay.EXCLUDE); put("include", BulkDisplay.INCLUDE); put("addLabel", BulkDisplay.ADD_LABEL)
+            put("removeLabel", BulkDisplay.REMOVE_LABEL); put("toolbarLabel", BulkDisplay.TOOLBAR_LABEL)
+            put("nothingChanged", BulkDisplay.NOTHING_CHANGED)
+        })
+        put("selectLabels", buildJsonArray {
+            data.transactions.forEach { t ->
+                add(buildJsonObject { put("id", t.id); put("text", BulkDisplay.selectLabel(t.merchant, t.amount)) })
+            }
+        })
+        val counts = listOf(0, 1, 3, 12, 214, 999, 1000, 1001, 1214, 12345)
+        put("counts", buildJsonArray {
+            counts.forEach { n ->
+                add(buildJsonObject {
+                    put("n", n)
+                    put("selectShown", BulkDisplay.selectShownLabel(n)); put("selected", BulkDisplay.selectedCount(n))
+                    put("selectAllMatching", BulkDisplay.selectAllMatching(n)); put("allMatchingSelected", BulkDisplay.allMatchingSelected(n))
+                    put("tooManyMatching", BulkDisplay.tooManyMatching(n))
+                    put("filed", BulkDisplay.filed(n, nameOf(FakeQualitySpendData.CAT_GROCERIES)!!))
+                    put("labelAdded", BulkDisplay.labelAdded(n, "Kids")); put("labelRemoved", BulkDisplay.labelRemoved(n, "Kids"))
+                    put("markedReviewed", BulkDisplay.markedReviewed(n)); put("movedToNeedsReview", BulkDisplay.movedToNeedsReview(n))
+                    put("excluded", BulkDisplay.excluded(n)); put("included", BulkDisplay.included(n))
+                })
+            }
+        })
+        put("amounts", buildJsonArray {
+            listOf(emptyList(), listOf(8642L), listOf(8642L, 21263L, 4107L), listOf(8642L, 21263L, 4107L, 2385L), listOf(-125000L)).forEach { cs ->
+                add(buildJsonObject {
+                    put("cents", buildJsonArray { cs.forEach { add(JsonPrimitive(it)) } })
+                    put("text", BulkDisplay.selectedAmounts(cs.map(::Money)))
+                })
+            }
+        })
+        put("undone", buildJsonArray {
+            listOf(3 to 0, 2 to 1, 0 to 2, 1000 to 0, 998 to 2).forEach { (restored, skipped) ->
+                add(buildJsonObject { put("restored", restored); put("skipped", skipped); put("text", BulkDisplay.undone(restored, skipped)) })
+            }
+        })
+    }
+
     // ---------- AppError: the words for each server answer, for loads (readMessage) and saves (message) ----------
 
     private data class ErrorCase(val status: Int, val code: String?, val message: String?, val field: String? = null)
@@ -356,6 +416,8 @@ object WebGolden {
         ErrorCase(502, "plaid_error", "ITEM_LOGIN_REQUIRED"),
         ErrorCase(500, "internal", "Something went wrong"),
         ErrorCase(409, "paid_from_savings", "Paid from savings"),
+        ErrorCase(409, "count_changed", "The list changed: 213 transactions match now, not 214. Check it and try again."),
+        ErrorCase(409, "count_changed", null),
         ErrorCase(503, null, null),
     )
 

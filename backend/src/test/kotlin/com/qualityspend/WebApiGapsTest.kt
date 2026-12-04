@@ -362,6 +362,62 @@ class WebApiGapsTest {
         }
     }
 
+    @Test fun `bulk by filter with expectedCount is refused when the match count changed`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            plaid.page(
+                added = listOf(
+                    txn("c1", "Cub Foods", 50.0, date = "2026-11-10", primary = null),
+                    txn("c2", "Cub Foods", 60.0, date = "2026-11-11", primary = null),
+                    txn("o1", "Other", 10.0, date = "2026-11-12", primary = null),
+                ),
+            )
+            matt.linkAndSync()
+            val filter = TransactionFilterDto(search = "cub")
+
+            // The client showed 3 matching; 2 match: 409, nothing changed.
+            val stale = matt.bulk(BulkTransactionUpdate(filter = filter, markReviewed = true, expectedCount = 3))
+            assertEquals(HttpStatusCode.Conflict, stale.status)
+            val err = stale.body<ErrorResponse>()
+            assertEquals("count_changed", err.code)
+            assertTrue(err.message.contains("2 transactions match now, not 3"), err.message)
+            assertTrue(matt.page("?search=cub").items.all { it.needsReview })
+
+            // The count it showed: applied.
+            val ok: BulkUpdateResponse = matt.bulk(BulkTransactionUpdate(filter = filter, markReviewed = true, expectedCount = 2)).body()
+            assertEquals(2, ok.updated)
+            assertTrue(matt.page("?search=cub").items.none { it.needsReview })
+
+            // Only with a filter.
+            val withIds = matt.bulk(BulkTransactionUpdate(ids = listOf(matt.byMerchant("Other").id), markReviewed = true, expectedCount = 1))
+            assertEquals(HttpStatusCode.BadRequest, withIds.status)
+            assertEquals("expectedCount", withIds.body<ErrorResponse>().field)
+            assertTrue(matt.byMerchant("Other").needsReview)
+        }
+    }
+
+    @Test fun `a rule-filed row carries its rule id until the category is set another way`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            plaid.page(added = listOf(txn("k", "Kwik Trip", 30.0, date = "2026-11-18", primary = null)))
+            matt.linkAndSync()
+            assertNull(matt.byMerchant("Kwik Trip").ruleId)
+            val gas = matt.categoryId("Gas & transit")
+            val rule: com.qualityspend.shared.api.RuleWithResult = matt.post("/v1/rules") {
+                setBody(RuleRequest(field = "merchant", op = "contains", value = "Kwik", categoryId = gas, applyToPast = true))
+            }.body()
+            val kwik = matt.byMerchant("Kwik Trip")
+            assertEquals("rule", kwik.categorySource)
+            assertEquals(rule.rule.id, kwik.ruleId)
+            assertEquals(rule.rule.id, matt.get("/v1/transactions/${kwik.id}").body<TransactionDto>().ruleId)
+
+            matt.patch("/v1/transactions/${kwik.id}") { setBody(TransactionUpdate(categoryId = matt.categoryId("Shopping"))) }
+            assertNull(matt.byMerchant("Kwik Trip").ruleId)
+        }
+    }
+
     @Test fun `restore puts snapshots back exactly, per row, and never leaks others' rows`() {
         val plaid = FakePlaid()
         plaid.accounts = plaid.accounts + PlaidAccount("acc-chk", "BCU Checking", null, "0921", "depository", "checking")

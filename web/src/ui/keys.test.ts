@@ -1,25 +1,10 @@
 import { describe, expect, it } from "vitest";
-import fixture from "../../../test/fixtures/transactions.json";
-import type { Txn } from "@/data/txnFilter";
-import { inShortcutScope, nextInQueue, previousInQueue, reviewKey, SHORTCUT_SCOPE } from "./reviewKeys";
+import { inShortcutScope, reviewKey, selectionKey, SHORTCUT_SCOPE, type KeyLike } from "./keys";
 
-const queue = (fixture.items as Txn[]).filter((t) => t.needsReview);
-const ids = (ts: (Txn | null)[]) => ts.map((t) => t?.id ?? null);
-const key = (k: string, mods: Partial<{ altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; repeat: boolean; isComposing: boolean; nativeEvent: { isComposing: boolean } }> = {}) =>
-  reviewKey({ key: k, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, ...mods });
-
-describe("queue order", () => {
-  it("next is the row after, wrapping to the top, skipping what the caller skips", () => {
-    expect(ids([nextInQueue(queue, "txn-chipotle")])).toEqual(["txn-amazon"]);
-    expect(ids([nextInQueue(queue, "txn-barnes")])).toEqual(["txn-chipotle"]);
-    expect(ids([nextInQueue(queue, "txn-gone")])).toEqual(["txn-chipotle"]);
-    expect(ids([nextInQueue(queue, "txn-chipotle", (t) => t.id === "txn-amazon")])).toEqual(["txn-caribou"]);
-    expect(nextInQueue(queue.slice(0, 1), "txn-chipotle")).toBeNull();
-  });
-  it("previous stops at the top", () => {
-    expect(ids([previousInQueue(queue, "txn-amazon"), previousInQueue(queue, "txn-chipotle")])).toEqual(["txn-chipotle", null]);
-  });
-});
+type Mods = Partial<Omit<KeyLike, "key">>;
+const base = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
+const key = (k: string, mods: Mods = {}) => reviewKey({ key: k, ...base, ...mods });
+const sel = (k: string, mods: Mods = {}) => selectionKey({ key: k, ...base, ...mods });
 
 describe("keys", () => {
   it("maps the single keys", () => {
@@ -62,5 +47,26 @@ describe("keys", () => {
     expect(inShortcutScope(document.querySelector("input"))).toBe(false);
     expect(inShortcutScope(document.querySelector("aside button"))).toBe(false);
     expect(inShortcutScope(document.querySelector("li button"))).toBe(false);
+  });
+});
+
+describe("selection keys", () => {
+  it("X toggles, Shift+X extends, B opens Set category, Esc clears", () => {
+    expect(sel("x")).toEqual({ kind: "toggle" });
+    expect(sel("X")).toEqual({ kind: "toggle" }); // Caps Lock
+    expect(sel("X", { shiftKey: true })).toEqual({ kind: "range" });
+    expect(sel("b")).toEqual({ kind: "bulkMenu" });
+    expect(sel("Escape")).toEqual({ kind: "clear" });
+  });
+  it("never takes browser keys, held keys or composition", () => {
+    expect(sel("x", { metaKey: true })).toBeNull();
+    expect(sel("x", { ctrlKey: true })).toBeNull();
+    expect(sel("b", { shiftKey: true })).toBeNull();
+    expect(sel("Escape", { shiftKey: true })).toBeNull();
+    expect(sel("x", { repeat: true })).toBeNull();
+    expect(sel("x", { isComposing: true })).toBeNull();
+    expect(sel("j")).toBeNull();
+    // X isn't a review key: Review leaves it to the list.
+    expect(key("x")).toBeNull();
   });
 });

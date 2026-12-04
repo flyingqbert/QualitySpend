@@ -23,3 +23,7 @@
 @media (pointer: coarse) {
   .input { inset: -15px; width: calc(100% + 30px); height: calc(100% + 30px); }
 }
+/* Checkbox (bare, in a row or table cell): centered, no top nudge. */
+.bare { margin-top: 0; }
+.input:indeterminate + .box { background: var(--accent); border-color: var(--accent); }
+.dash { width: 0.5rem; height: 2px; border-radius: 1px; background: currentColor; }

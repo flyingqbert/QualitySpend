@@ -221,8 +221,15 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
             if (found.size > BULK_MAX) {
                 throw badRequest("That's more than $BULK_MAX_TEXT transactions. Narrow the filter and try again.", field = "filter")
             }
+            req.expectedCount?.let { expected ->
+                if (found.size != expected) {
+                    val now = if (found.size == 1) "1 transaction matches" else "${found.size} transactions match"
+                    throw conflict("The list changed: $now now, not $expected. Check it and try again.", "count_changed")
+                }
+            }
             found
         } else {
+            if (req.expectedCount != null) throw badRequest("expectedCount goes with filter, not ids", field = "expectedCount")
             if (req.ids.size > BULK_MAX) throw badRequest("At most $BULK_MAX_TEXT transactions at a time", field = "ids")
             requireAllOwned(Owned.TRANSACTION, req.ids, userId, "ids")
         }
@@ -479,6 +486,7 @@ internal data class TxnRow(
     val excluded: Boolean,
     val needsReview: Boolean,
     val note: String?,
+    val ruleId: UUID? = null,
 )
 
 internal fun java.sql.ResultSet.toRow() = TxnRow(
@@ -495,6 +503,7 @@ internal fun java.sql.ResultSet.toRow() = TxnRow(
     excluded = getBoolean("excluded"),
     needsReview = getBoolean("needs_review"),
     note = getString("note"),
+    ruleId = uuidOrNull("rule_id"),
 )
 
 /** Adds [labelId] to a transaction unless it's already there. Returns 1 when it was added, 0 otherwise. */
@@ -554,6 +563,8 @@ internal fun Tx.toDtos(rows: List<TxnRow>): List<TransactionDto> {
             labelIds = labels[r.id].orEmpty(),
             splits = splits[r.id].orEmpty(),
             paidFromGoal = paid[r.id],
+            // Only while the rule still owns the category (rule_id is cleared whenever the category is set otherwise).
+            ruleId = r.ruleId?.takeIf { r.categorySource == CategorySource.Rule.wire }?.toString(),
         )
     }
 }

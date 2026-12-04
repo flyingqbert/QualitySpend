@@ -1,26 +1,7 @@
-import type { Txn } from "@/data/txnFilter";
-
 /**
- * Review's queue order and keyboard model (PLAN §2 "Keyboard model"), kept pure so they're unit-tested.
+ * The keyboard model shared by Review and Transactions (PLAN §2 "Keyboard model"), kept pure so it's unit-tested:
+ * where single-key shortcuts may fire, the review keys and the selection keys.
  */
-
-/**
- * The shared `nextToReview`: the first row after [id] in queue order that isn't [id] and isn't skipped, else the first
- * such row from the top; null when none is left.
- */
-export function nextInQueue(queue: readonly Txn[], id: string, skip: (t: Txn) => boolean = () => false): Txn | null {
-  const pos = queue.findIndex((t) => t.id === id);
-  const visible = queue.filter((t) => t.id !== id && !skip(t));
-  if (visible.length === 0) return null;
-  if (pos < 0) return visible[0]!;
-  return visible.find((t) => queue.indexOf(t) > pos) ?? visible[0]!;
-}
-
-/** The row above [id] (K / Arrow up from the detail), or null at the top. */
-export function previousInQueue(queue: readonly Txn[], id: string): Txn | null {
-  const pos = queue.findIndex((t) => t.id === id);
-  return pos > 0 ? queue[pos - 1]! : null;
-}
 
 /** Marks the elements whose own focus takes single-key shortcuts: the detail container and its heading. */
 export const SHORTCUT_SCOPE = "data-shortcut-scope";
@@ -83,6 +64,34 @@ export function reviewKey(e: KeyLike): ReviewKey | null {
       return { kind: "always" };
     case "m":
       return { kind: "more" };
+    default:
+      return null;
+  }
+}
+
+export type SelectionKey =
+  /** X: select or unselect the focused row. */
+  | { kind: "toggle" }
+  /** Shift+X: select from the last toggled row to the focused one. */
+  | { kind: "range" }
+  /** B: the bulk bar's Set category. */
+  | { kind: "bulkMenu" }
+  /** Esc: clear the selection. */
+  | { kind: "clear" };
+
+/**
+ * The selection shortcut a key press stands for (Transactions), or null. Same rules as [reviewKey]: no auto-repeat,
+ * no composition, never with Alt/Ctrl/Cmd.
+ */
+export function selectionKey(e: KeyLike): SelectionKey | null {
+  if (e.repeat || e.isComposing || e.nativeEvent?.isComposing || e.key === "Process") return null;
+  if (e.altKey || e.ctrlKey || e.metaKey) return null;
+  if (e.key === "Escape") return e.shiftKey ? null : { kind: "clear" };
+  switch (e.key.length === 1 ? e.key.toLowerCase() : e.key) {
+    case "x":
+      return e.shiftKey ? { kind: "range" } : { kind: "toggle" };
+    case "b":
+      return e.shiftKey ? null : { kind: "bulkMenu" };
     default:
       return null;
   }

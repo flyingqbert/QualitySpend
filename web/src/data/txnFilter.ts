@@ -134,6 +134,27 @@ export function toQuery(f: TxnFilter): ListQuery {
   return q;
 }
 
+export type BulkFilter = components["schemas"]["TransactionFilterDto"];
+
+/** The list's filters as a bulk body ("Select all N matching"): the same meaning as [toQuery], without sort. */
+export function toBulkFilter(f: TxnFilter): BulkFilter {
+  const q = toQuery(f);
+  return {
+    month: q.month ?? null,
+    from: q.from ?? null,
+    to: q.to ?? null,
+    category: q.category ?? [],
+    accountId: q.accountId ?? null,
+    labelId: q.labelId ?? null,
+    needsReview: q.needsReview ?? null,
+    pending: q.pending ?? null,
+    excluded: q.excluded ?? null,
+    categorySource: q.categorySource ?? [],
+    search: q.search ?? null,
+    overview: false,
+  };
+}
+
 /** The Date filter as the shared `DateFilter` (for its label); a whole calendar year reads as the year. */
 export function dateFilterOf(f: TxnFilter): DateFilter | null {
   if (f.month) return { kind: "month", month: f.month };

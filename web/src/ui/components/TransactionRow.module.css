@@ -1,4 +1,5 @@
 .row {
+  container-type: inline-size;
   display: flex;
   align-items: center;
   gap: var(--s-3);
@@ -8,6 +9,7 @@
 }
 .row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .row:focus-visible { outline-offset: -2px; }
+.row[data-selected] { background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface)); }
 .row[aria-current="true"] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .main { display: flex; flex-direction: column; gap: 0.375rem; flex: 1; min-width: 0; }
 .merchant { font-size: var(--t-body); font-weight: 500; overflow-wrap: anywhere; }
@@ -17,3 +19,12 @@
 .amount { flex: none; font-size: var(--t-body); font-weight: 600; text-align: end; }
 .muted { color: var(--muted); }
 .chevron { flex: none; color: var(--muted); }
+/* The selection box sits at the start; its hit area grows past the row's left padding on touch. */
+.select { align-self: center; }
+/*
+ * Large text in a narrow row (20rem grows with the text size, so a phone at 100% never matches): the checkbox takes
+ * the decorative chevron's room, so chips like "Uncategorized" still fit.
+ */
+@container (max-width: 20rem) {
+  .row[data-selectable] .chevron { display: none; }
+}

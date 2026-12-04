@@ -8,15 +8,15 @@ import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, mockApi, MOD
 
 test.use({ userAgent: CHROME_ON_MAC, timezoneId: "America/Chicago" });
 
-async function open(page: Page, path: string, colorScheme: "light" | "dark" = "light", fontScale = 1) {
+async function open(page: Page, path: string, colorScheme: "light" | "dark" = "light", fontScale = 1, api: Parameters<typeof mockApi>[1] = {}) {
   await page.clock.setFixedTime(new Date("2026-11-28T21:00:00Z"));
   await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-  const sent = await mockApi(page);
+  const sent = await mockApi(page, api);
   await signedIn(page);
   await page.goto(path);
   // A phone's detail sheet is modal (the page behind is aria-hidden), so look for the h1 itself.
   await expect(page.locator("h1", { hasText: "Transactions" })).toBeVisible();
-  await expect(page.getByText("12 transactions")).toBeVisible();
+  await expect(page.getByText(`${api.allCount ?? 12} transactions`)).toBeVisible();
   if (fontScale !== 1) await page.addStyleTag({ content: `html { font-size: ${fontScale * 100}% !important; }` });
   await page.evaluate(() => document.fonts.ready);
   return sent;
@@ -42,6 +42,28 @@ for (const mode of MODES) {
       await expect(page).toHaveScreenshot(`transaction-detail-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
       await expectNoHorizontalOverflow(page);
+    });
+
+    test("bulk bar with three selected matches the snapshot, is axe-clean and doesn't overflow", async ({ page }, info) => {
+      await open(page, "/transactions/", mode.colorScheme, mode.fontScale);
+      for (const name of ["Select Cub Foods, $86.42", "Select Holiday Station, $41.07", "Select Costco, $212.63"]) await page.getByRole("checkbox", { name }).check();
+      const bar = page.getByRole("toolbar", { name: "3 selected" });
+      await expect(bar).toBeVisible();
+      await expect(bar.getByRole("button", { name: "Select all 12 shown" })).toBeVisible();
+      // The bar stands in for the filter row.
+      await expect(page.getByRole("button", { name: "Needs review (6)" })).toHaveCount(0);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(page).toHaveScreenshot(`transactions-bulk-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+      await expectNoHorizontalOverflow(page);
+
+      // Labels: add any, remove only the ones the selected rows carry.
+      await bar.getByRole("button", { name: "Labels" }).click();
+      const labels = page.getByRole("dialog", { name: "Labels" });
+      await expect(labels.getByRole("heading", { name: "Add a label" })).toBeVisible();
+      await expect(labels.getByRole("heading", { name: "Remove a label" })).toHaveCount(0);
+      await expect(page).toHaveScreenshot(`transactions-bulk-labels-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
     });
 
     test("detail after filing, scrolled to the end: Undo toast, labels, Always, note, exclude and Mark reviewed", async ({ page }, info) => {
@@ -133,6 +155,79 @@ test.describe("transactions behavior", () => {
     await page.keyboard.press("Escape");
     await expect(page).toHaveURL(/\/transactions\/$/);
     await expect(page.locator('[data-id="txn-chipotle"]')).toBeFocused();
+  });
+
+  test("bulk: shift-click selects a range, Set category files them all, one Undo puts every row back", async ({ page }) => {
+    const sent = await open(page, "/transactions/");
+    await page.getByRole("checkbox", { name: "Select Cub Foods, $86.42" }).click();
+    await page.getByRole("checkbox", { name: "Select Costco, $212.63" }).click({ modifiers: ["Shift"] });
+    const bar = page.getByRole("toolbar", { name: "5 selected" });
+    await expect(bar).toBeVisible();
+    // A checkbox click selects; it never opens the row.
+    await expect(page).toHaveURL(/\/transactions\/$/);
+
+    await bar.getByRole("button", { name: "Set category" }).click();
+    await page.getByRole("dialog", { name: "Set category" }).getByRole("radio", { name: "Household" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Filed 5 as Household." })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Needs review (6)" })).toBeVisible();
+    const bulk = sent.find((r) => r.path === "/v1/transactions/bulk")!;
+    expect(bulk.body).toEqual({ ids: ["txn-cub", "txn-holiday", "txn-chipotle", "txn-target", "txn-costco"], categoryId: "cat-household" });
+    await expect(page.locator('[data-id="txn-holiday"]')).toContainText("Household");
+
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Put 5 back." })).toBeVisible();
+    const restore = sent.find((r) => r.path === "/v1/transactions/restore")!;
+    const items = (restore.body as { items: { id: string; categorySource: string; ruleId: string | null }[] }).items;
+    expect(items.map((i) => i.id)).toEqual(["txn-cub", "txn-holiday", "txn-chipotle", "txn-target", "txn-costco"]);
+    // The rule-filed row goes back to its rule, not to "manual".
+    expect(items.find((i) => i.id === "txn-holiday")).toMatchObject({ categorySource: "rule", ruleId: "rule-holiday" });
+    await expect(page.locator('[data-id="txn-holiday"]')).toContainText("Gas & transit");
+  });
+
+  test("bulk keyboard: X selects, Shift+X extends, B opens Set category, Esc clears", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "keyboard shortcuts are a desktop path");
+    const sent = await open(page, "/transactions/");
+    await page.locator('[data-id="txn-cub"]').focus();
+    await page.keyboard.press("x");
+    await expect(page.getByRole("toolbar", { name: "1 selected" })).toBeVisible();
+    await page.keyboard.press("j");
+    await page.keyboard.press("j");
+    await page.keyboard.press("Shift+X");
+    await expect(page.getByRole("toolbar", { name: "3 selected" })).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: "Select Chipotle, $23.85" })).toBeChecked();
+    await page.keyboard.press("b");
+    const dialog = page.getByRole("dialog", { name: "Set category" });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('[data-id="txn-chipotle"]')).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("toolbar")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Needs review (6)" })).toBeVisible();
+    expect(sent.some((r) => r.path === "/v1/transactions/bulk")).toBe(false);
+  });
+
+  test("bulk: select all shown, then all matching sends the filter and the count shown", async ({ page }) => {
+    const sent = await open(page, "/transactions/", "light", 1, { allCount: 214 });
+    await page.getByRole("checkbox", { name: "Select Cub Foods, $86.42" }).click();
+    await page.getByRole("toolbar").getByRole("button", { name: "Select all 12 shown" }).click();
+    await expect(page.getByRole("toolbar", { name: "12 selected" })).toBeVisible();
+    await page.getByRole("button", { name: "Select all 214 matching" }).click();
+    const bar = page.getByRole("toolbar", { name: "All 214 matching selected" });
+    await expect(bar).toBeVisible();
+    await bar.getByRole("button", { name: "Mark reviewed" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Marked 12 reviewed." })).toBeVisible();
+    const bulk = sent.find((r) => r.path === "/v1/transactions/bulk")!;
+    expect(bulk.body).toMatchObject({ filter: { search: null, needsReview: null, category: [] }, expectedCount: 214, reviewed: true });
+    expect(bulk.body).not.toHaveProperty("ids");
+  });
+
+  test("bulk: more than 1,000 matching asks to narrow the filters", async ({ page }) => {
+    await open(page, "/transactions/", "light", 1, { allCount: 1214 });
+    await page.getByRole("checkbox", { name: "Select Cub Foods, $86.42" }).click();
+    await page.getByRole("toolbar").getByRole("button", { name: "Select all 12 shown" }).click();
+    await expect(page.getByText("1,214 match. Narrow the filters to change up to 1,000 at once.")).toBeVisible();
+    await expect(page.getByRole("button", { name: /matching/ })).toHaveCount(0);
   });
 
   test("categorize from the detail: one click saves (manual), the toast offers Undo", async ({ page }) => {

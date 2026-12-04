@@ -277,6 +277,30 @@
       }
     },
     {
+      "status": 409,
+      "code": "count_changed",
+      "message": "The list changed: 213 transactions match now, not 214. Check it and try again.",
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "The list changed: 213 transactions match now, not 214. Check it and try again.",
+        "message": "The list changed: 213 transactions match now, not 214. Check it and try again.",
+        "field": null
+      }
+    },
+    {
+      "status": 409,
+      "code": "count_changed",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "The list changed. Check it and try again.",
+        "message": "The list changed. Check it and try again.",
+        "field": null
+      }
+    },
+    {
       "status": 503,
       "code": null,
       "message": null,

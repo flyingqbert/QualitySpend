@@ -104,7 +104,8 @@
         "note": null,
         "labelIds": [],
         "splits": [],
-        "paidFromGoal": null
+        "paidFromGoal": null,
+        "ruleId": null
       },
       "suggestedCategoryId": "cat-groceries",
       "uncategorized": false,
@@ -128,7 +129,8 @@
         "note": null,
         "labelIds": [],
         "splits": [],
-        "paidFromGoal": null
+        "paidFromGoal": null,
+        "ruleId": "rule-holiday"
       },
       "suggestedCategoryId": "cat-gas",
       "uncategorized": false,
@@ -152,7 +154,8 @@
         "note": null,
         "labelIds": [],
         "splits": [],
-        "paidFromGoal": null
+        "paidFromGoal": null,
+        "ruleId": null
       },
       "suggestedCategoryId": "cat-dining",
       "uncategorized": false,
@@ -187,7 +190,8 @@
             "amountCents": 2599
           }
         ],
-        "paidFromGoal": null
+        "paidFromGoal": null,
+        "ruleId": null
       },
       "suggestedCategoryId": null,
       "uncategorized": false,
@@ -211,7 +215,8 @@
         "note": null,
         "labelIds": [],
         "splits": [],
-        "paidFromGoal": null
+        "paidFromGoal": null,
+        "ruleId": "rule-costco"
       },
       "suggestedCategoryId": "cat-groceries",
       "uncategorized": false,
@@ -235,7 +240,8 @@
         "note": null,
         "labelIds": [],
         "splits": [],
-        "paidFromGoal": null
+        "paidFromGoal": null,
+        "ruleId": null
       },
       "suggestedCategoryId": null,
       "uncategorized": true,
@@ -259,7 +265,8 @@
         "note": null,
         "labelIds": [],
         "splits": [],
-        "paidFromGoal": null
+        "paidFromGoal": null,
+        "ruleId": null
       },
       "suggestedCategoryId": "cat-entertainment",
       "uncategorized": false,
@@ -285,7 +292,8 @@
           "label-kids"
         ],
         "splits": [],
-        "paidFromGoal": null
+        "paidFromGoal": null,
+        "ruleId": "rule-schools"
       },
       "suggestedCategoryId": "cat-kids",
       "uncategorized": false,
@@ -309,7 +317,8 @@
         "note": null,
         "labelIds": [],
         "splits": [],
-        "paidFromGoal": null
+        "paidFromGoal": null,
+        "ruleId": null
       },
       "suggestedCategoryId": "cat-dining",
       "uncategorized": false,
@@ -333,7 +342,8 @@
         "note": null,
         "labelIds": [],
         "splits": [],
-        "paidFromGoal": null
+        "paidFromGoal": null,
+        "ruleId": null
       },
       "suggestedCategoryId": "cat-household",
       "uncategorized": false,
@@ -357,7 +367,8 @@
         "note": null,
         "labelIds": [],
         "splits": [],
-        "paidFromGoal": null
+        "paidFromGoal": null,
+        "ruleId": null
       },
       "suggestedCategoryId": "cat-gas",
       "uncategorized": false,
@@ -381,7 +392,8 @@
         "note": null,
         "labelIds": [],
         "splits": [],
-        "paidFromGoal": null
+        "paidFromGoal": null,
+        "ruleId": null
       },
       "suggestedCategoryId": "cat-shopping",
       "uncategorized": false,
@@ -405,7 +417,8 @@
         "note": null,
         "labelIds": [],
         "splits": [],
-        "paidFromGoal": null
+        "paidFromGoal": null,
+        "ruleId": null
       },
       "suggestedCategoryId": null,
       "uncategorized": false,
@@ -429,7 +442,8 @@
         "note": null,
         "labelIds": [],
         "splits": [],
-        "paidFromGoal": null
+        "paidFromGoal": null,
+        "ruleId": null
       },
       "suggestedCategoryId": null,
       "uncategorized": true,

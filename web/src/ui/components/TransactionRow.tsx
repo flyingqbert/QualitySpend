@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from "../icons/Icon";
+import { Checkbox } from "./Checkbox";
 import { CategoryChip, LabelChip, NeedsReviewChip, PaidFromChip, PendingChip, SplitChip } from "./Chips";
 import styles from "./TransactionRow.module.css";
 
@@ -31,6 +32,16 @@ export interface TransactionRowProps {
   /** The open row (`aria-current`, accent-soft with an accent edge). */
   current?: boolean;
   onOpen: (id: string) => void;
+  /** Bulk selection: a checkbox before the merchant ("Select Chipotle, $23.85"). */
+  selection?: RowSelection;
+}
+
+/** A row's bulk-selection checkbox. */
+export interface RowSelection {
+  checked: boolean;
+  label: string;
+  /** [shift]: shift-click (extend the range). */
+  onChange: (checked: boolean, shift: boolean) => void;
 }
 
 /**
@@ -38,7 +49,7 @@ export interface TransactionRowProps {
  * split line, chips (category or Split · n, Pending, Needs review, Paid from, labels), the note, amount on the right
  * (muted while pending). One accessible name for the whole row.
  */
-export function TransactionRow({ model: m, current = false, onOpen }: TransactionRowProps) {
+export function TransactionRow({ model: m, current = false, onOpen, selection }: TransactionRowProps) {
   const note = m.note?.split("\n").map((l) => l.trim()).filter(Boolean).join(" ") || null;
   return (
     <li
@@ -47,9 +58,12 @@ export function TransactionRow({ model: m, current = false, onOpen }: Transactio
       tabIndex={-1}
       aria-current={current ? "true" : undefined}
       aria-label={m.accessibleName}
+      data-selected={selection?.checked ? "" : undefined}
+      data-selectable={selection ? "" : undefined}
       className={styles.row}
       onClick={() => onOpen(m.id)}
     >
+      {selection ? <Checkbox label={selection.label} checked={selection.checked} onCheckedChange={selection.onChange} className={styles.select} /> : null}
       <div className={styles.main} aria-hidden="true">
         <span className={styles.merchant}>{m.merchant}</span>
         {m.splitCategories ? <span className={styles.caption}>{m.splitCategories}</span> : null}

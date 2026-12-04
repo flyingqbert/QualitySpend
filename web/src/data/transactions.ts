@@ -1,12 +1,12 @@
 "use client";
 
-import { useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { notifyManager, useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { call, unwrap, type Api, type ApiResult } from "@/api/client";
 import { fromCode, type AppError } from "@/api/errors";
 import type { components } from "@/api/schema";
 import { useApi } from "@/auth/SessionProvider";
-import { applyRow, findCached, txKeys, undoTouches, type Touch, type TxnPage } from "./txnCache";
-import { EMPTY_FILTER, toQuery, type Txn, type TxnFilter } from "./txnFilter";
+import { applyRow, findCached, txKeys, undoTouches, type Touch, type TxnPage, type TxnPages } from "./txnCache";
+import { EMPTY_FILTER, toBulkFilter, toQuery, type Txn, type TxnFilter } from "./txnFilter";
 import { WriteQueue } from "./writeQueue";
 
 export type Category = components["schemas"]["CategoryDto"];
@@ -17,6 +17,55 @@ export type Rule = components["schemas"]["RuleDto"];
 export type BudgetMonth = components["schemas"]["BudgetMonthDto"];
 export type TxnSummary = components["schemas"]["TransactionSummaryDto"];
 type TxnUpdate = components["schemas"]["TransactionUpdate"];
+type BulkBody = components["schemas"]["BulkTransactionUpdate"];
+export type TxnSnapshot = components["schemas"]["TransactionSnapshotDto"];
+export type BulkResult = components["schemas"]["BulkUpdateResponse"];
+export type RestoreResult = components["schemas"]["RestoreTransactionsResponse"];
+
+/** One bulk bar action (PLAN §9 gap 10). */
+export type BulkChange =
+  | { kind: "category"; categoryId: string }
+  | { kind: "addLabel"; labelId: string }
+  | { kind: "removeLabel"; labelId: string }
+  | { kind: "reviewed"; reviewed: boolean }
+  | { kind: "excluded"; excluded: boolean };
+
+/**
+ * Which rows: the selected [ids], or everything [filter] matches ("Select all N matching", resolved by the server;
+ * [expectedCount] is the N the screen showed, so a list that changed meanwhile is refused, not half-applied).
+ */
+export type BulkTarget = { ids: readonly string[] } | { filter: TxnFilter; expectedCount: number };
+
+/** What [change] does to one row, as the server does it (a bulk category is `manual` and keeps split lines). */
+export function applyBulkChange(t: Txn, change: BulkChange): Txn {
+  switch (change.kind) {
+    case "category":
+      return { ...t, categoryId: change.categoryId, categorySource: "manual", ruleId: null };
+    case "addLabel":
+      return t.labelIds.includes(change.labelId) ? t : { ...t, labelIds: [...t.labelIds, change.labelId] };
+    case "removeLabel":
+      return t.labelIds.includes(change.labelId) ? { ...t, labelIds: t.labelIds.filter((l) => l !== change.labelId) } : t;
+    case "reviewed":
+      return { ...t, needsReview: !change.reviewed };
+    case "excluded":
+      return { ...t, excluded: change.excluded };
+  }
+}
+
+function bulkBody(change: BulkChange): Omit<BulkBody, "ids" | "filter" | "expectedCount"> {
+  switch (change.kind) {
+    case "category":
+      return { categoryId: change.categoryId };
+    case "addLabel":
+      return { addLabelIds: [change.labelId] };
+    case "removeLabel":
+      return { removeLabelIds: [change.labelId] };
+    case "reviewed":
+      return { reviewed: change.reviewed };
+    case "excluded":
+      return { excluded: change.excluded };
+  }
+}
 
 export { txKeys } from "./txnCache";
 
@@ -146,9 +195,20 @@ export function useTxnWriter(): TxnWriter {
 }
 
 /** `TransactionSnapshotDto` for `POST /v1/transactions/restore` (Undo): the row's state before an edit. */
-function snapshot(t: Txn): components["schemas"]["TransactionSnapshotDto"] {
-  return { id: t.id, categoryId: t.categoryId, categorySource: t.categorySource, ruleId: null, excluded: t.excluded, needsReview: t.needsReview, labelIds: t.labelIds };
+function snapshot(t: Txn): TxnSnapshot {
+  return { id: t.id, categoryId: t.categoryId, categorySource: t.categorySource, ruleId: t.ruleId ?? null, excluded: t.excluded, needsReview: t.needsReview, labelIds: t.labelIds };
 }
+
+/** A row with a restore snapshot's fields put back. */
+const withSnapshot = (t: Txn, s: TxnSnapshot): Txn => ({
+  ...t,
+  categoryId: s.categoryId,
+  categorySource: s.categorySource,
+  ruleId: s.ruleId ?? null,
+  excluded: s.excluded,
+  needsReview: s.needsReview,
+  labelIds: s.labelIds,
+});
 
 const sameSplits = (a: Txn["splits"], b: Txn["splits"]) =>
   a.length === b.length && a.every((s, i) => s.categoryId === b[i]!.categoryId && s.amountCents === b[i]!.amountCents);
@@ -162,6 +222,8 @@ const sameSplits = (a: Txn["splits"], b: Txn["splits"]) =>
 export class TxnWriter {
   private queue = new WriteQueue();
   private bursts = new Map<string, Burst>();
+  /** A settled write changed rows the cache can't show exactly (a bulk change): refetch lists when all are idle. */
+  private refetchRows = false;
 
   constructor(
     readonly api: Api,
@@ -214,6 +276,54 @@ export class TxnWriter {
     });
   }
 
+  /**
+   * The bulk bar: [change] on [target]. Every affected row that's cached is patched at once (for a filter, the loaded
+   * rows of that list) and rolled back if the request fails; the response's `previous` is what [restoreMany] (Undo)
+   * sends back. The server sends no rows, so lists and rows refetch when it settles.
+   */
+  bulk(target: BulkTarget, change: BulkChange): Promise<ApiResult<BulkResult>> {
+    const byFilter = "filter" in target;
+    const ids = byFilter ? this.loadedIds(target.filter) : [...new Set(target.ids)];
+    const body: BulkBody = byFilter
+      ? { filter: toBulkFilter(target.filter), expectedCount: target.expectedCount, ...bulkBody(change) }
+      : { ids, ...bulkBody(change) };
+    return this.writeMany(
+      ids,
+      (t) => applyBulkChange(t, change),
+      async () => ({ result: await call(this.api.POST("/v1/transactions/bulk", { body })), rows: null }),
+      (t) => applyBulkChange(t, change),
+      true,
+    );
+  }
+
+  /**
+   * Undo for a bulk change: puts each row of [previous] back (`POST /v1/transactions/restore`, ownership checked per
+   * row; gone or hidden rows are skipped and counted). Optimistic, like every edit; the restored rows come back.
+   */
+  restoreMany(previous: readonly TxnSnapshot[]): Promise<ApiResult<RestoreResult>> {
+    const byId = new Map(previous.map((p) => [p.id, p]));
+    const patch = (t: Txn) => {
+      const p = byId.get(t.id);
+      return p ? withSnapshot(t, p) : t;
+    };
+    return this.writeMany(
+      [...byId.keys()],
+      patch,
+      async () => {
+        const result = await call(this.api.POST("/v1/transactions/restore", { body: { items: [...previous] } }));
+        return { result, rows: result.ok ? new Map(result.value.items.map((t) => [t.id, t])) : null };
+      },
+      null,
+      true,
+    );
+  }
+
+  /** The ids of every loaded row of the list for [filter]. */
+  private loadedIds(filter: TxnFilter): string[] {
+    const data = this.qc.getQueryData<TxnPages>(txKeys.list(filter));
+    return [...new Set(data?.pages.flatMap((p) => p.items.map((t) => t.id)) ?? [])];
+  }
+
   /** "Always categorize [merchant] as …": a Merchant-is rule, applied to past purchases (updates one if it exists). */
   async alwaysCategorize(merchant: string, categoryId: string): Promise<ApiResult<Rule>> {
     let rules: Rule[];
@@ -259,32 +369,80 @@ export class TxnWriter {
    * else the row as it was before the burst) in every list it was patched in. No refetch races a newer write, and a
    * failed write's patch can't survive in a later write's rollback.
    */
-  private async write(id: string, patch: (t: Txn) => Txn, send: () => Promise<Sent>): Promise<ApiResult<Txn>> {
-    let burst = this.bursts.get(id);
-    if (!burst) {
-      burst = { pending: 0, base: undefined, confirmed: null, failed: false, touched: [] };
-      this.bursts.set(id, burst);
-    }
-    burst.pending++;
-    // Optimistic at once (not behind earlier writes to this row); only the request waits its turn.
+  private write(id: string, patch: (t: Txn) => Txn, send: () => Promise<Sent>): Promise<ApiResult<Txn>> {
+    return this.writeMany(
+      [id],
+      patch,
+      async () => {
+        const { result, row } = await send();
+        return { result, rows: row ? new Map([[id, row]]) : null };
+      },
+      null,
+    );
+  }
+
+  /**
+   * [write] for one request that touches several rows (a bulk change, its Undo). [send] returns the server's rows when
+   * it has them; when it doesn't ([rows] null) but succeeded, each row's confirmed copy is [confirm] applied to its last
+   * confirmed one. With [refetch] (or without rows), every list refetches once all writes have settled.
+   */
+  private async writeMany<R>(
+    ids: readonly string[],
+    patch: (t: Txn) => Txn,
+    send: () => Promise<{ result: ApiResult<R>; rows: ReadonlyMap<string, Txn> | null }>,
+    confirm: ((t: Txn) => Txn) | null,
+    refetch = false,
+  ): Promise<ApiResult<R>> {
+    const unique = [...new Set(ids)];
+    const bursts = unique.map((id) => {
+      let burst = this.bursts.get(id);
+      if (!burst) {
+        burst = { pending: 0, base: undefined, confirmed: null, failed: false, touched: [] };
+        this.bursts.set(id, burst);
+      }
+      burst.pending++;
+      return [id, burst] as const;
+    });
+    const many = unique.length > 1;
+    // Optimistic at once (not behind earlier writes to these rows); only the request waits its turn.
     await Promise.all([
       this.qc.cancelQueries({ queryKey: txKeys.lists }),
-      this.qc.cancelQueries({ queryKey: txKeys.one(id) }),
+      ...(many ? [this.qc.cancelQueries({ queryKey: ["transaction"] })] : unique.map((id) => this.qc.cancelQueries({ queryKey: txKeys.one(id) }))),
       this.qc.cancelQueries({ queryKey: txKeys.reviewQueue }),
     ]);
-    const before = findCached(this.qc, id);
-    if (burst.base === undefined) burst.base = before ?? null;
-    if (before) burst.touched.push(...applyRow(this.qc, patch(before)));
-    const { result, row } = await this.queue.run(id, send);
-    if (row) burst.confirmed = row;
-    if (!result.ok) burst.failed = true;
-    if (--burst.pending === 0) {
-      this.bursts.delete(id);
-      this.reconcile(burst);
-    }
+    notifyManager.batch(() => {
+      for (const [id, burst] of bursts) {
+        const before = findCached(this.qc, id);
+        if (burst.base === undefined) burst.base = before ?? null;
+        if (before) burst.touched.push(...applyRow(this.qc, patch(before)));
+      }
+    });
+    const { result, rows } = await this.queue.runAll(unique, send);
+    // A bulk change sends no rows, and rows it (or its Undo) changed may join or leave lists: refetch them when idle.
+    if (result.ok && (refetch || !rows)) this.refetchRows = true;
+    notifyManager.batch(() => {
+      // Last patched first: a removed row's index was taken after the earlier rows left, so they go back in reverse.
+      for (const [id, burst] of [...bursts].reverse()) {
+        const row = rows?.get(id);
+        if (row) burst.confirmed = row;
+        else if (result.ok && confirm) {
+          const last = burst.confirmed ?? burst.base;
+          if (last) burst.confirmed = confirm(last);
+        }
+        if (!result.ok) burst.failed = true;
+        if (--burst.pending === 0) {
+          this.bursts.delete(id);
+          this.reconcile(burst);
+        }
+      }
+    });
     if (this.queue.idle) {
-      // Freshness map: totals, Overview and budgets move with any transaction write; rows are already the server's.
-      for (const key of [txKeys.summaries, ["overview"], ["budgets"]]) void this.qc.invalidateQueries({ queryKey: key });
+      // Freshness map: totals, Overview and budgets move with any transaction write; rows are already the server's
+      // (unless a bulk change didn't send them).
+      const keys: (readonly unknown[])[] = [txKeys.summaries, ["overview"], ["budgets"]];
+      if (this.refetchRows) keys.push(txKeys.lists, ["transaction"], txKeys.reviewQueue);
+      this.refetchRows = false;
+      for (const key of keys) void this.qc.invalidateQueries({ queryKey: key });
     }
     return result;
   }

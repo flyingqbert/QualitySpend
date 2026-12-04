@@ -33,7 +33,8 @@ import {
 } from "@/ui";
 import { categoryUsage, lookups, toRowModel } from "../transactions/rowModel";
 import { TransactionDetail, type ReviewMode } from "../transactions/TransactionDetail";
-import { inShortcutScope, nextInQueue, previousInQueue, reviewKey, SHORTCUT_SCOPE } from "./reviewKeys";
+import { inShortcutScope, reviewKey, SHORTCUT_SCOPE } from "@/ui/keys";
+import { nextInQueue, previousInQueue } from "./queueOrder";
 import styles from "./ReviewScreen.module.css";
 
 type KeyHandler = (e: KeyboardEvent<HTMLElement>) => boolean;

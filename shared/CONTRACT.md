@@ -130,7 +130,14 @@ DTOs are in `shared.api` (`QualitySpendApi.bulkUpdate` / `restoreTransactions`).
 - `POST /v1/transactions/bulk` (`BulkTransactionUpdate`): `ids` **or** `filter: TransactionFilterDto` (the list's filters as a
   body, resolved server-side over visible rows; 1,000 max, 400 `field = "filter"` above); changes `categoryId` (manual),
   `addLabelIds`, `removeLabelIds`, `markReviewed`/`reviewed` (`false` = back to Needs review), `excluded` (409
-  `paid_from_savings` if any row is paid from savings). Response `{updated, previous: [TransactionSnapshotDto]}`.
+  `paid_from_savings` if any row is paid from savings). With `filter`, optional `expectedCount` = the count the client
+  showed ("Select all 214 matching"): a different match count now is 409 `count_changed` (`AppError.Validation`, the
+  server's sentence), nothing changed; `expectedCount` with `ids` is 400. Response `{updated, previous: [TransactionSnapshotDto]}`.
+  Its words (checkbox labels "Select Chipotle, $23.85", "3 selected", "Select all 214 matching", the toasts and the Undo
+  result) are `display/BulkDisplay`, exported to `web/test/golden/bulk.json`.
+- `TransactionDto.ruleId`: the rule that filed the row while `categorySource = rule` (null otherwise, or once that rule
+  is deleted). Additive; Android ignores it. The web's single-row Undo sends it back in its restore snapshot, so a
+  rule-filed row keeps its rule link.
 - `POST /v1/transactions/restore` (`RestoreTransactionsRequest(items = previous)`): Undo. Each row is put back exactly
   (category, `categorySource`, `ruleId`, excluded, needsReview, labels), so a `manual` category stays manual. Rows that
   are gone, hidden or someone else's are **skipped and counted** (`{restored, skipped, items}`), never an error.

@@ -25,8 +25,10 @@ export { SkeletonBlock, SkeletonList, type SkeletonBlockProps } from "./componen
 export { Kbd } from "./components/Kbd";
 export { Spinner } from "./components/Spinner";
 export { CheckboxRow, type CheckboxRowProps } from "./components/CheckboxRow";
+export { Checkbox, type CheckboxProps } from "./components/Checkbox";
+export { BulkBar, BulkBarButton, type BulkBarProps, type BulkBarButtonProps } from "./components/BulkBar";
 export { FilterChip, type FilterChipProps } from "./components/FilterChip";
-export { TransactionRow, type TransactionRowModel, type TransactionRowProps } from "./components/TransactionRow";
+export { TransactionRow, type TransactionRowModel, type TransactionRowProps, type RowSelection } from "./components/TransactionRow";
 export { DataTable, SortHeader, dataTableStyles, type SortHeaderProps } from "./components/DataTable";
 export { SplitPane, type SplitPaneProps } from "./components/SplitPane";
 export { moveFocus } from "./components/rovingFocus";

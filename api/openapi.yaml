@@ -2057,7 +2057,7 @@ paths:
         "401":
           "$ref": "#/components/responses/E401"
         "409":
-          description: "Conflict: paid_from_savings"
+          description: "Conflict: paid_from_savings, count_changed"
           content:
             "application/json":
               schema:
@@ -2810,6 +2810,9 @@ components:
           type: [boolean, "null"]
         excluded:
           type: [boolean, "null"]
+        expectedCount:
+          type: [integer, "null"]
+          format: int32
     BulkUpdateResponse:
       type: object
       required: [updated, previous]
@@ -3800,7 +3803,7 @@ components:
           format: int32
     TransactionDto:
       type: object
-      required: [id, accountId, date, merchant, amountCents, pending, categoryId, categorySource, plaidCategory, excluded, needsReview, note, labelIds, splits, paidFromGoal]
+      required: [id, accountId, date, merchant, amountCents, pending, categoryId, categorySource, plaidCategory, excluded, needsReview, note, labelIds, splits, paidFromGoal, ruleId]
       properties:
         id:
           type: string
@@ -3841,6 +3844,8 @@ components:
           oneOf:
             - "$ref": "#/components/schemas/PaidFromGoalDto"
             - type: "null"
+        ruleId:
+          type: [string, "null"]
     TransactionFilterDto:
       type: object
       properties:

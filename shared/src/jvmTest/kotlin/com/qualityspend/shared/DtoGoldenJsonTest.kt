@@ -119,6 +119,7 @@ class DtoGoldenJsonTest {
                 categorySource = listOf("plaid", "rule"), search = "coffee",
             ),
             categoryId = "cat-dining", addLabelIds = listOf("lbl-kids"), removeLabelIds = listOf("lbl-trip"), reviewed = false, excluded = false,
+            expectedCount = 214,
         )
 
         val snapshot = TransactionSnapshotDto(

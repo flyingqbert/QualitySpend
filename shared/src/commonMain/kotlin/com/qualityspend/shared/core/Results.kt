@@ -80,6 +80,7 @@ sealed interface AppError {
             "bad_request", "missing_device" -> Validation(message ?: "Check what you entered.", field)
             "goal_closed" -> Validation(message ?: "This goal is complete. Reopen it to change its history.")
             "already_paid" -> Validation(message ?: "That purchase is already paid from a goal.")
+            "count_changed" -> Validation(message ?: "The list changed. Check it and try again.")
             else -> when (status) {
                 401 -> Unauthorized
                 404 -> NotFound()

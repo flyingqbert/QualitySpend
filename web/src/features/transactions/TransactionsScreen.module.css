@@ -14,7 +14,10 @@
 .table td { vertical-align: middle; }
 .tableRow { cursor: pointer; }
 .tableRow:hover td { background: color-mix(in srgb, var(--ink) 3%, var(--surface)); }
+.tableRow[data-selected] td { background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface)); }
 .tableRow[aria-current="true"] td { background: var(--accent-soft); }
+.colSelect { width: 2.75rem; padding-inline-end: 0 !important; }
+.colSelect > span { vertical-align: middle; }
 .tableRow:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 .groupRow th {
   position: static;
@@ -54,3 +57,6 @@
 .sheetHeading { font-family: var(--font-body); font-size: var(--t-label); font-weight: 600; color: var(--muted); margin: var(--s-2) 0 0; }
 .checkList { display: flex; flex-direction: column; }
 .range { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--s-3); align-items: end; }
+
+/* ---- Bulk bar ---- */
+.barNote { font-size: var(--t-caption); color: color-mix(in srgb, var(--on-inverse) 78%, transparent); }
