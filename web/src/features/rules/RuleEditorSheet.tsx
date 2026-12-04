@@ -5,6 +5,7 @@ import type { RuleWriter } from "@/data/rules";
 import type { Account, Category, Label } from "@/data/transactions";
 import { accountDisplayName, RULE_FIELDS, RULE_WORDS, ruleDeleteBody, ruleOperators, ruleOpLabel, ruleSavedText } from "@/display";
 import { Button, ConfirmDialog, FilterChip, Icon, LabeledSwitch, OptionGroup, OptionRow, SelectField, Sheet, TextField, useToast } from "@/ui";
+import { isMacLike, matchShortcut, SAVE_FORM_SHORTCUT } from "@/ui/keys";
 import { normalize, validate, type RuleEditorState } from "./ruleEditor";
 import { RULES } from "./strings";
 import styles from "./RulesScreen.module.css";
@@ -102,7 +103,7 @@ export function RuleEditorSheet({
             void save();
           }}
           onKeyDown={(ev) => {
-            if (ev.key === "Enter" && (ev.metaKey || ev.ctrlKey)) {
+            if (matchShortcut([SAVE_FORM_SHORTCUT], ev, { mac: isMacLike(navigator.userAgent) })) {
               ev.preventDefault();
               void save();
             }

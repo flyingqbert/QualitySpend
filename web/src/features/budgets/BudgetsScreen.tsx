@@ -53,7 +53,7 @@ import {
 } from "@/ui";
 import { SavingView, useSavingOverlay } from "../goals/SavingView";
 import { GOALS } from "../goals/strings";
-import { localToday } from "../transactions/TransactionsScreen";
+import { localToday } from "@/data/today";
 import { Bills } from "./Bills";
 import { SpendingBar } from "./SpendingBar";
 import { BUDGETS } from "./strings";

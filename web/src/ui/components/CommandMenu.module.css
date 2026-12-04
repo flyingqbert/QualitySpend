@@ -1,0 +1,64 @@
+/* The command palette's body: the field stays put, the results scroll (PLAN §2, P5). */
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.field { flex: none; }
+.list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  /* Room for the active option's edge at the ends of the scroll. */
+  padding: 1px 0;
+}
+.list[hidden] { display: none; }
+.group {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-card);
+  overflow: hidden;
+}
+.groupTitle {
+  padding: var(--s-2) var(--s-4) var(--s-1);
+  font-size: var(--t-caption);
+  font-weight: 600;
+  color: var(--muted);
+}
+.status { padding: var(--s-2) var(--s-4) var(--s-3); font-size: var(--t-label); color: var(--muted); }
+.option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-3);
+  min-height: 2.75rem;
+  padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4);
+  border-top: 1px solid var(--hairline);
+  color: var(--ink);
+  cursor: pointer;
+}
+.groupTitle + .option { border-top: 0; }
+.active { background: var(--accent-soft); }
+.icon { flex: none; color: var(--muted); }
+.active .icon { color: var(--accent); }
+.text { display: flex; flex-direction: column; flex: 1 1 10rem; min-width: 0; }
+.title { font-size: var(--t-body); font-weight: 500; overflow-wrap: anywhere; }
+.detail { font-size: var(--t-caption); color: var(--muted); overflow-wrap: anywhere; }
+.end { display: inline-flex; align-items: center; gap: var(--s-2); margin-inline-start: auto; }
+.trailing { font-size: var(--t-body); font-weight: 600; }
+.check { color: var(--accent); }
+.empty { margin: 0; padding: var(--s-4); text-align: center; color: var(--muted); font-size: var(--t-label); }
+
+/* Touch: 48px rows, and no Enter cap (there's no keyboard to press it). */
+@media (pointer: coarse) {
+  .option { min-height: 3rem; }
+  .enter { display: none; }
+}

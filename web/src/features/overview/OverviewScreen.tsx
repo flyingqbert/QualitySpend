@@ -60,7 +60,7 @@ import {
   useToast,
   type BudgetRowModel,
 } from "@/ui";
-import { localToday } from "../transactions/TransactionsScreen";
+import { localToday } from "@/data/today";
 import { OVERVIEW } from "./strings";
 import styles from "./OverviewScreen.module.css";
 

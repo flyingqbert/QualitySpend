@@ -423,6 +423,35 @@ security header test passes against the chosen host's config; Lighthouse JS < 25
 - `:shared`: `RetirementScreenDisplay.withdrawalStartsAtAge` and a `RetirementDisplay.review` overload taking the
   projection (Android uses both); `RetirementGolden.kt` exports `retirement.json` and the previews fixture the e2e mock
   answers from. No backend changes.
+*As built (P5b, command palette, `?` help and performance), where the web differs from the plan:*
+- Palette: Cmd+K (Mac) / Ctrl+K (elsewhere; Ctrl+K on a Mac is left to text fields), or "Jump to… ⌘K" at the foot of
+  the sidebar (an icon on the tablet rail), as the wireframe. A dialog pinned near the top (a bottom sheet on phones,
+  which reach it with a hardware keyboard; there's no phone opener, Android has no palette). An ARIA 1.2 combobox over a
+  grouped listbox: Go to (the sidebar's screens plus Saving goals, Bills, Edit budgets, Manage categories), Actions
+  (Sync now, Run all rules, Add rule, "Add money to <goal>" per goal holding money, Keyboard shortcuts), Theme, and from
+  2 letters Transactions: `GET /v1/transactions?search=&limit=5` after 200 ms, then "All transactions matching …".
+  Words must start a word of the title or its keywords (inside one from 3 letters). Commands run after the dialog
+  closes: a screen gets focus on `main`; Add rule / Add money navigate and ask that screen to open its dialog (a
+  one-shot intent, not URL state, dropped after 10 s); Sync now and Run all rules report in toasts; focus otherwise
+  returns where it was. Cmd/Ctrl+K stays on with Keyboard shortcuts off (a chord, not WCAG 2.1.4's character key);
+  only the single-key hints go.
+- Help: every app shortcut by screen (Everywhere, Review and Transactions lists, Review, Transactions, Rule editor),
+  drawn from the tables in `src/ui/keys.ts` that the handlers match (roving list, review keys, selection keys, `/`,
+  Esc, Cmd/Ctrl+Enter in the rule editor); a unit test fails if a row's keys don't do what it says. `?` opens it
+  anywhere except in a text field or a dialog; also "Shortcuts ?" under the name in the sidebar and Review's header
+  button. Off: `?` and "Shortcuts" go, the help (via the palette) says single keys are off. Native widget keys
+  (sliders, the Retirement chart's slider keys, menus) aren't listed. Shift+R (Sync now, §2) is not built: the palette
+  has Sync now.
+- Performance: Overview's first-load JS went from 213.3 KB to 192.3 KB gzipped (all routes' first-load JS, measured
+  from the build manifests: `pnpm perf`). Overview had been importing the Transactions screen (for `localToday`, now
+  `src/data/today.ts`); Plaid's script loader is its own chunk (`plaidScript.ts`, loaded when Link opens); Firebase
+  was already a lazy import; the palette and help load on first use (fetched when the page is idle). `pnpm build`
+  fails over 250 KB or when Plaid, Firebase, Retirement chart, palette or help code is in Overview's first load
+  (`scripts/assert-bundle-budget.mjs`). LCP is measured by `e2e/perf.spec.ts` with the browser's Performance API at
+  4× CPU slowdown, mocked API: about 0.35 s (the spent amount). It runs on the e2e build (`next build` with the dev
+  sign-in, since a production build can only sign in with Firebase), not `out/`. No Lighthouse.
+- Re-recorded desktop snapshots show the new sidebar foot; they also pick up earlier changes that had been within the
+  screenshot tolerance (Budgets' Manage categories card, goal-list hairlines, Review's Split card).
 
 
 Parity checklist: Sign in P0/P2 · Overview, Transactions, Detail, Review P1 · Accounts, devices, delete, dev reset P2 ·

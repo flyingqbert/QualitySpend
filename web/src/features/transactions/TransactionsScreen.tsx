@@ -3,11 +3,12 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useAccounts, useCategories, useLabels, useTransaction, useTransactionSummary, useTransactions } from "@/data/transactions";
+import { localToday } from "@/data/today";
 import { defaultOrder, EMPTY_FILTER, effectiveOrder, filterFromParams, filterToParams, isNarrowed, type SortKey, type TxnFilter } from "@/data/txnFilter";
 import { count, formatMoney } from "@/display";
 import { PageHeader } from "@/shell/AppShell";
 import { EmptyState, ErrorState, focusRow, InlineErrorBanner, Sheet, SkeletonList, Spinner, SplitPane, TextField, useMediaQuery } from "@/ui";
-import { inShortcutScope, selectionKey } from "@/ui/keys";
+import { inShortcutScope, matchShortcut, SEARCH_SHORTCUT, selectionKey } from "@/ui/keys";
 import { useShortcuts } from "@/ui/shortcuts";
 import { BulkActions } from "./BulkActions";
 import { categoryUsage, lookups } from "./rowModel";
@@ -19,12 +20,6 @@ import styles from "./TransactionsScreen.module.css";
 
 const SEARCH_DEBOUNCE_MS = 300;
 const SEARCH_ID = "transactions-search";
-
-/** Today in this browser's time zone (YYYY-MM-DD), for the day headers. */
-export function localToday(now = new Date()): string {
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
-}
 
 /**
  * Transactions (PLAN §2–3, wireframes 3–4): search, filter chips, day-grouped list (phone/tablet) or a sortable table
@@ -240,7 +235,7 @@ function SearchField({ value, onSearch }: { value: string; onSearch: (q: string)
     if (!shortcuts) return;
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
-      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.defaultPrevented || !matchShortcut([SEARCH_SHORTCUT], e)) return;
       if (el.closest("input, textarea, select, [contenteditable='true'], [role='dialog']")) return;
       e.preventDefault();
       document.getElementById(SEARCH_ID)?.focus();

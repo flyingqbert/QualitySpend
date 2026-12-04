@@ -40,8 +40,13 @@ async function check(page: Page, name: string, fullPage = true) {
 const amount = (scope: Page | Locator, n: number) => scope.getByRole("textbox", { name: `Amount for line ${n}` });
 const balance = (scope: Page | Locator) => scope.getByRole("status", { name: "Split balance" });
 async function pickLine(page: Page, scope: Page | Locator, n: number, category: string) {
-  await scope.getByRole("button", { name: new RegExp(`^Category ${n} `) }).click();
-  await page.getByRole("dialog", { name: `Category for line ${n}` }).getByRole("radio", { name: category }).click();
+  const opener = scope.getByRole("button", { name: new RegExp(`^Category ${n} `) });
+  await opener.click();
+  const picker = page.getByRole("dialog", { name: `Category for line ${n}` });
+  await picker.getByRole("radio", { name: category }).click();
+  // The sheet hands focus back to its opener as it finishes closing; wait for that so a later step's focus sticks.
+  await expect(picker).toBeHidden();
+  await expect(opener).toBeFocused();
 }
 const MISMATCH = "Split lines add up to $86.42 but the transaction is $90.00";
 const failing = (status: number, body: unknown): Options["override"] => (method, p) => (method === "GET" && p === "/v1/transactions/txn-cub" ? { status, body } : undefined);
@@ -69,7 +74,8 @@ for (const mode of MODES) {
       await expect(balance(page)).toContainText("$1.00 over · lines add up to $87.42");
       // Focus can land back on the category select after the pick, or not; its ring made this capture flaky.
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-      await check(page, `split-over-${info.project.name}-${mode.name}.png`);
+      // The full page's height varied by ~35px on phone under load; the viewport holds everything this state shows.
+      await check(page, `split-over-${info.project.name}-${mode.name}.png`, false);
     });
 
     test("the server's split_mismatch, said by the balance", async ({ page }, info) => {

@@ -16,6 +16,7 @@ import {
   reviewQueueCount,
 } from "@/display";
 import { PageHeader } from "@/shell/AppShell";
+import { useCommands } from "@/shell/commands";
 import {
   Button,
   EmptyState,
@@ -91,7 +92,7 @@ export function ReviewScreen() {
 
   // On arrival the open row's heading takes focus, so the first key (a digit, C, Enter) already acts on it.
   const [focusOnOpen, setFocusOnOpen] = useState(true);
-  const [helpOpen, setHelpOpen] = useState(false);
+  const { openHelp } = useCommands();
   const keys = useRef<KeyHandler | null>(null);
   const caughtUpRef = useRef<HTMLDivElement>(null);
   // Set when Mark reviewed empties the queue: focus then moves to "All caught up" (not on arrival).
@@ -159,7 +160,7 @@ export function ReviewScreen() {
       const target = direction > 0 ? nextInQueue(rows, openId) : previousInQueue(rows, openId);
       if (target) go(target.id, true);
     },
-    onHelp: () => setHelpOpen(true),
+    onHelp: openHelp,
     focusOnOpen,
     showKeys: split && shortcuts,
     keys,
@@ -184,7 +185,7 @@ export function ReviewScreen() {
       const k = reviewKey(e);
       // J/K and arrows move in the list (roving); every other shortcut acts on the open (= focused) row.
       if (k && k.kind !== "next" && k.kind !== "previous") {
-        if (k.kind === "help") setHelpOpen(true);
+        if (k.kind === "help") openHelp();
         else keys.current?.(e);
         e.preventDefault();
         return;
@@ -235,7 +236,7 @@ export function ReviewScreen() {
             <div className={styles.headerActions}>
               <p className={styles.count}>{rows.length > 0 ? `${reviewQueueCount(rows.length)} · newest first` : reviewQueueCount(0)}</p>
               {split && shortcuts ? (
-                <Button variant="text" size="small" onClick={() => setHelpOpen(true)} shortcut={<Kbd>?</Kbd>}>
+                <Button variant="text" size="small" onClick={() => openHelp()} shortcut={<Kbd>?</Kbd>}>
                   Keyboard shortcuts
                 </Button>
               ) : null}
@@ -265,7 +266,6 @@ export function ReviewScreen() {
         }
       />
       {!split && openId ? <ReviewSheet id={openId} usage={usage} review={review} onClose={() => go(null, false)} onKeyDown={onPaneKeyDown} /> : null}
-      <ShortcutHelp open={helpOpen} onOpenChange={setHelpOpen} />
     </>
   );
 }
@@ -290,41 +290,6 @@ function ReviewSheet({
       <div onKeyDown={onKeyDown}>
         <TransactionDetail id={id} usage={usage} review={review} onClose={onClose} inSheet />
       </div>
-    </Sheet>
-  );
-}
-
-const SHORTCUTS: [string[], string][] = [
-  [["J", "K"], "Next / previous transaction"],
-  [["↓", "↑"], "Move in the list"],
-  [["1–9"], "File under that category"],
-  [["0"], "Uncategorized"],
-  [["M"], "More categories"],
-  [["C"], "Confirm the suggested category"],
-  [["A"], "Always categorize this merchant"],
-  [["Enter"], "Mark reviewed and open the next"],
-  [["Esc"], "Back to the list"],
-  [["?"], "These shortcuts"],
-];
-
-/** `?`: the keys Review takes, and when. */
-function ShortcutHelp({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="Keyboard shortcuts" subtitle="They work when a row or the details pane has focus, never while you're typing.">
-      <dl className={styles.keys}>
-        {SHORTCUTS.map(([ks, what]) => (
-          <div key={what} className={styles.keyRow}>
-            <dt className={styles.keyCaps}>
-              {ks.map((k) => (
-                <Kbd key={k} announce>
-                  {k}
-                </Kbd>
-              ))}
-            </dt>
-            <dd className={styles.keyWhat}>{what}</dd>
-          </div>
-        ))}
-      </dl>
     </Sheet>
   );
 }

@@ -7,7 +7,7 @@ import { useSession } from "@/auth/SessionProvider";
 import { createLinkToken, exchangePublicToken, invalidateAfterSync, reauthComplete } from "@/data/connections";
 import { ACCOUNTS_FIXED, accountsLinked } from "@/display";
 import { useToast } from "@/ui";
-import { clearLink, exitMessage, loadPlaidLink, storeLink, takeLink, type PlaidGlobal, type PlaidHandler, type PlaidSuccessMetadata, type StoredLink } from "./plaidLink";
+import { clearLink, exitMessage, storeLink, takeLink, type PlaidGlobal, type PlaidHandler, type PlaidSuccessMetadata, type StoredLink } from "./plaidLink";
 
 /** Which Link flow is being prepared: a new bank, or Fix (update mode) for one connection. */
 export type LinkTarget = { kind: "new" } | { kind: "fix"; itemId: string };
@@ -31,6 +31,9 @@ interface PlaidLinkApi {
 
 /** Link itself failed to start or finish (not a server answer): the generic save wording from the AppError port. */
 const LINK_FAILED = fromCode(500, "internal", null);
+
+/** Plaid's script loader, fetched only when Link opens (its own chunk; a failed chunk load reads as offline). */
+const loadPlaidLink = () => import("./plaidScript").then((m) => m.loadPlaidLink());
 
 const PlaidLinkContext = createContext<PlaidLinkApi | null>(null);
 

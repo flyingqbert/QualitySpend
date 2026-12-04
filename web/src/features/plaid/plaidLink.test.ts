@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearLink, PLAID_LINK_SCRIPT, PLAID_SCRIPT_TIMEOUT_MS, storeLink, takeLink } from "./plaidLink";
+import { clearLink, storeLink, takeLink } from "./plaidLink";
+import { PLAID_LINK_SCRIPT, PLAID_SCRIPT_TIMEOUT_MS } from "./plaidScript";
 
 /** A fresh module each time: the loader keeps its one script promise for the page's life. */
 const fresh = async () => {
   vi.resetModules();
-  return (await import("./plaidLink")).loadPlaidLink;
+  return (await import("./plaidScript")).loadPlaidLink;
 };
 
 const scripts = () => [...document.querySelectorAll(`script[src="${PLAID_LINK_SCRIPT}"]`)] as HTMLScriptElement[];

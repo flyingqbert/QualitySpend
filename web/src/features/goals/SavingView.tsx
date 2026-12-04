@@ -6,7 +6,8 @@ import { useGoalWriter, useGoals, type Goal, type GoalEntry } from "@/data/goals
 import { useOverview } from "@/data/overview";
 import { goalPanelDisplay, goalRowDisplay, savingTotalText } from "@/display";
 import { BudgetProgressRow, ErrorState, Icon, InlineErrorBanner, ListCard, NavigationRow, Sheet, SkeletonList, useMediaQuery, useToast } from "@/ui";
-import { localToday } from "../transactions/TransactionsScreen";
+import { localToday } from "@/data/today";
+import { useIntent } from "@/shell/intents";
 import { CompletedSheet, EntrySheet, MoneyDialog } from "./GoalDialogs";
 import { GoalEditor } from "./GoalEditor";
 import { GoalAside, GoalPanelBody, goalPanelSubtitle, type GoalPanelActions } from "./GoalPanel";
@@ -54,6 +55,8 @@ export function SavingView({
   // The panel was opened from Completed goals: closing it goes back there (Android `fromCompleted`).
   const [fromCompleted, setFromCompleted] = useState(false);
   const accounts = connections.data?.flatMap((c) => c.accounts) ?? null;
+  // The command palette's "Add money to Couch" (it has opened `?goal=` too).
+  useIntent("addMoney", ({ goalId }) => setOverlay({ kind: "money", goalId, takeOut: false }));
 
   const list = goals.data;
   if (!list) {

@@ -7,7 +7,7 @@ import { useCategories, type Category } from "@/data/transactions";
 import { moneyPlain, monthTitle, parseBudgetInput, typedBudgetTotals } from "@/display";
 import { PageHeader } from "@/shell/AppShell";
 import { Button, ButtonLink, ErrorState, MoneyField, SkeletonList, Switch, useToast } from "@/ui";
-import { localToday } from "../transactions/TransactionsScreen";
+import { localToday } from "@/data/today";
 import { BUDGET_EDIT } from "./strings";
 import styles from "./BudgetEditScreen.module.css";
 

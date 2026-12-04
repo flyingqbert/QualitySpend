@@ -41,7 +41,8 @@ Authentication › Authorized domains, Google and Apple enabled as providers, an
 
 ```bash
 pnpm dev            # dev server on :3000
-pnpm check          # API types fresh, typecheck, lint, unit + golden tests, production build (+ catalog/dev-auth checks)
+pnpm check          # API types fresh, typecheck, lint, unit + golden tests, production build (+ catalog/dev-auth/bundle checks)
+pnpm perf           # production build, first-load JS per route (gzipped; Overview ≤ 250 KB), Overview LCP < 2 s
 pnpm e2e            # Playwright: catalog + shell snapshots (light/dark/150% at 1280 and 390) and axe, API mocked
 pnpm e2e:update     # re-record snapshots (open the PNGs in e2e/__screenshots__ and look before committing)
 pnpm api:types      # regenerate src/api/schema.d.ts after ./gradlew :backend:openApi

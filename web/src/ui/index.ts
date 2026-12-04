@@ -43,3 +43,5 @@ export { OverByText, ConnectionStatusText, type ConnectionState } from "./compon
 export { MonthGridPicker, MonthSwitcher, type MonthGridPickerProps, type MonthSwitcherProps } from "./components/MonthPicker";
 export { Slider, type SliderProps } from "./components/Slider";
 export { Stepper, type StepperProps } from "./components/Stepper";
+// Not re-exported here: CommandMenu and ShortcutHelp. Import them from their files, so they stay in the lazily loaded
+// palette and help chunks instead of every page's first load (this barrel is in all of them).

@@ -47,7 +47,7 @@ import {
   useToast,
   useToastClearance,
 } from "@/ui";
-import { reviewKey, SHORTCUT_SCOPE } from "@/ui/keys";
+import { CLOSE_DETAIL_SHORTCUT, matchShortcut, reviewKey, SHORTCUT_SCOPE } from "@/ui/keys";
 import { PayFromSavings } from "../goals/PayFromSavings";
 import { SplitEntryRow, SplitSummary } from "../split/SplitEntry";
 import { alwaysRuleText, capInline, categoryOptions, categorySourceText, metaLine, type CategoryOption } from "./rowModel";
@@ -288,7 +288,7 @@ function DetailBody({ t, onClose, usage, inSheet, review }: { t: Txn; onClose: (
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     // Esc closes the pane. Keys from a sheet opened here (portaled, but React bubbles them) belong to that sheet.
-    if (e.key === "Escape" && !e.defaultPrevented && e.currentTarget.contains(e.target as Node)) {
+    if (matchShortcut([CLOSE_DETAIL_SHORTCUT], e) && !e.defaultPrevented && e.currentTarget.contains(e.target as Node)) {
       e.preventDefault();
       onClose();
     }

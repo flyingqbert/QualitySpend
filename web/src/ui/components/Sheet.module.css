@@ -17,6 +17,8 @@
   max-height: 90dvh;
   border-radius: var(--r-sheet) var(--r-sheet) 0 0;
 }
+/* The command palette's input stays put while its results change: a fixed height on phones. */
+.modal.command { height: 90dvh; }
 .inline { position: relative; width: 100%; max-width: 560px; border: 1px solid var(--hairline); border-radius: var(--r-sheet); }
 
 @media (min-width: 640px) {
@@ -41,8 +43,21 @@
     border-left: 1px solid var(--hairline);
     border-radius: 0;
   }
+  .modal.command {
+    left: 50%;
+    right: auto;
+    top: 12dvh;
+    bottom: auto;
+    width: min(640px, calc(100vw - 2rem));
+    height: auto;
+    max-height: 76dvh;
+    transform: translateX(-50%);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-card);
+  }
   .handle { display: none; }
-  .inline.dialog { border-radius: var(--r-card); }
+  .inline.dialog, .inline.command { border-radius: var(--r-card); }
+  .inline.command { max-width: 640px; }
   .inline.panel { max-width: 480px; border-radius: 0; }
 }
 
@@ -75,6 +90,7 @@
   gap: var(--s-3);
   padding: var(--s-1) var(--s-4) var(--s-4);
 }
+.body:focus-visible { outline-offset: -2px; }
 .footer {
   display: flex;
   flex-direction: column;

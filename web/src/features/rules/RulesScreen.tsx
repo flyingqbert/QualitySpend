@@ -6,6 +6,7 @@ import { useRules, useRuleWriter, type RuleWriter } from "@/data/rules";
 import { useAccounts, useLabels, type Account, type Category, type Label, type Rule } from "@/data/transactions";
 import { ruleConditionText, ruleMovedText, ruleRowA11y, rulesRanText, ruleTarget, RULE_WORDS } from "@/display";
 import { PageHeader } from "@/shell/AppShell";
+import { useIntent } from "@/shell/intents";
 import { Button, EmptyState, ErrorState, Icon, IconButton, InlineErrorBanner, LabelChip, ListCard, ReorderList, SkeletonList, Switch, useToast } from "@/ui";
 import { editorFor, NEW_RULE, type RuleEditorState } from "./ruleEditor";
 import { RuleEditorSheet } from "./RuleEditorSheet";
@@ -57,6 +58,8 @@ export function RulesScreen() {
   const toast = useToast();
   const [reordering, setReordering] = useState(false);
   const [editor, setEditor] = useState<RuleEditorState | null>(null);
+  // The command palette's Add rule.
+  useIntent("addRule", () => setEditor(NEW_RULE));
   const [running, setRunning] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const rows = useMemo(() => ruleRows(query.data ?? [], categories ?? [], labels ?? [], accounts ?? []), [query.data, categories, labels, accounts]);

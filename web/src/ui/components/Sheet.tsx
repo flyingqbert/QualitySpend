@@ -15,10 +15,21 @@ export interface SheetProps {
   footer?: ReactNode;
   children: ReactNode;
   /**
-   * How it presents from 640px up: a centered `dialog` (pickers, short forms) or a right-side `panel` (detail, goal
-   * editing). Below 640px both are a bottom sheet, like Android.
+   * How it presents from 640px up: a centered `dialog` (pickers, short forms), a right-side `panel` (detail, goal
+   * editing) or a `command` dialog pinned near the top, so it doesn't move as its results change (the command
+   * palette). Below 640px all are a bottom sheet, like Android.
    */
-  variant?: "dialog" | "panel";
+  variant?: "dialog" | "panel" | "command";
+  /**
+   * Runs as it closes, before focus goes back to the opener; call `event.preventDefault()` to put focus somewhere
+   * else (the command palette sends it to the page it opened).
+   */
+  onCloseAutoFocus?: (event: Event) => void;
+  /**
+   * The body is long reading with nothing to focus in it (the shortcut help): it becomes a tab stop, so it scrolls
+   * from the keyboard (WCAG 2.1.1; axe `scrollable-region-focusable`).
+   */
+  scrollFocusable?: boolean;
   /** Catalog / tests only: draw the sheet in place, without a modal layer. */
   inline?: boolean;
 }
@@ -27,9 +38,13 @@ export interface SheetProps {
  * Twin of QsBottomSheet, one API for all breakpoints (PLAN §5). Radix Dialog: traps focus, closes on Esc or a scrim
  * click, returns focus to the opener.
  */
-export function Sheet({ open, onOpenChange, title, subtitle, footer, children, variant = "dialog", inline = false }: SheetProps) {
+export function Sheet({ open, onOpenChange, title, subtitle, footer, children, variant = "dialog", inline = false, onCloseAutoFocus, scrollFocusable = false }: SheetProps) {
   const inlineId = useId();
   const returnFocus = useReturnFocus(open && !inline);
+  const closeAutoFocus = (event: Event) => {
+    onCloseAutoFocus?.(event);
+    if (!event.defaultPrevented) returnFocus(event);
+  };
   if (inline) {
     return (
       <section aria-labelledby={`${inlineId}-t`} className={`${styles.content} ${styles.inline} ${styles[variant]}`}>
@@ -47,7 +62,7 @@ export function Sheet({ open, onOpenChange, title, subtitle, footer, children, v
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className={styles.overlay} />
-        <Dialog.Content className={`${styles.content} ${styles.modal} ${styles[variant]}`} onCloseAutoFocus={returnFocus} {...(subtitle ? {} : { "aria-describedby": undefined })}>
+        <Dialog.Content className={`${styles.content} ${styles.modal} ${styles[variant]}`} onCloseAutoFocus={closeAutoFocus} {...(subtitle ? {} : { "aria-describedby": undefined })}>
           <SheetHeader
             title={<Dialog.Title className={styles.title}>{title}</Dialog.Title>}
             subtitle={subtitle ? <Dialog.Description className={styles.subtitle}>{subtitle}</Dialog.Description> : null}
@@ -57,7 +72,9 @@ export function Sheet({ open, onOpenChange, title, subtitle, footer, children, v
               </Dialog.Close>
             }
           />
-          <div className={styles.body}>{children}</div>
+          <div className={styles.body} {...(scrollFocusable ? { tabIndex: 0, role: "region", "aria-label": title } : {})}>
+            {children}
+          </div>
           {footer ? <div className={styles.footer}>{footer}</div> : null}
         </Dialog.Content>
       </Dialog.Portal>

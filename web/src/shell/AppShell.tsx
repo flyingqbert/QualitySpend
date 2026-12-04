@@ -8,8 +8,12 @@ import { useSession } from "@/auth/SessionProvider";
 import { useMe } from "@/data/account";
 import { useReviewCount } from "@/data/transactions";
 import { reviewQueueCount } from "@/display";
-import { Button, Card, Icon, SkeletonList } from "@/ui";
+import { Button, Card, Icon, Kbd, SkeletonList } from "@/ui";
+import { chordText, HELP_SHORTCUT, PALETTE_SHORTCUT } from "@/ui/keys";
+import { useShortcuts } from "@/ui/shortcuts";
+import { CommandsProvider, useCommands } from "./commands";
 import { isActive, NAV_ITEMS, type NavItem } from "./nav";
+import { useIsMac } from "./platform";
 import { useNewVersion } from "./useNewVersion";
 import styles from "./AppShell.module.css";
 
@@ -27,33 +31,37 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (status === "signedOut" && !ended) router.replace("/sign-in/");
   }, [status, ended, router]);
 
+  const commands = status === "signedIn" && !upgradeRequired;
   return (
-    <div className={styles.shell}>
-      <a href="#main" className={styles.skip}>
-        Skip to content
-      </a>
-      <SideNav signedIn={status === "signedIn"} />
-      <div className={styles.column}>
-        {upgradeRequired || newVersion ? (
-          // Outside `main`, which is inert while the 426 banner shows; aligned with the page content.
-          <div className={styles.bannerWrap}>
-            {upgradeRequired ? (
-              <Banner role="alert" message={fromCode(426, "upgrade_required", null).message} />
-            ) : (
-              <Banner role="status" message="A new version of QualitySpend is ready." />
-            )}
-          </div>
-        ) : null}
-        <main id="main" tabIndex={-1} className={styles.main} inert={upgradeRequired || undefined}>
-          {status === "signedIn" ? children : <SkeletonList rows={4} />}
-        </main>
+    // The palette and help need the API, and stay shut while the 426 banner blocks the app.
+    <CommandsProvider enabled={commands}>
+      <div className={styles.shell}>
+        <a href="#main" className={styles.skip}>
+          Skip to content
+        </a>
+        <SideNav signedIn={status === "signedIn"} commands={commands} />
+        <div className={styles.column}>
+          {upgradeRequired || newVersion ? (
+            // Outside `main`, which is inert while the 426 banner shows; aligned with the page content.
+            <div className={styles.bannerWrap}>
+              {upgradeRequired ? (
+                <Banner role="alert" message={fromCode(426, "upgrade_required", null).message} />
+              ) : (
+                <Banner role="status" message="A new version of QualitySpend is ready." />
+              )}
+            </div>
+          ) : null}
+          <main id="main" tabIndex={-1} className={styles.main} inert={upgradeRequired || undefined}>
+            {status === "signedIn" ? children : <SkeletonList rows={4} />}
+          </main>
+        </div>
+        <PhoneTabs />
       </div>
-      <PhoneTabs />
-    </div>
+    </CommandsProvider>
   );
 }
 
-function SideNav({ signedIn }: { signedIn: boolean }) {
+function SideNav({ signedIn, commands }: { signedIn: boolean; commands: boolean }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Main" className={styles.side}>
@@ -77,8 +85,38 @@ function SideNav({ signedIn }: { signedIn: boolean }) {
           );
         })}
       </ul>
-      {signedIn ? <WhoAmI /> : null}
+      {commands ? <JumpTo /> : null}
+      {signedIn ? <WhoAmI commands={commands} /> : null}
     </nav>
+  );
+}
+
+/** The wireframe's "Jump to… ⌘K" at the foot of the sidebar (an icon over "Jump to" on the tablet rail). */
+function JumpTo() {
+  const { openPalette } = useCommands();
+  const mac = useIsMac();
+  return (
+    <button type="button" className={`${styles.navItem} ${styles.jump}`} onClick={openPalette} aria-haspopup="dialog">
+      <Icon name="Search" size={20} />
+      <span className={styles.navLabel}>Jump to…</span>
+      {mac === null ? null : (
+        <span className={styles.navKbd}>
+          <Kbd>{chordText(PALETTE_SHORTCUT.caps, mac)}</Kbd>
+        </span>
+      )}
+    </button>
+  );
+}
+
+/** "Shortcuts ?" under the name (desktop), while single-key shortcuts are on: opens the help. */
+function ShortcutsLink() {
+  const { openHelp } = useCommands();
+  const [on] = useShortcuts();
+  if (!on) return null;
+  return (
+    <button type="button" className={styles.shortcuts} onClick={openHelp} aria-haspopup="dialog">
+      Shortcuts <Kbd>{HELP_SHORTCUT.caps[0]!}</Kbd>
+    </button>
   );
 }
 
@@ -104,12 +142,17 @@ function ReviewNavLink({ item, active }: { item: NavItem; active: boolean }) {
 }
 
 /** "Matt · Chrome on Mac" at the foot of the sidebar. */
-function WhoAmI() {
+function WhoAmI({ commands }: { commands: boolean }) {
   const { session } = useSession();
   const me = useMe();
   const name = me.data?.displayName ?? me.data?.email ?? session?.devUser ?? null;
   if (!session) return null;
-  return <p className={styles.me}>{[name, session.deviceName].filter(Boolean).join(" · ")}</p>;
+  return (
+    <div className={styles.me}>
+      <p className={styles.meText}>{[name, session.deviceName].filter(Boolean).join(" · ")}</p>
+      {commands ? <ShortcutsLink /> : null}
+    </div>
+  );
 }
 
 function PhoneTabs() {
