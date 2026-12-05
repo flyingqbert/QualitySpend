@@ -1,11 +1,19 @@
 // A plain static file server for an export folder (no rewrites beyond `dir/` → `dir/index.html` and a 404.html
-// fallback), like the static hosts in PLAN §11. Usage: node scripts/serve-static.mjs <folder> <port>
-import { createReadStream, existsSync, statSync } from "node:fs";
+// fallback), like the static hosts in PLAN §11. Usage: node scripts/serve-static.mjs <folder> <port> [firebase.json]
+// With a firebase.json, every response gets its site-wide (`**`) headers, CSP included, as Firebase Hosting sends them.
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
 
 const root = resolve(process.argv[2] ?? "out");
 const port = Number(process.argv[3] ?? 3100);
+const siteHeaders = process.argv[4]
+  ? Object.fromEntries(
+      JSON.parse(readFileSync(process.argv[4], "utf8"))
+        .hosting.headers.filter((rule) => rule.source === "**")
+        .flatMap((rule) => rule.headers.map((h) => [h.key, h.value])),
+    )
+  : {};
 const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -32,6 +40,6 @@ createServer((req, res) => {
     file = join(root, "404.html");
     status = 404;
   }
-  res.writeHead(status, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
+  res.writeHead(status, { ...siteHeaders, "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
   createReadStream(file).pipe(res);
 }).listen(port, "127.0.0.1", () => console.log(`Serving ${root} on http://127.0.0.1:${port}`));

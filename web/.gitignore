@@ -10,3 +10,5 @@ playwright-report/
 blob-report/
 next-env.d.ts
 public/version.json
+firebase.json
+.firebase/
