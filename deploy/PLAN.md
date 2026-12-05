@@ -1,6 +1,6 @@
 # QualitySpend deploy plan (Google Cloud)
 
-Status: decisions made 2026-12-04 (all recommendations accepted). D1 (backend cloud-ready) is built; D2 on needs D0.
+Status: D0–D4 done 2026-12-05: live at https://qualityspend.web.app with the real data. D5 and D6 remain.
 
 ## Shape
 

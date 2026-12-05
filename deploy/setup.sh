@@ -148,7 +148,7 @@ INTERNAL_BASE_URL: "$SERVICE_URL"
 INTERNAL_INVOKER: "$TASKS_SA"
 EOF
 run_flags=(
-  --region "$REGION" --service-account "$API_SA" --allow-unauthenticated
+  --region "$REGION" --service-account "$API_SA"
   --env-vars-file "$env_file"
   --set-secrets "PLAID_SECRET=plaid-secret:latest,TOKEN_ENCRYPTION_KEY=token-encryption-key:latest,DATABASE_PASSWORD=database-password:latest"
   --cpu 1 --memory 512Mi --min-instances 0 --max-instances 3 --cpu-boost --concurrency 40 --timeout 120
@@ -157,7 +157,8 @@ if exists g run services describe "$SERVICE" --region "$REGION"; then
   g run services update "$SERVICE" "${run_flags[@]}"
 else
   IMAGE="$(./deploy/deploy-backend.sh --build-only)"
-  g run deploy "$SERVICE" --image "$IMAGE" "${run_flags[@]}"
+  # Public: the app checks every request itself (Firebase ID tokens, /internal/ OIDC).
+  g run deploy "$SERVICE" --image "$IMAGE" --allow-unauthenticated "${run_flags[@]}"
 fi
 # Only qs-tasks may call /internal/ (the app checks its token too); the public API needs no Cloud Run IAM.
 g run services add-iam-policy-binding "$SERVICE" --region "$REGION" --member "serviceAccount:$TASKS_SA" \

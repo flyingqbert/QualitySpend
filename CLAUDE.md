@@ -23,6 +23,10 @@ Anything iOS would otherwise duplicate (formatting, budget math, review logic) b
 - `.env` in the repo root (git-ignored; template `.env.example`): Plaid Sandbox keys, `PLAID_ENV=sandbox`,
   `TOKEN_ENCRYPTION_KEY`, `APP_ENV=local`, `DEV_AUTH_ENABLED=true`. Never print or commit its values.
 - Plaid dashboard: Android package `com.qualityspend.app` is registered (required for link tokens).
+- **Production is Google Cloud** (deploy/PLAN.md): https://qualityspend.web.app (Firebase Hosting) → Cloud Run
+  `qualityspend-api` → Cloud SQL `qualityspend-db`. Real data lives only there; local is Sandbox. Ship with
+  `./deploy/deploy-backend.sh` and `./deploy/deploy-web.sh` (settings: `./deploy/setup.sh`). Never run a local backend
+  on production Plaid keys: two servers syncing one bank fight over its cursor.
 - Firebase project id `qualityspend`; `android/app/google-services.json` is not added yet, so the app's debug
   build signs in with **Continue as dev user** (`Authorization: Bearer dev-<name>`).
 - The emulator reaches the backend at `http://10.0.2.2:8080` (`BuildConfig.API_BASE_URL`).
@@ -94,8 +98,8 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
 - Real sign-in: register the Android app in Firebase (`com.qualityspend.app`), add `google-services.json`.
 - Official Apple/Google sign-in logos (from their brand kits; never redraw them) and Terms/Privacy URLs.
 - Design polish not yet done: empty "Signed-in devices" row.
-- Not started: iOS app (SwiftUI on `shared`: `Shared.xcframework` + SKIE are ready, see `shared/CONTRACT.md` › iOS), web app,
-  Google Cloud deployment (Cloud Run, Cloud SQL, Cloud Tasks, KMS), push notifications.
+- Not started: iOS app (SwiftUI on `shared`: `Shared.xcframework` + SKIE are ready, see `shared/CONTRACT.md` › iOS),
+  push notifications. Deploy D5 (Android `cloud` variant) and D6 (uptime/error alerts, deploy/README.md) are next.
 - Plaid production (real BCU card) uses the free Trial plan; switching to paid Production ends Trial.
 - Changing one category's budget for a single month is desktop web only (wireframe 5), on purpose: phone web and
   Android open the category's transactions instead.
