@@ -147,6 +147,9 @@ with `koinViewModel()`. Tests/previews don't use Koin: they render the stateless
 - Debug builds: **Continue as dev user** → `Bearer dev-<name>` and an optional server URL override
   (default `http://10.0.2.2:8080`). The backend must run with `APP_ENV=local DEV_AUTH_ENABLED=true`
   (`APP_ENV` is required; the server refuses `local` on Cloud Run).
+- Build types: `debug` (local backend, dev sign-in), `cloud` (debug-signed, `https://qualityspend.web.app`,
+  real sign-in only, HTTPS only; same applicationId, so it replaces a debug install) and `release`
+  (same API, minified). The server URL override applies only where dev sign-in is on.
 - Network: release builds are HTTPS only (`res/xml/network_security_config.xml`). Cleartext to the
   dev backend (`10.0.2.2`, `localhost`) is allowed only by the debug overlay in `src/debug/res/xml/`.
 - Every request also sends `X-Time-Zone` (from `:shared`), so the server works out "this month" in
@@ -160,6 +163,7 @@ Run from the repo root (JDK 21; the SDK path comes from `local.properties`):
 
 ```bash
 ./gradlew :android:app:assembleDebug
+./gradlew :android:app:installCloud            # the real app (production API) on a connected phone
 ./gradlew :android:app:testDebugUnitTest       # unit tests (Paparazzi verify is separate)
 ./gradlew :android:app:recordPaparazziDebug --tests 'com.qualityspend.app.snapshots.<Class>'  # re-record one screen
 ./gradlew :android:app:verifyPaparazziDebug    # every snapshot must match

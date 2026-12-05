@@ -1,6 +1,6 @@
 # QualitySpend deploy plan (Google Cloud)
 
-Status: D0–D4 done 2026-12-05: live at https://qualityspend.web.app with the real data. D5 and D6 remain.
+Status: D0–D5 done 2026-12-05: live at https://qualityspend.web.app with the real data; Android `cloud` build type. D6 remains.
 
 ## Shape
 

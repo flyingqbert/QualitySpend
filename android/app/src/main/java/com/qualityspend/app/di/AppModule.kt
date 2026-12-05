@@ -68,7 +68,9 @@ val appModule = module {
         )
     }
     single {
-        val override = if (BuildConfig.DEBUG) runBlocking { get<AppPreferences>().baseUrlOverride() } else null
+        // Only builds with dev sign-in (where it's set) honor it: the cloud build, installed over a debug one,
+        // must not inherit a 10.0.2.2 override.
+        val override = if (BuildConfig.DEV_AUTH_ENABLED) runBlocking { get<AppPreferences>().baseUrlOverride() } else null
         ApiConfig(baseUrl = override ?: BuildConfig.API_BASE_URL, clientVersion = BuildConfig.VERSION_NAME)
     }
 }

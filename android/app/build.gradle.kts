@@ -39,9 +39,17 @@ android {
             buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080\"")
             buildConfigField("boolean", "DEV_AUTH_ENABLED", "true")
         }
+        // The real app on a phone: debug-signed (Firebase has the debug key's SHA-1), the production API, real
+        // sign-in only. Same applicationId as debug, so installing one replaces the other. Uses main's HTTPS-only
+        // network config. ./gradlew :android:app:installCloud
+        create("cloud") {
+            initWith(getByName("debug"))
+            buildConfigField("String", "API_BASE_URL", "\"https://qualityspend.web.app\"")
+            buildConfigField("boolean", "DEV_AUTH_ENABLED", "false")
+            matchingFallbacks += listOf("debug")
+        }
         release {
-            // TODO(deploy): Cloud Run URL once the backend is deployed.
-            buildConfigField("String", "API_BASE_URL", "\"https://api.qualityspend.app\"")
+            buildConfigField("String", "API_BASE_URL", "\"https://qualityspend.web.app\"")
             buildConfigField("boolean", "DEV_AUTH_ENABLED", "false")
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

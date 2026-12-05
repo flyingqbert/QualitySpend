@@ -22,7 +22,7 @@ private val Context.qsDataStore: DataStore<Preferences> by preferencesDataStore(
  * - **Device id**: a random UUID made on first launch and kept for the life of the install. The
  *   backend keys sessions on it (`X-Device-Id`), so "Sign out" on another device can target this one.
  * - **Dev user** (debug only): the `<name>` in `Bearer dev-<name>`.
- * - **Server URL override** (debug only): replaces `BuildConfig.API_BASE_URL` (e.g. a LAN machine).
+ * - **Server URL override** (dev sign-in builds only): replaces `BuildConfig.API_BASE_URL` (e.g. a LAN machine).
  * - **Pending email**: the address an email sign-in link was sent to, needed to finish the sign-in.
  * - **Budgets view**: Spending, Saving or Bills, whichever was shown last.
  */
