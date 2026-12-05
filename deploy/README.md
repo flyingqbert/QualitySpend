@@ -1,0 +1,107 @@
+# Running QualitySpend on Google Cloud
+
+How it's built and why: `deploy/PLAN.md`. This file is the runbook. Run everything from the repo root.
+
+| Piece | Where | Notes |
+|---|---|---|
+| Website | Firebase Hosting, https://qualityspend.web.app | sends `/v1/**` and `/webhooks/**` to Cloud Run |
+| API | Cloud Run `qualityspend-api` (us-central1) | scales to zero; the first request after a quiet spell takes ~10 s |
+| Database | Cloud SQL `qualityspend-db` (Postgres 16) | daily backups at 08:00 UTC, 7 kept; deletion protection on |
+| Background work | Cloud Tasks `plaid-sync`; Scheduler `savings-run` (hourly), `plaid-webhooks` (monthly) | both call `/internal/` with qs-tasks' OIDC token |
+| Secrets | Secret Manager `plaid-secret`, `token-encryption-key`, `database-password` | read by Cloud Run only |
+| Android | `./gradlew :android:app:installCloud` | debug-signed build on the production API |
+
+## Deploy
+
+```bash
+./deploy/deploy-backend.sh     # builds with Cloud Build, rolls out a new revision; Flyway migrations run on start
+./deploy/deploy-web.sh         # checks, builds, CSP checks, publishes; CHANNEL=name for a 7-day preview instead
+```
+Settings (env vars, secrets, sizes, IAM, Scheduler jobs) live in `./deploy/setup.sh`; rerun it after changing them.
+Alerts live in `./deploy/alerts.sh`.
+
+After a deploy that touches the API, do the smoke check below. Migrations must stay compatible with the previous
+revision (add columns, don't rename or drop in the same release), or a rollback breaks.
+
+## Roll back
+
+**API** (seconds; the image and its settings are kept per revision):
+```bash
+gcloud run revisions list --service qualityspend-api --region us-central1 --limit 5
+gcloud run services update-traffic qualityspend-api --region us-central1 --to-revisions REVISION_NAME=100
+```
+While traffic is pinned to a revision, new deploys get none. Undo the pin once a fix ships:
+```bash
+gcloud run services update-traffic qualityspend-api --region us-central1 --to-latest
+```
+
+**Website**: Firebase console → Hosting → Release history → ⋮ → Roll back. Or from the CLI, with the version id
+from the release history:
+```bash
+cd web && pnpm exec firebase hosting:clone qualityspend@VERSION_ID qualityspend:live
+```
+
+## Back up and restore the database
+
+Take a backup on demand before anything risky (a big migration, a data fix):
+```bash
+gcloud sql backups create --instance qualityspend-db --description "before <what>"
+gcloud sql backups list --instance qualityspend-db --limit 10
+```
+Restore **overwrites everything** in the instance and takes it offline for a few minutes:
+```bash
+gcloud sql backups restore BACKUP_ID --restore-instance qualityspend-db
+```
+A copy on your Mac (through the Auth Proxy; the password stays out of your shell history and the screen):
+```bash
+cloud-sql-proxy qualityspend:us-central1:qualityspend-db --port 6543 --address 127.0.0.1 &
+PGPASSWORD="$(gcloud secrets versions access latest --secret database-password)" \
+  pg_dump -Fc --no-owner --no-acl -h 127.0.0.1 -p 6543 -U qualityspend qualityspend \
+  > ~/QualitySpend-backups/qualityspend-$(date +%F).dump
+kill %1
+```
+Keep `~/QualitySpend-backups` private (`chmod 700`): the dump holds encrypted Plaid tokens and all transactions.
+
+## Rotate a secret
+
+**Plaid secret** (Plaid dashboard → Developers → Keys → rotate the production secret):
+```bash
+gcloud secrets versions add plaid-secret --data-file=-     # paste the new secret, then Ctrl-D (stays out of history)
+gcloud run services update qualityspend-api --region us-central1 --update-labels secret-rotated=$(date +%Y%m%d)
+gcloud secrets versions list plaid-secret                    # then disable the old one:
+gcloud secrets versions disable OLD_VERSION --secret plaid-secret
+```
+The `update` makes a new revision, which reads `latest`. Check Sync now works, then delete the old secret in Plaid.
+
+**Database password**: add a version the same way, then `gcloud sql users set-password qualityspend
+--instance qualityspend-db --prompt-for-password` with the same value, then the `services update` above.
+
+**Token encryption key**: don't. Every Plaid access token is encrypted with it; a new key needs a re-encrypt step
+that doesn't exist yet.
+
+## Alerts
+
+`./deploy/alerts.sh` (rerun any time; `--test` sends a test email) emails `ALERT_EMAIL` (default: your gcloud account):
+- **QualitySpend API down**: `/health` on Cloud Run failed from 2+ regions for 5 minutes. Check
+  `gcloud run services logs read qualityspend-api --region us-central1 --limit 50`; roll back if a deploy caused it.
+- **QualitySpend API errors**: any ERROR log from the API (unhandled exceptions, 5xx, failed sync tasks) or from a
+  Scheduler job; at most one email an hour. See them:
+  `gcloud logging read 'severity>=ERROR' --freshness=1h --limit 20`.
+  An occasional "aborted after waiting too long for an available instance" during a deploy is harmless.
+
+Spending: the billing budget set up in D0 emails you as it fills.
+
+## Smoke check (after an API deploy, on the phone or the website)
+
+1. Overview loads; Transactions, Budgets, Accounts open.
+2. Accounts → Sync now finishes and the "last synced" time updates.
+3. Open a Needs review purchase, tap a category, Mark reviewed: it advances to the next one.
+4. Rules: toggle a rule off and on.
+5. Sign out and back in.
+6. Once in a while, account deletion on a throwaway account: add its email to `ALLOWED_EMAILS`
+   (`ALLOWED_EMAILS="you@…,test@…" ./deploy/setup.sh`), sign up with it, Accounts → Delete account, confirm it can't
+   sign back in to its old data. Don't link a real bank to it.
+
+## Later
+
+CI: GitHub Actions on push to `main` with Workload Identity Federation (no JSON keys), after `verifyPaparazziDebug`.

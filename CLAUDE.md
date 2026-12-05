@@ -25,7 +25,7 @@ Anything iOS would otherwise duplicate (formatting, budget math, review logic) b
 - Plaid dashboard: Android package `com.qualityspend.app` is registered (required for link tokens).
 - **Production is Google Cloud** (deploy/PLAN.md): https://qualityspend.web.app (Firebase Hosting) → Cloud Run
   `qualityspend-api` → Cloud SQL `qualityspend-db`. Real data lives only there; local is Sandbox. Ship with
-  `./deploy/deploy-backend.sh` and `./deploy/deploy-web.sh` (settings: `./deploy/setup.sh`). Never run a local backend
+  `./deploy/deploy-backend.sh` and `./deploy/deploy-web.sh` (settings: `./deploy/setup.sh`, alerts: `./deploy/alerts.sh`; runbook: `deploy/README.md`). Never run a local backend
   on production Plaid keys: two servers syncing one bank fight over its cursor.
 - Firebase project id `qualityspend`; `android/app/google-services.json` is in place (git-ignored; debug key's
   SHA-1 registered). The debug build also offers **Continue as dev user** (`Authorization: Bearer dev-<name>`).
@@ -99,7 +99,7 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
 - Official Apple/Google sign-in logos (from their brand kits; never redraw them) and Terms/Privacy URLs.
 - Design polish not yet done: empty "Signed-in devices" row.
 - Not started: iOS app (SwiftUI on `shared`: `Shared.xcframework` + SKIE are ready, see `shared/CONTRACT.md` › iOS),
-  push notifications. Deploy D6 (uptime/error alerts, deploy/README.md) is next.
+  push notifications. Deploy CI (GitHub Actions, deploy/PLAN.md D6) comes later.
 - Plaid production (real BCU card) uses the free Trial plan; switching to paid Production ends Trial.
 - Changing one category's budget for a single month is desktop web only (wireframe 5), on purpose: phone web and
   Android open the category's transactions instead.
