@@ -63,6 +63,12 @@ step "APIs"
 g services enable run.googleapis.com sqladmin.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
   secretmanager.googleapis.com cloudtasks.googleapis.com cloudscheduler.googleapis.com iam.googleapis.com
 
+# Newly enabled APIs take a minute or two to answer.
+for _ in $(seq 1 30); do
+  exists g artifacts repositories list --location "$REGION" && exists g sql instances list && break
+  sleep 10
+done
+
 step "Artifact Registry repo $REPO"
 exists g artifacts repositories describe "$REPO" --location "$REGION" \
   || g artifacts repositories create "$REPO" --repository-format docker --location "$REGION" --description "QualitySpend images"

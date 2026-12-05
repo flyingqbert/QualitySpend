@@ -156,6 +156,7 @@ fun Application.module(services: Services) {
     install(ContentNegotiation) { json(apiJson) }
     install(CallLogging) {
         level = Level.INFO
+        disableDefaultColors() // terminal color codes show up as "[31m" in Cloud Logging
         // Never log webhook bodies or auth headers; paths only.
         filter { it.request.path() != "/health" }
         // Ties each request's log lines together in Cloud Logging (CloudLoggingLayout); absent locally.
