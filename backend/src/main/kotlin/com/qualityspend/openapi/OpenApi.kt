@@ -340,6 +340,7 @@ object OpenApi {
     private val ERRORS = linkedMapOf(
         400 to "Bad request (validation; `field` names the property or parameter when known)",
         401 to "Not signed in: unauthorized, account_deleted or device_signed_out",
+        403 to "not_invited: sign-up is invite-only (ALLOWED_EMAILS) and this verified email isn't on the list",
         404 to "Not found (also someone else's row)",
         426 to "upgrade_required: this app build is older than the minimum version",
         429 to "rate_limited: too many calls this second; retry after the Retry-After seconds",

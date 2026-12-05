@@ -110,6 +110,18 @@ describe("401 handling", () => {
     expect(onSessionEnded).toHaveBeenCalledWith(expect.objectContaining({ kind: "account_deleted" }));
   });
 
+  it("403 not_invited ends the session without a refresh; another 403 doesn't", async () => {
+    const src = tokens();
+    const { api, onSessionEnded } = setup(() => json(403, { code: "not_invited", message: "no", field: null }), src);
+    await call(api.GET("/v1/me"));
+    expect(src.refreshes).toBe(0);
+    expect(onSessionEnded).toHaveBeenCalledWith(expect.objectContaining({ kind: "not_invited" }));
+
+    const other = setup(() => json(403, { code: "forbidden", message: "no", field: null }), tokens());
+    await call(other.api.GET("/v1/me"));
+    expect(other.onSessionEnded).not.toHaveBeenCalled();
+  });
+
   it("unauthorized again after the retry ends the session once, with one refresh", async () => {
     const src = tokens();
     const { api, seen, onSessionEnded } = setup(() => json(401, { code: "unauthorized", message: "nope", field: null }), src);

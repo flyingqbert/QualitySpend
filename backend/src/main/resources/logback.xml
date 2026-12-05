@@ -1,7 +1,8 @@
 <configuration>
+    <!-- JSON for Cloud Logging on Cloud Run, the usual one-line pattern elsewhere (CloudLoggingLayout). -->
     <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
-        <encoder>
-            <pattern>%d{HH:mm:ss.SSS} %-5level %logger{20} - %msg%n</pattern>
+        <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
+            <layout class="com.qualityspend.logging.CloudLoggingLayout"/>
         </encoder>
     </appender>
     <root level="INFO">

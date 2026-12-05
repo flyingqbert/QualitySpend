@@ -146,6 +146,7 @@ fun testServices(
     plaidWebRedirectUris: List<String> = emptyList(),
     corsOrigins: List<String> = emptyList(),
     internalAuth: com.qualityspend.cloud.InternalAuth? = null,
+    allowedEmails: Set<String> = emptySet(),
 ) = Services(
     db = TestDb.db,
     plaid = plaid,
@@ -161,6 +162,7 @@ fun testServices(
     clock = clock,
     savingsJobFactory = savingsJobFactory,
     internalAuth = internalAuth,
+    allowedEmails = allowedEmails,
 )
 
 /** Runs [block] against the real app with a fake Plaid. */
@@ -172,12 +174,14 @@ fun apiTest(
     plaidWebRedirectUris: List<String> = emptyList(),
     corsOrigins: List<String> = emptyList(),
     internalAuth: com.qualityspend.cloud.InternalAuth? = null,
+    allowedEmails: Set<String> = emptySet(),
     block: suspend ApplicationTestBuilder.(Services) -> Unit,
 ) {
     TestDb.reset()
     val services = testServices(
         plaid, clock = clock, savingsJobFactory = savingsJobFactory, minClientVersions = minClientVersions,
         plaidWebRedirectUris = plaidWebRedirectUris, corsOrigins = corsOrigins, internalAuth = internalAuth,
+        allowedEmails = allowedEmails,
     )
     testApplication {
         application { module(services) }

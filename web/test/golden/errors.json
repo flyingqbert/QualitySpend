@@ -39,6 +39,17 @@
       }
     },
     {
+      "status": 403,
+      "code": "not_invited",
+      "message": "This account isn't invited yet",
+      "field": null,
+      "expected": {
+        "kind": "not_invited",
+        "readMessage": "This account isn't invited yet. QualitySpend is invite-only for now.",
+        "message": "This account isn't invited yet. QualitySpend is invite-only for now."
+      }
+    },
+    {
       "status": 401,
       "code": null,
       "message": null,

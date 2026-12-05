@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** Receives Unauthorized / DeviceSignedOut / AccountDeleted from the API client. */
+/** Receives Unauthorized / DeviceSignedOut / AccountDeleted / NotInvited from the API client. */
 internal class SessionEvents {
     val flow = MutableSharedFlow<SessionEvent>(extraBufferCapacity = 8)
     fun signedOut(reason: AppError) { flow.tryEmit(SessionEvent.SignedOut(reason)) }

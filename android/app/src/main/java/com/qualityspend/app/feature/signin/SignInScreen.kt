@@ -158,13 +158,15 @@ private fun ColumnScope.SignInButtons(
         Icon(QsIcons.Devices, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
         Text(stringResource(R.string.signin_same_account), style = QsTheme.type.label, color = c.ink)
     }
-    Text(
-        stringResource(R.string.signin_terms),
-        style = QsTheme.type.caption,
-        color = c.muted,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-    )
+    if (com.qualityspend.shared.core.Legal.showAgreement) {
+        Text(
+            stringResource(R.string.signin_terms),
+            style = QsTheme.type.caption,
+            color = c.muted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+        )
+    }
     if (state.showDevOption) {
         QsTextButton(
             stringResource(R.string.signin_dev),

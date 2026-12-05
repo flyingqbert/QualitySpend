@@ -42,7 +42,7 @@ interface AppClock {
 }
 
 sealed interface SessionEvent {
-    /** Unauthorized, DeviceSignedOut or AccountDeleted: go to Sign in. */
+    /** Unauthorized, DeviceSignedOut, AccountDeleted or NotInvited: go to Sign in. */
     data class SignedOut(val reason: AppError) : SessionEvent
 }
 

@@ -43,6 +43,10 @@ sealed interface AppError {
     data object AccountDeleted : AppError {
         override val message = "Your account was deleted. Sign in to start a new one."
     }
+    /** 403 `not_invited`: sign-up is invite-only and this account's email isn't on the list. Ends the session. */
+    data object NotInvited : AppError {
+        override val message = "This account isn't invited yet. QualitySpend is invite-only for now."
+    }
     data class NeedsReauth(val itemId: String? = null) : AppError {
         override val message = "The bank needs you to sign in again."
     }
@@ -69,6 +73,7 @@ sealed interface AppError {
             "unauthorized" -> Unauthorized
             "device_signed_out" -> DeviceSignedOut
             "account_deleted" -> AccountDeleted
+            "not_invited" -> NotInvited
             "needs_reauth" -> NeedsReauth(itemId)
             "duplicate_name" -> DuplicateName(message ?: "That name is already used.")
             "duplicate_rule" -> DuplicateRule(message ?: "You already have a rule for that. Edit it instead.")

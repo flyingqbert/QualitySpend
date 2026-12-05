@@ -1978,6 +1978,15 @@ export interface components {
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
+        /** @description not_invited: sign-up is invite-only (ALLOWED_EMAILS) and this verified email isn't on the list */
+        E403: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
         /** @description Not found (also someone else's row) */
         E404: {
             headers: {

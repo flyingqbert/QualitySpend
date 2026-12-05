@@ -960,6 +960,7 @@ object WebGolden {
         ErrorCase(401, "unauthorized", "Missing or invalid token"),
         ErrorCase(401, "device_signed_out", "This device was signed out"),
         ErrorCase(401, "account_deleted", "Account deleted"),
+        ErrorCase(403, "not_invited", "This account isn't invited yet"),
         ErrorCase(401, null, null),
         ErrorCase(409, "needs_reauth", "Item needs re-auth"),
         ErrorCase(409, "duplicate_name", "A category named Groceries already exists"),

@@ -2678,6 +2678,12 @@
         "body": "Your account was deleted. Sign in to start a new one."
       },
       {
+        "status": 403,
+        "code": "not_invited",
+        "message": "This account isn't invited yet",
+        "body": "This account isn't invited yet. QualitySpend is invite-only for now."
+      },
+      {
         "status": 401,
         "code": null,
         "message": null,

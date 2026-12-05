@@ -36,6 +36,11 @@ data class AppConfig(
      */
     val plaidWebRedirectUris: List<String> = emptyList(),
     /**
+     * ALLOWED_EMAILS: comma-separated emails that may create an account (invite-only); stored lower-case. Required on
+     * Cloud Run so production can't open sign-up by accident; empty locally means anyone.
+     */
+    val allowedEmails: Set<String> = emptySet(),
+    /**
      * CLOUD_TASKS_QUEUE, INTERNAL_BASE_URL, INTERNAL_INVOKER: set together on Cloud Run (background syncs go to Cloud
      * Tasks, the hourly savings run comes from Cloud Scheduler, both through `/internal/`). Unset locally.
      */
@@ -70,6 +75,8 @@ data class AppConfig(
             check(!onCloudRun || cloud != null) {
                 "On Cloud Run, set CLOUD_TASKS_QUEUE, INTERNAL_BASE_URL and INTERNAL_INVOKER: background syncs and the savings run need them."
             }
+            val allowedEmails = opt("ALLOWED_EMAILS")?.split(",")?.map { it.trim().lowercase() }?.filter { it.isNotEmpty() }?.toSet().orEmpty()
+            check(!onCloudRun || allowedEmails.isNotEmpty()) { "On Cloud Run, set ALLOWED_EMAILS: sign-up is invite-only." }
             fun local(key: String, default: String) = if (isLocal) opt(key) ?: default else req(key)
             val keyB64 = opt("TOKEN_ENCRYPTION_KEY") ?: throw IllegalStateException(
                 "Missing TOKEN_ENCRYPTION_KEY. Generate one with: openssl rand -base64 32",
@@ -104,6 +111,7 @@ data class AppConfig(
                     }
                 },
                 plaidWebRedirectUris = redirectUris(opt("PLAID_WEB_REDIRECT_URIS"), isLocal),
+                allowedEmails = allowedEmails,
                 cloud = cloud,
             )
         }

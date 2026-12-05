@@ -24,6 +24,10 @@ class SignInSnapshotTest {
         }
     }
 
+    @Test fun notInvited() = paparazzi.snap("signin_not_invited") {
+        SignInScreen(SignInUiState(message = com.qualityspend.shared.core.AppError.NotInvited.message), {}, {}, {})
+    }
+
     @Test fun signedOutElsewhere() = paparazzi.snap("signin_signed_out_message") {
         SignInScreen(SignInUiState(message = "This device was signed out. Sign in again."), {}, {}, {})
     }

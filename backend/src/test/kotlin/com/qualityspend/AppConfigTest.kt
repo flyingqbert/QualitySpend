@@ -54,4 +54,19 @@ class AppConfigTest {
     @Test fun `APP_ENV=local is refused on Cloud Run`() {
         assertFailsWith<IllegalStateException> { load("APP_ENV" to "local", "K_SERVICE" to "api") }
     }
+
+    @Test fun `ALLOWED_EMAILS is trimmed and lower-cased, and Cloud Run can't start without it`() {
+        val prod = base + prodDb + mapOf("APP_ENV" to "production")
+        assertEquals(setOf("matt@example.com", "kim@example.com"), AppConfig.load(prod + ("ALLOWED_EMAILS" to " Matt@Example.com,kim@example.com ,"), noFile).allowedEmails)
+        assertEquals(emptySet(), AppConfig.load(prod, noFile).allowedEmails)
+        val cloudRun = prod + mapOf(
+            "K_SERVICE" to "api",
+            "CLOUD_TASKS_QUEUE" to "projects/p/locations/l/queues/q",
+            "INTERNAL_BASE_URL" to "https://api.example.test",
+            "INTERNAL_INVOKER" to "tasks@p.iam.gserviceaccount.com",
+        )
+        val e = assertFailsWith<IllegalStateException> { AppConfig.load(cloudRun, noFile) }
+        assertTrue("ALLOWED_EMAILS" in e.message.orEmpty())
+        assertEquals(setOf("matt@example.com"), AppConfig.load(cloudRun + ("ALLOWED_EMAILS" to "matt@example.com"), noFile).allowedEmails)
+    }
 }

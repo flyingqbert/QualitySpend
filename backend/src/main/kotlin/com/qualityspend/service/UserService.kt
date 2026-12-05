@@ -1,5 +1,6 @@
 package com.qualityspend.service
 
+import com.qualityspend.ApiException
 import com.qualityspend.auth.AuthUser
 import com.qualityspend.db.Db
 import com.qualityspend.db.Tx
@@ -7,10 +8,15 @@ import com.qualityspend.db.instantOrNull
 import com.qualityspend.db.uuid
 import com.qualityspend.notFound
 import com.qualityspend.shared.api.DeviceDto
+import io.ktor.http.HttpStatusCode
 import java.time.Instant
 import java.util.UUID
 
-class UserService(private val db: Db) {
+/**
+ * [allowedEmails]: ALLOWED_EMAILS, lower-case. When not empty, only those (verified) emails may create an account;
+ * people who already have one are never turned away. Empty: anyone may sign up (local development).
+ */
+class UserService(private val db: Db, private val allowedEmails: Set<String> = emptySet()) {
 
     /**
      * True when this account was deleted after the token's sign-in (another device, or this one, still
@@ -36,10 +42,16 @@ class UserService(private val db: Db) {
         id to (zone ?: stored)
     }
 
+    private fun mayCreate(auth: AuthUser): Boolean =
+        allowedEmails.isEmpty() || (auth.emailVerified && auth.email?.trim()?.lowercase() in allowedEmails)
+
     /** The user's id and stored time zone, creating the user (no zone yet) the first time. */
     private fun com.qualityspend.db.Tx.findOrCreate(auth: AuthUser): Pair<UUID, String?> =
         one("SELECT id, time_zone FROM users WHERE firebase_uid = ?", auth.firebaseUid) { it.uuid("id") to it.getString("time_zone") }
             ?: run {
+                if (!mayCreate(auth)) {
+                    throw ApiException(HttpStatusCode.Forbidden, "not_invited", "This account isn't invited yet")
+                }
                 val id = one(
                     """INSERT INTO users (firebase_uid, email, display_name) VALUES (?, ?, ?)
                        ON CONFLICT (firebase_uid) DO NOTHING RETURNING id""",

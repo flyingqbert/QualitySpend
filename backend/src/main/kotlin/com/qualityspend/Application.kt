@@ -75,9 +75,11 @@ class Services(
     val runSavingsTicker: Boolean = false,
     /** Google Cloud only: who may call `/internal/` (Cloud Tasks, Cloud Scheduler). Null: those routes don't exist. */
     val internalAuth: com.qualityspend.cloud.InternalAuth? = null,
+    /** ALLOWED_EMAILS: who may create an account (see [UserService]); empty means anyone. */
+    allowedEmails: Set<String> = emptySet(),
 ) {
     val categorizer = Categorizer()
-    val users = UserService(db)
+    val users = UserService(db, allowedEmails)
     val categories = CategoryService(db)
     val labels = LabelService(db)
     val rules = RuleService(db, categorizer)
@@ -138,6 +140,7 @@ fun main() {
         schedulerFactory = schedulerFactory,
         runSavingsTicker = cloud == null,
         internalAuth = cloud?.let { com.qualityspend.cloud.InternalAuth(audience = it.baseUrl, invoker = it.invoker) },
+        allowedEmails = config.allowedEmails,
     )
     val log = LoggerFactory.getLogger("QualitySpend")
     log.info(
@@ -155,6 +158,10 @@ fun Application.module(services: Services) {
         level = Level.INFO
         // Never log webhook bodies or auth headers; paths only.
         filter { it.request.path() != "/health" }
+        // Ties each request's log lines together in Cloud Logging (CloudLoggingLayout); absent locally.
+        mdc(com.qualityspend.logging.CloudLoggingLayout.TRACE_MDC) {
+            com.qualityspend.logging.CloudLoggingLayout.traceId(it.request.headers["X-Cloud-Trace-Context"])
+        }
     }
     if (services.corsOrigins.isNotEmpty()) {
         install(CORS) {

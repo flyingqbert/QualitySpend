@@ -11,7 +11,7 @@ import { SIGN_IN } from "./strings";
 import styles from "./SignInScreen.module.css";
 
 /** Why the last session ended, worded like Android's sign-in screen (AppError.message). */
-const REASONS = new Set(["device_signed_out", "account_deleted", "unauthorized"]);
+const REASONS = new Set(["device_signed_out", "account_deleted", "not_invited", "unauthorized"]);
 
 /**
  * Sign in: Google, Apple and email (Firebase) when this build has Firebase config; local dev builds also offer the

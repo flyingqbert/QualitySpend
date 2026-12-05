@@ -80,9 +80,9 @@ describe("SessionProvider with an identity provider", () => {
     expect(router.replace).toHaveBeenCalledWith("/sign-in/");
   });
 
-  it.each(["device_signed_out", "account_deleted"] as const)("terminal %s: clears everything, signs out once, goes to Sign in with the reason", async (code) => {
+  it.each(["device_signed_out", "account_deleted", "not_invited"] as const)("terminal %s: clears everything, signs out once, goes to Sign in with the reason", async (code) => {
     const fake = fakeIdentity({ uid: "u1", email: null, displayName: null });
-    vi.stubGlobal("fetch", vi.fn(async () => json(401, { code, message: "gone", field: null })));
+    vi.stubGlobal("fetch", vi.fn(async () => json(code === "not_invited" ? 403 : 401, { code, message: "gone", field: null })));
     const qc = await setup(fake.identity);
     await screen.findByText("status: signedIn");
     qc.setQueryData(["me"], { userId: "u1" });

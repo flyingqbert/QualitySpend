@@ -37,6 +37,8 @@ data class AuthUser(
     val authTime: Instant?,
     /** The local "Bearer dev-<id>" shortcut, not a Firebase account. */
     val isDevUser: Boolean = false,
+    /** Firebase's `email_verified`: the provider (Google, Apple) vouches for [email]. Invite checks need it. */
+    val emailVerified: Boolean = false,
 )
 
 /**
@@ -80,6 +82,7 @@ fun Application.installAuth(firebaseProjectId: String, devAuthEnabled: Boolean, 
                     email = payload.getClaim("email").asString(),
                     name = payload.getClaim("name").asString(),
                     authTime = payload.getClaim("auth_time").asLong()?.let(Instant::ofEpochSecond),
+                    emailVerified = payload.getClaim("email_verified").asBoolean() == true,
                 )
             }
             challenge { _, _ ->
@@ -92,7 +95,7 @@ fun Application.installAuth(firebaseProjectId: String, devAuthEnabled: Boolean, 
             bearer(AUTH_DEV) {
                 authenticate { token ->
                     val id = token.token.removePrefix("dev-").takeIf { token.token.startsWith("dev-") && it.isNotBlank() }
-                    id?.let { AuthUser("dev-$it", "$it@example.dev", it, authTime = null, isDevUser = true) }
+                    id?.let { AuthUser("dev-$it", "$it@example.dev", it, authTime = null, isDevUser = true, emailVerified = true) }
                 }
             }
         }

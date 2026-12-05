@@ -150,6 +150,16 @@ test.describe("sign in flows", () => {
     await expect(buttons(page).getByRole("button", { name: "Continue with Google" })).toBeVisible();
   });
 
+  test("not_invited from the API (a new sign-in that isn't on the invite list): Sign in says so, signed out of the identity provider", async ({ page }) => {
+    const notInvited = errors.cases.find((c) => c.code === "not_invited")!.expected;
+    await mockApi(page, { override: () => ({ status: 403, body: { code: "not_invited", message: "Not invited", field: null } }) });
+    await mockIdentity(page, "ok", { user: true });
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/sign-in\/\?reason=not_invited$/);
+    await expect(page.getByText(notInvited.message)).toBeVisible();
+    expect(await identityLog(page)).toEqual(["signOut"]);
+  });
+
   test("device_signed_out from the API: Sign in says this device was signed out", async ({ page }) => {
     await mockApi(page, { override: () => ({ status: 401, body: { code: "device_signed_out", message: "Signed out", field: null } }) });
     await mockIdentity(page, "ok", { user: true });

@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "NEXT_PUBLIC_DEV_AUTH=1 next dev --port 3000",
     "build": "next build && node scripts/assert-no-catalog.mjs && node scripts/assert-no-dev-auth.mjs && node scripts/assert-bundle-budget.mjs",
-    "build:catalog": "QS_CATALOG=1 NEXT_PUBLIC_DEV_AUTH=1 next build",
+    "build:catalog": "QS_CATALOG=1 NEXT_PUBLIC_DEV_AUTH=1 NEXT_PUBLIC_FIREBASE_API_KEY= NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN= NEXT_PUBLIC_FIREBASE_PROJECT_ID= NEXT_PUBLIC_FIREBASE_APP_ID= next build",
     "serve:catalog": "node scripts/serve-static.mjs out-catalog 3100",
     "icons": "node scripts/export-icons.mjs",
     "api:types": "openapi-typescript ../api/openapi.yaml -o src/api/schema.d.ts",

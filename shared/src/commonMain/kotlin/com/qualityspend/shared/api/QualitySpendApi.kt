@@ -260,7 +260,7 @@ class QualitySpendApi(
                 return ApiResult.Ok(QualitySpendJson.decodeFromString(serializer, response.bodyAsText()))
             }
             val err = parseError(response, itemId)
-            if (err == AppError.Unauthorized || err == AppError.DeviceSignedOut || err == AppError.AccountDeleted) onSignedOut(err)
+            if (err == AppError.Unauthorized || err == AppError.DeviceSignedOut || err == AppError.AccountDeleted || err == AppError.NotInvited) onSignedOut(err)
             return ApiResult.Err(err)
         } catch (e: CancellationException) {
             throw e

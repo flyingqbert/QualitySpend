@@ -8,6 +8,7 @@ export type AppErrorKind =
   | "unauthorized"
   | "device_signed_out"
   | "account_deleted"
+  | "not_invited"
   | "needs_reauth"
   | "duplicate_name"
   | "duplicate_rule"
@@ -41,7 +42,7 @@ export interface ErrorBody {
 }
 
 /** The codes that end the session at once, never retried (PLAN §6). */
-export const TERMINAL_CODES = ["device_signed_out", "account_deleted"] as const;
+export const TERMINAL_CODES = ["device_signed_out", "account_deleted", "not_invited"] as const;
 
 const same = (kind: AppErrorKind, message: string, extra: Partial<AppError> = {}): AppError => ({ kind, message, readMessage: message, ...extra });
 
@@ -58,6 +59,8 @@ export function fromCode(status: number, code: string | null | undefined, messag
       return same("device_signed_out", "This device was signed out. Sign in again.");
     case "account_deleted":
       return same("account_deleted", "Your account was deleted. Sign in to start a new one.");
+    case "not_invited":
+      return same("not_invited", "This account isn't invited yet. QualitySpend is invite-only for now.");
     case "needs_reauth":
       return same("needs_reauth", "The bank needs you to sign in again.", { itemId: itemId ?? null });
     case "duplicate_name":

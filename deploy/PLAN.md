@@ -1,6 +1,6 @@
 # QualitySpend deploy plan (Google Cloud)
 
-Status: decisions made 2026-12-04 (all recommendations accepted). Nothing below is built yet.
+Status: decisions made 2026-12-04 (all recommendations accepted). D1 (backend cloud-ready) is built; D2 on needs D0.
 
 ## Shape
 
@@ -55,7 +55,8 @@ local in-process versions stay for `APP_ENV=local`.
   including "a Firebase token is refused on /internal".
 - Sign-up gate: `ALLOWED_EMAILS` (comma list). Anyone else who signs in gets `403 not_invited` with a clear screen on
   web and Android. Keeps strangers off the Plaid Trial's item limit. (Skip if Matt wants open sign-up.)
-- JSON logs for Cloud Logging (severity, request id; never tokens or amounts with merchant names).
+- JSON logs for Cloud Logging (severity, request id; never tokens or amounts with merchant names). On Cloud Run
+  (K_SERVICE set) logs are JSON; set `GOOGLE_CLOUD_PROJECT` so lines carry the request's trace.
 - Config: `APP_ENV=production` (dev sign-in off, webhook verification on), `PLAID_WEBHOOK_URL`,
   `PLAID_WEB_REDIRECT_URIS`, `MIN_CLIENT_VERSION_*`.
 

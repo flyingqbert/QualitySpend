@@ -230,6 +230,7 @@ sealed interface AppError {
   Unauthorized         // token rejected after refresh → go to Sign in
   DeviceSignedOut      // code device_signed_out → this device was signed out elsewhere → Sign in
   AccountDeleted       // code account_deleted → the account was deleted (here or elsewhere) → Sign in
+  NotInvited           // 403 not_invited → sign-up is invite-only and this email isn't on ALLOWED_EMAILS → Sign in
   NeedsReauth(itemId)  // code needs_reauth → show "Fix connection"
   DuplicateName        // code duplicate_name (category/label name already used)
   DuplicateRule        // code duplicate_rule (same field + operator + value already has a rule)

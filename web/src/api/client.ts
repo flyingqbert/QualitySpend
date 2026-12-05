@@ -36,7 +36,7 @@ export interface ApiClientOptions {
   device: DeviceInfo;
   /** X-Client-Version. */
   version: string;
-  /** device_signed_out, account_deleted, or unauthorized after the one retry: called once, then the client is spent. */
+  /** device_signed_out, account_deleted, not_invited, or unauthorized after the one retry: called once, then the client is spent. */
   onSessionEnded: (reason: AppError) => void;
   /** 426 upgrade_required. */
   onUpgradeRequired: () => void;
@@ -112,6 +112,10 @@ export function createAuthedFetch(o: ApiClientOptions): (request: Request) => Pr
     const sentAt = generation;
     let res = await send(template, await o.tokens.getToken(false));
     if (res.status === 426) o.onUpgradeRequired();
+    if (res.status === 403 && (await errorCode(res)) === "not_invited") {
+      end(fromCode(403, "not_invited", null));
+      return res;
+    }
     if (res.status !== 401) return res;
 
     const code = await errorCode(res);
