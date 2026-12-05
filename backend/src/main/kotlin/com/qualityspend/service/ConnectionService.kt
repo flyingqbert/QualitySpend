@@ -235,6 +235,21 @@ class ConnectionService(
         }
     }
 
+    /**
+     * Points every bank's webhooks at this environment's PLAID_WEBHOOK_URL. Plaid fixes the URL when a bank is linked,
+     * so banks linked elsewhere (locally, before the move to Google Cloud) need this once. Returns how many were updated;
+     * one bank failing doesn't stop the rest.
+     */
+    suspend fun pointWebhooksHere(): Int {
+        val url = webhookUrl ?: return 0
+        val tokens = db.tx { query("SELECT id, access_token_enc FROM plaid_items") { it.uuid("id") to cipher.decrypt(it.getBytes("access_token_enc")) } }
+        return tokens.count { (itemId, token) ->
+            runCatching { plaid.updateItemWebhook(token, url) }
+                .onFailure { log.warn("Couldn't update the webhook of item {}: {}", itemId, it.message) }
+                .isSuccess
+        }
+    }
+
     /** Reacts to a (verified) Plaid webhook. Unknown items and webhook types are ignored. */
     suspend fun handleWebhook(w: PlaidWebhook) {
         val plaidItemId = w.itemId ?: return

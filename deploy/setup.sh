@@ -172,6 +172,15 @@ else
   g scheduler jobs create http "$SCHEDULER_JOB" "${job_flags[@]}"
 fi
 
+step "Scheduler job plaid-webhooks (points every bank's Plaid webhooks here; monthly, and run by hand after moving data)"
+hook_flags=(--location "$REGION" --schedule "0 4 1 * *" --time-zone "America/Chicago" --uri "$SERVICE_URL/internal/plaid/webhooks"
+  --http-method POST --oidc-service-account-email "$TASKS_SA" --oidc-token-audience "$SERVICE_URL" --attempt-deadline 120s)
+if exists g scheduler jobs describe plaid-webhooks --location "$REGION"; then
+  g scheduler jobs update http plaid-webhooks "${hook_flags[@]}" >/dev/null
+else
+  g scheduler jobs create http plaid-webhooks "${hook_flags[@]}"
+fi
+
 step "Check"
 code="$(curl -s -o /dev/null -w '%{http_code}' "$SERVICE_URL/health")"
 echo "GET $SERVICE_URL/health → $code"

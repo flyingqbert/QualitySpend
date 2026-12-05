@@ -40,6 +40,10 @@ class HttpPlaidApi(
         call<AccessTokenBody, Ignored>("/item/remove", AccessTokenBody(accessToken))
     }
 
+    override suspend fun updateItemWebhook(accessToken: String, webhook: String) {
+        call<WebhookUpdateBody, Ignored>("/item/webhook/update", WebhookUpdateBody(accessToken, webhook))
+    }
+
     override suspend fun getWebhookVerificationKey(keyId: String): JwkKey =
         call<KeyIdBody, WebhookKeyResponse>("/webhook_verification_key/get", KeyIdBody(keyId)).key
 
@@ -60,6 +64,10 @@ class HttpPlaidApi(
 
     @Serializable private data class PublicTokenBody(@SerialName("public_token") val publicToken: String)
     @Serializable private data class AccessTokenBody(@SerialName("access_token") val accessToken: String)
+    @Serializable private data class WebhookUpdateBody(
+        @SerialName("access_token") val accessToken: String,
+        val webhook: String,
+    )
     @Serializable private data class KeyIdBody(@SerialName("key_id") val keyId: String)
     @Serializable private data class SyncBody(
         @SerialName("access_token") val accessToken: String,

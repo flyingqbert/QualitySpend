@@ -33,6 +33,11 @@ fun Route.internalRoutes(s: Services) {
             s.sync.sync(itemId)
             call.respond(HttpStatusCode.NoContent)
         }
+        post("/internal/plaid/webhooks") {
+            val updated = s.connections.pointWebhooksHere()
+            log.info("Plaid webhooks pointed here: {} items", updated)
+            call.respond(HttpStatusCode.NoContent)
+        }
         post("/internal/savings/run") {
             val goals = s.savingsJob.runAll()
             log.info("Savings run: {} goals", goals)

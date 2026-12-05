@@ -16,6 +16,8 @@ interface PlaidApi {
     suspend fun getAccounts(accessToken: String): AccountsResponse
     suspend fun syncTransactions(accessToken: String, cursor: String?, count: Int = 500): TransactionsSyncResponse
     suspend fun removeItem(accessToken: String)
+    /** `/item/webhook/update`: where Plaid sends this item's webhooks from now on (it's fixed at link time otherwise). */
+    suspend fun updateItemWebhook(accessToken: String, webhook: String)
     suspend fun getWebhookVerificationKey(keyId: String): JwkKey
 }
 

@@ -79,6 +79,13 @@ class FakePlaid : PlaidApi {
         removedTokens += accessToken
     }
 
+    val webhookUpdates = mutableListOf<Pair<String, String>>()
+    var failWebhookUpdateFor: String? = null
+    override suspend fun updateItemWebhook(accessToken: String, webhook: String) {
+        if (accessToken == failWebhookUpdateFor) throw PlaidException(400, "INVALID_INPUT", "ITEM_NOT_FOUND", "gone")
+        webhookUpdates += accessToken to webhook
+    }
+
     var webhookKeyFetches = 0
 
     override suspend fun getWebhookVerificationKey(keyId: String): JwkKey {

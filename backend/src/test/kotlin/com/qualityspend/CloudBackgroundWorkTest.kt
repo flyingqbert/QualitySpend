@@ -100,6 +100,20 @@ class CloudBackgroundWorkTest {
         }
     }
 
+    @Test fun `internal plaid webhooks points every bank at this environment, past one that fails`() {
+        val plaid = FakePlaid()
+        apiTest(plaid, internalAuth = internal) { _ ->
+            val matt = clientFor("matt")
+            matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub1", institutionName = "BCU")) }
+            // A second person's bank (one person can't link the same login twice).
+            clientFor("kim").post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub2", institutionName = "BCU")) }
+            plaid.failWebhookUpdateFor = "access-sandbox-pub1"
+            assertEquals(HttpStatusCode.NoContent, internalPost("/internal/plaid/webhooks", token()).status)
+            assertEquals(listOf("access-sandbox-pub2" to "https://example.test/webhooks/plaid"), plaid.webhookUpdates)
+            assertEquals(HttpStatusCode.Unauthorized, internalPost("/internal/plaid/webhooks", null).status)
+        }
+    }
+
     @Test fun `the hourly savings run answers 204`() = apiTest(internalAuth = internal) { _ ->
         assertEquals(HttpStatusCode.NoContent, internalPost("/internal/savings/run", token()).status)
     }
