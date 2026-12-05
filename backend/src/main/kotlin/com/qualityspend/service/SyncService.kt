@@ -53,6 +53,9 @@ class SyncService(
      * So the second caller waits rather than skips, and nothing it fetched is applied twice.
      * Plaid calls happen outside any DB transaction; every page of one sync is applied in one transaction.
      */
+    /** Whether the Plaid item still exists (a queued Cloud Task can outlive a removed bank). */
+    suspend fun exists(itemId: UUID): Boolean = db.tx { one("SELECT 1 FROM plaid_items WHERE id = ?", itemId) { true } } ?: false
+
     suspend fun sync(itemId: UUID): SyncResultDto = locks.computeIfAbsent(itemId) { Mutex() }.withLock {
         repeat(MAX_STALE_RETRIES) {
             syncOnce(itemId)?.let { return@withLock it }
@@ -297,9 +300,12 @@ class SyncService(
     }
 }
 
-/** Runs syncs in the background. Locally that's a coroutine; in Google Cloud it becomes Cloud Tasks. */
+/**
+ * Runs syncs in the background. Locally that's a coroutine ([InProcessSyncScheduler]); in Google Cloud it's a Cloud Task
+ * ([com.qualityspend.cloud.CloudTasksSyncScheduler]). Suspends until the sync is handed off, never until it finishes.
+ */
 interface SyncScheduler {
-    fun schedule(itemId: UUID)
+    suspend fun schedule(itemId: UUID)
 
     /** Stops background work; called when the server stops. */
     fun close() {}
@@ -314,7 +320,7 @@ class InProcessSyncScheduler(private val sync: SyncService) : SyncScheduler {
         scope.cancel("Server stopping")
     }
 
-    override fun schedule(itemId: UUID) {
+    override suspend fun schedule(itemId: UUID) {
         scope.launch {
             runCatching { sync.sync(itemId) }.onFailure { log.warn("Background sync of item {} failed: {}", itemId, it.message) }
         }

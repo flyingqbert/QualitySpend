@@ -35,6 +35,8 @@ dependencies {
 
     implementation(libs.coroutines.core)
     implementation(libs.postgres)
+    // Cloud Run reaches Cloud SQL through it: DATABASE_URL=jdbc:postgresql:///qualityspend?cloudSqlInstance=…&socketFactory=com.google.cloud.sql.postgres.SocketFactory
+    runtimeOnly(libs.cloud.sql.postgres.socket.factory)
     implementation(libs.hikari)
     implementation(libs.flyway.core)
     implementation(libs.flyway.postgres)

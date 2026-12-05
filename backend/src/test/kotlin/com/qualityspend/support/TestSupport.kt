@@ -122,7 +122,7 @@ fun txn(
 /** Records scheduled syncs instead of running them, so tests control timing with "Sync now". */
 class RecordingScheduler : SyncScheduler {
     val scheduled = mutableListOf<UUID>()
-    override fun schedule(itemId: UUID) {
+    override suspend fun schedule(itemId: UUID) {
         scheduled += itemId
     }
 }
@@ -145,6 +145,7 @@ fun testServices(
     minClientVersions: Map<String, String> = emptyMap(),
     plaidWebRedirectUris: List<String> = emptyList(),
     corsOrigins: List<String> = emptyList(),
+    internalAuth: com.qualityspend.cloud.InternalAuth? = null,
 ) = Services(
     db = TestDb.db,
     plaid = plaid,
@@ -159,6 +160,7 @@ fun testServices(
     schedulerFactory = { RecordingScheduler() },
     clock = clock,
     savingsJobFactory = savingsJobFactory,
+    internalAuth = internalAuth,
 )
 
 /** Runs [block] against the real app with a fake Plaid. */
@@ -169,12 +171,13 @@ fun apiTest(
     minClientVersions: Map<String, String> = emptyMap(),
     plaidWebRedirectUris: List<String> = emptyList(),
     corsOrigins: List<String> = emptyList(),
+    internalAuth: com.qualityspend.cloud.InternalAuth? = null,
     block: suspend ApplicationTestBuilder.(Services) -> Unit,
 ) {
     TestDb.reset()
     val services = testServices(
         plaid, clock = clock, savingsJobFactory = savingsJobFactory, minClientVersions = minClientVersions,
-        plaidWebRedirectUris = plaidWebRedirectUris, corsOrigins = corsOrigins,
+        plaidWebRedirectUris = plaidWebRedirectUris, corsOrigins = corsOrigins, internalAuth = internalAuth,
     )
     testApplication {
         application { module(services) }

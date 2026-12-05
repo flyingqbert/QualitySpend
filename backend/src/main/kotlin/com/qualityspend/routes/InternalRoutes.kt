@@ -1,0 +1,42 @@
+package com.qualityspend.routes
+
+import com.qualityspend.Services
+import com.qualityspend.cloud.AUTH_INTERNAL
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.auth.authenticate
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.post
+import org.slf4j.LoggerFactory
+import java.util.UUID
+
+/**
+ * Background work in Google Cloud, called only by Cloud Tasks and Cloud Scheduler (see [com.qualityspend.cloud.InternalAuth]).
+ * Registered only when the cloud settings are present; locally these paths are 404 and the same work runs in-process.
+ *
+ * A 2xx tells Cloud Tasks the work is done; anything else makes it retry with backoff, so a bank that's gone answers 204.
+ */
+fun Route.internalRoutes(s: Services) {
+    val log = LoggerFactory.getLogger("Internal")
+    authenticate(AUTH_INTERNAL) {
+        post("/internal/sync/{itemId}") {
+            val itemId = call.parameters["itemId"]?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+            if (itemId == null) {
+                call.respond(HttpStatusCode.BadRequest)
+                return@post
+            }
+            if (!s.sync.exists(itemId)) {
+                log.info("Skipping sync of item {}: it's gone", itemId)
+                call.respond(HttpStatusCode.NoContent)
+                return@post
+            }
+            s.sync.sync(itemId)
+            call.respond(HttpStatusCode.NoContent)
+        }
+        post("/internal/savings/run") {
+            val goals = s.savingsJob.runAll()
+            log.info("Savings run: {} goals", goals)
+            call.respond(HttpStatusCode.NoContent)
+        }
+    }
+}

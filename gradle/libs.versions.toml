@@ -4,6 +4,8 @@ ktor = "3.6.2"
 serialization = "1.13.0"
 coroutines = "1.11.0"
 postgres = "42.7.15"
+# Google's Cloud SQL JDBC connector (backend on Cloud Run only; added 2026-12-04, Matt approved).
+cloudSqlSocketFactory = "1.31.0"
 hikari = "7.1.0"
 flyway = "13.13.0"
 logback = "1.6.8"
@@ -53,6 +55,7 @@ ktor-serialization-json = { module = "io.ktor:ktor-serialization-kotlinx-json", 
 serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 postgres = { module = "org.postgresql:postgresql", version.ref = "postgres" }
+cloud-sql-postgres-socket-factory = { module = "com.google.cloud.sql:postgres-socket-factory", version.ref = "cloudSqlSocketFactory" }
 hikari = { module = "com.zaxxer:HikariCP", version.ref = "hikari" }
 flyway-core = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
 flyway-postgres = { module = "org.flywaydb:flyway-database-postgresql", version.ref = "flyway" }

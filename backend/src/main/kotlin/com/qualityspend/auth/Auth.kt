@@ -3,6 +3,7 @@ package com.qualityspend.auth
 import java.time.ZoneOffset
 import java.time.ZoneId
 import com.auth0.jwk.JwkProviderBuilder
+import com.qualityspend.cloud.internalJwt
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
 import io.ktor.http.auth.HttpAuthHeader
@@ -50,7 +51,7 @@ const val AUTH_DEV = "dev"
 private const val FIREBASE_JWKS =
     "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"
 
-fun Application.installAuth(firebaseProjectId: String, devAuthEnabled: Boolean) {
+fun Application.installAuth(firebaseProjectId: String, devAuthEnabled: Boolean, internal: com.qualityspend.cloud.InternalAuth? = null) {
     val jwkProvider = JwkProviderBuilder(URI(FIREBASE_JWKS).toURL())
         .cached(10, 12, TimeUnit.HOURS)
         .rateLimited(10, 1, TimeUnit.MINUTES)
@@ -85,6 +86,7 @@ fun Application.installAuth(firebaseProjectId: String, devAuthEnabled: Boolean) 
                 call.respond(HttpStatusCode.Unauthorized, ErrorResponse("unauthorized", "Sign in again"))
             }
         }
+        if (internal != null) internalJwt(internal)
         if (devAuthEnabled) {
             // Local development only: "Authorization: Bearer dev-<any-id>" signs in as that user.
             bearer(AUTH_DEV) {

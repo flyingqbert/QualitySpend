@@ -26,6 +26,7 @@ import com.qualityspend.service.SavingsJob
 import com.qualityspend.service.SavingsService
 import com.qualityspend.service.SavingsTicker
 import com.qualityspend.service.SyncScheduler
+import com.qualityspend.routes.internalRoutes
 import com.qualityspend.service.SyncService
 import com.qualityspend.service.TransactionService
 import com.qualityspend.service.UserService
@@ -70,8 +71,10 @@ class Services(
     /** "Today" for savings goals; tests pin it. */
     val clock: java.time.Clock = java.time.Clock.systemUTC(),
     savingsJobFactory: (Db, java.time.Clock) -> SavingsJob = ::SavingsJob,
-    /** The hourly savings run; off in tests (they run the job directly). */
+    /** The hourly savings run in-process; off in tests (they run the job directly) and in Google Cloud (Cloud Scheduler). */
     val runSavingsTicker: Boolean = false,
+    /** Google Cloud only: who may call `/internal/` (Cloud Tasks, Cloud Scheduler). Null: those routes don't exist. */
+    val internalAuth: com.qualityspend.cloud.InternalAuth? = null,
 ) {
     val categorizer = Categorizer()
     val users = UserService(db)
@@ -108,8 +111,18 @@ val apiJson = Json {
 
 fun main() {
     val config = AppConfig.load()
-    val db = Db.connect(config.databaseUrl, config.databaseUser, config.databasePassword)
+    val db = Db.connect(config.databaseUrl, config.databaseUser, config.databasePassword, config.databasePoolSize)
     Db.migrate(db.dataSource)
+    val cloud = config.cloud
+    // Google Cloud: background syncs become Cloud Tasks, authorized with this service's own service account.
+    val schedulerFactory: (SyncService) -> SyncScheduler = if (cloud != null) {
+        val googleApis = io.ktor.client.HttpClient(io.ktor.client.engine.cio.CIO)
+        val tokens = com.qualityspend.cloud.MetadataAccessTokens(googleApis)
+        val cloudTasks: (SyncService) -> SyncScheduler = { com.qualityspend.cloud.CloudTasksSyncScheduler(googleApis, cloud, tokens::get) }
+        cloudTasks
+    } else {
+        ::InProcessSyncScheduler
+    }
 
     val services = Services(
         db = db,
@@ -122,10 +135,15 @@ fun main() {
         corsOrigins = config.corsOrigins,
         minClientVersions = config.minClientVersions,
         plaidWebRedirectUris = config.plaidWebRedirectUris,
-        runSavingsTicker = true,
+        schedulerFactory = schedulerFactory,
+        runSavingsTicker = cloud == null,
+        internalAuth = cloud?.let { com.qualityspend.cloud.InternalAuth(audience = it.baseUrl, invoker = it.invoker) },
     )
     val log = LoggerFactory.getLogger("QualitySpend")
-    log.info("Starting on port {} (Plaid {}, dev sign-in {})", config.port, config.plaidEnv, if (config.devAuthEnabled) "ON" else "off")
+    log.info(
+        "Starting on port {} (Plaid {}, dev sign-in {}, background work {})",
+        config.port, config.plaidEnv, if (config.devAuthEnabled) "ON" else "off", if (cloud != null) "Cloud Tasks" else "in-process",
+    )
     embeddedServer(Netty, port = config.port) { module(services) }.start(wait = true)
 }
 
@@ -170,7 +188,7 @@ fun Application.module(services: Services) {
         }
     }
     installMinClientVersion(services.minClientVersions)
-    installAuth(services.firebaseProjectId, services.devAuthEnabled)
+    installAuth(services.firebaseProjectId, services.devAuthEnabled, services.internalAuth)
     // Monthly savings contributions, hourly; launched in the Application's scope, so it stops with the server.
     if (services.runSavingsTicker) services.savingsTicker.start(this)
     // Background syncs live in their own scope; cancel it when the server stops.
@@ -182,6 +200,7 @@ fun Application.module(services: Services) {
             call.respond(mapOf("status" to "ok"))
         }
         webhookRoutes(services)
+        if (services.internalAuth != null) internalRoutes(services)
         apiRoutes(services)
     }
 }

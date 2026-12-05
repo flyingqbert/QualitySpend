@@ -15,6 +15,8 @@ data class AppConfig(
     val databaseUrl: String,
     val databaseUser: String,
     val databasePassword: String,
+    /** DATABASE_POOL_SIZE: connections per instance (Cloud Run: 5, so 3 instances stay under the small Cloud SQL tier's limit). */
+    val databasePoolSize: Int = 10,
     val firebaseProjectId: String,
     val devAuthEnabled: Boolean,
     val plaidClientId: String,
@@ -33,6 +35,11 @@ data class AppConfig(
      * each registered in the Plaid dashboard). A web link token gets one of these, never a URI the client sent.
      */
     val plaidWebRedirectUris: List<String> = emptyList(),
+    /**
+     * CLOUD_TASKS_QUEUE, INTERNAL_BASE_URL, INTERNAL_INVOKER: set together on Cloud Run (background syncs go to Cloud
+     * Tasks, the hourly savings run comes from Cloud Scheduler, both through `/internal/`). Unset locally.
+     */
+    val cloud: com.qualityspend.cloud.CloudSettings? = null,
 ) {
     companion object {
         /** The web app's dev server (`pnpm dev` in web/), allowed by CORS when APP_ENV=local and CORS_ORIGINS is unset. */
@@ -54,6 +61,15 @@ data class AppConfig(
             val isLocal = req("APP_ENV") == "local"
             val onCloudRun = opt("K_SERVICE") != null
             check(!(isLocal && onCloudRun)) { "APP_ENV=local on Cloud Run (K_SERVICE is set). Set APP_ENV=production." }
+            val cloudKeys = listOf("CLOUD_TASKS_QUEUE", "INTERNAL_BASE_URL", "INTERNAL_INVOKER").map(::opt)
+            val cloud = when {
+                cloudKeys.all { it == null } -> null
+                cloudKeys.all { it != null } -> com.qualityspend.cloud.CloudSettings(cloudKeys[0]!!, cloudKeys[1]!!, cloudKeys[2]!!)
+                else -> throw IllegalStateException("Set CLOUD_TASKS_QUEUE, INTERNAL_BASE_URL and INTERNAL_INVOKER together")
+            }
+            check(!onCloudRun || cloud != null) {
+                "On Cloud Run, set CLOUD_TASKS_QUEUE, INTERNAL_BASE_URL and INTERNAL_INVOKER: background syncs and the savings run need them."
+            }
             fun local(key: String, default: String) = if (isLocal) opt(key) ?: default else req(key)
             val keyB64 = opt("TOKEN_ENCRYPTION_KEY") ?: throw IllegalStateException(
                 "Missing TOKEN_ENCRYPTION_KEY. Generate one with: openssl rand -base64 32",
@@ -70,6 +86,7 @@ data class AppConfig(
                 databaseUrl = local("DATABASE_URL", "jdbc:postgresql://localhost:5432/qualityspend"),
                 databaseUser = local("DATABASE_USER", "qualityspend"),
                 databasePassword = local("DATABASE_PASSWORD", "qualityspend"),
+                databasePoolSize = opt("DATABASE_POOL_SIZE")?.toInt() ?: 10,
                 firebaseProjectId = req("FIREBASE_PROJECT_ID"),
                 // The dev sign-in shortcut can never be switched on outside local development.
                 devAuthEnabled = isLocal && opt("DEV_AUTH_ENABLED")?.toBoolean() == true,
@@ -87,6 +104,7 @@ data class AppConfig(
                     }
                 },
                 plaidWebRedirectUris = redirectUris(opt("PLAID_WEB_REDIRECT_URIS"), isLocal),
+                cloud = cloud,
             )
         }
 
