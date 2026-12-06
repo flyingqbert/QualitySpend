@@ -4,6 +4,7 @@ import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.api.BulkTransactionUpdate
 import com.qualityspend.shared.api.QualitySpendApi
 import com.qualityspend.shared.api.TransactionDto
+import com.qualityspend.shared.api.TransactionPage
 import com.qualityspend.shared.api.TransactionQuery
 import com.qualityspend.shared.api.TransactionUpdate
 import com.qualityspend.shared.core.ApiResult
@@ -242,9 +243,16 @@ internal class TransactionsRepositoryImpl(
         }.stateIn(scope, started, build(meta.value, store.cache.value))
 
         override suspend fun refresh() = mutex.withLock {
-            val tick = store.staleTicks.value
             meta.update { it.copy(loading = true, error = null) }
-            when (val r = api.transactions(query(null))) {
+            var tick: Int
+            var r: ApiResult<TransactionPage>
+            do {
+                tick = store.staleTicks.value
+                val generation = coordinator.generation
+                r = api.transactions(query(null))
+                // Cleared meanwhile (join, leave, sign-out): these rows are the old data owner's, so load again.
+            } while (coordinator.generation != generation)
+            when (r) {
                 is ApiResult.Ok -> {
                     seenStale = tick
                     val rows = r.value.items.map { it.toDomain() }
@@ -266,8 +274,15 @@ internal class TransactionsRepositoryImpl(
             mutex.withLock {
                 val cur = meta.value
                 if (cur.endReached || cur.cursor == null) return
+                val generation = coordinator.generation
                 meta.update { it.copy(loadingMore = true, error = null) }
-                when (val r = api.transactions(query(cur.cursor))) {
+                val r = api.transactions(query(cur.cursor))
+                if (coordinator.generation != generation) {
+                    // Cleared meanwhile: the old data owner's rows; the clear's stale tick reloads the first page.
+                    meta.update { it.copy(loadingMore = false) }
+                    return@withLock
+                }
+                when (r) {
                     is ApiResult.Ok -> {
                         val rows = r.value.items.map { it.toDomain() }
                         store.putAll(rows)

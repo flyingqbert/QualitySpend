@@ -192,7 +192,7 @@ internal class GoalsRepositoryImpl(
     }
 
     private suspend fun loadGoals(): ApiResult<List<SavingsGoal>> {
-        val r = _goals.loadFrom { api.goals().map { l -> l.map { it.toDomain() }.sorted() } }
+        val r = _goals.loadFrom(coordinator) { api.goals().map { l -> l.map { it.toDomain() }.sorted() } }
         if (r is ApiResult.Ok) {
             ledgers.value.filterValues { it.value.value != null }.keys.forEach { refreshEntries(it) }
         }

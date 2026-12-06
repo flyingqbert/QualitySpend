@@ -22,7 +22,10 @@ import com.qualityspend.shared.repo.LabelsRepositoryImpl
 import com.qualityspend.shared.repo.SessionEvents
 import com.qualityspend.shared.repo.SessionRepositoryImpl
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -259,6 +262,24 @@ class FamilyTest {
         assertEquals(Loadable(), labels.labels.value) // the old owner's data is gone
         assertEquals(f, env.repo.family.value.value)
         assertEquals("Matt", env.session.me.value.value?.familyOwnerName)
+    }
+
+    @Test fun aLoadStillInFlightWhenAJoinClearsTheCachesDoesNotWriteOldDataBack() = runTest {
+        val env = Env()
+        val labels = LabelsRepositoryImpl(env.api, env.coordinator)
+        val release = CompletableDeferred<Unit>()
+        env.server.on("GET /v1/labels") { release.await(); ok(json(listOf(LabelDto("l-1", "Old owner's label")))) }
+        env.server.on("POST /v1/family/join") { ok(json(familyDto("member"))) }
+        env.server.on("GET /v1/me") { ok(json(MeResponse("u-kelly", "kelly@example.com", "Kelly", "dev-1234", "member", "Matt"))) }
+
+        val inFlight = async { labels.refresh() }
+        yield()
+        assertTrue(labels.labels.value.loading)
+        env.repo.join("K7MP2QXR")
+        release.complete(Unit)
+        inFlight.await()
+
+        assertEquals(Loadable(), labels.labels.value) // still cleared, not the old owner's labels
     }
 
     @Test fun joinWithFailingMeStaysOkAndGrantsNoOwnerControls() = runTest {

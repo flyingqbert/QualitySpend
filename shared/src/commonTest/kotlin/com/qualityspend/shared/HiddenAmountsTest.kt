@@ -58,12 +58,6 @@ class HiddenAmountsTest {
         listOf(matt, kelly.copy(stopWorkMonth = YearMonth(2020, 1))), // past stop date
     )
 
-    private val checkedFunctions = listOf(
-        "balanceDisplay", "setAsideBreakdown", "overSetAsideText", "personCard", "balanceDescription", "balanceText",
-        "parts", "payText", "together", "income", "overview", "chartReadout", "chartScrubReadout", "chartDescription",
-        "chartSeries", "chartValueAxis", "chartTable", "balanceSpoken", "paySpoken", "chartReadoutSpoken", "chartScrubSpoken",
-    )
-
     private fun visible(where: String, text: String?) {
         if (text != null && amount.containsMatchIn(text)) fail("$where shows an amount while hidden: \"$text\"")
     }
@@ -231,6 +225,15 @@ class HiddenAmountsTest {
         assertEquals("b", HiddenAmounts.togglePeek("a", "b"))
         assertNull(HiddenAmounts.togglePeek("a", "a"))
         assertFalse("•" in HiddenAmounts.SPOKEN)
-        assertTrue(checkedFunctions.isNotEmpty())
     }
 }
+
+/**
+ * Every non-private function in commonMain that takes an [AmountVisibility], each checked above for leaks while Hidden.
+ * `HiddenFunctionsRegistryTest` (jvmTest) scans the sources and fails when one is added without being listed here.
+ */
+internal val HIDDEN_CHECKED_FUNCTIONS = setOf(
+    "balanceDisplay", "setAsideBreakdown", "overSetAsideText", "personCard", "balanceDescription", "balanceText",
+    "parts", "payText", "together", "income", "overview", "chartReadout", "chartScrubReadout", "chartDescription",
+    "chartSeries", "chartValueAxis", "chartTable", "balanceSpoken", "paySpoken", "chartReadoutSpoken", "chartScrubSpoken",
+)

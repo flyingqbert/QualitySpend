@@ -47,7 +47,7 @@ internal class CategoriesRepositoryImpl(
     }
 
     override suspend fun refresh(): ApiResult<List<Category>> =
-        all.loadFrom { api.categories(includeArchived = true).map { l -> l.map { it.toDomain() }.sorted() } }
+        all.loadFrom(coordinator) { api.categories(includeArchived = true).map { l -> l.map { it.toDomain() }.sorted() } }
 
     override suspend fun create(name: String, monthlyBudget: Money?, rollover: Boolean): ApiResult<Category> {
         val clash = localNameClash(name, exceptId = null)
@@ -135,7 +135,7 @@ internal class CategoriesRepositoryImpl(
 
 internal class LabelsRepositoryImpl(
     private val api: QualitySpendApi,
-    coordinator: CacheCoordinator,
+    private val coordinator: CacheCoordinator,
 ) : LabelsRepository {
     private val _labels = MutableStateFlow(Loadable<List<Label>>())
     override val labels: StateFlow<Loadable<List<Label>>> = _labels.asStateFlow()
@@ -145,7 +145,7 @@ internal class LabelsRepositoryImpl(
     }
 
     override suspend fun refresh(): ApiResult<List<Label>> =
-        _labels.loadFrom { api.labels().map { l -> l.map { it.toDomain() } } }
+        _labels.loadFrom(coordinator) { api.labels().map { l -> l.map { it.toDomain() } } }
 
     override suspend fun create(name: String): ApiResult<Label> {
         val n = name.trim()
@@ -177,7 +177,7 @@ internal class RulesRepositoryImpl(
     }
 
     override suspend fun refresh(): ApiResult<List<Rule>> =
-        _rules.loadFrom { api.rules().map { l -> l.map { it.toDomain() }.sortedBy { it.position } } }
+        _rules.loadFrom(coordinator) { api.rules().map { l -> l.map { it.toDomain() }.sortedBy { it.position } } }
 
     override suspend fun create(draft: RuleDraft, applyToPast: Boolean): ApiResult<RuleSaved> =
         api.createRule(draft.toRequest(applyToPast)).map { it.toDomain() }.also { r ->

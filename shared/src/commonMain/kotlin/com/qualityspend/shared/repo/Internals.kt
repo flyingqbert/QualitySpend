@@ -5,6 +5,7 @@ import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.model.Category
 import com.qualityspend.shared.model.Transaction
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.yearMonth
@@ -22,7 +23,18 @@ internal class CacheCoordinator {
 
     /** Something that feeds budgets or the overview changed on the server. */
     fun dataChanged() = changeListeners.toList().forEach { it() }
-    fun clearAll() = clearListeners.toList().forEach { it() }
+
+    /**
+     * Bumped by [clearAll] (sign-out, joining or leaving a family). A load that started before a clear belongs to the
+     * old data owner, so it must not write its result back: see [loadFrom] and the transaction pagers.
+     */
+    @Volatile var generation = 0
+        private set
+
+    fun clearAll() {
+        generation++
+        clearListeners.toList().forEach { it() }
+    }
 }
 
 internal data class TxnChange(val before: Transaction?, val after: Transaction?)
@@ -91,10 +103,19 @@ internal fun <T> MutableStateFlow<Loadable<T>>.startLoading() = update { it.copy
 internal fun <T> MutableStateFlow<Loadable<T>>.loaded(value: T) { this.value = Loadable(value) }
 internal fun <T> MutableStateFlow<Loadable<T>>.failed(error: AppError) = update { it.copy(loading = false, error = error) }
 
-/** A repository refresh: marks this flow loading, runs [call], then stores its value or error. Returns [call]'s result. */
-internal suspend fun <T> MutableStateFlow<Loadable<T>>.loadFrom(call: suspend () -> ApiResult<T>): ApiResult<T> {
+/**
+ * A repository refresh: marks this flow loading, runs [call], then stores its value or error. Returns [call]'s result.
+ * If the caches were cleared while [call] ran ([CacheCoordinator.generation] moved), the result is old data and isn't
+ * stored: the clear already reset this flow.
+ */
+internal suspend fun <T> MutableStateFlow<Loadable<T>>.loadFrom(
+    coordinator: CacheCoordinator,
+    call: suspend () -> ApiResult<T>,
+): ApiResult<T> {
+    val generation = coordinator.generation
     startLoading()
     return call().also { r ->
+        if (coordinator.generation != generation) return@also
         when (r) {
             is ApiResult.Ok -> loaded(r.value)
             is ApiResult.Err -> failed(r.error)

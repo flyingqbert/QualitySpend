@@ -35,7 +35,7 @@ internal val TWO_PEOPLE_MAX = AppError.Validation("Two people max.")
 internal class RetirementRepositoryImpl(
     private val api: QualitySpendApi,
     private val clock: AppClock,
-    coordinator: CacheCoordinator,
+    private val coordinator: CacheCoordinator,
 ) : RetirementRepository {
     private val state = MutableStateFlow(Loadable<Retirement>())
     override val retirement: StateFlow<Loadable<Retirement>> = state.asStateFlow()
@@ -44,7 +44,7 @@ internal class RetirementRepositoryImpl(
         coordinator.onClear { state.value = Loadable() }
     }
 
-    override suspend fun refresh(): ApiResult<Retirement> = state.loadFrom { api.retirement().map { it.toDomain() } }
+    override suspend fun refresh(): ApiResult<Retirement> = state.loadFrom(coordinator) { api.retirement().map { it.toDomain() } }
 
     override suspend fun updateSettings(settings: RetirementSettings): ApiResult<RetirementSettings> {
         settings.problem()?.let { return ApiResult.Err(it) }

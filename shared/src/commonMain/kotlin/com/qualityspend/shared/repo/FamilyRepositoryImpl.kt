@@ -43,7 +43,7 @@ internal class FamilyRepositoryImpl(
 
     private fun edit(f: (Family) -> Family) = state.update { s -> s.copy(value = s.value?.let(f)) }
 
-    override suspend fun refresh(): ApiResult<Family> = state.loadFrom { api.family().map { it.toDomain() } }
+    override suspend fun refresh(): ApiResult<Family> = state.loadFrom(coordinator) { api.family().map { it.toDomain() } }
 
     override suspend fun invite(email: String): ApiResult<CreatedInvite> =
         api.createInvite(email.trim()).map { it.toDomain() }.also { r ->

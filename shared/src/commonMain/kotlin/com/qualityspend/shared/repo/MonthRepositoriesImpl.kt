@@ -41,7 +41,7 @@ internal abstract class MonthCache<T>(
 
     protected abstract suspend fun load(m: YearMonth): ApiResult<T>
 
-    protected suspend fun fetch(m: YearMonth): ApiResult<T> = flowFor(m).loadFrom { load(m) }
+    protected suspend fun fetch(m: YearMonth): ApiResult<T> = flowFor(m).loadFrom(coordinator) { load(m) }
 }
 
 internal class BudgetsRepositoryImpl(

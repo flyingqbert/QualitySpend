@@ -50,10 +50,10 @@ internal class SessionRepositoryImpl(
     }
 
     override suspend fun refreshMe(): ApiResult<Me> =
-        _me.loadFrom { api.me().map { it.toDomain() } }
+        _me.loadFrom(coordinator) { api.me().map { it.toDomain() } }
 
     override suspend fun refreshDevices(): ApiResult<List<Device>> =
-        _devices.loadFrom { api.devices().map { list -> list.map { it.toDomain() } } }
+        _devices.loadFrom(coordinator) { api.devices().map { list -> list.map { it.toDomain() } } }
 
     override suspend fun signOutDevice(id: String): ApiResult<Unit> {
         val before = _devices.value.value
@@ -89,7 +89,7 @@ internal class ConnectionsRepositoryImpl(
     }
 
     override suspend fun refresh(): ApiResult<List<Connection>> =
-        _connections.loadFrom { api.connections().map { l -> l.map { it.toDomain() } } }
+        _connections.loadFrom(coordinator) { api.connections().map { l -> l.map { it.toDomain() } } }
 
     override suspend fun createLinkToken(fixItemId: String?, androidPackageName: String?): ApiResult<String> =
         api.linkToken(LinkTokenRequest(fixItemId, androidPackageName)).map { it.linkToken }
