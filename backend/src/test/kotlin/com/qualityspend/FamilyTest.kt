@@ -318,6 +318,50 @@ class FamilyTest {
         assertEquals(listOf("kim@example.dev"), matt.family().invites.map { it.email })
     }
 
+    @Test fun `a double join succeeds once and never fails with a 500`() = family { _ ->
+        val matt = clientFor("matt")
+        val kim = clientFor("kim")
+        val code = matt.invite("kim@example.dev").code
+        val statuses = coroutineScope { (1..3).map { async { kim.join(code).status } }.awaitAll() }
+        assertEquals(1, statuses.count { it == HttpStatusCode.OK }, "$statuses")
+        assertTrue(statuses.all { it == HttpStatusCode.OK || it == HttpStatusCode.NotFound || it == HttpStatusCode.Conflict }, "$statuses")
+        assertEquals(listOf("kim"), matt.family().members.map { it.name })
+    }
+
+    @Test fun `a join racing the owner deleting their account is a 200 or a 404, never a 500`() {
+        repeat(4) { i ->
+            family { _ ->
+                val matt = clientFor("matt$i")
+                val kim = clientFor("kim$i")
+                val code = matt.invite("kim$i@example.dev").code
+                val (join, delete) = coroutineScope {
+                    val j = async { kim.join(code).status }
+                    val d = async { matt.delete("/v1/me").status }
+                    j.await() to d.await()
+                }
+                assertEquals(HttpStatusCode.NoContent, delete)
+                assertTrue(join == HttpStatusCode.OK || join == HttpStatusCode.NotFound, "join was $join")
+                // Either way kim ends up an owner of a fresh account of their own.
+                assertEquals("owner", kim.me().role)
+                assertEquals(starter, kim.categories().map { it.name })
+            }
+        }
+    }
+
+    @Test fun `leaving while the owner deletes their account leaves one fresh account`() = family { _ ->
+        val matt = clientFor("matt")
+        val kim = clientFor("kim")
+        kim.join(matt.invite("kim@example.dev").code)
+        val (leave, delete) = coroutineScope {
+            val l = async { kim.post("/v1/family/leave").status }
+            val d = async { matt.delete("/v1/me").status }
+            l.await() to d.await()
+        }
+        assertEquals(HttpStatusCode.NoContent, delete)
+        assertTrue(leave == HttpStatusCode.NoContent || leave == HttpStatusCode.Conflict, "leave was $leave")
+        assertEquals(starter, kim.categories().map { it.name })
+    }
+
     @Test fun `join is rate limited per person`() = family { _ ->
         val kim = clientFor("kim")
         repeat(Services.JOINS_PER_SECOND) { assertEquals(HttpStatusCode.NotFound, kim.join("ABCD-EFGH").status) }
@@ -337,6 +381,24 @@ class FamilyTest {
         }.toSet()
         // Devices are the person's own and stay.
         assertEquals(withUserId - "devices", FamilyService.JOINER_TABLES.toSet() - "family_invites")
+        // Tables tied to users by any other column must be listed here on purpose, so none is missed.
+        val otherUserKeyed = TestDb.db.tx {
+            query(
+                """SELECT DISTINCT kcu.table_name, kcu.column_name
+                   FROM information_schema.referential_constraints rc
+                   JOIN information_schema.key_column_usage kcu ON kcu.constraint_name = rc.constraint_name
+                   JOIN information_schema.constraint_column_usage ccu ON ccu.constraint_name = rc.unique_constraint_name
+                   WHERE ccu.table_name = 'users' AND kcu.column_name <> 'user_id'""",
+            ) { "${it.getString("table_name")}.${it.getString("column_name")}" }
+        }.toSet()
+        assertEquals(
+            setOf(
+                "family_invites.owner_id", // the joiner's own invites: in JOINER_TABLES
+                "family_invites.used_by", // who used someone's invite: kept as history
+                "family_members.member_id", "family_members.owner_id", // join refuses anyone already in a family
+            ),
+            otherUserKeyed,
+        )
     }
 
     @Test fun `codes are normalized and hashed`() {

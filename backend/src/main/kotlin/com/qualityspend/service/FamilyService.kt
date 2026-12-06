@@ -82,6 +82,9 @@ class FamilyService(private val db: Db, private val clock: Clock = Clock.systemU
 
     /** Owner only. The removed member gets a fresh, empty account of their own. */
     suspend fun removeMember(ctx: UserContext, memberId: UUID) = db.tx {
+        // Locks as join and account deletion do, so a removal can't cross the owner deleting their account
+        // (which also gives members a fresh account) or the member leaving.
+        lockUsers(ctx.userId, memberId)
         val n = update("DELETE FROM family_members WHERE member_id = ? AND owner_id = ?", memberId, ctx.userId)
         if (n == 0) throw notFound("Member")
         seedStarterCategories(memberId)
@@ -89,6 +92,7 @@ class FamilyService(private val db: Db, private val clock: Clock = Clock.systemU
 
     /** A member leaves: back to a fresh, empty account of their own. */
     suspend fun leave(ctx: UserContext) = db.tx {
+        lockUsers(ctx.userId, ctx.personId)
         val n = update("DELETE FROM family_members WHERE member_id = ?", ctx.personId)
         if (n == 0) throw conflict("You aren't in someone else's family", "not_member")
         seedStarterCategories(ctx.personId)
@@ -106,14 +110,18 @@ class FamilyService(private val db: Db, private val clock: Clock = Clock.systemU
         return db.tx {
             if (code == null || email == null) throw invalidCode()
             data class Invite(val id: UUID, val ownerId: UUID)
-            val invite = one(
+            fun findInvite(lock: String) = one(
                 """SELECT id, owner_id FROM family_invites
-                   WHERE code_hash = ? AND email = ? AND used_at IS NULL AND expires_at > ? FOR UPDATE""",
+                   WHERE code_hash = ? AND email = ? AND used_at IS NULL AND expires_at > ? $lock""",
                 hash(code), email, clock.instant(),
-            ) { Invite(it.uuid("id"), it.uuid("owner_id")) } ?: throw invalidCode()
-            if (invite.ownerId == person) throw invalidCode()
-            // Lock both people (in a fixed order) so two joins, or a join and an invite, can't cross.
-            query("SELECT id FROM users WHERE id = ANY(?) ORDER BY id FOR UPDATE", uuids(listOf(person, invite.ownerId))) { it.uuid("id") }
+            ) { Invite(it.uuid("id"), it.uuid("owner_id")) }
+            val ownerId = findInvite("")?.ownerId ?: throw invalidCode()
+            if (ownerId == person) throw invalidCode()
+            // Lock both people first, in the same order as invite, leave and account deletion (users, then the
+            // invite), so two joins, or a join and an owner deleting their account, wait rather than deadlock.
+            // An owner deleted meanwhile is gone after the wait: their invite is gone too, so the join is a 404.
+            if (lockUsers(person, ownerId) < 2) throw invalidCode()
+            val invite = findInvite("FOR UPDATE")?.takeIf { it.ownerId == ownerId } ?: throw invalidCode()
             // The inviter may have joined another family since; their invite no longer leads anywhere.
             if (exists("SELECT 1 FROM family_members WHERE member_id = ?", invite.ownerId)) throw invalidCode()
             if (exists("SELECT 1 FROM family_members WHERE member_id = ?", person)) {
@@ -131,6 +139,10 @@ class FamilyService(private val db: Db, private val clock: Clock = Clock.systemU
             family(invite.ownerId, person)
         }
     }
+
+    /** Locks these users rows in id order (the order every family transaction uses); returns how many exist. */
+    private fun Tx.lockUsers(vararg ids: UUID): Int =
+        query("SELECT id FROM users WHERE id = ANY(?) ORDER BY id FOR UPDATE", uuids(ids.distinct())) { it.uuid("id") }.size
 
     private fun Tx.deleteOwnData(userId: UUID) {
         for (table in JOINER_TABLES) update("DELETE FROM $table WHERE ${if (table == "family_invites") "owner_id" else "user_id"} = ?", userId)
