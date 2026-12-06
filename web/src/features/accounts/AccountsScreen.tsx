@@ -31,6 +31,7 @@ import {
 import { useShortcuts } from "@/ui/shortcuts";
 import { Banks } from "./Banks";
 import { DevTools } from "./DevTools";
+import { Section } from "./Section";
 import { ACCOUNTS } from "./strings";
 import styles from "./AccountsScreen.module.css";
 
@@ -88,51 +89,55 @@ function Settings() {
   const people = familyPeopleText(useFamily().data);
   const [hideBalances, setHideBalances] = useHideBalances();
   return (
-    <ListCard>
-      <LabeledSwitch
-        icon="EyeOff"
-        label={ACCOUNTS.hideBalances}
-        description={ACCOUNTS.hideBalancesDesc}
-        checked={hideBalances === true}
-        onCheckedChange={setHideBalances}
-        disabled={hideBalances === null}
-        className={styles.listSwitch}
-      />
-      <NavigationRow
-        title={FAMILY.row}
-        icon="People"
-        trailing={people}
-        href="/family/"
-        onClick={(e) => {
-          e.preventDefault();
-          router.push("/family/");
-        }}
-      />
-      <NavigationRow
-        title={ACCOUNTS.manageCategories}
-        icon="Categories"
-        trailing={count === undefined ? undefined : String(count)}
-        href="/categories/"
-        onClick={(e) => {
-          e.preventDefault();
-          router.push("/categories/");
-        }}
-      />
-    </ListCard>
+    <Section title={ACCOUNTS.settings}>
+      <ListCard>
+        <LabeledSwitch
+          icon="EyeOff"
+          label={ACCOUNTS.hideBalances}
+          description={ACCOUNTS.hideBalancesDesc}
+          checked={hideBalances === true}
+          onCheckedChange={setHideBalances}
+          disabled={hideBalances === null}
+          className={styles.listSwitch}
+        />
+        <NavigationRow
+          title={FAMILY.row}
+          icon="People"
+          trailing={people}
+          href="/family/"
+          onClick={(e) => {
+            e.preventDefault();
+            router.push("/family/");
+          }}
+        />
+        <NavigationRow
+          title={ACCOUNTS.manageCategories}
+          icon="Categories"
+          trailing={count === undefined ? undefined : String(count)}
+          href="/categories/"
+          onClick={(e) => {
+            e.preventDefault();
+            router.push("/categories/");
+          }}
+        />
+      </ListCard>
+    </Section>
   );
 }
 
 function Appearance() {
   const { theme, setTheme } = useTheme();
   return (
-    <Card as="section" title="Appearance">
-      <SegmentedControl
-        label="Theme"
-        options={THEME_LABELS}
-        selectedIndex={THEMES.indexOf(theme)}
-        onSelect={(i) => setTheme(THEMES[i] ?? "system")}
-      />
-    </Card>
+    <Section title={ACCOUNTS.appearance}>
+      <Card>
+        <SegmentedControl
+          label="Theme"
+          options={THEME_LABELS}
+          selectedIndex={THEMES.indexOf(theme)}
+          onSelect={(i) => setTheme(THEMES[i] ?? "system")}
+        />
+      </Card>
+    </Section>
   );
 }
 
@@ -140,9 +145,11 @@ function Appearance() {
 function Keyboard() {
   const [on, setOn] = useShortcuts();
   return (
-    <Card as="section" title={ACCOUNTS.keyboard}>
-      <LabeledSwitch label={ACCOUNTS.shortcuts} description={ACCOUNTS.shortcutsDesc} checked={on} onCheckedChange={setOn} />
-    </Card>
+    <Section title={ACCOUNTS.keyboard}>
+      <Card>
+        <LabeledSwitch label={ACCOUNTS.shortcuts} description={ACCOUNTS.shortcutsDesc} checked={on} onCheckedChange={setOn} />
+      </Card>
+    </Section>
   );
 }
 
@@ -160,7 +167,7 @@ function Devices() {
   return (
     <section aria-labelledby="devices-title" className={styles.section}>
       <h2 id="devices-title" className={styles.sectionTitle}>
-        Signed-in devices
+        {ACCOUNTS.devices}
       </h2>
       {devices.data ? (
         <>
@@ -240,7 +247,7 @@ function DeleteAccount() {
   const { me } = useCapabilities();
   const family = useFamily().data;
   return (
-    <>
+    <Section title={ACCOUNTS.account}>
       <ListCard>
         <NavigationRow title={ACCOUNTS.deleteAccount} icon="Trash" showChevron={false} destructive onClick={() => setOpen(true)} />
       </ListCard>
@@ -259,7 +266,7 @@ function DeleteAccount() {
         // On success this browser signs out (to Sign in, with "Your account was deleted"); only a failure stays here.
         onConfirm={() => remove.mutate(undefined, { onError: (e) => toast.show({ message: e.message }) })}
       />
-    </>
+    </Section>
   );
 }
 

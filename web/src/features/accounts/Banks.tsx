@@ -37,6 +37,7 @@ import {
 import { FAMILY } from "@/features/family/strings";
 import { useAmountPeek, useHideBalances } from "@/shell/hideBalances";
 import { AccountSettingsSheet, ManageAccountsSheet } from "./AccountSheets";
+import { Section } from "./Section";
 import { ACCOUNTS } from "./strings";
 import styles from "./AccountsScreen.module.css";
 
@@ -66,14 +67,18 @@ export function Banks() {
 
   let body;
   if (!list) {
-    body = connections.error ? (
-      <ErrorState message={connections.error.readMessage} onRetry={retry} retrying={connections.isFetching} />
-    ) : (
-      <SkeletonList rows={3} label={ACCOUNTS.loading} />
+    body = (
+      <Section title={ACCOUNTS.banks}>
+        {connections.error ? (
+          <ErrorState message={connections.error.readMessage} onRetry={retry} retrying={connections.isFetching} headingLevel="h3" />
+        ) : (
+          <SkeletonList rows={3} label={ACCOUNTS.loading} />
+        )}
+      </Section>
     );
   } else if (list.length === 0) {
     body = (
-      <>
+      <Section title={ACCOUNTS.banks}>
         {connections.error ? <InlineErrorBanner message={connections.error.readMessage} onRetry={retry} /> : null}
         {caps.canManageBanks ? (
           <LinkBankCard onLink={plaid.link} preparing={isPreparing(plaid.preparing, { kind: "new" })} />
@@ -82,7 +87,7 @@ export function Banks() {
         ) : (
           <SkeletonList rows={1} label={ACCOUNTS.loading} />
         )}
-      </>
+      </Section>
     );
   } else {
     const accounts = list.flatMap((c) => c.accounts);
@@ -90,38 +95,37 @@ export function Banks() {
     body = (
       <>
         {connections.error ? <InlineErrorBanner message={connections.error.readMessage} onRetry={retry} /> : null}
-        <section aria-labelledby="banks-title" className={styles.section}>
-          <h2 id="banks-title" className={styles.sectionTitle}>
-            {ACCOUNTS.banks}
-          </h2>
+        <Section title={ACCOUNTS.banks}>
           {list.map((c) => (
             <ConnectionCard key={c.id} connection={c} now={now} canFix={caps.canManageBanks} ownerName={member ? owner : null} />
           ))}
-        </section>
-        <Card as="section" title={ACCOUNTS.inApp} className={styles.inApp}>
-          <p className={styles.summary}>{accountsActiveSummary(shown, accounts.length)}</p>
-          <ul className={styles.balanceList}>
-            {accounts
-              .filter((a) => a.shown)
-              .map((a) => {
-                const group = rowGroup(a.id);
-                return (
-                  <BalanceRow
-                    key={a.id}
-                    model={balanceDisplay(a, peek.visibility(group))}
-                    onOpen={caps.canEditAccountSettings ? () => setSettingsFor(a.id) : undefined}
-                    peek={peek.masked ? { peeking: peek.peeking === group, onToggle: () => peek.toggle(group) } : undefined}
-                  />
-                );
-              })}
-          </ul>
-          {/* A family member: the owner picks which accounts show and sets them up. */}
-          {caps.canEditAccountSettings ? (
-            <Button fullWidth onClick={() => setManageOpen(true)} aria-label={accountsManageLabel(shown, accounts.length)}>
-              {ACCOUNTS.manage}
-            </Button>
-          ) : null}
-        </Card>
+        </Section>
+        <Section title={ACCOUNTS.inApp}>
+          <Card className={styles.inApp}>
+            <p className={styles.summary}>{accountsActiveSummary(shown, accounts.length)}</p>
+            <ul className={styles.balanceList}>
+              {accounts
+                .filter((a) => a.shown)
+                .map((a) => {
+                  const group = rowGroup(a.id);
+                  return (
+                    <BalanceRow
+                      key={a.id}
+                      model={balanceDisplay(a, peek.visibility(group))}
+                      onOpen={caps.canEditAccountSettings ? () => setSettingsFor(a.id) : undefined}
+                      peek={peek.masked ? { peeking: peek.peeking === group, onToggle: () => peek.toggle(group) } : undefined}
+                    />
+                  );
+                })}
+            </ul>
+            {/* A family member: the owner picks which accounts show and sets them up. */}
+            {caps.canEditAccountSettings ? (
+              <Button fullWidth onClick={() => setManageOpen(true)} aria-label={accountsManageLabel(shown, accounts.length)}>
+                {ACCOUNTS.manage}
+              </Button>
+            ) : null}
+          </Card>
+        </Section>
         {member ? (
           <InfoNote icon="People">{FAMILY.ownerManagesBanks(owner)}</InfoNote>
         ) : caps.canManageBanks ? (

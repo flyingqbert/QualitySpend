@@ -36,6 +36,11 @@ export const ACCOUNTS = {
   linkNote: "Linked once for your whole account — your other devices see it automatically.",
   /** Institution name when Plaid didn't send one (Manage Plaid accounts group heading). */
   bankFallback: "Bank",
+  settings: "Settings",
+  appearance: "Appearance",
+  devices: "Signed-in devices",
+  /** The section holding Delete account. */
+  account: "Account",
   keyboard: "Keyboard",
   shortcuts: "Keyboard shortcuts",
   shortcutsDesc: "Single keys in Review and Transactions (J, K, digits, C, X, /). Turn off if they get in the way of a screen reader or voice control.",
