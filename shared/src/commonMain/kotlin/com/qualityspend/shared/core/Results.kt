@@ -63,6 +63,14 @@ sealed interface AppError {
         override val message = "This version of QualitySpend is out of date. Update the app to keep going."
     }
     data class Plaid(override val message: String = "The bank connection had a problem. Try again.") : AppError
+    /** 403 `owner_only`: a family member tried something only the family's owner may do (banks, account settings, family). */
+    data class OwnerOnly(override val message: String = "Only the family's owner can do this.") : AppError
+    /** 404 `invalid_code`: a family invite code that's wrong, expired, used, or for another email. */
+    data class InvalidCode(override val message: String = "This code isn't valid for your email, or it has expired.") : AppError
+    /** 409 `has_banks`: joining a family needs no linked banks; unlink them first. */
+    data class HasBanks(override val message: String = "Remove your linked banks before joining a family.") : AppError
+    /** 409 `already_member`: inviting someone already in the family, or joining while already in one. */
+    data class AlreadyMember(override val message: String = "Already in a family.") : AppError
     data class Server(val code: String, override val message: String = "Something went wrong. Try again.") : AppError {
         override val readMessage: String get() = "Couldn't load. Try again."
     }
@@ -86,6 +94,13 @@ sealed interface AppError {
             "goal_closed" -> Validation(message ?: "This goal is complete. Reopen it to change its history.")
             "already_paid" -> Validation(message ?: "That purchase is already paid from a goal.")
             "count_changed" -> Validation(message ?: "The list changed. Check it and try again.")
+            "owner_only" -> OwnerOnly(message ?: "Only the family's owner can do this.")
+            "invalid_code" -> InvalidCode(message ?: "This code isn't valid for your email, or it has expired.")
+            "has_banks" -> HasBanks(message ?: "Remove your linked banks before joining a family.")
+            "already_member" -> AlreadyMember(message ?: "Already in a family.")
+            "has_members" -> Validation(message ?: "People have joined your family. Remove them first.")
+            "not_member" -> Validation(message ?: "You aren't in someone else's family.")
+            "rate_limited" -> Validation(message ?: "Too many tries. Wait a moment and try again.")
             else -> when (status) {
                 401 -> Unauthorized
                 404 -> NotFound()

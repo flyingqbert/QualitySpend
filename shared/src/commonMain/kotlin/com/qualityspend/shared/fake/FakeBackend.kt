@@ -12,7 +12,11 @@ import com.qualityspend.shared.repo.AppClock
 import com.qualityspend.shared.repo.BudgetsRepository
 import com.qualityspend.shared.repo.CategoriesRepository
 import com.qualityspend.shared.repo.ConnectionsRepository
+import com.qualityspend.shared.repo.FamilyRepository
 import com.qualityspend.shared.repo.GoalsRepository
+import com.qualityspend.shared.model.Family
+import com.qualityspend.shared.model.FamilyRole
+import com.qualityspend.shared.model.Me
 import com.qualityspend.shared.repo.LabelsRepository
 import com.qualityspend.shared.repo.OverviewRepository
 import com.qualityspend.shared.repo.RetirementRepository
@@ -52,6 +56,10 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
     internal val goalLedgers = HashMap(data.goalEntries)
     /** Starts with [FakeQualitySpendData.retirement]; set before first use for the empty or one-person screens. */
     internal val retirementState = MutableStateFlow(Loadable(data.retirement))
+    /** Starts with [FakeQualitySpendData.family] (Matt owns it; Kelly joined; one pending invite). */
+    internal val familyState = MutableStateFlow(Loadable(data.family))
+    /** Who's signed in; its role follows [setFamily]. */
+    internal val meState = MutableStateFlow(Loadable(data.me))
     /** One-month budget overrides; a null value is "No budget" that month. */
     internal val overrides = HashMap<Pair<YearMonth, String>, Money?>()
     /** November spending per category (the brief's numbers); other months are empty. */
@@ -133,9 +141,28 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
     val overview: OverviewRepository = FakeOverviewRepository(this)
     val goals: GoalsRepository = FakeGoalsRepository(this)
     val retirement: RetirementRepository = FakeRetirementRepository(this)
+    val family: FamilyRepository = FakeFamilyRepository(this)
 
     /** Replaces the retirement plan (empty state, one person, edge cases) for previews and snapshots. */
     fun setRetirement(r: Retirement) { retirementState.value = Loadable(r) }
+
+    /**
+     * Replaces the family (e.g. [FakeQualitySpendData.memberFamily] for Kelly's view, [FakeQualitySpendData.soloFamily]
+     * for an owner alone) and sets `me`'s role and family owner to match.
+     */
+    fun setFamily(f: Family) {
+        familyState.value = Loadable(f)
+        meState.value = Loadable(meFor(f))
+    }
+
+    internal fun meFor(f: Family): Me {
+        val you = f.members.firstOrNull { it.isYou }
+        return if (f.role == FamilyRole.Member && you != null) {
+            Me(you.id, you.email, you.name, data.me.deviceId, FamilyRole.Member, f.owner.displayName)
+        } else {
+            data.me.copy(role = FamilyRole.Owner, familyOwnerName = null)
+        }
+    }
 }
 
 internal fun <T> ok(v: T) = ApiResult.Ok(v)

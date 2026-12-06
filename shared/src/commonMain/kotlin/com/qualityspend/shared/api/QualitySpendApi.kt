@@ -218,6 +218,16 @@ class QualitySpendApi(
         send(HttpMethod.Patch, "/v1/retirement/people/${id.p}", req)
     suspend fun deleteRetirementPerson(id: String): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/retirement/people/${id.p}")
 
+    // ---------- Family ----------
+    suspend fun family(): ApiResult<FamilyDto> = get("/v1/family")
+    /** Owner only. The code in the answer is shown only now (the server keeps its hash). */
+    suspend fun createInvite(email: String): ApiResult<CreatedInviteDto> = send(HttpMethod.Post, "/v1/family/invites", CreateInviteRequest(email))
+    suspend fun cancelInvite(id: String): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/family/invites/${id.p}")
+    suspend fun removeMember(personId: String): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/family/members/${personId.p}")
+    /** Deletes the caller's own data and joins; returns the family as the new member sees it. */
+    suspend fun joinFamily(code: String): ApiResult<FamilyDto> = send(HttpMethod.Post, "/v1/family/join", JoinFamilyRequest(code))
+    suspend fun leaveFamily(): ApiResult<Unit> = send(HttpMethod.Post, "/v1/family/leave")
+
     // ---------- plumbing ----------
 
     private val String.p get() = encodeURLPathPart()

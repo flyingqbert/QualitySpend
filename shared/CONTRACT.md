@@ -16,7 +16,7 @@ startKoin { modules(appModule, sharedModule) }        // real network
 startKoin { modules(fakeSharedModule()) }             // previews / Paparazzi / UI tests: no network
 ```
 
-- `sharedModule: Module` (`shared.di`) — `QualitySpendApi`, all repositories as singletons, and
+- `sharedModule: Module` (`shared.di`) — `QualitySpendApi`, all repositories (incl. `FamilyRepository`; iOS `SharedRepositories().family`) as singletons, and
   `AppClock` (`now()`, `today()`, `currentMonth()`; `SystemAppClock` = device time zone). Override `AppClock` in your
   module if needed. `sharedModule(engine = { MockEngine(...) })` for instrumented tests.
 - `fakeSharedModule(backend: FakeBackend = FakeBackend())` (`shared.fake`) — the same repository interfaces
@@ -240,6 +240,11 @@ sealed interface AppError {
   Validation(message, field?)  // other 400s; message comes from the server and is fine to show; field = ErrorResponse.field
   UpgradeRequired      // 426 upgrade_required: this build is older than the server's minimum → ask to update
   Plaid(message)       // 502 plaid_error
+  OwnerOnly(message)   // 403 owner_only: a family member tried an owner-only action (banks, account settings, family)
+  InvalidCode(message) // 404 invalid_code: a family code that's wrong, expired, used or for another email
+  HasBanks(message)    // 409 has_banks: unlink banks before joining a family
+  AlreadyMember(message) // 409 already_member: invitee already in the family / joiner already in one
+                       // 409 has_members, not_member and 429 rate_limited are Validation(server's message)
   Server(code, message)// anything else
 ```
 
@@ -329,7 +334,10 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   unknown or can't hold a goal). The server's job uses the same rule (`canHoldGoalSql`), so the apps show as paused exactly
   the goals it skips. `goal.display(today, accounts)` / `nextContribution(today, accounts)` take the accounts for this;
   pass null while accounts aren't loaded (or failed), so no goal is called paused on a guess.
-- `Me(userId, email, displayName, deviceId)`, `Device(id, displayName, platform, lastActiveAt, current)`.
+- `Me(userId, email, displayName, deviceId, role: FamilyRole, familyOwnerName)`: **`userId` is the signed-in person**, not
+  the family's data owner; `role` is `Owner` (own data, or a family's owner) or `Member` (sees and edits
+  `familyOwnerName`'s data; null for an owner). Older servers without `role` read as `Owner`; an unknown role reads as `Member`.
+  `Device(id, displayName, platform, lastActiveAt, current)`.
 - `BudgetMonth(month, lines: List<BudgetLine>, totalBudget, spentInBudgeted, totalSpent, uncategorized)`;
   `BudgetLine(categoryId, categoryName, budget: Money?, carryIn, spent, remaining: Money?, rollover)`.
 - `Overview(month, budget: BudgetMonth, needsReviewCount, uncategorizedCount, reviewPreview: List<Transaction>,
@@ -353,6 +361,18 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   a label: a month without any withholding entries shows the latest earlier month's set (`carried`), and setting one saves
   that month's whole set. `setBalanceBefore(month, money?)` is the person's own snapshot; the math (`left`) needs it.
   The sheet's history is imported once with `backend/dev/import-bills.py`.
+
+- Family (`model/Family.kt`): `Family(role, owner: FamilyPerson(id, name, email, isYou), members: List<FamilyMember(id, name,
+  email, joinedAt, isYou)> /*oldest first*/, invites: List<FamilyInvite(id, email, expiresAt)> /*pending; empty for a member*/)`
+  with `capabilities` and `deleteAccountDeletesFamilyData` (an owner with members: Delete account's confirm must say the family's
+  data goes too); `displayName` = name, else email, else "Someone". `CreatedInvite(id, email, code /*8 chars, no dash; shown
+  only now*/, joinUrl /*the QR payload*/, expiresAt)`. **Screens gate on `FamilyRole.capabilities` (`me.role.capabilities` or
+  `family.capabilities`), never on the role**: `FamilyCapabilities(canManageBanks /*link, Fix, remove*/, canEditAccountSettings
+  /*show/hide, Count in Overview, savings, credit limit*/, canManageFamily /*invite, withdraw, remove*/, canJoinFamily,
+  canLeaveFamily)`. Owner: all but leave; member: only leave. **`me` null/error means gate nothing owner-only and show
+  loading/retry**: use `FamilyCapabilities.of(me.value)` (`None`, all false, while `me` has no value), never a fallback
+  role; clients call `SessionRepository.refreshMe()` on `me` when it's empty or failed. Everything else (review, categorize, split, labels, budgets,
+  rules, goals, bills, retirement, Sync now) both roles do.
 
 ## Display logic (`shared.display`) — pure functions, unit-tested; use them so iOS matches
 
@@ -439,6 +459,11 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   `RetirementMath.problem`): `parseAmount` / `parsePercent` ("2.5" → 250 bp), `amountText` / `percentText`, `birthRange`
   (18 to 100 today, not after the stop month), `stopRange` (this month to when withdrawals start), `withdrawalFixAge`,
   and `RetirementPayForm` (typed pay fields → `validate()` with an error sentence per field, `values()` → `RetirementPay`).
+- Family (`FamilyDisplay.kt`): `InviteCodes.normalize(raw)` (any case, dashes/spaces dropped; null unless 8 characters from
+  `ALPHABET`, which has no 0/O/1/I/L: the server's rule), `format(code)` → `"K7MP-2QXR"`, `typed(raw)` (the code field as you
+  type: `"abcde"` → `"ABCD-E"`, other characters dropped, 8 max), `fromPayload(scanned)` (a QR/link `…/join?code=K7MP2QXR`, any
+  host, or a bare code → the code; null otherwise), `joinUrl(code)`. `FamilyDisplay.expiryText(expiresAt, now)` → `"Expires in
+  6 days"`, `"Expires in 1 day"`, `"Expires in 5 hours"`, `"Expires in 12 min"`, `"Expired"` (rounded down).
 - Adopted by web only so far (Android hasn't adopted these yet; iOS should use them):
   `RetirementDisplay.payMatchApplies(contributionText)` (the employer match fields are off while "Puts in" is 0%; blank
   is 0; an invalid percent leaves them on; golden `retirement.json` › `matchApplies`), and
@@ -607,6 +632,21 @@ removed accounts from goals, like the server. Failed optimistic adds reverse onl
 Budgets refreshes goals (and open ledgers) after `syncAll()`. Fake data: "Couch" ($1,700 of $5,000, $200 on the 1st, 7 ledger lines) and "Summer trip"
 ($3,000 of $3,000, reached), both in "Checking ••0000" (`GOAL_COUCH`, `GOAL_TRIP`); paycheck candidates for that account:
 "Acme Corp Payroll" (`PAYER_ACME`, every 2 weeks, last $2,150 on Nov 27) and "Venmo" (2 deposits, no cadence).
+
+### Family
+`FamilyRepository.family: StateFlow<Loadable<Family>>`; `refresh()`; `invite(email)` (owner; not optimistic: on `Ok` the
+pending invite is listed, replacing one for the same email; `AlreadyMember`, `OwnerOnly`, `Validation` field `email`);
+`cancelInvite(id)` and `removeMember(personId)` (owner; optimistic, put back in place on failure, except `NotFound`: already
+gone); `join(code)` (typed or scanned, any form; a malformed code is `InvalidCode` with no request, since the server allows 3
+tries a second; server errors `InvalidCode`, `HasBanks`, `AlreadyMember`, `Validation` for has_members / rate_limited);
+`leave()` (member; `Validation` for not_member). **Join and leave swap the whole data set**: on `Ok` every repository cache is
+dropped (`clear()` without `SessionEvent.SignedOut`), `family` keeps the joined family, and `SessionRepository.me` reloads
+(new `role`; retried once). If `/me` still fails, join/leave still return `Ok` (the server has swapped) and `me` stays
+empty with its error: owner-only controls stay off (`FamilyCapabilities.of(null)` = `None`) until a `refreshMe()` succeeds.
+The app then returns to Overview, which reloads. Fake data: Matt owns the family, Kelly (`FAMILY_KELLY`) joined
+Nov 20, Sam's invite (`INVITE_SAM`) "Expires in 6 days"; every fake invite's code is `INVITE_CODE` ("K7MP-2QXR").
+`FakeBackend.setFamily(data.memberFamily)` is Kelly's member view (`me.role = Member`, `familyOwnerName = "Matt"`),
+`data.soloFamily` an owner alone; the fake's `join` answers `HasBanks` while sample banks are linked.
 
 ### Retirement
 `RetirementRepository.retirement: StateFlow<Loadable<Retirement>>` (`settings` + 0–2 `people` by position); `refresh()`,

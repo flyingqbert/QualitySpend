@@ -11,6 +11,8 @@ import com.qualityspend.shared.repo.CategoriesRepository
 import com.qualityspend.shared.repo.CategoriesRepositoryImpl
 import com.qualityspend.shared.repo.ConnectionsRepository
 import com.qualityspend.shared.repo.ConnectionsRepositoryImpl
+import com.qualityspend.shared.repo.FamilyRepository
+import com.qualityspend.shared.repo.FamilyRepositoryImpl
 import com.qualityspend.shared.repo.GoalsRepository
 import com.qualityspend.shared.repo.GoalsRepositoryImpl
 import com.qualityspend.shared.repo.RetirementRepository
@@ -76,4 +78,5 @@ fun sharedModule(engine: (() -> HttpClientEngine)? = null): Module = module {
     single<GoalsRepository> { GoalsRepositoryImpl(get(), get(), get(), get()) }
     single<BillsRepository> { BillsRepositoryImpl(get(), get(), get(SharedScope)) }
     single<RetirementRepository> { RetirementRepositoryImpl(get(), get(), get()) }
+    single<FamilyRepository> { FamilyRepositoryImpl(get(), get(), get()) }
 }

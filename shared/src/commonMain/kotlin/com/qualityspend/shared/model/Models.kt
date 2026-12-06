@@ -219,7 +219,18 @@ data class Connection(
 
 data class SyncResult(val added: Int, val modified: Int, val removed: Int)
 
-data class Me(val userId: String, val email: String?, val displayName: String?, val deviceId: String)
+/**
+ * The signed-in person ([userId]; in a family, not the data owner). [role]: whose data this is; a member sees and
+ * edits [familyOwnerName]'s data (null for an owner). Gate screens with `role.capabilities`, never on the role itself.
+ */
+data class Me(
+    val userId: String,
+    val email: String?,
+    val displayName: String?,
+    val deviceId: String,
+    val role: FamilyRole = FamilyRole.Owner,
+    val familyOwnerName: String? = null,
+)
 
 data class Device(
     val id: String,

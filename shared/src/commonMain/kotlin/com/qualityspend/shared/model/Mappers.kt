@@ -81,7 +81,7 @@ internal fun ConnectionDto.toDomain() = Connection(
 )
 
 internal fun SyncResultDto.toDomain() = SyncResult(added, modified, removed)
-internal fun MeResponse.toDomain() = Me(userId, email, displayName, deviceId)
+internal fun MeResponse.toDomain() = Me(userId, email, displayName, deviceId, FamilyRole.from(role), familyOwnerName)
 internal fun DeviceDto.toDomain() = Device(id, displayName, platform, Instant.parse(lastActiveAt), current)
 
 internal fun com.qualityspend.shared.api.BillCardDto.toDomain() = BillCard(

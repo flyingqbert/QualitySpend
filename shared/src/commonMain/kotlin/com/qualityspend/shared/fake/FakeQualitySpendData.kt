@@ -11,6 +11,11 @@ import com.qualityspend.shared.model.EntryKind
 import com.qualityspend.shared.model.GoalStatus
 import com.qualityspend.shared.model.ConnectionStatus
 import com.qualityspend.shared.model.Device
+import com.qualityspend.shared.model.Family
+import com.qualityspend.shared.model.FamilyInvite
+import com.qualityspend.shared.model.FamilyMember
+import com.qualityspend.shared.model.FamilyPerson
+import com.qualityspend.shared.model.FamilyRole
 import com.qualityspend.shared.model.Label
 import com.qualityspend.shared.model.Me
 import com.qualityspend.shared.model.Money
@@ -213,6 +218,25 @@ class FakeQualitySpendData(
         Device(DEVICE_CHROME, "Chrome on Mac", "web", now - 1.minutes, current = false),
     )
 
+    // ---------- Family (Matt owns it; Kelly joined Nov 20; Sam's invite expires in 6 days) ----------
+    private val kellyJoined = Instant.parse("2026-11-20T18:00:00Z")
+    /** Matt's view (the default): owner, one member, one pending invite. */
+    val family = Family(
+        role = FamilyRole.Owner,
+        owner = FamilyPerson(me.userId, "Matt", "matt@example.com", isYou = true),
+        members = listOf(FamilyMember(FAMILY_KELLY, "Kelly", "kelly@example.com", kellyJoined, isYou = false)),
+        invites = listOf(FamilyInvite(INVITE_SAM, "sam@example.com", now + 6.days + 5.hours)),
+    )
+    /** Kelly's view: a member of Matt's family (no invites shown to members). */
+    val memberFamily = Family(
+        role = FamilyRole.Member,
+        owner = FamilyPerson(me.userId, "Matt", "matt@example.com", isYou = false),
+        members = listOf(FamilyMember(FAMILY_KELLY, "Kelly", "kelly@example.com", kellyJoined, isYou = true)),
+        invites = emptyList(),
+    )
+    /** Matt alone: nobody joined, nothing pending. */
+    val soloFamily = Family(FamilyRole.Owner, FamilyPerson(me.userId, "Matt", "matt@example.com", isYou = true), emptyList(), emptyList())
+
     companion object {
         const val CAT_GROCERIES = "cat-groceries"
         const val CAT_DINING = "cat-dining"
@@ -239,6 +263,10 @@ class FakeQualitySpendData(
         const val DEVICE_PIXEL = "device-pixel"
         const val DEVICE_IPHONE = "device-iphone"
         const val DEVICE_CHROME = "device-chrome"
+        const val FAMILY_KELLY = "user-kelly"
+        const val INVITE_SAM = "invite-sam"
+        /** Every invite the fake creates gets this code ("K7MP-2QXR"), so snapshots don't change. */
+        const val INVITE_CODE = "K7MP2QXR"
     }
 }
 

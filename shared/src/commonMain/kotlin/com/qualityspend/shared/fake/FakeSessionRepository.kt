@@ -14,14 +14,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 internal class FakeSessionRepository(private val b: FakeBackend) : SessionRepository {
-    override val me: StateFlow<Loadable<Me>> = MutableStateFlow(Loadable(b.data.me))
+    override val me: StateFlow<Loadable<Me>> = b.meState.asStateFlow()
     private val deviceSink = MutableStateFlow(Loadable(b.devices.value))
     override val devices: StateFlow<Loadable<List<Device>>> = deviceSink.asStateFlow()
     override val events: SharedFlow<SessionEvent> = MutableSharedFlow()
 
     private fun publish() { deviceSink.value = Loadable(b.devices.value) }
 
-    override suspend fun refreshMe(): ApiResult<Me> = ok(b.data.me)
+    override suspend fun refreshMe(): ApiResult<Me> = ok(b.meState.value.value ?: b.data.me)
     override suspend fun refreshDevices(): ApiResult<List<Device>> = ok(b.devices.value).also { publish() }
     override suspend fun signOutDevice(id: String): ApiResult<Unit> {
         b.takeFailure()?.let { return ApiResult.Err(it) }

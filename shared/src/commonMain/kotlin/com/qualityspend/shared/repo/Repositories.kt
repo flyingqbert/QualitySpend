@@ -332,5 +332,32 @@ interface RetirementRepository {
     fun person(id: String): com.qualityspend.shared.model.RetirementPerson? = retirement.value.value?.person(id)
 }
 
+/**
+ * Family: who shares this data (`GET /v1/family`). Gate screens on `family.capabilities` / `me.role.capabilities`.
+ * Joining or leaving swaps the whole data set, so on success every repository cache is dropped (like sign-out, without
+ * [SessionEvent.SignedOut]) and `SessionRepository.me` is reloaded; the app then goes back to Overview, which reloads.
+ */
+interface FamilyRepository {
+    val family: StateFlow<Loadable<com.qualityspend.shared.model.Family>>
+    suspend fun refresh(): ApiResult<com.qualityspend.shared.model.Family>
+    /**
+     * Owner: invite [email] (trimmed). Not optimistic (the server makes the code); on Ok the pending invite is listed,
+     * replacing an older one for the same email. `AlreadyMember` if they're in the family, `OwnerOnly` for a member.
+     */
+    suspend fun invite(email: String): ApiResult<com.qualityspend.shared.model.CreatedInvite>
+    /** Owner: withdraw an invite. Optimistic: it disappears at once and comes back if the call fails. */
+    suspend fun cancelInvite(id: String): ApiResult<Unit>
+    /** Owner: remove a member (they get a fresh, empty account). Optimistic, restored on failure. */
+    suspend fun removeMember(personId: String): ApiResult<Unit>
+    /**
+     * Join with a typed or scanned code (any case, dash and spaces optional). A malformed code fails locally with
+     * `InvalidCode` (no request). Server errors: `InvalidCode`, `HasBanks`, `AlreadyMember`, `Validation` (has members,
+     * too many tries). Not optimistic: the caller's own data is deleted on the server. On Ok every cache is dropped.
+     */
+    suspend fun join(code: String): ApiResult<com.qualityspend.shared.model.Family>
+    /** Member: leave; back to a fresh, empty account. Not optimistic; on Ok every cache is dropped. */
+    suspend fun leave(): ApiResult<Unit>
+}
+
 /** [total] = purchases minus refunds; card payments, transfers and income ([excludedCount]) aren't added. */
 data class TransactionSummary(val count: Int, val total: Money, val excludedCount: Int)
