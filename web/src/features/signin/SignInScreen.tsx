@@ -1,10 +1,12 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { fromCode } from "@/api/errors";
+import { clearReturnTo, readReturnTo } from "@/auth/returnTo";
 import { useSession } from "@/auth/SessionProvider";
-import { Card, InlineErrorBanner } from "@/ui";
+import { FAMILY } from "@/features/family/strings";
+import { Card, InfoNote, InlineErrorBanner } from "@/ui";
 import { DevSignIn } from "./DevSignIn";
 import { IdentitySignIn } from "./IdentitySignIn";
 import { SIGN_IN } from "./strings";
@@ -21,10 +23,22 @@ export function SignInScreen() {
   const { status, identity } = useSession();
   const router = useRouter();
   const reason = useSearchParams().get("reason");
+  // An invite link opened while signed out (`/join/?code=…`) is where sign-in goes back to; else Overview. Read after
+  // mount (the static page has no storage), and navigated once (Dev sign-in and the status change both ask).
+  const [next, setNext] = useState<string | null>(null);
+  useEffect(() => setNext(readReturnTo()), []);
+  const went = useRef(false);
+  const goOn = useCallback(() => {
+    if (went.current) return;
+    went.current = true;
+    const to = readReturnTo() ?? "/";
+    clearReturnTo();
+    router.replace(to);
+  }, [router]);
 
   useEffect(() => {
-    if (status === "signedIn") router.replace("/");
-  }, [status, router]);
+    if (status === "signedIn") goOn();
+  }, [status, goOn]);
 
   return (
     <main id="main" className={styles.page}>
@@ -34,9 +48,10 @@ export function SignInScreen() {
           <p className={styles.tagline}>{SIGN_IN.tagline}</p>
         </header>
         {reason && REASONS.has(reason) ? <InlineErrorBanner icon="Lock" message={fromCode(401, reason, null).message} /> : null}
+        {next ? <InfoNote icon="People">{FAMILY.signInForInvite}</InfoNote> : null}
         {identity ? <IdentitySignIn identity={identity} /> : null}
         {process.env.NEXT_PUBLIC_DEV_AUTH === "1" ? (
-          <DevSignIn onSignedIn={() => router.replace("/")} />
+          <DevSignIn onSignedIn={goOn} />
         ) : identity ? null : (
           <Card>
             <p className={styles.note}>{SIGN_IN.unavailable}</p>

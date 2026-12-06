@@ -147,6 +147,7 @@
 .retirementSetUp > div:first-child { margin-bottom: 0; }
 
 /* ---- Re-auth ---- */
+.noBank { display: flex; flex-direction: column; gap: var(--s-1); max-width: 720px; }
 .reauth { display: flex; flex-direction: column; gap: var(--s-3); }
 .reauthHead { display: flex; align-items: center; gap: var(--s-3); }
 .warningTile {

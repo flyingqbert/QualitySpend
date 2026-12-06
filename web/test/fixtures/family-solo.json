@@ -1,0 +1,11 @@
+{
+  "role": "owner",
+  "owner": {
+    "id": "user-matt",
+    "name": "Matt",
+    "email": "matt@example.com",
+    "isYou": true
+  },
+  "members": [],
+  "invites": []
+}

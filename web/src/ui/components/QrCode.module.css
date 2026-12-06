@@ -1,0 +1,8 @@
+/* Quiet zone: scanners need light space around the code. Never scales with text size (it's an image). */
+.tile {
+  box-sizing: border-box;
+  flex: none;
+  padding: 16px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-control);
+}

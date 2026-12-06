@@ -90,3 +90,8 @@ export function RollsOverChip() {
     </StaticChip>
   );
 }
+
+/** A person's role or "You" on Family ("Owner", "You"): neutral, no icon (Android `RoleChip`). */
+export function RoleChip({ text }: { text: string }) {
+  return <StaticChip className={styles.neutral}>{text}</StaticChip>;
+}

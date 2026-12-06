@@ -14,6 +14,7 @@ export {
   LabelChip,
   PaidFromChip,
   RollsOverChip,
+  RoleChip,
 } from "./components/Chips";
 export { TextField, MoneyField, TextAreaField, SelectField, type TextFieldProps, type MoneyFieldProps, type TextAreaFieldProps, type SelectFieldProps } from "./components/TextField";
 export { SegmentedControl, type SegmentedControlProps } from "./components/SegmentedControl";

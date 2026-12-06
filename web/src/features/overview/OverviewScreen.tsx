@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
+import { familyOwnerName, useCapabilities } from "@/data/family";
 import { useOverview, useRetirement, useSyncAll, type Overview, type Retirement } from "@/data/overview";
 import { useCategories, useTxnWriter } from "@/data/transactions";
 import type { Txn } from "@/data/txnFilter";
@@ -41,6 +42,7 @@ import {
 } from "@/display";
 import { isPreparing, usePlaidLink } from "@/features/plaid/PlaidLinkProvider";
 import { ACCOUNTS } from "@/features/accounts/strings";
+import { FAMILY } from "@/features/family/strings";
 import { PageHeader } from "@/shell/AppShell";
 import {
   BudgetProgressBar,
@@ -50,6 +52,7 @@ import {
   Card,
   CaughtUpState,
   ConnectionStatusText,
+  EmptyState,
   LinkBankCard,
   ErrorState,
   Icon,
@@ -99,6 +102,9 @@ export function OverviewScreen() {
   const plaid = usePlaidLink();
   const toast = useToast();
   const writer = useTxnWriter();
+  // Owner-only parts follow `/me` (all off while it loads); a member is told who does them.
+  const { capabilities: caps, me } = useCapabilities();
+  const ownerName = familyOwnerName(me, undefined) ?? FAMILY.ownerFallback;
 
   // Rows confirmed here that the server's preview may still hold (hidden at once; Android's hiddenIds).
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
@@ -153,7 +159,22 @@ export function OverviewScreen() {
       );
     }
     if (data.connections.length === 0) {
-      return <LinkBankCard title={OVERVIEW.linkTitle} body={OVERVIEW.linkBody} onLink={plaid.link} preparing={isPreparing(plaid.preparing, { kind: "new" })} />;
+      // Nothing linked yet. An owner: Link your bank, and (while they may join one) "Have an invite code?", so a new
+      // spouse finds Join a family. A member: the owner links banks. While `/me` loads: nothing owner-only.
+      if (caps.canManageBanks) {
+        return (
+          <div className={styles.noBank}>
+            <LinkBankCard title={OVERVIEW.linkTitle} body={OVERVIEW.linkBody} onLink={plaid.link} preparing={isPreparing(plaid.preparing, { kind: "new" })} />
+            {caps.canJoinFamily ? (
+              <ButtonLink href="/join/" variant="text" icon="QrCode" fullWidth>
+                {FAMILY.haveCode}
+              </ButtonLink>
+            ) : null}
+          </div>
+        );
+      }
+      if (me) return <EmptyState title={FAMILY.noBankTitle} body={FAMILY.noBankBody(ownerName)} icon="Bank" />;
+      return <OverviewSkeleton wide={wide} />;
     }
     const current = data.month === thisMonth;
     const preview = data.reviewPreview.filter((t) => !hidden.has(t.id));
@@ -176,14 +197,16 @@ export function OverviewScreen() {
         />
       ),
       retirement: retirement.data ? <RetirementCard key="retirement" plan={retirement.data} /> : null,
-      account: <AccountCard key="account" connections={data.connections} now={overview.dataUpdatedAt ? new Date(overview.dataUpdatedAt) : new Date()} />,
+      account: (
+        <AccountCard key="account" connections={data.connections} now={overview.dataUpdatedAt ? new Date(overview.dataUpdatedAt) : new Date()} canFix={caps.canManageBanks} />
+      ),
     };
     return (
       <div className={styles.page} aria-busy={overview.isPlaceholderData || undefined}>
         {overview.error ? <InlineErrorBanner message={overview.error.readMessage} onRetry={() => void overview.refetch()} /> : null}
         {/* A paused connection is the most urgent thing here: first, with the fix one click away. */}
         {reauth.map((c) => (
-          <ReauthCard key={c.id} connection={c} />
+          <ReauthCard key={c.id} connection={c} canFix={caps.canManageBanks} ownerName={me && caps.canLeaveFamily ? ownerName : null} />
         ))}
         {wide ? (
           <div className={styles.columns}>
@@ -462,7 +485,8 @@ function RetirementCard({ plan }: { plan: Retirement }) {
 }
 
 /** Re-auth surfaced first: warning tile, what's wrong, one click to fix it. */
-function ReauthCard({ connection }: { connection: Connection }) {
+/** [ownerName]: a family member's owner (who reconnects it); null while `/me` loads (nothing owner-only shows). */
+function ReauthCard({ connection, canFix, ownerName }: { connection: Connection; canFix: boolean; ownerName: string | null }) {
   const plaid = usePlaidLink();
   const name = connectionTitle(connection);
   return (
@@ -478,22 +502,26 @@ function ReauthCard({ connection }: { connection: Connection }) {
           <p className={styles.caption}>{OVERVIEW.reauthBody}</p>
         </div>
       </div>
-      {/* Plaid Link in update mode, right here (one click, as Android). */}
-      <Button
-        variant="primary"
-        fullWidth
-        aria-label={fixA11y(name)}
-        onClick={() => plaid.fix(connection.id)}
-        loading={isPreparing(plaid.preparing, { kind: "fix", itemId: connection.id })}
-        loadingText={ACCOUNTS.openingPlaid}
-      >
-        {OVERVIEW.reauthAction}
-      </Button>
+      {/* Plaid Link in update mode, right here (one click, as Android). A family member: the owner reconnects it. */}
+      {canFix ? (
+        <Button
+          variant="primary"
+          fullWidth
+          aria-label={fixA11y(name)}
+          onClick={() => plaid.fix(connection.id)}
+          loading={isPreparing(plaid.preparing, { kind: "fix", itemId: connection.id })}
+          loadingText={ACCOUNTS.openingPlaid}
+        >
+          {OVERVIEW.reauthAction}
+        </Button>
+      ) : ownerName ? (
+        <p className={styles.caption}>{FAMILY.ownerFixes(ownerName)}</p>
+      ) : null}
     </Card>
   );
 }
 
-function AccountCard({ connections, now }: { connections: readonly Connection[]; now: Date }) {
+function AccountCard({ connections, now, canFix }: { connections: readonly Connection[]; now: Date; canFix: boolean }) {
   const plaid = usePlaidLink();
   return (
     <ul className={`${styles.listCard} ${styles.rows}`} aria-label={OVERVIEW.syncSection}>
@@ -507,7 +535,7 @@ function AccountCard({ connections, now }: { connections: readonly Connection[];
               <span className={styles.syncTitle}>{name}</span>
               <ConnectionStatusText state={reauth ? "needs_reauth" : "connected"} detail={reauth ? null : connectionSyncDetail(c, now)} compact />
             </span>
-            {reauth ? (
+            {reauth && canFix ? (
               <Button
                 size="small"
                 aria-label={fixA11y(name)}

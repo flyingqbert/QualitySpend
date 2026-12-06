@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { sortConnections, useConnections, useSyncConnection, type Account, type Connection } from "@/data/connections";
+import { familyOwnerName, useCapabilities, useFamily } from "@/data/family";
 import {
   ACCOUNTS_SYNC_FIX,
   accountsActiveSummary,
@@ -22,6 +23,7 @@ import {
   Button,
   Card,
   ConnectionStatusText,
+  EmptyState,
   ErrorState,
   Icon,
   InfoNote,
@@ -31,6 +33,7 @@ import {
   SkeletonList,
   useToast,
 } from "@/ui";
+import { FAMILY } from "@/features/family/strings";
 import { AccountSettingsSheet, ManageAccountsSheet } from "./AccountSheets";
 import { ACCOUNTS } from "./strings";
 import styles from "./AccountsScreen.module.css";
@@ -51,6 +54,10 @@ export function Banks() {
   const now = connections.dataUpdatedAt ? new Date(connections.dataUpdatedAt) : new Date();
   const list = connections.data ? sortConnections(connections.data) : null;
   const retry = () => void connections.refetch();
+  // Owner-only parts follow `/me` (all off while it loads); a member is told who does them.
+  const { capabilities: caps, me } = useCapabilities();
+  const member = me !== undefined && caps.canLeaveFamily;
+  const owner = familyOwnerName(me, useFamily().data) ?? FAMILY.ownerFallback;
 
   let body;
   if (!list) {
@@ -63,7 +70,13 @@ export function Banks() {
     body = (
       <>
         {connections.error ? <InlineErrorBanner message={connections.error.readMessage} onRetry={retry} /> : null}
-        <LinkBankCard onLink={plaid.link} preparing={isPreparing(plaid.preparing, { kind: "new" })} />
+        {caps.canManageBanks ? (
+          <LinkBankCard onLink={plaid.link} preparing={isPreparing(plaid.preparing, { kind: "new" })} />
+        ) : member ? (
+          <EmptyState title={FAMILY.noBankTitle} body={FAMILY.noBankBody(owner)} icon="Bank" />
+        ) : (
+          <SkeletonList rows={1} label={ACCOUNTS.loading} />
+        )}
       </>
     );
   } else {
@@ -77,7 +90,7 @@ export function Banks() {
             {ACCOUNTS.banks}
           </h2>
           {list.map((c) => (
-            <ConnectionCard key={c.id} connection={c} now={now} />
+            <ConnectionCard key={c.id} connection={c} now={now} canFix={caps.canManageBanks} ownerName={member ? owner : null} />
           ))}
         </section>
         <Card as="section" title={ACCOUNTS.inApp} className={styles.inApp}>
@@ -86,16 +99,27 @@ export function Banks() {
             {accounts
               .filter((a) => a.shown)
               .map((a) => (
-                <BalanceRow key={a.id} model={balanceDisplay(a)} onOpen={() => setSettingsFor(a.id)} />
+                <BalanceRow key={a.id} model={balanceDisplay(a)} onOpen={caps.canEditAccountSettings ? () => setSettingsFor(a.id) : undefined} />
               ))}
           </ul>
-          <Button fullWidth onClick={() => setManageOpen(true)} aria-label={accountsManageLabel(shown, accounts.length)}>
-            {ACCOUNTS.manage}
-          </Button>
+          {/* A family member: the owner picks which accounts show and sets them up. */}
+          {caps.canEditAccountSettings ? (
+            <Button fullWidth onClick={() => setManageOpen(true)} aria-label={accountsManageLabel(shown, accounts.length)}>
+              {ACCOUNTS.manage}
+            </Button>
+          ) : null}
         </Card>
-        <InfoNote icon="Devices">{ACCOUNTS.linkNote}</InfoNote>
-        <ManageAccountsSheet open={manageOpen} onOpenChange={setManageOpen} connections={list} />
-        <AccountSettingsSheet account={findAccount(list, settingsFor)} onClose={() => setSettingsFor(null)} shownCount={shown} />
+        {member ? (
+          <InfoNote icon="People">{FAMILY.ownerManagesBanks(owner)}</InfoNote>
+        ) : caps.canManageBanks ? (
+          <InfoNote icon="Devices">{ACCOUNTS.linkNote}</InfoNote>
+        ) : null}
+        {caps.canEditAccountSettings ? (
+          <>
+            <ManageAccountsSheet open={manageOpen} onOpenChange={setManageOpen} connections={list} />
+            <AccountSettingsSheet account={findAccount(list, settingsFor)} onClose={() => setSettingsFor(null)} shownCount={shown} />
+          </>
+        ) : null}
       </>
     );
   }
@@ -106,7 +130,8 @@ const findAccount = (list: readonly Connection[], id: string | null): Account | 
   id === null ? null : (list.flatMap((c) => c.accounts).find((a) => a.id === id) ?? null);
 
 /** One linked bank: what it is, whether it syncs, and its one action (Sync now, or Fix when it needs re-auth). */
-function ConnectionCard({ connection: c, now }: { connection: Connection; now: Date }) {
+/** [ownerName]: a family member's owner (who reconnects it); null while `/me` loads (nothing owner-only shows). */
+function ConnectionCard({ connection: c, now, canFix, ownerName }: { connection: Connection; now: Date; canFix: boolean; ownerName: string | null }) {
   const plaid = usePlaidLink();
   const sync = useSyncConnection();
   const toast = useToast();
@@ -136,7 +161,10 @@ function ConnectionCard({ connection: c, now }: { connection: Connection; now: D
           </div>
         </div>
         <div className={styles.connectionAction}>
-          {reauth ? (
+          {reauth && !canFix ? (
+            // A family member: the owner reconnects it.
+            ownerName ? <p className={styles.caption}>{FAMILY.ownerFixes(ownerName)}</p> : null
+          ) : reauth ? (
             <Button
               variant="primary"
               fullWidth
@@ -162,12 +190,10 @@ function ConnectionCard({ connection: c, now }: { connection: Connection; now: D
  * One shown account: name and balance, a credit-used bar for cards with a limit, then type and what's available (or
  * what's set aside and free to spend). One button, read as one sentence; it opens the account's settings.
  */
-function BalanceRow({ model: m, onOpen }: { model: AccountBalanceDisplay; onOpen: () => void }) {
+function BalanceRow({ model: m, onOpen }: { model: AccountBalanceDisplay; onOpen?: () => void }) {
   const warn = m.overLimit || m.freeOver;
   const detail = m.detailText === null ? null : warn ? <OverByText strong={false}>{m.detailText}</OverByText> : <span className={`${styles.detail} num`}>{m.detailText}</span>;
-  return (
-    <li>
-      <button type="button" className={styles.balanceRow} onClick={onOpen} aria-label={m.accessibilityLabel} aria-haspopup="dialog">
+  const main = (
         <span className={styles.balanceMain}>
           <span className={styles.balanceTop}>
             <span className={styles.balanceTitle}>{m.title}</span>
@@ -196,6 +222,22 @@ function BalanceRow({ model: m, onOpen }: { model: AccountBalanceDisplay; onOpen
             </span>
           )}
         </span>
+  );
+  // A family member can't open the settings: the same lines, read as the same one sentence, without the button.
+  if (!onOpen) {
+    return (
+      <li className={`${styles.balanceRow} ${styles.staticRow}`}>
+        <span className="visually-hidden">{m.accessibilityLabel}</span>
+        <span aria-hidden="true" className={styles.staticMain}>
+          {main}
+        </span>
+      </li>
+    );
+  }
+  return (
+    <li>
+      <button type="button" className={styles.balanceRow} onClick={onOpen} aria-label={m.accessibilityLabel} aria-haspopup="dialog">
+        {main}
         <Icon name="ChevronRight" size={18} className={styles.chevron} />
       </button>
     </li>

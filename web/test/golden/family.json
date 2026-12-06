@@ -1,0 +1,411 @@
+{
+  "alphabet": "ABCDEFGHJKMNPQRSTUVWXYZ23456789",
+  "joinUrlPrefix": "https://qualityspend.web.app/join?code=",
+  "codes": [
+    {
+      "raw": "K7MP2QXR",
+      "normalize": "K7MP2QXR",
+      "format": "K7MP-2QXR",
+      "typed": "K7MP-2QXR",
+      "fromPayload": "K7MP2QXR",
+      "joinUrl": "https://qualityspend.web.app/join?code=K7MP2QXR"
+    },
+    {
+      "raw": "k7mp-2qxr",
+      "normalize": "K7MP2QXR",
+      "format": "K7MP-2QXR",
+      "typed": "K7MP-2QXR",
+      "fromPayload": "K7MP2QXR",
+      "joinUrl": "https://qualityspend.web.app/join?code=K7MP2QXR"
+    },
+    {
+      "raw": " K7MP 2QXR ",
+      "normalize": "K7MP2QXR",
+      "format": "K7MP-2QXR",
+      "typed": "K7MP-2QXR",
+      "fromPayload": "K7MP2QXR",
+      "joinUrl": "https://qualityspend.web.app/join?code=K7MP2QXR"
+    },
+    {
+      "raw": "K7MP-2QX",
+      "normalize": null,
+      "format": null,
+      "typed": "K7MP-2QX",
+      "fromPayload": null,
+      "joinUrl": null
+    },
+    {
+      "raw": "K7MP2QXRA",
+      "normalize": null,
+      "format": null,
+      "typed": "K7MP-2QXR",
+      "fromPayload": null,
+      "joinUrl": null
+    },
+    {
+      "raw": "K0MP2QXR",
+      "normalize": null,
+      "format": null,
+      "typed": "KMP2-QXR",
+      "fromPayload": null,
+      "joinUrl": null
+    },
+    {
+      "raw": "KOMP2QXR",
+      "normalize": null,
+      "format": null,
+      "typed": "KMP2-QXR",
+      "fromPayload": null,
+      "joinUrl": null
+    },
+    {
+      "raw": "K1MP2QXR",
+      "normalize": null,
+      "format": null,
+      "typed": "KMP2-QXR",
+      "fromPayload": null,
+      "joinUrl": null
+    },
+    {
+      "raw": "KIMP2QXR",
+      "normalize": null,
+      "format": null,
+      "typed": "KMP2-QXR",
+      "fromPayload": null,
+      "joinUrl": null
+    },
+    {
+      "raw": "KLMP2QXR",
+      "normalize": null,
+      "format": null,
+      "typed": "KMP2-QXR",
+      "fromPayload": null,
+      "joinUrl": null
+    },
+    {
+      "raw": "",
+      "normalize": null,
+      "format": null,
+      "typed": "",
+      "fromPayload": null,
+      "joinUrl": null
+    },
+    {
+      "raw": "abcde",
+      "normalize": null,
+      "format": null,
+      "typed": "ABCD-E",
+      "fromPayload": null,
+      "joinUrl": null
+    },
+    {
+      "raw": "abcd-efgh-jk",
+      "normalize": null,
+      "format": null,
+      "typed": "ABCD-EFGH",
+      "fromPayload": null,
+      "joinUrl": null
+    },
+    {
+      "raw": "a-b c_d!e",
+      "normalize": null,
+      "format": null,
+      "typed": "ABCD-E",
+      "fromPayload": null,
+      "joinUrl": null
+    },
+    {
+      "raw": "kol1i23",
+      "normalize": null,
+      "format": null,
+      "typed": "K23",
+      "fromPayload": null,
+      "joinUrl": null
+    },
+    {
+      "raw": "https://qualityspend.web.app/join?code=K7MP2QXR",
+      "normalize": null,
+      "format": null,
+      "typed": "HTTP-SQUA",
+      "fromPayload": "K7MP2QXR",
+      "joinUrl": null
+    },
+    {
+      "raw": "https://qualityspend.web.app/join/?code=k7mp-2qxr",
+      "normalize": null,
+      "format": null,
+      "typed": "HTTP-SQUA",
+      "fromPayload": "K7MP2QXR",
+      "joinUrl": null
+    },
+    {
+      "raw": "http://localhost:3000/join?x=1&code=K7MP2QXR#top",
+      "normalize": null,
+      "format": null,
+      "typed": "HTTP-CAHS",
+      "fromPayload": "K7MP2QXR",
+      "joinUrl": null
+    },
+    {
+      "raw": "qualityspend.web.app/join?code=K7MP%2D2QXR",
+      "normalize": null,
+      "format": null,
+      "typed": "QUAT-YSPE",
+      "fromPayload": "K7MP2QXR",
+      "joinUrl": null
+    },
+    {
+      "raw": "https://qualityspend.web.app/join?code=K7MP+2QXR",
+      "normalize": null,
+      "format": null,
+      "typed": "HTTP-SQUA",
+      "fromPayload": "K7MP2QXR",
+      "joinUrl": null
+    },
+    {
+      "raw": "https://qualityspend.web.app/other?code=K7MP2QXR",
+      "normalize": null,
+      "format": null,
+      "typed": "HTTP-SQUA",
+      "fromPayload": null,
+      "joinUrl": null
+    },
+    {
+      "raw": "https://qualityspend.web.app/join?code=K0MP2QXR",
+      "normalize": null,
+      "format": null,
+      "typed": "HTTP-SQUA",
+      "fromPayload": null,
+      "joinUrl": null
+    },
+    {
+      "raw": "https://qualityspend.web.app/join",
+      "normalize": null,
+      "format": null,
+      "typed": "HTTP-SQUA",
+      "fromPayload": null,
+      "joinUrl": null
+    },
+    {
+      "raw": "https://example.com/a/join?code=K7MP2QXR",
+      "normalize": null,
+      "format": null,
+      "typed": "HTTP-SEXA",
+      "fromPayload": null,
+      "joinUrl": null
+    },
+    {
+      "raw": "/join?code=K7MP2QXR",
+      "normalize": null,
+      "format": null,
+      "typed": "JNCD-EK7M",
+      "fromPayload": "K7MP2QXR",
+      "joinUrl": null
+    },
+    {
+      "raw": "join?code=K7MP2QXR",
+      "normalize": null,
+      "format": null,
+      "typed": "JNCD-EK7M",
+      "fromPayload": null,
+      "joinUrl": null
+    },
+    {
+      "raw": "https://qualityspend.web.app/join?codes=K7MP2QXR",
+      "normalize": null,
+      "format": null,
+      "typed": "HTTP-SQUA",
+      "fromPayload": null,
+      "joinUrl": null
+    }
+  ],
+  "now": "2026-11-28T21:00:00Z",
+  "expiry": [
+    {
+      "expiresAt": "2026-12-05T21:00:00Z",
+      "text": "Expires in 7 days"
+    },
+    {
+      "expiresAt": "2026-12-05T02:00:00Z",
+      "text": "Expires in 6 days"
+    },
+    {
+      "expiresAt": "2026-11-30T21:00:00Z",
+      "text": "Expires in 2 days"
+    },
+    {
+      "expiresAt": "2026-11-30T20:00:00Z",
+      "text": "Expires in 1 day"
+    },
+    {
+      "expiresAt": "2026-11-29T21:00:00Z",
+      "text": "Expires in 1 day"
+    },
+    {
+      "expiresAt": "2026-11-29T20:59:00Z",
+      "text": "Expires in 23 hours"
+    },
+    {
+      "expiresAt": "2026-11-29T02:00:00Z",
+      "text": "Expires in 5 hours"
+    },
+    {
+      "expiresAt": "2026-11-28T22:00:00Z",
+      "text": "Expires in 1 hour"
+    },
+    {
+      "expiresAt": "2026-11-28T21:59:00Z",
+      "text": "Expires in 59 min"
+    },
+    {
+      "expiresAt": "2026-11-28T21:12:00Z",
+      "text": "Expires in 12 min"
+    },
+    {
+      "expiresAt": "2026-11-28T21:00:30Z",
+      "text": "Expires in 1 min"
+    },
+    {
+      "expiresAt": "2026-11-28T21:00:01Z",
+      "text": "Expires in 1 min"
+    },
+    {
+      "expiresAt": "2026-11-28T21:00:00Z",
+      "text": "Expired"
+    },
+    {
+      "expiresAt": "2026-11-28T20:59:59Z",
+      "text": "Expired"
+    },
+    {
+      "expiresAt": "2026-11-25T21:00:00Z",
+      "text": "Expired"
+    }
+  ],
+  "roles": [
+    {
+      "wire": null,
+      "role": "owner",
+      "capabilities": {
+        "canManageBanks": true,
+        "canEditAccountSettings": true,
+        "canManageFamily": true,
+        "canJoinFamily": true,
+        "canLeaveFamily": false
+      }
+    },
+    {
+      "wire": "owner",
+      "role": "owner",
+      "capabilities": {
+        "canManageBanks": true,
+        "canEditAccountSettings": true,
+        "canManageFamily": true,
+        "canJoinFamily": true,
+        "canLeaveFamily": false
+      }
+    },
+    {
+      "wire": "member",
+      "role": "member",
+      "capabilities": {
+        "canManageBanks": false,
+        "canEditAccountSettings": false,
+        "canManageFamily": false,
+        "canJoinFamily": false,
+        "canLeaveFamily": true
+      }
+    },
+    {
+      "wire": "admin",
+      "role": "member",
+      "capabilities": {
+        "canManageBanks": false,
+        "canEditAccountSettings": false,
+        "canManageFamily": false,
+        "canJoinFamily": false,
+        "canLeaveFamily": true
+      }
+    },
+    {
+      "wire": "",
+      "role": "member",
+      "capabilities": {
+        "canManageBanks": false,
+        "canEditAccountSettings": false,
+        "canManageFamily": false,
+        "canJoinFamily": false,
+        "canLeaveFamily": true
+      }
+    }
+  ],
+  "noMe": {
+    "canManageBanks": false,
+    "canEditAccountSettings": false,
+    "canManageFamily": false,
+    "canJoinFamily": false,
+    "canLeaveFamily": false
+  },
+  "names": [
+    {
+      "name": "Kelly",
+      "email": "kelly@example.com",
+      "displayName": "Kelly"
+    },
+    {
+      "name": null,
+      "email": "kelly@example.com",
+      "displayName": "kelly@example.com"
+    },
+    {
+      "name": "  ",
+      "email": " kelly@example.com ",
+      "displayName": "kelly@example.com"
+    },
+    {
+      "name": null,
+      "email": null,
+      "displayName": "Someone"
+    },
+    {
+      "name": " ",
+      "email": "",
+      "displayName": "Someone"
+    },
+    {
+      "name": " Sam ",
+      "email": null,
+      "displayName": "Sam"
+    }
+  ],
+  "families": [
+    {
+      "name": "owner",
+      "deleteAccountDeletesFamilyData": true,
+      "ownerName": "Matt",
+      "joined": [
+        {
+          "id": "user-kelly",
+          "text": "Nov 20"
+        }
+      ]
+    },
+    {
+      "name": "member",
+      "deleteAccountDeletesFamilyData": false,
+      "ownerName": "Matt",
+      "joined": [
+        {
+          "id": "user-kelly",
+          "text": "Nov 20"
+        }
+      ]
+    },
+    {
+      "name": "solo",
+      "deleteAccountDeletesFamilyData": false,
+      "ownerName": "Matt",
+      "joined": []
+    }
+  ]
+}

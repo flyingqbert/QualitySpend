@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.qualityspend.app",
+      "sha256_cert_fingerprints": ["39:44:C0:BD:CA:D7:0C:48:74:35:4F:25:34:98:93:65:98:47:8F:CE:10:D4:E9:1C:17:03:FF:2B:E4:BC:47:56"]
+    }
+  }
+]

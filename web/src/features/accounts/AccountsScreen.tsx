@@ -4,10 +4,13 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useSession } from "@/auth/SessionProvider";
 import { isLocalApiBase } from "@/config";
-import { useDeleteAccount, useDevices, useMe, useSignOutDevice, useSignOutThisDevice, type Device } from "@/data/account";
+import { useDeleteAccount, useDevices, useMe, useSignOutDevice, useSignOutThisDevice, type Device, type Me } from "@/data/account";
 import { useConnections } from "@/data/connections";
+import { familyOwnerName, useCapabilities, useFamily, type Family } from "@/data/family";
 import { useCategories } from "@/data/transactions";
-import { deviceSubtitle } from "@/display";
+import { deleteAccountDeletesFamilyData, deviceSubtitle, familyRole } from "@/display";
+import { familyPeopleText } from "@/features/family/FamilyScreen";
+import { FAMILY } from "@/features/family/strings";
 import { isPreparing, usePlaidLink } from "@/features/plaid/PlaidLinkProvider";
 import { PageHeader } from "@/shell/AppShell";
 import { useTheme, type ThemePreference } from "@/shell/theme";
@@ -48,7 +51,7 @@ export function AccountsScreen() {
       <div className={styles.columns}>
         <Banks />
         <div className={styles.stack}>
-          <ManageCategories />
+          <Settings />
           <Appearance />
           <Keyboard />
           <Devices />
@@ -64,7 +67,9 @@ export function AccountsScreen() {
 function LinkAnother() {
   const connections = useConnections();
   const plaid = usePlaidLink();
-  if (!connections.data?.length) return null;
+  const { capabilities } = useCapabilities();
+  // A family member: the owner links banks.
+  if (!connections.data?.length || !capabilities.canManageBanks) return null;
   return (
     <Button variant="primary" icon="Plus" onClick={plaid.link} loading={isPreparing(plaid.preparing, { kind: "new" })} loadingText={ACCOUNTS.openingPlaid}>
       {ACCOUNTS.linkAnother}
@@ -72,12 +77,23 @@ function LinkAnother() {
   );
 }
 
-/** Android's Settings card row: Manage categories, with how many there are. */
-function ManageCategories() {
+/** Android's Settings card: Family (with how many people, once someone joined) and Manage categories (how many). */
+function Settings() {
   const router = useRouter();
   const count = useCategories().data?.length;
+  const people = familyPeopleText(useFamily().data);
   return (
     <ListCard>
+      <NavigationRow
+        title={FAMILY.row}
+        icon="People"
+        trailing={people}
+        href="/family/"
+        onClick={(e) => {
+          e.preventDefault();
+          router.push("/family/");
+        }}
+      />
       <NavigationRow
         title={ACCOUNTS.manageCategories}
         icon="Categories"
@@ -207,6 +223,8 @@ function DeleteAccount() {
   const remove = useDeleteAccount();
   const toast = useToast();
   const [open, setOpen] = useState(false);
+  const { me } = useCapabilities();
+  const family = useFamily().data;
   return (
     <>
       <ListCard>
@@ -218,7 +236,7 @@ function DeleteAccount() {
           if (!remove.isPending) setOpen(o);
         }}
         title={ACCOUNTS.deleteTitle}
-        body={ACCOUNTS.deleteBody}
+        body={deleteBody(me, family)}
         note={ACCOUNTS.deleteAfter}
         confirmLabel={ACCOUNTS.deleteConfirm}
         destructive
@@ -229,4 +247,17 @@ function DeleteAccount() {
       />
     </>
   );
+}
+
+/**
+ * What Delete account deletes: a member only their sign-in (the family's data stays with the owner); an owner with
+ * members the family's data too (`Family.deleteAccountDeletesFamilyData`); else everything of theirs.
+ */
+export function deleteBody(me: Me | undefined, family: Family | undefined): string {
+  if (me && familyRole(me.role) === "member") {
+    const owner = familyOwnerName(me, family);
+    return owner ? FAMILY.deleteBodyMember(owner) : FAMILY.deleteBodyMemberGeneric;
+  }
+  if (family && deleteAccountDeletesFamilyData(family)) return FAMILY.deleteBodyOwner;
+  return ACCOUNTS.deleteBody;
 }

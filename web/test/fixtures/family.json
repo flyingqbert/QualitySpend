@@ -1,0 +1,25 @@
+{
+  "role": "owner",
+  "owner": {
+    "id": "user-matt",
+    "name": "Matt",
+    "email": "matt@example.com",
+    "isYou": true
+  },
+  "members": [
+    {
+      "id": "user-kelly",
+      "name": "Kelly",
+      "email": "kelly@example.com",
+      "joinedAt": "2026-11-20T18:00:00Z",
+      "isYou": false
+    }
+  ],
+  "invites": [
+    {
+      "id": "invite-sam",
+      "email": "sam@example.com",
+      "expiresAt": "2026-12-05T02:00:00Z"
+    }
+  ]
+}

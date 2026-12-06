@@ -3,7 +3,7 @@
     "public": "out",
     "cleanUrls": false,
     "trailingSlash": true,
-    "ignore": ["**/.*"],
+    "ignore": ["**/.DS_Store"],
     "rewrites": [
       { "source": "/v1/**", "run": { "serviceId": "qualityspend-api", "region": "us-central1" } },
       { "source": "/webhooks/**", "run": { "serviceId": "qualityspend-api", "region": "us-central1" } }
@@ -26,6 +26,10 @@
       {
         "source": "/@(v1|webhooks)/**",
         "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+      },
+      {
+        "source": "/.well-known/assetlinks.json",
+        "headers": [{ "key": "Content-Type", "value": "application/json" }]
       }
     ]
   }

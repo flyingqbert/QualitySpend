@@ -26,6 +26,7 @@ import {
   PaidFromChip,
   PendingChip,
   RollsOverChip,
+  RoleChip,
   SegmentedControl,
   Sheet,
   SkeletonList,
@@ -36,6 +37,7 @@ import {
   ToastProvider,
   useToast,
 } from "@/ui";
+import { QrCode } from "@/ui/components/QrCode";
 import { ICON_PATHS, type IconName } from "@/ui/icons/paths";
 import styles from "./catalog.module.css";
 
@@ -168,7 +170,12 @@ function Catalog() {
             <LabelChip name="Kids" />
             <PaidFromChip text="Paid from Couch" />
             <RollsOverChip />
+            <RoleChip text="Owner" />
           </div>
+        </Card>
+
+        <Card as="section" title="QR code">
+          <QrCode payload="https://qualityspend.web.app/join?code=K7MP2QXR" label="QR code with the invite link" />
         </Card>
 
         <section className={styles.section} aria-labelledby="rows-h">

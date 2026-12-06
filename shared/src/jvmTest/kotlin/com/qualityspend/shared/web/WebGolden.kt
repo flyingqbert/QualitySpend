@@ -149,7 +149,7 @@ object WebGolden {
         "web/test/fixtures/bills-2026-11.json" to pretty(QualitySpendJson.encodeToJsonElement(FakeBills.november.toWire().withTotals())),
         "web/test/golden/bills.json" to pretty(billsDisplay()),
         "web/test/golden/split.json" to pretty(splitDisplay()),
-    ) + RulesGolden.files() + GoalsGolden.files() + RetirementGolden.files()
+    ) + RulesGolden.files() + GoalsGolden.files() + RetirementGolden.files() + FamilyGolden.files()
 
     // ---------- Wire forms of the fake data (what the server would send) ----------
 
@@ -984,6 +984,19 @@ object WebGolden {
         ErrorCase(409, "paid_from_savings", "Paid from savings"),
         ErrorCase(409, "count_changed", "The list changed: 213 transactions match now, not 214. Check it and try again."),
         ErrorCase(409, "count_changed", null),
+        ErrorCase(403, "owner_only", "Only the family's owner can link banks."),
+        ErrorCase(403, "owner_only", null),
+        ErrorCase(404, "invalid_code", "This code isn't valid for your email, or it has expired."),
+        ErrorCase(404, "invalid_code", null),
+        ErrorCase(409, "has_banks", "Remove your linked banks before joining a family."),
+        ErrorCase(409, "has_banks", null),
+        ErrorCase(409, "already_member", "Kelly is already in your family."),
+        ErrorCase(409, "already_member", null),
+        ErrorCase(409, "has_members", "People have joined your family. Remove them first."),
+        ErrorCase(409, "has_members", null),
+        ErrorCase(409, "not_member", null),
+        ErrorCase(429, "rate_limited", "Too many tries. Wait a moment and try again."),
+        ErrorCase(429, "rate_limited", null),
         ErrorCase(503, null, null),
     )
 

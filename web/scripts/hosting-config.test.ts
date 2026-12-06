@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PLAID_LINK_SCRIPT as APP_PLAID_SCRIPT } from "../src/features/plaid/plaidScript";
 import { contentSecurityPolicy, hostingConfig, inlineScriptHashes, PLAID_LINK_SCRIPT } from "./hosting-config.mjs";
@@ -31,5 +33,18 @@ describe("hosting config", () => {
       { key: "Content-Security-Policy", value: "b" },
     ]);
     expect(base.hosting.headers[0]!.headers).toHaveLength(1);
+  });
+
+  it("deploys /.well-known/assetlinks.json (dot folders aren't ignored) as JSON, for com.qualityspend.app's /join links", () => {
+    const web = join(__dirname, "..");
+    for (const file of ["hosting/firebase.base.json", "firebase.json"]) {
+      const hosting = JSON.parse(readFileSync(join(web, file), "utf8")).hosting as { ignore: string[]; headers: { source: string; headers: { key: string; value: string }[] }[] };
+      expect(hosting.ignore.some((g) => g.includes("/.*") || g.includes(".well-known"))).toBe(false);
+      const rule = hosting.headers.find((h) => h.source === "/.well-known/assetlinks.json");
+      expect(rule?.headers).toContainEqual({ key: "Content-Type", value: "application/json" });
+    }
+    const links = JSON.parse(readFileSync(join(web, "public/.well-known/assetlinks.json"), "utf8")) as { target: { package_name: string; sha256_cert_fingerprints: string[] } }[];
+    expect(links[0]!.target.package_name).toBe("com.qualityspend.app");
+    for (const f of links[0]!.target.sha256_cert_fingerprints) expect(f).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
   });
 });

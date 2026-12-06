@@ -2822,6 +2822,84 @@
         "body": "The list changed. Check it and try again."
       },
       {
+        "status": 403,
+        "code": "owner_only",
+        "message": "Only the family's owner can link banks.",
+        "body": "Only the family's owner can link banks."
+      },
+      {
+        "status": 403,
+        "code": "owner_only",
+        "message": null,
+        "body": "Only the family's owner can do this."
+      },
+      {
+        "status": 404,
+        "code": "invalid_code",
+        "message": "This code isn't valid for your email, or it has expired.",
+        "body": "This code isn't valid for your email, or it has expired."
+      },
+      {
+        "status": 404,
+        "code": "invalid_code",
+        "message": null,
+        "body": "This code isn't valid for your email, or it has expired."
+      },
+      {
+        "status": 409,
+        "code": "has_banks",
+        "message": "Remove your linked banks before joining a family.",
+        "body": "Remove your linked banks before joining a family."
+      },
+      {
+        "status": 409,
+        "code": "has_banks",
+        "message": null,
+        "body": "Remove your linked banks before joining a family."
+      },
+      {
+        "status": 409,
+        "code": "already_member",
+        "message": "Kelly is already in your family.",
+        "body": "Kelly is already in your family."
+      },
+      {
+        "status": 409,
+        "code": "already_member",
+        "message": null,
+        "body": "Already in a family."
+      },
+      {
+        "status": 409,
+        "code": "has_members",
+        "message": "People have joined your family. Remove them first.",
+        "body": "People have joined your family. Remove them first."
+      },
+      {
+        "status": 409,
+        "code": "has_members",
+        "message": null,
+        "body": "People have joined your family. Remove them first."
+      },
+      {
+        "status": 409,
+        "code": "not_member",
+        "message": null,
+        "body": "You aren't in someone else's family."
+      },
+      {
+        "status": 429,
+        "code": "rate_limited",
+        "message": "Too many tries. Wait a moment and try again.",
+        "body": "Too many tries. Wait a moment and try again."
+      },
+      {
+        "status": 429,
+        "code": "rate_limited",
+        "message": null,
+        "body": "Too many tries. Wait a moment and try again."
+      },
+      {
         "status": 503,
         "code": null,
         "message": null,

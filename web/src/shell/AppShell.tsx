@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { fromCode } from "@/api/errors";
+import { rememberReturnTo } from "@/auth/returnTo";
 import { useSession } from "@/auth/SessionProvider";
 import { useMe } from "@/data/account";
 import { useReviewCount } from "@/data/transactions";
@@ -26,9 +27,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const newVersion = useNewVersion();
 
-  // Not signed in on arrival → Sign in. After endSession, it has already gone there (with the reason).
+  // Not signed in on arrival → Sign in (an invite link comes back here after). After endSession, it has already gone
+  // there (with the reason).
   useEffect(() => {
-    if (status === "signedOut" && !ended) router.replace("/sign-in/");
+    if (status === "signedOut" && !ended) {
+      rememberReturnTo(window.location.pathname + window.location.search);
+      router.replace("/sign-in/");
+    }
   }, [status, ended, router]);
 
   const commands = status === "signedIn" && !upgradeRequired;

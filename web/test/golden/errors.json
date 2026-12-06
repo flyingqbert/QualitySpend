@@ -312,6 +312,154 @@
       }
     },
     {
+      "status": 403,
+      "code": "owner_only",
+      "message": "Only the family's owner can link banks.",
+      "field": null,
+      "expected": {
+        "kind": "owner_only",
+        "readMessage": "Only the family's owner can link banks.",
+        "message": "Only the family's owner can link banks."
+      }
+    },
+    {
+      "status": 403,
+      "code": "owner_only",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "owner_only",
+        "readMessage": "Only the family's owner can do this.",
+        "message": "Only the family's owner can do this."
+      }
+    },
+    {
+      "status": 404,
+      "code": "invalid_code",
+      "message": "This code isn't valid for your email, or it has expired.",
+      "field": null,
+      "expected": {
+        "kind": "invalid_code",
+        "readMessage": "This code isn't valid for your email, or it has expired.",
+        "message": "This code isn't valid for your email, or it has expired."
+      }
+    },
+    {
+      "status": 404,
+      "code": "invalid_code",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "invalid_code",
+        "readMessage": "This code isn't valid for your email, or it has expired.",
+        "message": "This code isn't valid for your email, or it has expired."
+      }
+    },
+    {
+      "status": 409,
+      "code": "has_banks",
+      "message": "Remove your linked banks before joining a family.",
+      "field": null,
+      "expected": {
+        "kind": "has_banks",
+        "readMessage": "Remove your linked banks before joining a family.",
+        "message": "Remove your linked banks before joining a family."
+      }
+    },
+    {
+      "status": 409,
+      "code": "has_banks",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "has_banks",
+        "readMessage": "Remove your linked banks before joining a family.",
+        "message": "Remove your linked banks before joining a family."
+      }
+    },
+    {
+      "status": 409,
+      "code": "already_member",
+      "message": "Kelly is already in your family.",
+      "field": null,
+      "expected": {
+        "kind": "already_member",
+        "readMessage": "Kelly is already in your family.",
+        "message": "Kelly is already in your family."
+      }
+    },
+    {
+      "status": 409,
+      "code": "already_member",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "already_member",
+        "readMessage": "Already in a family.",
+        "message": "Already in a family."
+      }
+    },
+    {
+      "status": 409,
+      "code": "has_members",
+      "message": "People have joined your family. Remove them first.",
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "People have joined your family. Remove them first.",
+        "message": "People have joined your family. Remove them first.",
+        "field": null
+      }
+    },
+    {
+      "status": 409,
+      "code": "has_members",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "People have joined your family. Remove them first.",
+        "message": "People have joined your family. Remove them first.",
+        "field": null
+      }
+    },
+    {
+      "status": 409,
+      "code": "not_member",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "You aren't in someone else's family.",
+        "message": "You aren't in someone else's family.",
+        "field": null
+      }
+    },
+    {
+      "status": 429,
+      "code": "rate_limited",
+      "message": "Too many tries. Wait a moment and try again.",
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "Too many tries. Wait a moment and try again.",
+        "message": "Too many tries. Wait a moment and try again.",
+        "field": null
+      }
+    },
+    {
+      "status": 429,
+      "code": "rate_limited",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "Too many tries. Wait a moment and try again.",
+        "message": "Too many tries. Wait a moment and try again.",
+        "field": null
+      }
+    },
+    {
       "status": 503,
       "code": null,
       "message": null,

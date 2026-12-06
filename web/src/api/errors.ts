@@ -18,6 +18,10 @@ export type AppErrorKind =
   | "validation"
   | "upgrade_required"
   | "plaid"
+  | "owner_only"
+  | "invalid_code"
+  | "has_banks"
+  | "already_member"
   | "server";
 
 export interface AppError {
@@ -86,6 +90,21 @@ export function fromCode(status: number, code: string | null | undefined, messag
       return same("validation", message ?? "That purchase is already paid from a goal.", { field: null });
     case "count_changed":
       return same("validation", message ?? "The list changed. Check it and try again.", { field: null });
+    // Family accounts (shared `AppError.OwnerOnly` … `AlreadyMember`; has_members, not_member, rate_limited are Validation).
+    case "owner_only":
+      return same("owner_only", message ?? "Only the family's owner can do this.");
+    case "invalid_code":
+      return same("invalid_code", message ?? "This code isn't valid for your email, or it has expired.");
+    case "has_banks":
+      return same("has_banks", message ?? "Remove your linked banks before joining a family.");
+    case "already_member":
+      return same("already_member", message ?? "Already in a family.");
+    case "has_members":
+      return same("validation", message ?? "People have joined your family. Remove them first.", { field: null });
+    case "not_member":
+      return same("validation", message ?? "You aren't in someone else's family.", { field: null });
+    case "rate_limited":
+      return same("validation", message ?? "Too many tries. Wait a moment and try again.", { field: null });
   }
   switch (status) {
     case 401:

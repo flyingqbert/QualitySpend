@@ -62,6 +62,10 @@
   cursor: pointer;
 }
 .balanceRow:hover .balanceTitle { text-decoration: underline; }
+/* A family member's row: the same lines, not a button (only the owner opens account settings). */
+.staticRow { cursor: default; }
+.staticRow:hover .balanceTitle { text-decoration: none; }
+.staticMain { display: flex; flex: 1; min-width: 0; }
 .balanceMain { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
 .balanceTop,
 .balanceBottom { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-1) var(--s-2); flex-wrap: wrap; }

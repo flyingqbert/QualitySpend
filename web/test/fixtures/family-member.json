@@ -1,0 +1,19 @@
+{
+  "role": "member",
+  "owner": {
+    "id": "user-matt",
+    "name": "Matt",
+    "email": "matt@example.com",
+    "isYou": false
+  },
+  "members": [
+    {
+      "id": "user-kelly",
+      "name": "Kelly",
+      "email": "kelly@example.com",
+      "joinedAt": "2026-11-20T18:00:00Z",
+      "isYou": true
+    }
+  ],
+  "invites": []
+}

@@ -1,0 +1,55 @@
+/* Family and Join: one column, like Accounts below 1024px. */
+.page { display: flex; flex-direction: column; gap: var(--s-4); max-width: 720px; }
+.section { display: flex; flex-direction: column; gap: var(--s-2); }
+.sectionTitle {
+  font-family: var(--font-body);
+  font-size: var(--t-label);
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0 0 var(--s-1);
+}
+.bodyText { margin: 0; font-size: var(--t-body); line-height: 1.45; }
+.caption { margin: 0; font-size: var(--t-caption); color: var(--muted); line-height: 1.4; }
+.center { text-align: center; }
+
+/* ---------- People and invites ---------- */
+/* The button sits on the right; when there's no room (narrow, or 150% text) it wraps under the text. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  min-height: var(--row-min-h);
+  padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4);
+}
+.rowMain { display: flex; align-items: center; gap: var(--s-3); flex: 1 1 14rem; min-width: 0; }
+.rowIcon { flex: none; color: var(--muted); }
+.rowText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rowAction { flex: none; margin-inline-start: auto; }
+.nameLine { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); }
+.name { font-size: var(--t-body); font-weight: 500; overflow-wrap: anywhere; }
+
+/* ---------- Invite dialog ---------- */
+.form { display: flex; flex-direction: column; gap: var(--s-3); }
+.footer { display: flex; flex-direction: column; gap: var(--s-2); }
+.created { display: flex; flex-direction: column; align-items: center; gap: var(--s-3); padding-block: var(--s-1); }
+.codeBlock { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); }
+.codeLabel { font-size: var(--t-label); font-weight: 500; color: var(--muted); }
+.code {
+  font-family: var(--font-heading);
+  font-size: var(--t-hero-amount);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.expiry { margin: 0; font-size: var(--t-caption); font-weight: 500; }
+
+/* ---------- Join ---------- */
+.joinCard { display: flex; flex-direction: column; gap: var(--s-3); max-width: 480px; }
+.codeField input { font-variant-numeric: tabular-nums; letter-spacing: 0.06em; text-transform: uppercase; }
+.codeLine { margin: 0; font-size: var(--t-label); font-weight: 600; color: var(--muted); letter-spacing: 0.02em; }
+.alert:empty { display: none; }
+.actions { display: flex; flex-direction: column; gap: var(--s-1); }

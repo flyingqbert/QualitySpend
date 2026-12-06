@@ -13,6 +13,11 @@ import goalsFixture from "../test/fixtures/goals.json" with { type: "json" };
 import labels from "../test/fixtures/labels.json" with { type: "json" };
 import paychecks from "../test/fixtures/paycheck-candidates.json" with { type: "json" };
 import me from "../test/fixtures/me.json" with { type: "json" };
+import meMember from "../test/fixtures/me-member.json" with { type: "json" };
+import familyOwner from "../test/fixtures/family.json" with { type: "json" };
+import familyMember from "../test/fixtures/family-member.json" with { type: "json" };
+import familySolo from "../test/fixtures/family-solo.json" with { type: "json" };
+import familyInvite from "../test/fixtures/family-invite.json" with { type: "json" };
 import overview from "../test/fixtures/overview-2026-11.json" with { type: "json" };
 import retirement from "../test/fixtures/retirement.json" with { type: "json" };
 import retirementPreviews from "../test/fixtures/retirement-previews.json" with { type: "json" };
@@ -94,6 +99,10 @@ export async function mockApi(
     connections?: (list: Conn[]) => Conn[];
     /** The retirement plan `GET /v1/retirement` starts with: Matt + Kelly (default), Matt alone, or nobody yet. */
     retirement?: RetirementBase | "empty";
+    /** Who's signed in: Matt, the owner (default), or Kelly, a member of Matt's family. */
+    me?: "owner" | "member";
+    /** `GET /v1/family` to start with: Matt's (Kelly joined, Sam invited; the default), Kelly's member view, or Matt alone. */
+    family?: "owner" | "member" | "solo";
     /** Answers first: a status + body, "hang" (never answers: a loading state), or undefined for the default. */
     override?: (method: string, path: string, query: URLSearchParams) => { status: number; body?: unknown } | "hang" | undefined;
   } = {},
@@ -126,6 +135,10 @@ export async function mockApi(
     };
   };
   let deviceList = structuredClone(devices);
+  type FamilyDto = components["schemas"]["FamilyDto"];
+  const FAMILIES: Record<"owner" | "member" | "solo", FamilyDto> = { owner: familyOwner as FamilyDto, member: familyMember as FamilyDto, solo: familySolo as FamilyDto };
+  let meNow: components["schemas"]["MeResponse"] = structuredClone(options.me === "member" ? meMember : me);
+  let family: FamilyDto = structuredClone(FAMILIES[options.family ?? (options.me === "member" ? "member" : "owner")]);
   const cats: Cat[] = [...structuredClone(categories), structuredClone(ARCHIVED_CATEGORY)];
   const ruleList: RuleDto[] = structuredClone(rules) as RuleDto[];
   const goalList: GoalDto[] = (options.goals ?? ((g) => g))(structuredClone(goalsFixture) as GoalDto[]);
@@ -230,7 +243,32 @@ export async function mockApi(
     const forced = options.override?.(req.method(), path, url.searchParams);
     if (forced === "hang") return;
     if (forced) return json(forced.status, forced.body);
-    if (get && path === "/v1/me") return json(200, me);
+    if (get && path === "/v1/me") return json(200, meNow);
+    if (get && path === "/v1/family") return json(200, family);
+    if (req.method() === "POST" && path === "/v1/family/invites") {
+      const email = String((body as { email: string }).email).trim().toLowerCase();
+      const created = { ...familyInvite, id: `invite-${email}`, email };
+      family = { ...family, invites: [...family.invites.filter((i) => i.email !== email), { id: created.id, email, expiresAt: created.expiresAt }] };
+      return json(201, created);
+    }
+    if (req.method() === "DELETE" && path.startsWith("/v1/family/invites/")) {
+      family = { ...family, invites: family.invites.filter((i) => i.id !== path.slice("/v1/family/invites/".length)) };
+      return json(204);
+    }
+    if (req.method() === "DELETE" && path.startsWith("/v1/family/members/")) {
+      family = { ...family, members: family.members.filter((m) => m.id !== path.slice("/v1/family/members/".length)) };
+      return json(204);
+    }
+    if (req.method() === "POST" && path === "/v1/family/join") {
+      meNow = structuredClone(meMember);
+      family = structuredClone(FAMILIES.member);
+      return json(200, family);
+    }
+    if (req.method() === "POST" && path === "/v1/family/leave") {
+      meNow = { ...structuredClone(meMember), role: "owner", familyOwnerName: null };
+      family = { role: "owner", owner: { id: meNow.userId, name: meNow.displayName, email: meNow.email, isYou: true }, members: [], invites: [] };
+      return json(204);
+    }
     if (get && path === "/v1/retirement") return json(200, retirementPlan());
     if (req.method() === "POST" && path === "/v1/retirement/preview") {
       if (!retirementBase) return json(200, retirementPlan());
