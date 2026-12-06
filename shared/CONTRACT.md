@@ -455,6 +455,24 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   today)` builds the wizard's review from a given projection (the web's comes from a preview); `review(draft, settings,
   today)` projects on the device and calls it. Exported to `web/test/golden/retirement.json` and
   `web/test/fixtures/retirement-previews.json` (`RetirementGolden.kt`).
+- Hide balances (`HiddenAmounts.kt`; per-device pref, key `HiddenAmounts.PREF_KEY` "hide_balances", default off).
+  `AmountVisibility { Shown, Hidden }`; every amount-bearing Account balance and Retirement display function takes
+  a required `visibility: AmountVisibility` (no default, so a forgotten argument can't leak; callers pass `Shown` explicitly): `balanceDisplay`, `setAsideBreakdown`, `overSetAsideText`, and
+  `RetirementDisplay.personCard` / `balanceDescription` / `balanceText` (person card and settings row "Balance today") /
+  `parts` / `payText` / `together` / `income` / `overview` / `chartReadout` / `chartScrubReadout` / `chartDescription` /
+  `chartSeries` / `chartValueAxis` / `chartTable`. New ones must too, and join `HiddenAmountsTest`'s list. Hidden: every
+  amount is `HiddenAmounts.TEXT` "$••••" (no sign, no cents, never sized to the amount; `PER_MONTH` "$••••/mo"), spoken
+  `SPOKEN` "hidden" ("BCU Visa Signature ••4417, credit card, balance hidden, available hidden"); no spoken string has "•".
+  Words, bars and warnings stay: "Over limit by $••••", "More set aside than in the account" (`overLimit` / `freeOver` /
+  `over` unchanged); `chartValueAxis` keeps the same ticks with "" labels; table years, ages and dates stay; parts keep
+  `amount` (bar widths) with masked `text`; `SetAsideBreakdown.free` is null; `income.liveDescription` is "" (skip the live
+  region). Masked: account balances and everything from them, and all Retirement amounts; not spending, budgets, bills,
+  transactions or goals' saved amounts. Editors (Balance and Pay sheets, credit limit field, the Add person wizard and
+  `review`) always show real values. **A null pref (not read yet) means hidden**: `HiddenAmounts.visibility(pref, peeking)`
+  is Shown only for `false`, or `true` while that group peeks; map masked models only, never real strings first. Peek:
+  one Eye per group; shows for `PEEK_MILLIS` (5 000 ms, scaled by the platform's accessibility timeout); one group at a
+  time (`togglePeek(peeking, group)`: same group masks it); everything masks again on background / leaving the screen /
+  rotation and on any pref change; peek state is never persisted.
 - Retirement input (`model/RetirementInput.kt`, shared by person settings and the Add person wizard, same limits as
   `RetirementMath.problem`): `parseAmount` / `parsePercent` ("2.5" → 250 bp), `amountText` / `percentText`, `birthRange`
   (18 to 100 today, not after the stop month), `stopRange` (this month to when withdrawals start), `withdrawalFixAge`,

@@ -1,5 +1,6 @@
 package com.qualityspend.shared
 
+import com.qualityspend.shared.display.AmountVisibility
 import com.qualityspend.shared.api.AccountDto
 import com.qualityspend.shared.api.BillCardDto
 import com.qualityspend.shared.api.BillMonthDto
@@ -177,8 +178,8 @@ class ServerFiguresTest {
         val local = checkingDto.toDomain()
         val fromServer = server.toDomain()
         val liveGoals = goals.map { it.toDomain() }
-        assertEquals(local.setAsideBreakdown(liveGoals), fromServer.setAsideBreakdown(liveGoals))
-        assertEquals(local.balanceDisplay(), fromServer.balanceDisplay())
+        assertEquals(local.setAsideBreakdown(liveGoals, AmountVisibility.Shown), fromServer.setAsideBreakdown(liveGoals, AmountVisibility.Shown))
+        assertEquals(local.balanceDisplay(visibility = AmountVisibility.Shown), fromServer.balanceDisplay(visibility = AmountVisibility.Shown))
     }
 
     @Test fun `Free to spend uses the server's lines while they match the goals`() {
@@ -186,13 +187,13 @@ class ServerFiguresTest {
         assertEquals(Money(2), server.spendable)
         assertEquals(Money(1), server.freeToSpend(Money(470_000)))
         // Goals not loaded: the server names each goal (not one "Set aside" line).
-        val b = server.setAsideBreakdown(null)!!
+        val b = server.setAsideBreakdown(null, AmountVisibility.Shown)!!
         assertEquals(BreakdownLine("Summer trip", "(\$3,000.00)", BreakdownLineKind.Subtraction), b.lines.last())
         assertEquals("\$0.01", b.freeText)
-        assertEquals("\$0.01", server.setAsideBreakdown(goals.map { it.toDomain() })!!.freeText)
+        assertEquals("\$0.01", server.setAsideBreakdown(goals.map { it.toDomain() }, AmountVisibility.Shown)!!.freeText)
         // A goal edit not yet refreshed: worked out here from the live goals.
         val added = goals.map { if (it.id == "couch") it.copy(savedCents = 180_000) else it }.map { it.toDomain() }
-        val live = server.setAsideBreakdown(added)!!
+        val live = server.setAsideBreakdown(added, AmountVisibility.Shown)!!
         assertEquals("−\$4,799.98", live.freeText) // the server's spendable (made up: $0.02) − the live $4,800 set aside
         assertEquals(Money(-479_998), server.freeToSpend(Money(480_000)))
         // A refreshed balance: the math here.
@@ -200,6 +201,6 @@ class ServerFiguresTest {
         assertEquals(Money(700_000), refreshed.spendable)
         assertEquals(Money(230_000), refreshed.freeToSpend(Money(470_000)))
         // Without server values (fakes, older server): one "Set aside" line while goals aren't loaded.
-        assertEquals(listOf("Balance", "Pending", "Set aside"), checkingDto.toDomain().setAsideBreakdown(null)!!.lines.map { it.label })
+        assertEquals(listOf("Balance", "Pending", "Set aside"), checkingDto.toDomain().setAsideBreakdown(null, AmountVisibility.Shown)!!.lines.map { it.label })
     }
 }

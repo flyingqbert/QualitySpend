@@ -38,8 +38,12 @@ const val FREE_TO_SPEND = "Free to spend"
 /** Money with a true minus sign ("−$120.00"): a computed amount that can go below zero, set in tabular figures. */
 fun Money.formatSigned(): String = if (isNegative) "−" + abs.format() else format()
 
-/** "$120.00 more set aside than in the account": the words that go with the warning style below $0. */
-fun overSetAsideText(free: Money): String = "${free.abs.format()} more set aside than in the account"
+/**
+ * "$120.00 more set aside than in the account": the words that go with the warning style below $0. Hidden: "More set
+ * aside than in the account" (the warning stays, the amount goes).
+ */
+fun overSetAsideText(free: Money, visibility: AmountVisibility): String =
+    if (visibility.isHidden) "More set aside than in the account" else "${free.abs.format()} more set aside than in the account"
 
 enum class BreakdownLineKind {
     /** The bank's balance: the number on the account row (ink). */
@@ -63,7 +67,7 @@ data class SetAsideBreakdown(
     val freeLabel: String = FREE_TO_SPEND,
     /** "$434.07", "−$120.00" below zero, or "Not reported yet" without a balance. */
     val freeText: String,
-    /** Null when the bank hasn't reported a balance. */
+    /** Null when the bank hasn't reported a balance, or while amounts are hidden (no real number in a masked model). */
     val free: Money?,
     /** Below $0: shown in the warning style, with [overText]. */
     val over: Boolean,
@@ -79,14 +83,14 @@ data class SetAsideBreakdown(
  * here, so a goal edit shows at once. Without either: one "Set aside" line with the server's total, so the sheet
  * always explains a row that says "set aside".
  */
-fun Account.setAsideBreakdown(goals: List<SavingsGoal>?): SetAsideBreakdown? {
+fun Account.setAsideBreakdown(goals: List<SavingsGoal>?, visibility: AmountVisibility): SetAsideBreakdown? {
     val live = goals?.let { goalLines(it) }
     serverFreeToSpend?.breakdown?.let { server ->
-        if (live == null || live == server.filter { it.role == BreakdownRole.Goal }) return formatBreakdown(server)
+        if (live == null || live == server.filter { it.role == BreakdownRole.Goal }) return formatBreakdown(server, visibility)
     }
     val goalLines = live ?: listOfNotNull(setAside.takeIf { it.cents != 0L }?.let { BreakdownAmount(BreakdownRole.SetAside, "Set aside", it) })
     if (goalLines.isEmpty()) return null
-    return formatBreakdown(breakdownAmounts(goalLines))
+    return formatBreakdown(breakdownAmounts(goalLines), visibility)
 }
 
 /** One line per goal in this account that holds money (none at $0), in [goals]' order. */
@@ -114,33 +118,35 @@ internal fun Account.breakdownAmounts(goalLines: List<BreakdownAmount>): List<Br
     return lines + goalLines
 }
 
-private fun Account.formatBreakdown(amounts: List<BreakdownAmount>): SetAsideBreakdown {
+/** Hidden: every line's amount is "$••••" (no parentheses or sign), spoken "hidden"; the over warning keeps its words. */
+private fun Account.formatBreakdown(amounts: List<BreakdownAmount>, v: AmountVisibility): SetAsideBreakdown {
     val lines = amounts.map { a ->
         when (a.role) {
-            BreakdownRole.Balance, BreakdownRole.Available -> BreakdownLine(a.label, a.amount.format(), BreakdownLineKind.Balance)
-            BreakdownRole.Pending, BreakdownRole.Goal, BreakdownRole.SetAside -> BreakdownLine(a.label, "(${a.amount.format()})", BreakdownLineKind.Subtraction)
-            BreakdownRole.Adjustment -> BreakdownLine(a.label, "+${a.amount.format()}", BreakdownLineKind.Adjustment)
+            BreakdownRole.Balance, BreakdownRole.Available -> BreakdownLine(a.label, v.text { a.amount.format() }, BreakdownLineKind.Balance)
+            BreakdownRole.Pending, BreakdownRole.Goal, BreakdownRole.SetAside -> BreakdownLine(a.label, v.text { "(${a.amount.format()})" }, BreakdownLineKind.Subtraction)
+            BreakdownRole.Adjustment -> BreakdownLine(a.label, v.text { "+${a.amount.format()}" }, BreakdownLineKind.Adjustment)
         }
     }
     val spoken = amounts.map { a ->
+        val amount = v.spoken { a.amount.format() }
         when (a.role) {
-            BreakdownRole.Balance -> "Balance ${a.amount.format()}"
-            BreakdownRole.Available -> "Available ${a.amount.format()}"
-            BreakdownRole.Pending -> "pending ${a.amount.format()}"
-            BreakdownRole.Adjustment -> "bank adjustment plus ${a.amount.format()}"
-            BreakdownRole.Goal, BreakdownRole.SetAside -> "${a.label} ${a.amount.format()} set aside"
+            BreakdownRole.Balance -> "Balance $amount"
+            BreakdownRole.Available -> "Available $amount"
+            BreakdownRole.Pending -> "pending $amount"
+            BreakdownRole.Adjustment -> if (v.isHidden) "bank adjustment $amount" else "bank adjustment plus $amount"
+            BreakdownRole.Goal, BreakdownRole.SetAside -> "${a.label} $amount set aside"
         }
     }.toMutableList()
     val free = freeToSpend(amounts.filter { it.role.isSetAside }.map { it.amount }.sum())
     val over = free?.isNegative == true
-    spoken += "free to spend " + (free?.formatSigned() ?: "not reported yet")
-    if (over) spoken += overSetAsideText(free)
+    spoken += "free to spend " + (free?.let { f -> v.spoken { f.formatSigned() } } ?: "not reported yet")
+    if (over) spoken += overSetAsideText(free, v).let { if (v.isHidden) it.lowercase() else it }
     return SetAsideBreakdown(
         lines = lines,
-        freeText = free?.formatSigned() ?: "Not reported yet",
-        free = free,
+        freeText = free?.let { f -> v.text { f.formatSigned() } } ?: "Not reported yet",
+        free = free?.takeUnless { v.isHidden },
         over = over,
-        overText = if (over) overSetAsideText(free) else null,
+        overText = if (over) overSetAsideText(free, v) else null,
         accessibilityText = spoken.joinToString(", "),
     )
 }

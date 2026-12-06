@@ -1,5 +1,6 @@
 package com.qualityspend.app.feature.overview
 
+import com.qualityspend.shared.display.AmountVisibility
 import com.qualityspend.shared.repo.PagedState
 import com.qualityspend.shared.display.recentByDay
 import com.qualityspend.shared.display.totalText
@@ -96,7 +97,7 @@ sealed interface RetirementCardModel {
 
 /** Pure mapper: the plan → the card; null (no card) until it has loaded, so a failed load never shows a broken card. */
 fun retirementCard(r: Retirement?, today: LocalDate): RetirementCardModel? =
-    r?.let { RetirementDisplay.overview(it, today)?.let(RetirementCardModel::Summary) ?: RetirementCardModel.SetUp }
+    r?.let { RetirementDisplay.overview(it, today, AmountVisibility.Shown)?.let(RetirementCardModel::Summary) ?: RetirementCardModel.SetUp }
 
 /** One day in the "Recent transactions" sheet. */
 @Immutable

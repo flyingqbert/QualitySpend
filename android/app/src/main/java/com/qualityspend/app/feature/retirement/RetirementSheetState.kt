@@ -1,5 +1,6 @@
 package com.qualityspend.app.feature.retirement
 
+import com.qualityspend.shared.display.AmountVisibility
 import androidx.compose.runtime.Immutable
 import com.qualityspend.app.R
 import com.qualityspend.app.feature.common.UiText
@@ -159,7 +160,7 @@ internal fun settingsUi(p: RetirementPerson, settings: RetirementSettings, today
             PersonField.Birth, UiText.res(R.string.retirement_birth_date),
             UiText.res(R.string.retirement_birth_value, Formatters.monthShort(p.birthMonth), RetirementDisplay.ageTodayText(p, today)),
         ),
-        SettingsRow(PersonField.Pay, UiText.res(R.string.retirement_pay), UiText.Plain(RetirementDisplay.payText(d))),
+        SettingsRow(PersonField.Pay, UiText.res(R.string.retirement_pay), UiText.Plain(RetirementDisplay.payText(d, AmountVisibility.Shown))),
         SettingsRow(PersonField.Stop, UiText.res(R.string.retirement_stops_working), UiText.Plain(Formatters.monthShort(p.stopWorkMonth))),
         SettingsRow(
             PersonField.WithdrawalAge, UiText.res(R.string.retirement_withdrawals_start_at),

@@ -1,5 +1,6 @@
 package com.qualityspend.shared.web
 
+import com.qualityspend.shared.display.AmountVisibility
 import com.qualityspend.shared.api.QualitySpendJson
 import com.qualityspend.shared.api.RetirementDto
 import com.qualityspend.shared.api.RetirementPersonDto
@@ -179,7 +180,7 @@ object RetirementGolden {
         val people = r.people
         put("cards", buildJsonArray {
             people.forEachIndexed { i, p ->
-                val card = RetirementDisplay.personCard(p, h.people[i], today, zone)
+                val card = RetirementDisplay.personCard(p, h.people[i], today, zone, AmountVisibility.Shown)
                 add(buildJsonObject {
                     put("name", card.name); put("age", card.age); put("balance", card.balance); put("balanceDescription", card.balanceDescription)
                     put("phaseCaption", card.phaseCaption); put("timelineDescription", card.timelineDescription)
@@ -193,10 +194,10 @@ object RetirementGolden {
         put("lanes", buildJsonArray {
             RetirementScreenDisplay.lanes(h).forEach { l -> add(buildJsonObject { put("working", l.working); put("waiting", l.waiting); put("drawing", l.drawing) }) }
         })
-        put("together", RetirementDisplay.together(people, h)?.let { t ->
+        put("together", RetirementDisplay.together(people, h, AmountVisibility.Shown)?.let { t ->
             buildJsonObject { put("balanceToday", t.balanceToday); put("sumAtStarts", t.sumAtStarts); put("starts", t.starts); put("parts", parts(t.parts)) }
         } ?: JsonNull)
-        val income = RetirementDisplay.income(h, r.settings)!!
+        val income = RetirementDisplay.income(h, r.settings, AmountVisibility.Shown)!!
         put("income", buildJsonObject {
             put("fromPrefix", income.fromPrefix); put("compactFromPrefix", income.compactFromPrefix); put("taxLink", income.taxLink)
             put("taxLinkDescription", income.taxLinkDescription); put("spendDownAfterTax", income.spendDownAfterTax)
@@ -211,12 +212,12 @@ object RetirementGolden {
             put("otherText", tax.otherText); put("otherSelected", tax.otherSelected)
             put("otherFieldText", RetirementInput.percentText(r.settings.taxRateBp))
         })
-        val series = RetirementDisplay.chartSeries(c, people)
-        val axis = RetirementDisplay.chartValueAxis(c)
-        val table = RetirementDisplay.chartTable(c, people)
+        val series = RetirementDisplay.chartSeries(c, people, AmountVisibility.Shown)
+        val axis = RetirementDisplay.chartValueAxis(c, AmountVisibility.Shown)
+        val table = RetirementDisplay.chartTable(c, people, AmountVisibility.Shown)
         put("chart", buildJsonObject {
-            put("readout", RetirementDisplay.chartReadout(c, people))
-            put("description", RetirementDisplay.chartDescription(c, people))
+            put("readout", RetirementDisplay.chartReadout(c, people, AmountVisibility.Shown))
+            put("description", RetirementDisplay.chartDescription(c, people, AmountVisibility.Shown))
             put("scrubReadouts", buildJsonArray { series.scrubReadouts.forEach { add(JsonPrimitive(it)) } })
             put("tops", buildJsonArray { series.tops.forEach { band -> add(buildJsonArray { band.forEach { add(JsonPrimitive(it.cents)) } }) } })
             put("markers", buildJsonArray {
@@ -243,7 +244,7 @@ object RetirementGolden {
                 add(buildJsonObject {
                     put("id", p.id)
                     put("ageToday", RetirementDisplay.ageTodayText(p, today))
-                    put("payText", RetirementDisplay.payText(p.toDraft()))
+                    put("payText", RetirementDisplay.payText(p.toDraft(), AmountVisibility.Shown))
                     put("withdrawalAgeStepper", stepper(RetirementScreenDisplay.withdrawalAgeStepper(p, proj, today)))
                     put("yearsStepper", stepper(RetirementScreenDisplay.yearsStepper(p)))
                     put("withdrawalStartsAtAge", RetirementScreenDisplay.withdrawalStartsAtAge(p.birthMonth, p.withdrawalAge, proj))
@@ -352,7 +353,7 @@ object RetirementGolden {
                     }
                 } ?: JsonNull)
                 put("summary", RetirementDisplay.paySummary(form))
-                put("payText", values?.let { RetirementDisplay.payText(it.applyTo(kelly.toDraft())) })
+                put("payText", values?.let { RetirementDisplay.payText(it.applyTo(kelly.toDraft()), AmountVisibility.Shown) })
             })
         }
     }

@@ -1,5 +1,6 @@
 package com.qualityspend.shared
 
+import com.qualityspend.shared.display.AmountVisibility
 import com.qualityspend.shared.display.RetirementDisplay
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import com.qualityspend.shared.model.Money
@@ -55,12 +56,12 @@ class RetirementInputTest {
     }
 
     @Test fun `pay sentences`() {
-        assertEquals("\$102,948 · 4%, employer 75% up to 4%", RetirementDisplay.payText(kelly.toDraft()))
-        assertEquals("\$182,199 · no contributions", RetirementDisplay.payText(matt.toDraft()))
-        assertEquals("\$182,199 · pension 3%", RetirementDisplay.payText(matt.toDraft().copy(pensionBp = 300)))
+        assertEquals("\$102,948 · 4%, employer 75% up to 4%", RetirementDisplay.payText(kelly.toDraft(), AmountVisibility.Shown))
+        assertEquals("\$182,199 · no contributions", RetirementDisplay.payText(matt.toDraft(), AmountVisibility.Shown))
+        assertEquals("\$182,199 · pension 3%", RetirementDisplay.payText(matt.toDraft().copy(pensionBp = 300), AmountVisibility.Shown))
         assertEquals(
             "\$102,948 · 4%, employer 75% up to 4%, pension 2.5%",
-            RetirementDisplay.payText(kelly.toDraft().copy(pensionBp = 250)),
+            RetirementDisplay.payText(kelly.toDraft().copy(pensionBp = 250), AmountVisibility.Shown),
         )
         val form = RetirementPayForm.from(kelly.toDraft())
         assertEquals("\$7,206 a year goes in: \$4,118 contribution + \$3,088 match.", RetirementDisplay.paySummary(form))
@@ -156,17 +157,17 @@ class RetirementInputTest {
     @Test fun `chart series stacks bands and places markers`() {
         val people = listOf(matt, kelly)
         val c = RetirementMath.chart(people, RetirementSettings(), today)
-        val s = RetirementDisplay.chartSeries(c, people)
+        val s = RetirementDisplay.chartSeries(c, people, AmountVisibility.Shown)
         assertEquals(c.values[0], s.tops[0])
         assertEquals(c.totals, s.tops[1])
         assertEquals(4, s.markers.size)
         val kellyDraws = s.markers.single { it.position == 1 && !it.stop }
         assertEquals(c.stackedAt(1, c.withdrawalYears[1]), kellyDraws.value)
         assertEquals(c.years.size, s.scrubReadouts.size)
-        assertEquals(RetirementDisplay.chartScrubReadout(c, people, 2041), s.scrubReadouts[c.years.indexOf(2041)])
+        assertEquals(RetirementDisplay.chartScrubReadout(c, people, 2041, AmountVisibility.Shown), s.scrubReadouts[c.years.indexOf(2041)])
         // Stopped already: no stop marker.
         val past = listOf(matt.copy(stopWorkMonth = YearMonth(2026, 3)))
-        val sp = RetirementDisplay.chartSeries(RetirementMath.chart(past, RetirementSettings(), today), past)
+        val sp = RetirementDisplay.chartSeries(RetirementMath.chart(past, RetirementSettings(), today), past, AmountVisibility.Shown)
         assertNotNull(sp.markers.single { !it.stop })
         assertEquals(1, sp.markers.size)
     }

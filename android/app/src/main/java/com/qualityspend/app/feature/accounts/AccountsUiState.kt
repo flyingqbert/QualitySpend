@@ -1,5 +1,6 @@
 package com.qualityspend.app.feature.accounts
 
+import com.qualityspend.shared.display.AmountVisibility
 import com.qualityspend.shared.display.shownAccountCount
 import com.qualityspend.app.feature.common.UiMessage
 import androidx.compose.runtime.Immutable
@@ -164,7 +165,7 @@ fun accountSettingsModel(form: AccountSettingsForm, connections: List<Connection
         savedLimit = account.manualCreditLimit?.toPlainString(),
         form = form,
         // Never missing while the row says "set aside": without goals, one line with the server's total.
-        breakdown = account.setAsideBreakdown(goals),
+        breakdown = account.setAsideBreakdown(goals, AmountVisibility.Shown),
     )
 }
 
@@ -295,7 +296,7 @@ fun accountsUiState(
         connections = cards,
         activeAccountCount = shownCount,
         totalAccountCount = rows.size,
-        activeAccounts = sorted.flatMap { it.accounts }.filter { it.shown }.map { it.balanceDisplay(it.setAsideIn(goals)) },
+        activeAccounts = sorted.flatMap { it.accounts }.filter { it.shown }.map { it.balanceDisplay(it.setAsideIn(goals), AmountVisibility.Shown) },
         manageAccountsOpen = local.manageAccountsOpen && cards.isNotEmpty(),
         needsAttention = list.orEmpty().any { it.status == ConnectionStatus.NeedsReauth },
         loading = list == null && connections.error == null,

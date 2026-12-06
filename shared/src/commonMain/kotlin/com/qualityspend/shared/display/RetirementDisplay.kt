@@ -102,42 +102,49 @@ object RetirementDisplay {
         return "${Formatters.shortDate(d)}, ${d.year}"
     }
 
-    /** TalkBack for the balance button: "Matt's balance today $1,007,700.58, updated Nov 3, 2026. Update". */
-    fun balanceDescription(p: RetirementPerson, zone: TimeZone): String =
-        "${p.name}'s balance today ${p.balance.format()}, updated ${balanceUpdatedText(p, zone)}. Update"
+    /** TalkBack for the balance button: "Matt's balance today $1,007,700.58, updated Nov 3, 2026. Update" (Hidden: "… today hidden, …"). */
+    fun balanceDescription(p: RetirementPerson, zone: TimeZone, visibility: AmountVisibility): String =
+        "${p.name}'s balance today ${visibility.spoken { p.balance.format() }}, updated ${balanceUpdatedText(p, zone)}. Update"
+
+    /** "Balance today" on the person card and the person settings row: "$1,007,700.58" or the mask. */
+    fun balanceText(p: RetirementPerson, visibility: AmountVisibility): String = visibility.text { p.balance.format() }
 
     /** Today / Added / Growth with compact amounts; parts that are $0 (or less) are left out. */
-    fun parts(parts: RetirementParts): List<RetirementPartDisplay> = listOf(
-        RetirementPartDisplay(RetirementPartKind.Today, "Today", parts.today, compact(parts.today)),
-        RetirementPartDisplay(RetirementPartKind.Added, "Added", parts.added, compact(parts.added)),
-        RetirementPartDisplay(RetirementPartKind.Growth, "Growth", parts.growth, compact(parts.growth)),
+    /** Hidden: the legend text is masked; [RetirementPartDisplay.amount] stays (it only sizes the bar, which stays). */
+    fun parts(parts: RetirementParts, visibility: AmountVisibility): List<RetirementPartDisplay> = listOf(
+        RetirementPartDisplay(RetirementPartKind.Today, "Today", parts.today, visibility.text { compact(parts.today) }),
+        RetirementPartDisplay(RetirementPartKind.Added, "Added", parts.added, visibility.text { compact(parts.added) }),
+        RetirementPartDisplay(RetirementPartKind.Growth, "Growth", parts.growth, visibility.text { compact(parts.growth) }),
     ).filter { it.amount.cents >= 50 }
 
-    fun personCard(p: RetirementPerson, r: RetirementProjection, today: YearMonth, zone: TimeZone) = RetirementPersonCard(
+    fun personCard(p: RetirementPerson, r: RetirementProjection, today: YearMonth, zone: TimeZone, visibility: AmountVisibility) = RetirementPersonCard(
         name = p.name,
         age = age(p, today).toString(),
-        balance = p.balance.format(),
-        balanceDescription = balanceDescription(p, zone),
+        balance = balanceText(p, visibility),
+        balanceDescription = balanceDescription(p, zone, visibility),
         phaseCaption = phaseCaption(p, r, today),
         timelineDescription = timelineDescription(p, r, today),
         withdrawalLabel = Formatters.monthShort(r.withdrawalMonth),
         endLabel = Formatters.monthShort(r.endMonth),
         atWithdrawalLabel = atWithdrawalLabel(r),
-        atWithdrawal = dollars(r.atWithdrawal),
-        parts = parts(r.parts),
+        atWithdrawal = visibility.text { dollars(r.atWithdrawal) },
+        parts = parts(r.parts, visibility),
     )
 
     // ---------- Editors (person settings and the Add person wizard) ----------
 
-    /** "$102,948 · 4%, employer 75% up to 4%" (", pension 3%"); "$182,199 · no contributions". */
-    fun payText(d: RetirementPersonDraft): String {
+    /**
+     * "$102,948 · 4%, employer 75% up to 4%" (", pension 3%"); "$182,199 · no contributions". Hidden (the settings row
+     * only; the wizard's review is an editor and stays Shown): "$•••• · 4%, …".
+     */
+    fun payText(d: RetirementPersonDraft, visibility: AmountVisibility): String {
         val contributions = when {
             d.contributionBp == 0 && d.pensionBp == 0 -> "no contributions"
             d.contributionBp == 0 -> "pension ${percent(d.pensionBp)}"
             else -> "${percent(d.contributionBp)}, employer ${percent(d.matchBp)} up to ${percent(d.matchUpToBp)}" +
                 if (d.pensionBp > 0) ", pension ${percent(d.pensionBp)}" else ""
         }
-        return "${dollars(d.salary)} · $contributions"
+        return "${visibility.text { dollars(d.salary) }} · $contributions"
     }
 
     /**
@@ -207,7 +214,7 @@ object RetirementDisplay {
         val perMonth = "${dollars(monthly)}/mo"
         return RetirementReview(
             nameAndBirth = "${p.name}, ${Formatters.monthShort(p.birthMonth)} (${age(p, today)})",
-            pay = payText(d),
+            pay = payText(d, AmountVisibility.Shown),
             balance = d.balance.format(),
             stop = "${Formatters.monthShort(d.stopWorkMonth)} · withdrawals ${Formatters.monthShort(r.withdrawalMonth)} at ${r.withdrawalStartAge}",
             years = if (d.retirementYears == 1) "1 year" else "${d.retirementYears} years",
@@ -220,18 +227,21 @@ object RetirementDisplay {
     // ---------- Household ----------
 
     /** The read-only "Together" card (2 people only; null otherwise). */
-    fun together(people: List<RetirementPerson>, h: RetirementHousehold): RetirementTogether? {
+    fun together(people: List<RetirementPerson>, h: RetirementHousehold, visibility: AmountVisibility): RetirementTogether? {
         if (people.size < 2) return null
         return RetirementTogether(
-            balanceToday = h.balanceToday.format(),
-            sumAtStarts = dollars(h.sumAtStarts),
+            balanceToday = visibility.text { h.balanceToday.format() },
+            sumAtStarts = visibility.text { dollars(h.sumAtStarts) },
             starts = people.zip(h.people).joinToString(" + ") { (p, r) -> "${p.name} ${Formatters.monthShort(r.withdrawalMonth)}" },
-            parts = parts(h.parts),
+            parts = parts(h.parts, visibility),
         )
     }
 
-    /** The dock: both income views, before and after tax. Null with nobody. */
-    fun income(h: RetirementHousehold, settings: RetirementSettings): RetirementIncome? {
+    /**
+     * The dock: both income views, before and after tax. Null with nobody. Hidden: the four amounts are masked and
+     * [RetirementIncome.liveDescription] is "" (nothing to announce when a slider moves; the slider says its own value).
+     */
+    fun income(h: RetirementHousehold, settings: RetirementSettings, visibility: AmountVisibility): RetirementIncome? {
         val from = h.fullFrom ?: return null
         val tax = percent(settings.taxRateBp)
         return RetirementIncome(
@@ -239,11 +249,12 @@ object RetirementDisplay {
             compactFromPrefix = "From ${Formatters.monthShort(from)}, after",
             taxLink = "$tax tax",
             taxLinkDescription = "$tax tax. Change tax rate",
-            spendDownAfterTax = dollars(h.spendDown.afterTax),
-            spendDownBeforeTax = "${dollars(h.spendDown.beforeTax)} before tax",
-            keepPrincipalAfterTax = dollars(h.keepPrincipal.afterTax),
-            keepPrincipalBeforeTax = "${dollars(h.keepPrincipal.beforeTax)} before tax",
-            liveDescription = "Spend it down ${dollars(h.spendDown.afterTax)} a month after tax. Keep the principal ${dollars(h.keepPrincipal.afterTax)}.",
+            spendDownAfterTax = visibility.text { dollars(h.spendDown.afterTax) },
+            spendDownBeforeTax = "${visibility.text { dollars(h.spendDown.beforeTax) }} before tax",
+            keepPrincipalAfterTax = visibility.text { dollars(h.keepPrincipal.afterTax) },
+            keepPrincipalBeforeTax = "${visibility.text { dollars(h.keepPrincipal.beforeTax) }} before tax",
+            liveDescription = if (visibility.isHidden) "" else
+                "Spend it down ${dollars(h.spendDown.afterTax)} a month after tax. Keep the principal ${dollars(h.keepPrincipal.afterTax)}.",
         )
     }
 
@@ -253,11 +264,19 @@ object RetirementDisplay {
     // ---------- Overview ----------
 
     /** The Overview card: today's combined balance, then "$12,751/mo after tax starting in 2041". Null with nobody (set-up variant). */
-    fun overview(r: Retirement, today: YearMonth): RetirementOverview? {
+    fun overview(r: Retirement, today: YearMonth, visibility: AmountVisibility): RetirementOverview? {
         if (r.people.isEmpty()) return null
         val h = r.household(today)
-        val monthly = "${dollars(h.spendDown.afterTax)}/mo"
         val year = h.fullFrom!!.year
+        if (visibility.isHidden) return RetirementOverview(
+            title = "Retirement savings today",
+            balance = HiddenAmounts.TEXT,
+            monthly = HiddenAmounts.PER_MONTH,
+            rest = "after tax starting in $year",
+            description = "Retirement savings today ${HiddenAmounts.SPOKEN}, income ${HiddenAmounts.SPOKEN} a month after tax, " +
+                "starting in $year. Open Retirement",
+        )
+        val monthly = "${dollars(h.spendDown.afterTax)}/mo"
         return RetirementOverview(
             title = "Retirement savings today",
             balance = h.balanceToday.format(),
@@ -268,25 +287,28 @@ object RetirementDisplay {
         )
     }
 
-    fun overview(r: Retirement, today: kotlinx.datetime.LocalDate): RetirementOverview? = overview(r, today.yearMonth)
+    fun overview(r: Retirement, today: kotlinx.datetime.LocalDate, visibility: AmountVisibility): RetirementOverview? =
+        overview(r, today.yearMonth, visibility)
 
     // ---------- Chart ----------
 
     /** "Together, peaks at $3.61M in Jul 2041" (one person: "Peaks at ..."). */
-    fun chartReadout(c: RetirementChart, people: List<RetirementPerson>): String =
-        "${if (people.size > 1) "Together, peaks" else "Peaks"} at ${compact(c.peak)} in ${Formatters.monthShort(c.peakMonth)}"
+    fun chartReadout(c: RetirementChart, people: List<RetirementPerson>, visibility: AmountVisibility): String =
+        "${if (people.size > 1) "Together, peaks" else "Peaks"} at ${visibility.text { compact(c.peak) }} in ${Formatters.monthShort(c.peakMonth)}"
 
     /** While dragging: "2041 · Matt $2.39M · Kelly $1.26M · together $3.65M". */
-    fun chartScrubReadout(c: RetirementChart, people: List<RetirementPerson>, year: Int): String {
+    fun chartScrubReadout(c: RetirementChart, people: List<RetirementPerson>, year: Int, visibility: AmountVisibility): String {
         val k = c.years.indexOf(year).takeIf { it >= 0 } ?: return year.toString()
-        val each = people.mapIndexed { i, p -> "${p.name} ${compact(c.values[i][k])}" }
-        val together = if (people.size > 1) listOf("together ${compact(c.totals[k])}") else emptyList()
+        val each = people.mapIndexed { i, p -> "${p.name} ${visibility.text { compact(c.values[i][k]) }}" }
+        val together = if (people.size > 1) listOf("together ${visibility.text { compact(c.totals[k]) }}") else emptyList()
         return (listOf(year.toString()) + each + together).joinToString(" · ")
     }
 
-    /** The chart's TalkBack summary. */
-    fun chartDescription(c: RetirementChart, people: List<RetirementPerson>): String =
-        "Stacked balance over time for ${people.joinToString(" and ") { it.name }}. Peaks at ${compact(c.peak)} in " +
+    /** The chart's TalkBack summary. Hidden: "Peaks at hidden in Jul 2041, runs out by 2080." */
+    fun chartDescription(c: RetirementChart, people: List<RetirementPerson>, visibility: AmountVisibility): String =
+        if (visibility.isHidden) "Stacked balance over time for ${people.joinToString(" and ") { it.name }}. Peaks at " +
+            "${HiddenAmounts.SPOKEN} in ${Formatters.monthShort(c.peakMonth)}, runs out by ${c.endYear}."
+        else "Stacked balance over time for ${people.joinToString(" and ") { it.name }}. Peaks at ${compact(c.peak)} in " +
             "${Formatters.monthShort(c.peakMonth)}, reaches \$0 by ${c.endYear}."
 
     /**
@@ -294,7 +316,7 @@ object RetirementDisplay {
      * marker where each stops working (hollow; none when already stopped) and where withdrawals start (filled), on top of
      * their band, and the drag readout for each year.
      */
-    fun chartSeries(c: RetirementChart, people: List<RetirementPerson>): RetirementChartSeries = RetirementChartSeries(
+    fun chartSeries(c: RetirementChart, people: List<RetirementPerson>, visibility: AmountVisibility): RetirementChartSeries = RetirementChartSeries(
         tops = people.indices.map { i -> c.years.indices.map { k -> Money((0..i).sumOf { c.values[it][k].cents }) } },
         markers = people.indices.flatMap { i ->
             listOfNotNull(
@@ -302,18 +324,18 @@ object RetirementDisplay {
                 c.withdrawalYears[i].let { y -> RetirementChartMarker(y, c.stackedAt(i, y), people[i].position, stop = false) },
             )
         },
-        scrubReadouts = c.years.map { chartScrubReadout(c, people, it) },
+        scrubReadouts = c.years.map { chartScrubReadout(c, people, it, visibility) },
     )
 
     /**
      * The chart's value axis: a round step that fits the peak in about 3 gridlines, the top a step above the peak (+5%),
-     * labeled "$0", "$2M", "$0.5M", "$250K".
+     * labeled "$0", "$2M", "$0.5M", "$250K". Hidden: the same ticks (gridlines don't move) with "" labels.
      */
-    fun chartValueAxis(c: RetirementChart): RetirementAxis {
+    fun chartValueAxis(c: RetirementChart, visibility: AmountVisibility): RetirementAxis {
         val peakDollars = c.peak.cents / 100.0
         val step = AXIS_STEPS.firstOrNull { peakDollars / it <= 3.2 } ?: (ceil(peakDollars / 3.2 / 10_000_000) * 10_000_000).toLong()
         val top = max(step, ceil(peakDollars * 1.05 / step).toLong() * step)
-        val ticks = (0..top / step).map { k -> Money.dollars(k * step).let { RetirementTick(it, axisLabel(k * step)) } }
+        val ticks = (0..top / step).map { k -> Money.dollars(k * step).let { RetirementTick(it, if (visibility.isHidden) "" else axisLabel(k * step)) } }
         return RetirementAxis(Money.dollars(top), ticks)
     }
 
@@ -334,8 +356,8 @@ object RetirementDisplay {
         else -> "$${dollars / 1000}K"
     }
 
-    /** "Show as table": Year, each person, Together (2 people). Rows: today's year, then every 5th year, then the last. */
-    fun chartTable(c: RetirementChart, people: List<RetirementPerson>): RetirementTable {
+    /** "Show as table": Year, each person, Together (2 people); Hidden masks every cell but the year. Rows: today's year, then every 5th year, then the last. */
+    fun chartTable(c: RetirementChart, people: List<RetirementPerson>, visibility: AmountVisibility): RetirementTable {
         val start = c.years.first()
         val rows = mutableListOf<Int>()
         var y = start
@@ -349,7 +371,8 @@ object RetirementDisplay {
             header = listOf("Year") + people.map { it.name } + if (two) listOf("Together") else emptyList(),
             rows = rows.map { yr ->
                 val k = c.years.indexOf(yr)
-                listOf(yr.toString()) + people.indices.map { compact(c.values[it][k]) } + if (two) listOf(compact(c.totals[k])) else emptyList()
+                listOf(yr.toString()) + people.indices.map { i -> visibility.text { compact(c.values[i][k]) } } +
+                    if (two) listOf(visibility.text { compact(c.totals[k]) }) else emptyList()
             },
         )
     }

@@ -1,5 +1,6 @@
 package com.qualityspend.shared
 
+import com.qualityspend.shared.display.AmountVisibility
 import com.qualityspend.shared.display.RetirementDisplay
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import com.qualityspend.shared.model.Money
@@ -125,10 +126,10 @@ class RetirementMathTest {
         val r = Retirement(RetirementSettings(), listOf(matt))
         val h = RetirementMath.household(r.people, r.settings, today)
         assertEquals(YearMonth(2039, 9), h.fullFrom)
-        assertNull(RetirementDisplay.together(r.people, h))
+        assertNull(RetirementDisplay.together(r.people, h, AmountVisibility.Shown))
         val chart = RetirementMath.chart(r.people, r.settings, today)
-        assertTrue(RetirementDisplay.chartReadout(chart, r.people).startsWith("Peaks at "))
-        assertEquals(listOf("Year", "Matt"), RetirementDisplay.chartTable(chart, r.people).header)
+        assertTrue(RetirementDisplay.chartReadout(chart, r.people, AmountVisibility.Shown).startsWith("Peaks at "))
+        assertEquals(listOf("Year", "Matt"), RetirementDisplay.chartTable(chart, r.people, AmountVisibility.Shown).header)
     }
 
     @Test fun `series follows the phases and ends at 0`() {
@@ -159,13 +160,13 @@ class RetirementMathTest {
         assertEquals(c("1,424,373.39"), chart.totals.first())
         assertEquals(Money.ZERO, chart.totals.last())
         assertTrue(chart.stopYears.all { it != null })
-        assertEquals("Together, peaks at \$3.61M in Jul 2041", RetirementDisplay.chartReadout(chart, both))
+        assertEquals("Together, peaks at \$3.61M in Jul 2041", RetirementDisplay.chartReadout(chart, both, AmountVisibility.Shown))
         assertEquals(
             "Stacked balance over time for Matt and Kelly. Peaks at \$3.61M in Jul 2041, reaches \$0 by 2081.",
-            RetirementDisplay.chartDescription(chart, both),
+            RetirementDisplay.chartDescription(chart, both, AmountVisibility.Shown),
         )
-        assertEquals("2030 · Matt \$1.32M · Kelly \$578K · together \$1.90M", RetirementDisplay.chartScrubReadout(chart, both, 2030))
-        val table = RetirementDisplay.chartTable(chart, both)
+        assertEquals("2030 · Matt \$1.32M · Kelly \$578K · together \$1.90M", RetirementDisplay.chartScrubReadout(chart, both, 2030, AmountVisibility.Shown))
+        val table = RetirementDisplay.chartTable(chart, both, AmountVisibility.Shown)
         assertEquals(listOf("Year", "Matt", "Kelly", "Together"), table.header)
         assertEquals(listOf("2026", "2030", "2035", "2040"), table.rows.take(4).map { it.first() })
         assertEquals(listOf("2081", "\$0", "\$0", "\$0"), table.rows.last())
@@ -176,7 +177,7 @@ class RetirementMathTest {
         val zone = TimeZone.of("America/Chicago")
         val settings = rates(700, 500)
         val h = RetirementMath.household(both, settings, today)
-        val m = RetirementDisplay.personCard(matt, h.people[0], today, zone)
+        val m = RetirementDisplay.personCard(matt, h.people[0], today, zone, AmountVisibility.Shown)
         assertEquals("47", m.age)
         assertEquals("\$1,007,700.58", m.balance)
         assertEquals("Matt's balance today \$1,007,700.58, updated Nov 3, 2026. Update", m.balanceDescription)
@@ -192,12 +193,12 @@ class RetirementMathTest {
         assertEquals("45 today", RetirementDisplay.ageTodayText(kelly, today))
         assertEquals("Stops at 56 in Jul 2037 · withdrawals start Jul 2041 at 60", RetirementDisplay.stopSummary(h.people[1]))
 
-        val t = assertNotNull(RetirementDisplay.together(both, h))
+        val t = assertNotNull(RetirementDisplay.together(both, h, AmountVisibility.Shown))
         assertEquals("\$1,424,373.39", t.balanceToday)
         assertEquals("\$3,646,527", t.sumAtStarts)
         assertEquals("Matt Sep 2039 + Kelly Jul 2041", t.starts)
 
-        val dock = assertNotNull(RetirementDisplay.income(h, settings))
+        val dock = assertNotNull(RetirementDisplay.income(h, settings, AmountVisibility.Shown))
         assertEquals("Per month from Jul 2041, after", dock.fromPrefix)
         assertEquals("28% tax", dock.taxLink)
         assertEquals("\$12,751", dock.spendDownAfterTax)
@@ -206,7 +207,7 @@ class RetirementMathTest {
         assertEquals("\$15,194 before tax", dock.keepPrincipalBeforeTax)
         assertEquals("7.5% · 5%", RetirementDisplay.returnsSummary(settings.copy(roiBeforeBp = 750)))
 
-        val ov = assertNotNull(RetirementDisplay.overview(Retirement(settings, both), today))
+        val ov = assertNotNull(RetirementDisplay.overview(Retirement(settings, both), today, AmountVisibility.Shown))
         assertEquals("Retirement savings today", ov.title)
         assertEquals("\$1,424,373.39", ov.balance)
         assertEquals("\$12,751/mo after tax starting in 2041", ov.line)
@@ -214,7 +215,7 @@ class RetirementMathTest {
             "Retirement savings today \$1,424,373.39. \$12,751 a month after tax starting in 2041. Open Retirement",
             ov.description,
         )
-        assertNull(RetirementDisplay.overview(Retirement(), today))
+        assertNull(RetirementDisplay.overview(Retirement(), today, AmountVisibility.Shown))
     }
 
     @Test fun `formatting helpers`() {
@@ -257,14 +258,14 @@ class RetirementMathTest {
 
     @Test fun `chart axes`() {
         val chart = RetirementMath.chart(both, rates(700, 500), today)
-        val axis = RetirementDisplay.chartValueAxis(chart)
+        val axis = RetirementDisplay.chartValueAxis(chart, AmountVisibility.Shown)
         assertEquals(listOf("\$0", "\$2M", "\$4M"), axis.ticks.map { it.label })
         assertEquals(Money.dollars(4_000_000), axis.max)
-        val one = RetirementDisplay.chartValueAxis(RetirementMath.chart(listOf(matt), rates(700, 500), today))
+        val one = RetirementDisplay.chartValueAxis(RetirementMath.chart(listOf(matt), rates(700, 500), today), AmountVisibility.Shown)
         assertEquals(listOf("\$0", "\$1M", "\$2M", "\$3M"), one.ticks.map { it.label })
-        val small = RetirementDisplay.chartValueAxis(RetirementMath.chart(listOf(matt.copy(balance = Money.dollars(1_000), salary = Money(0))), rates(0, 0), today))
+        val small = RetirementDisplay.chartValueAxis(RetirementMath.chart(listOf(matt.copy(balance = Money.dollars(1_000), salary = Money(0))), rates(0, 0), today), AmountVisibility.Shown)
         assertEquals(listOf("\$0", "\$10K"), small.ticks.map { it.label })
-        val half = RetirementDisplay.chartValueAxis(RetirementMath.chart(listOf(matt.copy(balance = Money.dollars(1_000_000), salary = Money(0))), rates(0, 0), today))
+        val half = RetirementDisplay.chartValueAxis(RetirementMath.chart(listOf(matt.copy(balance = Money.dollars(1_000_000), salary = Money(0))), rates(0, 0), today), AmountVisibility.Shown)
         assertEquals("\$0.5M", half.ticks[1].label)
         assertEquals(listOf(2026, 2040, 2060, 2080), RetirementDisplay.chartYearTicks(chart))
         assertEquals(listOf(2026, 2060, 2080), RetirementDisplay.chartYearTicks(chart, minGapYears = 25))

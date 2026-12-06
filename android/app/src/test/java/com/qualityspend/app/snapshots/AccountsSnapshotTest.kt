@@ -1,5 +1,6 @@
 package com.qualityspend.app.snapshots
 
+import com.qualityspend.shared.display.AmountVisibility
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import com.qualityspend.app.feature.accounts.DevResetForm
@@ -213,8 +214,8 @@ class AccountsSnapshotTest {
     @Test fun setAsideFallbacks() {
         val data = FakeQualitySpendData()
         val checking = data.sampleBank.accounts.single()
-        val serverTotal = checking.copy(setAside = Money(470_000)).setAsideBreakdown(null)!!
-        val noBalance = checking.copy(balance = null, available = null).setAsideBreakdown(listOf(data.couch))!!
+        val serverTotal = checking.copy(setAside = Money(470_000)).setAsideBreakdown(null, AmountVisibility.Shown)!!
+        val noBalance = checking.copy(balance = null, available = null).setAsideBreakdown(listOf(data.couch), AmountVisibility.Shown)!!
         paparazzi.snap("account_set_aside_fallbacks") {
             androidx.compose.foundation.layout.Column(Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
                 com.qualityspend.app.feature.accounts.SetAsideBreakdownCard(serverTotal)

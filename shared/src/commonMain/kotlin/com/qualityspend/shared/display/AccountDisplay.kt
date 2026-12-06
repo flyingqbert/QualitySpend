@@ -45,12 +45,18 @@ private val SPECIAL_TYPE_LABELS = mapOf(
     "529" to "529 plan", "ebt" to "EBT", "paypal" to "PayPal",
 )
 
-/** [setAside]: what savings goals hold in this account (`setAsideIn(goals)` for a live number). */
-fun Account.balanceDisplay(setAside: Money = this.setAside): AccountBalanceDisplay {
+/**
+ * [setAside]: what savings goals hold in this account (`setAsideIn(goals)` for a live number). [visibility] Hidden
+ * (Hide balances) masks every amount ("$••••", spoken "hidden") but keeps the words, the credit-used bar and the
+ * over-limit / below-$0 warnings.
+ */
+fun Account.balanceDisplay(setAside: Money = this.setAside, visibility: AmountVisibility): AccountBalanceDisplay {
+    val v = visibility
     val balance = balance
     val free = if (setAside.cents > 0) freeToSpend(setAside) else null
     var over = false
     var used: Float? = null
+    var spokenDetail: String? = null
     val detail: String? = when {
         balance == null -> "Balance not reported yet"
         isCreditLine -> {
@@ -62,29 +68,43 @@ fun Account.balanceDisplay(setAside: Money = this.setAside): AccountBalanceDispl
             if (limit != null && limit.cents > 0) used = (balance.cents.toFloat() / limit.cents).coerceIn(0f, 1f)
             when {
                 left == null -> null
-                left.cents < 0 -> { over = true; used = 1f; "Over limit by ${left.abs.format()}" }
-                limit != null -> "${left.format()} available of ${limit.format()}"
-                else -> "${left.format()} available"
+                left.cents < 0 -> {
+                    over = true; used = 1f
+                    spokenDetail = "over limit by ${v.spoken { left.abs.format() }}"
+                    "Over limit by ${v.text { left.abs.format() }}"
+                }
+                limit != null -> "${v.text { left.format() }} available of ${v.text { limit.format() }}"
+                else -> "${v.text { left.format() }} available"
             }
         }
         // Money set aside on paper: what's left to spend replaces "available" (it's worked out from it).
-        free != null -> "${free.formatSigned()} free to spend"
+        free != null -> "${v.text { free.formatSigned() }} free to spend"
         // Only bank accounts have an "available" that means something (balance minus pending). A loan's is 0.
-        type == "depository" -> available?.takeIf { it != balance }?.let { "${it.format()} available" }
+        type == "depository" -> available?.takeIf { it != balance }?.let { "${v.text { it.format() }} available" }
         else -> null
     }
-    val amount = balance?.format()
+    val amount = balance?.let { b -> v.text { b.format() } }
+    val spokenAmount = balance?.let { b -> v.spoken { b.format() } }
+    val setAsideText = setAside.takeIf { it.cents > 0 }?.let { "${v.text { it.format() }} set aside" }
     val spoken = listOfNotNull(
         displayName,
         typeLabel.lowercase(),
-        amount?.let { if (balanceIsOwed) "$it owed" else "balance $it" },
-        setAside.takeIf { it.cents > 0 }?.let { "${it.format()} set aside" },
-        if (free != null && free.isNegative) overSetAsideText(free) else detail,
+        spokenAmount?.let { if (balanceIsOwed && !v.isHidden) "$it owed" else "balance $it" },
+        setAside.takeIf { it.cents > 0 }?.let { "${v.spoken { it.format() }} set aside" },
+        when {
+            free != null && free.isNegative -> overSetAsideText(free, v).let { if (v.isHidden) it.lowercase() else it }
+            // Hidden: "available hidden", "free to spend hidden" (the words first, so it reads as a sentence).
+            v.isHidden && detail != null && balance != null -> spokenDetail ?: when {
+                free != null -> "free to spend ${HiddenAmounts.SPOKEN}"
+                else -> "available ${HiddenAmounts.SPOKEN}"
+            }
+            else -> detail
+        },
         if (!inOverview) "not counted in Overview" else null,
     ).joinToString(", ")
     return AccountBalanceDisplay(
         id, displayName, typeLabel, amount, detail, used, over, spoken, notInOverview = !inOverview,
-        setAsideText = setAside.takeIf { it.cents > 0 }?.let { "${it.format()} set aside" },
+        setAsideText = setAsideText,
         freeOver = free?.isNegative == true,
     )
 }

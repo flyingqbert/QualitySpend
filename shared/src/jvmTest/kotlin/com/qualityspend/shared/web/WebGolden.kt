@@ -1,5 +1,6 @@
 package com.qualityspend.shared.web
 
+import com.qualityspend.shared.display.AmountVisibility
 import com.qualityspend.shared.api.AccountDto
 import com.qualityspend.shared.api.BillCardDto
 import com.qualityspend.shared.api.BillMonthDto
@@ -550,7 +551,7 @@ object WebGolden {
         put("retirement", buildJsonArray {
             listOf(data.retirement, data.retirement.copy(people = data.retirement.people.take(1)), Retirement()).forEach { r ->
                 val dto = retirementWire(r)
-                val ov = RetirementDisplay.overview(dto.toDomain(), data.month)
+                val ov = RetirementDisplay.overview(dto.toDomain(), data.month, AmountVisibility.Shown)
                 add(buildJsonObject {
                     put("retirement", QualitySpendJson.encodeToJsonElement(dto))
                     put("overview", ov?.let { v ->
@@ -914,8 +915,8 @@ object WebGolden {
             cases.forEach { a ->
                 val wire = a.wire(goals)
                 val domain = wire.toDomain()
-                val d = domain.balanceDisplay()
-                val b = domain.setAsideBreakdown(null)
+                val d = domain.balanceDisplay(visibility = AmountVisibility.Shown)
+                val b = domain.setAsideBreakdown(null, AmountVisibility.Shown)
                 add(buildJsonObject {
                     put("account", QualitySpendJson.encodeToJsonElement(wire))
                     put("title", d.title); put("typeLabel", d.typeLabel); put("balanceText", d.balanceText); put("detailText", d.detailText)

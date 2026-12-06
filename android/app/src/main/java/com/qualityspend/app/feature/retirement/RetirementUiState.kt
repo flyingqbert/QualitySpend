@@ -1,5 +1,6 @@
 package com.qualityspend.app.feature.retirement
 
+import com.qualityspend.shared.display.AmountVisibility
 import androidx.compose.runtime.Immutable
 import com.qualityspend.app.R
 import com.qualityspend.app.feature.common.UiMessage
@@ -197,7 +198,7 @@ fun retirementUiState(
         val p = people[i]
         val lane = lanes[i]
         PersonCardModel(
-            p.id, p.position, RetirementDisplay.personCard(p, h.people[i], today, zone),
+            p.id, p.position, RetirementDisplay.personCard(p, h.people[i], today, zone, AmountVisibility.Shown),
             LaneModel(lane.working.toFloat(), lane.waiting.toFloat(), lane.drawing.toFloat()),
         )
     }
@@ -205,9 +206,9 @@ fun retirementUiState(
     return base.copy(
         chart = chartModel(r, settings, today),
         people = cards,
-        together = RetirementDisplay.together(people, h)?.let(::TogetherModel),
+        together = RetirementDisplay.together(people, h, AmountVisibility.Shown)?.let(::TogetherModel),
         dock = DockModel(
-            income = RetirementDisplay.income(h, settings)!!,
+            income = RetirementDisplay.income(h, settings, AmountVisibility.Shown)!!,
             roiBeforeBp = settings.roiBeforeBp,
             roiAfterBp = settings.roiAfterBp,
             roiBeforeText = RetirementDisplay.percent(settings.roiBeforeBp),
@@ -228,8 +229,8 @@ internal fun RetirementSettings.withLocal(l: RetirementLocal) =
 private fun chartModel(r: Retirement, settings: RetirementSettings, today: YearMonth): RetirementChartModel {
     val people = r.people
     val c = r.chart(today, settings)
-    val series = RetirementDisplay.chartSeries(c, people)
-    val axis = RetirementDisplay.chartValueAxis(c)
+    val series = RetirementDisplay.chartSeries(c, people, AmountVisibility.Shown)
+    val axis = RetirementDisplay.chartValueAxis(c, AmountVisibility.Shown)
     return RetirementChartModel(
         years = c.years,
         tops = series.tops.map { band -> band.map { it.cents / 100f } },
@@ -240,10 +241,10 @@ private fun chartModel(r: Retirement, settings: RetirementSettings, today: YearM
         xTicksLarge = RetirementDisplay.chartYearTicks(c, minGapYears = 25),
         markers = series.markers.map { ChartMarker(it.year.toFloat(), it.value.cents / 100f, it.position, it.stop) },
         names = people.map { it.name },
-        readout = RetirementDisplay.chartReadout(c, people),
+        readout = RetirementDisplay.chartReadout(c, people, AmountVisibility.Shown),
         scrubReadouts = series.scrubReadouts,
-        description = RetirementDisplay.chartDescription(c, people),
-        table = RetirementDisplay.chartTable(c, people),
+        description = RetirementDisplay.chartDescription(c, people, AmountVisibility.Shown),
+        table = RetirementDisplay.chartTable(c, people, AmountVisibility.Shown),
     )
 }
 
