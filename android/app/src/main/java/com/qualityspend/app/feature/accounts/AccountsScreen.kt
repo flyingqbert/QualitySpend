@@ -106,7 +106,6 @@ internal fun SignOutConfirmDialog(target: SignOutTarget, onAction: (AccountsActi
         SignOutTarget.ThisDevice -> stringResource(R.string.accounts_sign_out_this_title) to stringResource(R.string.accounts_sign_out_this_body)
         is SignOutTarget.OtherDevice -> stringResource(R.string.accounts_sign_out_other_title, target.name) to stringResource(R.string.accounts_sign_out_other_body)
         is SignOutTarget.Platform -> target.bulk.confirmTitle to stringResource(R.string.accounts_sign_out_group_body)
-        is SignOutTarget.AllOthers -> target.bulk.confirmTitle to stringResource(R.string.accounts_sign_out_others_body)
     }
     QsConfirmDialog(
         title = title,
@@ -333,7 +332,7 @@ private val DeviceInset = 48.dp
 
 /**
  * "Signed-in devices" expanded (design/signed-in-devices/grouping.md §2): this device first, then single devices and
- * platform groups newest first, the 60-day note, and "Sign out all other devices" with 2+ others.
+ * platform groups newest first, then the 60-day note.
  */
 @Composable
 private fun DevicesExpansion(state: AccountsUiState, onAction: (AccountsAction) -> Unit) {
@@ -384,10 +383,6 @@ private fun DevicesExpansion(state: AccountsUiState, onAction: (AccountsAction) 
             stringResource(R.string.accounts_devices_idle_note, DevicePolicy.IDLE_DAYS),
             Modifier.padding(start = DeviceInset - 4.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
         )
-        list.signOutOthers?.let { bulk ->
-            // Ink, like "Sign out of this device": danger is only for what can't be undone.
-            NavigationRow(bulk.rowLabel, { request(SignOutTarget.AllOthers(bulk)) }, icon = QsIcons.SignOut, showChevron = false)
-        }
     }
 }
 

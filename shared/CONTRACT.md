@@ -398,14 +398,14 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
 - `connectionSubtitle(c, now)` → `"Connected · synced 2 min ago"` / `"Needs re-auth"`;
   `deviceSubtitle(d, now)` → `"This device · active now"`, `"iOS · active 3 hours ago"`.
 - Signed-in devices (`DeviceList.kt`): `deviceList(devices, now, today, zone): DeviceListDisplay(current, entries,
-  total, othersCount, signOutOthers)`. The current device is pinned (`current`, never grouped); other devices idle
+  total)`. The current device is pinned (`current`, never grouped); other devices idle
   `IDLE_DAYS`+ are dropped (counts use the filtered list); `entries` newest first: 2+ devices on a known platform →
   `DeviceEntry.Group(platform, title "Web", subtitle "4 browsers · active now", rows, signOutAll: BulkSignOut)`, else
   `DeviceEntry.Single(row)` (a lone known device keeps "iOS · active 3 hours ago"; unknown platforms always single,
   "Active 3 days ago"). `DeviceRowDisplay(id, name, subtitle, signOutLabel)`: in groups and for unknown platforms the
-  label carries the activity ("Sign out Chrome on Mac, active 12 days ago"). `BulkSignOut(platform?, count, rowLabel,
-  confirmTitle)`: "Sign out all 4 browsers" / "Sign out 4 browsers?", "Sign out all 2 Android devices";
-  `signOutOthers` ("Sign out all other devices" / "Sign out 7 other devices?") only with 2+ others.
+  label carries the activity ("Sign out Chrome on Mac, active 12 days ago"). `BulkSignOut(platform, count, rowLabel,
+  confirmTitle)`: "Sign out all 4 browsers" / "Sign out 4 browsers?", "Sign out all 2 Android devices". No
+  account-wide "Sign out all other devices" row (removed 2026-12-06; the API's null platform still works).
   Activity words: current → "active now"; others under `ACTIVE_NOW` → "active now"; group subtitles by calendar day in
   `zone` ("last active today / yesterday / 12 days ago"); rows use `Formatters.ago`. `bulkSignOutDone(signedOut,
   platform)` → snackbar from the **server's** count: "2 browsers signed out.", "7 devices signed out.", 0 → "Those

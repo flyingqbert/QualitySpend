@@ -146,8 +146,7 @@ class AccountsViewModelTest {
     @Test fun `a sign-out that finds nothing left says they were already signed out`() = runTest {
         val vm = vm(ScriptedSession(backend.session) { ApiResult.Ok(0) })
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
-        val all = vm.state.value.devices!!.signOutOthers!!
-        vm.onAction(AccountsAction.RequestSignOut(SignOutTarget.AllOthers(all)))
+        vm.onAction(AccountsAction.RequestSignOut(SignOutTarget.Platform(webGroup(vm).signOutAll)))
         vm.onAction(AccountsAction.ConfirmSignOut)
         assertEquals(UiText.Plain("Those devices were already signed out."), vm.state.value.message?.text)
     }

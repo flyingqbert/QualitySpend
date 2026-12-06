@@ -63,9 +63,9 @@ export interface DeviceRowDisplay {
   signOutLabel: string;
 }
 
-/** "Sign out several" (`BulkSignOut`): `platform` null is every other device. */
+/** A platform group's "Sign out all N" (`BulkSignOut`). */
 export interface BulkSignOut {
-  platform: DevicePlatform | null;
+  platform: DevicePlatform;
   count: number;
   rowLabel: string;
   confirmTitle: string;
@@ -80,8 +80,6 @@ export interface DeviceListDisplay {
   current: DeviceRowDisplay | null;
   entries: DeviceEntry[];
   total: number;
-  othersCount: number;
-  signOutOthers: BulkSignOut | null;
 }
 
 /**
@@ -133,18 +131,12 @@ export function deviceList(devices: readonly DeviceListItem[], now: string | Dat
   // Stable, as Kotlin's sortedByDescending: ties keep unknown singles first, then platforms in first-seen order.
   const entries = unsorted.sort((a, b) => b.at - a.at).map((e) => e.entry);
 
-  const othersCount = others.length;
   return {
     current: currentDevice
       ? { id: currentDevice.id, name: currentDevice.displayName, subtitle: "This device · active now", signOutLabel: `Sign out ${currentDevice.displayName}` }
       : null,
     entries,
-    total: othersCount + (currentDevice ? 1 : 0),
-    othersCount,
-    signOutOthers:
-      othersCount >= 2
-        ? { platform: null, count: othersCount, rowLabel: "Sign out all other devices", confirmTitle: `Sign out ${othersCount} other devices?` }
-        : null,
+    total: others.length + (currentDevice ? 1 : 0),
   };
 }
 

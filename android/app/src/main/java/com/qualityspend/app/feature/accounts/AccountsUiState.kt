@@ -76,8 +76,6 @@ sealed interface SignOutTarget {
     data class OtherDevice(val id: String, val name: String) : SignOutTarget
     /** A group's "Sign out all 4 browsers" (closes its expansion). */
     data class Platform(val bulk: BulkSignOut) : SignOutTarget
-    /** "Sign out all other devices" (2+ other devices). */
-    data class AllOthers(val bulk: BulkSignOut) : SignOutTarget
 }
 
 @Immutable

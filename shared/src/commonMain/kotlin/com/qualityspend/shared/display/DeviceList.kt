@@ -15,8 +15,7 @@ import kotlin.time.Instant
  * - [entries]: the other devices, newest activity first. Devices on a known platform ([DevicePlatform]) with 2+ on that
  *   platform form a [DeviceEntry.Group]; everything else (a lone device, or a null / blank / unknown platform) is a
  *   [DeviceEntry.Single];
- * - [total]: every device shown, this one included (the header's trailing count); [othersCount]: the others;
- * - [signOutOthers]: the account-wide "Sign out all other devices" row, only with 2+ other devices.
+ * - [total]: every device shown, this one included (the header's trailing count).
  *
  * Devices idle [DevicePolicy.IDLE_DAYS]+ days (except this one) are dropped, as the server would sign them out.
  */
@@ -24,8 +23,6 @@ data class DeviceListDisplay(
     val current: DeviceRowDisplay?,
     val entries: List<DeviceEntry>,
     val total: Int,
-    val othersCount: Int,
-    val signOutOthers: BulkSignOut?,
 )
 
 sealed interface DeviceEntry {
@@ -53,10 +50,9 @@ sealed interface DeviceEntry {
 data class DeviceRowDisplay(val id: String, val name: String, val subtitle: String, val signOutLabel: String)
 
 /**
- * A "sign out several" action. [platform] null: every other device. [rowLabel] "Sign out all 4 browsers" /
- * "Sign out all other devices"; [confirmTitle] "Sign out 4 browsers?" / "Sign out 7 other devices?".
+ * A platform group's "sign out several" action. [rowLabel] "Sign out all 4 browsers"; [confirmTitle] "Sign out 4 browsers?".
  */
-data class BulkSignOut(val platform: DevicePlatform?, val count: Int, val rowLabel: String, val confirmTitle: String)
+data class BulkSignOut(val platform: DevicePlatform, val count: Int, val rowLabel: String, val confirmTitle: String)
 
 fun deviceList(devices: List<Device>, now: Instant, today: LocalDate, zone: TimeZone): DeviceListDisplay {
     val currentDevice = devices.firstOrNull { it.current }
@@ -90,17 +86,10 @@ fun deviceList(devices: List<Device>, now: Instant, today: LocalDate, zone: Time
         }
     }.sortedByDescending { it.first }.map { it.second }
 
-    val othersCount = others.size
     return DeviceListDisplay(
         current = currentDevice?.let { DeviceRowDisplay(it.id, it.displayName, "This device · active now", "Sign out ${it.displayName}") },
         entries = entries,
-        total = othersCount + if (currentDevice != null) 1 else 0,
-        othersCount = othersCount,
-        signOutOthers = if (othersCount >= 2) {
-            BulkSignOut(null, othersCount, "Sign out all other devices", "Sign out $othersCount other devices?")
-        } else {
-            null
-        },
+        total = others.size + if (currentDevice != null) 1 else 0,
     )
 }
 

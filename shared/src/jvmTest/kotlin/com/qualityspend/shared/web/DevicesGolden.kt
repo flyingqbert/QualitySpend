@@ -113,8 +113,7 @@ internal object DevicesGolden {
                 )
             }
         })
-        put("total", total); put("othersCount", othersCount)
-        put("signOutOthers", signOutOthers?.toJson() ?: JsonNull)
+        put("total", total)
     }
 
     private fun DeviceRowDisplay.toJson(): JsonElement = buildJsonObject {
@@ -122,6 +121,6 @@ internal object DevicesGolden {
     }
 
     private fun BulkSignOut.toJson(): JsonElement = buildJsonObject {
-        put("platform", platform?.header); put("count", count); put("rowLabel", rowLabel); put("confirmTitle", confirmTitle)
+        put("platform", platform.header); put("count", count); put("rowLabel", rowLabel); put("confirmTitle", confirmTitle)
     }
 }

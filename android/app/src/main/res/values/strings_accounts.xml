@@ -17,7 +17,6 @@
     <string name="accounts_sign_out_other_title">Sign out %1$s?</string>
     <string name="accounts_sign_out_other_body">It will need to sign in again. Nothing else changes.</string>
     <string name="accounts_sign_out_group_body">They’ll need to sign in again. This device stays signed in.</string>
-    <string name="accounts_sign_out_others_body">Each will need to sign in again. This device stays signed in. Your bank stays linked.</string>
     <!-- %1$d: DevicePolicy.IDLE_DAYS (60) -->
     <string name="accounts_devices_idle_note">Devices unused for %1$d days sign out on their own.</string>
     <string name="accounts_title">Accounts</string>

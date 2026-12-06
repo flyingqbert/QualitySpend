@@ -77,7 +77,7 @@ export function useSignOutDevice() {
 }
 
 /**
- * "Sign out all N <platform>" / "Sign out all other devices" (`POST /v1/devices/sign-out-others`). `platform` null sends
+ * "Sign out all N <platform>" (`POST /v1/devices/sign-out-others`). `platform` null (no UI uses it now) sends
  * no body (every other device, as an older server expects); a platform sends `{platform}`. Optimistic: the matching rows
  * (never this device) leave at once; a failure restores the exact list from before. Resolves to the server's
  * `signedOut` (which can be lower than the rows removed), then refreshes the list.

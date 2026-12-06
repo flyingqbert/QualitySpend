@@ -76,7 +76,7 @@ describe("Signed-in devices", () => {
     expect(screen.queryByRole("button", { name: "Sign out Chrome on Mac" })).toBeNull();
     expect(screen.getByRole("button", { name: "Sign out iPhone" })).toBeVisible();
     expect(screen.getByText("Devices unused for 60 days sign out on their own.")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Sign out all other devices" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Sign out all other devices" })).toBeNull();
 
     const web = screen.getByRole("button", { name: /^Web/ });
     expect(web).toHaveAttribute("aria-expanded", "false");
@@ -112,21 +112,20 @@ describe("Signed-in devices", () => {
     await waitFor(() => expect(gets(sent)).toBeGreaterThan(before));
   });
 
-  it("signs every other device out with no body", async () => {
-    const { sent, user } = setup((s) => (s.method === "POST" ? { status: 200, body: { signedOut: 0 } } : undefined));
-    await user.click(await screen.findByRole("button", { name: "Sign out all other devices" }));
-    const d = dialog("Sign out 6 other devices?");
-    expect(d).toHaveTextContent("Each will need to sign in again. This device stays signed in. Your bank stays linked.");
-    await user.click(within(d).getByRole("button", { name: "Sign out" }));
+  it("says they were already signed out when the server signed out none", async () => {
+    const { user } = setup((s) => (s.method === "POST" ? { status: 200, body: { signedOut: 0 } } : undefined));
+    await user.click(await screen.findByRole("button", { name: /^Android/ }));
+    await user.click(screen.getByRole("button", { name: "Sign out all 2 Android devices" }));
+    await user.click(within(dialog("Sign out 2 Android devices?")).getByRole("button", { name: "Sign out" }));
 
     expect(await screen.findByText("Those devices were already signed out.")).toBeInTheDocument();
-    expect(sent.find((s) => s.method === "POST")).toMatchObject({ path: "/v1/devices/sign-out-others", body: "", contentType: null });
   });
 
   it("puts the rows back and shows the save message when the server says no", async () => {
     const { user } = setup((s) => (s.method === "POST" ? { status: 500, body: { code: "internal", message: "boom", field: null } } : undefined));
-    await user.click(await screen.findByRole("button", { name: "Sign out all other devices" }));
-    await user.click(within(dialog("Sign out 6 other devices?")).getByRole("button", { name: "Sign out" }));
+    await user.click(await screen.findByRole("button", { name: /^Android/ }));
+    await user.click(screen.getByRole("button", { name: "Sign out all 2 Android devices" }));
+    await user.click(within(dialog("Sign out 2 Android devices?")).getByRole("button", { name: "Sign out" }));
 
     expect(await screen.findByText("Something went wrong. Try again.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign out iPhone" })).toBeVisible();

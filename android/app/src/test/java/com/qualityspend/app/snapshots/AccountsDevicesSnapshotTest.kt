@@ -69,7 +69,7 @@ class AccountsDevicesSnapshotTest {
         Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { content() }
     }
 
-    /** Web 4 and Android 2 collapsed, the iPhone a lone row, the 60-day note and "Sign out all other devices". */
+    /** Web 4 and Android 2 collapsed, the iPhone a lone row, and the 60-day note. */
     @Test fun grouped() = all("accounts_devices_grouped", state(Loadable(grouped)))
 
     /** Web open: both "Chrome on Mac" rows told apart by their activity; "Sign out all 4 browsers" closes the group. */
@@ -81,7 +81,7 @@ class AccountsDevicesSnapshotTest {
         state(Loadable(grouped + Device("device-tv", "Living room TV", "tv", data.now - 2.days, current = false))),
     )
 
-    /** Only this device: no groups, no "Sign out all other devices". */
+    /** Only this device: no groups, just the 60-day note. */
     @Test fun onlyThis() = all("accounts_devices_only_this", state(Loadable(data.devices.filter { it.current })))
 
     @Test fun loading() = all("accounts_devices_loading", state(Loadable(loading = true)))
@@ -92,13 +92,6 @@ class AccountsDevicesSnapshotTest {
         val web = state(Loadable(grouped)).devices!!.entries.filterIsInstance<DeviceEntry.Group>().first { it.platform == DevicePlatform.Web }
         for (look in Look.entries) paparazzi.snap("accounts_devices_confirm_group", look) {
             Dialog { SignOutConfirmDialog(SignOutTarget.Platform(web.signOutAll), {}, inline = true) }
-        }
-    }
-
-    @Test fun confirmOthers() {
-        val all = state(Loadable(grouped)).devices!!.signOutOthers!!
-        for (look in Look.entries) paparazzi.snap("accounts_devices_confirm_others", look) {
-            Dialog { SignOutConfirmDialog(SignOutTarget.AllOthers(all), {}, inline = true) }
         }
     }
 }

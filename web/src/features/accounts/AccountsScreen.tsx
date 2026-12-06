@@ -164,13 +164,13 @@ function Keyboard() {
   );
 }
 
-/** What a Sign out confirm is for: one other device, or several (a platform's or every other device). */
+/** What a Sign out confirm is for: one other device, or a platform group's devices. */
 type SignOutTarget = { kind: "device"; id: string; name: string } | { kind: "bulk"; bulk: BulkSignOut };
 
 /**
  * Signed-in devices (design/signed-in-devices/grouping.md §2): this device pinned first; the others newest first, 2+ on
  * one platform folded into a group (collapsed by default) whose expansion ends with "Sign out all N <platform>"; the
- * 60-day note; "Sign out all other devices" (with 2+ others) above "Sign out of this device". Every sign-out confirms,
+ * 60-day note; then "Sign out of this device". Every sign-out confirms,
  * then is optimistic (rows leave at once, come back on failure).
  */
 export function Devices() {
@@ -294,15 +294,6 @@ export function Devices() {
         <SkeletonList rows={2} label={ACCOUNTS.loadingDevices} />
       )}
       <ListCard>
-        {list?.signOutOthers ? (
-          // Ink, like "Sign out of this device": danger is only for what can't be undone.
-          <NavigationRow
-            title={list.signOutOthers.rowLabel}
-            icon="SignOut"
-            showChevron={false}
-            onClick={() => list.signOutOthers && setTarget({ kind: "bulk", bulk: list.signOutOthers })}
-          />
-        ) : null}
         <NavigationRow title={ACCOUNTS.signOutThis} icon="SignOut" showChevron={false} onClick={() => setConfirming(true)} />
       </ListCard>
       <ConfirmDialog
@@ -323,7 +314,7 @@ export function Devices() {
           if (!open) setTarget(null);
         }}
         title={target ? confirmTitle(target) : ""}
-        body={target?.kind === "bulk" ? (target.bulk.platform === null ? ACCOUNTS.signOutOthersBody : ACCOUNTS.signOutGroupBody) : ACCOUNTS.signOutOtherBody}
+        body={target?.kind === "bulk" ? ACCOUNTS.signOutGroupBody : ACCOUNTS.signOutOtherBody}
         confirmLabel={ACCOUNTS.signOut}
         onConfirm={confirm}
       />

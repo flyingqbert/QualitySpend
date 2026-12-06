@@ -81,7 +81,6 @@ class DevicesTest {
         val group = assertIs<DeviceEntry.Group>(l.entries.single())
         assertEquals(listOf("tab", "phone"), group.rows.map { it.id })
         assertEquals(3, l.total)
-        assertEquals(2, l.othersCount)
     }
 
     @Test fun `a group of one is a plain row and 2+ on a platform group`() {
@@ -116,8 +115,6 @@ class DevicesTest {
         assertEquals(BulkSignOut(DevicePlatform.Android, 2, "Sign out all 2 Android devices", "Sign out 2 Android devices?"), android.signOutAll)
 
         assertEquals(8, l.total)
-        assertEquals(7, l.othersCount)
-        assertEquals(BulkSignOut(null, 7, "Sign out all other devices", "Sign out 7 other devices?"), l.signOutOthers)
     }
 
     @Test fun `iOS groups say iOS devices`() {
@@ -161,7 +158,6 @@ class DevicesTest {
         assertEquals("This device · active now", l.current!!.subtitle)
         assertEquals(listOf("almost"), l.entries.map { (it as DeviceEntry.Single).row.id })
         assertEquals(2, l.total)
-        assertEquals(1, l.othersCount)
     }
 
     @Test fun `active now is under five minutes`() {
@@ -188,13 +184,10 @@ class DevicesTest {
         assertEquals("2 browsers · last active 12 days ago", group("2026-11-17T18:00:00Z").subtitle)
     }
 
-    @Test fun `account-wide sign-out needs two other devices`() {
-        assertNull(list(d("me", "web", 0.seconds, current = true), d("a", "ios", 1.hours)).signOutOthers)
-        assertNull(list(d("me", "web", 0.seconds, current = true)).signOutOthers)
+    @Test fun `only this device lists no others`() {
         val only = list(d("me", "web", 0.seconds, current = true))
         assertEquals(1, only.total)
         assertTrue(only.entries.isEmpty())
-        assertEquals(2, list(d("a", "ios", 1.hours), d("b", "tv", 1.hours)).signOutOthers!!.count)
     }
 
     @Test fun `bulk sign-out snackbar uses the server's count`() {
@@ -218,7 +211,6 @@ class DevicesTest {
         val singles = l.entries.filterIsInstance<DeviceEntry.Single>().map { it.row.name }
         assertEquals(listOf("iPhone", "Pixel Tablet"), singles)
         assertEquals(7, l.total)
-        assertEquals(6, l.signOutOthers!!.count)
     }
 
     // ---------- API client ----------

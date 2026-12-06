@@ -1,6 +1,10 @@
 # Signed-in devices: grouping and self-cleaning (design plan, rev 2)
 
-Status: plan, not built. Android first; web and iOS notes in §8. Matt's fixed decisions: current device pinned at top
+Status: plan, not built. Android first; web and iOS notes in §8.
+
+**Update (Matt, 2026-12-06):** the account-wide "Sign out all other devices" row and its confirm were removed from
+Android and web; the `sign-out-others` endpoint (null platform included) stays.
+ Matt's fixed decisions: current device pinned at top
 outside any group; others grouped by platform (Web / Android / iOS); groups of 2+ collapsed by default, a group of 1 is
 a normal device row; an expanded group lists each device with its own Sign out plus a "Sign out all N <platform>" row
 at the **bottom of the expansion** (never on the header); an account-wide "Sign out all other devices" below the groups;

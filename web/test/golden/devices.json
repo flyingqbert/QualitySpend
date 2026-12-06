@@ -132,14 +132,7 @@
             }
           }
         ],
-        "total": 7,
-        "othersCount": 6,
-        "signOutOthers": {
-          "platform": null,
-          "count": 6,
-          "rowLabel": "Sign out all other devices",
-          "confirmTitle": "Sign out 6 other devices?"
-        }
+        "total": 7
       }
     },
     {
@@ -263,14 +256,7 @@
             }
           }
         ],
-        "total": 7,
-        "othersCount": 6,
-        "signOutOthers": {
-          "platform": null,
-          "count": 6,
-          "rowLabel": "Sign out all other devices",
-          "confirmTitle": "Sign out 6 other devices?"
-        }
+        "total": 7
       }
     },
     {
@@ -440,14 +426,7 @@
             }
           }
         ],
-        "total": 9,
-        "othersCount": 8,
-        "signOutOthers": {
-          "platform": null,
-          "count": 8,
-          "rowLabel": "Sign out all other devices",
-          "confirmTitle": "Sign out 8 other devices?"
-        }
+        "total": 9
       }
     },
     {
@@ -496,9 +475,7 @@
             }
           }
         ],
-        "total": 2,
-        "othersCount": 1,
-        "signOutOthers": null
+        "total": 2
       }
     },
     {
@@ -600,14 +577,7 @@
             }
           }
         ],
-        "total": 5,
-        "othersCount": 5,
-        "signOutOthers": {
-          "platform": null,
-          "count": 5,
-          "rowLabel": "Sign out all other devices",
-          "confirmTitle": "Sign out 5 other devices?"
-        }
+        "total": 5
       }
     },
     {
@@ -701,14 +671,7 @@
             }
           }
         ],
-        "total": 4,
-        "othersCount": 4,
-        "signOutOthers": {
-          "platform": null,
-          "count": 4,
-          "rowLabel": "Sign out all other devices",
-          "confirmTitle": "Sign out 4 other devices?"
-        }
+        "total": 4
       }
     },
     {
@@ -733,9 +696,7 @@
           "signOutLabel": "Sign out Pixel 9"
         },
         "entries": [],
-        "total": 1,
-        "othersCount": 0,
-        "signOutOthers": null
+        "total": 1
       }
     }
   ],

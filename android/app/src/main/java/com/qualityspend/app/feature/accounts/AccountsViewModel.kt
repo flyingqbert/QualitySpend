@@ -292,7 +292,7 @@ class AccountsViewModel(
     }
 
     /**
-     * A group's "Sign out all N" or "Sign out all other devices". The repository removes the rows at once, rolls back
+     * A group's "Sign out all N". The repository removes the rows at once, rolls back
      * to the exact list on failure, and on success refreshes. The snackbar counts what the server signed out.
      */
     private suspend fun signOutSeveral(bulk: BulkSignOut) {
@@ -319,7 +319,6 @@ class AccountsViewModel(
                     if (r is ApiResult.Ok) session.refreshDevices()
                 }
                 is SignOutTarget.Platform -> signOutSeveral(target.bulk)
-                is SignOutTarget.AllOthers -> signOutSeveral(target.bulk)
             }
         }
     }
