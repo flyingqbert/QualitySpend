@@ -21,6 +21,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.qualityspend.app.feature.common.FeatureSheet
+import com.qualityspend.app.feature.common.Hideable
+import com.qualityspend.app.feature.common.rememberPeekMillis
+import com.qualityspend.app.ui.designsystem.components.PeekButton
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import com.qualityspend.shared.display.HiddenAmounts
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import com.qualityspend.app.ui.designsystem.components.HelperText
 import com.qualityspend.app.ui.designsystem.components.QsButtonSize
 import com.qualityspend.app.ui.designsystem.components.CountUpText
@@ -55,7 +64,10 @@ fun AccountSettingsSheet(model: AccountSettingsModel, onAction: (AccountsAction)
         footer = { QsPrimaryButton(stringResource(R.string.accounts_done), close, Modifier.fillMaxWidth(), size = QsButtonSize.Medium) },
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            model.breakdown?.let { SetAsideBreakdownCard(it) }
+            val peekMillis = rememberPeekMillis()
+            model.breakdown?.let { b ->
+                SetAsideBreakdownCard(b, onTogglePeek = { onAction(AccountsAction.TogglePeek(AccountsPeek.Breakdown(model.accountId), peekMillis)) })
+            }
             QsListCard {
                 QsLabeledSwitch(
                     label = stringResource(R.string.accounts_count_in_overview),
@@ -98,30 +110,61 @@ fun AccountSettingsSheet(model: AccountSettingsModel, onAction: (AccountsAction)
     }
 }
 
+/** Without Hide balances (snapshots of the plain card). */
+@Composable
+internal fun SetAsideBreakdownCard(b: SetAsideBreakdown, modifier: Modifier = Modifier) =
+    SetAsideBreakdownCard(Hideable(b, hidden = false, peekable = false), onTogglePeek = {}, modifier)
+
 /**
  * The account row's balance, then what's taken off it (pending, each savings goal: muted, amounts in
  * parentheses), a hairline, then **Free to spend**: the lines add up. Below $0 it uses the warning style,
- * with an icon and words. One TalkBack stop.
+ * with an icon and words. One TalkBack stop, plus (Hide balances on) the Eye on the Balance line: "Show amounts".
  */
 @Composable
-internal fun SetAsideBreakdownCard(b: SetAsideBreakdown, modifier: Modifier = Modifier) {
+internal fun SetAsideBreakdownCard(item: Hideable<SetAsideBreakdown>, onTogglePeek: () -> Unit, modifier: Modifier = Modifier) {
     val c = QsTheme.colors
+    val b = item.value
+    val peeked = item.peekable && !item.hidden
     val amount = QsTheme.type.body.copy(fontFeatureSettings = TabularNumbers)
-    QsCard(modifier.semantics(mergeDescendants = true) { contentDescription = b.accessibilityText }) {
+    QsCard(
+        modifier.semantics(mergeDescendants = true) {
+            contentDescription = b.accessibilityText
+            // The real sentence is announced once on peek; masking again is silent.
+            if (peeked) liveRegion = LiveRegionMode.Polite
+        },
+    ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            b.lines.forEach { line ->
+            b.lines.forEachIndexed { i, line ->
                 val muted = line.kind != BreakdownLineKind.Balance
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(line.label, style = QsTheme.type.body, color = if (muted) c.muted else c.ink, modifier = Modifier.weight(1f))
                     Text(line.amountText, style = amount, color = if (muted) c.muted else c.ink)
+                    // The group's one Eye, trailing on the Balance line, drawn into the card's padding; the other lines
+                    // keep the same trailing space so the amounts stay in one column.
+                    if (item.peekable) {
+                        if (i == 0) {
+                            PeekButton(
+                                hidden = item.hidden,
+                                label = stringResource(if (item.hidden) R.string.peek_show_amounts else R.string.peek_hide_amounts),
+                                onClick = onTogglePeek,
+                                modifier = Modifier.offset(x = 12.dp),
+                            )
+                        } else {
+                            Spacer(Modifier.width(48.dp))
+                        }
+                    }
                 }
             }
             QsDivider()
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(b.freeLabel, style = QsTheme.type.bodyStrong, color = c.ink, modifier = Modifier.weight(1f))
                 val free = b.free
-                if (free == null) {
+                val masked = b.freeText == HiddenAmounts.TEXT
+                if (free == null && !masked) {
                     Text(b.freeText, style = QsTheme.type.body, color = c.muted)
+                } else if (free == null || item.peekable) {
+                    // Masked or peekable: the amount (or token) in its own style, no count-up on a peek.
+                    Text(b.freeText, style = QsTheme.type.bodyStrong.copy(fontFeatureSettings = TabularNumbers), color = if (b.over) c.warning else c.ink)
                 } else {
                     // Counts to the amount when the card shows and when it changes.
                     CountUpText(
@@ -132,6 +175,7 @@ internal fun SetAsideBreakdownCard(b: SetAsideBreakdown, modifier: Modifier = Mo
                         color = if (b.over) c.warning else c.ink,
                     )
                 }
+                if (item.peekable) Spacer(Modifier.width(48.dp))
             }
             b.overText?.let { OverByText(it, maxLines = Int.MAX_VALUE) }
         }

@@ -124,6 +124,12 @@ Rules:
   `confirm()` for Mark reviewed, a reviewing swipe, Confirm and a goal reaching its target; `tick()` for filing a category.
 - Needs review empty: `CaughtUpState(text)` (check in an accent-soft circle, one sentence). Overview's first load is
   `OverviewSkeleton` (hairline placeholders shaped like its cards) built from `SkeletonBlock`.
+- Hide balances (design/privacy-mode/hide-balances.md): masked amounts come from shared display functions with
+  `AmountVisibility`; a VM maps each peek group into `Hideable<T>` (`Hideable.of`, `feature/common/AmountPeek.kt`) so a
+  masked group never holds real text, and keeps peeks in `AmountPeekController` (one group, timeout, cleared on a pref
+  change). The group's one control is `PeekButton` (Eye masked / EyeOff peeked); a screen calls `rememberAmountPeek`
+  (masks on ON_STOP, returns the accessibility-scaled duration). Rows that open something keep their click and fold the
+  Eye into a TalkBack custom action.
 - Large text: read `isLargeFontScale()` (≥ 1.3×, `STACK_AT_FONT_SCALE`) to stack rows instead of
   squeezing them; never compare `LocalDensity.current.fontScale` by hand.
 - Lists: `QsListCard(items) { row }` draws the hairlines between rows; use plain `QsListCard { }`
@@ -169,6 +175,10 @@ Run from the repo root (JDK 21; the SDK path comes from `local.properties`):
 ./gradlew :android:app:recordPaparazziDebug --tests 'com.qualityspend.app.snapshots.<Class>'  # re-record one screen
 ./gradlew :android:app:verifyPaparazziDebug    # every snapshot must match
 ```
+
+Compose UI tests on the JVM use Robolectric (`AccountBalanceRowPeekTest`). Mark them `@Category(RobolectricTest::class)`:
+they run in their own JVM (`testDebugRobolectric`, which `testDebugUnitTest` runs first), since Robolectric and
+Paparazzi can't share one.
 
 Snapshots land in `android/app/src/test/snapshots/images/`, named
 `com.qualityspend.app.snapshots_<TestClass>_<testMethod>_<name>_<light|dark|font150>.png`.

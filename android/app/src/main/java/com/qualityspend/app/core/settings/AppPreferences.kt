@@ -12,6 +12,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import com.qualityspend.shared.display.HiddenAmounts
 import java.util.UUID
 
 private val Context.qsDataStore: DataStore<Preferences> by preferencesDataStore(name = "qualityspend")
@@ -25,9 +27,10 @@ private val Context.qsDataStore: DataStore<Preferences> by preferencesDataStore(
  * - **Server URL override** (dev sign-in builds only): replaces `BuildConfig.API_BASE_URL` (e.g. a LAN machine).
  * - **Pending email**: the address an email sign-in link was sent to, needed to finish the sign-in.
  * - **Budgets view**: Spending, Saving or Bills, whichever was shown last.
+ * - **Hide balances**: mask bank balances and retirement amounts on this device ([HiddenAmounts]).
  */
-class AppPreferences(context: Context) : BudgetsViewMemory {
-    private val store = context.applicationContext.qsDataStore
+class AppPreferences(private val store: DataStore<Preferences>) : BudgetsViewMemory, HideBalancesStore {
+    constructor(context: Context) : this(context.applicationContext.qsDataStore)
 
     /** Returns the persisted device id, creating it on first call. */
     suspend fun deviceId(): String {
@@ -57,7 +60,13 @@ class AppPreferences(context: Context) : BudgetsViewMemory {
     }
     override suspend fun setView(view: BudgetsView) { store.edit { it[BUDGETS_VIEW] = view.name } }
 
+    /** Null until DataStore has been read (callers treat that as hidden), then the setting (default off). */
+    override val hideBalances: Flow<Boolean?> =
+        store.data.map<Preferences, Boolean?> { it[HIDE_BALANCES] ?: HiddenAmounts.PREF_DEFAULT }.onStart { emit(null) }
+    override suspend fun setHideBalances(hide: Boolean) { store.edit { it[HIDE_BALANCES] = hide } }
+
     private companion object {
+        val HIDE_BALANCES = booleanPreferencesKey(HiddenAmounts.PREF_KEY)
         val BUDGETS_SAVING = booleanPreferencesKey("budgets_shows_saving")
         val BUDGETS_VIEW = stringPreferencesKey("budgets_view")
         val DEVICE_ID = stringPreferencesKey("device_id")
@@ -65,4 +74,11 @@ class AppPreferences(context: Context) : BudgetsViewMemory {
         val BASE_URL = stringPreferencesKey("base_url_override")
         val PENDING_EMAIL = stringPreferencesKey("pending_email_link_address")
     }
+}
+
+/** The per-device Hide balances setting (AppPreferences in the app; a fake in tests). */
+interface HideBalancesStore {
+    /** Null until read, then on/off. */
+    val hideBalances: Flow<Boolean?>
+    suspend fun setHideBalances(hide: Boolean)
 }

@@ -423,6 +423,8 @@ fun QsLabeledSwitch(
     enabled: Boolean = true,
     /** Replaces TalkBack's "on"/"off", e.g. to say why a disabled switch can't change. */
     stateDescription: String? = null,
+    /** Leading 20dp icon (decorative), lining up with [NavigationRow] icons in a settings list. */
+    icon: ImageVector? = null,
 ) {
     Row(
         modifier
@@ -433,6 +435,7 @@ fun QsLabeledSwitch(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (icon != null) Icon(icon, contentDescription = null, tint = QsTheme.colors.ink, modifier = Modifier.size(20.dp))
         if (showLabel) {
             Column(Modifier.weight(1f)) {
                 Text(label, style = QsTheme.type.bodyMedium, color = QsTheme.colors.ink)

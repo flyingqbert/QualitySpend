@@ -19,4 +19,11 @@
     </plurals>
     <string name="common_sync_fix">Fix the bank connection to sync again.</string>
     <string name="common_loading">Loading</string>
+    <!-- Hide balances: a group's Eye button (masked: Show; peeked: Hide) and an account row's TalkBack custom action. -->
+    <string name="peek_show_balance_for">Show balance for %1$s</string>
+    <string name="peek_hide_balance_for">Hide balance for %1$s</string>
+    <string name="peek_show_balance">Show balance</string>
+    <string name="peek_hide_balance">Hide balance</string>
+    <string name="peek_show_amounts">Show amounts</string>
+    <string name="peek_hide_amounts">Hide amounts</string>
 </resources>

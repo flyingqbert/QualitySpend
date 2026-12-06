@@ -6,6 +6,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import com.qualityspend.app.ui.designsystem.components.EmptyState
 import com.qualityspend.app.feature.common.MessageEffect
+import com.qualityspend.app.feature.common.rememberAmountPeek
+import com.qualityspend.app.ui.designsystem.components.QsLabeledSwitch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -118,6 +120,8 @@ fun AccountsScreen(
     onOpenFamily: () -> Unit = {},
 ) {
     val ownerName = state.familyOwnerName ?: stringResource(R.string.family_owner_fallback)
+    // Hide balances: a peek ends when this screen stops (background, rotation, navigating on).
+    val peekMillis = rememberAmountPeek { onAction(AccountsAction.MaskAll) }
     Column(modifier.fillMaxSize()) {
         QsTopBar(stringResource(R.string.accounts_title))
         SyncRefreshBox(syncing = state.syncingAll, onSync = { onAction(AccountsAction.SyncAll) }, modifier = Modifier.weight(1f)) {
@@ -159,6 +163,7 @@ fun AccountsScreen(
                             state,
                             onManage = if (editable) ({ onAction(AccountsAction.OpenManageAccounts) }) else null,
                             onOpenAccount = if (editable) ({ onAction(AccountsAction.OpenAccountSettings(it)) }) else null,
+                            onTogglePeek = { onAction(AccountsAction.TogglePeek(AccountsPeek.Row(it), peekMillis)) },
                         )
                         if (state.isMember) InfoNote(stringResource(R.string.family_owner_manages_banks, ownerName), QsIcons.People)
                     }
@@ -258,7 +263,7 @@ private fun LinkAnotherAccount(preparing: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SettingsCard(
+internal fun SettingsCard(
     state: AccountsUiState,
     onAction: (AccountsAction) -> Unit,
     onOpenRules: () -> Unit,
@@ -267,6 +272,17 @@ private fun SettingsCard(
 ) {
     val c = QsTheme.colors
     QsListCard {
+        // Per device; works in every Accounts state (applies at once, no confirmation).
+        QsLabeledSwitch(
+            label = stringResource(R.string.accounts_hide_balances),
+            checked = state.hideBalances == true,
+            onCheckedChange = { onAction(AccountsAction.SetHideBalances(it)) },
+            description = stringResource(R.string.accounts_hide_balances_desc),
+            enabled = state.hideBalances != null,
+            icon = QsIcons.EyeOff,
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+        )
+        QsDivider()
         NavigationRow(stringResource(R.string.accounts_rules), onOpenRules, icon = QsIcons.Rules, trailing = state.rulesCount?.toString())
         QsDivider()
         NavigationRow(stringResource(R.string.accounts_manage_categories), onOpenCategories, icon = QsIcons.Categories, trailing = state.categoriesCount?.toString())

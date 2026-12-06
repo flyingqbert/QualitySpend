@@ -417,6 +417,25 @@ fun CatalogFamily() = CatalogPage("Family") {
     )
 }
 
+@Composable
+fun CatalogPrivacy() = CatalogPage("Hide balances") {
+    Caption("Switch with an icon (lines up with NavigationRow icons)")
+    QsListCard {
+        QsLabeledSwitch(
+            "Hide balances", checked = true, onCheckedChange = {},
+            description = "Bank balances and retirement amounts stay hidden on this device until you tap the eye.",
+            icon = QsIcons.EyeOff, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        )
+        QsDivider()
+        NavigationRow("Rules", {}, icon = QsIcons.Rules, trailing = "3")
+    }
+    Caption("PeekButton: masked (Eye) and peeked (EyeOff)")
+    androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        com.qualityspend.app.ui.designsystem.components.PeekButton(hidden = true, label = "Show amounts", onClick = {})
+        com.qualityspend.app.ui.designsystem.components.PeekButton(hidden = false, label = "Hide amounts", onClick = {})
+    }
+}
+
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P1() = QualitySpendTheme { CatalogButtons() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P2() = QualitySpendTheme { CatalogChips() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P3() = QualitySpendTheme { CatalogRows() }
@@ -429,3 +448,4 @@ fun CatalogFamily() = CatalogPage("Family") {
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P10() = QualitySpendTheme { CatalogMonthPickerSheet() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P11() = QualitySpendTheme { CatalogStepper() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P12() = QualitySpendTheme { CatalogFamily() }
+@Preview(widthDp = 390, heightDp = 844) @Composable private fun P13() = QualitySpendTheme { CatalogPrivacy() }

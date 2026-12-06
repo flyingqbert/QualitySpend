@@ -1,0 +1,78 @@
+package com.qualityspend.app.snapshots
+
+import com.qualityspend.app.feature.accounts.AccountSettingsForm
+import com.qualityspend.app.feature.accounts.AccountSettingsSheet
+import com.qualityspend.app.feature.accounts.AccountsPeek
+import com.qualityspend.app.feature.accounts.AccountsScreen
+import com.qualityspend.app.feature.accounts.AccountsInQualitySpendCard
+import com.qualityspend.app.feature.accounts.SettingsCard
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.qualityspend.app.feature.accounts.AccountsUiState
+import com.qualityspend.app.feature.accounts.accountSettingsModel
+import com.qualityspend.app.feature.accounts.accountsUiState
+import com.qualityspend.shared.core.AppError
+import com.qualityspend.shared.core.Loadable
+import com.qualityspend.shared.fake.FakeQualitySpendData
+import com.qualityspend.shared.model.Money
+import org.junit.Rule
+import org.junit.Test
+
+/** Hide balances on Accounts: masked rows (incl. over limit and free to spend below $0), one row peeked, stale data, the sheet. */
+class AccountsHiddenSnapshotTest {
+    @get:Rule val paparazzi = phonePaparazzi()
+
+    private val data = FakeQualitySpendData()
+    /** The BCU card plus an over-limit card; Checking holds more in goals than it has (free to spend below $0). */
+    private val connections = data.connections.map {
+        if (it.id == data.bcu.id) {
+            it.copy(accounts = it.accounts + data.bcuVisa.copy(id = "over", name = "Travel Visa", mask = "7710", balance = Money(201_200), available = Money(-1_200), creditLimit = Money(200_000)))
+        } else it
+    }
+    private val goals = listOf(data.couch.copy(saved = Money(900_000)))
+
+    private fun state(peeking: AccountsPeek? = null, local: AccountsUiState = AccountsUiState()) = accountsUiState(
+        Loadable(connections), Loadable(data.devices), Loadable(data.rules), Loadable(data.categories), data.now,
+        local = local, goals = goals, hideBalances = true, peeking = peeking,
+    )
+
+    @Test fun hidden() {
+        for (look in Look.entries) paparazzi.snap("accounts_hidden", look) { AccountsScreen(state(), {}, {}, {}) }
+        // Further down the same screen: every masked row kind and the Settings card's switch (on).
+        for (look in Look.entries) {
+            paparazzi.snap("accounts_hidden_rows", look) {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AccountsInQualitySpendCard(state(), onManage = {}, onOpenAccount = {})
+                    SettingsCard(state(), {}, {}, {}, {})
+                }
+            }
+        }
+    }
+
+    /** The BCU card peeked: its real balance and EyeOff; the others stay masked. */
+    @Test fun hiddenPeek() {
+        val peek = state(AccountsPeek.Row(FakeQualitySpendData.ACCOUNT_BCU))
+        for (look in Look.entries) {
+            paparazzi.snap("accounts_hidden_peek", look) { AccountsInQualitySpendCard(peek, onManage = {}, modifier = Modifier.padding(16.dp), onOpenAccount = {}) }
+        }
+    }
+
+    /** A failed refresh over cached data: the cached balances are masked like fresh ones. */
+    @Test fun hiddenStale() {
+        val stale = state().copy(staleError = AppError.Offline.readMessage)
+        for (look in Look.entries) paparazzi.snap("accounts_hidden_stale", look) { AccountsScreen(stale, {}, {}, {}) }
+    }
+
+    /** The sheet's breakdown masked with its Eye; the credit limit editor isn't masked (Checking has none). */
+    @Test fun accountSettingsHidden() {
+        val model = accountSettingsModel(AccountSettingsForm(FakeQualitySpendData.ACCOUNT_SAMPLE, ""), connections, goals, hideBalances = true)!!
+        for (look in Look.entries) {
+            paparazzi.snap("account_settings_hidden", look) { SheetFrame { AccountSettingsSheet(model, {}, asSheet = false) } }
+        }
+    }
+}

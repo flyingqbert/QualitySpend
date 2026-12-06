@@ -44,10 +44,29 @@ import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
 import com.qualityspend.shared.display.AccountBalanceDisplay
 import com.qualityspend.app.feature.common.FeatureIcons
 import com.qualityspend.app.ui.designsystem.components.OverByText
+import com.qualityspend.app.ui.designsystem.components.PeekButton
+import com.qualityspend.app.ui.designsystem.components.reduceMotion
+import com.qualityspend.app.feature.common.Hideable
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.liveRegion
 
 /** "Accounts in QualitySpend": a summary, one balance row per active account, and the Manage button. */
 @Composable
-internal fun AccountsInQualitySpendCard(state: AccountsUiState, onManage: (() -> Unit)?, modifier: Modifier = Modifier, onOpenAccount: ((String) -> Unit)? = null) {
+internal fun AccountsInQualitySpendCard(
+    state: AccountsUiState,
+    onManage: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    onOpenAccount: ((String) -> Unit)? = null,
+    /** Hide balances: a row's Eye (peek that row, or mask it again). */
+    onTogglePeek: (String) -> Unit = {},
+) {
     val c = QsTheme.colors
     QsCard(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -59,7 +78,8 @@ internal fun AccountsInQualitySpendCard(state: AccountsUiState, onManage: (() ->
                 Column {
                     state.activeAccounts.forEach { a ->
                         QsDivider()
-                        AccountBalanceRow(a, onClick = onOpenAccount?.let { open -> { open(a.id) } })
+                        val id = a.value.id
+                        AccountBalanceRow(a, onClick = onOpenAccount?.let { open -> { open(id) } }, onTogglePeek = { onTogglePeek(id) })
                     }
                     QsDivider()
                 }
@@ -74,18 +94,37 @@ internal fun AccountsInQualitySpendCard(state: AccountsUiState, onManage: (() ->
     }
 }
 
+/** Without Hide balances (always real, no Eye). */
+@Composable
+internal fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Unit)? = null) =
+    AccountBalanceRow(Hideable(model, hidden = false, peekable = false), onClick, onTogglePeek = {})
+
 /**
  * One active account: name and balance, a credit-used bar for cards with a limit, then type and what's
  * available. Every row is the same height at every text size: an invisible stand-in with all the lines
  * (as a card has) sets the height, the visible lines are centred on it, and each line is a single line.
+ *
+ * Hide balances: the amounts are "$••••" (the mapper never built the real ones) and the row's one peek control is the
+ * Eye before the chevron; a tap anywhere else still opens the account's settings. TalkBack hears one stop with a
+ * "Show balance" / "Hide balance" custom action, and the real sentence once (polite live region) on a peek.
  */
 @Composable
-internal fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Unit)? = null) {
+internal fun AccountBalanceRow(item: Hideable<AccountBalanceDisplay>, onClick: (() -> Unit)?, onTogglePeek: () -> Unit) {
+    val model = item.value
+    val peeked = item.peekable && !item.hidden
+    val peekActionLabel = stringResource(if (item.hidden) R.string.peek_show_balance else R.string.peek_hide_balance)
     val c = QsTheme.colors
-    val stacked = isLargeFontScale()
+    // Large text, and every row while Hide balances is on (the Eye takes 48dp, and a peek's real amounts are wider):
+    // the amount goes under the title and each line gets the full width, so masking or peeking never changes the layout.
+    val stacked = isLargeFontScale() || item.peekable
+    // Stacked lines may wrap to a second line instead of clipping (the title, what's available, set aside).
+    val lines = if (stacked) 2 else 1
     val amountStyle = QsTheme.type.bodyMedium.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = TabularNumbers)
     val one = @Composable { text: String, style: TextStyle, color: Color, m: Modifier ->
         Text(text, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = m)
+    }
+    val wrap = @Composable { text: String, style: TextStyle, color: Color, m: Modifier ->
+        Text(text, style = style, color = color, maxLines = lines, overflow = TextOverflow.Ellipsis, modifier = m)
     }
     val detailColor = if (model.overLimit || model.freeOver) c.warning else c.muted
     val goals = model.setAsideText != null
@@ -102,6 +141,9 @@ internal fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Uni
                     role = Role.Button
                     onClick(label = settingsLabel) { onClick(); true }
                 }
+                // The Eye is cleared from the tree with the rest; TalkBack gets the same toggle here.
+                if (item.peekable) customActions = listOf(CustomAccessibilityAction(peekActionLabel) { onTogglePeek(); true })
+                if (peeked) liveRegion = LiveRegionMode.Polite
             },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -128,10 +170,19 @@ internal fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Uni
                 // A row with money set aside is one line taller (the set-aside line): rows may differ by that line.
                 if (goals) one("A", QsTheme.type.captionMedium, c.ink, Modifier)
             }
+            // A peek crossfades (150 ms; at once with reduced motion), keyed on masked vs real only.
+            val fadeMs = if (reduceMotion()) 0 else 150
+            AnimatedContent(
+                item,
+                transitionSpec = { (fadeIn(tween(fadeMs)) togetherWith fadeOut(tween(fadeMs))).using(null) },
+                contentKey = { it.hidden },
+                label = "peek",
+            ) { shown ->
+            val model = shown.value
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val amount = model.balanceText ?: stringResource(R.string.accounts_no_balance)
                 val amountColor = if (model.balanceText == null) c.muted else c.ink
-                val title = @Composable { m: Modifier -> one(model.title, QsTheme.type.bodyMedium, c.ink, m) }
+                val title = @Composable { m: Modifier -> wrap(model.title, QsTheme.type.bodyMedium, c.ink, m) }
                 if (stacked) {
                     title(Modifier)
                     one(amount, amountStyle, amountColor, Modifier)
@@ -152,10 +203,10 @@ internal fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Uni
                     if (model.freeOver) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Icon(QsIcons.Warning, contentDescription = null, tint = c.warning, modifier = Modifier.size(14.dp))
-                            one(text, QsTheme.type.caption.copy(fontFeatureSettings = TabularNumbers), c.warning, Modifier)
+                            wrap(text, QsTheme.type.caption.copy(fontFeatureSettings = TabularNumbers), c.warning, Modifier)
                         }
                     } else {
-                        one(text, QsTheme.type.caption.copy(fontFeatureSettings = TabularNumbers), detailColor, Modifier)
+                        wrap(text, QsTheme.type.caption.copy(fontFeatureSettings = TabularNumbers), detailColor, Modifier)
                     }
                 }
                 // Savings goals: the piggy bank in accent marks it; the words stay ink (accent text reads as a link).
@@ -163,7 +214,7 @@ internal fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Uni
                     Row(m, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         // Sized in sp, so it grows with the words at large text.
                         Icon(FeatureIcons.Savings, contentDescription = null, tint = c.accent, modifier = Modifier.size(with(LocalDensity.current) { 16.sp.toDp() }))
-                        one(text, QsTheme.type.captionMedium.copy(fontFeatureSettings = TabularNumbers), c.ink, Modifier)
+                        wrap(text, QsTheme.type.captionMedium.copy(fontFeatureSettings = TabularNumbers), c.ink, Modifier)
                     }
                 }
                 val setAsideText = model.setAsideText
@@ -191,7 +242,18 @@ internal fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Uni
                     }
                 }
             }
+            }
         }
-        if (onClick != null) Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
+        // The Eye's 48dp box already pads its icon, so it sits right against the chevron (no gap): the text keeps 8dp more.
+        if (item.peekable || onClick != null) Row(verticalAlignment = Alignment.CenterVertically) {
+            if (item.peekable) {
+                PeekButton(
+                    hidden = item.hidden,
+                    label = stringResource(if (item.hidden) R.string.peek_show_balance_for else R.string.peek_hide_balance_for, model.title),
+                    onClick = onTogglePeek,
+                )
+            }
+            if (onClick != null) Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
+        }
     }
 }

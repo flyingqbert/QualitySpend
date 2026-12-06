@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.qualityspend.app.ui.designsystem.theme.LocalStaticVisuals
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
+import com.qualityspend.app.ui.designsystem.icons.QsIcons
 
 /** Button sizes. Every size keeps a ≥ 48dp touch target. */
 enum class QsButtonSize(val minHeight: Dp, val horizontalPadding: Dp) {
@@ -236,4 +237,20 @@ fun QsIconButton(
             }
         }
     }
+}
+
+/**
+ * Hide balances: the one peek control of a group of masked amounts (48dp, muted like a chevron). [hidden] shows the Eye
+ * (tap shows the real amounts for a few seconds); a peeked group shows EyeOff (tap masks it again). [label] says which:
+ * "Show balance for BCU Visa Signature ••4417" / "Hide amounts".
+ */
+@Composable
+fun PeekButton(hidden: Boolean, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    QsIconButton(
+        if (hidden) QsIcons.Eye else QsIcons.EyeOff,
+        contentDescription = label,
+        onClick = onClick,
+        modifier = modifier,
+        tint = QsTheme.colors.muted,
+    )
 }

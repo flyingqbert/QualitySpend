@@ -90,6 +90,16 @@ object QsIcons {
     val Lock = icon("Lock", rect(5f, 11f, 14f, 10f, 2f), "M8 11V7a4 4 0 0 1 8 0v4")
     /** Bills: a past month opened for edits. */
     val Unlock = icon("Unlock", rect(5f, 11f, 14f, 10f, 2f), "M8 11V7a4 4 0 0 1 7.75-1.4")
+    /** Hide balances: "Show" (the amounts are masked; tapping shows them). */
+    val Eye = icon("Eye", "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z", circle(12f, 12f, 3f))
+    /** Hide balances: "Hide" (the setting, and a peeked group's button that masks it again). */
+    val EyeOff = icon(
+        "EyeOff",
+        "M10.6 5.6A9.4 9.4 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16.4 16.4 0 0 1-2.3 3.1",
+        "M6.6 6.6C4 8.3 2.5 12 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.9-1.4",
+        "M9.9 9.9a3 3 0 0 0 4.2 4.2",
+        "M3 3l18 18",
+    )
     val Bank = icon("Bank", "M3 10h18L12 4z", "M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18")
 }
 

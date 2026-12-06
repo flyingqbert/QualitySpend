@@ -23,6 +23,9 @@ import com.qualityspend.shared.model.FamilyCapabilities
 import com.qualityspend.shared.model.FamilyRole
 import com.qualityspend.shared.repo.RulesRepository
 import com.qualityspend.shared.repo.SessionRepository
+import com.qualityspend.app.core.settings.HideBalancesStore
+import com.qualityspend.app.feature.common.AmountPeekController
+import com.qualityspend.shared.model.SavingsGoal
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -53,16 +56,30 @@ class AccountsViewModel(
     private val goals: GoalsRepository,
     /** The Family row's count and Delete account's family wording. Owner-only controls gate on `session.me`. */
     private val family: FamilyRepository,
+    /** Hide balances (this device): the Settings switch and the masked balance rows. */
+    private val prefs: HideBalancesStore,
 ) : ViewModel() {
 
     private val local = MutableStateFlow(AccountsUiState())
 
-    /** The mapped screen, plus the goals it was built from (the settings sheet's breakdown uses the same ones). */
-    private val sources = combine(connections.connections, session.devices, rules.rules, categories.categories, goals.goals) { conns, devices, ruleList, cats, g ->
-        accountsUiState(conns, devices, ruleList, cats, clock.now(), goals = g.value) to g.value
-    }
+    /** Hide balances peeks: each balance row and the settings sheet's breakdown; cleared on stop and on a switch flip. */
+    private val peek = AmountPeekController<AccountsPeek>(viewModelScope, prefs.hideBalances)
 
-    val state: StateFlow<AccountsUiState> = combine(sources, local, plaid.state, session.me, family.family) { (base, goalList), l, p, meL, fam ->
+    private class Mapped(val base: AccountsUiState, val goals: List<SavingsGoal>?, val hide: Boolean?, val peeking: AccountsPeek?)
+
+    /** The mapped screen, plus what it was built from (the settings sheet's breakdown uses the same goals and peek). */
+    private val sources = combine(
+        combine(connections.connections, session.devices, rules.rules, categories.categories, goals.goals) { conns, devices, ruleList, cats, g ->
+            { hide: Boolean?, peeking: AccountsPeek? ->
+                Mapped(accountsUiState(conns, devices, ruleList, cats, clock.now(), goals = g.value, hideBalances = hide, peeking = peeking), g.value, hide, peeking)
+            }
+        },
+        peek.hideBalances,
+        peek.peeking,
+    ) { map, hide, peeking -> map(hide, peeking) }
+
+    val state: StateFlow<AccountsUiState> = combine(sources, local, plaid.state, session.me, family.family) { m, l, p, meL, fam ->
+        val base = m.base
         val me = meL.value
         val caps = FamilyCapabilities.of(me)
         val member = me?.role == FamilyRole.Member
@@ -87,7 +104,7 @@ class AccountsViewModel(
                 memberOf = if (member) me?.familyOwnerName ?: fam.value?.owner?.displayName.orEmpty() else null,
             ),
             accountSettingsForm = l.accountSettingsForm?.takeIf { caps.canEditAccountSettings },
-            accountSettings = l.accountSettingsForm?.takeIf { caps.canEditAccountSettings }?.let { accountSettingsModel(it, connections.connections.value.value.orEmpty(), goalList) },
+            accountSettings = l.accountSettingsForm?.takeIf { caps.canEditAccountSettings }?.let { accountSettingsModel(it, connections.connections.value.value.orEmpty(), m.goals, m.hide, m.peeking) },
             message = l.message ?: p.message,
         )
     }.stateIn(
@@ -96,6 +113,8 @@ class AccountsViewModel(
         accountsUiState(
             connections.connections.value, session.devices.value, rules.rules.value, categories.categories.value, clock.now(),
             goals = goals.goals.value.value,
+            // Masked until the pref has been read.
+            hideBalances = null,
         ),
     )
 
@@ -120,6 +139,9 @@ class AccountsViewModel(
         when (action) {
             AccountsAction.Retry -> load()
             AccountsAction.SyncAll -> syncAll()
+            is AccountsAction.SetHideBalances -> viewModelScope.launch { prefs.setHideBalances(action.hide) }
+            is AccountsAction.TogglePeek -> peek.toggle(action.group, action.millis)
+            AccountsAction.MaskAll -> peek.maskAll()
             is AccountsAction.SyncNow -> syncNow(action.itemId)
             is AccountsAction.FixConnection -> if (capabilities.canManageBanks) plaid.fix(action.itemId)
             AccountsAction.LinkAnother -> if (capabilities.canManageBanks) plaid.link()

@@ -1,0 +1,39 @@
+package com.qualityspend.app.core.settings
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import kotlin.test.assertEquals
+
+/** Hide balances pref: null before the first read, off when unset, and kept across a new AppPreferences on the same file. */
+class AppPreferencesTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    private fun <T> withPrefs(block: suspend (AppPreferences) -> T): T {
+        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        val store = PreferenceDataStoreFactory.create(scope = scope) { folder.root.resolve("qualityspend.preferences_pb") }
+        // Cancel and wait, so the next store on this file doesn't overlap this one.
+        return runBlocking { try { block(AppPreferences(store)) } finally { scope.coroutineContext[Job]!!.cancelAndJoin() } }
+    }
+
+    @Test fun `null until read, then off when unset`() = withPrefs { prefs ->
+        assertEquals(listOf(null, false), prefs.hideBalances.take(2).toList())
+    }
+
+    @Test fun `setHideBalances persists across a new AppPreferences`() {
+        withPrefs { it.setHideBalances(true) }
+        assertEquals(true, withPrefs { prefs -> prefs.hideBalances.first { it != null } })
+        withPrefs { it.setHideBalances(false) }
+        assertEquals(false, withPrefs { prefs -> prefs.hideBalances.first { it != null } })
+    }
+}

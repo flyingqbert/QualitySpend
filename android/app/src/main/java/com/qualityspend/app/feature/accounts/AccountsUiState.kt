@@ -1,6 +1,6 @@
 package com.qualityspend.app.feature.accounts
 
-import com.qualityspend.shared.display.AmountVisibility
+import com.qualityspend.app.feature.common.Hideable
 import com.qualityspend.shared.display.shownAccountCount
 import com.qualityspend.app.feature.common.UiMessage
 import androidx.compose.runtime.Immutable
@@ -99,8 +99,10 @@ data class AccountsUiState(
     /** "Accounts in QualitySpend" card: accounts shown in QualitySpend, across every connection. */
     val activeAccountCount: Int = 0,
     val totalAccountCount: Int = 0,
-    /** Shown accounts with their balances, in card order. */
-    val activeAccounts: List<AccountBalanceDisplay> = emptyList(),
+    /** Shown accounts with their balances, in card order; each row is its own Hide balances peek group. */
+    val activeAccounts: List<Hideable<AccountBalanceDisplay>> = emptyList(),
+    /** Hide balances (this device): null until the pref is read (amounts masked), then the switch's value. */
+    val hideBalances: Boolean? = false,
     /** The Manage Plaid accounts bottom sheet is open. */
     val manageAccountsOpen: Boolean = false,
     /** Debug builds: the "Remove all transactions" sheet; null = closed. */
@@ -145,14 +147,30 @@ data class AccountSettingsModel(
     /** The saved typed-in limit as plain text ("5000.00"), or null. */
     val savedLimit: String?,
     val form: AccountSettingsForm,
-    /** Money set aside in savings goals here: Balance, each goal, Free to spend. Null when nothing is set aside. */
-    val breakdown: SetAsideBreakdown? = null,
+    /**
+     * Money set aside in savings goals here: Balance, each goal, Free to spend (one peek group). Null when nothing is
+     * set aside. The credit limit field and its helper are an editor: always real.
+     */
+    val breakdown: Hideable<SetAsideBreakdown>? = null,
 ) {
     /** Save is offered only when the field differs from what's saved. */
     val limitChanged: Boolean get() = form.limitText.trim() != savedLimit.orEmpty()
 }
 
-fun accountSettingsModel(form: AccountSettingsForm, connections: List<Connection>, goals: List<SavingsGoal>? = null): AccountSettingsModel? {
+/** Hide balances peek groups on Accounts: one per balance row, and the settings sheet's breakdown. */
+sealed interface AccountsPeek {
+    data class Row(val accountId: String) : AccountsPeek
+    data class Breakdown(val accountId: String) : AccountsPeek
+}
+
+fun accountSettingsModel(
+    form: AccountSettingsForm,
+    connections: List<Connection>,
+    goals: List<SavingsGoal>? = null,
+    /** Hide balances: null = not read yet (masked). */
+    hideBalances: Boolean? = false,
+    peeking: AccountsPeek? = null,
+): AccountSettingsModel? {
     val account = connections.flatMap { it.accounts }.firstOrNull { it.id == form.accountId } ?: return null
     return AccountSettingsModel(
         accountId = account.id,
@@ -165,7 +183,8 @@ fun accountSettingsModel(form: AccountSettingsForm, connections: List<Connection
         savedLimit = account.manualCreditLimit?.toPlainString(),
         form = form,
         // Never missing while the row says "set aside": without goals, one line with the server's total.
-        breakdown = account.setAsideBreakdown(goals, AmountVisibility.Shown),
+        breakdown = Hideable.of(hideBalances, peeking == AccountsPeek.Breakdown(account.id)) { account.setAsideBreakdown(goals, it) }
+            .let { h -> h.value?.let { Hideable(it, h.hidden, h.peekable) } },
     )
 }
 
@@ -224,6 +243,12 @@ sealed interface AccountsAction {
     /** Tap an account row: its settings sheet. */
     data class OpenAccountSettings(val accountId: String) : AccountsAction
     data object CloseAccountSettings : AccountsAction
+    /** Accounts › Settings "Hide balances" switch (this device). */
+    data class SetHideBalances(val hide: Boolean) : AccountsAction
+    /** A group's Eye: peek for [millis] (accessibility-scaled), or mask it if it's the one showing. */
+    data class TogglePeek(val group: AccountsPeek, val millis: Long) : AccountsAction
+    /** The screen stopped (background, rotation, navigated away): mask everything. */
+    data object MaskAll : AccountsAction
     data class SetAccountInOverview(val accountId: String, val inOverview: Boolean) : AccountsAction
     data class EditCreditLimit(val text: String) : AccountsAction
     data object SaveCreditLimit : AccountsAction
@@ -285,6 +310,10 @@ fun accountsUiState(
     local: AccountsUiState = AccountsUiState(),
     /** Savings goals, for each account's "set aside" line; null = not loaded (the server's numbers are used). */
     goals: List<SavingsGoal>? = null,
+    /** Hide balances: null = not read yet (every row masked; real text is never built). */
+    hideBalances: Boolean? = false,
+    /** The row showing its real balance for a few seconds; ignored unless [hideBalances] is true. */
+    peeking: AccountsPeek? = null,
 ): AccountsUiState {
     val list = connections.value
     val shownCount = list.orEmpty().shownAccountCount()
@@ -296,7 +325,10 @@ fun accountsUiState(
         connections = cards,
         activeAccountCount = shownCount,
         totalAccountCount = rows.size,
-        activeAccounts = sorted.flatMap { it.accounts }.filter { it.shown }.map { it.balanceDisplay(it.setAsideIn(goals), AmountVisibility.Shown) },
+        activeAccounts = sorted.flatMap { it.accounts }.filter { it.shown }.map { a ->
+            Hideable.of(hideBalances, peeking == AccountsPeek.Row(a.id)) { a.balanceDisplay(a.setAsideIn(goals), it) }
+        },
+        hideBalances = hideBalances,
         manageAccountsOpen = local.manageAccountsOpen && cards.isNotEmpty(),
         needsAttention = list.orEmpty().any { it.status == ConnectionStatus.NeedsReauth },
         loading = list == null && connections.error == null,

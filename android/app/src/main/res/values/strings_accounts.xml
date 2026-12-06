@@ -65,4 +65,7 @@
     <string name="accounts_delete_after">You can sign in again later to start a new, empty account.</string>
     <string name="accounts_delete_confirm">Delete my account</string>
     <string name="accounts_delete_loading">Deleting…</string>
+    <!-- Hide balances (privacy mode): Accounts › Settings, first row. -->
+    <string name="accounts_hide_balances">Hide balances</string>
+    <string name="accounts_hide_balances_desc">Bank balances and retirement amounts stay hidden on this device until you tap the eye.</string>
 </resources>

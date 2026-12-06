@@ -124,4 +124,29 @@ dependencies {
     testImplementation(libs.junit4)
     testImplementation(libs.coroutines.test)
     testImplementation(kotlin("test"))
+    // Compose UI tests on the JVM (Robolectric): AccountBalanceRowPeekTest. Test-only; versions from the pinned BOM.
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+}
+
+// Robolectric (Compose UI tests) and Paparazzi (layoutlib) each load Android's native runtime, and one JVM can't hold
+// both. Tests marked @Category(RobolectricTest::class) run in their own JVM (testDebugRobolectric), which
+// testDebugUnitTest (and so verify/recordPaparazziDebug) runs first.
+val robolectricCategory = "com.qualityspend.app.RobolectricTest"
+val testDebugRobolectric = tasks.register<Test>("testDebugRobolectric") {
+    description = "Robolectric Compose UI tests, apart from the Paparazzi JVM."
+    group = "verification"
+    val unit = tasks.named<Test>("testDebugUnitTest").get()
+    testClassesDirs = unit.testClassesDirs
+    classpath = unit.classpath
+    useJUnit { includeCategories(robolectricCategory) }
+    // `--tests` (e.g. recordPaparazziDebug for one snapshot class) applies here too and may match nothing.
+    filter.isFailOnNoMatchingTests = false
+}
+tasks.withType<Test>().configureEach {
+    if (name == "testDebugUnitTest") {
+        useJUnit { excludeCategories(robolectricCategory) }
+        dependsOn(testDebugRobolectric)
+    }
 }

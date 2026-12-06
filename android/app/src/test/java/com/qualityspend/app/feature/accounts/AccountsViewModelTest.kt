@@ -29,6 +29,7 @@ import kotlin.test.assertTrue
 class AccountsViewModelTest {
     private val backend = FakeBackend()
     private var signedOut = false
+    private val prefs = com.qualityspend.app.feature.common.FakeHideBalances(false)
     private var deleteResult: com.qualityspend.shared.core.ApiResult<Unit> = com.qualityspend.shared.core.ApiResult.Ok(Unit)
 
     private fun vm(backend: FakeBackend = this.backend) = AccountsViewModel(
@@ -42,6 +43,7 @@ class AccountsViewModelTest {
         clock = backend.clock,
         goals = backend.goals,
         family = backend.family,
+        prefs = prefs,
     )
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -125,8 +127,8 @@ class AccountsViewModelTest {
         assertTrue(s.manageAccountsOpen)
         assertEquals("2 of 3 accounts active", s.activeAccountsSummary)
         // Balance rows: shown accounts only, in card order.
-        assertEquals(listOf("Checking ••0000", "BCU Visa Signature ••4417"), s.activeAccounts.map { it.title })
-        assertEquals("$4,587.62 available of $5,000.00", s.activeAccounts.last().detailText)
+        assertEquals(listOf("Checking ••0000", "BCU Visa Signature ••4417"), s.activeAccounts.map { it.value.title })
+        assertEquals("$4,587.62 available of $5,000.00", s.activeAccounts.last().value.detailText)
         assertEquals("Manage Plaid accounts, 2 of 3 active", s.manageAccountsLabel)
 
         // Done (or close / swipe down) closes it; the change sticks.
@@ -165,7 +167,7 @@ class AccountsViewModelTest {
 
         vm.onAction(AccountsAction.SetAccountInOverview(bcu, false))
         assertFalse(vm.state.value.accountSettings!!.inOverview)
-        assertTrue(vm.state.value.activeAccounts.first { it.id == bcu }.notInOverview)
+        assertTrue(vm.state.value.activeAccounts.first { it.value.id == bcu }.value.notInOverview)
 
         vm.onAction(AccountsAction.EditCreditLimit("abc"))
         vm.onAction(AccountsAction.SaveCreditLimit)
@@ -259,18 +261,18 @@ class AccountsViewModelTest {
     @Test fun `set-aside line on the account row, and the settings sheet's Free to spend`() = runTest {
         val vm = vm()
         val job = launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
-        val checking = vm.state.value.activeAccounts.first { it.id == com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_SAMPLE }
+        val checking = vm.state.value.activeAccounts.first { it.value.id == com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_SAMPLE }.value
         assertEquals("\$4,700.00 set aside", checking.setAsideText)
         assertEquals("\$2,434.07 free to spend", checking.detailText)
         assertFalse(checking.freeOver)
         vm.onAction(AccountsAction.OpenAccountSettings(com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_SAMPLE))
-        val b = vm.state.value.accountSettings!!.breakdown!!
+        val b = vm.state.value.accountSettings!!.breakdown!!.value
         assertEquals(listOf("Balance", "Pending", "Couch", "Summer trip"), b.lines.map { it.label })
         assertEquals("\$2,434.07", b.freeText)
         // Completing a goal releases its money at once.
         backend.goals.setStatus(com.qualityspend.shared.fake.FakeQualitySpendData.GOAL_TRIP, com.qualityspend.shared.model.GoalStatus.Completed)
-        assertEquals("\$5,434.07", vm.state.value.accountSettings!!.breakdown!!.freeText)
-        assertEquals("\$1,700.00 set aside", vm.state.value.activeAccounts.first { it.id == com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_SAMPLE }.setAsideText)
+        assertEquals("\$5,434.07", vm.state.value.accountSettings!!.breakdown!!.value.freeText)
+        assertEquals("\$1,700.00 set aside", vm.state.value.activeAccounts.first { it.value.id == com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_SAMPLE }.value.setAsideText)
         job.cancel()
     }
 
