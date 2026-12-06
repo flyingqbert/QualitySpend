@@ -10,6 +10,9 @@ import com.qualityspend.app.core.auth.SessionController
 import com.qualityspend.app.core.auth.SignOutThisDevice
 import com.qualityspend.app.core.device.DeviceNames
 import com.qualityspend.app.core.plaid.PlaidLinkController
+import com.qualityspend.app.core.family.FamilyJoinRequests
+import com.qualityspend.app.feature.family.FamilyViewModel
+import com.qualityspend.app.feature.family.JoinFamilyViewModel
 import com.qualityspend.app.core.settings.AppPreferences
 import com.qualityspend.app.feature.accounts.AccountsViewModel
 import com.qualityspend.app.feature.budgets.BudgetEditViewModel
@@ -56,6 +59,7 @@ val appModule = module {
     single<SignOutThisDevice> { get<SessionController>() }
     single<DeleteAccount> { get<SessionController>() }
     single { PlaidLinkController(get(), get(AppScope)) }
+    single { FamilyJoinRequests() }
 
     // Both read DataStore once, the first time the API client is built (after sign-in, off the
     // first frame). The device id must be stable before any request goes out, hence blocking.
@@ -92,6 +96,8 @@ val viewModelsModule = module {
     viewModelOf(::RulesViewModel)
     viewModelOf(::ManageCategoriesViewModel)
     viewModelOf(::NewCategoryViewModel)
+    viewModel { FamilyViewModel(get(), get()) }
+    viewModelOf(::JoinFamilyViewModel)
     viewModel { RetirementViewModel(get(), get()) }
     viewModel { AddRetirementPersonViewModel(get(), get()) }
 }

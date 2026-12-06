@@ -25,6 +25,12 @@ import androidx.navigation.compose.rememberNavController
 import com.qualityspend.app.core.auth.AuthManager
 import com.qualityspend.app.core.auth.AuthState
 import com.qualityspend.app.core.auth.SessionController
+import com.qualityspend.app.core.family.FamilyJoinRequests
+import com.qualityspend.app.core.family.rememberQrScanner
+import com.qualityspend.app.feature.common.MessageEffect
+import com.qualityspend.app.feature.family.JoinFamilyAction
+import com.qualityspend.app.feature.family.JoinFamilySheet
+import com.qualityspend.app.feature.family.JoinFamilyViewModel
 import com.qualityspend.app.feature.signin.SignInRoute
 import com.qualityspend.app.ui.designsystem.components.BottomBarItem
 import com.qualityspend.app.ui.designsystem.components.QsBottomBar
@@ -54,12 +60,23 @@ fun AppRoot(auth: AuthManager = koinInject(), session: SessionController = koinI
 }
 
 @Composable
-private fun MainScaffold(snackbar: SnackbarHostState, shell: AppShellViewModel = koinViewModel()) {
+private fun MainScaffold(
+    snackbar: SnackbarHostState,
+    shell: AppShellViewModel = koinViewModel(),
+    join: JoinFamilyViewModel = koinViewModel(),
+    joinRequests: FamilyJoinRequests = koinInject(),
+) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
     val backStack by navController.currentBackStack.collectAsStateWithLifecycle()
     val reviewCount by shell.needsReviewCount.collectAsStateWithLifecycle()
     val reauthCount by shell.needsReauthCount.collectAsStateWithLifecycle()
+
+    // Joining or leaving a family swaps the whole data set: start over on Overview and reload the shell's badges.
+    val onDataSwapped: () -> Unit = {
+        navController.resetToOverview()
+        shell.refresh()
+    }
 
     val destination = entry?.destination
     val showBottomBar = destination != null && routesWithoutBottomBar.none { destination.hasRoute(it) }
@@ -97,6 +114,37 @@ private fun MainScaffold(snackbar: SnackbarHostState, shell: AppShellViewModel =
     ) { padding ->
         // consumeWindowInsets: screens' own navigationBarsPadding()/imePadding() must not add the
         // inset the Scaffold already applied (double gap above editors' action bars).
-        AppNavHost(navController, Modifier.fillMaxSize().background(QsTheme.colors.ground).padding(padding).consumeWindowInsets(padding))
+        AppNavHost(
+            navController,
+            Modifier.fillMaxSize().background(QsTheme.colors.ground).padding(padding).consumeWindowInsets(padding),
+            onJoinFamily = { joinRequests.open() },
+            onDataSwapped = onDataSwapped,
+        )
     }
+    JoinFamilyHost(join, joinRequests, onJoined = onDataSwapped)
+}
+
+/**
+ * The one Join a family sheet (from Family, Overview's no-bank card or an invite link). After a join the data set is
+ * the family's: back to Overview, which reloads.
+ */
+@Composable
+private fun JoinFamilyHost(join: JoinFamilyViewModel, requests: FamilyJoinRequests, onJoined: () -> Unit) {
+    val state by join.state.collectAsStateWithLifecycle()
+    val pending by requests.pending.collectAsStateWithLifecycle()
+    val scan = rememberQrScanner { join.onAction(JoinFamilyAction.Scanned(it)) }
+    LaunchedEffect(pending) {
+        pending?.let {
+            join.onAction(JoinFamilyAction.Open(it.code))
+            requests.consumed()
+        }
+    }
+    MessageEffect(state.message, onShown = { join.onAction(JoinFamilyAction.MessageShown) })
+    LaunchedEffect(state.joined) {
+        if (state.joined) {
+            onJoined()
+            join.onAction(JoinFamilyAction.JoinHandled)
+        }
+    }
+    if (state.open) JoinFamilySheet(state, join::onAction, onScan = scan)
 }

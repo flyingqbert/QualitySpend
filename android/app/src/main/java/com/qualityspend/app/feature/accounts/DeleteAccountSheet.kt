@@ -52,7 +52,13 @@ fun DeleteAccountSheet(form: DeleteAccountForm, onAction: (AccountsAction) -> Un
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.accounts_delete_body), style = QsTheme.type.small, color = c.ink)
+            val body = when {
+                form.memberOf.isNullOrEmpty().not() -> stringResource(R.string.family_delete_body_member, form.memberOf!!)
+                form.memberOf != null -> stringResource(R.string.family_delete_body_member_generic)
+                form.deletesFamilyData -> stringResource(R.string.family_delete_body_owner)
+                else -> stringResource(R.string.accounts_delete_body)
+            }
+            Text(body, style = QsTheme.type.small, color = c.ink)
             Text(stringResource(R.string.accounts_delete_after), style = QsTheme.type.small, color = c.muted)
         }
     }

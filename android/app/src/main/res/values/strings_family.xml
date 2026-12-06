@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Accounts › Family row -->
+    <string name="family_row">Family</string>
+    <plurals name="family_row_people">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d people</item>
+    </plurals>
+
+    <!-- Family screen -->
+    <string name="family_title">Family</string>
+    <string name="family_people">People</string>
+    <string name="family_invites">Invites</string>
+    <string name="family_you">You</string>
+    <string name="family_owner">Owner</string>
+    <string name="family_joined">Joined %1$s</string>
+    <string name="family_remove">Remove</string>
+    <string name="family_remove_a11y">Remove %1$s from the family</string>
+    <string name="family_withdraw">Withdraw</string>
+    <string name="family_withdraw_a11y">Withdraw the invite for %1$s</string>
+    <string name="family_invite_someone">Invite someone</string>
+    <string name="family_owner_note">Everyone in the family sees and edits the same purchases, budgets and goals. Only you link banks, change account settings and invite people.</string>
+    <string name="family_member_note">%1$s links banks, changes account settings and invites people. Everything else you both can do.</string>
+    <string name="family_join">Join a family</string>
+    <string name="family_join_subtitle">Have an invite code from someone else?</string>
+    <string name="family_leave">Leave family</string>
+    <string name="family_leave_title">Leave %1$s\'s family?</string>
+    <string name="family_leave_body">You stop seeing the family\'s purchases, budgets and goals, and your view switches to a fresh, empty account. %1$s can invite you again.</string>
+    <string name="family_leave_confirm">Leave</string>
+    <string name="family_remove_title">Remove %1$s?</string>
+    <string name="family_remove_body">%1$s stops seeing the family\'s data and gets a fresh, empty account. You can invite them again.</string>
+    <string name="family_left">You left the family. This is a fresh, empty account.</string>
+    <string name="family_removed">%1$s was removed from the family.</string>
+    <string name="family_withdrawn">Invite for %1$s withdrawn.</string>
+
+    <!-- Invite sheet -->
+    <string name="family_invite_title">Invite someone</string>
+    <string name="family_invite_body">They sign in with this email, then enter the code or scan the QR code. It works for 7 days, only for that email.</string>
+    <string name="family_invite_email">Email</string>
+    <string name="family_invite_email_placeholder">name@example.com</string>
+    <string name="family_invite_email_required">Enter their email address.</string>
+    <string name="family_invite_create">Create invite</string>
+    <string name="family_invite_creating">Creating…</string>
+    <string name="family_invite_ready_title">Invite ready</string>
+    <string name="family_invite_ready_subtitle">For %1$s</string>
+    <string name="family_invite_code_label">Invite code</string>
+    <string name="family_invite_code_a11y">Invite code %1$s</string>
+    <string name="family_invite_qr_a11y">QR code with the invite link</string>
+    <string name="family_invite_how">On their phone: Accounts › Family › Join a family, or open the link you share.</string>
+    <string name="family_invite_share">Share invite</string>
+    <string name="family_invite_done">Done</string>
+    <string name="family_invite_share_title">Share invite</string>
+    <string name="family_invite_share_text">Join my family on QualitySpend: %1$s\nOr enter the code %2$s in the app (Accounts › Family › Join a family). It works for 7 days.</string>
+
+    <!-- Join sheet -->
+    <string name="family_join_title">Join a family</string>
+    <string name="family_join_body">Enter the code from your invite, or scan its QR code.</string>
+    <string name="family_join_code">Invite code</string>
+    <string name="family_join_continue">Continue</string>
+    <string name="family_join_scan">Scan QR code</string>
+    <string name="family_join_confirm_title">Join this family?</string>
+    <string name="family_join_confirm_code">Code %1$s</string>
+    <string name="family_join_confirm_body">You\'ll see and edit the family\'s purchases, budgets and goals. This account\'s own categories, budgets, rules and labels are replaced, and they don\'t come back if you leave.</string>
+    <string name="family_join_confirm">Join family</string>
+    <string name="family_join_joining">Joining…</string>
+    <string name="family_join_back">Change code</string>
+    <string name="family_join_invalid">That code didn\'t work. It may have expired or been used, or the invite is for another email. Ask for a new one.</string>
+    <string name="family_join_has_banks">Unlink your banks first (Accounts). Joining replaces this account\'s data, so it can\'t have a bank linked.</string>
+    <string name="family_join_already_member">You\'re already in a family. Leave it first (Accounts › Family) to join another.</string>
+    <string name="family_join_scan_not_invite">That QR code isn\'t a QualitySpend invite.</string>
+    <string name="family_join_scan_unavailable">The scanner isn\'t ready yet. Type the code, or try again in a minute.</string>
+    <string name="family_joined_message">You joined %1$s\'s family.</string>
+
+    <!-- Entry points elsewhere -->
+    <string name="family_have_code">Have an invite code?</string>
+    <string name="family_no_bank_title">No bank linked yet</string>
+    <string name="family_no_bank_body">%1$s links banks for the family. Purchases show here once they do.</string>
+    <string name="family_owner_fixes">%1$s can reconnect it in Accounts.</string>
+    <string name="family_owner_fallback">The family\'s owner</string>
+    <string name="family_owner_manages_banks">%1$s manages the family\'s banks and account settings.</string>
+
+    <!-- Delete account -->
+    <string name="family_delete_body_owner">Your banks are unlinked at Plaid, and every transaction, category, budget, rule and label is deleted, for everyone in your family too. People who joined get a fresh, empty account. Every device is signed out. This can\'t be undone.</string>
+    <string name="family_delete_body_member">You leave %1$s\'s family and your sign-in is deleted. The family\'s data stays with %1$s. Every device of yours is signed out. This can\'t be undone.</string>
+    <string name="family_delete_body_member_generic">You leave the family and your sign-in is deleted. The family\'s data stays with its owner. Every device of yours is signed out. This can\'t be undone.</string>
+</resources>

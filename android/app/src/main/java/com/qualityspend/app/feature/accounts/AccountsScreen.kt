@@ -3,6 +3,8 @@ package com.qualityspend.app.feature.accounts
 import com.qualityspend.app.ui.designsystem.components.ExpandableNavigationRow
 import com.qualityspend.app.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.qualityspend.app.ui.designsystem.components.EmptyState
 import com.qualityspend.app.feature.common.MessageEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -64,6 +66,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun AccountsRoute(
     onOpenRules: () -> Unit,
     onOpenCategories: () -> Unit,
+    onOpenFamily: () -> Unit = {},
     vm: AccountsViewModel = koinViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -76,7 +79,7 @@ fun AccountsRoute(
         }
     }
     MessageEffect(state.message, onShown = { vm.onAction(AccountsAction.MessageShown) })
-    AccountsScreen(state, vm::onAction, onOpenRules, onOpenCategories, devTools = BuildConfig.DEV_AUTH_ENABLED)
+    AccountsScreen(state, vm::onAction, onOpenRules, onOpenCategories, devTools = BuildConfig.DEV_AUTH_ENABLED, onOpenFamily = onOpenFamily)
 
     if (state.manageAccountsOpen) ManageAccountsSheet(state, vm::onAction)
     state.devReset?.let { DevResetSheet(it, vm::onAction) }
@@ -112,7 +115,9 @@ fun AccountsScreen(
     modifier: Modifier = Modifier,
     /** Debug builds (local backend): show "Remove all transactions" at the bottom. */
     devTools: Boolean = false,
+    onOpenFamily: () -> Unit = {},
 ) {
+    val ownerName = state.familyOwnerName ?: stringResource(R.string.family_owner_fallback)
     Column(modifier.fillMaxSize()) {
         QsTopBar(stringResource(R.string.accounts_title))
         SyncRefreshBox(syncing = state.syncingAll, onSync = { onAction(AccountsAction.SyncAll) }, modifier = Modifier.weight(1f)) {
@@ -129,7 +134,13 @@ fun AccountsScreen(
                     state.error != null -> ErrorState(state.error, onRetry = { onAction(AccountsAction.Retry) })
                     state.connections.isEmpty() -> {
                         state.staleError?.let { InlineErrorBanner(it, onRetry = { onAction(AccountsAction.Retry) }) }
-                        LinkBankCard(onLink = { onAction(AccountsAction.LinkAnother) }, preparing = linkingNew)
+                        when {
+                            state.canManageBanks -> LinkBankCard(onLink = { onAction(AccountsAction.LinkAnother) }, preparing = linkingNew)
+                            // A member: the owner links banks for the family.
+                            state.isMember -> EmptyState(
+                                stringResource(R.string.family_no_bank_title), stringResource(R.string.family_no_bank_body, ownerName), icon = QsIcons.Bank,
+                            )
+                        }
                     }
                     else -> {
                         state.staleError?.let { InlineErrorBanner(it, onRetry = { onAction(AccountsAction.Retry) }) }
@@ -139,16 +150,23 @@ fun AccountsScreen(
                                 syncing = state.syncingItemId == c.id || state.syncingAll,
                                 fixing = state.preparingLinkFor == LinkTarget.Fix(c.id),
                                 onSync = { onAction(AccountsAction.SyncNow(c.id)) },
-                                onFix = { onAction(AccountsAction.FixConnection(c.id)) },
+                                onFix = if (state.canManageBanks) ({ onAction(AccountsAction.FixConnection(c.id)) }) else null,
+                                ownerName = ownerName,
                             )
                         }
-                        AccountsInQualitySpendCard(state, onManage = { onAction(AccountsAction.OpenManageAccounts) }, onOpenAccount = { onAction(AccountsAction.OpenAccountSettings(it)) })
+                        val editable = state.canEditAccountSettings
+                        AccountsInQualitySpendCard(
+                            state,
+                            onManage = if (editable) ({ onAction(AccountsAction.OpenManageAccounts) }) else null,
+                            onOpenAccount = if (editable) ({ onAction(AccountsAction.OpenAccountSettings(it)) }) else null,
+                        )
+                        if (state.isMember) InfoNote(stringResource(R.string.family_owner_manages_banks, ownerName), QsIcons.People)
                     }
                 }
-                if (state.connections.isNotEmpty()) {
+                if (state.connections.isNotEmpty() && state.canManageBanks) {
                     LinkAnotherAccount(preparing = linkingNew, onClick = { onAction(AccountsAction.LinkAnother) })
                 }
-                SettingsCard(state, onAction, onOpenRules, onOpenCategories)
+                SettingsCard(state, onAction, onOpenRules, onOpenCategories, onOpenFamily)
                 DeleteAccountCard(onOpen = { onAction(AccountsAction.OpenDeleteAccount) })
                 if (devTools) DevToolsSection(onOpen = { onAction(AccountsAction.OpenDevReset) })
             }
@@ -162,7 +180,9 @@ private fun ConnectionCard(
     syncing: Boolean,
     fixing: Boolean,
     onSync: () -> Unit,
-    onFix: () -> Unit,
+    /** Null for a family member: the owner reconnects banks. */
+    onFix: (() -> Unit)?,
+    ownerName: String = "",
 ) {
     val c = QsTheme.colors
     val reauth = model.state == ConnectionState.NeedsReauth
@@ -185,7 +205,9 @@ private fun ConnectionCard(
                     }
                 }
             }
-            if (reauth) {
+            if (reauth && onFix == null) {
+                Text(stringResource(R.string.family_owner_fixes, ownerName), style = QsTheme.type.caption, color = c.ink)
+            } else if (reauth && onFix != null) {
                 QsPrimaryButton(
                     stringResource(R.string.accounts_fix_connection), onFix, Modifier.fillMaxWidth(), size = QsButtonSize.Medium, loading = fixing,
                     accessibilityLabel = stringResource(R.string.accounts_fix_connection_for, model.title), loadingText = stringResource(R.string.accounts_opening_plaid),
@@ -241,12 +263,18 @@ private fun SettingsCard(
     onAction: (AccountsAction) -> Unit,
     onOpenRules: () -> Unit,
     onOpenCategories: () -> Unit,
+    onOpenFamily: () -> Unit,
 ) {
     val c = QsTheme.colors
     QsListCard {
         NavigationRow(stringResource(R.string.accounts_rules), onOpenRules, icon = QsIcons.Rules, trailing = state.rulesCount?.toString())
         QsDivider()
         NavigationRow(stringResource(R.string.accounts_manage_categories), onOpenCategories, icon = QsIcons.Categories, trailing = state.categoriesCount?.toString())
+        QsDivider()
+        NavigationRow(
+            stringResource(R.string.family_row), onOpenFamily, icon = QsIcons.People,
+            trailing = state.familyPeople?.takeIf { it > 1 }?.let { pluralStringResource(R.plurals.family_row_people, it, it) },
+        )
         QsDivider()
         ExpandableNavigationRow(
             title = stringResource(R.string.accounts_devices),

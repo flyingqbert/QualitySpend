@@ -41,6 +41,7 @@ class AccountsViewModelTest {
         plaid = com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(Dispatchers.Main)),
         clock = backend.clock,
         goals = backend.goals,
+        family = backend.family,
     )
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -236,6 +237,7 @@ class AccountsViewModelTest {
     }
 
     @Test fun `delete account confirms in a sheet and reports a failure`() = runTest {
+        backend.setFamily(backend.data.soloFamily) // nobody else's data at stake (see the family tests)
         val vm = vm()
         vm.onAction(AccountsAction.OpenDeleteAccount)
         assertEquals(DeleteAccountForm(), vm.state.first { it.deleteAccount != null }.deleteAccount)
@@ -270,5 +272,34 @@ class AccountsViewModelTest {
         assertEquals("\$5,434.07", vm.state.value.accountSettings!!.breakdown!!.freeText)
         assertEquals("\$1,700.00 set aside", vm.state.value.activeAccounts.first { it.id == com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_SAMPLE }.setAsideText)
         job.cancel()
+    }
+
+    @Test fun `a family member gets no owner-only controls`() = runTest {
+        backend.setFamily(backend.data.memberFamily)
+        val vm = vm()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        val s = vm.state.value
+        assertFalse(s.canManageBanks)
+        assertFalse(s.canEditAccountSettings)
+        assertTrue(s.isMember)
+        assertEquals("Matt", s.familyOwnerName)
+        vm.onAction(AccountsAction.LinkAnother)
+        vm.onAction(AccountsAction.OpenManageAccounts)
+        vm.onAction(AccountsAction.OpenAccountSettings(FakeQualitySpendData.ACCOUNT_SAMPLE))
+        assertNull(vm.state.value.pendingPlaidLink)
+        assertFalse(vm.state.value.manageAccountsOpen)
+        assertNull(vm.state.value.accountSettings)
+        vm.onAction(AccountsAction.OpenDeleteAccount)
+        assertEquals("Matt", vm.state.value.deleteAccount?.memberOf)
+    }
+
+    @Test fun `an owner with members is told delete takes the family's data`() = runTest {
+        val vm = vm()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        assertTrue(vm.state.value.canManageBanks)
+        assertEquals(2, vm.state.value.familyPeople)
+        vm.onAction(AccountsAction.OpenDeleteAccount)
+        assertEquals(true, vm.state.value.deleteAccount?.deletesFamilyData)
+        assertNull(vm.state.value.deleteAccount?.memberOf)
     }
 }

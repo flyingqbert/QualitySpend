@@ -11,6 +11,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.lifecycleScope
 import com.qualityspend.app.core.auth.AuthManager
+import com.qualityspend.app.core.family.FamilyJoinRequests
 import com.qualityspend.app.navigation.AppRoot
 import com.qualityspend.app.ui.designsystem.theme.DarkQsColors
 import com.qualityspend.app.ui.designsystem.theme.LightQsColors
@@ -22,6 +23,7 @@ import org.koin.android.ext.android.inject
 class MainActivity : ComponentActivity() {
 
     private val auth: AuthManager by inject()
+    private val joinRequests: FamilyJoinRequests by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -37,7 +39,7 @@ class MainActivity : ComponentActivity() {
             }
             QualitySpendTheme(darkTheme = dark) { AppRoot() }
         }
-        handleDeepLink(intent)
+        handleDeepLink(intent, restored = savedInstanceState != null)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -45,9 +47,17 @@ class MainActivity : ComponentActivity() {
         handleDeepLink(intent)
     }
 
-    /** Firebase email sign-in links come back here. */
-    private fun handleDeepLink(intent: Intent?) {
+    /**
+     * Family invite links (`https://qualityspend.web.app/join?code=…`) open the Join a family sheet, prefilled; it
+     * waits for sign-in if needed. A [restored] Activity (rotation) doesn't reopen it. Firebase email sign-in links
+     * come back here too.
+     */
+    private fun handleDeepLink(intent: Intent?, restored: Boolean = false) {
         val link = intent?.data?.toString() ?: return
+        if (FamilyJoinRequests.isJoinLink(link)) {
+            if (!restored) joinRequests.openLink(link)
+            return
+        }
         lifecycleScope.launch { auth.handleEmailLink(link) }
     }
 }

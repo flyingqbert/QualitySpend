@@ -9,6 +9,7 @@ import com.qualityspend.shared.fake.FakeBackend
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -16,7 +17,7 @@ import kotlin.test.assertTrue
 
 class OverviewViewModelTest : VmTest() {
     private val backend = FakeBackend()
-    private fun vm() = OverviewViewModel(backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, backend.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), backend.clock, backend.goals, backend.retirement)
+    private fun vm() = OverviewViewModel(backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, backend.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), backend.clock, backend.goals, backend.retirement, backend.session)
 
     @Test fun `maps the November sample like m-home`() = runVm {
         val vm = vm(); collect(vm.state)
@@ -103,7 +104,7 @@ class OverviewViewModelTest : VmTest() {
         val data = FakeQualitySpendData(includeReauthExample = false)
         val b = FakeBackend(data)
         b.connectionsRepo.remove(FakeQualitySpendData.ITEM_BCU)
-        val vm = OverviewViewModel(b.overview, b.transactions, b.connectionsRepo, b.categories, b.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(b.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), b.clock, b.goals, b.retirement); collect(vm.state)
+        val vm = OverviewViewModel(b.overview, b.transactions, b.connectionsRepo, b.categories, b.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(b.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), b.clock, b.goals, b.retirement, b.session); collect(vm.state)
         b.overview.refresh(data.month)
         assertTrue(vm.state.value.noConnections)
     }
@@ -138,5 +139,26 @@ class OverviewViewModelTest : VmTest() {
         backend.setRetirement(com.qualityspend.shared.model.Retirement())
         val vm = vm(); collect(vm.state)
         assertEquals(RetirementCardModel.SetUp, vm.state.value.retirement)
+    }
+    @Test fun `a family member's Link bank doesn't start Plaid`() = runVm {
+        backend.setFamily(backend.data.memberFamily)
+        val vm = vm(); collect(vm.state)
+        assertFalse(vm.state.value.canManageBanks)
+        vm.onAction(OverviewAction.LinkBank)
+        assertNull(vm.state.value.linkPreparing)
+        assertNull(vm.state.value.pendingPlaidLink)
+    }
+
+    @Test fun `Link bank waits until the role is known`() = runVm {
+        // Session whose me hasn't loaded (and stays unloaded): no capabilities yet, so no Plaid.
+        val unknownMe = object : com.qualityspend.shared.repo.SessionRepository by backend.session {
+            override val me = kotlinx.coroutines.flow.MutableStateFlow(com.qualityspend.shared.core.Loadable<com.qualityspend.shared.model.Me>())
+        }
+        val vm = OverviewViewModel(backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, backend.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), backend.clock, backend.goals, backend.retirement, unknownMe)
+        collect(vm.state)
+        assertFalse(vm.state.value.canManageBanks)
+        vm.onAction(OverviewAction.LinkBank)
+        assertNull(vm.state.value.linkPreparing)
+        assertNull(vm.state.value.pendingPlaidLink)
     }
 }

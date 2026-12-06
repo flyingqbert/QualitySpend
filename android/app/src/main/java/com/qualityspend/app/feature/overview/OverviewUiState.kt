@@ -162,6 +162,14 @@ data class OverviewUiState(
     val linkPreparing: LinkTarget? = null,
     val pendingPlaidLink: PendingPlaidLink? = null,
     val message: UiMessage? = null,
+    /** Family capabilities (`FamilyCapabilities.of(me)`; all off while `me` loads): Link your bank, Fix. */
+    val canManageBanks: Boolean = true,
+    /** "Have an invite code?" under Link your bank (a new spouse finds Join a family here). */
+    val canJoinFamily: Boolean = false,
+    /** A member of someone's family: owner-only parts say who does them. */
+    val isMember: Boolean = false,
+    /** The family owner's name for a member ("Matt"); null when unknown. */
+    val familyOwnerName: String? = null,
 ) {
     val noConnections: Boolean get() = summary != null && connections.isEmpty()
 }

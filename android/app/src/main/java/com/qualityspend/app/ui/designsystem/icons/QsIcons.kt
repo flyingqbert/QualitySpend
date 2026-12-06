@@ -64,6 +64,12 @@ object QsIcons {
     )
     /** Retirement: a person in the plan ("Add a person", "Two people max"). */
     val Person = icon("Person", circle(12f, 8f, 4f), "M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6")
+    /** Family: two people (the Family row, members). */
+    val People = icon("People", circle(9f, 8f, 3.5f), "M2.5 20c1.2-3.6 3.6-5.5 6.5-5.5s5.3 1.9 6.5 5.5", "M15.5 4.8a3.5 3.5 0 0 1 0 6.4", "M18 14.9c1.6.8 2.8 2.5 3.5 5.1")
+    /** Family invite: the QR code (Scan QR code). */
+    val QrCode = icon("QrCode", rect(3.5f, 3.5f, 6.5f, 6.5f, 1f), rect(14f, 3.5f, 6.5f, 6.5f, 1f), rect(3.5f, 14f, 6.5f, 6.5f, 1f), "M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 20.5h.01M20.5 14h.01")
+    /** Share an invite (system share sheet). */
+    val Share = icon("Share", "M12 15V3.5", "m7.5 8 4.5-4.5L16.5 8", "M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5")
     val Search = icon("Search", circle(11f, 11f, 7f), "m20 20-3.5-3.5")
     val Sync = icon("Sync", "M20 12a8 8 0 1 1-2.34-5.66", "M20 4v5h-5")
     val Devices = icon("Devices", rect(2f, 4f, 14f, 10f, 1.5f), "M6 18h6", rect(17f, 8f, 5f, 12f, 1f))

@@ -14,6 +14,7 @@ import com.qualityspend.app.feature.budgets.BudgetsRoute as BudgetsScreenRoute
 import com.qualityspend.app.feature.categories.ManageCategoriesRoute as ManageCategoriesScreenRoute
 import com.qualityspend.app.feature.categories.NewCategoryRoute as NewCategoryScreenRoute
 import com.qualityspend.app.feature.common.toArg
+import com.qualityspend.app.feature.family.FamilyRoute as FamilyScreenRoute
 import com.qualityspend.app.feature.detail.TransactionDetailRoute as TransactionDetailScreenRoute
 import com.qualityspend.app.feature.overview.OverviewRoute as OverviewScreenRoute
 import com.qualityspend.app.feature.retirement.RetirementRoute as RetirementScreenRoute
@@ -28,7 +29,14 @@ import com.qualityspend.app.feature.transactions.TransactionsRoute as Transactio
  * see the NavController).
  */
 @Composable
-fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
+fun AppNavHost(
+    navController: NavHostController,
+    modifier: Modifier = Modifier,
+    /** Opens the shell's Join a family sheet. */
+    onJoinFamily: () -> Unit = {},
+    /** After joining or leaving a family: the shell resets navigation and reloads its badges. */
+    onDataSwapped: () -> Unit = { navController.resetToOverview() },
+) {
     NavHost(navController, startDestination = OverviewRoute, modifier = modifier) {
         // ---- Tabs ----
         composable<OverviewRoute> {
@@ -46,6 +54,7 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
                 onOpenCategory = { id, month ->
                     navController.navigateToTab(TransactionsRoute(categoryId = id, month = month.toArg()), restore = false)
                 },
+                onJoinFamily = onJoinFamily,
             )
         }
         composable<TransactionsRoute> {
@@ -68,6 +77,7 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
             AccountsScreenRoute(
                 onOpenRules = { navController.navigate(RulesRoute) },
                 onOpenCategories = { navController.navigate(ManageCategoriesRoute) },
+                onOpenFamily = { navController.navigate(FamilyRoute) },
             )
         }
 
@@ -76,6 +86,13 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
             TransactionDetailScreenRoute(
                 onBack = { navController.popBackStack() },
                 onOpenSplit = { id -> navController.navigate(SplitRoute(id)) },
+            )
+        }
+        composable<FamilyRoute> {
+            FamilyScreenRoute(
+                onBack = { navController.popBackStack() },
+                onJoin = onJoinFamily,
+                onLeft = onDataSwapped,
             )
         }
         composable<SplitRoute> { SplitScreenRoute(onBack = { navController.popBackStack() }) }
@@ -136,4 +153,15 @@ fun NavHostController.navigateToTab(route: Any, restore: Boolean = true) {
         launchSingleTop = true
         restoreState = restore
     }
+}
+
+/**
+ * After joining or leaving a family the whole data set changed (every repository cache was dropped): start over on
+ * Overview, which reloads, and forget every tab's saved back stack so no screen shows the old data.
+ */
+fun NavHostController.resetToOverview() {
+    navigate(OverviewRoute) { popUpTo(graph.id) { inclusive = true } }
+    clearBackStack<TransactionsRoute>()
+    clearBackStack<BudgetsRoute>()
+    clearBackStack<AccountsRoute>()
 }

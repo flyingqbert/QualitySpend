@@ -19,6 +19,9 @@ import com.qualityspend.shared.repo.ConnectionsRepository
 import com.qualityspend.shared.repo.GoalsRepository
 import com.qualityspend.shared.repo.OverviewRepository
 import com.qualityspend.shared.repo.RetirementRepository
+import com.qualityspend.shared.repo.SessionRepository
+import com.qualityspend.shared.model.FamilyCapabilities
+import com.qualityspend.shared.model.FamilyRole
 import com.qualityspend.shared.repo.TransactionsRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,6 +58,8 @@ class OverviewViewModel(
     private val goals: GoalsRepository,
     /** The Retirement card: read-only here, so no second view model (the goals one exists for its sheets). */
     private val retirement: RetirementRepository,
+    /** `me`: family capabilities (a member doesn't link or fix banks; an owner may join a family). */
+    private val session: SessionRepository,
 ) : ViewModel() {
 
     private val month = MutableStateFlow(clock.currentMonth())
@@ -65,11 +70,19 @@ class OverviewViewModel(
         month,
         categories.categories,
         local,
-        combine(plaid.state, goals.goals, retirement.retirement) { p, g, r -> Triple(p, g.value, r.value) },
-    ) { o, m, _, l, (p, g, r) ->
+        combine(plaid.state, goals.goals, retirement.retirement, session.me) { p, g, r, me -> Extras(p, g.value, r.value, me.value) },
+    ) { o, m, _, l, (p, g, r, me) ->
+        val caps = FamilyCapabilities.of(me)
+        val member = me?.role == FamilyRole.Member
         overviewUiState(
             o, m, clock.today(), clock.now(), categories::nameOf,
-            l.copy(linkPreparing = p.preparing, pendingPlaidLink = p.pending, message = l.message ?: p.message),
+            l.copy(
+                linkPreparing = p.preparing, pendingPlaidLink = p.pending, message = l.message ?: p.message,
+                canManageBanks = caps.canManageBanks,
+                canJoinFamily = caps.canJoinFamily,
+                isMember = member,
+                familyOwnerName = if (member) me?.familyOwnerName else null,
+            ),
             goals = g,
             retirement = r,
         )
@@ -92,8 +105,17 @@ class OverviewViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    private data class Extras(
+        val plaid: com.qualityspend.app.core.plaid.PlaidLinkState,
+        val goals: List<com.qualityspend.shared.model.SavingsGoal>?,
+        val retirement: com.qualityspend.shared.model.Retirement?,
+        val me: com.qualityspend.shared.model.Me?,
+    )
+
     init {
         refresh()
+        // Owner-only controls stay off until `me` says who this is.
+        if (session.me.value.value == null) viewModelScope.launch { session.refreshMe() }
         viewModelScope.launch { retirement.refresh() }
         viewModelScope.launch { categories.refresh() }
     }
@@ -110,8 +132,8 @@ class OverviewViewModel(
             OverviewAction.OpenMonthPicker -> local.update { it.copy(monthPickerOpen = true) }
             OverviewAction.CloseMonthPicker -> local.update { it.copy(monthPickerOpen = false) }
             is OverviewAction.PickMonth -> pickMonth(action.month)
-            OverviewAction.LinkBank -> plaid.link()
-            is OverviewAction.FixConnection -> plaid.fix(action.id)
+            OverviewAction.LinkBank -> if (state.value.canManageBanks) plaid.link()
+            is OverviewAction.FixConnection -> if (state.value.canManageBanks) plaid.fix(action.id)
             OverviewAction.PlaidLaunched -> plaid.launched()
             is OverviewAction.PlaidFinished -> {
                 plaid.finished(action.outcome)

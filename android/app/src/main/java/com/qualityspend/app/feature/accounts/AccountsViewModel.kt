@@ -18,6 +18,9 @@ import com.qualityspend.shared.repo.AppClock
 import com.qualityspend.shared.repo.CategoriesRepository
 import com.qualityspend.shared.repo.ConnectionsRepository
 import com.qualityspend.shared.repo.GoalsRepository
+import com.qualityspend.shared.repo.FamilyRepository
+import com.qualityspend.shared.model.FamilyCapabilities
+import com.qualityspend.shared.model.FamilyRole
 import com.qualityspend.shared.repo.RulesRepository
 import com.qualityspend.shared.repo.SessionRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,6 +51,8 @@ class AccountsViewModel(
     private val clock: AppClock,
     /** Savings goals: each account's "set aside" line and the settings sheet's Free to spend. */
     private val goals: GoalsRepository,
+    /** The Family row's count and Delete account's family wording. Owner-only controls gate on `session.me`. */
+    private val family: FamilyRepository,
 ) : ViewModel() {
 
     private val local = MutableStateFlow(AccountsUiState())
@@ -57,9 +62,17 @@ class AccountsViewModel(
         accountsUiState(conns, devices, ruleList, cats, clock.now(), goals = g.value) to g.value
     }
 
-    val state: StateFlow<AccountsUiState> = combine(sources, local, plaid.state) { (base, goalList), l, p ->
+    val state: StateFlow<AccountsUiState> = combine(sources, local, plaid.state, session.me, family.family) { (base, goalList), l, p, meL, fam ->
+        val me = meL.value
+        val caps = FamilyCapabilities.of(me)
+        val member = me?.role == FamilyRole.Member
         // `local` carries only screen-local bits; the mapped lists come from the repositories.
         base.copy(
+            canManageBanks = caps.canManageBanks,
+            canEditAccountSettings = caps.canEditAccountSettings,
+            isMember = member,
+            familyOwnerName = if (member) me?.familyOwnerName ?: fam.value?.owner?.displayName else null,
+            familyPeople = fam.value?.let { 1 + it.members.size },
             syncingAll = l.syncingAll,
             syncingItemId = l.syncingItemId,
             preparingLinkFor = p.preparing,
@@ -67,11 +80,14 @@ class AccountsViewModel(
             devicesExpandedOverride = l.devicesExpandedOverride,
             confirmSignOut = l.confirmSignOut,
             // Nothing to manage once every connection is gone.
-            manageAccountsOpen = l.manageAccountsOpen && base.connections.isNotEmpty(),
+            manageAccountsOpen = l.manageAccountsOpen && base.connections.isNotEmpty() && caps.canEditAccountSettings,
             devReset = l.devReset,
-            deleteAccount = l.deleteAccount,
-            accountSettingsForm = l.accountSettingsForm,
-            accountSettings = l.accountSettingsForm?.let { accountSettingsModel(it, connections.connections.value.value.orEmpty(), goalList) },
+            deleteAccount = l.deleteAccount?.copy(
+                deletesFamilyData = fam.value?.deleteAccountDeletesFamilyData == true,
+                memberOf = if (member) me?.familyOwnerName ?: fam.value?.owner?.displayName.orEmpty() else null,
+            ),
+            accountSettingsForm = l.accountSettingsForm?.takeIf { caps.canEditAccountSettings },
+            accountSettings = l.accountSettingsForm?.takeIf { caps.canEditAccountSettings }?.let { accountSettingsModel(it, connections.connections.value.value.orEmpty(), goalList) },
             message = l.message ?: p.message,
         )
     }.stateIn(
@@ -93,22 +109,27 @@ class AccountsViewModel(
         viewModelScope.launch { rules.refresh() }
         viewModelScope.launch { categories.refresh() }
         viewModelScope.launch { goals.refresh() }
+        viewModelScope.launch { family.refresh() }
+        // Owner-only controls stay off until `me` says who this is.
+        if (session.me.value.value == null) viewModelScope.launch { session.refreshMe() }
     }
+
+    private val capabilities: FamilyCapabilities get() = FamilyCapabilities.of(session.me.value.value)
 
     fun onAction(action: AccountsAction) {
         when (action) {
             AccountsAction.Retry -> load()
             AccountsAction.SyncAll -> syncAll()
             is AccountsAction.SyncNow -> syncNow(action.itemId)
-            is AccountsAction.FixConnection -> plaid.fix(action.itemId)
-            AccountsAction.LinkAnother -> plaid.link()
+            is AccountsAction.FixConnection -> if (capabilities.canManageBanks) plaid.fix(action.itemId)
+            AccountsAction.LinkAnother -> if (capabilities.canManageBanks) plaid.link()
             AccountsAction.PlaidLaunched -> plaid.launched()
             is AccountsAction.PlaidFinished -> plaid.finished(action.outcome)
             AccountsAction.ToggleDevices -> local.update { it.copy(devicesExpandedOverride = !state.value.devicesExpanded) }
             is AccountsAction.RequestSignOut -> local.update { it.copy(confirmSignOut = action.target) }
             AccountsAction.DismissSignOut -> local.update { it.copy(confirmSignOut = null) }
             AccountsAction.ConfirmSignOut -> confirmSignOut()
-            AccountsAction.OpenManageAccounts -> local.update { it.copy(manageAccountsOpen = true) }
+            AccountsAction.OpenManageAccounts -> if (capabilities.canEditAccountSettings) local.update { it.copy(manageAccountsOpen = true) }
             AccountsAction.CloseManageAccounts -> local.update { it.copy(manageAccountsOpen = false) }
             is AccountsAction.SetAccountShown -> setAccountShown(action.accountId, action.shown)
             AccountsAction.OpenDeleteAccount -> local.update { it.copy(deleteAccount = DeleteAccountForm()) }
@@ -119,6 +140,7 @@ class AccountsViewModel(
             is AccountsAction.EditDevReset -> local.update { if (it.devReset?.running == true) it else it.copy(devReset = action.form) }
             AccountsAction.ConfirmDevReset -> devReset()
             is AccountsAction.OpenAccountSettings -> {
+                if (!capabilities.canEditAccountSettings) return
                 val account = connections.connections.value.value.orEmpty().flatMap { it.accounts }.firstOrNull { it.id == action.accountId } ?: return
                 local.update { it.copy(accountSettingsForm = AccountSettingsForm(account.id, account.manualCreditLimit?.toPlainString().orEmpty())) }
             }

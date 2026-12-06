@@ -104,7 +104,7 @@ internal fun SummaryCard(s: MonthSummaryModel, onOpenRecent: (() -> Unit)?) {
 
 /** Re-auth surfaced first: warning tile, what's wrong, one tap to Plaid. */
 @Composable
-internal fun ReauthCard(conn: SyncRowModel, fixing: Boolean, onFix: () -> Unit) {
+internal fun ReauthCard(conn: SyncRowModel, fixing: Boolean, onFix: (() -> Unit)?, ownerName: String = "") {
     val c = QsTheme.colors
     QsCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -120,6 +120,11 @@ internal fun ReauthCard(conn: SyncRowModel, fixing: Boolean, onFix: () -> Unit) 
                     Text(stringResource(R.string.overview_reauth_title, conn.title), style = QsTheme.type.bodyStrong, color = c.ink, modifier = Modifier.semantics { heading() })
                     Text(stringResource(R.string.overview_reauth_body), style = QsTheme.type.caption, color = c.muted)
                 }
+            }
+            // A family member: the owner reconnects it.
+            if (onFix == null) {
+                Text(stringResource(R.string.family_owner_fixes, ownerName), style = QsTheme.type.caption, color = c.ink)
+                return@Column
             }
             QsPrimaryButton(
                 stringResource(R.string.overview_reauth_action),
@@ -267,7 +272,7 @@ internal fun RetirementCard(card: RetirementCardModel, onOpen: () -> Unit, onAdd
 }
 
 @Composable
-internal fun SyncCard(connections: List<SyncRowModel>, preparing: LinkTarget?, onOpenAccounts: () -> Unit, onFix: (String) -> Unit) {
+internal fun SyncCard(connections: List<SyncRowModel>, preparing: LinkTarget?, onOpenAccounts: () -> Unit, onFix: ((String) -> Unit)?) {
     val c = QsTheme.colors
     val sectionLabel = stringResource(R.string.overview_sync_section)
     QsListCard(connections, Modifier.semantics { contentDescription = sectionLabel }) { conn ->
@@ -281,7 +286,7 @@ internal fun SyncCard(connections: List<SyncRowModel>, preparing: LinkTarget?, o
                 Text(conn.title, style = QsTheme.type.bodyMedium, color = c.ink)
                 ConnectionStatusText(conn.state, detail = conn.detail, compact = true)
             }
-            if (conn.state == ConnectionState.NeedsReauth) {
+            if (conn.state == ConnectionState.NeedsReauth && onFix != null) {
                 QsSecondaryButton(
                     stringResource(R.string.overview_fix),
                     onClick = { onFix(conn.id) },

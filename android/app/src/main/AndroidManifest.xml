@@ -16,6 +16,9 @@
         android:theme="@style/Theme.QualitySpend"
         tools:targetApi="36">
 
+        <!-- The QR code scanner (Join a family) is a Play services module: fetch it at install, not on first scan. -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -31,6 +34,14 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="qualityspend.firebaseapp.com" android:pathPrefix="/__/auth/links" />
+            </intent-filter>
+            <!-- Family invite links (the QR's payload): https://qualityspend.web.app/join?code=ABCDEFGH opens the join sheet.
+                 assetlinks.json comes with the web phase; until then Android asks which app opens it. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="qualityspend.web.app" android:path="/join" />
             </intent-filter>
         </activity>
     </application>

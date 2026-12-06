@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -38,6 +39,8 @@ import com.qualityspend.app.ui.designsystem.components.ConnectionState
 import com.qualityspend.app.ui.designsystem.components.ErrorState
 import com.qualityspend.app.ui.designsystem.components.InlineErrorBanner
 import com.qualityspend.app.ui.designsystem.components.LinkBankCard
+import com.qualityspend.app.ui.designsystem.components.EmptyState
+import com.qualityspend.app.ui.designsystem.components.QsTextButton
 import com.qualityspend.app.ui.designsystem.components.QsTopBar
 import com.qualityspend.app.ui.designsystem.components.SyncRefreshBox
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
@@ -66,6 +69,8 @@ fun OverviewRoute(
     onOpenRetirement: () -> Unit = {},
     /** The Retirement card before setup: "Add a person" (the wizard). */
     onAddRetirementPerson: () -> Unit = {},
+    /** "Have an invite code?" on the no-bank card: the shell's Join a family sheet. */
+    onJoinFamily: () -> Unit = {},
     vm: OverviewViewModel = koinViewModel(),
     goalsVm: GoalsViewModel = koinViewModel { parametersOf(false) },
 ) {
@@ -87,6 +92,7 @@ fun OverviewRoute(
         onOpenSaving = onOpenSaving,
         onOpenRetirement = onOpenRetirement,
         onAddRetirementPerson = onAddRetirementPerson,
+        onJoinFamily = onJoinFamily,
     )
     GoalSheets(goals, goalsVm::onAction)
     if (state.monthPickerOpen) MonthPickerSheet(state, vm::onAction)
@@ -123,7 +129,10 @@ fun OverviewScreen(
     onOpenSaving: () -> Unit = onOpenBudgets,
     onOpenRetirement: () -> Unit = {},
     onAddRetirementPerson: () -> Unit = {},
+    /** "Have an invite code?": the shell's Join a family sheet. */
+    onJoinFamily: () -> Unit = {},
 ) {
+    val ownerName = state.familyOwnerName ?: stringResource(R.string.family_owner_fallback)
     Column(modifier.fillMaxSize()) {
         QsTopBar(stringResource(R.string.overview_title)) {
             if (state.monthLabel.isNotEmpty()) MonthButton(state.monthLabel, state.monthTitle) { onAction(OverviewAction.OpenMonthPicker) }
@@ -136,23 +145,47 @@ fun OverviewScreen(
                 when {
                     state.loading -> OverviewSkeleton()
                     state.error != null -> ErrorState(state.error, onRetry = { onAction(OverviewAction.Retry) })
-                    state.noConnections -> LinkBankCard(onLink = { onAction(OverviewAction.LinkBank) }, preparing = state.linkPreparing == LinkTarget.NewAccount)
+                    state.noConnections -> NoBankCard(state, ownerName, onLink = { onAction(OverviewAction.LinkBank) }, onJoinFamily = onJoinFamily)
                     else -> {
                         state.staleError?.let { InlineErrorBanner(it, onRetry = { onAction(OverviewAction.Retry) }) }
                         // A paused connection is the most urgent thing here: first, with the fix one tap away.
                         state.connections.filter { it.state == ConnectionState.NeedsReauth }.forEach { conn ->
-                            ReauthCard(conn, fixing = state.linkPreparing == LinkTarget.Fix(conn.id), onFix = { onAction(OverviewAction.FixConnection(conn.id)) })
+                            ReauthCard(
+                                conn, fixing = state.linkPreparing == LinkTarget.Fix(conn.id),
+                                onFix = if (state.canManageBanks) ({ onAction(OverviewAction.FixConnection(conn.id)) }) else null,
+                                ownerName = ownerName,
+                            )
                         }
                         state.summary?.let { SummaryCard(it, onOpenRecent = if (state.isCurrentMonth) ({ onAction(OverviewAction.OpenRecent) }) else null) }
                         TopCategoriesCard(state, onOpenBudgets, onOpenCategory)
                         if (state.goals.isNotEmpty()) SavingCard(state.goals, state.savingTotal, onOpenSaving, onOpenGoal, state.savingSaved, state.savingGoal)
                         ReviewCard(state, onAction, onOpenTransaction, onOpenReviewList = { state.month?.let(onOpenReviewList) }, onOpenAllReview = { onOpenReviewList(null) })
                         state.retirement?.let { RetirementCard(it, onOpenRetirement, onAddRetirementPerson) }
-                        if (state.connections.isNotEmpty()) SyncCard(state.connections, state.linkPreparing, onOpenAccounts) { onAction(OverviewAction.FixConnection(it)) }
+                        if (state.connections.isNotEmpty()) {
+                            SyncCard(state.connections, state.linkPreparing, onOpenAccounts, if (state.canManageBanks) ({ onAction(OverviewAction.FixConnection(it)) }) else null)
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * Nothing linked yet. An owner: Link your bank, and (while they may join one) "Have an invite code?" so a new spouse
+ * finds Join a family. A member: the owner links banks. While `me` loads: nothing owner-only.
+ */
+@Composable
+private fun NoBankCard(state: OverviewUiState, ownerName: String, onLink: () -> Unit, onJoinFamily: () -> Unit) {
+    when {
+        state.canManageBanks -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            LinkBankCard(onLink = onLink, preparing = state.linkPreparing == LinkTarget.NewAccount)
+            if (state.canJoinFamily) {
+                QsTextButton(stringResource(R.string.family_have_code), onJoinFamily, Modifier.fillMaxWidth(), icon = QsIcons.QrCode)
+            }
+        }
+        state.isMember -> EmptyState(stringResource(R.string.family_no_bank_title), stringResource(R.string.family_no_bank_body, ownerName), icon = QsIcons.Bank)
+        else -> OverviewSkeleton()
     }
 }
 

@@ -34,6 +34,8 @@ import kotlin.reflect.KClass
 @Serializable data class NewCategoryRoute(val assignToTransactionId: String? = null)
 /** The retirement calculator: chart, person cards and the docked income + return sliders (the dock replaces the tab bar). */
 @Serializable data object RetirementRoute
+/** Accounts › Family: members, invites, leave. */
+@Serializable data object FamilyRoute
 /** Retirement's Add person wizard (5 steps + review); Save returns to Retirement. */
 @Serializable data object AddRetirementPersonRoute
 

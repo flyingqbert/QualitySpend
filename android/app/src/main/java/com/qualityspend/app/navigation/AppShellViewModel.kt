@@ -29,6 +29,11 @@ class AppShellViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), transactions.reviewQueue.value.count)
 
     init {
+        refresh()
+    }
+
+    /** Reload the badges (after joining or leaving a family swapped the whole data set). */
+    fun refresh() {
         viewModelScope.launch { transactions.refreshReviewQueue() }
         viewModelScope.launch { connections.refresh() }
     }

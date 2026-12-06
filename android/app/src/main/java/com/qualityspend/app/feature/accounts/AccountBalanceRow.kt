@@ -47,7 +47,7 @@ import com.qualityspend.app.ui.designsystem.components.OverByText
 
 /** "Accounts in QualitySpend": a summary, one balance row per active account, and the Manage button. */
 @Composable
-internal fun AccountsInQualitySpendCard(state: AccountsUiState, onManage: () -> Unit, modifier: Modifier = Modifier, onOpenAccount: ((String) -> Unit)? = null) {
+internal fun AccountsInQualitySpendCard(state: AccountsUiState, onManage: (() -> Unit)?, modifier: Modifier = Modifier, onOpenAccount: ((String) -> Unit)? = null) {
     val c = QsTheme.colors
     QsCard(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -64,9 +64,12 @@ internal fun AccountsInQualitySpendCard(state: AccountsUiState, onManage: () -> 
                     QsDivider()
                 }
             }
-            QsSecondaryButton(
-                stringResource(R.string.accounts_manage), onManage, Modifier.fillMaxWidth(), accessibilityLabel = state.manageAccountsLabel,
-            )
+            // Null for a family member: the owner picks which accounts show.
+            if (onManage != null) {
+                QsSecondaryButton(
+                    stringResource(R.string.accounts_manage), onManage, Modifier.fillMaxWidth(), accessibilityLabel = state.manageAccountsLabel,
+                )
+            }
         }
     }
 }

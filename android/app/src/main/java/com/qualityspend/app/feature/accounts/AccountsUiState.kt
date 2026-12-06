@@ -110,6 +110,16 @@ data class AccountsUiState(
     val accountSettingsForm: AccountSettingsForm? = null,
     /** The open account settings sheet, built from [accountSettingsForm] and the account. */
     val accountSettings: AccountSettingsModel? = null,
+    /** Family capabilities (`FamilyCapabilities.of(me)`; all off while `me` loads): Link, Fix connection. */
+    val canManageBanks: Boolean = true,
+    /** Manage Plaid accounts (show/hide) and each account's settings sheet. */
+    val canEditAccountSettings: Boolean = true,
+    /** A member of someone's family: the owner-only parts say who does them. */
+    val isMember: Boolean = false,
+    /** The family owner's name for a member ("Matt"); null when unknown. */
+    val familyOwnerName: String? = null,
+    /** People in the family, owner included (the Family row's count); null until loaded. */
+    val familyPeople: Int? = null,
 )
 
 /** What's typed in the account settings sheet. */
@@ -161,7 +171,13 @@ fun accountSettingsModel(form: AccountSettingsForm, connections: List<Connection
 /** Debug-only reset sheet: what else to remove, and whether the reset is running. */
 @Immutable
 /** Delete account sheet: [deleting] while the server removes everything (then this device signs out). */
-data class DeleteAccountForm(val deleting: Boolean = false)
+data class DeleteAccountForm(
+    val deleting: Boolean = false,
+    /** An owner with members: the family's data goes too (`Family.deleteAccountDeletesFamilyData`). */
+    val deletesFamilyData: Boolean = false,
+    /** A member: only their sign-in goes; the family's data stays with this owner ("Matt", or "" if unknown). */
+    val memberOf: String? = null,
+)
 
 data class DevResetForm(val removeRules: Boolean = false, val removeLabels: Boolean = false, val running: Boolean = false)
 

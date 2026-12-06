@@ -402,6 +402,21 @@ fun CatalogStepper() = CatalogPage("Stepper & dialog") {
     )
 }
 
+/** Family: the neutral role chips on a person row, and the invite QR (dark on a light tile in both themes). */
+@Composable
+fun CatalogFamily() = CatalogPage("Family") {
+    Caption("Role chips")
+    androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        com.qualityspend.app.ui.designsystem.components.RoleChip("You")
+        com.qualityspend.app.ui.designsystem.components.RoleChip("Owner")
+    }
+    Caption("Invite QR code")
+    com.qualityspend.app.ui.designsystem.components.QrCodeImage(
+        "https://qualityspend.web.app/join?code=K7MP2QXR", "QR code with the invite link",
+        Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally),
+    )
+}
+
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P1() = QualitySpendTheme { CatalogButtons() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P2() = QualitySpendTheme { CatalogChips() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P3() = QualitySpendTheme { CatalogRows() }
@@ -413,3 +428,4 @@ fun CatalogStepper() = CatalogPage("Stepper & dialog") {
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P9() = QualitySpendTheme { CatalogMonthPicker() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P10() = QualitySpendTheme { CatalogMonthPickerSheet() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P11() = QualitySpendTheme { CatalogStepper() }
+@Preview(widthDp = 390, heightDp = 844) @Composable private fun P12() = QualitySpendTheme { CatalogFamily() }

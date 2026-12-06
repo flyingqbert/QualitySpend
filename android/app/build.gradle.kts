@@ -114,6 +114,8 @@ dependencies {
     implementation(libs.googleid)
 
     implementation(libs.plaid.link)
+    implementation(libs.zxing.core)
+    implementation(libs.code.scanner)
 
     constraints {
         implementation(libs.okhttp) { version { strictly(libs.versions.okhttp.get()) }; because("okhttp 5.5+ needs compileSdk 37 (AGP 9)") }

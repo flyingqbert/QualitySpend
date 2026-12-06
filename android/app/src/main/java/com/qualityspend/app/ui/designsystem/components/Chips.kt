@@ -120,6 +120,13 @@ fun PaidFromChip(text: String, modifier: Modifier = Modifier) {
     StaticChip(text, c.surface, c.ink, c.hairline, ChipBorder.Solid, modifier, icon = QsIcons.Savings)
 }
 
+/** A person's role in a family ("You", "Owner"): neutral, words only (like Split / labels, without an icon). */
+@Composable
+fun RoleChip(text: String, modifier: Modifier = Modifier) {
+    val c = QsTheme.colors
+    StaticChip(text, c.surface, c.ink, c.hairline, ChipBorder.Solid, modifier)
+}
+
 /** "Example state" pill on placeholder cards. */
 @Composable
 fun ExampleStateChip(modifier: Modifier = Modifier) {
