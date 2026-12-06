@@ -7,7 +7,8 @@
 #
 #   ./deploy/alerts.sh                         # alerts go to your gcloud account's email
 #   ALERT_EMAIL=someone@example.com ./deploy/alerts.sh
-#   ./deploy/alerts.sh --test                  # also writes one ERROR log, so you get a test email within ~5 min
+#   ./deploy/alerts.sh --test                  # only writes one ERROR log: a test email within ~5 min (run it a few
+#                                              # minutes after setting up; new alerts need that long to start)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -28,6 +29,21 @@ api() { # method, path, [json body]: Cloud Monitoring REST (email channels aren'
 json() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
 
 [[ -n "$ALERT_EMAIL" ]] || { echo "Set ALERT_EMAIL." >&2; exit 1; }
+
+if [[ "${1:-}" == "--test" ]]; then
+  # Test only: changes nothing else. A just-created or just-updated log alert needs a few minutes before it
+  # sees new entries, so run this a few minutes after setting up.
+  step "Test: writing one ERROR log as the API (expect an email within ~5 minutes)"
+  curl -sf -X POST "https://logging.googleapis.com/v2/entries:write" \
+    -H "Authorization: Bearer $(gcloud auth print-access-token)" -H "Content-Type: application/json" -d "{
+      \"logName\": \"projects/$PROJECT/logs/alerts-test\",
+      \"resource\": {\"type\": \"cloud_run_revision\", \"labels\": {\"project_id\": \"$PROJECT\", \"service_name\": \"$SERVICE\",
+        \"location\": \"$REGION\", \"revision_name\": \"alerts-test\", \"configuration_name\": \"$SERVICE\"}},
+      \"entries\": [{\"severity\": \"ERROR\", \"textPayload\": \"Test alert from deploy/alerts.sh --test (ignore)\"}]}" >/dev/null
+  echo "written"
+  exit 0
+fi
+
 HOST="$SERVICE-$(g projects describe "$PROJECT" --format='value(projectNumber)').$REGION.run.app"
 
 step "Email channel ($ALERT_EMAIL)"
@@ -103,14 +119,4 @@ policy "$ERROR_POLICY" "$(cat <<EOF
 EOF
 )"
 
-if [[ "${1:-}" == "--test" ]]; then
-  step "Test: writing one ERROR log as the API (expect an email within ~5 minutes)"
-  curl -sf -X POST "https://logging.googleapis.com/v2/entries:write" \
-    -H "Authorization: Bearer $(gcloud auth print-access-token)" -H "Content-Type: application/json" -d "{
-      \"logName\": \"projects/$PROJECT/logs/alerts-test\",
-      \"resource\": {\"type\": \"cloud_run_revision\", \"labels\": {\"project_id\": \"$PROJECT\", \"service_name\": \"$SERVICE\",
-        \"location\": \"$REGION\", \"revision_name\": \"alerts-test\", \"configuration_name\": \"$SERVICE\"}},
-      \"entries\": [{\"severity\": \"ERROR\", \"textPayload\": \"Test alert from deploy/alerts.sh --test (ignore)\"}]}" >/dev/null
-  echo "written"
-fi
 echo "Done."
