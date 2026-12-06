@@ -13,10 +13,18 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * [allowedEmails]: ALLOWED_EMAILS, lower-case. When not empty, only those (verified) emails may create an account;
- * people who already have one are never turned away. Empty: anyone may sign up (local development).
+ * [allowedEmails]: ALLOWED_EMAILS, lower-case. When not empty, only those (verified) emails, and verified emails with
+ * a pending family invite, may create an account; people who already have one are never turned away. Empty: anyone
+ * may sign up (local development).
  */
-class UserService(private val db: Db, private val allowedEmails: Set<String> = emptySet()) {
+class UserService(
+    private val db: Db,
+    private val allowedEmails: Set<String> = emptySet(),
+    private val clock: java.time.Clock = java.time.Clock.systemUTC(),
+) {
+
+    /** Who signed in: [personId]; [familyOwnerId] when they're a family member; their stored time zone. */
+    data class Person(val personId: UUID, val familyOwnerId: UUID?, val zone: String?)
 
     /**
      * True when this account was deleted after the token's sign-in (another device, or this one, still
@@ -27,6 +35,17 @@ class UserService(private val db: Db, private val allowedEmails: Set<String> = e
             it.instantOrNull("deleted_at")
         } ?: return@tx false
         auth.authTime == null || !auth.authTime.isAfter(deletedAt)
+    }
+
+    /**
+     * [upsertWithZone], plus the person's family: one transaction per request. The time zone is the person's own,
+     * even in a family.
+     */
+    suspend fun resolve(auth: AuthUser, zone: String?): Person = db.tx {
+        val (id, stored) = findOrCreate(auth)
+        if (zone != null && zone != stored) update("UPDATE users SET time_zone = ? WHERE id = ?", zone, id)
+        val owner = one("SELECT owner_id FROM family_members WHERE member_id = ?", id) { it.uuid("owner_id") }
+        Person(id, owner, zone ?: stored)
     }
 
     /** Returns our user id for this Firebase account, creating the user (and starter categories) the first time. */
@@ -42,8 +61,20 @@ class UserService(private val db: Db, private val allowedEmails: Set<String> = e
         id to (zone ?: stored)
     }
 
-    private fun mayCreate(auth: AuthUser): Boolean =
-        allowedEmails.isEmpty() || (auth.emailVerified && auth.email?.trim()?.lowercase() in allowedEmails)
+    /**
+     * Anyone (no list), a listed verified email, or a verified email with an unused, unexpired family invite from an
+     * owner whose own email is listed (so someone who got in by invite can't leave, own a family and invite anyone).
+     */
+    private fun Tx.mayCreate(auth: AuthUser): Boolean {
+        if (allowedEmails.isEmpty()) return true
+        val email = auth.email?.trim()?.lowercase()?.takeIf { auth.emailVerified } ?: return false
+        return email in allowedEmails ||
+            exists(
+                """SELECT 1 FROM family_invites i JOIN users u ON u.id = i.owner_id
+                   WHERE i.email = ? AND i.used_at IS NULL AND i.expires_at > ? AND lower(trim(u.email)) = ANY(?)""",
+                email, clock.instant(), texts(allowedEmails),
+            )
+    }
 
     /** The user's id and stored time zone, creating the user (no zone yet) the first time. */
     private fun com.qualityspend.db.Tx.findOrCreate(auth: AuthUser): Pair<UUID, String?> =
@@ -139,12 +170,14 @@ class UserService(private val db: Db, private val allowedEmails: Set<String> = e
         )
     }
 
-    private fun Tx.seedStarterCategories(userId: UUID) {
-        StarterCategories.all.forEachIndexed { i, c ->
-            update(
-                "INSERT INTO categories (user_id, name, position, default_key) VALUES (?, ?, ?, ?)",
-                userId, c.name, i, c.key,
-            )
-        }
+}
+
+/** A new (or freshly emptied) account's starting categories. */
+internal fun Tx.seedStarterCategories(userId: UUID) {
+    StarterCategories.all.forEachIndexed { i, c ->
+        update(
+            "INSERT INTO categories (user_id, name, position, default_key) VALUES (?, ?, ?, ?)",
+            userId, c.name, i, c.key,
+        )
     }
 }

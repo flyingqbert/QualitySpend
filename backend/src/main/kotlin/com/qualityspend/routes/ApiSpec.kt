@@ -23,6 +23,10 @@ import com.qualityspend.shared.api.CategoryDto
 import com.qualityspend.shared.api.ConnectionDto
 import com.qualityspend.shared.api.CreateCategoryRequest
 import com.qualityspend.shared.api.CreateGoalRequest
+import com.qualityspend.shared.api.CreateInviteRequest
+import com.qualityspend.shared.api.CreatedInviteDto
+import com.qualityspend.shared.api.FamilyDto
+import com.qualityspend.shared.api.JoinFamilyRequest
 import com.qualityspend.shared.api.CreateLabelRequest
 import com.qualityspend.shared.api.CreateRetirementPersonRequest
 import com.qualityspend.shared.api.DevResetRequest
@@ -114,27 +118,47 @@ private val paging = listOf(
 
 val API_ENDPOINTS: List<Endpoint> = listOf(
     // ---------- Account & devices
-    Endpoint("GET", "/v1/me", "Who's signed in, on which device", response = serializer<MeResponse>()),
-    Endpoint("DELETE", "/v1/me", "Delete the account: ends every bank connection at Plaid and deletes all of the user's data"),
+    Endpoint("GET", "/v1/me", "Who's signed in, on which device, and their family role", response = serializer<MeResponse>()),
+    Endpoint(
+        "DELETE", "/v1/me",
+        "Delete the account: ends every bank connection at Plaid and deletes all of the person's data (a family member: only themselves; an owner with members: the family's data)",
+    ),
     Endpoint("GET", "/v1/devices", "Signed-in devices", response = serializer<List<DeviceDto>>()),
     Endpoint("DELETE", "/v1/devices/{id}", "Sign one device out"),
     Endpoint("POST", "/v1/devices/sign-out-others", "Sign out every other device", response = serializer<SignOutOthersResponse>()),
+
+    // ---------- Family (the signed-in person's family; data stays owned by the owner)
+    Endpoint("GET", "/v1/family", "The caller's role, the owner, members and (owner only) pending invites", response = serializer<FamilyDto>()),
+    Endpoint(
+        "POST", "/v1/family/invites", "Invite an email (replaces its pending invite); the code is returned only here",
+        request = serializer<CreateInviteRequest>(), response = serializer<CreatedInviteDto>(), status = 201,
+        conflicts = listOf("already_member"), ownerOnly = true,
+    ),
+    Endpoint("DELETE", "/v1/family/invites/{id}", "Withdraw a pending invite", ownerOnly = true),
+    Endpoint("DELETE", "/v1/family/members/{personId}", "Remove a member (they get a fresh, empty account)", ownerOnly = true),
+    Endpoint(
+        "POST", "/v1/family/join",
+        "Join with an invite code for the caller's verified email; deletes the caller's own data. 404 invalid_code for a bad, expired, used or other-email code",
+        request = serializer<JoinFamilyRequest>(), response = serializer<FamilyDto>(), notFound = true,
+        conflicts = listOf("has_banks", "has_members", "already_member"), rateLimited = true,
+    ),
+    Endpoint("POST", "/v1/family/leave", "Leave the family (a member): back to a fresh, empty account", conflicts = listOf("not_member")),
 
     // ---------- Plaid connections
     Endpoint("GET", "/v1/connections", "Linked banks, their accounts (with Free to spend) and status", response = serializer<List<ConnectionDto>>()),
     Endpoint(
         "POST", "/v1/plaid/link-token", "Token for opening Plaid Link (itemId set: fix a connection; platform web: adds the server's OAuth redirect URI)",
-        request = serializer<LinkTokenRequest>(), response = serializer<LinkTokenResponse>(), plaid = true,
+        request = serializer<LinkTokenRequest>(), response = serializer<LinkTokenResponse>(), plaid = true, ownerOnly = true,
     ),
     Endpoint(
         "POST", "/v1/plaid/exchange", "Finish linking with Link's publicToken",
         request = serializer<ExchangeRequest>(), response = serializer<ConnectionDto>(), status = 201,
-        conflicts = listOf("already_linked"), plaid = true,
+        conflicts = listOf("already_linked"), plaid = true, ownerOnly = true,
     ),
-    Endpoint("PATCH", "/v1/accounts/{id}", "Show / count in Overview / typed-in credit limit", request = serializer<AccountUpdate>(), response = serializer<AccountDto>()),
+    Endpoint("PATCH", "/v1/accounts/{id}", "Show / count in Overview / typed-in credit limit", request = serializer<AccountUpdate>(), response = serializer<AccountDto>(), ownerOnly = true),
     Endpoint("POST", "/v1/connections/{id}/sync", "Sync now", response = serializer<SyncResultDto>(), conflicts = listOf("needs_reauth"), plaid = true),
-    Endpoint("POST", "/v1/connections/{id}/reauth-complete", "Call after Plaid Link update mode succeeds", response = serializer<ConnectionDto>()),
-    Endpoint("DELETE", "/v1/connections/{id}", "Unlink a bank and delete its data"),
+    Endpoint("POST", "/v1/connections/{id}/reauth-complete", "Call after Plaid Link update mode succeeds", response = serializer<ConnectionDto>(), ownerOnly = true),
+    Endpoint("DELETE", "/v1/connections/{id}", "Unlink a bank and delete its data", ownerOnly = true),
 
     // ---------- Transactions
     Endpoint(

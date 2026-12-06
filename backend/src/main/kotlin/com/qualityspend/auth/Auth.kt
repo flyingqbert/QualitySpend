@@ -41,11 +41,32 @@ data class AuthUser(
     val emailVerified: Boolean = false,
 )
 
+/** A family member's part: [Owner] of their own data (also everyone not in a family), or [Member] of someone's. */
+enum class FamilyRole(val wire: String) { Owner("owner"), Member("member") }
+
 /**
- * The signed-in user and the device they are calling from, resolved once per request. [zone] is the
- * caller's time zone (X-Time-Zone), for anything that depends on "which month" it is.
+ * The signed-in person and the device they are calling from, resolved once per request.
+ *
+ * [userId] is the **data owner**: the person themselves, or for a family member the family's owner, so every
+ * user-owned query reads and writes the family's data unchanged. [personId] is who actually signed in: devices,
+ * time zone, sign-out and Delete account are per person. [zone] is the caller's time zone (X-Time-Zone), for
+ * anything that depends on "which month" it is.
  */
-data class UserContext(val userId: UUID, val deviceId: UUID, val auth: AuthUser, val zone: ZoneId = ZoneOffset.UTC)
+data class UserContext(
+    val userId: UUID,
+    val deviceId: UUID,
+    val auth: AuthUser,
+    val zone: ZoneId = ZoneOffset.UTC,
+    val personId: UUID = userId,
+    val role: FamilyRole = FamilyRole.Owner,
+) {
+    /** Owner-only routes (Plaid links, account flags, family management): a member gets 403 `owner_only`. */
+    fun requireOwner() {
+        if (role != FamilyRole.Owner) {
+            throw ApiException(HttpStatusCode.Forbidden, "owner_only", "Only the family's owner can do this")
+        }
+    }
+}
 
 const val AUTH_FIREBASE = "firebase"
 const val AUTH_DEV = "dev"
@@ -108,7 +129,7 @@ fun authProviders(devAuthEnabled: Boolean): Array<String> =
 private val UserContextKey = AttributeKey<UserContext>("UserContext")
 
 /**
- * After sign-in is checked: find or create the user, then record the calling device.
+ * After sign-in is checked: find or create the user (and their family, if any), then record the calling device.
  * Clients send X-Device-Id (a random id made at install), X-Device-Name, X-Device-Platform and
  * X-Time-Zone (an IANA id such as America/Chicago; remembered on the user, so a request without it uses
  * the last one sent, else UTC).
@@ -129,11 +150,16 @@ fun userContextPlugin(users: UserService) = createRouteScopedPlugin("UserContext
             throw ApiException(HttpStatusCode.Unauthorized, "account_deleted", "This account was deleted. Sign in to start a new one.")
         }
         // The zone is remembered on the user (the savings job needs it); without the header, the stored one is used.
-        val (userId, storedZone) = users.upsertWithZone(auth, sentZone?.id)
-        val zone = storedZone?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneOffset.UTC
-        val deviceId = users.touchDevice(userId, clientDeviceId, name, platform, auth.authTime)
+        val person = users.resolve(auth, sentZone?.id)
+        val zone = person.zone?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneOffset.UTC
+        // Devices are the person's own, never the family owner's.
+        val deviceId = users.touchDevice(person.personId, clientDeviceId, name, platform, auth.authTime)
             ?: throw ApiException(HttpStatusCode.Unauthorized, "device_signed_out", "This device was signed out. Sign in again.")
-        call.attributes.put(UserContextKey, UserContext(userId, deviceId, auth, zone))
+        val role = if (person.familyOwnerId != null) FamilyRole.Member else FamilyRole.Owner
+        call.attributes.put(
+            UserContextKey,
+            UserContext(person.familyOwnerId ?: person.personId, deviceId, auth, zone, person.personId, role),
+        )
     }
 }
 

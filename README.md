@@ -87,8 +87,13 @@ and request changes are additive only (new fields with defaults); anything break
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/health` | Server and database are up |
-| GET | `/v1/me` | Who's signed in, on which device |
-| DELETE | `/v1/me` | Delete account: ends every bank connection at Plaid and deletes all of the user's data. Older tokens for that sign-in then get 401 `account_deleted`; a new sign-in starts a fresh account |
+| GET | `/v1/me` | Who's signed in, on which device; `role` (`owner` / `member`) and, for a member, `familyOwnerName` |
+| DELETE | `/v1/me` | Delete account: ends every bank connection at Plaid and deletes all of the person's data. Older tokens for that sign-in then get 401 `account_deleted`; a new sign-in starts a fresh account. A family member deletes only themselves; an owner with members deletes the family's data (members get a fresh, empty account) |
+| GET | `/v1/family` | Family: the caller's `role`, the `owner`, `members` (`isYou`, `joinedAt`) and, for the owner, pending `invites`. A member reads and edits the owner's data (every route below acts on it), except the **owner-only** routes (403 `owner_only`): Plaid link/exchange, reauth-complete, unlinking, `PATCH /v1/accounts/{id}`, and family invites/removal |
+| POST | `/v1/family/invites` | Owner: invite an `email` (replaces its pending invite; 409 `already_member`). Returns `code` (`ABCD-EFGH`, shown only now; only its hash is stored) and `joinUrl` (the QR). Expires in 7 days. A verified email with a pending invite may sign up even when it isn't in `ALLOWED_EMAILS` |
+| DELETE | `/v1/family/invites/{id}`, `/v1/family/members/{personId}` | Owner: withdraw an invite / remove a member (they get a fresh, empty account) |
+| POST | `/v1/family/join` | `code` (any case, dash optional) for the caller's verified email. 404 `invalid_code` for a bad, expired, used or other-email code; 409 `has_banks` (unlink banks first), `has_members`, `already_member`; 429 past 3 tries a second. Deletes the joiner's own data, in one transaction with the membership. Returns the family |
+| POST | `/v1/family/leave` | Member: leave; back to a fresh, empty account (409 `not_member` otherwise) |
 | GET | `/v1/devices` | Signed-in devices |
 | DELETE | `/v1/devices/{id}` | Sign one device out |
 | POST | `/v1/devices/sign-out-others` | Sign out every other device |

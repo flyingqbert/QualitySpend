@@ -23,6 +23,8 @@ import com.qualityspend.shared.api.UpdateGoalRequest
 import com.qualityspend.shared.api.RestoreTransactionsRequest
 import com.qualityspend.shared.api.CreateCategoryRequest
 import com.qualityspend.shared.api.CreateLabelRequest
+import com.qualityspend.shared.api.CreateInviteRequest
+import com.qualityspend.shared.api.JoinFamilyRequest
 import com.qualityspend.shared.api.ExchangeRequest
 import com.qualityspend.shared.api.LinkTokenRequest
 import com.qualityspend.shared.api.MeResponse
@@ -62,6 +64,7 @@ fun Route.apiRoutes(s: Services) {
         install(userContextPlugin(s.users))
         route("/v1") {
             accountRoutes(s)
+            familyRoutes(s)
             connectionRoutes(s)
             transactionRoutes(s)
             categoryRoutes(s)
@@ -84,41 +87,82 @@ fun Route.apiRoutes(s: Services) {
 }
 
 private fun Route.accountRoutes(s: Services) {
+    // Everything here is the signed-in person's own (personId), not the family's data owner's.
     get("/me") {
         val c = call.ctx
-        call.respond(MeResponse(c.userId.toString(), c.auth.email, c.auth.name, c.deviceId.toString()))
+        call.respond(
+            MeResponse(c.personId.toString(), c.auth.email, c.auth.name, c.deviceId.toString(), c.role.wire, s.family.ownerName(c)),
+        )
     }
-    // Delete account: ends bank connections at Plaid and deletes everything this user owns.
+    // Delete account: ends bank connections at Plaid and deletes everything this person owns. A member deletes only
+    // themselves; an owner with members deletes the family's data (members get a fresh account).
     delete("/me") {
-        s.accountDeletion.delete(call.ctx.userId, call.ctx.auth)
+        s.accountDeletion.delete(call.ctx.personId, call.ctx.auth)
         call.respond(HttpStatusCode.NoContent)
     }
-    get("/devices") { call.respond(s.users.listDevices(call.ctx.userId, call.ctx.deviceId)) }
+    get("/devices") { call.respond(s.users.listDevices(call.ctx.personId, call.ctx.deviceId)) }
     delete("/devices/{id}") {
-        s.users.revokeDevice(call.ctx.userId, call.idParam())
+        s.users.revokeDevice(call.ctx.personId, call.idParam())
         call.respond(HttpStatusCode.NoContent)
     }
     post("/devices/sign-out-others") {
-        val n = s.users.revokeOtherDevices(call.ctx.userId, call.ctx.deviceId)
+        val n = s.users.revokeOtherDevices(call.ctx.personId, call.ctx.deviceId)
         call.respond(SignOutOthersResponse(n))
     }
 }
 
+private fun Route.familyRoutes(s: Services) {
+    get("/family") { call.respond(s.family.get(call.ctx)) }
+    post("/family/invites") {
+        call.ctx.requireOwner()
+        call.respond(HttpStatusCode.Created, s.family.invite(call.ctx, call.receive<CreateInviteRequest>().email))
+    }
+    delete("/family/invites/{id}") {
+        call.ctx.requireOwner()
+        s.family.cancelInvite(call.ctx, call.idParam())
+        call.respond(HttpStatusCode.NoContent)
+    }
+    delete("/family/members/{personId}") {
+        call.ctx.requireOwner()
+        s.family.removeMember(call.ctx, call.parameters["personId"]!!.toUuidOr400("personId"))
+        call.respond(HttpStatusCode.NoContent)
+    }
+    post("/family/join") {
+        if (!s.joinLimiter.tryAcquire(call.ctx.personId)) {
+            call.response.header(HttpHeaders.RetryAfter, "1")
+            throw ApiException(HttpStatusCode.TooManyRequests, "rate_limited", "Too many tries. Wait a moment and try again.")
+        }
+        call.respond(s.family.join(call.ctx, call.receive<JoinFamilyRequest>().code))
+    }
+    post("/family/leave") {
+        s.family.leave(call.ctx)
+        call.respond(HttpStatusCode.NoContent)
+    }
+}
+
+// Owner-only (403 owner_only for members): linking, fixing and removing banks, and account flags.
 private fun Route.connectionRoutes(s: Services) {
     get("/connections") { call.respond(s.connections.list(call.ctx.userId)) }
     post("/plaid/link-token") {
+        call.ctx.requireOwner()
         // Origin only picks among the server's allow-listed redirect URIs (web); it's never used as one.
         call.respond(s.connections.createLinkToken(call.ctx.userId, call.receive<LinkTokenRequest>(), call.request.headers[HttpHeaders.Origin]))
     }
     post("/plaid/exchange") {
+        call.ctx.requireOwner()
         call.respond(HttpStatusCode.Created, s.connections.exchange(call.ctx.userId, call.receive<ExchangeRequest>()))
     }
     patch("/accounts/{id}") {
+        call.ctx.requireOwner()
         call.respond(s.connections.updateAccount(call.ctx.userId, call.idParam(), call.receive<AccountUpdate>()))
     }
     post("/connections/{id}/sync") { call.respond(s.connections.syncNow(call.ctx.userId, call.idParam())) }
-    post("/connections/{id}/reauth-complete") { call.respond(s.connections.reauthComplete(call.ctx.userId, call.idParam())) }
+    post("/connections/{id}/reauth-complete") {
+        call.ctx.requireOwner()
+        call.respond(s.connections.reauthComplete(call.ctx.userId, call.idParam()))
+    }
     delete("/connections/{id}") {
+        call.ctx.requireOwner()
         s.connections.remove(call.ctx.userId, call.idParam())
         call.respond(HttpStatusCode.NoContent)
     }
@@ -317,7 +361,7 @@ private fun Route.retirementRoutes(s: Services) {
 
 /** The previews' per-user rate ([Services.previewLimiter]): 429 `rate_limited` with Retry-After past it. */
 private fun ApplicationCall.limitPreviews(s: Services) {
-    if (!s.previewLimiter.tryAcquire(ctx.userId)) {
+    if (!s.previewLimiter.tryAcquire(ctx.personId)) {
         response.header(HttpHeaders.RetryAfter, "1")
         throw ApiException(HttpStatusCode.TooManyRequests, "rate_limited", "Too many previews at once. Try again in a moment.")
     }

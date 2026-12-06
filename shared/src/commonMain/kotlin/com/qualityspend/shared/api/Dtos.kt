@@ -24,10 +24,15 @@ data class ErrorResponse(
 
 @Serializable
 data class MeResponse(
+    /** The signed-in person (in a family, not the data owner). */
     val userId: String,
     val email: String?,
     val displayName: String?,
     val deviceId: String,
+    /** "owner" (their own data, or a family's owner) or "member" (sees and edits [familyOwnerName]'s data). */
+    val role: String = "owner",
+    /** A member's family owner (display name, else email); null for an owner. */
+    val familyOwnerName: String? = null,
 )
 
 @Serializable
@@ -949,3 +954,58 @@ data class UpdateRetirementPersonRequest(
     val withdrawalAge: Int? = null,
     val retirementYears: Int? = null,
 )
+
+// ---------- Family ----------
+
+/** GET /v1/family: who shares this data. [role] is the caller's: "owner" or "member". */
+@Serializable
+data class FamilyDto(
+    val role: String,
+    val owner: FamilyPersonDto,
+    /** Everyone who joined, oldest first. */
+    val members: List<FamilyMemberDto>,
+    /** Pending (unused, unexpired) invites; always empty for a member. */
+    val invites: List<FamilyInviteDto>,
+)
+
+@Serializable
+data class FamilyPersonDto(
+    val id: String,
+    val name: String?,
+    val email: String?,
+    val isYou: Boolean,
+)
+
+@Serializable
+data class FamilyMemberDto(
+    val id: String,
+    val name: String?,
+    val email: String?,
+    val joinedAt: String,
+    val isYou: Boolean,
+)
+
+@Serializable
+data class FamilyInviteDto(
+    val id: String,
+    val email: String,
+    val expiresAt: String,
+)
+
+/** POST /v1/family/invites: the invitee's email (only that verified email can use the code). */
+@Serializable
+data class CreateInviteRequest(val email: String)
+
+/** The new invite. [code] (shown "ABCD-EFGH") is returned only here; [joinUrl] is the QR payload. */
+@Serializable
+data class CreatedInviteDto(
+    val id: String,
+    val email: String,
+    val code: String,
+    val joinUrl: String,
+    val expiresAt: String,
+)
+
+/** POST /v1/family/join: the code, in any case, with or without the dash. */
+@Serializable
+data class JoinFamilyRequest(val code: String)

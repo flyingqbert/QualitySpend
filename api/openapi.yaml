@@ -45,6 +45,8 @@ paths:
           "$ref": "#/components/responses/E400"
         "401":
           "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
         "404":
           "$ref": "#/components/responses/E404"
         "426":
@@ -675,6 +677,8 @@ paths:
           "$ref": "#/components/responses/E400"
         "401":
           "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
         "404":
           "$ref": "#/components/responses/E404"
         "426":
@@ -708,6 +712,8 @@ paths:
           "$ref": "#/components/responses/E400"
         "401":
           "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
         "404":
           "$ref": "#/components/responses/E404"
         "426":
@@ -864,6 +870,200 @@ paths:
           "$ref": "#/components/responses/E400"
         "401":
           "$ref": "#/components/responses/E401"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "426":
+          "$ref": "#/components/responses/E426"
+  "/v1/family":
+    get:
+      operationId: getFamily
+      summary: The caller's role, the owner, members and (owner only) pending invites
+      tags: [family]
+      parameters:
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/FamilyDto"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "426":
+          "$ref": "#/components/responses/E426"
+  "/v1/family/invites":
+    post:
+      operationId: postFamilyInvites
+      summary: "Invite an email (replaces its pending invite); the code is returned only here"
+      tags: [family]
+      parameters:
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/CreateInviteRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/CreatedInviteDto"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "409":
+          description: "Conflict: already_member"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        "426":
+          "$ref": "#/components/responses/E426"
+  "/v1/family/invites/{id}":
+    delete:
+      operationId: deleteFamilyInvitesById
+      summary: Withdraw a pending invite
+      tags: [family]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "204":
+          description: No content
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "426":
+          "$ref": "#/components/responses/E426"
+  "/v1/family/join":
+    post:
+      operationId: postFamilyJoin
+      summary: "Join with an invite code for the caller's verified email; deletes the caller's own data. 404 invalid_code for a bad, expired, used or other-email code"
+      tags: [family]
+      parameters:
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/JoinFamilyRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/FamilyDto"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "409":
+          description: "Conflict: has_banks, has_members, already_member"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        "426":
+          "$ref": "#/components/responses/E426"
+        "429":
+          "$ref": "#/components/responses/E429"
+  "/v1/family/leave":
+    post:
+      operationId: postFamilyLeave
+      summary: "Leave the family (a member): back to a fresh, empty account"
+      tags: [family]
+      parameters:
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "204":
+          description: No content
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "409":
+          description: "Conflict: not_member"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        "426":
+          "$ref": "#/components/responses/E426"
+  "/v1/family/members/{personId}":
+    delete:
+      operationId: deleteFamilyMembersByPersonId
+      summary: Remove a member (they get a fresh, empty account)
+      tags: [family]
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "204":
+          description: No content
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
         "404":
           "$ref": "#/components/responses/E404"
         "426":
@@ -1339,7 +1539,7 @@ paths:
   "/v1/me":
     get:
       operationId: getMe
-      summary: Who's signed in, on which device
+      summary: Who's signed in, on which device, and their family role
       tags: [me]
       parameters:
         - "$ref": "#/components/parameters/XDeviceId"
@@ -1363,7 +1563,7 @@ paths:
           "$ref": "#/components/responses/E426"
     delete:
       operationId: deleteMe
-      summary: "Delete the account: ends every bank connection at Plaid and deletes all of the user's data"
+      summary: "Delete the account: ends every bank connection at Plaid and deletes all of the person's data (a family member: only themselves; an owner with members: the family's data)"
       tags: [me]
       parameters:
         - "$ref": "#/components/parameters/XDeviceId"
@@ -1443,6 +1643,8 @@ paths:
           "$ref": "#/components/responses/E400"
         "401":
           "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
         "409":
           description: "Conflict: already_linked"
           content:
@@ -1482,6 +1684,8 @@ paths:
           "$ref": "#/components/responses/E400"
         "401":
           "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
         "426":
           "$ref": "#/components/responses/E426"
         "502":
@@ -2462,7 +2666,7 @@ components:
           schema:
             "$ref": "#/components/schemas/ErrorResponse"
     E403:
-      description: "not_invited: sign-up is invite-only (ALLOWED_EMAILS) and this verified email isn't on the list"
+      description: "not_invited: sign-up is invite-only (ALLOWED_EMAILS or a family invite) and this verified email has neither; owner_only: only the family's owner may do this (the caller is a member)"
       content:
         "application/json":
           schema:
@@ -2913,6 +3117,12 @@ components:
             - type: "null"
         autoSave:
           type: boolean
+    CreateInviteRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
     CreateLabelRequest:
       type: object
       required: [name]
@@ -2959,6 +3169,20 @@ components:
         retirementYears:
           type: integer
           format: int32
+    CreatedInviteDto:
+      type: object
+      required: [id, email, code, joinUrl, expiresAt]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        code:
+          type: string
+        joinUrl:
+          type: string
+        expiresAt:
+          type: string
     DevResetRequest:
       type: object
       properties:
@@ -3017,6 +3241,58 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/LinkedAccountDto"
+    FamilyDto:
+      type: object
+      required: [role, owner, members, invites]
+      properties:
+        role:
+          type: string
+        owner:
+          "$ref": "#/components/schemas/FamilyPersonDto"
+        members:
+          type: array
+          items:
+            "$ref": "#/components/schemas/FamilyMemberDto"
+        invites:
+          type: array
+          items:
+            "$ref": "#/components/schemas/FamilyInviteDto"
+    FamilyInviteDto:
+      type: object
+      required: [id, email, expiresAt]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        expiresAt:
+          type: string
+    FamilyMemberDto:
+      type: object
+      required: [id, name, email, joinedAt, isYou]
+      properties:
+        id:
+          type: string
+        name:
+          type: [string, "null"]
+        email:
+          type: [string, "null"]
+        joinedAt:
+          type: string
+        isYou:
+          type: boolean
+    FamilyPersonDto:
+      type: object
+      required: [id, name, email, isYou]
+      properties:
+        id:
+          type: string
+        name:
+          type: [string, "null"]
+        email:
+          type: [string, "null"]
+        isYou:
+          type: boolean
     GoalDerivedDto:
       type: object
       required: [asOf, leftCents, percent, effectiveContributionCents, nextContribution, increaseNextOn, projectedReachMonth, projectionText, pausedByAccount, canPause, canWithdraw, canPayFrom, statusKey, statusText, scheduleText, progressText, increaseText]
@@ -3123,6 +3399,12 @@ components:
           type: integer
           format: int64
           description: Integer cents.
+    JoinFamilyRequest:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
     LabelDto:
       type: object
       required: [id, name]
@@ -3160,7 +3442,7 @@ components:
           type: [string, "null"]
     MeResponse:
       type: object
-      required: [userId, email, displayName, deviceId]
+      required: [userId, email, displayName, deviceId, role, familyOwnerName]
       properties:
         userId:
           type: string
@@ -3170,6 +3452,10 @@ components:
           type: [string, "null"]
         deviceId:
           type: string
+        role:
+          type: string
+        familyOwnerName:
+          type: [string, "null"]
     MergeCategoryRequest:
       type: object
       required: [intoCategoryId]

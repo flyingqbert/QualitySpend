@@ -79,7 +79,8 @@ class Services(
     allowedEmails: Set<String> = emptySet(),
 ) {
     val categorizer = Categorizer()
-    val users = UserService(db, allowedEmails)
+    val users = UserService(db, allowedEmails, clock)
+    val family = com.qualityspend.service.FamilyService(db, clock)
     val categories = CategoryService(db)
     val labels = LabelService(db)
     val rules = RuleService(db, categorizer)
@@ -99,9 +100,12 @@ class Services(
     val webhookVerifier = WebhookVerifier(plaid)
     /** POST /v1/goals/preview and /v1/retirement/preview, together: about 10 a second per user. */
     val previewLimiter = com.qualityspend.routes.RateLimiter(PREVIEWS_PER_SECOND, clock)
+    /** POST /v1/family/join: a few tries a second per person, so a code can't be guessed by brute force. */
+    val joinLimiter = com.qualityspend.routes.RateLimiter(JOINS_PER_SECOND, clock)
 
     companion object {
         const val PREVIEWS_PER_SECOND = 10
+        const val JOINS_PER_SECOND = 3
     }
 }
 

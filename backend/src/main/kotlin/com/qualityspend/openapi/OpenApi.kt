@@ -25,6 +25,7 @@ import java.io.File
  * One API operation in the route table (`routes/ApiSpec.kt`). [response] null means 204 No Content.
  * [conflicts]: the 409 error codes it can answer. [notFound]: answers 404 even without a path parameter.
  * [rateLimited]: answers 429 (`rate_limited`, with Retry-After) past its per-user rate.
+ * [ownerOnly]: a family member gets 403 `owner_only`.
  */
 class Endpoint(
     val method: String,
@@ -39,6 +40,7 @@ class Endpoint(
     val notFound: Boolean = false,
     val localOnly: Boolean = false,
     val rateLimited: Boolean = false,
+    val ownerOnly: Boolean = false,
 ) {
     val key get() = "$method $path"
     val pathParams: List<String> get() = Regex("""\{(\w+)}""").findAll(path).map { it.groupValues[1] }.toList()
@@ -178,6 +180,7 @@ object OpenApi {
         if (e.conflicts.isNotEmpty()) codes += 409
         if (e.plaid) codes += 502
         if (e.rateLimited) codes += 429
+        if (e.ownerOnly) codes += 403
         for (code in codes) {
             responses[code.toString()] = if (code == 409) {
                 linkedMapOf("description" to "Conflict: ${e.conflicts.joinToString(", ")}", "content" to json(ref("ErrorResponse")))
@@ -340,7 +343,8 @@ object OpenApi {
     private val ERRORS = linkedMapOf(
         400 to "Bad request (validation; `field` names the property or parameter when known)",
         401 to "Not signed in: unauthorized, account_deleted or device_signed_out",
-        403 to "not_invited: sign-up is invite-only (ALLOWED_EMAILS) and this verified email isn't on the list",
+        403 to "not_invited: sign-up is invite-only (ALLOWED_EMAILS or a family invite) and this verified email has neither; " +
+            "owner_only: only the family's owner may do this (the caller is a member)",
         404 to "Not found (also someone else's row)",
         426 to "upgrade_required: this app build is older than the minimum version",
         429 to "rate_limited: too many calls this second; retry after the Retry-After seconds",
