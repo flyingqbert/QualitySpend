@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import com.qualityspend.app.R
 import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.shared.display.Formatters
+import com.qualityspend.shared.display.HiddenAmounts
 import com.qualityspend.shared.display.RetirementDisplay
 import com.qualityspend.shared.display.RetirementScreenDisplay
 import com.qualityspend.shared.display.RetirementTaxOption
@@ -98,10 +99,20 @@ sealed interface RetirementSheetUi {
     data class TaxOther(val text: String, val error: UiText?) : RetirementSheetUi
 }
 
-@Immutable data class SettingsRow(val field: PersonField, val title: UiText, val value: UiText)
+/** [spokenValue]: what TalkBack says for [value] when it holds an amount (Balance, Pay); null = [value] as shown. */
+@Immutable data class SettingsRow(val field: PersonField, val title: UiText, val value: UiText, val spokenValue: UiText? = null)
 
 
-internal fun sheetUi(sheet: RetirementSheet, r: Retirement, settings: RetirementSettings, today: YearMonth, zone: TimeZone): RetirementSheetUi? {
+internal fun sheetUi(
+    sheet: RetirementSheet,
+    r: Retirement,
+    settings: RetirementSettings,
+    today: YearMonth,
+    zone: TimeZone,
+    /** Hide balances: person settings' Balance and Pay rows follow that person's card (editors are always real). */
+    hideBalances: Boolean? = false,
+    peeking: RetirementPeek? = null,
+): RetirementSheetUi? {
     fun person(id: String) = r.person(id)
     return when (sheet) {
         is RetirementSheet.Balance -> person(sheet.personId)?.let { p ->
@@ -111,7 +122,9 @@ internal fun sheetUi(sheet: RetirementSheet, r: Retirement, settings: Retirement
                 sheet.text, sheet.error,
             )
         }
-        is RetirementSheet.Settings -> person(sheet.personId)?.let { p -> settingsUi(p, settings, today) }
+        is RetirementSheet.Settings -> person(sheet.personId)?.let { p ->
+            settingsUi(p, settings, today, HiddenAmounts.visibility(hideBalances, peeking == RetirementPeek.Person(p.id)))
+        }
         is RetirementSheet.Name -> RetirementSheetUi.Name(sheet.text, sheet.error)
         is RetirementSheet.Birth -> person(sheet.personId)?.let { p -> birthUi(p, today) }
         is RetirementSheet.Pay -> RetirementSheetUi.Pay(sheet.form, RetirementDisplay.paySummary(sheet.form))
@@ -150,17 +163,23 @@ internal fun sheetUi(sheet: RetirementSheet, r: Retirement, settings: Retirement
     }
 }
 
-internal fun settingsUi(p: RetirementPerson, settings: RetirementSettings, today: YearMonth): RetirementSheetUi.Settings {
+internal fun settingsUi(p: RetirementPerson, settings: RetirementSettings, today: YearMonth, visibility: AmountVisibility): RetirementSheetUi.Settings {
     val proj = RetirementMath.project(p, settings, today)
     val d = p.toDraft()
     val rows = listOf(
-        SettingsRow(PersonField.Balance, UiText.res(R.string.retirement_balance_today), UiText.Plain(p.balance.format())),
+        SettingsRow(
+            PersonField.Balance, UiText.res(R.string.retirement_balance_today),
+            UiText.Plain(RetirementDisplay.balanceText(p, visibility)), UiText.Plain(RetirementDisplay.balanceSpoken(p, visibility)),
+        ),
         SettingsRow(PersonField.Name, UiText.res(R.string.retirement_name), UiText.Plain(p.name)),
         SettingsRow(
             PersonField.Birth, UiText.res(R.string.retirement_birth_date),
             UiText.res(R.string.retirement_birth_value, Formatters.monthShort(p.birthMonth), RetirementDisplay.ageTodayText(p, today)),
         ),
-        SettingsRow(PersonField.Pay, UiText.res(R.string.retirement_pay), UiText.Plain(RetirementDisplay.payText(d, AmountVisibility.Shown))),
+        SettingsRow(
+            PersonField.Pay, UiText.res(R.string.retirement_pay),
+            UiText.Plain(RetirementDisplay.payText(d, visibility)), UiText.Plain(RetirementDisplay.paySpoken(d, visibility)),
+        ),
         SettingsRow(PersonField.Stop, UiText.res(R.string.retirement_stops_working), UiText.Plain(Formatters.monthShort(p.stopWorkMonth))),
         SettingsRow(
             PersonField.WithdrawalAge, UiText.res(R.string.retirement_withdrawals_start_at),

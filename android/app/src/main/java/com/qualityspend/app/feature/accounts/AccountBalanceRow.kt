@@ -45,13 +45,8 @@ import com.qualityspend.shared.display.AccountBalanceDisplay
 import com.qualityspend.app.feature.common.FeatureIcons
 import com.qualityspend.app.ui.designsystem.components.OverByText
 import com.qualityspend.app.ui.designsystem.components.PeekButton
-import com.qualityspend.app.ui.designsystem.components.reduceMotion
 import com.qualityspend.app.feature.common.Hideable
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
+import com.qualityspend.app.feature.common.PeekFade
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.customActions
@@ -171,14 +166,7 @@ internal fun AccountBalanceRow(item: Hideable<AccountBalanceDisplay>, onClick: (
                 if (goals) one("A", QsTheme.type.captionMedium, c.ink, Modifier)
             }
             // A peek crossfades (150 ms; at once with reduced motion), keyed on masked vs real only.
-            val fadeMs = if (reduceMotion()) 0 else 150
-            AnimatedContent(
-                item,
-                transitionSpec = { (fadeIn(tween(fadeMs)) togetherWith fadeOut(tween(fadeMs))).using(null) },
-                contentKey = { it.hidden },
-                label = "peek",
-            ) { shown ->
-            val model = shown.value
+            PeekFade(item) { model ->
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val amount = model.balanceText ?: stringResource(R.string.accounts_no_balance)
                 val amountColor = if (model.balanceText == null) c.muted else c.ink

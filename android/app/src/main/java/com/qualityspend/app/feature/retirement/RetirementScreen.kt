@@ -36,7 +36,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qualityspend.app.R
+import com.qualityspend.app.feature.common.AmountsPeekButton
+import com.qualityspend.app.feature.common.Hideable
 import com.qualityspend.app.feature.common.MessageEffect
+import com.qualityspend.app.feature.common.PeekFade
+import com.qualityspend.app.feature.common.rememberAmountPeek
 import com.qualityspend.app.feature.common.asString
 import com.qualityspend.app.ui.designsystem.components.EmptyState
 import com.qualityspend.app.ui.designsystem.components.ErrorState
@@ -82,6 +86,9 @@ fun RetirementRoute(onBack: () -> Unit, onAddPerson: () -> Unit, vm: RetirementV
  */
 @Composable
 fun RetirementScreen(state: RetirementUiState, onBack: () -> Unit, onAction: (RetirementAction) -> Unit, modifier: Modifier = Modifier, sheetsInline: Boolean = false) {
+    // Hide balances: a peek ends when this screen stops (background, rotation, navigating on).
+    val peekMillis = rememberAmountPeek { onAction(RetirementAction.MaskAll) }
+    val peek = { group: RetirementPeek -> onAction(RetirementAction.TogglePeek(group, peekMillis)) }
     Scaffold(
         modifier = modifier.fillMaxSize().semantics { isTraversalGroup = true },
         containerColor = QsTheme.colors.ground,
@@ -92,7 +99,10 @@ fun RetirementScreen(state: RetirementUiState, onBack: () -> Unit, onAction: (Re
         },
         bottomBar = {
             state.dock?.let { dock ->
-                RetirementDock(dock, state.returnsExpanded, onAction, Modifier.semantics { isTraversalGroup = true; traversalIndex = -1f })
+                RetirementDock(
+                    dock, state.returnsExpanded, onAction, Modifier.semantics { isTraversalGroup = true; traversalIndex = -1f },
+                    onPeek = { peek(RetirementPeek.Dock) },
+                )
             }
         },
     ) { padding ->
@@ -118,9 +128,9 @@ fun RetirementScreen(state: RetirementUiState, onBack: () -> Unit, onAction: (Re
                             onAction = { onAction(RetirementAction.AddPerson) },
                         )
                     } else {
-                        state.chart?.let { RetirementChartCard(it, state.showTable, onAction) }
-                        state.people.forEach { PersonCard(it, onAction) }
-                        state.together?.let { TogetherCard(it) }
+                        state.chart?.let { RetirementChartCard(it, state.showTable, onAction, onPeek = { peek(RetirementPeek.Chart) }) }
+                        state.people.forEach { p -> PersonCard(p, onAction, onPeek = { peek(RetirementPeek.Person(p.value.id)) }) }
+                        state.together?.let { TogetherCard(it, onPeek = { peek(RetirementPeek.Together) }) }
                         Assumptions(state, onAction)
                         AddPersonRow(state.canAddPerson, onAction)
                     }
@@ -138,16 +148,27 @@ fun RetirementScreen(state: RetirementUiState, onBack: () -> Unit, onAction: (Re
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RetirementChartCard(chart: RetirementChartModel, showTable: Boolean, onAction: (RetirementAction) -> Unit) {
+private fun RetirementChartCard(item: Hideable<RetirementChartModel>, showTable: Boolean, onAction: (RetirementAction) -> Unit, onPeek: () -> Unit) {
     val c = QsTheme.colors
+    val chart = item.value
     var scrub by remember(chart.years) { mutableStateOf<Int?>(null) }
-    QsCard(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 4.dp)) {
-        Text(
-            scrub?.let { chart.scrubReadouts.getOrNull(it) } ?: chart.readout,
-            style = QsTheme.type.caption.copy(fontFeatureSettings = TabularNumbers),
-            color = c.ink,
-            modifier = Modifier.padding(bottom = 4.dp),
-        )
+    // Hide balances: the Eye trails the readout line; the top padding shrinks so the card grows less than the 48dp.
+    QsCard(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = if (item.peekable) 0.dp else 12.dp, bottom = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PeekFade(item, Modifier.weight(1f)) { m ->
+                val readout = scrub?.let { m.scrubReadouts.getOrNull(it) } ?: m.readout
+                val spoken = scrub?.let { m.scrubSpoken.getOrNull(it) } ?: m.readoutSpoken
+                Text(
+                    readout,
+                    style = QsTheme.type.caption.copy(fontFeatureSettings = TabularNumbers),
+                    color = c.ink,
+                    modifier = Modifier
+                        .padding(bottom = if (item.peekable) 0.dp else 4.dp)
+                        .semantics { contentDescription = spoken },
+                )
+            }
+            AmountsPeekButton(item, onPeek, Modifier.offset(x = 8.dp))
+        }
         RetirementBalanceChart(chart, scrub, onScrub = { scrub = it })
         Row(verticalAlignment = Alignment.CenterVertically) {
             FlowRow(

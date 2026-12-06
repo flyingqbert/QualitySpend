@@ -171,4 +171,16 @@ class AddRetirementPersonViewModelTest : VmTest() {
         assertEquals(UiText.Plain("Two people max."), vm.s.message!!.text)
         assertEquals(2, people.size)
     }
+
+    /** Hide balances: the wizard is an editor (a deliberate reveal), so its review is always real: its VM doesn't take the pref at all. */
+    @Test fun `review amounts stay real with Hide balances on`() = runVm {
+        val vm = vm()
+        vm.toReview()
+        val review = assertIs<WizardStepUi.Review>(vm.s.content)
+        val amount = Regex("""\$\d""")
+        assertTrue(amount.containsMatchIn(review.rows.first { it.step == RetirementWizardStep.Balance }.value))
+        assertTrue(amount.containsMatchIn(review.rows.first { it.step == RetirementWizardStep.Pay }.value))
+        assertTrue(amount.containsMatchIn(review.projection), review.projection)
+        assertTrue(review.rows.none { "•" in it.value } && "•" !in review.projection)
+    }
 }

@@ -18,6 +18,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.liveRegion
+import com.qualityspend.app.feature.common.PeekFade
+import com.qualityspend.app.ui.designsystem.components.PeekButton
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -230,29 +236,51 @@ internal fun SavingCard(
 /**
  * Retirement, just above the account card: today's combined balance and the household's monthly income after tax
  * (one tap target that opens Retirement). Before anyone is added: one line and "Add a person".
+ *
+ * Hide balances: the amounts are "$••••" and the card's one peek control is the Eye trailing the balance line; a tap
+ * anywhere else still opens Retirement. TalkBack hears one stop with a "Show amounts" / "Hide amounts" custom action,
+ * and the real sentence once (polite live region) on a peek.
  */
 @Composable
-internal fun RetirementCard(card: RetirementCardModel, onOpen: () -> Unit, onAddPerson: () -> Unit) {
+internal fun RetirementCard(card: RetirementCardModel, onOpen: () -> Unit, onAddPerson: () -> Unit, onTogglePeek: () -> Unit = {}) {
     val c = QsTheme.colors
     when (card) {
         is RetirementCardModel.Summary -> {
-            val o = card.overview
-            QsCard(Modifier.semantics { contentDescription = o.description }, onClick = onOpen) {
-                // The card reads as one sentence (the shared description); the parts below are visual only.
+            val item = card.overview
+            val peeked = item.peekable && !item.hidden
+            val peekLabel = stringResource(if (item.hidden) R.string.peek_show_amounts else R.string.peek_hide_amounts)
+            QsCard(
+                Modifier.semantics {
+                    contentDescription = item.value.description
+                    if (item.peekable) customActions = listOf(CustomAccessibilityAction(peekLabel) { onTogglePeek(); true })
+                    if (peeked) liveRegion = LiveRegionMode.Polite
+                },
+                onClick = onOpen,
+            ) {
+                // The card reads as one sentence (the shared description); the parts below are visual only (the Eye is
+                // folded into the card's custom action, and still takes its own taps).
                 Column(Modifier.clearAndSetSemantics {}) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(o.title, style = QsTheme.type.captionMedium, color = c.muted, modifier = Modifier.weight(1f))
+                        Text(item.value.title, style = QsTheme.type.captionMedium, color = c.muted, modifier = Modifier.weight(1f))
                         Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
                     }
-                    MoneyText(o.balance, style = QsTheme.type.detailTitle, modifier = Modifier.padding(top = 2.dp))
-                    Text(
-                        buildAnnotatedString {
-                            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = c.ink)) { append(o.monthly) }
-                            withStyle(SpanStyle(color = c.muted)) { append(" ${o.rest}") }
-                        },
-                        style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers),
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
+                    PeekFade(item) { o ->
+                        Column {
+                            Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                MoneyText(o.balance, style = QsTheme.type.detailTitle, modifier = Modifier.weight(1f))
+                                // The Eye's icon lines up under the chevron.
+                                if (item.peekable) PeekButton(item.hidden, peekLabel, onTogglePeek, Modifier.offset(x = 12.dp))
+                            }
+                            Text(
+                                buildAnnotatedString {
+                                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = c.ink)) { append(o.monthly) }
+                                    withStyle(SpanStyle(color = c.muted)) { append(" ${o.rest}") }
+                                },
+                                style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers),
+                                modifier = Modifier.padding(top = if (item.peekable) 0.dp else 4.dp),
+                            )
+                        }
+                    }
                 }
             }
         }

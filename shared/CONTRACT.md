@@ -460,9 +460,13 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   a required `visibility: AmountVisibility` (no default, so a forgotten argument can't leak; callers pass `Shown` explicitly): `balanceDisplay`, `setAsideBreakdown`, `overSetAsideText`, and
   `RetirementDisplay.personCard` / `balanceDescription` / `balanceText` (person card and settings row "Balance today") /
   `parts` / `payText` / `together` / `income` / `overview` / `chartReadout` / `chartScrubReadout` / `chartDescription` /
-  `chartSeries` / `chartValueAxis` / `chartTable`. New ones must too, and join `HiddenAmountsTest`'s list. Hidden: every
+  `chartSeries` / `chartValueAxis` / `chartTable` / `balanceSpoken` / `paySpoken` / `chartReadoutSpoken` / `chartScrubSpoken`. New ones must too, and join `HiddenAmountsTest`'s list. Hidden: every
   amount is `HiddenAmounts.TEXT` "$••••" (no sign, no cents, never sized to the amount; `PER_MONTH` "$••••/mo"), spoken
   `SPOKEN` "hidden" ("BCU Visa Signature ••4417, credit card, balance hidden, available hidden"); no spoken string has "•".
+  Masked visible text has its spoken form built at the source (never by rewriting visible text): `balanceSpoken`,
+  `paySpoken`, `chartReadoutSpoken`, `chartScrubSpoken` / `RetirementChartSeries.scrubSpoken`, `RetirementTable.spokenRows`,
+  `RetirementPersonCard.atWithdrawalSpoken`, `RetirementPartDisplay.spoken`, `RetirementTogether.*Spoken`,
+  `RetirementIncome.amountsDescription`.
   Words, bars and warnings stay: "Over limit by $••••", "More set aside than in the account" (`overLimit` / `freeOver` /
   `over` unchanged); `chartValueAxis` keeps the same ticks with "" labels; table years, ages and dates stay; parts keep
   `amount` (bar widths) with masked `text`; `SetAsideBreakdown.free` is null; `income.liveDescription` is "" (skip the live

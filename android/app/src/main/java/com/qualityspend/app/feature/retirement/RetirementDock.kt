@@ -23,6 +23,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.qualityspend.app.R
+import com.qualityspend.app.feature.common.AmountsPeekButton
+import com.qualityspend.app.feature.common.Hideable
+import com.qualityspend.app.feature.common.PeekFade
+import androidx.compose.foundation.layout.Spacer
 import com.qualityspend.app.ui.designsystem.components.ExpandableNavigationRow
 import com.qualityspend.app.ui.designsystem.components.LocalSnackbarClearance
 import com.qualityspend.app.ui.designsystem.components.MoneyText
@@ -40,10 +44,18 @@ import kotlin.math.roundToInt
 /**
  * Both income views from when everyone draws (after tax large, before tax small), the "28% tax" link and the two
  * return sliders. At 1.5× font it collapses: two after-tax rows, the start month and tax link, and "Returns 7% · 5%"
- * that expands the sliders. Snackbars sit above it.
+ * that expands the sliders. Snackbars sit above it. Hide balances: the four amounts are one peek group; its Eye ends the
+ * 48dp tax line, so the dock doesn't grow. Masked, the amounts aren't a live region (a slider says its own value).
  */
 @Composable
-internal fun RetirementDock(d: DockModel, expanded: Boolean, onAction: (RetirementAction) -> Unit, modifier: Modifier = Modifier) {
+internal fun RetirementDock(
+    item: Hideable<DockModel>,
+    expanded: Boolean,
+    onAction: (RetirementAction) -> Unit,
+    modifier: Modifier = Modifier,
+    onPeek: () -> Unit = {},
+) {
+    val d = item.value
     val c = QsTheme.colors
     val large = isLargeFontScale()
     val clearance = LocalSnackbarClearance.current
@@ -59,21 +71,34 @@ internal fun RetirementDock(d: DockModel, expanded: Boolean, onAction: (Retireme
     ) {
         QsDivider()
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp)) {
-            val amounts = Modifier.semantics(mergeDescendants = true) {
-                contentDescription = income.liveDescription
-                liveRegion = LiveRegionMode.Polite
-            }
-            if (large) {
-                Column(amounts.padding(top = 4.dp)) {
-                    CompactIncomeRow(stringResource(R.string.retirement_spend_down), income.spendDownAfterTax)
-                    CompactIncomeRow(stringResource(R.string.retirement_keep_principal), income.keepPrincipalAfterTax)
-                }
-                TaxLine(income.compactFromPrefix, income.taxLink, income.taxLinkDescription, onAction)
+            val spendDown = stringResource(R.string.retirement_spend_down)
+            val keep = stringResource(R.string.retirement_keep_principal)
+            val amounts = if (item.hidden) {
+                // Masked: read on focus with "hidden" for each amount (shared); no live region.
+                Modifier.semantics(mergeDescendants = true) { contentDescription = income.amountsDescription }
             } else {
-                TaxLine(income.fromPrefix, income.taxLink, income.taxLinkDescription, onAction)
-                Row(amounts.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    IncomeColumn(stringResource(R.string.retirement_spend_down), income.spendDownAfterTax, income.spendDownBeforeTax, Modifier.weight(1f))
-                    IncomeColumn(stringResource(R.string.retirement_keep_principal), income.keepPrincipalAfterTax, income.keepPrincipalBeforeTax, Modifier.weight(1f))
+                // Real (off, or a peek: announced once): the sentence as a polite live region.
+                Modifier.semantics(mergeDescendants = true) {
+                    contentDescription = income.liveDescription
+                    liveRegion = LiveRegionMode.Polite
+                }
+            }
+            val eye = @Composable { AmountsPeekButton(item, onPeek, Modifier.offset(x = 12.dp)) }
+            if (large) {
+                PeekFade(item, amounts.padding(top = 4.dp)) { m ->
+                    Column {
+                        CompactIncomeRow(spendDown, m.income.spendDownAfterTax)
+                        CompactIncomeRow(keep, m.income.keepPrincipalAfterTax)
+                    }
+                }
+                TaxLine(income.compactFromPrefix, income.taxLink, income.taxLinkDescription, onAction, eye)
+            } else {
+                TaxLine(income.fromPrefix, income.taxLink, income.taxLinkDescription, onAction, eye)
+                PeekFade(item, amounts.padding(bottom = 8.dp)) { m ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        IncomeColumn(spendDown, m.income.spendDownAfterTax, m.income.spendDownBeforeTax, Modifier.weight(1f))
+                        IncomeColumn(keep, m.income.keepPrincipalAfterTax, m.income.keepPrincipalBeforeTax, Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -94,9 +119,16 @@ internal fun RetirementDock(d: DockModel, expanded: Boolean, onAction: (Retireme
     }
 }
 
+/** "Per month from Jul 2041, after [28% tax]", then [trailing] (the Hide balances Eye) at the row's end. */
 @Composable
-internal fun TaxLine(prefix: String, link: String, linkDescription: String, onAction: (RetirementAction) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+internal fun TaxLine(
+    prefix: String,
+    link: String,
+    linkDescription: String,
+    onAction: (RetirementAction) -> Unit,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(prefix, style = QsTheme.type.caption, color = QsTheme.colors.muted)
         QsTextButton(
             link,
@@ -104,6 +136,10 @@ internal fun TaxLine(prefix: String, link: String, linkDescription: String, onAc
             accessibilityLabel = linkDescription,
             modifier = Modifier.offset(x = (-8).dp),
         )
+        if (trailing != null) {
+            Spacer(Modifier.weight(1f))
+            trailing()
+        }
     }
 }
 

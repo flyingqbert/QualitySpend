@@ -29,22 +29,22 @@ import kotlin.test.assertTrue
 
 class RetirementViewModelTest : VmTest() {
     private val backend = FakeBackend()
-    private fun vm() = RetirementViewModel(backend.retirement, backend.clock, TimeZone.UTC)
+    private fun vm() = RetirementViewModel(backend.retirement, backend.clock, com.qualityspend.app.feature.common.FakeHideBalances(false), TimeZone.UTC)
     private fun person(id: String) = backend.retirement.person(id)!!
     private val settings get() = backend.retirement.retirement.value.value!!.settings
 
     @Test fun `maps two people, Together and Two people max`() = runVm {
         val vm = vm(); collect(vm.state)
         val s = vm.state.value
-        assertEquals(listOf("Matt", "Kelly"), s.people.map { it.card.name })
-        assertEquals(listOf(0, 1), s.people.map { it.slot })
+        assertEquals(listOf("Matt", "Kelly"), s.people.map { it.value.card.name })
+        assertEquals(listOf(0, 1), s.people.map { it.value.slot })
         assertNotNull(s.together)
         assertFalse(s.canAddPerson)
-        assertEquals("7%", s.dock!!.roiBeforeText)
-        assertEquals("28% tax", s.dock!!.income.taxLink)
+        assertEquals("7%", s.dock!!.value.roiBeforeText)
+        assertEquals("28% tax", s.dock!!.value.income.taxLink)
         assertNull(s.resetReturnsText)
         // Both lanes share one scale: the longer span fills the width.
-        assertEquals(1f, s.people.maxOf { it.lane.working + it.lane.waiting + it.lane.drawing }, 0.001f)
+        assertEquals(1f, s.people.maxOf { it.value.lane.let { l -> l.working + l.waiting + l.drawing } }, 0.001f)
     }
 
     @Test fun `empty and one person`() = runVm {
@@ -60,10 +60,10 @@ class RetirementViewModelTest : VmTest() {
 
     @Test fun `slider drags recompute locally and save on release`() = runVm {
         val vm = vm(); collect(vm.state)
-        val before = vm.state.value.dock!!.income.spendDownAfterTax
+        val before = vm.state.value.dock!!.value.income.spendDownAfterTax
         vm.onAction(RetirementAction.DragReturnBefore(900))
-        assertEquals("9%", vm.state.value.dock!!.roiBeforeText)
-        assertTrue(vm.state.value.dock!!.income.spendDownAfterTax != before)
+        assertEquals("9%", vm.state.value.dock!!.value.roiBeforeText)
+        assertTrue(vm.state.value.dock!!.value.income.spendDownAfterTax != before)
         assertEquals(700, settings.roiBeforeBp) // nothing saved while dragging
         vm.onAction(RetirementAction.DragReturnAfter(600))
         vm.onAction(RetirementAction.ReleaseReturns)
@@ -79,7 +79,7 @@ class RetirementViewModelTest : VmTest() {
         backend.failNext = AppError.Offline
         vm.onAction(RetirementAction.ReleaseReturns)
         assertEquals(700, settings.roiBeforeBp)
-        assertEquals("7%", vm.state.value.dock!!.roiBeforeText)
+        assertEquals("7%", vm.state.value.dock!!.value.roiBeforeText)
         assertNotNull(vm.state.value.message)
     }
 
@@ -237,7 +237,7 @@ class RetirementViewModelTest : VmTest() {
         vm.onAction(RetirementAction.TaxText("27.5"))
         vm.onAction(RetirementAction.SaveTax)
         assertEquals(2750, settings.taxRateBp)
-        assertTrue((vm.state.value.dock!!.income.taxLink).startsWith("27.5%"))
+        assertTrue((vm.state.value.dock!!.value.income.taxLink).startsWith("27.5%"))
     }
 
     @Test fun `delete states the consequence and removes the person`() = runVm {
@@ -250,7 +250,7 @@ class RetirementViewModelTest : VmTest() {
         vm.onAction(RetirementAction.ConfirmDelete)
         assertNull(vm.state.value.sheet)
         assertNull(vm.state.value.confirmDelete)
-        assertEquals(listOf("Kelly"), vm.state.value.people.map { it.card.name })
+        assertEquals(listOf("Kelly"), vm.state.value.people.map { it.value.card.name })
         assertTrue(vm.state.value.canAddPerson)
         // The last person: "The plan will be empty."
         vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
@@ -272,14 +272,14 @@ class RetirementViewModelTest : VmTest() {
 
     @Test fun `releasing a slider before anything loaded drops the drag value`() = runVm {
         val repo = NotLoadedRepository()
-        val vm = RetirementViewModel(repo, backend.clock, TimeZone.UTC)
+        val vm = RetirementViewModel(repo, backend.clock, com.qualityspend.app.feature.common.FakeHideBalances(false), TimeZone.UTC)
         collect(vm.state)
         vm.onAction(RetirementAction.DragReturnBefore(900))
         vm.onAction(RetirementAction.ReleaseReturns)
         assertEquals(0, repo.settingsSaves) // nothing to save into
         // Loads later: the screen shows what's saved (7%), not the phantom 9%.
         repo.state.value = Loadable(backend.data.retirement)
-        assertEquals("7%", vm.state.value.dock!!.roiBeforeText)
+        assertEquals("7%", vm.state.value.dock!!.value.roiBeforeText)
     }
 
     /** Never loads on its own (refresh fails); counts settings saves. */
@@ -301,7 +301,7 @@ class RetirementViewModelTest : VmTest() {
         vm.onAction(RetirementAction.AskDelete)
         backend.failNext = AppError.Offline
         vm.onAction(RetirementAction.ConfirmDelete)
-        assertEquals(listOf("Matt", "Kelly"), vm.state.value.people.map { it.card.name })
+        assertEquals(listOf("Matt", "Kelly"), vm.state.value.people.map { it.value.card.name })
         assertEquals(UiText.Plain(AppError.Offline.writeMessage), vm.state.value.message!!.text)
         assertNull(vm.state.value.message!!.undo)
     }
@@ -324,7 +324,7 @@ class RetirementViewModelTest : VmTest() {
         vm.onAction(RetirementAction.MessageShown)
         vm.onAction(RetirementAction.Undo(undo))
         assertNull(backend.retirement.person(PERSON_KELLY)) // not resurrected
-        assertEquals(listOf("Matt"), vm.state.value.people.map { it.card.name })
+        assertEquals(listOf("Matt"), vm.state.value.people.map { it.value.card.name })
         assertNull(vm.state.value.message) // no error either
     }
 

@@ -168,9 +168,11 @@ fun RetirementBalanceChart(chart: RetirementChartModel, scrub: Int?, onScrub: (I
 fun RetirementChartTable(table: RetirementTable, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().padding(top = 4.dp)) {
         TableRow(table.header, header = true, Modifier.semantics { heading() })
-        table.rows.forEach { row ->
+        table.rows.forEachIndexed { i, row ->
             QsDivider()
-            TableRow(row, header = false, Modifier.semantics(mergeDescendants = true) {})
+            // Shared's spoken row ("2041, Matt hidden, …" while masked).
+            val spoken = table.spokenRows[i]
+            TableRow(row, header = false, Modifier.semantics(mergeDescendants = true) { contentDescription = spoken })
         }
     }
 }
@@ -295,7 +297,7 @@ fun RetirementPartsLegend(parts: List<RetirementPartDisplay>, color: Color, desc
     val c = QsTheme.colors
     val large = isLargeFontScale()
     val item = @Composable { p: RetirementPartDisplay, m: Modifier ->
-        Row(m.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = if (large) Alignment.CenterVertically else Alignment.Top) {
+        Row(m.semantics(mergeDescendants = true) { contentDescription = p.spoken }, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = if (large) Alignment.CenterVertically else Alignment.Top) {
             PartSwatch(p.kind, color, Modifier.padding(top = if (large) 0.dp else 3.dp))
             if (large) {
                 Text("${p.label} ", style = QsTheme.type.caption, color = c.ink)

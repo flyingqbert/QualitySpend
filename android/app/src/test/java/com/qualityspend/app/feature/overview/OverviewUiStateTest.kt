@@ -55,7 +55,7 @@ class OverviewUiStateTest {
         val empty = overviewUiState(overview, data.month, data.today, data.now, backend.categories::nameOf, retirement = Retirement())
         assertEquals(RetirementCardModel.SetUp, empty.retirement)
         val full = overviewUiState(overview, data.month, data.today, data.now, backend.categories::nameOf, retirement = data.retirement)
-        val card = assertIs<RetirementCardModel.Summary>(full.retirement).overview
+        val card = assertIs<RetirementCardModel.Summary>(full.retirement).overview.value
         assertEquals("\$1,424,373.39", card.balance)
         assertTrue(card.description.startsWith("Retirement savings today \$1,424,373.39. "), card.description)
         assertTrue(card.description.endsWith(" a month after tax starting in 2041. Open Retirement"), card.description)

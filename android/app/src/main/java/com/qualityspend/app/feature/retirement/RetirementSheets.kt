@@ -13,6 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.qualityspend.app.R
 import com.qualityspend.app.feature.common.FeatureSheet
@@ -52,10 +54,15 @@ fun RetirementSheetContent(sheet: RetirementSheetUi, onAction: (RetirementAction
         is RetirementSheetUi.Settings -> FeatureSheet(title = sheet.title.asString(), onDismiss = close, asSheet = asSheet) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 QsListCard(sheet.rows) { row ->
+                    val title = row.title.asString()
+                    val value = row.value.asString()
+                    // Hide balances: the Balance / Pay rows have a spoken value from shared ("hidden", never the bullets).
+                    val spoken = row.spokenValue?.asString()
                     NavigationRow(
-                        title = row.title.asString(),
-                        subtitle = row.value.asString(),
+                        title = title,
+                        subtitle = value,
                         onClick = { onAction(RetirementAction.OpenField(sheet.personId, row.field)) },
+                        modifier = if (spoken != null) Modifier.semantics { contentDescription = "$title, $spoken" } else Modifier,
                     )
                 }
                 QsListCard {

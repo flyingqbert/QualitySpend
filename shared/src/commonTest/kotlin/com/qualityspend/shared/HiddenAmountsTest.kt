@@ -4,6 +4,7 @@ import com.qualityspend.shared.display.AccountBalanceDisplay
 import com.qualityspend.shared.display.AmountVisibility
 import com.qualityspend.shared.display.AmountVisibility.Hidden
 import com.qualityspend.shared.display.AmountVisibility.Shown
+import com.qualityspend.shared.display.Formatters
 import com.qualityspend.shared.display.HiddenAmounts
 import com.qualityspend.shared.display.RetirementDisplay
 import com.qualityspend.shared.display.SetAsideBreakdown
@@ -60,7 +61,7 @@ class HiddenAmountsTest {
     private val checkedFunctions = listOf(
         "balanceDisplay", "setAsideBreakdown", "overSetAsideText", "personCard", "balanceDescription", "balanceText",
         "parts", "payText", "together", "income", "overview", "chartReadout", "chartScrubReadout", "chartDescription",
-        "chartSeries", "chartValueAxis", "chartTable",
+        "chartSeries", "chartValueAxis", "chartTable", "balanceSpoken", "paySpoken", "chartReadoutSpoken", "chartScrubSpoken",
     )
 
     private fun visible(where: String, text: String?) {
@@ -139,7 +140,10 @@ class HiddenAmountsTest {
                 val card = RetirementDisplay.personCard(p, h.people[i], today, zone, Hidden)
                 visible("$where card balance", card.balance)
                 visible("$where card atWithdrawal", card.atWithdrawal)
-                card.parts.forEach { visible("$where card part ${it.label}", it.text) }
+                card.parts.forEach { visible("$where card part ${it.label}", it.text); spoken("$where card part spoken", it.spoken) }
+                spoken("$where card atWithdrawalSpoken", card.atWithdrawalSpoken)
+                spoken("$where balanceSpoken", RetirementDisplay.balanceSpoken(p, Hidden))
+                spoken("$where paySpoken", RetirementDisplay.paySpoken(p.toDraft(), Hidden))
                 spoken("$where card balanceDescription", card.balanceDescription)
                 spoken("$where timelineDescription", card.timelineDescription)
                 visible("$where balanceText", RetirementDisplay.balanceText(p, Hidden))
@@ -148,12 +152,15 @@ class HiddenAmountsTest {
             RetirementDisplay.together(people, h, Hidden)?.let { t ->
                 visible("$where together balanceToday", t.balanceToday)
                 visible("$where together sumAtStarts", t.sumAtStarts)
-                t.parts.forEach { visible("$where together part ${it.label}", it.text) }
+                t.parts.forEach { visible("$where together part ${it.label}", it.text); spoken("$where together part spoken", it.spoken) }
+                spoken("$where together balanceTodaySpoken", t.balanceTodaySpoken)
+                spoken("$where together sumAtStartsSpoken", t.sumAtStartsSpoken)
             }
             val income = RetirementDisplay.income(h, r.settings, Hidden)!!
             listOf(income.spendDownAfterTax, income.spendDownBeforeTax, income.keepPrincipalAfterTax, income.keepPrincipalBeforeTax)
                 .forEach { visible("$where income", it) }
             spoken("$where income liveDescription", income.liveDescription)
+            spoken("$where income amountsDescription", income.amountsDescription)
             spoken("$where income taxLinkDescription", income.taxLinkDescription)
             val overview = RetirementDisplay.overview(r, today, Hidden)!!
             visible("$where overview balance", overview.balance)
@@ -161,7 +168,10 @@ class HiddenAmountsTest {
             spoken("$where overview description", overview.description)
             visible("$where chartReadout", RetirementDisplay.chartReadout(c, people, Hidden))
             spoken("$where chartDescription", RetirementDisplay.chartDescription(c, people, Hidden))
+            spoken("$where chartReadoutSpoken", RetirementDisplay.chartReadoutSpoken(c, people, Hidden))
             c.years.forEach { visible("$where scrub $it", RetirementDisplay.chartScrubReadout(c, people, it, Hidden)) }
+            RetirementDisplay.chartSeries(c, people, Hidden).scrubSpoken.forEach { spoken("$where series scrub spoken", it) }
+            RetirementDisplay.chartTable(c, people, Hidden).spokenRows.forEach { spoken("$where table spoken", it) }
             RetirementDisplay.chartSeries(c, people, Hidden).scrubReadouts.forEach { visible("$where series scrub", it) }
             RetirementDisplay.chartTable(c, people, Hidden).rows.flatten().forEach { visible("$where table", it) }
 
@@ -186,6 +196,15 @@ class HiddenAmountsTest {
         val table = RetirementDisplay.chartTable(c, r.people, Hidden)
         assertEquals(RetirementDisplay.chartTable(c, r.people, Shown).rows.map { it.first() }, table.rows.map { it.first() })
         assertEquals("", RetirementDisplay.income(r.household(today), r.settings, Hidden)!!.liveDescription)
+        // Spoken forms say "hidden" where the amount was, built at the source.
+        assertEquals("Together, peaks at hidden in ${Formatters.monthShort(c.peakMonth)}", RetirementDisplay.chartReadoutSpoken(c, r.people, Hidden))
+        assertEquals("hidden, 4%, employer 75% up to 4%", RetirementDisplay.paySpoken(kelly.toDraft(), Hidden))
+        assertEquals("hidden", RetirementDisplay.balanceSpoken(kelly, Hidden))
+        assertEquals("${table.rows.first().first()}, Matt hidden, Kelly hidden, Together hidden", table.spokenRows.first())
+        assertEquals(
+            "Spend it down hidden a month after tax, hidden before tax. Keep the principal hidden a month after tax, hidden before tax.",
+            RetirementDisplay.income(r.household(today), r.settings, Hidden)!!.amountsDescription,
+        )
         // Parts keep their amounts for the bars.
         val h = r.household(today)
         assertEquals(RetirementDisplay.parts(h.parts, Shown).map { it.amount }, RetirementDisplay.parts(h.parts, Hidden).map { it.amount })

@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
 
 class OverviewViewModelTest : VmTest() {
     private val backend = FakeBackend()
-    private fun vm() = OverviewViewModel(backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, backend.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), backend.clock, backend.goals, backend.retirement, backend.session)
+    private fun vm() = OverviewViewModel(backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, backend.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), backend.clock, backend.goals, backend.retirement, backend.session, com.qualityspend.app.feature.common.FakeHideBalances(false))
 
     @Test fun `maps the November sample like m-home`() = runVm {
         val vm = vm(); collect(vm.state)
@@ -104,7 +104,7 @@ class OverviewViewModelTest : VmTest() {
         val data = FakeQualitySpendData(includeReauthExample = false)
         val b = FakeBackend(data)
         b.connectionsRepo.remove(FakeQualitySpendData.ITEM_BCU)
-        val vm = OverviewViewModel(b.overview, b.transactions, b.connectionsRepo, b.categories, b.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(b.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), b.clock, b.goals, b.retirement, b.session); collect(vm.state)
+        val vm = OverviewViewModel(b.overview, b.transactions, b.connectionsRepo, b.categories, b.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(b.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), b.clock, b.goals, b.retirement, b.session, com.qualityspend.app.feature.common.FakeHideBalances(false)); collect(vm.state)
         b.overview.refresh(data.month)
         assertTrue(vm.state.value.noConnections)
     }
@@ -124,12 +124,12 @@ class OverviewViewModelTest : VmTest() {
 
     @Test fun `Retirement card shows the household and follows edits`() = runVm {
         val vm = vm(); collect(vm.state)
-        val card = assertIs<RetirementCardModel.Summary>(vm.state.value.retirement).overview
+        val card = assertIs<RetirementCardModel.Summary>(vm.state.value.retirement).overview.value
         assertEquals("Retirement savings today", card.title)
         assertEquals("\$1,424,373.39", card.balance)
         assertTrue(card.line.endsWith("/mo after tax starting in 2041"), card.line)
         backend.retirement.setBalance(FakeQualitySpendData.PERSON_KELLY, com.qualityspend.shared.model.Money(50_000_000))
-        assertEquals("\$1,507,700.58", assertIs<RetirementCardModel.Summary>(vm.state.value.retirement).overview.balance)
+        assertEquals("\$1,507,700.58", assertIs<RetirementCardModel.Summary>(vm.state.value.retirement).overview.value.balance)
         // Not tied to the month on screen: still there on October.
         vm.onAction(OverviewAction.PickMonth(kotlinx.datetime.YearMonth(2026, 10)))
         assertIs<RetirementCardModel.Summary>(vm.state.value.retirement)
@@ -154,7 +154,7 @@ class OverviewViewModelTest : VmTest() {
         val unknownMe = object : com.qualityspend.shared.repo.SessionRepository by backend.session {
             override val me = kotlinx.coroutines.flow.MutableStateFlow(com.qualityspend.shared.core.Loadable<com.qualityspend.shared.model.Me>())
         }
-        val vm = OverviewViewModel(backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, backend.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), backend.clock, backend.goals, backend.retirement, unknownMe)
+        val vm = OverviewViewModel(backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, backend.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), backend.clock, backend.goals, backend.retirement, unknownMe, com.qualityspend.app.feature.common.FakeHideBalances(false))
         collect(vm.state)
         assertFalse(vm.state.value.canManageBanks)
         vm.onAction(OverviewAction.LinkBank)

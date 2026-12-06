@@ -2,6 +2,8 @@ package com.qualityspend.app.feature.retirement
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.qualityspend.app.core.settings.HideBalancesStore
+import com.qualityspend.app.feature.common.AmountPeekController
 import com.qualityspend.app.feature.common.UiMessage
 import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.shared.core.ApiResult
@@ -29,21 +31,32 @@ import kotlinx.datetime.TimeZone
 /**
  * Retirement: the chart, person cards and the dock. Slider drags recompute on device ([RetirementLocal.roiBeforeBp])
  * and save on release (no Undo). Person edits are optimistic in [RetirementRepository]; tap-save editors snapshot the
- * person when they open and offer one Undo for the whole visit when they close.
+ * person when they open and offer one Undo for the whole visit when they close. Hide balances: every amount is masked
+ * per group (chart, each person, Together, dock) and one group at a time peeks ([AmountPeekController]).
  */
 class RetirementViewModel(
     private val repo: RetirementRepository,
     private val clock: AppClock,
+    /** Hide balances (this device). */
+    prefs: HideBalancesStore,
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) : ViewModel() {
     private val local = MutableStateFlow(RetirementLocal())
 
+    /** Hide balances peeks; cleared on stop and on a switch flip. */
+    private val peek = AmountPeekController<RetirementPeek>(viewModelScope, prefs.hideBalances)
+
     /** Person saves still on their way (an editor visit's Undo waits for them). */
     private val pendingSaves = mutableListOf<Job>()
 
-    val state: StateFlow<RetirementUiState> = combine(repo.retirement, local) { r, l ->
-        retirementUiState(r, clock.currentMonth(), zone, l)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), retirementUiState(repo.retirement.value, clock.currentMonth(), zone))
+    val state: StateFlow<RetirementUiState> = combine(repo.retirement, local, peek.hideBalances, peek.peeking) { r, l, hide, peeking ->
+        retirementUiState(r, clock.currentMonth(), zone, l, hide, peeking)
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        // Masked until the pref has been read.
+        retirementUiState(repo.retirement.value, clock.currentMonth(), zone, hideBalances = null),
+    )
 
     init {
         viewModelScope.launch { repo.refresh() }
@@ -53,6 +66,8 @@ class RetirementViewModel(
         when (action) {
             RetirementAction.Retry -> viewModelScope.launch { repo.refresh() }
             RetirementAction.AddPerson -> Unit // the Route navigates
+            is RetirementAction.TogglePeek -> peek.toggle(action.group, action.millis)
+            RetirementAction.MaskAll -> peek.maskAll()
 
             is RetirementAction.DragReturnBefore -> local.update { it.copy(roiBeforeBp = action.bp) }
             is RetirementAction.DragReturnAfter -> local.update { it.copy(roiAfterBp = action.bp) }

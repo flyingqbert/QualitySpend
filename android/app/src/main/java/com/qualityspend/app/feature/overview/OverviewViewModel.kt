@@ -9,6 +9,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qualityspend.app.R
 import com.qualityspend.app.core.plaid.PlaidLinkController
+import com.qualityspend.app.core.settings.HideBalancesStore
+import com.qualityspend.app.feature.common.AmountPeekController
 import com.qualityspend.app.feature.common.UiMessage
 import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.app.feature.common.syncMessage
@@ -60,7 +62,12 @@ class OverviewViewModel(
     private val retirement: RetirementRepository,
     /** `me`: family capabilities (a member doesn't link or fix banks; an owner may join a family). */
     private val session: SessionRepository,
+    /** Hide balances (this device): the Retirement card's amounts. */
+    prefs: HideBalancesStore,
 ) : ViewModel() {
+
+    /** Hide balances: the Retirement card's peek; cleared on stop and on a switch flip. */
+    private val peek = AmountPeekController<OverviewPeek>(viewModelScope, prefs.hideBalances)
 
     private val month = MutableStateFlow(clock.currentMonth())
     private val local = MutableStateFlow(OverviewUiState())
@@ -70,8 +77,10 @@ class OverviewViewModel(
         month,
         categories.categories,
         local,
-        combine(plaid.state, goals.goals, retirement.retirement, session.me) { p, g, r, me -> Extras(p, g.value, r.value, me.value) },
-    ) { o, m, _, l, (p, g, r, me) ->
+        combine(plaid.state, goals.goals, retirement.retirement, session.me, combine(peek.hideBalances, peek.peeking, ::Pair)) { p, g, r, me, hp ->
+            Extras(p, g.value, r.value, me.value, hp.first, hp.second)
+        },
+    ) { o, m, _, l, (p, g, r, me, hide, peeking) ->
         val caps = FamilyCapabilities.of(me)
         val member = me?.role == FamilyRole.Member
         overviewUiState(
@@ -85,12 +94,14 @@ class OverviewViewModel(
             ),
             goals = g,
             retirement = r,
+            hideBalances = hide,
+            peeking = peeking,
         )
     }
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),
-            overviewUiState(overview.overview(month.value).value, month.value, clock.today(), clock.now(), categories::nameOf),
+            overviewUiState(overview.overview(month.value).value, month.value, clock.today(), clock.now(), categories::nameOf, hideBalances = null),
         )
 
     /** Newest first; the sheet keeps the last few days. Created on first open. */
@@ -110,6 +121,8 @@ class OverviewViewModel(
         val goals: List<com.qualityspend.shared.model.SavingsGoal>?,
         val retirement: com.qualityspend.shared.model.Retirement?,
         val me: com.qualityspend.shared.model.Me?,
+        val hideBalances: Boolean?,
+        val peeking: OverviewPeek?,
     )
 
     init {
@@ -151,6 +164,8 @@ class OverviewViewModel(
                 viewModelScope.launch { labels.refresh() }
             }
             OverviewAction.CloseRecent -> local.update { it.copy(recentOpen = false) }
+            is OverviewAction.TogglePeek -> peek.toggle(action.group, action.millis)
+            OverviewAction.MaskAll -> peek.maskAll()
         }
     }
 

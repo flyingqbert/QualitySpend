@@ -1,6 +1,5 @@
 package com.qualityspend.app.feature.overview
 
-import com.qualityspend.shared.display.AmountVisibility
 import com.qualityspend.shared.repo.PagedState
 import com.qualityspend.shared.display.recentByDay
 import com.qualityspend.shared.display.totalText
@@ -28,6 +27,7 @@ import com.qualityspend.shared.model.Transaction
 import com.qualityspend.shared.model.SavingsGoal
 import com.qualityspend.shared.model.Retirement
 import com.qualityspend.shared.display.RetirementDisplay
+import com.qualityspend.app.feature.common.Hideable
 import com.qualityspend.shared.display.RetirementOverview
 import com.qualityspend.app.feature.goals.GoalRow
 import com.qualityspend.app.feature.goals.rowModel
@@ -91,13 +91,23 @@ sealed interface RetirementCardModel {
     /** Nobody added yet: "Retirement", one line, "Add a person" (opens the wizard). */
     data object SetUp : RetirementCardModel
 
-    /** "Retirement savings today", the combined balance, "$12,751/mo after tax starting in 2041"; tap opens Retirement. */
-    data class Summary(val overview: RetirementOverview) : RetirementCardModel
+    /**
+     * "Retirement savings today", the combined balance, "$12,751/mo after tax starting in 2041"; tap opens Retirement.
+     * Hide balances: one peek group (its Eye trails the balance line); masked, it was mapped with the mask only.
+     */
+    data class Summary(val overview: Hideable<RetirementOverview>) : RetirementCardModel
 }
 
 /** Pure mapper: the plan → the card; null (no card) until it has loaded, so a failed load never shows a broken card. */
-fun retirementCard(r: Retirement?, today: LocalDate): RetirementCardModel? =
-    r?.let { RetirementDisplay.overview(it, today, AmountVisibility.Shown)?.let(RetirementCardModel::Summary) ?: RetirementCardModel.SetUp }
+fun retirementCard(r: Retirement?, today: LocalDate, hideBalances: Boolean? = false, peeking: Boolean = false): RetirementCardModel? {
+    r ?: return null
+    if (r.people.isEmpty()) return RetirementCardModel.SetUp
+    val card = Hideable.of(hideBalances, peeking) { RetirementDisplay.overview(r, today, it) }
+    return RetirementCardModel.Summary(Hideable(card.value!!, card.hidden, card.peekable))
+}
+
+/** Hide balances peek groups on Overview: just the Retirement card. */
+enum class OverviewPeek { Retirement }
 
 /** One day in the "Recent transactions" sheet. */
 @Immutable
@@ -192,6 +202,10 @@ sealed interface OverviewAction {
     data class Undo(val token: Any) : OverviewAction
     data object OpenRecent : OverviewAction
     data object CloseRecent : OverviewAction
+    /** The Retirement card's Eye: peek for [millis] (accessibility-scaled), or mask it again. */
+    data class TogglePeek(val group: OverviewPeek, val millis: Long) : OverviewAction
+    /** The screen stopped (background, rotation, navigated on): mask everything. */
+    data object MaskAll : OverviewAction
 }
 
 /** How many review rows Overview shows inline. */
@@ -209,6 +223,9 @@ fun overviewUiState(
     goals: List<SavingsGoal>? = null,
     /** The retirement plan, from the retirement repository (null until loaded). */
     retirement: Retirement? = null,
+    /** Hide balances: null = not read yet (the Retirement card is masked). */
+    hideBalances: Boolean? = false,
+    peeking: OverviewPeek? = null,
 ): OverviewUiState {
     val o = source.value
     val base = local.copy(
@@ -265,7 +282,7 @@ fun overviewUiState(
         savingTotal = if (month != today.yearMonth) null else saving.totalText(),
         savingSaved = saving.totalSaved,
         savingGoal = saving.totalGoal,
-        retirement = retirementCard(retirement, today),
+        retirement = retirementCard(retirement, today, hideBalances, peeking == OverviewPeek.Retirement),
         connections = o.connections.map { c ->
             SyncRowModel(
                 id = c.id,

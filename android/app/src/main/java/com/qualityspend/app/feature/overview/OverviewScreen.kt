@@ -51,6 +51,7 @@ import com.qualityspend.shared.fake.FakeBackend
 import kotlinx.datetime.YearMonth
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import com.qualityspend.shared.model.Retirement
+import com.qualityspend.app.feature.common.rememberAmountPeek
 import org.koin.compose.viewmodel.koinViewModel
 import com.qualityspend.shared.repo.PagedState
 
@@ -133,6 +134,8 @@ fun OverviewScreen(
     onJoinFamily: () -> Unit = {},
 ) {
     val ownerName = state.familyOwnerName ?: stringResource(R.string.family_owner_fallback)
+    // Hide balances: the Retirement card's peek ends when this screen stops (background, rotation, navigating on).
+    val peekMillis = rememberAmountPeek { onAction(OverviewAction.MaskAll) }
     Column(modifier.fillMaxSize()) {
         QsTopBar(stringResource(R.string.overview_title)) {
             if (state.monthLabel.isNotEmpty()) MonthButton(state.monthLabel, state.monthTitle) { onAction(OverviewAction.OpenMonthPicker) }
@@ -160,7 +163,9 @@ fun OverviewScreen(
                         TopCategoriesCard(state, onOpenBudgets, onOpenCategory)
                         if (state.goals.isNotEmpty()) SavingCard(state.goals, state.savingTotal, onOpenSaving, onOpenGoal, state.savingSaved, state.savingGoal)
                         ReviewCard(state, onAction, onOpenTransaction, onOpenReviewList = { state.month?.let(onOpenReviewList) }, onOpenAllReview = { onOpenReviewList(null) })
-                        state.retirement?.let { RetirementCard(it, onOpenRetirement, onAddRetirementPerson) }
+                        state.retirement?.let {
+                            RetirementCard(it, onOpenRetirement, onAddRetirementPerson, onTogglePeek = { onAction(OverviewAction.TogglePeek(OverviewPeek.Retirement, peekMillis)) })
+                        }
                         if (state.connections.isNotEmpty()) {
                             SyncCard(state.connections, state.linkPreparing, onOpenAccounts, if (state.canManageBanks) ({ onAction(OverviewAction.FixConnection(it)) }) else null)
                         }
