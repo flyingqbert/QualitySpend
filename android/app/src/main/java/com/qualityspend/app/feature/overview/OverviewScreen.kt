@@ -58,9 +58,8 @@ import com.qualityspend.shared.repo.PagedState
 @Composable
 fun OverviewRoute(
     onOpenTransaction: (id: String) -> Unit,
-    /** "Review all": the Needs review list for the month on screen. */
-    /** The Needs review list for a month, or for every month with null (the caught-up card's other accounts). */
-    onOpenReviewList: (YearMonth?) -> Unit,
+    /** The Spent card's "N transactions need review": Transactions › Needs review for that month. */
+    onOpenReviewList: (YearMonth) -> Unit,
     onOpenBudgets: () -> Unit,
     onOpenAccounts: () -> Unit,
     onOpenCategory: (categoryId: String, month: YearMonth) -> Unit = { _, _ -> },
@@ -84,7 +83,7 @@ fun OverviewRoute(
             openPlaid(it.linkToken)
         }
     }
-    MessageEffect(state.message, onShown = { vm.onAction(OverviewAction.MessageShown) }, onUndo = { vm.onAction(OverviewAction.Undo(it)) })
+    MessageEffect(state.message, onShown = { vm.onAction(OverviewAction.MessageShown) })
     // Goal sheets (from the Saving card). Their link flow is the one above: Overview launches it and shows its result.
     MessageEffect(goals.message, onShown = { goalsVm.onAction(GoalsAction.MessageShown) }, onUndo = { goalsVm.onAction(GoalsAction.Undo(it)) })
     OverviewScreen(
@@ -117,9 +116,8 @@ fun OverviewScreen(
     state: OverviewUiState,
     onAction: (OverviewAction) -> Unit,
     onOpenTransaction: (String) -> Unit,
-    /** "Review all": the Needs review list for the month on screen. */
-    /** The Needs review list for a month, or for every month with null (the caught-up card's other accounts). */
-    onOpenReviewList: (YearMonth?) -> Unit,
+    /** The Spent card's "N transactions need review": Transactions › Needs review for that month. */
+    onOpenReviewList: (YearMonth) -> Unit,
     onOpenBudgets: () -> Unit,
     onOpenAccounts: () -> Unit,
     onOpenCategory: (categoryId: String, month: YearMonth) -> Unit = { _, _ -> },
@@ -159,10 +157,13 @@ fun OverviewScreen(
                                 ownerName = ownerName,
                             )
                         }
-                        state.summary?.let { SummaryCard(it, onOpenRecent = if (state.isCurrentMonth) ({ onAction(OverviewAction.OpenRecent) }) else null) }
+                        state.summary?.let { summary ->
+                            SummaryCard(summary, state.spentLink) {
+                                if (state.spentLink?.opensReview == true) state.month?.let(onOpenReviewList) else onAction(OverviewAction.OpenRecent)
+                            }
+                        }
                         TopCategoriesCard(state, onOpenBudgets, onOpenCategory)
                         if (state.goals.isNotEmpty()) SavingCard(state.goals, state.savingTotal, onOpenSaving, onOpenGoal, state.savingSaved, state.savingGoal)
-                        ReviewCard(state, onAction, onOpenTransaction, onOpenReviewList = { state.month?.let(onOpenReviewList) }, onOpenAllReview = { onOpenReviewList(null) })
                         state.retirement?.let {
                             RetirementCard(it, onOpenRetirement, onAddRetirementPerson, onTogglePeek = { onAction(OverviewAction.TogglePeek(OverviewPeek.Retirement, peekMillis)) })
                         }

@@ -30,11 +30,10 @@ class OverviewViewModelTest : VmTest() {
         assertEquals("of \$2,800 · 78%", sum.budgetOf)
         assertEquals("\$615.63 left", sum.left)
         assertEquals("2 days left", sum.daysLeft)
-        assertEquals(6, s.reviewCount)
-        assertEquals(1, s.uncategorizedCount)
-        assertEquals(listOf("Chipotle", "Amazon", "Caribou Coffee"), s.reviewRows.map { it.merchant })
-        assertEquals("Dining out", s.reviewRows[0].suggestedName)
-        assertNull(s.reviewRows[1].suggestedName) // Amazon: nothing to confirm, open to choose
+        // 6 need review: the Spent card's link opens Transactions › Needs review instead of Recent transactions.
+        val link = assertNotNull(s.spentLink)
+        assertTrue(link.opensReview)
+        assertEquals(6, link.reviewCount)
         assertEquals(listOf("Groceries", "Dining out", "Shopping", "Kids & school"), s.topCategories.map { it.categoryName })
         assertTrue(s.topCategories[1].over)
         assertEquals("Over by \$39.40", s.topCategories[1].status)
@@ -43,27 +42,14 @@ class OverviewViewModelTest : VmTest() {
         assertEquals(ConnectionState.NeedsReauth, s.connections[1].state)
     }
 
-    @Test fun `one-tap confirm removes the row at once and offers undo`() = runVm {
+    @Test fun `spent card link follows the month's review count`() = runVm {
         val vm = vm(); collect(vm.state)
-        vm.onAction(OverviewAction.Confirm("txn-chipotle"))
-        val s = vm.state.value
-        assertEquals(5, s.reviewCount)
-        assertEquals("Amazon", s.reviewRows.first().merchant)
-        val msg = assertNotNull(s.message)
-        assertEquals(UiText.res(R.string.overview_confirmed, "Chipotle", "Dining out"), msg.text)
-        vm.onAction(OverviewAction.MessageShown)
-        vm.onAction(OverviewAction.Undo(assertNotNull(msg.undo)))
-        assertEquals(6, vm.state.value.reviewCount)
-        assertEquals("Chipotle", vm.state.value.reviewRows.first().merchant)
-        assertEquals("Dining out", vm.state.value.reviewRows.first().suggestedName) // the suggestion is back, not a manual pick
-    }
-
-    @Test fun `confirm failure rolls back and says changes were not saved`() = runVm {
-        val vm = vm(); collect(vm.state)
-        backend.failNext = AppError.Offline
-        vm.onAction(OverviewAction.Confirm("txn-chipotle"))
-        assertEquals(6, vm.state.value.reviewCount)
-        assertEquals(UiText.Plain(AppError.Offline.writeMessage), vm.state.value.message?.text)
+        // Review everything in the month: the link goes back to Recent transactions.
+        backend.data.transactions.filter { it.needsReview }.forEach { backend.transactions.markReviewed(it.id) }
+        backend.overview.refresh(backend.data.month)
+        val link = assertNotNull(vm.state.value.spentLink)
+        assertFalse(link.opensReview)
+        assertEquals(0, link.reviewCount)
     }
 
     @Test fun `pull to refresh syncs and reports read errors`() = runVm {

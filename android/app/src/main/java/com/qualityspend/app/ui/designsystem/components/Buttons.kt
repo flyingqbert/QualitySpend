@@ -60,6 +60,7 @@ private fun QsButtonBase(
     accessibilityLabel: String?,
     loadingText: String? = null,
     disabledAlpha: Float = 0.45f,
+    textAlign: TextAlign = TextAlign.Center,
 ) {
     val alpha = if (enabled) 1f else disabledAlpha
     Surface(
@@ -85,13 +86,13 @@ private fun QsButtonBase(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ButtonContent(loading, icon, if (loading && loadingText != null) loadingText else text, textStyle)
+            ButtonContent(loading, icon, if (loading && loadingText != null) loadingText else text, textStyle, textAlign)
         }
     }
 }
 
 @Composable
-private fun RowScope.ButtonContent(loading: Boolean, icon: ImageVector?, text: String, textStyle: TextStyle) {
+private fun RowScope.ButtonContent(loading: Boolean, icon: ImageVector?, text: String, textStyle: TextStyle, textAlign: TextAlign = TextAlign.Center) {
     if (loading) {
         if (LocalInspectionMode.current || LocalStaticVisuals.current) {
             // Previews/Paparazzi: a determinate frame (the indeterminate one renders as a stray arc).
@@ -102,7 +103,7 @@ private fun RowScope.ButtonContent(loading: Boolean, icon: ImageVector?, text: S
     } else if (icon != null) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
     }
-    Text(text, style = textStyle, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 12.dp))
+    Text(text, style = textStyle, textAlign = textAlign, modifier = Modifier.padding(vertical = 12.dp))
 }
 
 /** Filled accent button. One per screen: the main action ("Mark reviewed", "Save split", "Fix connection"). */
@@ -195,6 +196,8 @@ fun QsTextButton(
     mutedWhenDisabled: Boolean = false,
     /** Confirms something that can't be undone ("Delete" in a confirm dialog): danger text. Wins over [muted]. */
     destructive: Boolean = false,
+    /** A link that leads a card's text (Overview's Spent card): wrapped lines start under the first, not centered. */
+    textAlign: TextAlign = TextAlign.Center,
 ) {
     val c = QsTheme.colors
     val quiet = !enabled && mutedWhenDisabled
@@ -207,6 +210,7 @@ fun QsTextButton(
         onClick, modifier, enabled, false, Color.Transparent, tint, null,
         QsButtonSize.Small, if (muted) QsTheme.type.label else QsTheme.type.bodyStrong, icon, text, accessibilityLabel,
         disabledAlpha = if (mutedWhenDisabled) 1f else 0.45f,
+        textAlign = textAlign,
     )
 }
 

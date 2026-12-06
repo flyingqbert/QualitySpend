@@ -15,6 +15,8 @@ import com.qualityspend.app.ui.designsystem.components.ConnectionState
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.display.BudgetStatus
 import com.qualityspend.shared.display.Formatters
+import com.qualityspend.shared.display.OverviewDisplay
+import com.qualityspend.shared.display.SpentCardLink
 import com.qualityspend.shared.display.connectionSyncDetail
 import com.qualityspend.shared.display.display
 import com.qualityspend.shared.display.hasBudgets
@@ -60,19 +62,6 @@ data class MonthSummaryModel(
     val percent: Int,
     /** False when no category has a budget: the card shows only the total spent (no bar or budget line). */
     val hasBudget: Boolean = true,
-)
-
-/** One inline needs-review row on Overview. */
-@Immutable
-data class ReviewRowModel(
-    val id: String,
-    val merchant: String,
-    val amount: String,
-    /** "Fri, Nov 27" */
-    val date: String,
-    /** Bank/rule suggestion (one-tap confirm), or null: open the row to choose. */
-    val suggestedName: String?,
-    val pending: Boolean,
 )
 
 @Immutable
@@ -140,15 +129,15 @@ data class OverviewUiState(
     val monthLabel: String = "",
     /** "November 2026" (TalkBack) */
     val monthTitle: String = "",
-    /** Viewing the current month: the Spent card offers "Recent transactions". */
+    /** Viewing the current month (Recent transactions is current month only). */
     val isCurrentMonth: Boolean = false,
     val recentOpen: Boolean = false,
     val summary: MonthSummaryModel? = null,
-    val reviewCount: Int = 0,
-    /** Needs review on accounts not counted in Overview (any month): the caught-up card says so and opens Review. */
-    val reviewElsewhereCount: Int = 0,
-    val uncategorizedCount: Int = 0,
-    val reviewRows: List<ReviewRowModel> = emptyList(),
+    /**
+     * The Spent card's link (`OverviewDisplay.spentCardLink`): "3 transactions need review" (Transactions › Needs
+     * review for this month) or "Recent transactions"; null hides it.
+     */
+    val spentLink: SpentCardLink? = null,
     val topCategories: List<BudgetRowModel> = emptyList(),
     /** Savings goals that hold money (the Saving card, current month only); empty hides the card. */
     val goals: List<GoalRow> = emptyList(),
@@ -167,8 +156,6 @@ data class OverviewUiState(
     val monthPickerOpen: Boolean = false,
     /** Newest first: (month, "November 2026"). */
     val monthOptions: List<Pair<YearMonth, String>> = emptyList(),
-    /** Ids confirmed in this session but not yet gone from the server's preview (hidden at once). */
-    val hiddenIds: Set<String> = emptySet(),
     /** Creating a Plaid link token for this target (button shows "Opening Plaid…"). */
     val linkPreparing: LinkTarget? = null,
     val pendingPlaidLink: PendingPlaidLink? = null,
@@ -188,7 +175,6 @@ data class OverviewUiState(
 sealed interface OverviewAction {
     data object Sync : OverviewAction
     data object Retry : OverviewAction
-    data class Confirm(val id: String) : OverviewAction
     data object OpenMonthPicker : OverviewAction
     data object CloseMonthPicker : OverviewAction
     data class PickMonth(val month: YearMonth) : OverviewAction
@@ -199,7 +185,6 @@ sealed interface OverviewAction {
     data object PlaidLaunched : OverviewAction
     data class PlaidFinished(val outcome: PlaidLinkOutcome) : OverviewAction
     data object MessageShown : OverviewAction
-    data class Undo(val token: Any) : OverviewAction
     data object OpenRecent : OverviewAction
     data object CloseRecent : OverviewAction
     /** The Retirement card's Eye: peek for [millis] (accessibility-scaled), or mask it again. */
@@ -207,9 +192,6 @@ sealed interface OverviewAction {
     /** The screen stopped (background, rotation, navigated on): mask everything. */
     data object MaskAll : OverviewAction
 }
-
-/** How many review rows Overview shows inline. */
-const val OVERVIEW_REVIEW_ROWS = 3
 
 /** Pure mapper: the `/v1/overview` payload → screen state. */
 fun overviewUiState(
@@ -255,10 +237,7 @@ fun overviewUiState(
             percent = s.percent,
             hasBudget = o.budget.hasBudgets,
         ),
-        reviewCount = (o.needsReviewCount - local.hiddenIds.count { id -> o.reviewPreview.any { it.id == id } }).coerceAtLeast(0),
-        reviewElsewhereCount = o.needsReviewElsewhereCount,
-        uncategorizedCount = o.uncategorizedCount,
-        reviewRows = o.reviewPreview.filterNot { it.id in local.hiddenIds }.take(OVERVIEW_REVIEW_ROWS).map { it.toReviewRow(categoryName) },
+        spentLink = OverviewDisplay.spentCardLink(o.needsReviewCount, isCurrentMonth = month == today.yearMonth),
         topCategories = o.budget.topCategories(4).map { line ->
             val d = line.display()
             BudgetRowModel(
@@ -294,12 +273,3 @@ fun overviewUiState(
         },
     )
 }
-
-fun Transaction.toReviewRow(categoryName: (String?) -> String) = ReviewRowModel(
-    id = id,
-    merchant = merchant,
-    amount = amount.format(),
-    date = Formatters.weekdayDate(date),
-    suggestedName = suggestedCategoryId?.let(categoryName),
-    pending = pending,
-)

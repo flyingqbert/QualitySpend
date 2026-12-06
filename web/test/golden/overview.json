@@ -2423,84 +2423,71 @@
     }
   ],
   "words": {
-    "reviewCaptionNone": "Confirm or change each category",
+    "recent": "Recent transactions",
     "syncUpToDate": "Up to date. No new transactions.",
     "counts": [
       {
         "n": 0,
         "reviewTitle": "0 transactions need review",
-        "reviewCaption": "Confirm or change each category",
         "syncResult": "Up to date. No new transactions.",
-        "reviewElsewhereAction": "Review them"
+        "linkCurrent": {
+          "label": "Recent transactions",
+          "accessibilityLabel": "Recent transactions",
+          "opensReview": false,
+          "reviewCount": 0
+        },
+        "linkOtherMonth": null
       },
       {
         "n": 1,
         "reviewTitle": "1 transaction needs review",
-        "reviewCaption": "Confirm categories, including 1 uncategorized",
         "syncResult": "1 new transaction.",
-        "reviewElsewhere": "1 to review in accounts not counted here.",
-        "reviewElsewhereAction": "Review it"
+        "linkCurrent": {
+          "label": "1 transaction needs review",
+          "accessibilityLabel": "1 transaction needs review. Show it in Transactions",
+          "opensReview": true,
+          "reviewCount": 1
+        },
+        "linkOtherMonth": {
+          "label": "1 transaction needs review",
+          "accessibilityLabel": "1 transaction needs review. Show it in Transactions",
+          "opensReview": true,
+          "reviewCount": 1
+        }
       },
       {
         "n": 2,
         "reviewTitle": "2 transactions need review",
-        "reviewCaption": "Confirm categories, including 2 uncategorized",
         "syncResult": "2 new transactions.",
-        "reviewElsewhere": "2 to review in accounts not counted here.",
-        "reviewElsewhereAction": "Review them"
+        "linkCurrent": {
+          "label": "2 transactions need review",
+          "accessibilityLabel": "2 transactions need review. Show them in Transactions",
+          "opensReview": true,
+          "reviewCount": 2
+        },
+        "linkOtherMonth": {
+          "label": "2 transactions need review",
+          "accessibilityLabel": "2 transactions need review. Show them in Transactions",
+          "opensReview": true,
+          "reviewCount": 2
+        }
       },
       {
         "n": 6,
         "reviewTitle": "6 transactions need review",
-        "reviewCaption": "Confirm categories, including 6 uncategorized",
         "syncResult": "6 new transactions.",
-        "reviewElsewhere": "6 to review in accounts not counted here.",
-        "reviewElsewhereAction": "Review them"
-      }
-    ],
-    "rows": [
-      {
-        "merchant": "Chipotle",
-        "suggestedName": "Dining out",
-        "date": "Fri, Nov 27",
-        "line": "Suggested: Dining out · Fri, Nov 27",
-        "chooseA11y": "Choose a category for Chipotle",
-        "confirmA11y": "Confirm Chipotle as Dining out",
-        "confirmed": "Chipotle confirmed as Dining out."
-      },
-      {
-        "merchant": "Amazon",
-        "suggestedName": null,
-        "date": "Tue, Nov 24",
-        "line": "Uncategorized · Tue, Nov 24",
-        "chooseA11y": "Choose a category for Amazon"
-      },
-      {
-        "merchant": "Caribou Coffee",
-        "suggestedName": "Dining out",
-        "date": "Sat, Nov 21",
-        "line": "Suggested: Dining out · Sat, Nov 21",
-        "chooseA11y": "Choose a category for Caribou Coffee",
-        "confirmA11y": "Confirm Caribou Coffee as Dining out",
-        "confirmed": "Caribou Coffee confirmed as Dining out."
-      },
-      {
-        "merchant": "Walgreens",
-        "suggestedName": "Household",
-        "date": "Fri, Nov 20",
-        "line": "Suggested: Household · Fri, Nov 20",
-        "chooseA11y": "Choose a category for Walgreens",
-        "confirmA11y": "Confirm Walgreens as Household",
-        "confirmed": "Walgreens confirmed as Household."
-      },
-      {
-        "merchant": "Speedway",
-        "suggestedName": "Gas & transit",
-        "date": "Thu, Nov 19",
-        "line": "Suggested: Gas & transit · Thu, Nov 19",
-        "chooseA11y": "Choose a category for Speedway",
-        "confirmA11y": "Confirm Speedway as Gas & transit",
-        "confirmed": "Speedway confirmed as Gas & transit."
+        "linkCurrent": {
+          "label": "6 transactions need review",
+          "accessibilityLabel": "6 transactions need review. Show them in Transactions",
+          "opensReview": true,
+          "reviewCount": 6
+        },
+        "linkOtherMonth": {
+          "label": "6 transactions need review",
+          "accessibilityLabel": "6 transactions need review. Show them in Transactions",
+          "opensReview": true,
+          "reviewCount": 6
+        }
       }
     ],
     "connectionNames": [

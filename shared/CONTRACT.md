@@ -124,18 +124,20 @@ DTOs are in `shared.api` (`QualitySpendApi.bulkUpdate` / `restoreTransactions`).
 - **Review queue** = `needsReview=true` in the default order, `limit=200` (the max page): date desc, then id desc, which is
   exactly `transactionOrder` here (UUID text order = Postgres uuid order). `ReviewQueue.count` is the loaded rows; the
   true total is `/summary?needsReview=true`. Overview's `needsReviewCount` counts only the month on screen on accounts
-  with Count in Overview on; its `needsReviewElsewhereCount` counts the shown accounts with it off, any month (the
-  caught-up card's "1 to review in accounts not counted here. Review it", which opens Review for every month).
+  with Count in Overview on (the Spent card's "6 transactions need review" link, `OverviewDisplay.spentCardLink`); its
+  `needsReviewElsewhereCount` counts the shown accounts with it off, any month (no app shows it today).
   Its words (queue header, "1 of 6", the "Next: …" line, the sentence announced after Mark reviewed, "All caught up")
   are `display/ReviewDisplay` (web Review and iOS), exported to `web/test/golden/review.json`. **Intentional
   exception:** Android shows the overlapping lines from its own pluralized, localizable resources
-  (`strings_detail.xml` `detail_next` / `detail_last` / `detail_caught_up`, `strings_overview.xml` `overview_caught_up`),
+  (`strings_detail.xml` `detail_next` / `detail_last` / `detail_caught_up`),
   so a wording change to the "Next: …" line, the last-one line or "All caught up" must edit both places.
   `reviewedAnnouncement`, `position` and `confirmLabel` have no Android equivalent today (Android could adopt
   `reviewedAnnouncement` for a TalkBack live region after Mark reviewed).
-- **Overview** (`GET /v1/overview`): its sentences with a count, name or state (Review card title/caption, a review
-  row's line, Confirm's name and toast, re-auth title, Fix/Manage names, "Spent in November", the month bar's name and
-  value, Sync now's result, the caught-up card's other-accounts line and link, the error state's body) are `display/OverviewDisplay` (web Overview and iOS), exported with
+- **Overview** (`GET /v1/overview`): its sentences with a count, name or state (the Spent card's link via
+  `spentCardLink(needsReviewCount, isCurrentMonth)`: "3 transactions need review" opening Transactions › Needs review for
+  the month on screen, else "Recent transactions" on the current month, else none; re-auth title, Fix/Manage names,
+  "Spent in November", the month bar's name and value, Sync now's result, the error state's body) are
+  `display/OverviewDisplay` (web Overview and iOS; Android takes `spentCardLink`'s state), exported with
   the cards' budget/goal/retirement/connection words to `web/test/golden/overview.json`. **Intentional exception:**
   Android shows the same words from its own pluralized, localizable resources (`strings_overview.xml`,
   `common_sync_*`), so a wording change must edit both places. `loadErrorBody` has no Android equivalent.

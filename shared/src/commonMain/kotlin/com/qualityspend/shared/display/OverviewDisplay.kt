@@ -3,49 +3,43 @@ package com.qualityspend.shared.display
 import com.qualityspend.shared.core.AppError
 
 /**
- * Overview's sentences that carry a count, a name or a state (web Overview, and iOS when it lands): the Review card's
- * title and caption, a review row's second line, Confirm's name and toast, the re-auth card, the account card's
+ * Overview's sentences that carry a count, a name or a state (web Overview, and iOS when it lands): the Spent card's
+ * link ([spentCardLink]: "Recent transactions" or "3 transactions need review"), the re-auth card, the account card's
  * controls, the Spent card's heading and bar, Sync now's result, and the error state's body.
  *
- * Intentional exception (as [ReviewDisplay]): Android shows the same words from its own pluralized, localizable
- * resources (`strings_overview.xml` `overview_review_title`, `overview_review_caption_uncat`, `overview_suggested`,
- * `overview_uncategorized_row`, `overview_confirm_a11y`, `overview_choose_a11y`, `overview_confirmed`,
- * `overview_reauth_title`, `overview_fix_a11y`, `overview_manage_connection`, `overview_spent_in`, `overview_budget_bar`,
- * `overview_budget_state`, `overview_review_elsewhere`, `overview_review_elsewhere_action`; `strings_common.xml` `common_sync_up_to_date` / `common_sync_new`), so changing that wording
- * means editing both places. [loadErrorBody] has no Android equivalent (Android's ErrorState shows `readMessage`).
+ * Intentional exception (as [ReviewDisplay]): Android takes [spentCardLink]'s state but shows the same words from its
+ * own pluralized, localizable resources (`strings_overview.xml` `overview_recent`, `overview_review_title`,
+ * `overview_review_link_a11y`, `overview_reauth_title`, `overview_fix_a11y`, `overview_manage_connection`,
+ * `overview_spent_in`, `overview_budget_bar`, `overview_budget_state`; `strings_common.xml` `common_sync_up_to_date` /
+ * `common_sync_new`), so changing that wording means editing both places. [loadErrorBody] has no Android equivalent
+ * (Android's ErrorState shows `readMessage`).
  */
 object OverviewDisplay {
-    const val REVIEW_CAPTION = "Confirm or change each category"
+    const val RECENT = "Recent transactions"
     const val SYNC_UP_TO_DATE = "Up to date. No new transactions."
-
-    /**
-     * The caught-up card's second line when Overview is clear but accounts with Count in Overview off still have
-     * transactions to review: "1 to review in accounts not counted here." Null with none.
-     */
-    fun reviewElsewhere(count: Int): String? = if (count <= 0) null else "$count to review in accounts not counted here."
-
-    /** The link after [reviewElsewhere], opening Review: "Review it", "Review them". */
-    fun reviewElsewhereAction(count: Int): String = if (count == 1) "Review it" else "Review them"
 
     /** "6 transactions need review", "1 transaction needs review". */
     fun reviewTitle(count: Int): String = if (count == 1) "1 transaction needs review" else "$count transactions need review"
 
-    /** "Confirm categories, including 1 uncategorized", or [REVIEW_CAPTION] with none. */
-    fun reviewCaption(uncategorized: Int): String =
-        if (uncategorized > 0) "Confirm categories, including $uncategorized uncategorized" else REVIEW_CAPTION
+    /**
+     * The Spent card's link. With purchases needing review in the month on screen ([needsReviewCount]: Overview's
+     * `needsReviewCount`, Count-in-Overview accounts only) it is "3 transactions need review" and opens Transactions
+     * filtered to Needs review for that month; otherwise "Recent transactions" (the last 2 days), current month only.
+     * Null: no link (another month with nothing to review).
+     */
+    fun spentCardLink(needsReviewCount: Int, isCurrentMonth: Boolean): SpentCardLink? = when {
+        needsReviewCount > 0 -> SpentCardLink(
+            label = reviewTitle(needsReviewCount),
+            accessibilityLabel = reviewLinkA11y(needsReviewCount),
+            opensReview = true,
+            reviewCount = needsReviewCount,
+        )
+        isCurrentMonth -> SpentCardLink(RECENT, RECENT, opensReview = false, reviewCount = 0)
+        else -> null
+    }
 
-    /** A review row's second line: "Suggested: Dining out · Fri, Nov 27", or "Uncategorized · Tue, Nov 24". */
-    fun reviewRowLine(suggestedName: String?, date: String): String =
-        if (suggestedName != null) "Suggested: $suggestedName · $date" else "Uncategorized · $date"
-
-    /** Confirm's accessible name: "Confirm Chipotle as Dining out". */
-    fun confirmA11y(merchant: String, categoryName: String): String = "Confirm $merchant as $categoryName"
-
-    /** Choose's accessible name: "Choose a category for Amazon". */
-    fun chooseA11y(merchant: String): String = "Choose a category for $merchant"
-
-    /** After Confirm (with Undo): "Chipotle confirmed as Dining out." */
-    fun confirmed(merchant: String, categoryName: String): String = "$merchant confirmed as $categoryName."
+    /** The review link's accessible name: "1 transaction needs review. Show it in Transactions". */
+    fun reviewLinkA11y(count: Int): String = "${reviewTitle(count)}. Show ${if (count == 1) "it" else "them"} in Transactions"
 
     /** "Checking ••0000 needs re-auth". */
     fun reauthTitle(connectionName: String): String = "$connectionName needs re-auth"
@@ -108,3 +102,12 @@ object OverviewDisplay {
         else -> error.readMessage
     }
 }
+
+/** [OverviewDisplay.spentCardLink]: the Spent card's one link and where it goes. */
+data class SpentCardLink(
+    val label: String,
+    val accessibilityLabel: String,
+    /** True: Transactions › Needs review for the month on screen. False: the recent transactions (last 2 days). */
+    val opensReview: Boolean,
+    val reviewCount: Int,
+)

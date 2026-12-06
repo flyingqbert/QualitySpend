@@ -9,23 +9,17 @@ import {
   connectionSyncDetail,
   connectionTitle,
   goalRowDisplay,
-  OVERVIEW_REVIEW_CAPTION,
+  OVERVIEW_RECENT,
   OVERVIEW_SYNC_UP_TO_DATE,
   overviewBudgetBarLabel,
   overviewBudgetBarState,
-  overviewChooseA11y,
-  overviewConfirmA11y,
-  overviewConfirmed,
   overviewFixA11y,
   overviewLoadErrorBody,
   overviewManageConnection,
   overviewReauthTitle,
-  overviewReviewCaption,
-  overviewReviewRowLine,
   overviewReviewTitle,
+  overviewSpentCardLink,
   overviewSpentIn,
-  overviewReviewElsewhere,
-  overviewReviewElsewhereAction,
   overviewSyncResult,
   overviewSyncOutcomeText,
   retirementDollars,
@@ -111,25 +105,14 @@ describe("account card", () => {
 describe("Overview sentences (OverviewDisplay)", () => {
   const w = golden.words;
   it("constants", () => {
-    expect(OVERVIEW_REVIEW_CAPTION).toBe(w.reviewCaptionNone);
+    expect(OVERVIEW_RECENT).toBe(w.recent);
     expect(OVERVIEW_SYNC_UP_TO_DATE).toBe(w.syncUpToDate);
   });
   it.each(w.counts)("count $n", (c) => {
     expect(overviewReviewTitle(c.n)).toBe(c.reviewTitle);
-    expect(overviewReviewCaption(c.n)).toBe(c.reviewCaption);
-    expect(overviewReviewElsewhere(c.n)).toBe(c.reviewElsewhere ?? null);
-    expect(overviewReviewElsewhereAction(c.n)).toBe(c.reviewElsewhereAction);
+    expect(overviewSpentCardLink(c.n, true)).toEqual(c.linkCurrent);
+    expect(overviewSpentCardLink(c.n, false)).toEqual(c.linkOtherMonth);
     expect(overviewSyncResult(c.n)).toBe(c.syncResult);
-  });
-  it.each(w.rows)("$merchant", (r) => {
-    const suggested = (r as { suggestedName?: string | null }).suggestedName ?? null;
-    expect(overviewReviewRowLine(suggested, r.date)).toBe(r.line);
-    expect(overviewChooseA11y(r.merchant)).toBe(r.chooseA11y);
-    if (suggested) {
-      const s = r as { confirmA11y: string; confirmed: string };
-      expect(overviewConfirmA11y(r.merchant, suggested)).toBe(s.confirmA11y);
-      expect(overviewConfirmed(r.merchant, suggested)).toBe(s.confirmed);
-    }
   });
   it.each(w.connectionNames)("$name", (c) => {
     expect(overviewReauthTitle(c.name)).toBe(c.reauthTitle);

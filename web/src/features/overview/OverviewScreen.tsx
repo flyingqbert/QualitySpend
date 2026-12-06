@@ -2,43 +2,29 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { familyOwnerName, useCapabilities } from "@/data/family";
 import { useOverview, useRetirement, useSyncAll, type Overview, type Retirement } from "@/data/overview";
-import { useCategories, useTxnWriter } from "@/data/transactions";
-import type { Txn } from "@/data/txnFilter";
 import {
   budgetLineDisplay,
   budgetSummary,
   connectionSyncDetail,
   connectionTitle,
-  formatMoney,
   goalRowDisplay,
   monthTitle,
   overviewBudgetBarLabel as budgetBarLabel,
   overviewBudgetBarState as budgetBarState,
-  overviewChooseA11y as chooseA11y,
-  overviewConfirmA11y as confirmA11y,
-  overviewConfirmed as confirmed,
   overviewFixA11y as fixA11y,
   overviewLoadErrorBody,
   overviewManageConnection as manageConnection,
   overviewReauthTitle as reauthTitle,
-  overviewReviewCaption as reviewCaption,
-  overviewReviewElsewhere,
-  overviewReviewElsewhereAction,
-  overviewReviewRowLine,
-  overviewReviewTitle as reviewTitle,
+  overviewSpentCardLink,
   overviewSpentIn as spentIn,
   overviewSyncOutcome as syncMessage,
   recentMonths,
   retirementOverview,
-  REVIEW_CAUGHT_UP_TITLE,
-  reviewQueueCount,
   savingTotalText,
-  suggestedCategoryId,
   topCategories,
-  weekdayDate,
 } from "@/display";
 import { isPreparing, usePlaidLink } from "@/features/plaid/PlaidLinkProvider";
 import { ACCOUNTS } from "@/features/accounts/strings";
@@ -51,7 +37,6 @@ import {
   Button,
   ButtonLink,
   Card,
-  CaughtUpState,
   ConnectionStatusText,
   EmptyState,
   LinkBankCard,
@@ -62,7 +47,6 @@ import {
   MonthSwitcher,
   OverByText,
   PeekButton,
-  PendingChip,
   SkeletonBlock,
   useMediaQuery,
   useToast,
@@ -73,8 +57,6 @@ import { overviewMonth } from "./month";
 import { OVERVIEW } from "./strings";
 import styles from "./OverviewScreen.module.css";
 
-/** How many review rows Overview shows inline (Android's OVERVIEW_REVIEW_ROWS). */
-const REVIEW_ROWS = 3;
 /** The month picker's range: this month and the 11 before (Android's month sheet). */
 const MONTH_OPTIONS = 12;
 
@@ -83,9 +65,9 @@ type Goal = Overview["goalsSummary"]["goals"][number];
 
 /**
  * Overview (PLAN §3, wireframe 1; Android `feature/overview`): `?month=` picks the month (this month by default). Every
- * Android card in Android's order: re-auth first, Spent, Top categories, Saving, Review, Retirement (directly above
- * the account card, Matt's call), the account card. From 1024px the "act now" cards (Review, Saving) take the right
- * column. Every number is the server's; the screen only words it.
+ * Android card in Android's order: re-auth first, Spent (its link says how many need review), Top categories, Saving,
+ * Retirement (directly above the account card, Matt's call), the account card. From 1024px Saving, Retirement and the
+ * account card take the right column. Every number is the server's; the screen only words it.
  */
 export function OverviewScreen() {
   const params = useSearchParams();
@@ -99,51 +81,18 @@ export function OverviewScreen() {
 
   const overview = useOverview(month);
   const retirement = useRetirement();
-  const categories = useCategories();
   const sync = useSyncAll();
   const plaid = usePlaidLink();
   const toast = useToast();
-  const writer = useTxnWriter();
   // Owner-only parts follow `/me` (all off while it loads); a member is told who does them.
   const { capabilities: caps, me } = useCapabilities();
   const ownerName = familyOwnerName(me, undefined) ?? FAMILY.ownerFallback;
-
-  // Rows confirmed here that the server's preview may still hold (hidden at once; Android's hiddenIds).
-  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
-  const hide = (id: string, on: boolean) =>
-    setHidden((s) => {
-      const n = new Set(s);
-      if (on) n.add(id);
-      else n.delete(id);
-      return n;
-    });
 
   const pickMonth = useCallback(
     (m: string) => router.push(m === thisMonth ? pathname : `${pathname}?month=${m}`, { scroll: false }),
     [router, pathname, thisMonth],
   );
 
-  const categoryName = (id: string) => categories.data?.find((c) => c.id === id)?.name ?? null;
-
-  /** One click: keep the suggested category and mark it reviewed. Instant; back on failure; Undo in the toast. */
-  const confirm = async (row: Txn, category: string) => {
-    hide(row.id, true);
-    const r = await writer.markReviewed(row);
-    if (!r.ok) {
-      hide(row.id, false);
-      toast.show({ message: r.error.message });
-      return;
-    }
-    toast.show({
-      message: confirmed(row.merchant, category),
-      actionLabel: "Undo",
-      onAction: async () => {
-        const u = await writer.restore(row);
-        hide(row.id, false);
-        if (!u.ok) toast.show({ message: u.error.message });
-      },
-    });
-  };
 
   const runSync = () =>
     sync.mutate(undefined, {
@@ -179,25 +128,12 @@ export function OverviewScreen() {
       return <OverviewSkeleton wide={wide} />;
     }
     const current = data.month === thisMonth;
-    const preview = data.reviewPreview.filter((t) => !hidden.has(t.id));
-    const reviewCount = Math.max(0, data.needsReviewCount - data.reviewPreview.filter((t) => hidden.has(t.id)).length);
     const reauth = data.connections.filter((c) => c.status === "needs_reauth");
     const goals = current ? data.goalsSummary.goals : [];
     const cards = {
       spent: <SpentCard key="spent" data={data} current={current} />,
       top: <TopCategoriesCard key="top" data={data} />,
       saving: goals.length ? <SavingCard key="saving" goals={goals} total={savingTotalText(data.goalsSummary)} /> : null,
-      review: (
-        <ReviewCard
-          key="review"
-          count={reviewCount}
-          elsewhere={data.needsReviewElsewhereCount ?? 0}
-          uncategorized={data.uncategorizedCount}
-          rows={preview.slice(0, REVIEW_ROWS)}
-          categoryName={categoryName}
-          onConfirm={confirm}
-        />
-      ),
       retirement: retirement.data ? <RetirementCard key="retirement" plan={retirement.data} /> : null,
       account: (
         <AccountCard key="account" connections={data.connections} now={overview.dataUpdatedAt ? new Date(overview.dataUpdatedAt) : new Date()} canFix={caps.canManageBanks} />
@@ -215,12 +151,11 @@ export function OverviewScreen() {
             <div className={styles.column}>
               {cards.spent}
               {cards.top}
-              {cards.retirement}
-              {cards.account}
             </div>
             <div className={styles.column}>
-              {cards.review}
               {cards.saving}
+              {cards.retirement}
+              {cards.account}
             </div>
           </div>
         ) : (
@@ -228,7 +163,6 @@ export function OverviewScreen() {
             {cards.spent}
             {cards.top}
             {cards.saving}
-            {cards.review}
             {cards.retirement}
             {cards.account}
           </div>
@@ -260,6 +194,7 @@ export function OverviewScreen() {
 function SpentCard({ data, current }: { data: Overview; current: boolean }) {
   const s = budgetSummary(data.budget);
   const monthName = monthTitle(data.month).split(" ")[0]!;
+  const link = overviewSpentCardLink(data.needsReviewCount, current);
   return (
     <Card as="section" className={styles.spent} aria-labelledby="overview-spent">
       <div className={styles.spentHead}>
@@ -282,10 +217,17 @@ function SpentCard({ data, current }: { data: Overview; current: boolean }) {
           </p>
         </>
       ) : null}
-      {current ? (
+      {link ? (
         <div>
-          <ButtonLink href="/transactions/" variant="text" icon="Clock" className={styles.pullLeft}>
-            {OVERVIEW.recent}
+          {/* "3 transactions need review" opens Transactions › Needs review for this month; else the recent list. */}
+          <ButtonLink
+            href={link.opensReview ? `/transactions/?month=${data.month}&review=1` : "/transactions/"}
+            variant="text"
+            icon={link.opensReview ? "CheckCircle" : "Clock"}
+            className={styles.pullLeft}
+            aria-label={link.opensReview ? link.accessibilityLabel : undefined}
+          >
+            {link.label}
           </ButtonLink>
         </div>
       ) : null}
@@ -360,100 +302,6 @@ function SavingCard({ goals, total }: { goals: readonly Goal[]; total: string | 
         })}
       </ul>
     </section>
-  );
-}
-
-function ReviewCard({
-  count,
-  elsewhere,
-  uncategorized,
-  rows,
-  categoryName,
-  onConfirm,
-}: {
-  count: number;
-  /** Needs review on accounts not counted in Overview: the caught-up card says so and links to Review. */
-  elsewhere: number;
-  uncategorized: number;
-  rows: readonly Txn[];
-  categoryName: (id: string) => string | null;
-  onConfirm: (row: Txn, category: string) => void;
-}) {
-  if (count === 0) {
-    const detail = overviewReviewElsewhere(elsewhere);
-    if (!detail) return <CaughtUpState text={OVERVIEW.caughtUp} />;
-    return (
-      <CaughtUpState
-        text={REVIEW_CAUGHT_UP_TITLE}
-        detail={detail}
-        action={
-          <ButtonLink href="/review/" variant="text">
-            {overviewReviewElsewhereAction(elsewhere)}
-          </ButtonLink>
-        }
-      />
-    );
-  }
-  return (
-    <section className={`${styles.listCard} ${styles.review}`} aria-labelledby="overview-review">
-      <div className={styles.reviewHead}>
-        <span className={styles.reviewTile} aria-hidden="true">
-          <Icon name="CheckCircle" size={22} />
-        </span>
-        <div className={styles.reviewHeadText}>
-          <h2 id="overview-review" className={styles.strong}>
-            {reviewTitle(count)}
-          </h2>
-          <p className={styles.caption}>{reviewCaption(uncategorized)}</p>
-        </div>
-        {/* The whole band opens Review (the link's hit area covers it). */}
-        <Link href="/review/" className={styles.reviewAll} aria-label={`${OVERVIEW.reviewAll}, ${reviewQueueCount(count)}`}>
-          {OVERVIEW.reviewAll}
-          <Icon name="ChevronRight" size={16} />
-        </Link>
-      </div>
-      <ul className={styles.rows}>
-        {rows.map((t) => (
-          <ReviewRow key={t.id} row={t} categoryName={categoryName} onConfirm={onConfirm} />
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function ReviewRow({ row, categoryName, onConfirm }: { row: Txn; categoryName: (id: string) => string | null; onConfirm: (row: Txn, category: string) => void }) {
-  const suggestedId = suggestedCategoryId(row);
-  const suggested = suggestedId ? categoryName(suggestedId) : null;
-  const date = weekdayDate(row.date);
-  const href = `/review/?id=${encodeURIComponent(row.id)}`;
-  return (
-    <li className={styles.reviewItem}>
-      <div className={styles.reviewRow}>
-        <Link href={href} className={styles.reviewBody}>
-          <span className={styles.reviewText}>
-            <span className={styles.merchant}>{row.merchant}</span>
-            <span className={styles.caption}>{overviewReviewRowLine(suggested, date)}</span>
-            {row.pending ? (
-              <span className={styles.chipLine}>
-                <PendingChip />
-              </span>
-            ) : null}
-          </span>
-          <span className={`${styles.amount} num ${row.pending ? styles.muted : ""}`}>{formatMoney(row.amountCents)}</span>
-        </Link>
-        <span className={styles.reviewAction}>
-          {suggested ? (
-            <Button size="small" icon="Check" emphasis aria-label={confirmA11y(row.merchant, suggested)} onClick={() => onConfirm(row, suggested)}>
-              {OVERVIEW.confirm}
-            </Button>
-          ) : (
-            <ButtonLink href={href} size="small" aria-label={chooseA11y(row.merchant)}>
-              {OVERVIEW.choose}
-            </ButtonLink>
-          )}
-        </span>
-      </div>
-    </li>
   );
 }
 
@@ -576,7 +424,7 @@ function AccountCard({ connections, now, canFix }: { connections: readonly Conne
 
 // ---------- Loading ----------
 
-/** The first load: the Spent, Top categories and Review cards' shapes (Android's OverviewSkeleton). */
+/** The first load: the Spent and Top categories cards' shapes (Android's OverviewSkeleton). */
 function OverviewSkeleton({ wide }: { wide: boolean }) {
   const spent = (
     <Card className={styles.skeletonCard}>
@@ -617,29 +465,6 @@ function OverviewSkeleton({ wide }: { wide: boolean }) {
       </div>
     </div>
   );
-  const review = (
-    <div className={styles.listCard}>
-      <div className={`${styles.skeletonRow} ${styles.skeletonHead}`}>
-        <SkeletonBlock width="2.5rem" height="2.5rem" strong={false} />
-        <div className={styles.skeletonCol}>
-          <SkeletonBlock width="9rem" height="0.875rem" />
-          <SkeletonBlock width="11.5rem" height="0.625rem" strong={false} />
-        </div>
-      </div>
-      <div className={styles.rows}>
-        {["7.5rem", "6rem"].map((w) => (
-          <div key={w} className={styles.skeletonLine}>
-            <div className={styles.skeletonCol}>
-              <SkeletonBlock width={w} height="0.75rem" />
-              <SkeletonBlock width="9.5rem" height="0.625rem" strong={false} />
-            </div>
-            <SkeletonBlock width="3.5rem" height="0.75rem" />
-            <SkeletonBlock width="5rem" height="2rem" strong={false} shape="control" />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
   return (
     <div role="status" aria-label={OVERVIEW.loading} className={styles.skeleton}>
       {wide ? (
@@ -648,13 +473,11 @@ function OverviewSkeleton({ wide }: { wide: boolean }) {
             {spent}
             {top}
           </div>
-          <div className={styles.column}>{review}</div>
         </div>
       ) : (
         <div className={styles.column}>
           {spent}
           {top}
-          {review}
         </div>
       )}
     </div>

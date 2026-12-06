@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import org.junit.Rule
 import com.qualityspend.app.feature.overview.RetirementCard
+import com.qualityspend.app.feature.overview.SummaryCard
+import com.qualityspend.shared.display.OverviewDisplay
 import com.qualityspend.app.feature.overview.RetirementCardModel
 import com.qualityspend.shared.model.Retirement
 import kotlin.test.assertNotNull
@@ -50,13 +52,13 @@ class OverviewSnapshotTest {
 
     /** The Retirement card just above the account card. */
     @Test fun retirement() {
-        val state = previewOverviewState(retirement = FakeQualitySpendData().retirement).copy(reviewCount = 0, reviewRows = emptyList())
+        val state = previewOverviewState(retirement = FakeQualitySpendData().retirement)
         for (look in Look.entries) paparazzi.snap("overview_retirement", look, tall(look)) { OverviewScreen(state, {}, {}, {}, {}, {}) }
     }
 
     /** Before anyone is added: "Retirement", one line, "Add a person". */
     @Test fun retirementSetUp() {
-        val state = previewOverviewState(retirement = Retirement()).copy(reviewCount = 0, reviewRows = emptyList())
+        val state = previewOverviewState(retirement = Retirement())
         for (look in Look.entries) paparazzi.snap("overview_retirement_setup", look, tall(look)) { OverviewScreen(state, {}, {}, {}, {}, {}) }
     }
 
@@ -79,30 +81,23 @@ class OverviewSnapshotTest {
         OverviewScreen(previewOverviewState(FakeQualitySpendData()), {}, {}, {}, {}, {})
     }
 
-    @Test fun caughtUp() {
-        val state = previewOverviewState().copy(reviewCount = 0, reviewRows = emptyList())
-        for (look in Look.entries) paparazzi.snap("overview_caught_up", look) { OverviewScreen(state, {}, {}, {}, {}, {}) }
+    /** Nothing to review: the Spent card's link is "Recent transactions" (the 6-to-review state is [overview]). */
+    @Test fun nothingToReview() {
+        val state = previewOverviewState().copy(spentLink = OverviewDisplay.spentCardLink(0, isCurrentMonth = true))
+        for (look in Look.entries) paparazzi.snap("overview_nothing_to_review", look) { OverviewScreen(state, {}, {}, {}, {}, {}) }
     }
 
-    /** The caught-up review card on its own, so it's visible at 150% (the screen snapshot ends before it). */
-    @Test fun caughtUpCard() {
-        val state = previewOverviewState().copy(reviewCount = 0, reviewRows = emptyList())
+    /** The Spent card on its own in both link states (1 to review, then nothing to review), so both fit at 150%. */
+    @Test fun spentCardLinks() {
+        val state = previewOverviewState()
         for (look in Look.entries) {
-            paparazzi.snap("overview_caught_up_card", look) {
-                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
-                    com.qualityspend.app.feature.overview.ReviewCard(state, {}, {}, {})
-                }
-            }
-        }
-    }
-
-    /** Overview is clear but accounts not counted here still have transactions to review. */
-    @Test fun caughtUpElsewhereCard() {
-        val state = previewOverviewState().copy(reviewCount = 0, reviewRows = emptyList(), reviewElsewhereCount = 2)
-        for (look in Look.entries) {
-            paparazzi.snap("overview_caught_up_elsewhere_card", look) {
-                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
-                    com.qualityspend.app.feature.overview.ReviewCard(state, {}, {}, {})
+            paparazzi.snap("overview_spent_card_links", look) {
+                androidx.compose.foundation.layout.Column(
+                    androidx.compose.ui.Modifier.padding(16.dp),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                ) {
+                    SummaryCard(assertNotNull(state.summary), OverviewDisplay.spentCardLink(1, isCurrentMonth = true)) {}
+                    SummaryCard(assertNotNull(state.summary), OverviewDisplay.spentCardLink(0, isCurrentMonth = true)) {}
                 }
             }
         }
@@ -112,8 +107,6 @@ class OverviewSnapshotTest {
     @Test fun noBudgets() {
         val base = previewOverviewState()
         val state = base.copy(
-            reviewCount = 0,
-            reviewRows = emptyList(),
             summary = base.summary?.copy(hasBudget = false),
             topCategories = base.topCategories.map { it.copy(hasBudget = false) },
         )
@@ -124,8 +117,6 @@ class OverviewSnapshotTest {
     @Test fun mixedBudgets() {
         val base = previewOverviewState()
         val state = base.copy(
-            reviewCount = 0,
-            reviewRows = emptyList(),
             topCategories = base.topCategories.mapIndexed { i, m -> if (i % 2 == 1) m.copy(hasBudget = false) else m },
         )
         for (look in listOf(Look.Light, Look.LargeFont)) paparazzi.snap("overview_mixed_budgets", look) { OverviewScreen(state, {}, {}, {}, {}, {}) }
@@ -135,7 +126,7 @@ class OverviewSnapshotTest {
         OverviewScreen(previewOverviewState().copy(connections = emptyList()), {}, {}, {}, {}, {})
     }
 
-    /** First load: the skeleton shaped like the summary, Top categories and review cards (drawn steady, no pulse). */
+    /** First load: the skeleton shaped like the summary and Top categories cards (drawn steady, no pulse). */
     @Test fun loading() {
         val state = OverviewUiState(monthLabel = "Nov 2026", monthTitle = "November 2026", loading = true)
         for (look in Look.entries) paparazzi.snap("overview_loading", look) { OverviewScreen(state, {}, {}, {}, {}, {}) }

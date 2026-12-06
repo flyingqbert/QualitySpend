@@ -5,7 +5,8 @@ import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, expectPageSc
 
 /**
  * Overview (P1 part d): light, dark and 150% text at 1280 and 390, axe-clean, no overflow, for the loaded month and
- * the loading, error and all-caught-up states; one-click Confirm with Undo, the month switcher and picker, Sync now.
+ * the loading, error and nothing-to-review states; the Spent card's link (Needs review or Recent transactions), the month
+ * switcher and picker, Sync now.
  */
 
 test.use({ userAgent: CHROME_ON_MAC, timezoneId: "America/Chicago" });
@@ -31,11 +32,6 @@ async function open(
 }
 
 const allReviewed = (rows: Txn[]) => rows.map((t) => ({ ...t, needsReview: false }));
-/** Overview clear, two transactions left on accounts with Count in Overview off. */
-const reviewElsewhere: Override = (method, path) =>
-  method === "GET" && path === "/v1/overview"
-    ? { status: 200, body: { ...fixture, needsReviewCount: 0, reviewPreview: [], needsReviewElsewhereCount: 2 } }
-    : undefined;
 const summary = golden.summaries[0]!;
 
 for (const mode of MODES) {
@@ -44,7 +40,7 @@ for (const mode of MODES) {
       await open(page, "/", mode);
       await expect(page.getByText(summary.totalSpentText)).toBeVisible();
       await expect(page.getByText(summary.leftText)).toBeVisible();
-      await expect(page.getByRole("heading", { name: "6 transactions need review" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "6 transactions need review. Show them in Transactions" })).toBeVisible();
       await expect(page.getByRole("link", { name: golden.retirement[0]!.overview!.description })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Checking ••0000 needs re-auth" })).toBeVisible();
       await expectPageScreenshot(page, `overview-${info.project.name}-${mode.name}.png`);
@@ -75,20 +71,11 @@ for (const mode of MODES) {
       await expectNoHorizontalOverflow(page);
     });
 
-    test("all caught up matches the snapshot and is axe-clean", async ({ page }, info) => {
+    test("nothing to review: the Spent card's link is Recent transactions", async ({ page }, info) => {
       await open(page, "/", { ...mode, rows: allReviewed });
-      await expect(page.getByText("All caught up. Nothing needs review.")).toBeVisible();
-      await expectPageScreenshot(page, `overview-caught-up-${info.project.name}-${mode.name}.png`);
-      await expectAxeClean(page);
-      await expectNoHorizontalOverflow(page);
-    });
-
-    test("caught up here, with some left in accounts not counted here", async ({ page }, info) => {
-      await open(page, "/", { ...mode, override: reviewElsewhere });
-      const card = page.getByRole("status").filter({ hasText: "2 to review in accounts not counted here." });
-      await expect(card.getByText("All caught up", { exact: true })).toBeVisible();
-      await expect(card.getByRole("link", { name: "Review them" })).toBeVisible();
-      await expect(card.locator("..")).toHaveScreenshot(`overview-caught-up-elsewhere-${info.project.name}-${mode.name}.png`);
+      await expect(page.getByRole("link", { name: "Recent transactions" })).toBeVisible();
+      await expect(page.getByRole("link", { name: /need review/ })).toHaveCount(0);
+      await expectPageScreenshot(page, `overview-nothing-to-review-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
       await expectNoHorizontalOverflow(page);
     });
@@ -96,49 +83,35 @@ for (const mode of MODES) {
 }
 
 test.describe("overview", () => {
-  test("Review them opens Review", async ({ page }) => {
-    await open(page, "/", { override: reviewElsewhere });
-    await page.getByRole("link", { name: "Review them" }).click();
-    await expect(page).toHaveURL(/\/review\/$/);
+  test("N transactions need review opens Transactions › Needs review for the month", async ({ page }) => {
+    await open(page, "/");
+    const link = page.getByRole("link", { name: "6 transactions need review. Show them in Transactions" });
+    await expect(link).toHaveText("6 transactions need review");
+    await link.click();
+    await expect(page).toHaveURL(/\/transactions\/\?month=2026-11&review=1$/);
   });
 
-  test("cards follow Android's order; Retirement sits directly above the account card", async ({ page }, info) => {
+  test("1 transaction needs review (singular)", async ({ page }) => {
+    await open(page, "/", {
+      override: (method, path) => (method === "GET" && path === "/v1/overview" ? { status: 200, body: { ...fixture, needsReviewCount: 1 } } : undefined),
+    });
+    await expect(page.getByRole("link", { name: "1 transaction needs review. Show it in Transactions" })).toHaveText("1 transaction needs review");
+  });
+
+  test("Recent transactions opens Transactions", async ({ page }) => {
+    await open(page, "/", { rows: allReviewed });
+    await page.getByRole("link", { name: "Recent transactions" }).click();
+    await expect(page).toHaveURL(/\/transactions\/$/);
+  });
+
+  test("cards follow Android's order; Retirement sits directly above the account card", async ({ page }) => {
     await open(page, "/");
     const order = await page.locator("main section, main a[aria-label^='Retirement'], main ul[aria-label='Bank sync status']").evaluateAll((els) =>
       els.map((e) => e.getAttribute("aria-label") ?? e.querySelector("h2")?.textContent ?? ""),
     );
     const names = order.map((n) => (n.startsWith("Retirement") ? "Retirement" : n));
-    const expected =
-      info.project.name === "desktop"
-        ? ["Checking ••0000 needs re-auth", "Spent in November", "Top categories", "Retirement", "Bank sync status", "6 transactions need review", "Saving"]
-        : ["Checking ••0000 needs re-auth", "Spent in November", "Top categories", "Saving", "6 transactions need review", "Retirement", "Bank sync status"];
-    expect(names).toEqual(expected);
-  });
-
-  test("Confirm files the suggestion in one click; Undo puts it back", async ({ page }) => {
-    const sent = await open(page, "/");
-    const card = page.locator("section").filter({ has: page.getByRole("heading", { name: /need review/ }) });
-    await card.getByRole("button", { name: "Confirm Chipotle as Dining out" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Chipotle confirmed as Dining out." })).toBeVisible();
-    await expect(card.getByRole("heading", { name: "5 transactions need review" })).toBeVisible();
-    await expect(card.getByText("Chipotle")).toHaveCount(0);
-    const patch = sent.find((s) => s.method === "PATCH" && s.path === "/v1/transactions/txn-chipotle");
-    expect(patch?.body).toEqual({ reviewed: true });
-
-    await page.getByRole("button", { name: "Undo" }).click();
-    await expect(card.getByRole("heading", { name: "6 transactions need review" })).toBeVisible();
-    await expect(card.getByRole("button", { name: "Confirm Chipotle as Dining out" })).toBeVisible();
-    expect(sent.some((s) => s.method === "POST" && s.path === "/v1/transactions/restore")).toBe(true);
-  });
-
-  test("a failed Confirm brings the row back and says why", async ({ page }) => {
-    await open(page, "/", {
-      override: (method, path) => (method === "PATCH" && path.startsWith("/v1/transactions/") ? { status: 500, body: { code: "internal", message: "Boom", field: null } } : undefined),
-    });
-    await page.getByRole("button", { name: "Confirm Chipotle as Dining out" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Something went wrong. Try again." })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Confirm Chipotle as Dining out" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "6 transactions need review" })).toBeVisible();
+    // From 1024px, Saving, Retirement and the account card make the right column: the same reading order.
+    expect(names).toEqual(["Checking ••0000 needs re-auth", "Spent in November", "Top categories", "Saving", "Retirement", "Bank sync status"]);
   });
 
   test("?month= that isn't a month the picker offers falls back to this month", async ({ page }) => {
@@ -182,14 +155,11 @@ test.describe("overview", () => {
 
   test("cards link to their screens", async ({ page }) => {
     await open(page, "/");
-    await expect(page.getByRole("link", { name: "Review all, 6 to review" })).toHaveAttribute("href", "/review/");
+    await expect(page.getByRole("link", { name: /^6 transactions need review/ })).toHaveAttribute("href", "/transactions/?month=2026-11&review=1");
     await expect(page.getByRole("link", { name: /^Dining out, \$389\.40 of \$350, over by \$39\.40/ })).toHaveAttribute(
       "href",
       "/transactions/?month=2026-11&category=cat-dining",
     );
-    await expect(page.getByRole("link", { name: "Choose a category for Amazon" })).toHaveAttribute("href", "/review/?id=txn-amazon");
     await expect(page.getByRole("link", { name: /^Couch, / })).toHaveAttribute("href", "/budgets/?view=saving&goal=goal-couch");
-    await page.getByRole("link", { name: "Review all, 6 to review" }).click();
-    await expect(page).toHaveURL(/\/review\/$/);
   });
 });

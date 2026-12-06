@@ -73,7 +73,7 @@ screen-reader keys are never taken.
 
 | Nav | Route | Contents (Android source) |
 |---|---|---|
-| Overview | `/?month=2026-11` | Spent hero, Top categories, Review card, Saving card, Retirement card (above the account card), account card (`feature/overview`) |
+| Overview | `/?month=2026-11` | Spent hero (its link: "N transactions need review" → Transactions › Needs review, else Recent transactions), Top categories, Saving card, Retirement card (above the account card), account card (`feature/overview`) |
 | Review `6` | `/review?id=` | Needs-review queue + detail pane; "All caught up" (`TransactionsRoute(needsReview)` + detail `fromReview`) |
 | Transactions | `/transactions?q=&month=&from=&to=&category=&account=&label=&review=&pending=&sort=&tx=` | Table/list, filters, bulk; `tx` opens the detail pane |
 | Budgets | `/budgets?view=spending\|saving\|bills&month=&goal=` | Spending, Saving (goals), Bills (`feature/budgets`, `goals`, `bills`) |

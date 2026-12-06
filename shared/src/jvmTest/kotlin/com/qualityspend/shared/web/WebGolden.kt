@@ -574,29 +574,21 @@ object WebGolden {
             }
         })
         put("words", buildJsonObject {
-            put("reviewCaptionNone", OverviewDisplay.REVIEW_CAPTION)
+            put("recent", OverviewDisplay.RECENT)
             put("syncUpToDate", OverviewDisplay.SYNC_UP_TO_DATE)
             put("counts", buildJsonArray {
                 listOf(0, 1, 2, 6).forEach { n ->
                     add(buildJsonObject {
-                        put("n", n); put("reviewTitle", OverviewDisplay.reviewTitle(n)); put("reviewCaption", OverviewDisplay.reviewCaption(n))
+                        put("n", n); put("reviewTitle", OverviewDisplay.reviewTitle(n))
                         put("syncResult", OverviewDisplay.syncResult(n))
-                        OverviewDisplay.reviewElsewhere(n)?.let { put("reviewElsewhere", it) }
-                        put("reviewElsewhereAction", OverviewDisplay.reviewElsewhereAction(n))
-                    })
-                }
-            })
-            put("rows", buildJsonArray {
-                wire.reviewPreview.forEach { t ->
-                    val suggested = t.toDomain().suggestedCategoryId?.let { id -> data.categories.first { it.id == id }.name }
-                    val date = Formatters.weekdayDate(LocalDate.parse(t.date))
-                    add(buildJsonObject {
-                        put("merchant", t.merchant); put("suggestedName", suggested); put("date", date)
-                        put("line", OverviewDisplay.reviewRowLine(suggested, date))
-                        put("chooseA11y", OverviewDisplay.chooseA11y(t.merchant))
-                        if (suggested != null) {
-                            put("confirmA11y", OverviewDisplay.confirmA11y(t.merchant, suggested))
-                            put("confirmed", OverviewDisplay.confirmed(t.merchant, suggested))
+                        listOf(true, false).forEach { current ->
+                            val link = OverviewDisplay.spentCardLink(n, isCurrentMonth = current)
+                            put(if (current) "linkCurrent" else "linkOtherMonth", link?.let {
+                                buildJsonObject {
+                                    put("label", it.label); put("accessibilityLabel", it.accessibilityLabel)
+                                    put("opensReview", it.opensReview); put("reviewCount", it.reviewCount)
+                                }
+                            } ?: JsonNull)
                         }
                     })
                 }

@@ -37,12 +37,9 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.YearMonth
 import com.qualityspend.shared.model.Transaction
 
-/** Undo token for a one-tap confirm. */
-data class UndoConfirm(val previous: Transaction)
-
 /**
- * Overview (m-home): `/v1/overview` in one call, the first needs-review rows inline with a one-tap
- * "Confirm" for suggested categories, top categories, bank sync status. Pull-to-refresh = Sync now.
+ * Overview (m-home): `/v1/overview` in one call: the month's spending (its link says how many need
+ * review), top categories, bank sync status. Pull-to-refresh = Sync now.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class OverviewViewModel(
@@ -141,7 +138,6 @@ class OverviewViewModel(
         when (action) {
             OverviewAction.Sync -> sync()
             OverviewAction.Retry -> refresh()
-            is OverviewAction.Confirm -> confirm(action.id)
             OverviewAction.OpenMonthPicker -> local.update { it.copy(monthPickerOpen = true) }
             OverviewAction.CloseMonthPicker -> local.update { it.copy(monthPickerOpen = false) }
             is OverviewAction.PickMonth -> pickMonth(action.month)
@@ -157,7 +153,6 @@ class OverviewViewModel(
                 local.update { it.copy(message = null) }
                 plaid.messageShown()
             }
-            is OverviewAction.Undo -> (action.token as? UndoConfirm)?.let { undo(it.previous) }
             OverviewAction.OpenRecent -> {
                 local.update { it.copy(recentOpen = true) }
                 viewModelScope.launch { recentPager.refresh() }
@@ -188,30 +183,6 @@ class OverviewViewModel(
             // Typed in by hand, but another device may have changed it.
             retirement.refresh()
             local.update { it.copy(syncing = false, message = r.syncMessage()) }
-        }
-    }
-
-    /** One tap: keep the suggested category and mark it reviewed. Instant; rolls back on error. */
-    private fun confirm(id: String) {
-        val t = overview.overview(month.value).value.value?.reviewPreview?.firstOrNull { it.id == id } ?: return
-        val suggested = t.suggestedCategoryId ?: return
-        local.update { it.copy(hiddenIds = it.hiddenIds + id) }
-        viewModelScope.launch {
-            when (val r = transactions.markReviewed(id)) {
-                is ApiResult.Ok -> local.update {
-                    it.copy(message = UiMessage(UiText.res(R.string.overview_confirmed, t.merchant, categories.nameOf(suggested)), undo = UndoConfirm(t)))
-                }
-                is ApiResult.Err -> local.update { it.copy(hiddenIds = it.hiddenIds - id, message = UiMessage.writeFailed(r.error)) }
-            }
-        }
-    }
-
-    private fun undo(previous: Transaction) {
-        val id = previous.id
-        viewModelScope.launch {
-            val r = transactions.restore(previous)
-            local.update { it.copy(hiddenIds = it.hiddenIds - id, message = (r as? ApiResult.Err)?.let { e -> UiMessage.writeFailed(e.error) }) }
-            overview.refresh(month.value)
         }
     }
 }

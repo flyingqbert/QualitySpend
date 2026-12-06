@@ -25,8 +25,7 @@ import com.qualityspend.app.ui.designsystem.components.skeletonPulse
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
 
 /**
- * Overview's first load: hairline-toned placeholders shaped like the month summary, Top categories and the
- * review card, pulsing gently (steady with "Remove animations" and in snapshots). One TalkBack stop.
+ * Overview's first load: hairline-toned placeholders shaped like the month summary, and Top categories, pulsing gently (steady with "Remove animations" and in snapshots). One TalkBack stop.
  */
 @Composable
 internal fun OverviewSkeleton(modifier: Modifier = Modifier) {
@@ -37,7 +36,6 @@ internal fun OverviewSkeleton(modifier: Modifier = Modifier) {
     ) {
         SummarySkeleton()
         TopCategoriesSkeleton()
-        ReviewSkeleton()
     }
 }
 
@@ -89,38 +87,6 @@ private fun TopCategoriesSkeleton() {
                     SkeletonBlock(if (i % 2 == 0) 112.dp else 96.dp, 12.dp)
                     SkeletonBlock(72.dp, 10.dp, strong = false)
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReviewSkeleton() {
-    QsListCard {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            SkeletonBlock(40.dp, 40.dp, strong = false, shape = CircleShape)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SkeletonBlock(144.dp, 14.dp)
-                SkeletonBlock(184.dp, 10.dp, strong = false)
-            }
-        }
-        repeat(2) { i ->
-            QsDivider()
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SkeletonBlock(if (i == 0) 120.dp else 96.dp, 12.dp)
-                    SkeletonBlock(152.dp, 10.dp, strong = false)
-                }
-                SkeletonBlock(56.dp, 12.dp)
-                SkeletonBlock(80.dp, 32.dp, strong = false, shape = QsTheme.shapes.control)
             }
         }
     }

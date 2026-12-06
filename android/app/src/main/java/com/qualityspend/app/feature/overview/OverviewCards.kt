@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -30,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.qualityspend.app.R
@@ -57,11 +59,12 @@ import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
 import kotlinx.datetime.YearMonth
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.Retirement
+import com.qualityspend.shared.display.SpentCardLink
 import com.qualityspend.shared.display.savingTotalText
 import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
 
 @Composable
-internal fun SummaryCard(s: MonthSummaryModel, onOpenRecent: (() -> Unit)?) {
+internal fun SummaryCard(s: MonthSummaryModel, link: SpentCardLink?, onOpenLink: () -> Unit) {
     val c = QsTheme.colors
     QsCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -100,9 +103,18 @@ internal fun SummaryCard(s: MonthSummaryModel, onOpenRecent: (() -> Unit)?) {
                     else Text(s.left, style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers), color = c.muted, maxLines = 1)
                 }
             }
-            onOpenRecent?.let {
+            link?.let {
+                // "3 transactions need review" (Transactions › Needs review for this month) or "Recent transactions".
                 // Pulled left by the button's own 12dp padding so the icon lines up with the card's text.
-                QsTextButton(stringResource(R.string.overview_recent), it, icon = QsIcons.Clock, modifier = Modifier.offset(x = (-12).dp))
+                val n = it.reviewCount
+                QsTextButton(
+                    text = if (it.opensReview) pluralStringResource(R.plurals.overview_review_title, n, n) else stringResource(R.string.overview_recent),
+                    onClick = onOpenLink,
+                    icon = if (it.opensReview) QsIcons.CheckCircle else QsIcons.Clock,
+                    accessibilityLabel = if (it.opensReview) pluralStringResource(R.plurals.overview_review_link_a11y, n, n) else null,
+                    modifier = Modifier.offset(x = (-12).dp),
+                    textAlign = TextAlign.Start,
+                )
             }
         }
     }

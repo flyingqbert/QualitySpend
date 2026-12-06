@@ -268,23 +268,35 @@ export function connectionSyncDetail(c: ConnectionLike, now: string | Date): str
  * Port of `:shared` `OverviewDisplay`: Overview's sentences with a count, a name or a state. (Android words these from
  * its own pluralized resources, `strings_overview.xml`; a wording change edits both.)
  */
-export const OVERVIEW_REVIEW_CAPTION = "Confirm or change each category";
+export const OVERVIEW_RECENT = "Recent transactions";
 export const OVERVIEW_SYNC_UP_TO_DATE = "Up to date. No new transactions.";
 
 /** "6 transactions need review", "1 transaction needs review". */
 export const overviewReviewTitle = (count: number): string => (count === 1 ? "1 transaction needs review" : `${count} transactions need review`);
-/** "Confirm categories, including 1 uncategorized", or the plain caption with none. */
-export const overviewReviewCaption = (uncategorized: number): string =>
-  uncategorized > 0 ? `Confirm categories, including ${uncategorized} uncategorized` : OVERVIEW_REVIEW_CAPTION;
-/** "Suggested: Dining out · Fri, Nov 27" / "Uncategorized · Tue, Nov 24". */
-export const overviewReviewRowLine = (suggestedName: string | null, date: string): string =>
-  suggestedName !== null ? `Suggested: ${suggestedName} · ${date}` : `Uncategorized · ${date}`;
-/** "Confirm Chipotle as Dining out". */
-export const overviewConfirmA11y = (merchant: string, categoryName: string): string => `Confirm ${merchant} as ${categoryName}`;
-/** "Choose a category for Amazon". */
-export const overviewChooseA11y = (merchant: string): string => `Choose a category for ${merchant}`;
-/** "Chipotle confirmed as Dining out." */
-export const overviewConfirmed = (merchant: string, categoryName: string): string => `${merchant} confirmed as ${categoryName}.`;
+/** The review link's accessible name: "1 transaction needs review. Show it in Transactions". */
+export const overviewReviewLinkA11y = (count: number): string => `${overviewReviewTitle(count)}. Show ${count === 1 ? "it" : "them"} in Transactions`;
+
+/** Port of `SpentCardLink`: the Spent card's one link and where it goes. */
+export interface SpentCardLink {
+  label: string;
+  accessibilityLabel: string;
+  /** True: Transactions › Needs review for the month on screen. False: the recent transactions. */
+  opensReview: boolean;
+  reviewCount: number;
+}
+
+/**
+ * Port of `OverviewDisplay.spentCardLink`. With purchases needing review in the month on screen (Overview's
+ * `needsReviewCount`, Count-in-Overview accounts only): "3 transactions need review", opening Transactions › Needs
+ * review for that month. Otherwise "Recent transactions", current month only. Null: no link.
+ */
+export function overviewSpentCardLink(needsReviewCount: number, isCurrentMonth: boolean): SpentCardLink | null {
+  if (needsReviewCount > 0) {
+    return { label: overviewReviewTitle(needsReviewCount), accessibilityLabel: overviewReviewLinkA11y(needsReviewCount), opensReview: true, reviewCount: needsReviewCount };
+  }
+  if (isCurrentMonth) return { label: OVERVIEW_RECENT, accessibilityLabel: OVERVIEW_RECENT, opensReview: false, reviewCount: 0 };
+  return null;
+}
 /** "Checking ••0000 needs re-auth". */
 export const overviewReauthTitle = (name: string): string => `${name} needs re-auth`;
 /** "Fix connection for Checking ••0000". */
@@ -297,10 +309,6 @@ export const overviewSpentIn = (monthName: string): string => `Spent in ${monthN
 export const overviewBudgetBarLabel = (monthName: string): string => `${monthName} budget`;
 /** "78% of budget used, $615.63 left". */
 export const overviewBudgetBarState = (percent: number, leftText: string): string => `${percent}% of budget used, ${leftText}`;
-/** Port of `OverviewDisplay.reviewElsewhere`: "1 to review in accounts not counted here.", or null with none. */
-export const overviewReviewElsewhere = (count: number): string | null => (count <= 0 ? null : `${count} to review in accounts not counted here.`);
-/** Port of `OverviewDisplay.reviewElsewhereAction`: "Review it", "Review them". */
-export const overviewReviewElsewhereAction = (count: number): string => (count === 1 ? "Review it" : "Review them");
 /** Sync now's result: "Up to date. No new transactions.", "1 new transaction.", "3 new transactions." */
 export const overviewSyncResult = (added: number): string =>
   added === 0 ? OVERVIEW_SYNC_UP_TO_DATE : added === 1 ? "1 new transaction." : `${added} new transactions.`;

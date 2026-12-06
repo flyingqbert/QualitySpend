@@ -4,25 +4,36 @@ import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.display.OverviewDisplay
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** Overview's sentences (web Overview; iOS later). */
 class OverviewDisplayTest {
-    @Test fun `review card title and caption count`() {
-        assertEquals("0 transactions need review", OverviewDisplay.reviewTitle(0))
+    @Test fun `review title counts`() {
         assertEquals("1 transaction needs review", OverviewDisplay.reviewTitle(1))
         assertEquals("6 transactions need review", OverviewDisplay.reviewTitle(6))
-        assertEquals(OverviewDisplay.REVIEW_CAPTION, OverviewDisplay.reviewCaption(0))
-        assertEquals("Confirm categories, including 1 uncategorized", OverviewDisplay.reviewCaption(1))
     }
 
-    @Test fun `review row line`() {
-        assertEquals("Suggested: Dining out · Fri, Nov 27", OverviewDisplay.reviewRowLine("Dining out", "Fri, Nov 27"))
-        assertEquals("Uncategorized · Tue, Nov 24", OverviewDisplay.reviewRowLine(null, "Tue, Nov 24"))
+    @Test fun `spent card link needs review`() {
+        val one = OverviewDisplay.spentCardLink(needsReviewCount = 1, isCurrentMonth = true)!!
+        assertEquals("1 transaction needs review", one.label)
+        assertEquals("1 transaction needs review. Show it in Transactions", one.accessibilityLabel)
+        assertEquals(true, one.opensReview)
+        assertEquals(1, one.reviewCount)
+        val many = OverviewDisplay.spentCardLink(needsReviewCount = 3, isCurrentMonth = false)!!
+        assertEquals("3 transactions need review", many.label)
+        assertEquals("3 transactions need review. Show them in Transactions", many.accessibilityLabel)
+        assertEquals(true, many.opensReview)
     }
 
-    @Test fun `confirm, re-auth and the Spent card`() {
-        assertEquals("Confirm Chipotle as Dining out", OverviewDisplay.confirmA11y("Chipotle", "Dining out"))
-        assertEquals("Chipotle confirmed as Dining out.", OverviewDisplay.confirmed("Chipotle", "Dining out"))
+    @Test fun `spent card link with nothing to review`() {
+        val recent = OverviewDisplay.spentCardLink(needsReviewCount = 0, isCurrentMonth = true)!!
+        assertEquals(OverviewDisplay.RECENT, recent.label)
+        assertEquals(OverviewDisplay.RECENT, recent.accessibilityLabel)
+        assertEquals(false, recent.opensReview)
+        assertNull(OverviewDisplay.spentCardLink(needsReviewCount = 0, isCurrentMonth = false))
+    }
+
+    @Test fun `re-auth and the Spent card`() {
         assertEquals("Checking ••0000 needs re-auth", OverviewDisplay.reauthTitle("Checking ••0000"))
         assertEquals("78% of budget used, $615.63 left", OverviewDisplay.budgetBarState(78, "$615.63 left"))
     }
