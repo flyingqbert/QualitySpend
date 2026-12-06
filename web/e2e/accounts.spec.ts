@@ -84,6 +84,33 @@ for (const mode of MODES) {
       await expectAxeClean(page);
     });
 
+    test("Hide balances: masked rows with one peeked match the snapshot, are axe-clean and don't overflow", async ({ page }, info) => {
+      await page.addInitScript(() => localStorage.setItem("hide_balances", "true"));
+      await open(page, mode);
+      await loaded(page);
+      await expect(page.getByRole("switch", { name: "Hide balances" })).toBeChecked();
+      await expect(page.getByRole("button", { name: visa.hidden.accessibilityLabel })).toBeVisible();
+      await page.getByRole("button", { name: "Show balance for Checking ••0000" }).click();
+      await expect(page.getByRole("button", { name: checking.accessibilityLabel })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Hide balance for Checking ••0000" })).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await page.mouse.move(0, 0);
+      await expectPageScreenshot(page, `accounts-hidden-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+      await expectNoHorizontalOverflow(page);
+    });
+
+    test("Hide balances: account settings show a masked breakdown with its Eye", async ({ page }, info) => {
+      await page.addInitScript(() => localStorage.setItem("hide_balances", "true"));
+      await open(page, mode);
+      await page.getByRole("button", { name: checking.hidden.accessibilityLabel }).click();
+      const panel = page.getByRole("dialog", { name: "Checking ••0000" });
+      await expect(panel.getByText(checking.hidden.breakdown!.accessibilityText)).toBeAttached();
+      await expect(panel.getByRole("button", { name: "Show amounts" })).toBeVisible();
+      await expect(panel).toHaveScreenshot(`accounts-settings-hidden-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+    });
+
     test("a card's settings (credit limit) match the snapshot and are axe-clean", async ({ page }, info) => {
       await open(page, mode);
       await page.getByRole("button", { name: visa.accessibilityLabel }).click();

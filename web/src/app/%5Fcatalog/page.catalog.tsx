@@ -24,6 +24,7 @@ import {
   OptionGroup,
   OptionRow,
   PaidFromChip,
+  PeekButton,
   PendingChip,
   RollsOverChip,
   RoleChip,
@@ -57,6 +58,7 @@ function Catalog() {
   const [category, setCategory] = useState<string>("Dining out");
   const [rollover, setRollover] = useState(true);
   const [leaveOut, setLeaveOut] = useState(false);
+  const [hideBalances, setHideBalances] = useState(true);
   const [note, setNote] = useState("");
   const [amount, setAmount] = useState("23.85");
   const [budget, setBudget] = useState("12.3.4");
@@ -147,6 +149,9 @@ function Catalog() {
             <IconButton icon="Close" label="Close" tone="muted" />
             <IconButton icon="Edit" label="Edit budget" tone="accent" />
             <IconButton icon="Trash" label="Delete rule" disabled />
+            {/* Hide balances: masked (Eye, Show) and peeking (EyeOff, Hide). */}
+            <PeekButton peeking={false} onClick={() => {}} showLabel="Show balance for BCU Visa Signature ••4417" />
+            <PeekButton peeking onClick={() => {}} />
           </div>
           <ul className={styles.icons} aria-label="Icons">
             {(Object.keys(ICON_PATHS) as IconName[]).map((name) => (
@@ -202,6 +207,18 @@ function Catalog() {
             <OptionRow title="New category" icon="Plus" selected={false} onSelect={() => {}} />
           </OptionGroup>
         </section>
+
+        <ListCard>
+          <LabeledSwitch
+            icon="EyeOff"
+            label="Hide balances"
+            description="Bank balances and retirement amounts stay hidden on this device until you tap the eye."
+            checked={hideBalances}
+            onCheckedChange={setHideBalances}
+            className={styles.listSwitch}
+          />
+          <NavigationRow icon="Rules" title="Rules" trailing="3" onClick={() => {}} />
+        </ListCard>
 
         <Card as="section" title="Switches">
           <LabeledSwitch label="Rollover" description="Unspent money carries into next month" checked={rollover} onCheckedChange={setRollover} />

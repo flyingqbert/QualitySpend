@@ -1,6 +1,6 @@
 export { Icon, type IconName, type IconProps } from "./icons/Icon";
 export { Button, ButtonLink, type ButtonProps, type ButtonLinkProps, type ButtonVariant, type ButtonSize } from "./components/Button";
-export { IconButton, IconLink, type IconButtonProps, type IconLinkProps } from "./components/IconButton";
+export { IconButton, IconLink, PeekAnnouncement, PeekButton, type IconButtonProps, type IconLinkProps, type PeekButtonProps } from "./components/IconButton";
 export { Card, ListCard, type CardProps, type ListCardProps } from "./components/Card";
 export { NavigationRow, type NavigationRowProps } from "./components/NavigationRow";
 export { OptionRow, OptionGroup, type OptionRowProps, type OptionGroupProps } from "./components/OptionRow";

@@ -477,6 +477,11 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   one Eye per group; shows for `PEEK_MILLIS` (5 000 ms, scaled by the platform's accessibility timeout); one group at a
   time (`togglePeek(peeking, group)`: same group masks it); everything masks again on background / leaving the screen /
   rotation and on any pref change; peek state is never persisted.
+  - Web: `web/src/display/hiddenAmounts.ts` is the port (`amountVisibility`, `togglePeek`, `HIDDEN_AMOUNTS`); the pref is
+    localStorage `hide_balances` (`web/src/shell/hideBalances.ts`, synced across tabs by the `storage` event). The static
+    HTML and first paint are masked (null = hidden until hydration reads it). `PEEK_MILLIS` isn't stretched by an
+    accessibility timeout on web (there is none); a hidden tab (`visibilitychange`) masks. The web goldens pin the hidden
+    output (`hidden` / `overviewHidden` / `hiddenAmounts` / `hiddenVisibility` in `web/test/golden/`).
 - Retirement input (`model/RetirementInput.kt`, shared by person settings and the Add person wizard, same limits as
   `RetirementMath.problem`): `parseAmount` / `parsePercent` ("2.5" → 250 bp), `amountText` / `percentText`, `birthRange`
   (18 to 100 today, not after the stop month), `stopRange` (this month to when withdrawals start), `withdrawalFixAge`,

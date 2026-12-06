@@ -16,6 +16,7 @@ import {
   type SettingsChange,
 } from "@/data/retirement";
 import {
+  balanceSpoken,
   currentMonth,
   income,
   lanes,
@@ -28,7 +29,9 @@ import {
   visitMessage,
   type RetirementTapFields,
 } from "@/display/retirement";
+import { amountVisibility } from "@/display/hiddenAmounts";
 import { PageHeader } from "@/shell/AppShell";
+import { useAmountPeek, useHideBalances } from "@/shell/hideBalances";
 import { Button, ButtonLink, EmptyState, ErrorState, Icon, InlineErrorBanner, SkeletonList, useMediaQuery, useToast } from "@/ui";
 import { PersonCard, TogetherCard } from "./PersonCard";
 import { RetirementChart } from "./RetirementChart";
@@ -38,6 +41,10 @@ import { RETIREMENT_WORDS as W } from "./strings";
 import styles from "./Retirement.module.css";
 
 export const ADD_PERSON_HREF = "/retirement/add/";
+
+/** Retirement's peek groups (Android `RetirementPeek`): one Eye each. */
+type RetirementPeekGroup = "chart" | "together" | "dock" | `person:${string}`;
+const personGroup = (id: string): RetirementPeekGroup => `person:${id}`;
 
 /** The browser's time zone (when a balance was updated is a date there). */
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -61,6 +68,10 @@ export function RetirementScreen() {
   const [sheet, setSheet] = useState<RetirementSheet | null>(null);
   /** A tap-save visit: the person as they were when the first tap-save editor opened (one Undo when settings close). */
   const visit = useRef<{ id: string; name: string; before: RetirementTapFields } | null>(null);
+  // Hide balances: the chart (and its table), each person, Together and the dock peek one at a time.
+  const [hideBalances] = useHideBalances();
+  const peek = useAmountPeek<RetirementPeekGroup>(hideBalances);
+  const peekOf = (group: RetirementPeekGroup) => (peek.masked ? { peeking: peek.peeking === group, onToggle: () => peek.toggle(group) } : undefined);
 
   const plan = query.data;
   const overrides = mergeOverrides(pending, { settings: drag, people: {} });
@@ -155,8 +166,8 @@ export function RetirementScreen() {
       );
     }
     const people = shown.people;
-    const inc = income(projection, shown.settings)!;
-    const tog = together(people, projection);
+    const inc = income(projection, shown.settings, peek.visibility("dock"))!;
+    const tog = together(people, projection, peek.visibility("together"));
     const laneList = lanes(projection.people);
     return (
       <>
@@ -170,11 +181,12 @@ export function RetirementScreen() {
             onTax={() => openSheet({ kind: "tax" })}
             onDrag={(c) => setDrag((d) => ({ ...d, ...c }))}
             onRelease={release}
+            peek={peekOf("dock")}
           >
             {wide ? <div className={styles.dockAdd}>{addPerson(people.length)}</div> : null}
           </RetirementDock>
           <div className={styles.main}>
-            <RetirementChart chart={projection.chart} people={people} />
+            <RetirementChart chart={projection.chart} people={people} visibility={peek.visibility("chart")} peek={peekOf("chart")} />
             <div className={styles.people}>
               {people.map((p, i) => {
                 const r = projection.people.find((x) => x.personId === p.id) ?? projection.people[i]!;
@@ -182,7 +194,9 @@ export function RetirementScreen() {
                   <PersonCard
                     key={p.id}
                     position={p.position}
-                    card={personCard(p, r, today, zone)}
+                    card={personCard(p, r, today, zone, peek.visibility(personGroup(p.id)))}
+                    peek={peekOf(personGroup(p.id))}
+                    balanceSpoken={balanceSpoken(p, peek.visibility(personGroup(p.id)))}
                     lane={laneList[projection.people.indexOf(r)] ?? laneList[i]!}
                     onSettings={() => openSheet({ kind: "settings", id: p.id })}
                     onBalance={() => openSheet(balanceSheet(p, false))}
@@ -192,7 +206,7 @@ export function RetirementScreen() {
             </div>
             {/* Phone: right after the person cards, above the together card and the footnote. */}
             {wide ? null : <div className={styles.mainAdd}>{addPerson(people.length)}</div>}
-            {tog ? <TogetherCard together={tog} /> : null}
+            {tog ? <TogetherCard together={tog} peek={peekOf("together")} /> : null}
             <div className={styles.assumptions}>
               <p>{W.assumptions}</p>
               {returnsChanged(shown.settings) ? (
@@ -214,6 +228,8 @@ export function RetirementScreen() {
           onClose={closeSheet}
           onCloseAll={closeAll}
           onError={fail}
+          visibility={(id) => peek.visibility(personGroup(id))}
+          deleteVisibility={amountVisibility(hideBalances)}
         />
       </>
     );

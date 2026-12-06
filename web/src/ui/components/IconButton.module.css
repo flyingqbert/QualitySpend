@@ -18,3 +18,5 @@
 .iconButton:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .outlined:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 4%, var(--surface)); }
 .iconButton:disabled { opacity: 0.45; cursor: not-allowed; }
+/* PeekButton: always 48px (a touch target beside an amount, at every pointer). */
+.peek { width: 3rem; height: 3rem; }

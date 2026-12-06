@@ -113,3 +113,16 @@
   padding: var(--s-2) var(--s-4);
 }
 .deviceRow .device { flex: 1; min-width: 0; padding: 0; }
+
+/* ---------- Hide balances ---------- */
+/* The Settings card's switch row, lined up with the NavigationRows under it. */
+.listSwitch { padding: var(--s-3) var(--s-4); }
+/* The settings breakdown with its Eye: trailing, on the Balance line (it centers on that first line). */
+.breakdownPeek { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-1); align-items: start; }
+.breakdownEye { margin-block: calc((1.5em - 3rem) / 2); margin-inline-end: calc(-1 * var(--s-2)); }
+/* An account row with its Eye: the row button keeps the whole row (a 3rem gap before the chevron); the Eye sits on
+   top of that gap, so a tap on it never opens the settings and a tap anywhere else does. */
+.peekRow { position: relative; }
+.eyeSpace { flex: none; width: 3rem; }
+.rowEye { position: absolute; inset-inline-end: calc(18px + var(--s-2)); top: 50%; transform: translateY(-50%); }
+.staticRow .rowEye { inset-inline-end: 0; }

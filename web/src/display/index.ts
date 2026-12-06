@@ -124,6 +124,7 @@ export {
   type BreakdownLineKind,
   type ConnectionCardLike,
 } from "./accounts";
+export { HIDDEN_AMOUNTS, amountVisibility, togglePeek, maskText, maskSpoken, type AmountVisibility } from "./hiddenAmounts";
 export {
   SPEND_OTHER,
   linesBySpent,

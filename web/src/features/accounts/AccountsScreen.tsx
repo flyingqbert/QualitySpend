@@ -13,6 +13,7 @@ import { familyPeopleText } from "@/features/family/FamilyScreen";
 import { FAMILY } from "@/features/family/strings";
 import { isPreparing, usePlaidLink } from "@/features/plaid/PlaidLinkProvider";
 import { PageHeader } from "@/shell/AppShell";
+import { useHideBalances } from "@/shell/hideBalances";
 import { useTheme, type ThemePreference } from "@/shell/theme";
 import {
   Button,
@@ -77,13 +78,26 @@ function LinkAnother() {
   );
 }
 
-/** Android's Settings card: Family (with how many people, once someone joined) and Manage categories (how many). */
+/**
+ * Android's Settings card: Hide balances (per browser, applies at once; off until hydration reads it), Family (with how
+ * many people, once someone joined) and Manage categories (how many).
+ */
 function Settings() {
   const router = useRouter();
   const count = useCategories().data?.length;
   const people = familyPeopleText(useFamily().data);
+  const [hideBalances, setHideBalances] = useHideBalances();
   return (
     <ListCard>
+      <LabeledSwitch
+        icon="EyeOff"
+        label={ACCOUNTS.hideBalances}
+        description={ACCOUNTS.hideBalancesDesc}
+        checked={hideBalances === true}
+        onCheckedChange={setHideBalances}
+        disabled={hideBalances === null}
+        className={styles.listSwitch}
+      />
       <NavigationRow
         title={FAMILY.row}
         icon="People"

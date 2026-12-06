@@ -164,7 +164,7 @@ object RetirementGolden {
     }
 
     private fun parts(list: List<RetirementPartDisplay>) = buildJsonArray {
-        list.forEach { p -> add(buildJsonObject { put("kind", p.kind.name.lowercase()); put("label", p.label); put("amountCents", p.amount.cents); put("text", p.text) }) }
+        list.forEach { p -> add(buildJsonObject { put("kind", p.kind.name.lowercase()); put("label", p.label); put("amountCents", p.amount.cents); put("text", p.text); put("spoken", p.spoken) }) }
     }
 
     private fun stepper(s: com.qualityspend.shared.display.RetirementStepper) = buildJsonObject { put("canDecrease", s.canDecrease); put("canIncrease", s.canIncrease) }
@@ -178,32 +178,41 @@ object RetirementGolden {
         val h = r.household(today)
         val c = r.chart(today)
         val people = r.people
-        put("cards", buildJsonArray {
+        fun cards(v: AmountVisibility) = buildJsonArray {
             people.forEachIndexed { i, p ->
-                val card = RetirementDisplay.personCard(p, h.people[i], today, zone, AmountVisibility.Shown)
+                val card = RetirementDisplay.personCard(p, h.people[i], today, zone, v)
                 add(buildJsonObject {
                     put("name", card.name); put("age", card.age); put("balance", card.balance); put("balanceDescription", card.balanceDescription)
                     put("phaseCaption", card.phaseCaption); put("timelineDescription", card.timelineDescription)
                     put("withdrawalLabel", card.withdrawalLabel); put("endLabel", card.endLabel)
                     put("atWithdrawalLabel", card.atWithdrawalLabel); put("atWithdrawal", card.atWithdrawal)
+                    put("atWithdrawalSpoken", card.atWithdrawalSpoken)
                     put("parts", parts(card.parts))
                     put("balanceUpdated", RetirementDisplay.balanceUpdatedText(p, zone))
                 })
             }
-        })
+        }
+        put("cards", cards(AmountVisibility.Shown))
         put("lanes", buildJsonArray {
             RetirementScreenDisplay.lanes(h).forEach { l -> add(buildJsonObject { put("working", l.working); put("waiting", l.waiting); put("drawing", l.drawing) }) }
         })
-        put("together", RetirementDisplay.together(people, h, AmountVisibility.Shown)?.let { t ->
-            buildJsonObject { put("balanceToday", t.balanceToday); put("sumAtStarts", t.sumAtStarts); put("starts", t.starts); put("parts", parts(t.parts)) }
-        } ?: JsonNull)
-        val income = RetirementDisplay.income(h, r.settings, AmountVisibility.Shown)!!
-        put("income", buildJsonObject {
-            put("fromPrefix", income.fromPrefix); put("compactFromPrefix", income.compactFromPrefix); put("taxLink", income.taxLink)
-            put("taxLinkDescription", income.taxLinkDescription); put("spendDownAfterTax", income.spendDownAfterTax)
-            put("spendDownBeforeTax", income.spendDownBeforeTax); put("keepPrincipalAfterTax", income.keepPrincipalAfterTax)
-            put("keepPrincipalBeforeTax", income.keepPrincipalBeforeTax); put("liveDescription", income.liveDescription)
-        })
+        fun together(v: AmountVisibility) = RetirementDisplay.together(people, h, v)?.let { t ->
+            buildJsonObject {
+                put("balanceToday", t.balanceToday); put("sumAtStarts", t.sumAtStarts); put("starts", t.starts); put("parts", parts(t.parts))
+                put("balanceTodaySpoken", t.balanceTodaySpoken); put("sumAtStartsSpoken", t.sumAtStartsSpoken)
+            }
+        } ?: JsonNull
+        fun income(v: AmountVisibility) = RetirementDisplay.income(h, r.settings, v)!!.let { income ->
+            buildJsonObject {
+                put("fromPrefix", income.fromPrefix); put("compactFromPrefix", income.compactFromPrefix); put("taxLink", income.taxLink)
+                put("taxLinkDescription", income.taxLinkDescription); put("spendDownAfterTax", income.spendDownAfterTax)
+                put("spendDownBeforeTax", income.spendDownBeforeTax); put("keepPrincipalAfterTax", income.keepPrincipalAfterTax)
+                put("keepPrincipalBeforeTax", income.keepPrincipalBeforeTax); put("liveDescription", income.liveDescription)
+                put("amountsDescription", income.amountsDescription)
+            }
+        }
+        put("together", together(AmountVisibility.Shown))
+        put("income", income(AmountVisibility.Shown))
         put("returnsSummary", RetirementDisplay.returnsSummary(r.settings))
         put("returnsChanged", RetirementScreenDisplay.returnsChanged(r.settings))
         val tax = RetirementScreenDisplay.taxChoices(r.settings)
@@ -213,25 +222,57 @@ object RetirementGolden {
             put("otherFieldText", RetirementInput.percentText(r.settings.taxRateBp))
         })
         val series = RetirementDisplay.chartSeries(c, people, AmountVisibility.Shown)
-        val axis = RetirementDisplay.chartValueAxis(c, AmountVisibility.Shown)
         val table = RetirementDisplay.chartTable(c, people, AmountVisibility.Shown)
+        fun axis(v: AmountVisibility) = RetirementDisplay.chartValueAxis(c, v).let { axis ->
+            buildJsonObject {
+                put("maxCents", axis.max.cents)
+                put("ticks", buildJsonArray { axis.ticks.forEach { t -> add(buildJsonObject { put("valueCents", t.value.cents); put("label", t.label) }) } })
+            }
+        }
+        fun strings(list: List<String>) = buildJsonArray { list.forEach { add(JsonPrimitive(it)) } }
+        fun table(t: com.qualityspend.shared.display.RetirementTable) = buildJsonObject {
+            put("header", strings(t.header))
+            put("rows", buildJsonArray { t.rows.forEach { row -> add(strings(row)) } })
+            put("spokenRows", strings(t.spokenRows))
+        }
         put("chart", buildJsonObject {
             put("readout", RetirementDisplay.chartReadout(c, people, AmountVisibility.Shown))
+            put("readoutSpoken", RetirementDisplay.chartReadoutSpoken(c, people, AmountVisibility.Shown))
             put("description", RetirementDisplay.chartDescription(c, people, AmountVisibility.Shown))
-            put("scrubReadouts", buildJsonArray { series.scrubReadouts.forEach { add(JsonPrimitive(it)) } })
+            put("scrubReadouts", strings(series.scrubReadouts))
+            put("scrubSpoken", strings(series.scrubSpoken))
             put("tops", buildJsonArray { series.tops.forEach { band -> add(buildJsonArray { band.forEach { add(JsonPrimitive(it.cents)) } }) } })
             put("markers", buildJsonArray {
                 series.markers.forEach { m -> add(buildJsonObject { put("year", m.year); put("valueCents", m.value.cents); put("position", m.position); put("stop", m.stop) }) }
             })
-            put("axis", buildJsonObject {
-                put("maxCents", axis.max.cents)
-                put("ticks", buildJsonArray { axis.ticks.forEach { t -> add(buildJsonObject { put("valueCents", t.value.cents); put("label", t.label) }) } })
-            })
+            put("axis", axis(AmountVisibility.Shown))
             put("yearTicks", buildJsonArray { RetirementDisplay.chartYearTicks(c).forEach { add(JsonPrimitive(it)) } })
             put("yearTicksLarge", buildJsonArray { RetirementDisplay.chartYearTicks(c, minGapYears = 25).forEach { add(JsonPrimitive(it)) } })
-            put("table", buildJsonObject {
-                put("header", buildJsonArray { table.header.forEach { add(JsonPrimitive(it)) } })
-                put("rows", buildJsonArray { table.rows.forEach { row -> add(buildJsonArray { row.forEach { add(JsonPrimitive(it)) } }) } })
+            put("table", table(table))
+        })
+        // Hide balances: every amount above masked (AmountVisibility.Hidden); bars, years and words stay.
+        put("hidden", buildJsonObject {
+            val hv = AmountVisibility.Hidden
+            val hs = RetirementDisplay.chartSeries(c, people, hv)
+            put("cards", cards(hv))
+            put("together", together(hv))
+            put("income", income(hv))
+            put("chart", buildJsonObject {
+                put("readout", RetirementDisplay.chartReadout(c, people, hv))
+                put("readoutSpoken", RetirementDisplay.chartReadoutSpoken(c, people, hv))
+                put("description", RetirementDisplay.chartDescription(c, people, hv))
+                put("scrubReadouts", strings(hs.scrubReadouts))
+                put("scrubSpoken", strings(hs.scrubSpoken))
+                put("axis", axis(hv))
+                put("table", table(RetirementDisplay.chartTable(c, people, hv)))
+            })
+            put("settings", buildJsonArray {
+                people.forEach { p ->
+                    add(buildJsonObject {
+                        put("payText", RetirementDisplay.payText(p.toDraft(), hv)); put("paySpoken", RetirementDisplay.paySpoken(p.toDraft(), hv))
+                        put("balanceRowText", RetirementDisplay.balanceText(p, hv)); put("balanceSpoken", RetirementDisplay.balanceSpoken(p, hv))
+                    })
+                }
             })
         })
         // Person settings and its editors.
@@ -245,6 +286,9 @@ object RetirementGolden {
                     put("id", p.id)
                     put("ageToday", RetirementDisplay.ageTodayText(p, today))
                     put("payText", RetirementDisplay.payText(p.toDraft(), AmountVisibility.Shown))
+                    put("paySpoken", RetirementDisplay.paySpoken(p.toDraft(), AmountVisibility.Shown))
+                    put("balanceRowText", RetirementDisplay.balanceText(p, AmountVisibility.Shown))
+                    put("balanceSpoken", RetirementDisplay.balanceSpoken(p, AmountVisibility.Shown))
                     put("withdrawalAgeStepper", stepper(RetirementScreenDisplay.withdrawalAgeStepper(p, proj, today)))
                     put("yearsStepper", stepper(RetirementScreenDisplay.yearsStepper(p)))
                     put("withdrawalStartsAtAge", RetirementScreenDisplay.withdrawalStartsAtAge(p.birthMonth, p.withdrawalAge, proj))

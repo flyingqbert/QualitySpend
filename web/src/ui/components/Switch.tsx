@@ -2,7 +2,7 @@
 
 import * as RadixSwitch from "@radix-ui/react-switch";
 import { useId } from "react";
-import { Icon } from "../icons/Icon";
+import { Icon, type IconName } from "../icons/Icon";
 import styles from "./Switch.module.css";
 
 export interface SwitchProps {
@@ -35,14 +35,19 @@ export interface LabeledSwitchProps {
   accessibilityLabel?: string;
   /** A visible line under the description saying why it's disabled ("Keep at least one account shown"). */
   note?: string;
+  /** A leading icon, lined up with NavigationRow icons when the switch sits in a ListCard ("Hide balances"). */
+  icon?: IconName;
+  /** Row padding when it sits in a ListCard. */
+  className?: string;
 }
 
 /** Twin of QsLabeledSwitch: the label (and helper line) and the switch; clicking the label toggles it. */
-export function LabeledSwitch({ label, description, checked, onCheckedChange, disabled, accessibilityLabel, note }: LabeledSwitchProps) {
+export function LabeledSwitch({ label, description, checked, onCheckedChange, disabled, accessibilityLabel, note, icon, className }: LabeledSwitchProps) {
   const id = useId();
   const describedBy = [description && `${id}-d`, note && `${id}-n`].filter(Boolean).join(" ") || undefined;
   return (
-    <div className={styles.row}>
+    <div className={[styles.row, className].filter(Boolean).join(" ")}>
+      {icon ? <Icon name={icon} size={20} className={styles.icon} /> : null}
       <label htmlFor={id} className={styles.text}>
         <span id={`${id}-l`} className={styles.label}>
           {label}

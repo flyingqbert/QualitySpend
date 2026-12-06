@@ -46,3 +46,42 @@ export function IconLink({ href, icon, label, outlined, tone = "ink", className,
     </Link>
   );
 }
+
+export interface PeekButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "aria-label" | "onClick"> {
+  /** True while the group's real amounts show (EyeOff, "Hide …"); false while masked (Eye, "Show …"). */
+  peeking: boolean;
+  onClick: () => void;
+  /** "Show balance for BCU Visa Signature ••4417"; defaults to "Show amounts". */
+  showLabel?: string;
+  /** "Hide balance for BCU Visa Signature ••4417"; defaults to "Hide amounts". */
+  hideLabel?: string;
+}
+
+/**
+ * Twin of Android's `PeekButton` (Hide balances): a 48px muted Eye beside a masked group's headline amount; while the
+ * group peeks it's EyeOff and its label says Hide. Icon and label both change, so the state is never color alone.
+ */
+export function PeekButton({ peeking, onClick, showLabel = "Show amounts", hideLabel = "Hide amounts", className, ...rest }: PeekButtonProps) {
+  return (
+    <IconButton
+      icon={peeking ? "EyeOff" : "Eye"}
+      label={peeking ? hideLabel : showLabel}
+      tone="muted"
+      onClick={onClick}
+      className={[styles.peek, className].filter(Boolean).join(" ")}
+      {...rest}
+    />
+  );
+}
+
+/**
+ * Where a peek is announced (Android's polite live region): the group's real sentence while it peeks, empty otherwise,
+ * so a peek is read once and masking again is silent.
+ */
+export function PeekAnnouncement({ text }: { text: string | null }) {
+  return (
+    <span className="visually-hidden" aria-live="polite">
+      {text ?? ""}
+    </span>
+  );
+}

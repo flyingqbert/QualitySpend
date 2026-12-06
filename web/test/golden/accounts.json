@@ -1,4 +1,63 @@
 {
+  "hiddenAmounts": {
+    "TEXT": "$••••",
+    "PER_MONTH": "$••••/mo",
+    "SPOKEN": "hidden",
+    "PEEK_MILLIS": 5000,
+    "PREF_KEY": "hide_balances",
+    "PREF_DEFAULT": false
+  },
+  "hiddenVisibility": {
+    "visibility": [
+      {
+        "pref": null,
+        "peeking": true,
+        "visibility": "hidden"
+      },
+      {
+        "pref": null,
+        "peeking": false,
+        "visibility": "hidden"
+      },
+      {
+        "pref": true,
+        "peeking": true,
+        "visibility": "shown"
+      },
+      {
+        "pref": true,
+        "peeking": false,
+        "visibility": "hidden"
+      },
+      {
+        "pref": false,
+        "peeking": true,
+        "visibility": "shown"
+      },
+      {
+        "pref": false,
+        "peeking": false,
+        "visibility": "shown"
+      }
+    ],
+    "togglePeek": [
+      {
+        "peeking": null,
+        "group": "a",
+        "next": "a"
+      },
+      {
+        "peeking": "a",
+        "group": "b",
+        "next": "b"
+      },
+      {
+        "peeking": "a",
+        "group": "a",
+        "next": null
+      }
+    ]
+  },
   "now": "2026-11-28T21:00:00Z",
   "connections": [
     {
@@ -385,7 +444,17 @@
       "showLabel": "Show BCU Visa Signature ••4417 in QualitySpend",
       "creditUsedLabel": "BCU Visa Signature ••4417 credit used",
       "creditLimitHelp": "Your bank reports $5,000.00. Enter a different limit to use yours instead.",
-      "breakdown": null
+      "breakdown": null,
+      "hidden": {
+        "balanceText": "$••••",
+        "detailText": "$•••• available of $••••",
+        "creditUsed": 0.082476,
+        "overLimit": false,
+        "accessibilityLabel": "BCU Visa Signature ••4417, credit card, balance hidden, available hidden",
+        "setAsideText": null,
+        "freeOver": false,
+        "breakdown": null
+      }
     },
     {
       "account": {
@@ -421,7 +490,17 @@
       "showLabel": "Show BCU Visa Signature ••4417 in QualitySpend",
       "creditUsedLabel": "BCU Visa Signature ••4417 credit used",
       "creditLimitHelp": "Your bank reports $5,000.00. Enter a different limit to use yours instead.",
-      "breakdown": null
+      "breakdown": null,
+      "hidden": {
+        "balanceText": "$••••",
+        "detailText": "$•••• available of $••••",
+        "creditUsed": 0.09164,
+        "overLimit": false,
+        "accessibilityLabel": "BCU Visa Signature ••4417, credit card, balance hidden, available hidden",
+        "setAsideText": null,
+        "freeOver": false,
+        "breakdown": null
+      }
     },
     {
       "account": {
@@ -457,7 +536,17 @@
       "showLabel": "Show BCU Visa Signature ••4417 in QualitySpend",
       "creditUsedLabel": "BCU Visa Signature ••4417 credit used",
       "creditLimitHelp": "Your bank reports $5,000.00. Enter a different limit to use yours instead.",
-      "breakdown": null
+      "breakdown": null,
+      "hidden": {
+        "balanceText": "$••••",
+        "detailText": "Over limit by $••••",
+        "creditUsed": 1.0,
+        "overLimit": true,
+        "accessibilityLabel": "BCU Visa Signature ••4417, credit card, balance hidden, over limit by hidden",
+        "setAsideText": null,
+        "freeOver": false,
+        "breakdown": null
+      }
     },
     {
       "account": {
@@ -493,7 +582,17 @@
       "showLabel": "Show BCU Visa Signature ••4417 in QualitySpend",
       "creditUsedLabel": "BCU Visa Signature ••4417 credit used",
       "creditLimitHelp": "Your bank doesn't report a limit. Enter it to see how much credit is left.",
-      "breakdown": null
+      "breakdown": null,
+      "hidden": {
+        "balanceText": "$••••",
+        "detailText": null,
+        "creditUsed": null,
+        "overLimit": false,
+        "accessibilityLabel": "BCU Visa Signature ••4417, credit card, balance hidden",
+        "setAsideText": null,
+        "freeOver": false,
+        "breakdown": null
+      }
     },
     {
       "account": {
@@ -529,7 +628,17 @@
       "showLabel": "Show BCU Visa Signature ••4417 in QualitySpend",
       "creditUsedLabel": "BCU Visa Signature ••4417 credit used",
       "creditLimitHelp": "Your bank doesn't report a limit. Enter it to see how much credit is left.",
-      "breakdown": null
+      "breakdown": null,
+      "hidden": {
+        "balanceText": "$••••",
+        "detailText": null,
+        "creditUsed": null,
+        "overLimit": false,
+        "accessibilityLabel": "BCU Visa Signature ••4417, credit card, balance hidden",
+        "setAsideText": null,
+        "freeOver": false,
+        "breakdown": null
+      }
     },
     {
       "account": {
@@ -565,7 +674,17 @@
       "showLabel": "Show BCU Visa Signature ••4417 in QualitySpend",
       "creditUsedLabel": "BCU Visa Signature ••4417 credit used",
       "creditLimitHelp": "Your bank reports $5,000.00. Enter a different limit to use yours instead.",
-      "breakdown": null
+      "breakdown": null,
+      "hidden": {
+        "balanceText": null,
+        "detailText": "Balance not reported yet",
+        "creditUsed": null,
+        "overLimit": false,
+        "accessibilityLabel": "BCU Visa Signature ••4417, credit card, Balance not reported yet",
+        "setAsideText": null,
+        "freeOver": false,
+        "breakdown": null
+      }
     },
     {
       "account": {
@@ -601,7 +720,17 @@
       "showLabel": "Show BCU Visa Signature ••4417 in QualitySpend",
       "creditUsedLabel": "BCU Visa Signature ••4417 credit used",
       "creditLimitHelp": "Your bank reports $5,000.00. Enter a different limit to use yours instead.",
-      "breakdown": null
+      "breakdown": null,
+      "hidden": {
+        "balanceText": "$••••",
+        "detailText": "$•••• available of $••••",
+        "creditUsed": 0.082476,
+        "overLimit": false,
+        "accessibilityLabel": "BCU Visa Signature ••4417, credit card, balance hidden, available hidden, not counted in Overview",
+        "setAsideText": null,
+        "freeOver": false,
+        "breakdown": null
+      }
     },
     {
       "account": {
@@ -690,6 +819,44 @@
         "over": false,
         "overText": null,
         "accessibilityText": "Balance $7,184.07, pending $50.00, Couch $1,700.00 set aside, Summer trip $3,000.00 set aside, free to spend $2,434.07"
+      },
+      "hidden": {
+        "balanceText": "$••••",
+        "detailText": "$•••• free to spend",
+        "creditUsed": null,
+        "overLimit": false,
+        "accessibilityLabel": "Checking ••0000, checking, balance hidden, hidden set aside, free to spend hidden",
+        "setAsideText": "$•••• set aside",
+        "freeOver": false,
+        "breakdown": {
+          "lines": [
+            {
+              "label": "Balance",
+              "amountText": "$••••",
+              "kind": "balance"
+            },
+            {
+              "label": "Pending",
+              "amountText": "$••••",
+              "kind": "subtraction"
+            },
+            {
+              "label": "Couch",
+              "amountText": "$••••",
+              "kind": "subtraction"
+            },
+            {
+              "label": "Summer trip",
+              "amountText": "$••••",
+              "kind": "subtraction"
+            }
+          ],
+          "freeLabel": "Free to spend",
+          "freeText": "$••••",
+          "over": false,
+          "overText": null,
+          "accessibilityText": "Balance hidden, pending hidden, Couch hidden set aside, Summer trip hidden set aside, free to spend hidden"
+        }
       }
     },
     {
@@ -726,7 +893,17 @@
       "showLabel": "Show Checking ••0000 in QualitySpend",
       "creditUsedLabel": "Checking ••0000 credit used",
       "creditLimitHelp": "Your bank doesn't report a limit. Enter it to see how much credit is left.",
-      "breakdown": null
+      "breakdown": null,
+      "hidden": {
+        "balanceText": "$••••",
+        "detailText": "$•••• available",
+        "creditUsed": null,
+        "overLimit": false,
+        "accessibilityLabel": "Checking ••0000, checking, balance hidden, available hidden",
+        "setAsideText": null,
+        "freeOver": false,
+        "breakdown": null
+      }
     },
     {
       "account": {
@@ -762,7 +939,17 @@
       "showLabel": "Show Checking ••0000 in QualitySpend",
       "creditUsedLabel": "Checking ••0000 credit used",
       "creditLimitHelp": "Your bank doesn't report a limit. Enter it to see how much credit is left.",
-      "breakdown": null
+      "breakdown": null,
+      "hidden": {
+        "balanceText": "$••••",
+        "detailText": null,
+        "creditUsed": null,
+        "overLimit": false,
+        "accessibilityLabel": "Checking ••0000, checking, balance hidden",
+        "setAsideText": null,
+        "freeOver": false,
+        "breakdown": null
+      }
     },
     {
       "account": {
@@ -840,6 +1027,39 @@
         "over": true,
         "overText": "$1,000.00 more set aside than in the account",
         "accessibilityText": "Balance $3,200.00, pending $200.00, House $4,000.00 set aside, free to spend −$1,000.00, $1,000.00 more set aside than in the account"
+      },
+      "hidden": {
+        "balanceText": "$••••",
+        "detailText": "$•••• free to spend",
+        "creditUsed": null,
+        "overLimit": false,
+        "accessibilityLabel": "Checking ••0000, checking, balance hidden, hidden set aside, more set aside than in the account",
+        "setAsideText": "$•••• set aside",
+        "freeOver": true,
+        "breakdown": {
+          "lines": [
+            {
+              "label": "Balance",
+              "amountText": "$••••",
+              "kind": "balance"
+            },
+            {
+              "label": "Pending",
+              "amountText": "$••••",
+              "kind": "subtraction"
+            },
+            {
+              "label": "House",
+              "amountText": "$••••",
+              "kind": "subtraction"
+            }
+          ],
+          "freeLabel": "Free to spend",
+          "freeText": "$••••",
+          "over": true,
+          "overText": "More set aside than in the account",
+          "accessibilityText": "Balance hidden, pending hidden, House hidden set aside, free to spend hidden, more set aside than in the account"
+        }
       }
     },
     {
@@ -918,6 +1138,39 @@
         "over": false,
         "overText": null,
         "accessibilityText": "Balance $1,000.00, bank adjustment plus $200.00, Rainy day $500.00 set aside, free to spend $700.00"
+      },
+      "hidden": {
+        "balanceText": "$••••",
+        "detailText": "$•••• free to spend",
+        "creditUsed": null,
+        "overLimit": false,
+        "accessibilityLabel": "Savings ••1234, savings, balance hidden, hidden set aside, free to spend hidden, not counted in Overview",
+        "setAsideText": "$•••• set aside",
+        "freeOver": false,
+        "breakdown": {
+          "lines": [
+            {
+              "label": "Balance",
+              "amountText": "$••••",
+              "kind": "balance"
+            },
+            {
+              "label": "Bank adjustment",
+              "amountText": "$••••",
+              "kind": "adjustment"
+            },
+            {
+              "label": "Rainy day",
+              "amountText": "$••••",
+              "kind": "subtraction"
+            }
+          ],
+          "freeLabel": "Free to spend",
+          "freeText": "$••••",
+          "over": false,
+          "overText": null,
+          "accessibilityText": "Balance hidden, bank adjustment hidden, Rainy day hidden set aside, free to spend hidden"
+        }
       }
     },
     {
@@ -985,6 +1238,34 @@
         "over": false,
         "overText": null,
         "accessibilityText": "Available $800.00, Gifts $100.00 set aside, free to spend $700.00"
+      },
+      "hidden": {
+        "balanceText": null,
+        "detailText": "Balance not reported yet",
+        "creditUsed": null,
+        "overLimit": false,
+        "accessibilityLabel": "Checking ••5555, checking, hidden set aside, Balance not reported yet",
+        "setAsideText": "$•••• set aside",
+        "freeOver": false,
+        "breakdown": {
+          "lines": [
+            {
+              "label": "Available (balance not reported)",
+              "amountText": "$••••",
+              "kind": "balance"
+            },
+            {
+              "label": "Gifts",
+              "amountText": "$••••",
+              "kind": "subtraction"
+            }
+          ],
+          "freeLabel": "Free to spend",
+          "freeText": "$••••",
+          "over": false,
+          "overText": null,
+          "accessibilityText": "Available hidden, Gifts hidden set aside, free to spend hidden"
+        }
       }
     },
     {
@@ -1041,6 +1322,29 @@
         "over": false,
         "overText": null,
         "accessibilityText": "Bike $250.00 set aside, free to spend not reported yet"
+      },
+      "hidden": {
+        "balanceText": null,
+        "detailText": "Balance not reported yet",
+        "creditUsed": null,
+        "overLimit": false,
+        "accessibilityLabel": "Checking ••7777, checking, hidden set aside, Balance not reported yet",
+        "setAsideText": "$•••• set aside",
+        "freeOver": false,
+        "breakdown": {
+          "lines": [
+            {
+              "label": "Bike",
+              "amountText": "$••••",
+              "kind": "subtraction"
+            }
+          ],
+          "freeLabel": "Free to spend",
+          "freeText": "Not reported yet",
+          "over": false,
+          "overText": null,
+          "accessibilityText": "Bike hidden set aside, free to spend not reported yet"
+        }
       }
     },
     {
@@ -1077,7 +1381,17 @@
       "showLabel": "Show Line of credit ••8080 in QualitySpend",
       "creditUsedLabel": "Line of credit ••8080 credit used",
       "creditLimitHelp": "Your bank reports $10,000.00. Enter a different limit to use yours instead.",
-      "breakdown": null
+      "breakdown": null,
+      "hidden": {
+        "balanceText": "$••••",
+        "detailText": "$•••• available of $••••",
+        "creditUsed": 0.12,
+        "overLimit": false,
+        "accessibilityLabel": "Line of credit ••8080, line of credit loan, balance hidden, available hidden",
+        "setAsideText": null,
+        "freeOver": false,
+        "breakdown": null
+      }
     },
     {
       "account": {
@@ -1113,7 +1427,17 @@
       "showLabel": "Show Student loan ••9090 in QualitySpend",
       "creditUsedLabel": "Student loan ••9090 credit used",
       "creditLimitHelp": "Your bank doesn't report a limit. Enter it to see how much credit is left.",
-      "breakdown": null
+      "breakdown": null,
+      "hidden": {
+        "balanceText": "$••••",
+        "detailText": null,
+        "creditUsed": null,
+        "overLimit": false,
+        "accessibilityLabel": "Student loan ••9090, student loan, balance hidden",
+        "setAsideText": null,
+        "freeOver": false,
+        "breakdown": null
+      }
     },
     {
       "account": {
@@ -1149,7 +1473,17 @@
       "showLabel": "Show Home in QualitySpend",
       "creditUsedLabel": "Home credit used",
       "creditLimitHelp": "Your bank doesn't report a limit. Enter it to see how much credit is left.",
-      "breakdown": null
+      "breakdown": null,
+      "hidden": {
+        "balanceText": "$••••",
+        "detailText": null,
+        "creditUsed": null,
+        "overLimit": false,
+        "accessibilityLabel": "Home, mortgage, balance hidden",
+        "setAsideText": null,
+        "freeOver": false,
+        "breakdown": null
+      }
     },
     {
       "account": {
@@ -1185,7 +1519,17 @@
       "showLabel": "Show Health savings ••3131 in QualitySpend",
       "creditUsedLabel": "Health savings ••3131 credit used",
       "creditLimitHelp": "Your bank doesn't report a limit. Enter it to see how much credit is left.",
-      "breakdown": null
+      "breakdown": null,
+      "hidden": {
+        "balanceText": "$••••",
+        "detailText": null,
+        "creditUsed": null,
+        "overLimit": false,
+        "accessibilityLabel": "Health savings ••3131, hsa, balance hidden",
+        "setAsideText": null,
+        "freeOver": false,
+        "breakdown": null
+      }
     }
   ],
   "words": {

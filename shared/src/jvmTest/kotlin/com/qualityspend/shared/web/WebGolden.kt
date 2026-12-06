@@ -1,6 +1,8 @@
 package com.qualityspend.shared.web
 
 import com.qualityspend.shared.display.AmountVisibility
+import com.qualityspend.shared.display.HiddenAmounts
+import com.qualityspend.shared.display.SetAsideBreakdown
 import com.qualityspend.shared.api.AccountDto
 import com.qualityspend.shared.api.BillCardDto
 import com.qualityspend.shared.api.BillMonthDto
@@ -551,12 +553,13 @@ object WebGolden {
         put("retirement", buildJsonArray {
             listOf(data.retirement, data.retirement.copy(people = data.retirement.people.take(1)), Retirement()).forEach { r ->
                 val dto = retirementWire(r)
-                val ov = RetirementDisplay.overview(dto.toDomain(), data.month, AmountVisibility.Shown)
+                fun overview(visibility: AmountVisibility) = RetirementDisplay.overview(dto.toDomain(), data.month, visibility)?.let { v ->
+                    buildJsonObject { put("title", v.title); put("balance", v.balance); put("monthly", v.monthly); put("rest", v.rest); put("description", v.description) }
+                } ?: JsonNull
                 add(buildJsonObject {
                     put("retirement", QualitySpendJson.encodeToJsonElement(dto))
-                    put("overview", ov?.let { v ->
-                        buildJsonObject { put("title", v.title); put("balance", v.balance); put("monthly", v.monthly); put("rest", v.rest); put("description", v.description) }
-                    } ?: JsonNull)
+                    put("overview", overview(AmountVisibility.Shown))
+                    put("overviewHidden", overview(AmountVisibility.Hidden))
                 })
             }
         })
@@ -857,8 +860,37 @@ object WebGolden {
     /** `GET /v1/connections` for the fake data (ConnectionService: set aside and Free to spend per account). */
     private fun connectionsWire(): List<ConnectionDto> = data.connections.map { c -> c.toWire().copy(accounts = c.accounts.map { it.wire() }) }
 
+    private fun breakdownJson(b: SetAsideBreakdown?): JsonElement = b?.let { bd ->
+        buildJsonObject {
+            put("lines", buildJsonArray {
+                bd.lines.forEach { l -> add(buildJsonObject { put("label", l.label); put("amountText", l.amountText); put("kind", l.kind.name.lowercase()) }) }
+            })
+            put("freeLabel", bd.freeLabel); put("freeText", bd.freeText); put("over", bd.over); put("overText", bd.overText)
+            put("accessibilityText", bd.accessibilityText)
+        }
+    } ?: JsonNull
+
     private fun accountsDisplay(): JsonObject = buildJsonObject {
         val now = data.now
+        put("hiddenAmounts", buildJsonObject {
+            put("TEXT", HiddenAmounts.TEXT); put("PER_MONTH", HiddenAmounts.PER_MONTH); put("SPOKEN", HiddenAmounts.SPOKEN)
+            put("PEEK_MILLIS", HiddenAmounts.PEEK_MILLIS); put("PREF_KEY", HiddenAmounts.PREF_KEY); put("PREF_DEFAULT", HiddenAmounts.PREF_DEFAULT)
+        })
+        // HiddenAmounts.visibility's truth table and togglePeek, for the web's amountVisibility / togglePeek.
+        put("hiddenVisibility", buildJsonObject {
+            put("visibility", buildJsonArray {
+                listOf(null, true, false).forEach { pref ->
+                    listOf(true, false).forEach { peeking ->
+                        add(buildJsonObject { put("pref", pref); put("peeking", peeking); put("visibility", HiddenAmounts.visibility(pref, peeking).name.lowercase()) })
+                    }
+                }
+            })
+            put("togglePeek", buildJsonArray {
+                listOf<Pair<String?, String>>(null to "a", "a" to "b", "a" to "a").forEach { (peeking, group) ->
+                    add(buildJsonObject { put("peeking", peeking); put("group", group); put("next", HiddenAmounts.togglePeek(peeking, group)) })
+                }
+            })
+        })
         put("now", now.toString())
         put("connections", buildJsonArray {
             val bcu = data.bcu
@@ -927,15 +959,15 @@ object WebGolden {
                     put("typeLine", if (d.notInOverview) AccountsDisplay.notInOverview(d.typeLabel) else d.typeLabel)
                     put("showLabel", AccountsDisplay.showLabel(d.title)); put("creditUsedLabel", AccountsDisplay.creditUsedLabel(d.title))
                     put("creditLimitHelp", AccountsDisplay.creditLimitHelp(domain.creditLimit?.format()))
-                    put("breakdown", b?.let { bd ->
-                        buildJsonObject {
-                            put("lines", buildJsonArray {
-                                bd.lines.forEach { l -> add(buildJsonObject { put("label", l.label); put("amountText", l.amountText); put("kind", l.kind.name.lowercase()) }) }
-                            })
-                            put("freeLabel", bd.freeLabel); put("freeText", bd.freeText); put("over", bd.over); put("overText", bd.overText)
-                            put("accessibilityText", bd.accessibilityText)
-                        }
-                    } ?: JsonNull)
+                    put("breakdown", breakdownJson(b))
+                    // Hide balances: the same row and breakdown masked (AmountVisibility.Hidden).
+                    val dh = domain.balanceDisplay(visibility = AmountVisibility.Hidden)
+                    put("hidden", buildJsonObject {
+                        put("balanceText", dh.balanceText); put("detailText", dh.detailText)
+                        put("creditUsed", dh.creditUsed?.let { JsonPrimitive(it) } ?: JsonNull); put("overLimit", dh.overLimit)
+                        put("accessibilityLabel", dh.accessibilityLabel); put("setAsideText", dh.setAsideText); put("freeOver", dh.freeOver)
+                        put("breakdown", breakdownJson(domain.setAsideBreakdown(null, AmountVisibility.Hidden)))
+                    })
                 })
             }
         })

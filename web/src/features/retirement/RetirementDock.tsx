@@ -1,7 +1,8 @@
 "use client";
 
 import { percent, RETIREMENT, type RetirementIncomeDisplay } from "@/display/retirement";
-import { Button, Slider } from "@/ui";
+import { Button, PeekAnnouncement, PeekButton, Slider } from "@/ui";
+import type { Peek } from "./PersonCard";
 import { RETIREMENT_WORDS as W } from "./strings";
 import styles from "./Retirement.module.css";
 
@@ -17,6 +18,7 @@ export function RetirementDock({
   onTax,
   onDrag,
   onRelease,
+  peek,
   children,
 }: {
   income: RetirementIncomeDisplay;
@@ -25,6 +27,8 @@ export function RetirementDock({
   onTax: () => void;
   onDrag: (change: { roiBeforeBp?: number; roiAfterBp?: number }) => void;
   onRelease: (change: { roiBeforeBp?: number; roiAfterBp?: number }) => void;
+  /** Hide balances: the Eye at the end of the tax line. */
+  peek?: Peek;
   children?: React.ReactNode;
 }) {
   return (
@@ -37,8 +41,12 @@ export function RetirementDock({
         <Button variant="text" size="small" className={styles.taxLink} aria-label={income.taxLinkDescription} onClick={onTax}>
           {income.taxLink}
         </Button>
+        {peek ? <PeekButton peeking={peek.peeking} onClick={peek.onToggle} className={styles.dockEye} /> : null}
       </p>
-      <div className={styles.incomes}>
+      {/* The amounts as said ("Spend it down hidden a month after tax, …"); the columns are what's seen. */}
+      <p className="visually-hidden">{income.amountsDescription}</p>
+      {peek ? <PeekAnnouncement text={peek.peeking ? income.amountsDescription : null} /> : null}
+      <div className={styles.incomes} aria-hidden="true">
         <div>
           <p className={styles.incomeLabel}>{W.spendDown}</p>
           <p className={`${styles.incomeAmount} num`}>{income.spendDownAfterTax}</p>

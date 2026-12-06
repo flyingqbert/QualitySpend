@@ -44,6 +44,7 @@ import { isPreparing, usePlaidLink } from "@/features/plaid/PlaidLinkProvider";
 import { ACCOUNTS } from "@/features/accounts/strings";
 import { FAMILY } from "@/features/family/strings";
 import { PageHeader } from "@/shell/AppShell";
+import { useAmountPeek, useHideBalances } from "@/shell/hideBalances";
 import {
   BudgetProgressBar,
   BudgetProgressRow,
@@ -60,6 +61,7 @@ import {
   InlineErrorBanner,
   MonthSwitcher,
   OverByText,
+  PeekButton,
   PendingChip,
   SkeletonBlock,
   useMediaQuery,
@@ -455,9 +457,15 @@ function ReviewRow({ row, categoryName, onConfirm }: { row: Txn; categoryName: (
   );
 }
 
-/** Retirement, directly above the account card: today's balance and the monthly income after tax; one link. */
+/**
+ * Retirement, directly above the account card: today's balance and the monthly income after tax; one link. With Hide
+ * balances on, the amounts are masked and an Eye beside the balance peeks them; the Eye is its own button over the
+ * card's stretched link, so a click anywhere else still opens Retirement.
+ */
 function RetirementCard({ plan }: { plan: Retirement }) {
-  const o = plan.people.length ? retirementOverview(plan.projection) : null;
+  const [hideBalances] = useHideBalances();
+  const peek = useAmountPeek<"retirement">(hideBalances);
+  const o = plan.people.length ? retirementOverview(plan.projection, peek.visibility("retirement")) : null;
   if (!o) {
     return (
       <Card as="section" title={OVERVIEW.retirementTitle} className={styles.retirementSetUp}>
@@ -470,17 +478,28 @@ function RetirementCard({ plan }: { plan: Retirement }) {
       </Card>
     );
   }
+  const peeking = peek.peeking === "retirement";
   return (
-    <Link href="/retirement/" className={styles.retirement} aria-label={o.description}>
-      <span className={styles.retirementHead}>
+    <div className={styles.retirement}>
+      <Link href="/retirement/" className={`${styles.retirementHead} ${styles.retirementLink}`} aria-label={o.description}>
         <span className={styles.eyebrow}>{o.title}</span>
         <Icon name="ChevronRight" size={20} className={styles.mutedIcon} />
+      </Link>
+      <span className={styles.retirementBalanceLine}>
+        <span className={`${styles.retirementAmount} num`} aria-hidden="true">
+          {o.balance}
+        </span>
+        {peek.masked ? <PeekButton peeking={peeking} onClick={() => peek.toggle("retirement")} className={styles.retirementEye} /> : null}
       </span>
-      <span className={`${styles.retirementAmount} num`}>{o.balance}</span>
-      <span className={`${styles.small} num`}>
+      <span className={`${styles.small} num`} aria-hidden="true">
         <strong>{o.monthly}</strong> <span className={styles.muted}>{o.rest}</span>
       </span>
-    </Link>
+      {peek.masked ? (
+        <span className="visually-hidden" aria-live="polite">
+          {peeking ? o.description : ""}
+        </span>
+      ) : null}
+    </div>
   );
 }
 

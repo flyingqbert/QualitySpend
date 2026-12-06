@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import createClient from "openapi-fetch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,6 +12,7 @@ import { ToastProvider } from "@/ui";
 import { AddPersonScreen } from "./AddPersonScreen";
 import { RetirementScreen } from "./RetirementScreen";
 import { PayFields } from "./RetirementFields";
+import { RETIREMENT_WORDS as W } from "./strings";
 
 /**
  * Retirement (P5a) against the typed client over a scripted fetch: the dock and cards say what the golden says, a tax
@@ -245,5 +246,86 @@ describe("Pay editor", () => {
   it("a contribution that isn't a valid percent yet leaves the match on", () => {
     render(<Pay initial={payForm({ contributionText: "abc" })} />);
     expect(screen.getByRole("textbox", { name: /^Employer adds/ })).toBeEnabled();
+  });
+});
+
+describe("Hide balances", () => {
+  beforeEach(() => localStorage.setItem("hide_balances", "true"));
+  afterEach(() => localStorage.clear());
+
+  /** Every name, value and description screen readers get, plus everything visually hidden. */
+  const spoken = () => {
+    const out: string[] = [];
+    for (const el of document.querySelectorAll("*")) {
+      for (const a of ["aria-label", "aria-valuetext"]) {
+        const v = el.getAttribute(a);
+        if (v) out.push(v);
+      }
+      if (el.classList.contains("visually-hidden") && el.textContent) out.push(el.textContent);
+    }
+    return out;
+  };
+  /** What's on screen, without the visually hidden parts. */
+  const visible = () => {
+    const copy = document.body.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll(".visually-hidden").forEach((n) => n.remove());
+    return copy.textContent ?? "";
+  };
+
+  it("masks every amount: no $ figure on screen, nothing said has one or a bullet", async () => {
+    setup(RetirementScreen);
+    const hidden = full.hidden;
+    await screen.findByRole("complementary", { name: "Monthly income in retirement" });
+    expect(within(dock()).getAllByText(hidden.income.spendDownAfterTax)).not.toHaveLength(0);
+    expect(screen.getByRole("slider", { name: "Balance over time" })).toHaveAttribute("aria-valuetext", hidden.chart.readoutSpoken);
+    for (const c of hidden.cards) expect(screen.getByRole("button", { name: c.balanceDescription })).toBeInTheDocument();
+    // The assumptions footnote's "ends at $0" is a rule, not an amount.
+    expect(visible().replace(W.assumptions, "")).not.toMatch(/\$\d/);
+    for (const s of spoken()) {
+      expect(s).not.toMatch(/\$\d/);
+      expect(s).not.toContain("•");
+    }
+  });
+
+  it("an Eye peeks its group only; another Eye moves the peek; the same Eye masks again", async () => {
+    setup(RetirementScreen);
+    const user = userEvent.setup();
+    await screen.findByRole("complementary", { name: "Monthly income in retirement" });
+    await user.click(within(dock()).getByRole("button", { name: "Show amounts" }));
+    expect(within(dock()).getByText(full.income.spendDownAfterTax)).toBeInTheDocument();
+    expect(within(dock()).getByRole("button", { name: "Hide amounts" })).toBeInTheDocument();
+    expect(screen.getByRole("slider", { name: "Balance over time" })).toHaveAttribute("aria-valuetext", full.hidden.chart.readoutSpoken);
+    // The chart's Eye: the chart shows, the dock masks again.
+    const chart = screen.getByRole("slider", { name: "Balance over time" }).closest("section")!;
+    await user.click(within(chart as HTMLElement).getByRole("button", { name: "Show amounts" }));
+    expect(screen.getByRole("slider", { name: "Balance over time" })).toHaveAttribute("aria-valuetext", full.chart.readout);
+    expect(within(dock()).queryByText(full.income.spendDownAfterTax)).toBeNull();
+    await user.click(within(chart as HTMLElement).getByRole("button", { name: "Hide amounts" }));
+    expect(screen.getByRole("slider", { name: "Balance over time" })).toHaveAttribute("aria-valuetext", full.hidden.chart.readoutSpoken);
+  });
+
+  it("turning it off in another tab shows everything and drops the Eyes", async () => {
+    setup(RetirementScreen);
+    await screen.findByRole("complementary", { name: "Monthly income in retirement" });
+    act(() => {
+      localStorage.setItem("hide_balances", "false");
+      window.dispatchEvent(new StorageEvent("storage", { key: "hide_balances" }));
+    });
+    expect(within(dock()).getByText(full.income.spendDownAfterTax)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show amounts" })).toBeNull();
+  });
+
+  it("settings rows and Delete are masked (no preview asked for); the balance editor shows the real value", async () => {
+    const { requests } = setup(RetirementScreen);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Kelly's settings" }));
+    const settings = screen.getByRole("dialog", { name: "Kelly's settings" });
+    const kelly = full.hidden.settings[1]!;
+    expect(within(settings).getByRole("button", { name: `Balance today, ${kelly.balanceSpoken}` })).toBeInTheDocument();
+    expect(within(settings).getByRole("button", { name: `Pay and contributions, ${kelly.paySpoken}` })).toBeInTheDocument();
+    expect(within(settings).getByText(kelly.payText)).toBeInTheDocument();
+    await user.click(within(settings).getByRole("button", { name: "Delete person" }));
+    expect(await screen.findByText("Household income drops to $•••• a month after tax (spend it down). This can't be undone.")).toBeInTheDocument();
+    expect(requests.filter((r) => r.path === "/v1/retirement/preview" && JSON.stringify(r.body).includes("person-kelly"))).toHaveLength(0);
   });
 });

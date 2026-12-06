@@ -20,6 +20,8 @@ interface NavigationRowBase {
   /** Keyboard hint before the chevron ("M"). */
   shortcut?: string;
   className?: string;
+  /** Screen readers: a name in place of title + subtitle (a masked subtitle: "Balance today, hidden"). */
+  accessibilityLabel?: string;
 }
 
 export type NavigationRowProps = NavigationRowBase &
@@ -30,7 +32,7 @@ export type NavigationRowProps = NavigationRowBase &
  * navigates (`href`), a button when it acts. One accessible name, read in visual order ("Rules 3").
  */
 export function NavigationRow(props: NavigationRowProps) {
-  const { title, subtitle, icon, trailing, showChevron = true, trailingIcon = "ChevronRight", accent, destructive, shortcut, className } = props;
+  const { title, subtitle, icon, trailing, showChevron = true, trailingIcon = "ChevronRight", accent, destructive, shortcut, className, accessibilityLabel } = props;
   const tone = destructive ? styles.destructive : accent ? styles.accent : undefined;
   const classes = [styles.row, tone, className].filter(Boolean).join(" ");
   const content = (
@@ -51,13 +53,13 @@ export function NavigationRow(props: NavigationRowProps) {
   );
   if (props.href !== undefined) {
     return (
-      <a href={props.href} onClick={props.onClick} className={classes}>
+      <a href={props.href} onClick={props.onClick} className={classes} aria-label={accessibilityLabel}>
         {content}
       </a>
     );
   }
   return (
-    <button type="button" onClick={props.onClick} className={classes}>
+    <button type="button" onClick={props.onClick} className={classes} aria-label={accessibilityLabel}>
       {content}
     </button>
   );

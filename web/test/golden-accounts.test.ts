@@ -23,7 +23,10 @@ import {
   connectionSourceText,
   connectionTitle,
   formatMoney,
+  HIDDEN_AMOUNTS,
+  amountVisibility,
   setAsideBreakdown,
+  togglePeek,
 } from "@/display";
 import golden from "./golden/accounts.json";
 import connections from "./fixtures/connections.json";
@@ -47,7 +50,7 @@ describe("connection cards", () => {
 
 describe("balance rows and the breakdown", () => {
   it.each(golden.accounts)("$account.id", (c) => {
-    const d = balanceDisplay(c.account);
+    const d = balanceDisplay(c.account, "shown");
     expect(d.title).toBe(c.title);
     expect(d.typeLabel).toBe(c.typeLabel);
     expect(d.typeLine).toBe(c.typeLine);
@@ -65,16 +68,43 @@ describe("balance rows and the breakdown", () => {
     expect(accountsCreditUsedLabel(d.title)).toBe(c.creditUsedLabel);
     const bank = c.account.creditLimitCents;
     expect(accountsCreditLimitHelp(bank === null ? null : formatMoney(bank))).toBe(c.creditLimitHelp);
-    expect(setAsideBreakdown(c.account)).toEqual(c.breakdown);
+    expect(setAsideBreakdown(c.account, "shown")).toEqual(c.breakdown);
   });
+  // Hide balances: the same rows and breakdowns through AmountVisibility.Hidden.
+  it.each(golden.accounts)("hidden: $account.id", (c) => {
+    const d = balanceDisplay(c.account, "hidden");
+    const h = c.hidden;
+    expect(d.balanceText).toBe(h.balanceText);
+    expect(d.detailText).toBe(h.detailText);
+    if (h.creditUsed === null) expect(d.creditUsed).toBeNull();
+    else expect(d.creditUsed).toBeCloseTo(h.creditUsed, 5);
+    expect(d.overLimit).toBe(h.overLimit);
+    expect(d.freeOver).toBe(h.freeOver);
+    expect(d.accessibilityLabel).toBe(h.accessibilityLabel);
+    expect(d.setAsideText).toBe(h.setAsideText);
+    const b = setAsideBreakdown(c.account, "hidden");
+    expect(b).toEqual(h.breakdown);
+    // Nothing shown has an amount; nothing said has one or a bullet beyond the account mask ("••4417").
+    const shown = [d.balanceText, d.detailText, d.setAsideText, b?.freeText, b?.overText, ...(b?.lines.map((l) => l.amountText) ?? [])];
+    for (const t of shown) if (t) expect(t).not.toMatch(/\$\d/);
+    for (const t of [d.accessibilityLabel.replace(d.title, ""), b?.accessibilityText ?? ""]) {
+      expect(t).not.toMatch(/\$\d/);
+      expect(t).not.toContain("•");
+    }
+  });
+  it("HIDDEN_AMOUNTS equals :shared HiddenAmounts", () => expect(HIDDEN_AMOUNTS).toEqual(golden.hiddenAmounts));
+  it.each(golden.hiddenVisibility.visibility)("visibility(pref $pref, peeking $peeking) is $visibility", (c) =>
+    expect(amountVisibility(c.pref, c.peeking)).toBe(c.visibility),
+  );
+  it.each(golden.hiddenVisibility.togglePeek)("togglePeek($peeking, $group) is $next", (c) => expect(togglePeek(c.peeking, c.group)).toBe(c.next));
   it("words the server's Free to spend and breakdown as sent, never recomputed", () => {
     const sample = connections[1]!.accounts[0]!;
     const shifted = { ...sample, freeToSpendCents: 12_345, breakdown: sample.breakdown!.map((l) => ({ ...l, amountCents: l.amountCents + 1 })) };
-    expect(balanceDisplay(shifted).detailText).toBe("$123.45 free to spend");
-    const b = setAsideBreakdown(shifted)!;
+    expect(balanceDisplay(shifted, "shown").detailText).toBe("$123.45 free to spend");
+    const b = setAsideBreakdown(shifted, "shown")!;
     expect(b.freeText).toBe("$123.45");
     expect(b.lines[0]!.amountText).toBe(formatMoney(sample.breakdown![0]!.amountCents + 1));
-    expect(setAsideBreakdown({ ...sample, breakdown: null })).toBeNull();
+    expect(setAsideBreakdown({ ...sample, breakdown: null }, "shown")).toBeNull();
   });
   it("covers a breakdown below $0 and one without a balance", () => {
     expect(golden.accounts.some((a) => a.breakdown?.over)).toBe(true);

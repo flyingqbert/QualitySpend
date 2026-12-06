@@ -87,7 +87,15 @@ describe("Saving card", () => {
 
 describe("Retirement card", () => {
   it.each(golden.retirement.map((r, i) => ({ ...r, i })))("case $i", (c) => {
-    expect(retirementOverview(c.retirement.projection)).toEqual(c.overview);
+    expect(retirementOverview(c.retirement.projection, "shown")).toEqual(c.overview);
+    // Hide balances: the token and "hidden", from the same projection.
+    const hidden = retirementOverview(c.retirement.projection, "hidden");
+    expect(hidden).toEqual(c.overviewHidden);
+    if (hidden) {
+      expect(`${hidden.balance} ${hidden.monthly}`).not.toMatch(/\$\d/);
+      expect(hidden.description).not.toMatch(/\$\d/);
+      expect(hidden.description).not.toContain("•");
+    }
   });
   it("the fixture is the first case", () => expect(retirement).toEqual(golden.retirement[0]!.retirement));
   it.each(golden.dollars)("$cents", (c) => expect(retirementDollars(c.cents)).toBe(c.text));

@@ -927,18 +927,21 @@
           "endLabel": "Sep 2079",
           "atWithdrawalLabel": "At withdrawals, Sep 2039",
           "atWithdrawal": "$2,401,172",
+          "atWithdrawalSpoken": "At withdrawals, Sep 2039, $2,401,172",
           "parts": [
             {
               "kind": "today",
               "label": "Today",
               "amountCents": 100770058,
-              "text": "$1.01M"
+              "text": "$1.01M",
+              "spoken": "Today $1.01M"
             },
             {
               "kind": "growth",
               "label": "Growth",
               "amountCents": 139347171,
-              "text": "$1.39M"
+              "text": "$1.39M",
+              "spoken": "Growth $1.39M"
             }
           ],
           "balanceUpdated": "Nov 3, 2026"
@@ -954,24 +957,28 @@
           "endLabel": "Jul 2081",
           "atWithdrawalLabel": "At withdrawals, Jul 2041",
           "atWithdrawal": "$1,266,735",
+          "atWithdrawalSpoken": "At withdrawals, Jul 2041, $1,266,735",
           "parts": [
             {
               "kind": "today",
               "label": "Today",
               "amountCents": 41667281,
-              "text": "$417K"
+              "text": "$417K",
+              "spoken": "Today $417K"
             },
             {
               "kind": "added",
               "label": "Added",
               "amountCents": 7686784,
-              "text": "$77K"
+              "text": "$77K",
+              "spoken": "Added $77K"
             },
             {
               "kind": "growth",
               "label": "Growth",
               "amountCents": 77319466,
-              "text": "$773K"
+              "text": "$773K",
+              "spoken": "Growth $773K"
             }
           ],
           "balanceUpdated": "Nov 3, 2026"
@@ -998,21 +1005,26 @@
             "kind": "today",
             "label": "Today",
             "amountCents": 142437339,
-            "text": "$1.42M"
+            "text": "$1.42M",
+            "spoken": "Today $1.42M"
           },
           {
             "kind": "added",
             "label": "Added",
             "amountCents": 7686784,
-            "text": "$77K"
+            "text": "$77K",
+            "spoken": "Added $77K"
           },
           {
             "kind": "growth",
             "label": "Growth",
             "amountCents": 216666636,
-            "text": "$2.17M"
+            "text": "$2.17M",
+            "spoken": "Growth $2.17M"
           }
-        ]
+        ],
+        "balanceTodaySpoken": "Balance today, $1,424,373.39",
+        "sumAtStartsSpoken": "Sum at each start, Matt Sep 2039 + Kelly Jul 2041, $3,667,908"
       },
       "income": {
         "fromPrefix": "Per month from Jul 2041, after",
@@ -1023,7 +1035,8 @@
         "spendDownBeforeTax": "$17,813 before tax",
         "keepPrincipalAfterTax": "$11,004",
         "keepPrincipalBeforeTax": "$15,283 before tax",
-        "liveDescription": "Spend it down $12,826 a month after tax. Keep the principal $11,004."
+        "liveDescription": "Spend it down $12,826 a month after tax. Keep the principal $11,004.",
+        "amountsDescription": "Spend it down $12,826 a month after tax, $17,813 before tax. Keep the principal $11,004 a month after tax, $15,283 before tax."
       },
       "returnsSummary": "7% · 5%",
       "returnsChanged": false,
@@ -1066,6 +1079,7 @@
       },
       "chart": {
         "readout": "Together, peaks at $3.63M in Jul 2041",
+        "readoutSpoken": "Together, peaks at $3.63M in Jul 2041",
         "description": "Stacked balance over time for Matt and Kelly. Peaks at $3.63M in Jul 2041, reaches $0 by 2081.",
         "scrubReadouts": [
           "2026 · Matt $1.01M · Kelly $417K · together $1.42M",
@@ -1124,6 +1138,64 @@
           "2079 · Matt $0 · Kelly $117K · together $117K",
           "2080 · Matt $0 · Kelly $49K · together $49K",
           "2081 · Matt $0 · Kelly $0 · together $0"
+        ],
+        "scrubSpoken": [
+          "2026, Matt $1.01M, Kelly $417K, together $1.42M",
+          "2027, Matt $1.08M, Kelly $453K, together $1.53M",
+          "2028, Matt $1.15M, Kelly $492K, together $1.65M",
+          "2029, Matt $1.23M, Kelly $534K, together $1.77M",
+          "2030, Matt $1.32M, Kelly $578K, together $1.90M",
+          "2031, Matt $1.41M, Kelly $626K, together $2.04M",
+          "2032, Matt $1.51M, Kelly $677K, together $2.19M",
+          "2033, Matt $1.62M, Kelly $731K, together $2.35M",
+          "2034, Matt $1.73M, Kelly $790K, together $2.52M",
+          "2035, Matt $1.85M, Kelly $852K, together $2.70M",
+          "2036, Matt $1.98M, Kelly $919K, together $2.90M",
+          "2037, Matt $2.12M, Kelly $988K, together $3.11M",
+          "2038, Matt $2.27M, Kelly $1.06M, together $3.33M",
+          "2039, Matt $2.40M, Kelly $1.13M, together $3.53M",
+          "2040, Matt $2.38M, Kelly $1.21M, together $3.59M",
+          "2041, Matt $2.36M, Kelly $1.26M, together $3.62M",
+          "2042, Matt $2.33M, Kelly $1.25M, together $3.59M",
+          "2043, Matt $2.31M, Kelly $1.24M, together $3.55M",
+          "2044, Matt $2.29M, Kelly $1.23M, together $3.52M",
+          "2045, Matt $2.26M, Kelly $1.22M, together $3.48M",
+          "2046, Matt $2.23M, Kelly $1.20M, together $3.44M",
+          "2047, Matt $2.21M, Kelly $1.19M, together $3.40M",
+          "2048, Matt $2.18M, Kelly $1.18M, together $3.35M",
+          "2049, Matt $2.14M, Kelly $1.16M, together $3.31M",
+          "2050, Matt $2.11M, Kelly $1.15M, together $3.26M",
+          "2051, Matt $2.08M, Kelly $1.13M, together $3.21M",
+          "2052, Matt $2.04M, Kelly $1.11M, together $3.15M",
+          "2053, Matt $2.00M, Kelly $1.09M, together $3.10M",
+          "2054, Matt $1.96M, Kelly $1.08M, together $3.04M",
+          "2055, Matt $1.92M, Kelly $1.05M, together $2.98M",
+          "2056, Matt $1.88M, Kelly $1.03M, together $2.91M",
+          "2057, Matt $1.83M, Kelly $1.01M, together $2.84M",
+          "2058, Matt $1.78M, Kelly $989K, together $2.77M",
+          "2059, Matt $1.73M, Kelly $964K, together $2.70M",
+          "2060, Matt $1.68M, Kelly $939K, together $2.62M",
+          "2061, Matt $1.62M, Kelly $912K, together $2.54M",
+          "2062, Matt $1.57M, Kelly $883K, together $2.45M",
+          "2063, Matt $1.50M, Kelly $854K, together $2.36M",
+          "2064, Matt $1.44M, Kelly $823K, together $2.26M",
+          "2065, Matt $1.37M, Kelly $790K, together $2.16M",
+          "2066, Matt $1.30M, Kelly $756K, together $2.06M",
+          "2067, Matt $1.22M, Kelly $720K, together $1.94M",
+          "2068, Matt $1.15M, Kelly $682K, together $1.83M",
+          "2069, Matt $1.06M, Kelly $642K, together $1.71M",
+          "2070, Matt $977K, Kelly $600K, together $1.58M",
+          "2071, Matt $885K, Kelly $556K, together $1.44M",
+          "2072, Matt $790K, Kelly $510K, together $1.30M",
+          "2073, Matt $689K, Kelly $462K, together $1.15M",
+          "2074, Matt $584K, Kelly $411K, together $995K",
+          "2075, Matt $473K, Kelly $358K, together $831K",
+          "2076, Matt $357K, Kelly $302K, together $659K",
+          "2077, Matt $235K, Kelly $244K, together $478K",
+          "2078, Matt $107K, Kelly $182K, together $289K",
+          "2079, Matt $0, Kelly $117K, together $117K",
+          "2080, Matt $0, Kelly $49K, together $49K",
+          "2081, Matt $0, Kelly $0, together $0"
         ],
         "tops": [
           [
@@ -1383,14 +1455,400 @@
               "$0",
               "$0"
             ]
+          ],
+          "spokenRows": [
+            "2026, Matt $1.01M, Kelly $417K, Together $1.42M",
+            "2030, Matt $1.32M, Kelly $578K, Together $1.90M",
+            "2035, Matt $1.85M, Kelly $852K, Together $2.70M",
+            "2040, Matt $2.38M, Kelly $1.21M, Together $3.59M",
+            "2045, Matt $2.26M, Kelly $1.22M, Together $3.48M",
+            "2050, Matt $2.11M, Kelly $1.15M, Together $3.26M",
+            "2055, Matt $1.92M, Kelly $1.05M, Together $2.98M",
+            "2060, Matt $1.68M, Kelly $939K, Together $2.62M",
+            "2065, Matt $1.37M, Kelly $790K, Together $2.16M",
+            "2070, Matt $977K, Kelly $600K, Together $1.58M",
+            "2075, Matt $473K, Kelly $358K, Together $831K",
+            "2080, Matt $0, Kelly $49K, Together $49K",
+            "2081, Matt $0, Kelly $0, Together $0"
           ]
         }
+      },
+      "hidden": {
+        "cards": [
+          {
+            "name": "Matt",
+            "age": "47",
+            "balance": "$••••",
+            "balanceDescription": "Matt's balance today hidden, updated Nov 3, 2026. Update",
+            "phaseCaption": "Works to Sep 2035 · waits 4 yrs · draws 40 yrs",
+            "timelineDescription": "Matt: works until September 2035, withdrawals from September 2039 at 60, money lasts until September 2079.",
+            "withdrawalLabel": "Sep 2039",
+            "endLabel": "Sep 2079",
+            "atWithdrawalLabel": "At withdrawals, Sep 2039",
+            "atWithdrawal": "$••••",
+            "atWithdrawalSpoken": "At withdrawals, Sep 2039, hidden",
+            "parts": [
+              {
+                "kind": "today",
+                "label": "Today",
+                "amountCents": 100770058,
+                "text": "$••••",
+                "spoken": "Today hidden"
+              },
+              {
+                "kind": "growth",
+                "label": "Growth",
+                "amountCents": 139347171,
+                "text": "$••••",
+                "spoken": "Growth hidden"
+              }
+            ],
+            "balanceUpdated": "Nov 3, 2026"
+          },
+          {
+            "name": "Kelly",
+            "age": "45",
+            "balance": "$••••",
+            "balanceDescription": "Kelly's balance today hidden, updated Nov 3, 2026. Update",
+            "phaseCaption": "Works to Jul 2037 · waits 4 yrs · draws 40 yrs",
+            "timelineDescription": "Kelly: works until July 2037, withdrawals from July 2041 at 60, money lasts until July 2081.",
+            "withdrawalLabel": "Jul 2041",
+            "endLabel": "Jul 2081",
+            "atWithdrawalLabel": "At withdrawals, Jul 2041",
+            "atWithdrawal": "$••••",
+            "atWithdrawalSpoken": "At withdrawals, Jul 2041, hidden",
+            "parts": [
+              {
+                "kind": "today",
+                "label": "Today",
+                "amountCents": 41667281,
+                "text": "$••••",
+                "spoken": "Today hidden"
+              },
+              {
+                "kind": "added",
+                "label": "Added",
+                "amountCents": 7686784,
+                "text": "$••••",
+                "spoken": "Added hidden"
+              },
+              {
+                "kind": "growth",
+                "label": "Growth",
+                "amountCents": 77319466,
+                "text": "$••••",
+                "spoken": "Growth hidden"
+              }
+            ],
+            "balanceUpdated": "Nov 3, 2026"
+          }
+        ],
+        "together": {
+          "balanceToday": "$••••",
+          "sumAtStarts": "$••••",
+          "starts": "Matt Sep 2039 + Kelly Jul 2041",
+          "parts": [
+            {
+              "kind": "today",
+              "label": "Today",
+              "amountCents": 142437339,
+              "text": "$••••",
+              "spoken": "Today hidden"
+            },
+            {
+              "kind": "added",
+              "label": "Added",
+              "amountCents": 7686784,
+              "text": "$••••",
+              "spoken": "Added hidden"
+            },
+            {
+              "kind": "growth",
+              "label": "Growth",
+              "amountCents": 216666636,
+              "text": "$••••",
+              "spoken": "Growth hidden"
+            }
+          ],
+          "balanceTodaySpoken": "Balance today, hidden",
+          "sumAtStartsSpoken": "Sum at each start, Matt Sep 2039 + Kelly Jul 2041, hidden"
+        },
+        "income": {
+          "fromPrefix": "Per month from Jul 2041, after",
+          "compactFromPrefix": "From Jul 2041, after",
+          "taxLink": "28% tax",
+          "taxLinkDescription": "28% tax. Change tax rate",
+          "spendDownAfterTax": "$••••",
+          "spendDownBeforeTax": "$•••• before tax",
+          "keepPrincipalAfterTax": "$••••",
+          "keepPrincipalBeforeTax": "$•••• before tax",
+          "liveDescription": "",
+          "amountsDescription": "Spend it down hidden a month after tax, hidden before tax. Keep the principal hidden a month after tax, hidden before tax."
+        },
+        "chart": {
+          "readout": "Together, peaks at $•••• in Jul 2041",
+          "readoutSpoken": "Together, peaks at hidden in Jul 2041",
+          "description": "Stacked balance over time for Matt and Kelly. Peaks at hidden in Jul 2041, runs out by 2081.",
+          "scrubReadouts": [
+            "2026 · Matt $•••• · Kelly $•••• · together $••••",
+            "2027 · Matt $•••• · Kelly $•••• · together $••••",
+            "2028 · Matt $•••• · Kelly $•••• · together $••••",
+            "2029 · Matt $•••• · Kelly $•••• · together $••••",
+            "2030 · Matt $•••• · Kelly $•••• · together $••••",
+            "2031 · Matt $•••• · Kelly $•••• · together $••••",
+            "2032 · Matt $•••• · Kelly $•••• · together $••••",
+            "2033 · Matt $•••• · Kelly $•••• · together $••••",
+            "2034 · Matt $•••• · Kelly $•••• · together $••••",
+            "2035 · Matt $•••• · Kelly $•••• · together $••••",
+            "2036 · Matt $•••• · Kelly $•••• · together $••••",
+            "2037 · Matt $•••• · Kelly $•••• · together $••••",
+            "2038 · Matt $•••• · Kelly $•••• · together $••••",
+            "2039 · Matt $•••• · Kelly $•••• · together $••••",
+            "2040 · Matt $•••• · Kelly $•••• · together $••••",
+            "2041 · Matt $•••• · Kelly $•••• · together $••••",
+            "2042 · Matt $•••• · Kelly $•••• · together $••••",
+            "2043 · Matt $•••• · Kelly $•••• · together $••••",
+            "2044 · Matt $•••• · Kelly $•••• · together $••••",
+            "2045 · Matt $•••• · Kelly $•••• · together $••••",
+            "2046 · Matt $•••• · Kelly $•••• · together $••••",
+            "2047 · Matt $•••• · Kelly $•••• · together $••••",
+            "2048 · Matt $•••• · Kelly $•••• · together $••••",
+            "2049 · Matt $•••• · Kelly $•••• · together $••••",
+            "2050 · Matt $•••• · Kelly $•••• · together $••••",
+            "2051 · Matt $•••• · Kelly $•••• · together $••••",
+            "2052 · Matt $•••• · Kelly $•••• · together $••••",
+            "2053 · Matt $•••• · Kelly $•••• · together $••••",
+            "2054 · Matt $•••• · Kelly $•••• · together $••••",
+            "2055 · Matt $•••• · Kelly $•••• · together $••••",
+            "2056 · Matt $•••• · Kelly $•••• · together $••••",
+            "2057 · Matt $•••• · Kelly $•••• · together $••••",
+            "2058 · Matt $•••• · Kelly $•••• · together $••••",
+            "2059 · Matt $•••• · Kelly $•••• · together $••••",
+            "2060 · Matt $•••• · Kelly $•••• · together $••••",
+            "2061 · Matt $•••• · Kelly $•••• · together $••••",
+            "2062 · Matt $•••• · Kelly $•••• · together $••••",
+            "2063 · Matt $•••• · Kelly $•••• · together $••••",
+            "2064 · Matt $•••• · Kelly $•••• · together $••••",
+            "2065 · Matt $•••• · Kelly $•••• · together $••••",
+            "2066 · Matt $•••• · Kelly $•••• · together $••••",
+            "2067 · Matt $•••• · Kelly $•••• · together $••••",
+            "2068 · Matt $•••• · Kelly $•••• · together $••••",
+            "2069 · Matt $•••• · Kelly $•••• · together $••••",
+            "2070 · Matt $•••• · Kelly $•••• · together $••••",
+            "2071 · Matt $•••• · Kelly $•••• · together $••••",
+            "2072 · Matt $•••• · Kelly $•••• · together $••••",
+            "2073 · Matt $•••• · Kelly $•••• · together $••••",
+            "2074 · Matt $•••• · Kelly $•••• · together $••••",
+            "2075 · Matt $•••• · Kelly $•••• · together $••••",
+            "2076 · Matt $•••• · Kelly $•••• · together $••••",
+            "2077 · Matt $•••• · Kelly $•••• · together $••••",
+            "2078 · Matt $•••• · Kelly $•••• · together $••••",
+            "2079 · Matt $•••• · Kelly $•••• · together $••••",
+            "2080 · Matt $•••• · Kelly $•••• · together $••••",
+            "2081 · Matt $•••• · Kelly $•••• · together $••••"
+          ],
+          "scrubSpoken": [
+            "2026, Matt hidden, Kelly hidden, together hidden",
+            "2027, Matt hidden, Kelly hidden, together hidden",
+            "2028, Matt hidden, Kelly hidden, together hidden",
+            "2029, Matt hidden, Kelly hidden, together hidden",
+            "2030, Matt hidden, Kelly hidden, together hidden",
+            "2031, Matt hidden, Kelly hidden, together hidden",
+            "2032, Matt hidden, Kelly hidden, together hidden",
+            "2033, Matt hidden, Kelly hidden, together hidden",
+            "2034, Matt hidden, Kelly hidden, together hidden",
+            "2035, Matt hidden, Kelly hidden, together hidden",
+            "2036, Matt hidden, Kelly hidden, together hidden",
+            "2037, Matt hidden, Kelly hidden, together hidden",
+            "2038, Matt hidden, Kelly hidden, together hidden",
+            "2039, Matt hidden, Kelly hidden, together hidden",
+            "2040, Matt hidden, Kelly hidden, together hidden",
+            "2041, Matt hidden, Kelly hidden, together hidden",
+            "2042, Matt hidden, Kelly hidden, together hidden",
+            "2043, Matt hidden, Kelly hidden, together hidden",
+            "2044, Matt hidden, Kelly hidden, together hidden",
+            "2045, Matt hidden, Kelly hidden, together hidden",
+            "2046, Matt hidden, Kelly hidden, together hidden",
+            "2047, Matt hidden, Kelly hidden, together hidden",
+            "2048, Matt hidden, Kelly hidden, together hidden",
+            "2049, Matt hidden, Kelly hidden, together hidden",
+            "2050, Matt hidden, Kelly hidden, together hidden",
+            "2051, Matt hidden, Kelly hidden, together hidden",
+            "2052, Matt hidden, Kelly hidden, together hidden",
+            "2053, Matt hidden, Kelly hidden, together hidden",
+            "2054, Matt hidden, Kelly hidden, together hidden",
+            "2055, Matt hidden, Kelly hidden, together hidden",
+            "2056, Matt hidden, Kelly hidden, together hidden",
+            "2057, Matt hidden, Kelly hidden, together hidden",
+            "2058, Matt hidden, Kelly hidden, together hidden",
+            "2059, Matt hidden, Kelly hidden, together hidden",
+            "2060, Matt hidden, Kelly hidden, together hidden",
+            "2061, Matt hidden, Kelly hidden, together hidden",
+            "2062, Matt hidden, Kelly hidden, together hidden",
+            "2063, Matt hidden, Kelly hidden, together hidden",
+            "2064, Matt hidden, Kelly hidden, together hidden",
+            "2065, Matt hidden, Kelly hidden, together hidden",
+            "2066, Matt hidden, Kelly hidden, together hidden",
+            "2067, Matt hidden, Kelly hidden, together hidden",
+            "2068, Matt hidden, Kelly hidden, together hidden",
+            "2069, Matt hidden, Kelly hidden, together hidden",
+            "2070, Matt hidden, Kelly hidden, together hidden",
+            "2071, Matt hidden, Kelly hidden, together hidden",
+            "2072, Matt hidden, Kelly hidden, together hidden",
+            "2073, Matt hidden, Kelly hidden, together hidden",
+            "2074, Matt hidden, Kelly hidden, together hidden",
+            "2075, Matt hidden, Kelly hidden, together hidden",
+            "2076, Matt hidden, Kelly hidden, together hidden",
+            "2077, Matt hidden, Kelly hidden, together hidden",
+            "2078, Matt hidden, Kelly hidden, together hidden",
+            "2079, Matt hidden, Kelly hidden, together hidden",
+            "2080, Matt hidden, Kelly hidden, together hidden",
+            "2081, Matt hidden, Kelly hidden, together hidden"
+          ],
+          "axis": {
+            "maxCents": 400000000,
+            "ticks": [
+              {
+                "valueCents": 0,
+                "label": ""
+              },
+              {
+                "valueCents": 200000000,
+                "label": ""
+              },
+              {
+                "valueCents": 400000000,
+                "label": ""
+              }
+            ]
+          },
+          "table": {
+            "header": [
+              "Year",
+              "Matt",
+              "Kelly",
+              "Together"
+            ],
+            "rows": [
+              [
+                "2026",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2030",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2035",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2040",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2045",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2050",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2055",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2060",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2065",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2070",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2075",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2080",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2081",
+                "$••••",
+                "$••••",
+                "$••••"
+              ]
+            ],
+            "spokenRows": [
+              "2026, Matt hidden, Kelly hidden, Together hidden",
+              "2030, Matt hidden, Kelly hidden, Together hidden",
+              "2035, Matt hidden, Kelly hidden, Together hidden",
+              "2040, Matt hidden, Kelly hidden, Together hidden",
+              "2045, Matt hidden, Kelly hidden, Together hidden",
+              "2050, Matt hidden, Kelly hidden, Together hidden",
+              "2055, Matt hidden, Kelly hidden, Together hidden",
+              "2060, Matt hidden, Kelly hidden, Together hidden",
+              "2065, Matt hidden, Kelly hidden, Together hidden",
+              "2070, Matt hidden, Kelly hidden, Together hidden",
+              "2075, Matt hidden, Kelly hidden, Together hidden",
+              "2080, Matt hidden, Kelly hidden, Together hidden",
+              "2081, Matt hidden, Kelly hidden, Together hidden"
+            ]
+          }
+        },
+        "settings": [
+          {
+            "payText": "$•••• · no contributions",
+            "paySpoken": "hidden, no contributions",
+            "balanceRowText": "$••••",
+            "balanceSpoken": "hidden"
+          },
+          {
+            "payText": "$•••• · 4%, employer 75% up to 4%",
+            "paySpoken": "hidden, 4%, employer 75% up to 4%",
+            "balanceRowText": "$••••",
+            "balanceSpoken": "hidden"
+          }
+        ]
       },
       "editors": [
         {
           "id": "person-matt",
           "ageToday": "47 today",
           "payText": "$182,199 · no contributions",
+          "paySpoken": "$182,199, no contributions",
+          "balanceRowText": "$1,007,700.58",
+          "balanceSpoken": "$1,007,700.58",
           "withdrawalAgeStepper": {
             "canDecrease": true,
             "canIncrease": true
@@ -1427,6 +1885,9 @@
           "id": "person-kelly",
           "ageToday": "45 today",
           "payText": "$102,948 · 4%, employer 75% up to 4%",
+          "paySpoken": "$102,948, 4%, employer 75% up to 4%",
+          "balanceRowText": "$416,672.81",
+          "balanceSpoken": "$416,672.81",
           "withdrawalAgeStepper": {
             "canDecrease": true,
             "canIncrease": true
@@ -1999,18 +2460,21 @@
           "endLabel": "Sep 2079",
           "atWithdrawalLabel": "At withdrawals, Sep 2039",
           "atWithdrawal": "$2,401,172",
+          "atWithdrawalSpoken": "At withdrawals, Sep 2039, $2,401,172",
           "parts": [
             {
               "kind": "today",
               "label": "Today",
               "amountCents": 100770058,
-              "text": "$1.01M"
+              "text": "$1.01M",
+              "spoken": "Today $1.01M"
             },
             {
               "kind": "growth",
               "label": "Growth",
               "amountCents": 139347171,
-              "text": "$1.39M"
+              "text": "$1.39M",
+              "spoken": "Growth $1.39M"
             }
           ],
           "balanceUpdated": "Nov 3, 2026"
@@ -2033,7 +2497,8 @@
         "spendDownBeforeTax": "$11,661 before tax",
         "keepPrincipalAfterTax": "$7,204",
         "keepPrincipalBeforeTax": "$10,005 before tax",
-        "liveDescription": "Spend it down $8,396 a month after tax. Keep the principal $7,204."
+        "liveDescription": "Spend it down $8,396 a month after tax. Keep the principal $7,204.",
+        "amountsDescription": "Spend it down $8,396 a month after tax, $11,661 before tax. Keep the principal $7,204 a month after tax, $10,005 before tax."
       },
       "returnsSummary": "7% · 5%",
       "returnsChanged": false,
@@ -2076,6 +2541,7 @@
       },
       "chart": {
         "readout": "Peaks at $2.40M in Sep 2039",
+        "readoutSpoken": "Peaks at $2.40M in Sep 2039",
         "description": "Stacked balance over time for Matt. Peaks at $2.40M in Sep 2039, reaches $0 by 2079.",
         "scrubReadouts": [
           "2026 · Matt $1.01M",
@@ -2132,6 +2598,62 @@
           "2077 · Matt $235K",
           "2078 · Matt $107K",
           "2079 · Matt $0"
+        ],
+        "scrubSpoken": [
+          "2026, Matt $1.01M",
+          "2027, Matt $1.08M",
+          "2028, Matt $1.15M",
+          "2029, Matt $1.23M",
+          "2030, Matt $1.32M",
+          "2031, Matt $1.41M",
+          "2032, Matt $1.51M",
+          "2033, Matt $1.62M",
+          "2034, Matt $1.73M",
+          "2035, Matt $1.85M",
+          "2036, Matt $1.98M",
+          "2037, Matt $2.12M",
+          "2038, Matt $2.27M",
+          "2039, Matt $2.40M",
+          "2040, Matt $2.38M",
+          "2041, Matt $2.36M",
+          "2042, Matt $2.33M",
+          "2043, Matt $2.31M",
+          "2044, Matt $2.29M",
+          "2045, Matt $2.26M",
+          "2046, Matt $2.23M",
+          "2047, Matt $2.21M",
+          "2048, Matt $2.18M",
+          "2049, Matt $2.14M",
+          "2050, Matt $2.11M",
+          "2051, Matt $2.08M",
+          "2052, Matt $2.04M",
+          "2053, Matt $2.00M",
+          "2054, Matt $1.96M",
+          "2055, Matt $1.92M",
+          "2056, Matt $1.88M",
+          "2057, Matt $1.83M",
+          "2058, Matt $1.78M",
+          "2059, Matt $1.73M",
+          "2060, Matt $1.68M",
+          "2061, Matt $1.62M",
+          "2062, Matt $1.57M",
+          "2063, Matt $1.50M",
+          "2064, Matt $1.44M",
+          "2065, Matt $1.37M",
+          "2066, Matt $1.30M",
+          "2067, Matt $1.22M",
+          "2068, Matt $1.15M",
+          "2069, Matt $1.06M",
+          "2070, Matt $977K",
+          "2071, Matt $885K",
+          "2072, Matt $790K",
+          "2073, Matt $689K",
+          "2074, Matt $584K",
+          "2075, Matt $473K",
+          "2076, Matt $357K",
+          "2077, Matt $235K",
+          "2078, Matt $107K",
+          "2079, Matt $0"
         ],
         "tops": [
           [
@@ -2289,14 +2811,294 @@
               "2079",
               "$0"
             ]
+          ],
+          "spokenRows": [
+            "2026, Matt $1.01M",
+            "2030, Matt $1.32M",
+            "2035, Matt $1.85M",
+            "2040, Matt $2.38M",
+            "2045, Matt $2.26M",
+            "2050, Matt $2.11M",
+            "2055, Matt $1.92M",
+            "2060, Matt $1.68M",
+            "2065, Matt $1.37M",
+            "2070, Matt $977K",
+            "2075, Matt $473K",
+            "2079, Matt $0"
           ]
         }
+      },
+      "hidden": {
+        "cards": [
+          {
+            "name": "Matt",
+            "age": "47",
+            "balance": "$••••",
+            "balanceDescription": "Matt's balance today hidden, updated Nov 3, 2026. Update",
+            "phaseCaption": "Works to Sep 2035 · waits 4 yrs · draws 40 yrs",
+            "timelineDescription": "Matt: works until September 2035, withdrawals from September 2039 at 60, money lasts until September 2079.",
+            "withdrawalLabel": "Sep 2039",
+            "endLabel": "Sep 2079",
+            "atWithdrawalLabel": "At withdrawals, Sep 2039",
+            "atWithdrawal": "$••••",
+            "atWithdrawalSpoken": "At withdrawals, Sep 2039, hidden",
+            "parts": [
+              {
+                "kind": "today",
+                "label": "Today",
+                "amountCents": 100770058,
+                "text": "$••••",
+                "spoken": "Today hidden"
+              },
+              {
+                "kind": "growth",
+                "label": "Growth",
+                "amountCents": 139347171,
+                "text": "$••••",
+                "spoken": "Growth hidden"
+              }
+            ],
+            "balanceUpdated": "Nov 3, 2026"
+          }
+        ],
+        "together": null,
+        "income": {
+          "fromPrefix": "Per month from Sep 2039, after",
+          "compactFromPrefix": "From Sep 2039, after",
+          "taxLink": "28% tax",
+          "taxLinkDescription": "28% tax. Change tax rate",
+          "spendDownAfterTax": "$••••",
+          "spendDownBeforeTax": "$•••• before tax",
+          "keepPrincipalAfterTax": "$••••",
+          "keepPrincipalBeforeTax": "$•••• before tax",
+          "liveDescription": "",
+          "amountsDescription": "Spend it down hidden a month after tax, hidden before tax. Keep the principal hidden a month after tax, hidden before tax."
+        },
+        "chart": {
+          "readout": "Peaks at $•••• in Sep 2039",
+          "readoutSpoken": "Peaks at hidden in Sep 2039",
+          "description": "Stacked balance over time for Matt. Peaks at hidden in Sep 2039, runs out by 2079.",
+          "scrubReadouts": [
+            "2026 · Matt $••••",
+            "2027 · Matt $••••",
+            "2028 · Matt $••••",
+            "2029 · Matt $••••",
+            "2030 · Matt $••••",
+            "2031 · Matt $••••",
+            "2032 · Matt $••••",
+            "2033 · Matt $••••",
+            "2034 · Matt $••••",
+            "2035 · Matt $••••",
+            "2036 · Matt $••••",
+            "2037 · Matt $••••",
+            "2038 · Matt $••••",
+            "2039 · Matt $••••",
+            "2040 · Matt $••••",
+            "2041 · Matt $••••",
+            "2042 · Matt $••••",
+            "2043 · Matt $••••",
+            "2044 · Matt $••••",
+            "2045 · Matt $••••",
+            "2046 · Matt $••••",
+            "2047 · Matt $••••",
+            "2048 · Matt $••••",
+            "2049 · Matt $••••",
+            "2050 · Matt $••••",
+            "2051 · Matt $••••",
+            "2052 · Matt $••••",
+            "2053 · Matt $••••",
+            "2054 · Matt $••••",
+            "2055 · Matt $••••",
+            "2056 · Matt $••••",
+            "2057 · Matt $••••",
+            "2058 · Matt $••••",
+            "2059 · Matt $••••",
+            "2060 · Matt $••••",
+            "2061 · Matt $••••",
+            "2062 · Matt $••••",
+            "2063 · Matt $••••",
+            "2064 · Matt $••••",
+            "2065 · Matt $••••",
+            "2066 · Matt $••••",
+            "2067 · Matt $••••",
+            "2068 · Matt $••••",
+            "2069 · Matt $••••",
+            "2070 · Matt $••••",
+            "2071 · Matt $••••",
+            "2072 · Matt $••••",
+            "2073 · Matt $••••",
+            "2074 · Matt $••••",
+            "2075 · Matt $••••",
+            "2076 · Matt $••••",
+            "2077 · Matt $••••",
+            "2078 · Matt $••••",
+            "2079 · Matt $••••"
+          ],
+          "scrubSpoken": [
+            "2026, Matt hidden",
+            "2027, Matt hidden",
+            "2028, Matt hidden",
+            "2029, Matt hidden",
+            "2030, Matt hidden",
+            "2031, Matt hidden",
+            "2032, Matt hidden",
+            "2033, Matt hidden",
+            "2034, Matt hidden",
+            "2035, Matt hidden",
+            "2036, Matt hidden",
+            "2037, Matt hidden",
+            "2038, Matt hidden",
+            "2039, Matt hidden",
+            "2040, Matt hidden",
+            "2041, Matt hidden",
+            "2042, Matt hidden",
+            "2043, Matt hidden",
+            "2044, Matt hidden",
+            "2045, Matt hidden",
+            "2046, Matt hidden",
+            "2047, Matt hidden",
+            "2048, Matt hidden",
+            "2049, Matt hidden",
+            "2050, Matt hidden",
+            "2051, Matt hidden",
+            "2052, Matt hidden",
+            "2053, Matt hidden",
+            "2054, Matt hidden",
+            "2055, Matt hidden",
+            "2056, Matt hidden",
+            "2057, Matt hidden",
+            "2058, Matt hidden",
+            "2059, Matt hidden",
+            "2060, Matt hidden",
+            "2061, Matt hidden",
+            "2062, Matt hidden",
+            "2063, Matt hidden",
+            "2064, Matt hidden",
+            "2065, Matt hidden",
+            "2066, Matt hidden",
+            "2067, Matt hidden",
+            "2068, Matt hidden",
+            "2069, Matt hidden",
+            "2070, Matt hidden",
+            "2071, Matt hidden",
+            "2072, Matt hidden",
+            "2073, Matt hidden",
+            "2074, Matt hidden",
+            "2075, Matt hidden",
+            "2076, Matt hidden",
+            "2077, Matt hidden",
+            "2078, Matt hidden",
+            "2079, Matt hidden"
+          ],
+          "axis": {
+            "maxCents": 300000000,
+            "ticks": [
+              {
+                "valueCents": 0,
+                "label": ""
+              },
+              {
+                "valueCents": 100000000,
+                "label": ""
+              },
+              {
+                "valueCents": 200000000,
+                "label": ""
+              },
+              {
+                "valueCents": 300000000,
+                "label": ""
+              }
+            ]
+          },
+          "table": {
+            "header": [
+              "Year",
+              "Matt"
+            ],
+            "rows": [
+              [
+                "2026",
+                "$••••"
+              ],
+              [
+                "2030",
+                "$••••"
+              ],
+              [
+                "2035",
+                "$••••"
+              ],
+              [
+                "2040",
+                "$••••"
+              ],
+              [
+                "2045",
+                "$••••"
+              ],
+              [
+                "2050",
+                "$••••"
+              ],
+              [
+                "2055",
+                "$••••"
+              ],
+              [
+                "2060",
+                "$••••"
+              ],
+              [
+                "2065",
+                "$••••"
+              ],
+              [
+                "2070",
+                "$••••"
+              ],
+              [
+                "2075",
+                "$••••"
+              ],
+              [
+                "2079",
+                "$••••"
+              ]
+            ],
+            "spokenRows": [
+              "2026, Matt hidden",
+              "2030, Matt hidden",
+              "2035, Matt hidden",
+              "2040, Matt hidden",
+              "2045, Matt hidden",
+              "2050, Matt hidden",
+              "2055, Matt hidden",
+              "2060, Matt hidden",
+              "2065, Matt hidden",
+              "2070, Matt hidden",
+              "2075, Matt hidden",
+              "2079, Matt hidden"
+            ]
+          }
+        },
+        "settings": [
+          {
+            "payText": "$•••• · no contributions",
+            "paySpoken": "hidden, no contributions",
+            "balanceRowText": "$••••",
+            "balanceSpoken": "hidden"
+          }
+        ]
       },
       "editors": [
         {
           "id": "person-matt",
           "ageToday": "47 today",
           "payText": "$182,199 · no contributions",
+          "paySpoken": "$182,199, no contributions",
+          "balanceRowText": "$1,007,700.58",
+          "balanceSpoken": "$1,007,700.58",
           "withdrawalAgeStepper": {
             "canDecrease": true,
             "canIncrease": true
@@ -3256,18 +4058,21 @@
           "endLabel": "Sep 2079",
           "atWithdrawalLabel": "At withdrawals, Sep 2039",
           "atWithdrawal": "$2,705,638",
+          "atWithdrawalSpoken": "At withdrawals, Sep 2039, $2,705,638",
           "parts": [
             {
               "kind": "today",
               "label": "Today",
               "amountCents": 100770058,
-              "text": "$1.01M"
+              "text": "$1.01M",
+              "spoken": "Today $1.01M"
             },
             {
               "kind": "growth",
               "label": "Growth",
               "amountCents": 169793751,
-              "text": "$1.70M"
+              "text": "$1.70M",
+              "spoken": "Growth $1.70M"
             }
           ],
           "balanceUpdated": "Nov 3, 2026"
@@ -3283,18 +4088,21 @@
           "endLabel": "Jul 2081",
           "atWithdrawalLabel": "At withdrawals, Jul 2041",
           "atWithdrawal": "$1,288,280",
+          "atWithdrawalSpoken": "At withdrawals, Jul 2041, $1,288,280",
           "parts": [
             {
               "kind": "today",
               "label": "Today",
               "amountCents": 41667281,
-              "text": "$417K"
+              "text": "$417K",
+              "spoken": "Today $417K"
             },
             {
               "kind": "growth",
               "label": "Growth",
               "amountCents": 87160712,
-              "text": "$872K"
+              "text": "$872K",
+              "spoken": "Growth $872K"
             }
           ],
           "balanceUpdated": "Nov 3, 2026"
@@ -3321,15 +4129,19 @@
             "kind": "today",
             "label": "Today",
             "amountCents": 142437339,
-            "text": "$1.42M"
+            "text": "$1.42M",
+            "spoken": "Today $1.42M"
           },
           {
             "kind": "growth",
             "label": "Growth",
             "amountCents": 256954463,
-            "text": "$2.57M"
+            "text": "$2.57M",
+            "spoken": "Growth $2.57M"
           }
-        ]
+        ],
+        "balanceTodaySpoken": "Balance today, $1,424,373.39",
+        "sumAtStartsSpoken": "Sum at each start, Matt Sep 2039 + Kelly Jul 2041, $3,993,918"
       },
       "income": {
         "fromPrefix": "Per month from Jul 2041, after",
@@ -3340,7 +4152,8 @@
         "spendDownBeforeTax": "$18,087 before tax",
         "keepPrincipalAfterTax": "$10,484",
         "keepPrincipalBeforeTax": "$14,977 before tax",
-        "liveDescription": "Spend it down $12,661 a month after tax. Keep the principal $10,484."
+        "liveDescription": "Spend it down $12,661 a month after tax. Keep the principal $10,484.",
+        "amountsDescription": "Spend it down $12,661 a month after tax, $18,087 before tax. Keep the principal $10,484 a month after tax, $14,977 before tax."
       },
       "returnsSummary": "8% · 4.5%",
       "returnsChanged": true,
@@ -3383,6 +4196,7 @@
       },
       "chart": {
         "readout": "Together, peaks at $3.94M in Jul 2041",
+        "readoutSpoken": "Together, peaks at $3.94M in Jul 2041",
         "description": "Stacked balance over time for Matt and Kelly. Peaks at $3.94M in Jul 2041, reaches $0 by 2081.",
         "scrubReadouts": [
           "2026 · Matt $1.01M · Kelly $417K · together $1.42M",
@@ -3441,6 +4255,64 @@
           "2079 · Matt $0 · Kelly $112K · together $112K",
           "2080 · Matt $0 · Kelly $47K · together $47K",
           "2081 · Matt $0 · Kelly $0 · together $0"
+        ],
+        "scrubSpoken": [
+          "2026, Matt $1.01M, Kelly $417K, together $1.42M",
+          "2027, Matt $1.09M, Kelly $450K, together $1.54M",
+          "2028, Matt $1.18M, Kelly $486K, together $1.66M",
+          "2029, Matt $1.27M, Kelly $525K, together $1.79M",
+          "2030, Matt $1.37M, Kelly $567K, together $1.94M",
+          "2031, Matt $1.48M, Kelly $612K, together $2.09M",
+          "2032, Matt $1.60M, Kelly $661K, together $2.26M",
+          "2033, Matt $1.73M, Kelly $714K, together $2.44M",
+          "2034, Matt $1.87M, Kelly $771K, together $2.64M",
+          "2035, Matt $2.01M, Kelly $833K, together $2.85M",
+          "2036, Matt $2.18M, Kelly $900K, together $3.08M",
+          "2037, Matt $2.35M, Kelly $972K, together $3.32M",
+          "2038, Matt $2.54M, Kelly $1.05M, together $3.59M",
+          "2039, Matt $2.70M, Kelly $1.13M, together $3.83M",
+          "2040, Matt $2.68M, Kelly $1.22M, together $3.90M",
+          "2041, Matt $2.65M, Kelly $1.28M, together $3.93M",
+          "2042, Matt $2.62M, Kelly $1.27M, together $3.89M",
+          "2043, Matt $2.59M, Kelly $1.26M, together $3.85M",
+          "2044, Matt $2.56M, Kelly $1.25M, together $3.81M",
+          "2045, Matt $2.53M, Kelly $1.23M, together $3.76M",
+          "2046, Matt $2.50M, Kelly $1.22M, together $3.71M",
+          "2047, Matt $2.46M, Kelly $1.20M, together $3.66M",
+          "2048, Matt $2.43M, Kelly $1.19M, together $3.61M",
+          "2049, Matt $2.39M, Kelly $1.17M, together $3.56M",
+          "2050, Matt $2.35M, Kelly $1.15M, together $3.50M",
+          "2051, Matt $2.31M, Kelly $1.13M, together $3.44M",
+          "2052, Matt $2.26M, Kelly $1.12M, together $3.38M",
+          "2053, Matt $2.22M, Kelly $1.10M, together $3.31M",
+          "2054, Matt $2.17M, Kelly $1.08M, together $3.25M",
+          "2055, Matt $2.12M, Kelly $1.05M, together $3.17M",
+          "2056, Matt $2.07M, Kelly $1.03M, together $3.10M",
+          "2057, Matt $2.02M, Kelly $1.01M, together $3.02M",
+          "2058, Matt $1.96M, Kelly $983K, together $2.94M",
+          "2059, Matt $1.90M, Kelly $957K, together $2.86M",
+          "2060, Matt $1.84M, Kelly $930K, together $2.77M",
+          "2061, Matt $1.77M, Kelly $902K, together $2.68M",
+          "2062, Matt $1.71M, Kelly $873K, together $2.58M",
+          "2063, Matt $1.64M, Kelly $842K, together $2.48M",
+          "2064, Matt $1.56M, Kelly $810K, together $2.37M",
+          "2065, Matt $1.49M, Kelly $776K, together $2.26M",
+          "2066, Matt $1.41M, Kelly $741K, together $2.15M",
+          "2067, Matt $1.32M, Kelly $704K, together $2.03M",
+          "2068, Matt $1.24M, Kelly $666K, together $1.90M",
+          "2069, Matt $1.14M, Kelly $626K, together $1.77M",
+          "2070, Matt $1.05M, Kelly $584K, together $1.63M",
+          "2071, Matt $949K, Kelly $540K, together $1.49M",
+          "2072, Matt $845K, Kelly $495K, together $1.34M",
+          "2073, Matt $736K, Kelly $447K, together $1.18M",
+          "2074, Matt $622K, Kelly $397K, together $1.02M",
+          "2075, Matt $503K, Kelly $345K, together $848K",
+          "2076, Matt $378K, Kelly $290K, together $669K",
+          "2077, Matt $248K, Kelly $234K, together $482K",
+          "2078, Matt $113K, Kelly $174K, together $287K",
+          "2079, Matt $0, Kelly $112K, together $112K",
+          "2080, Matt $0, Kelly $47K, together $47K",
+          "2081, Matt $0, Kelly $0, together $0"
         ],
         "tops": [
           [
@@ -3698,14 +4570,390 @@
               "$0",
               "$0"
             ]
+          ],
+          "spokenRows": [
+            "2026, Matt $1.01M, Kelly $417K, Together $1.42M",
+            "2030, Matt $1.37M, Kelly $567K, Together $1.94M",
+            "2035, Matt $2.01M, Kelly $833K, Together $2.85M",
+            "2040, Matt $2.68M, Kelly $1.22M, Together $3.90M",
+            "2045, Matt $2.53M, Kelly $1.23M, Together $3.76M",
+            "2050, Matt $2.35M, Kelly $1.15M, Together $3.50M",
+            "2055, Matt $2.12M, Kelly $1.05M, Together $3.17M",
+            "2060, Matt $1.84M, Kelly $930K, Together $2.77M",
+            "2065, Matt $1.49M, Kelly $776K, Together $2.26M",
+            "2070, Matt $1.05M, Kelly $584K, Together $1.63M",
+            "2075, Matt $503K, Kelly $345K, Together $848K",
+            "2080, Matt $0, Kelly $47K, Together $47K",
+            "2081, Matt $0, Kelly $0, Together $0"
           ]
         }
+      },
+      "hidden": {
+        "cards": [
+          {
+            "name": "Matt",
+            "age": "47",
+            "balance": "$••••",
+            "balanceDescription": "Matt's balance today hidden, updated Nov 3, 2026. Update",
+            "phaseCaption": "Works to Sep 2035 · waits 4 yrs · draws 40 yrs",
+            "timelineDescription": "Matt: works until September 2035, withdrawals from September 2039 at 60, money lasts until September 2079.",
+            "withdrawalLabel": "Sep 2039",
+            "endLabel": "Sep 2079",
+            "atWithdrawalLabel": "At withdrawals, Sep 2039",
+            "atWithdrawal": "$••••",
+            "atWithdrawalSpoken": "At withdrawals, Sep 2039, hidden",
+            "parts": [
+              {
+                "kind": "today",
+                "label": "Today",
+                "amountCents": 100770058,
+                "text": "$••••",
+                "spoken": "Today hidden"
+              },
+              {
+                "kind": "growth",
+                "label": "Growth",
+                "amountCents": 169793751,
+                "text": "$••••",
+                "spoken": "Growth hidden"
+              }
+            ],
+            "balanceUpdated": "Nov 3, 2026"
+          },
+          {
+            "name": "Kelly",
+            "age": "45",
+            "balance": "$••••",
+            "balanceDescription": "Kelly's balance today hidden, updated Nov 3, 2026. Update",
+            "phaseCaption": "Stopped Mar 2025 · waits 14 yrs 8 mo · draws 40 yrs",
+            "timelineDescription": "Kelly: stopped working March 2025, withdrawals from July 2041 at 60, money lasts until July 2081.",
+            "withdrawalLabel": "Jul 2041",
+            "endLabel": "Jul 2081",
+            "atWithdrawalLabel": "At withdrawals, Jul 2041",
+            "atWithdrawal": "$••••",
+            "atWithdrawalSpoken": "At withdrawals, Jul 2041, hidden",
+            "parts": [
+              {
+                "kind": "today",
+                "label": "Today",
+                "amountCents": 41667281,
+                "text": "$••••",
+                "spoken": "Today hidden"
+              },
+              {
+                "kind": "growth",
+                "label": "Growth",
+                "amountCents": 87160712,
+                "text": "$••••",
+                "spoken": "Growth hidden"
+              }
+            ],
+            "balanceUpdated": "Nov 3, 2026"
+          }
+        ],
+        "together": {
+          "balanceToday": "$••••",
+          "sumAtStarts": "$••••",
+          "starts": "Matt Sep 2039 + Kelly Jul 2041",
+          "parts": [
+            {
+              "kind": "today",
+              "label": "Today",
+              "amountCents": 142437339,
+              "text": "$••••",
+              "spoken": "Today hidden"
+            },
+            {
+              "kind": "growth",
+              "label": "Growth",
+              "amountCents": 256954463,
+              "text": "$••••",
+              "spoken": "Growth hidden"
+            }
+          ],
+          "balanceTodaySpoken": "Balance today, hidden",
+          "sumAtStartsSpoken": "Sum at each start, Matt Sep 2039 + Kelly Jul 2041, hidden"
+        },
+        "income": {
+          "fromPrefix": "Per month from Jul 2041, after",
+          "compactFromPrefix": "From Jul 2041, after",
+          "taxLink": "30% tax",
+          "taxLinkDescription": "30% tax. Change tax rate",
+          "spendDownAfterTax": "$••••",
+          "spendDownBeforeTax": "$•••• before tax",
+          "keepPrincipalAfterTax": "$••••",
+          "keepPrincipalBeforeTax": "$•••• before tax",
+          "liveDescription": "",
+          "amountsDescription": "Spend it down hidden a month after tax, hidden before tax. Keep the principal hidden a month after tax, hidden before tax."
+        },
+        "chart": {
+          "readout": "Together, peaks at $•••• in Jul 2041",
+          "readoutSpoken": "Together, peaks at hidden in Jul 2041",
+          "description": "Stacked balance over time for Matt and Kelly. Peaks at hidden in Jul 2041, runs out by 2081.",
+          "scrubReadouts": [
+            "2026 · Matt $•••• · Kelly $•••• · together $••••",
+            "2027 · Matt $•••• · Kelly $•••• · together $••••",
+            "2028 · Matt $•••• · Kelly $•••• · together $••••",
+            "2029 · Matt $•••• · Kelly $•••• · together $••••",
+            "2030 · Matt $•••• · Kelly $•••• · together $••••",
+            "2031 · Matt $•••• · Kelly $•••• · together $••••",
+            "2032 · Matt $•••• · Kelly $•••• · together $••••",
+            "2033 · Matt $•••• · Kelly $•••• · together $••••",
+            "2034 · Matt $•••• · Kelly $•••• · together $••••",
+            "2035 · Matt $•••• · Kelly $•••• · together $••••",
+            "2036 · Matt $•••• · Kelly $•••• · together $••••",
+            "2037 · Matt $•••• · Kelly $•••• · together $••••",
+            "2038 · Matt $•••• · Kelly $•••• · together $••••",
+            "2039 · Matt $•••• · Kelly $•••• · together $••••",
+            "2040 · Matt $•••• · Kelly $•••• · together $••••",
+            "2041 · Matt $•••• · Kelly $•••• · together $••••",
+            "2042 · Matt $•••• · Kelly $•••• · together $••••",
+            "2043 · Matt $•••• · Kelly $•••• · together $••••",
+            "2044 · Matt $•••• · Kelly $•••• · together $••••",
+            "2045 · Matt $•••• · Kelly $•••• · together $••••",
+            "2046 · Matt $•••• · Kelly $•••• · together $••••",
+            "2047 · Matt $•••• · Kelly $•••• · together $••••",
+            "2048 · Matt $•••• · Kelly $•••• · together $••••",
+            "2049 · Matt $•••• · Kelly $•••• · together $••••",
+            "2050 · Matt $•••• · Kelly $•••• · together $••••",
+            "2051 · Matt $•••• · Kelly $•••• · together $••••",
+            "2052 · Matt $•••• · Kelly $•••• · together $••••",
+            "2053 · Matt $•••• · Kelly $•••• · together $••••",
+            "2054 · Matt $•••• · Kelly $•••• · together $••••",
+            "2055 · Matt $•••• · Kelly $•••• · together $••••",
+            "2056 · Matt $•••• · Kelly $•••• · together $••••",
+            "2057 · Matt $•••• · Kelly $•••• · together $••••",
+            "2058 · Matt $•••• · Kelly $•••• · together $••••",
+            "2059 · Matt $•••• · Kelly $•••• · together $••••",
+            "2060 · Matt $•••• · Kelly $•••• · together $••••",
+            "2061 · Matt $•••• · Kelly $•••• · together $••••",
+            "2062 · Matt $•••• · Kelly $•••• · together $••••",
+            "2063 · Matt $•••• · Kelly $•••• · together $••••",
+            "2064 · Matt $•••• · Kelly $•••• · together $••••",
+            "2065 · Matt $•••• · Kelly $•••• · together $••••",
+            "2066 · Matt $•••• · Kelly $•••• · together $••••",
+            "2067 · Matt $•••• · Kelly $•••• · together $••••",
+            "2068 · Matt $•••• · Kelly $•••• · together $••••",
+            "2069 · Matt $•••• · Kelly $•••• · together $••••",
+            "2070 · Matt $•••• · Kelly $•••• · together $••••",
+            "2071 · Matt $•••• · Kelly $•••• · together $••••",
+            "2072 · Matt $•••• · Kelly $•••• · together $••••",
+            "2073 · Matt $•••• · Kelly $•••• · together $••••",
+            "2074 · Matt $•••• · Kelly $•••• · together $••••",
+            "2075 · Matt $•••• · Kelly $•••• · together $••••",
+            "2076 · Matt $•••• · Kelly $•••• · together $••••",
+            "2077 · Matt $•••• · Kelly $•••• · together $••••",
+            "2078 · Matt $•••• · Kelly $•••• · together $••••",
+            "2079 · Matt $•••• · Kelly $•••• · together $••••",
+            "2080 · Matt $•••• · Kelly $•••• · together $••••",
+            "2081 · Matt $•••• · Kelly $•••• · together $••••"
+          ],
+          "scrubSpoken": [
+            "2026, Matt hidden, Kelly hidden, together hidden",
+            "2027, Matt hidden, Kelly hidden, together hidden",
+            "2028, Matt hidden, Kelly hidden, together hidden",
+            "2029, Matt hidden, Kelly hidden, together hidden",
+            "2030, Matt hidden, Kelly hidden, together hidden",
+            "2031, Matt hidden, Kelly hidden, together hidden",
+            "2032, Matt hidden, Kelly hidden, together hidden",
+            "2033, Matt hidden, Kelly hidden, together hidden",
+            "2034, Matt hidden, Kelly hidden, together hidden",
+            "2035, Matt hidden, Kelly hidden, together hidden",
+            "2036, Matt hidden, Kelly hidden, together hidden",
+            "2037, Matt hidden, Kelly hidden, together hidden",
+            "2038, Matt hidden, Kelly hidden, together hidden",
+            "2039, Matt hidden, Kelly hidden, together hidden",
+            "2040, Matt hidden, Kelly hidden, together hidden",
+            "2041, Matt hidden, Kelly hidden, together hidden",
+            "2042, Matt hidden, Kelly hidden, together hidden",
+            "2043, Matt hidden, Kelly hidden, together hidden",
+            "2044, Matt hidden, Kelly hidden, together hidden",
+            "2045, Matt hidden, Kelly hidden, together hidden",
+            "2046, Matt hidden, Kelly hidden, together hidden",
+            "2047, Matt hidden, Kelly hidden, together hidden",
+            "2048, Matt hidden, Kelly hidden, together hidden",
+            "2049, Matt hidden, Kelly hidden, together hidden",
+            "2050, Matt hidden, Kelly hidden, together hidden",
+            "2051, Matt hidden, Kelly hidden, together hidden",
+            "2052, Matt hidden, Kelly hidden, together hidden",
+            "2053, Matt hidden, Kelly hidden, together hidden",
+            "2054, Matt hidden, Kelly hidden, together hidden",
+            "2055, Matt hidden, Kelly hidden, together hidden",
+            "2056, Matt hidden, Kelly hidden, together hidden",
+            "2057, Matt hidden, Kelly hidden, together hidden",
+            "2058, Matt hidden, Kelly hidden, together hidden",
+            "2059, Matt hidden, Kelly hidden, together hidden",
+            "2060, Matt hidden, Kelly hidden, together hidden",
+            "2061, Matt hidden, Kelly hidden, together hidden",
+            "2062, Matt hidden, Kelly hidden, together hidden",
+            "2063, Matt hidden, Kelly hidden, together hidden",
+            "2064, Matt hidden, Kelly hidden, together hidden",
+            "2065, Matt hidden, Kelly hidden, together hidden",
+            "2066, Matt hidden, Kelly hidden, together hidden",
+            "2067, Matt hidden, Kelly hidden, together hidden",
+            "2068, Matt hidden, Kelly hidden, together hidden",
+            "2069, Matt hidden, Kelly hidden, together hidden",
+            "2070, Matt hidden, Kelly hidden, together hidden",
+            "2071, Matt hidden, Kelly hidden, together hidden",
+            "2072, Matt hidden, Kelly hidden, together hidden",
+            "2073, Matt hidden, Kelly hidden, together hidden",
+            "2074, Matt hidden, Kelly hidden, together hidden",
+            "2075, Matt hidden, Kelly hidden, together hidden",
+            "2076, Matt hidden, Kelly hidden, together hidden",
+            "2077, Matt hidden, Kelly hidden, together hidden",
+            "2078, Matt hidden, Kelly hidden, together hidden",
+            "2079, Matt hidden, Kelly hidden, together hidden",
+            "2080, Matt hidden, Kelly hidden, together hidden",
+            "2081, Matt hidden, Kelly hidden, together hidden"
+          ],
+          "axis": {
+            "maxCents": 600000000,
+            "ticks": [
+              {
+                "valueCents": 0,
+                "label": ""
+              },
+              {
+                "valueCents": 200000000,
+                "label": ""
+              },
+              {
+                "valueCents": 400000000,
+                "label": ""
+              },
+              {
+                "valueCents": 600000000,
+                "label": ""
+              }
+            ]
+          },
+          "table": {
+            "header": [
+              "Year",
+              "Matt",
+              "Kelly",
+              "Together"
+            ],
+            "rows": [
+              [
+                "2026",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2030",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2035",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2040",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2045",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2050",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2055",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2060",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2065",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2070",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2075",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2080",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2081",
+                "$••••",
+                "$••••",
+                "$••••"
+              ]
+            ],
+            "spokenRows": [
+              "2026, Matt hidden, Kelly hidden, Together hidden",
+              "2030, Matt hidden, Kelly hidden, Together hidden",
+              "2035, Matt hidden, Kelly hidden, Together hidden",
+              "2040, Matt hidden, Kelly hidden, Together hidden",
+              "2045, Matt hidden, Kelly hidden, Together hidden",
+              "2050, Matt hidden, Kelly hidden, Together hidden",
+              "2055, Matt hidden, Kelly hidden, Together hidden",
+              "2060, Matt hidden, Kelly hidden, Together hidden",
+              "2065, Matt hidden, Kelly hidden, Together hidden",
+              "2070, Matt hidden, Kelly hidden, Together hidden",
+              "2075, Matt hidden, Kelly hidden, Together hidden",
+              "2080, Matt hidden, Kelly hidden, Together hidden",
+              "2081, Matt hidden, Kelly hidden, Together hidden"
+            ]
+          }
+        },
+        "settings": [
+          {
+            "payText": "$•••• · no contributions",
+            "paySpoken": "hidden, no contributions",
+            "balanceRowText": "$••••",
+            "balanceSpoken": "hidden"
+          },
+          {
+            "payText": "$•••• · 4%, employer 75% up to 4%",
+            "paySpoken": "hidden, 4%, employer 75% up to 4%",
+            "balanceRowText": "$••••",
+            "balanceSpoken": "hidden"
+          }
+        ]
       },
       "editors": [
         {
           "id": "person-matt",
           "ageToday": "47 today",
           "payText": "$182,199 · no contributions",
+          "paySpoken": "$182,199, no contributions",
+          "balanceRowText": "$1,007,700.58",
+          "balanceSpoken": "$1,007,700.58",
           "withdrawalAgeStepper": {
             "canDecrease": true,
             "canIncrease": true
@@ -3742,6 +4990,9 @@
           "id": "person-kelly",
           "ageToday": "45 today",
           "payText": "$102,948 · 4%, employer 75% up to 4%",
+          "paySpoken": "$102,948, 4%, employer 75% up to 4%",
+          "balanceRowText": "$416,672.81",
+          "balanceSpoken": "$416,672.81",
           "withdrawalAgeStepper": {
             "canDecrease": true,
             "canIncrease": true
@@ -3903,12 +5154,14 @@
           "endLabel": "Nov 2027",
           "atWithdrawalLabel": "At withdrawals, Nov 2026",
           "atWithdrawal": "$5,000,000",
+          "atWithdrawalSpoken": "At withdrawals, Nov 2026, $5,000,000",
           "parts": [
             {
               "kind": "today",
               "label": "Today",
               "amountCents": 500000000,
-              "text": "$5.00M"
+              "text": "$5.00M",
+              "spoken": "Today $5.00M"
             }
           ],
           "balanceUpdated": "Nov 3, 2026"
@@ -3931,7 +5184,8 @@
         "spendDownBeforeTax": "$437,500 before tax",
         "keepPrincipalAfterTax": "$16,250",
         "keepPrincipalBeforeTax": "$20,833 before tax",
-        "liveDescription": "Spend it down $341,250 a month after tax. Keep the principal $16,250."
+        "liveDescription": "Spend it down $341,250 a month after tax. Keep the principal $16,250.",
+        "amountsDescription": "Spend it down $341,250 a month after tax, $437,500 before tax. Keep the principal $16,250 a month after tax, $20,833 before tax."
       },
       "returnsSummary": "7% · 5%",
       "returnsChanged": false,
@@ -3974,10 +5228,15 @@
       },
       "chart": {
         "readout": "Peaks at $5.00M in Nov 2026",
+        "readoutSpoken": "Peaks at $5.00M in Nov 2026",
         "description": "Stacked balance over time for Pat. Peaks at $5.00M in Nov 2026, reaches $0 by 2027.",
         "scrubReadouts": [
           "2026 · Pat $5.00M",
           "2027 · Pat $0"
+        ],
+        "scrubSpoken": [
+          "2026, Pat $5.00M",
+          "2027, Pat $0"
         ],
         "tops": [
           [
@@ -4034,14 +5293,123 @@
               "2027",
               "$0"
             ]
+          ],
+          "spokenRows": [
+            "2026, Pat $5.00M",
+            "2027, Pat $0"
           ]
         }
+      },
+      "hidden": {
+        "cards": [
+          {
+            "name": "Pat",
+            "age": "66",
+            "balance": "$••••",
+            "balanceDescription": "Pat's balance today hidden, updated Nov 3, 2026. Update",
+            "phaseCaption": "Stops now · no wait · draws 1 yrs",
+            "timelineDescription": "Pat: works until November 2026, withdrawals from November 2026 at 66, money lasts until November 2027.",
+            "withdrawalLabel": "Nov 2026",
+            "endLabel": "Nov 2027",
+            "atWithdrawalLabel": "At withdrawals, Nov 2026",
+            "atWithdrawal": "$••••",
+            "atWithdrawalSpoken": "At withdrawals, Nov 2026, hidden",
+            "parts": [
+              {
+                "kind": "today",
+                "label": "Today",
+                "amountCents": 500000000,
+                "text": "$••••",
+                "spoken": "Today hidden"
+              }
+            ],
+            "balanceUpdated": "Nov 3, 2026"
+          }
+        ],
+        "together": null,
+        "income": {
+          "fromPrefix": "Per month from Nov 2026, after",
+          "compactFromPrefix": "From Nov 2026, after",
+          "taxLink": "22% tax",
+          "taxLinkDescription": "22% tax. Change tax rate",
+          "spendDownAfterTax": "$••••",
+          "spendDownBeforeTax": "$•••• before tax",
+          "keepPrincipalAfterTax": "$••••",
+          "keepPrincipalBeforeTax": "$•••• before tax",
+          "liveDescription": "",
+          "amountsDescription": "Spend it down hidden a month after tax, hidden before tax. Keep the principal hidden a month after tax, hidden before tax."
+        },
+        "chart": {
+          "readout": "Peaks at $•••• in Nov 2026",
+          "readoutSpoken": "Peaks at hidden in Nov 2026",
+          "description": "Stacked balance over time for Pat. Peaks at hidden in Nov 2026, runs out by 2027.",
+          "scrubReadouts": [
+            "2026 · Pat $••••",
+            "2027 · Pat $••••"
+          ],
+          "scrubSpoken": [
+            "2026, Pat hidden",
+            "2027, Pat hidden"
+          ],
+          "axis": {
+            "maxCents": 600000000,
+            "ticks": [
+              {
+                "valueCents": 0,
+                "label": ""
+              },
+              {
+                "valueCents": 200000000,
+                "label": ""
+              },
+              {
+                "valueCents": 400000000,
+                "label": ""
+              },
+              {
+                "valueCents": 600000000,
+                "label": ""
+              }
+            ]
+          },
+          "table": {
+            "header": [
+              "Year",
+              "Pat"
+            ],
+            "rows": [
+              [
+                "2026",
+                "$••••"
+              ],
+              [
+                "2027",
+                "$••••"
+              ]
+            ],
+            "spokenRows": [
+              "2026, Pat hidden",
+              "2027, Pat hidden"
+            ]
+          }
+        },
+        "settings": [
+          {
+            "payText": "$•••• · no contributions",
+            "paySpoken": "hidden, no contributions",
+            "balanceRowText": "$••••",
+            "balanceSpoken": "hidden"
+          }
+        ]
       },
       "editors": [
         {
           "id": "person-pat",
           "ageToday": "66 today",
           "payText": "$182,199 · no contributions",
+          "paySpoken": "$182,199, no contributions",
+          "balanceRowText": "$5,000,000.00",
+          "balanceSpoken": "$5,000,000.00",
           "withdrawalAgeStepper": {
             "canDecrease": false,
             "canIncrease": true
@@ -4598,12 +5966,14 @@
           "endLabel": "Jun 2077",
           "atWithdrawalLabel": "At withdrawals, Jun 2052",
           "atWithdrawal": "$30,000",
+          "atWithdrawalSpoken": "At withdrawals, Jun 2052, $30,000",
           "parts": [
             {
               "kind": "today",
               "label": "Today",
               "amountCents": 3000000,
-              "text": "$30K"
+              "text": "$30K",
+              "spoken": "Today $30K"
             }
           ],
           "balanceUpdated": "Nov 3, 2026"
@@ -4626,7 +5996,8 @@
         "spendDownBeforeTax": "$100 before tax",
         "keepPrincipalAfterTax": "$0",
         "keepPrincipalBeforeTax": "$0 before tax",
-        "liveDescription": "Spend it down $72 a month after tax. Keep the principal $0."
+        "liveDescription": "Spend it down $72 a month after tax. Keep the principal $0.",
+        "amountsDescription": "Spend it down $72 a month after tax, $100 before tax. Keep the principal $0 a month after tax, $0 before tax."
       },
       "returnsSummary": "0% · 0%",
       "returnsChanged": true,
@@ -4669,6 +6040,7 @@
       },
       "chart": {
         "readout": "Peaks at $30K in Nov 2026",
+        "readoutSpoken": "Peaks at $30K in Nov 2026",
         "description": "Stacked balance over time for Sam. Peaks at $30K in Nov 2026, reaches $0 by 2077.",
         "scrubReadouts": [
           "2026 · Sam $30K",
@@ -4723,6 +6095,60 @@
           "2075 · Sam $2K",
           "2076 · Sam $720",
           "2077 · Sam $0"
+        ],
+        "scrubSpoken": [
+          "2026, Sam $30K",
+          "2027, Sam $30K",
+          "2028, Sam $30K",
+          "2029, Sam $30K",
+          "2030, Sam $30K",
+          "2031, Sam $30K",
+          "2032, Sam $30K",
+          "2033, Sam $30K",
+          "2034, Sam $30K",
+          "2035, Sam $30K",
+          "2036, Sam $30K",
+          "2037, Sam $30K",
+          "2038, Sam $30K",
+          "2039, Sam $30K",
+          "2040, Sam $30K",
+          "2041, Sam $30K",
+          "2042, Sam $30K",
+          "2043, Sam $30K",
+          "2044, Sam $30K",
+          "2045, Sam $30K",
+          "2046, Sam $30K",
+          "2047, Sam $30K",
+          "2048, Sam $30K",
+          "2049, Sam $30K",
+          "2050, Sam $30K",
+          "2051, Sam $30K",
+          "2052, Sam $30K",
+          "2053, Sam $28K",
+          "2054, Sam $27K",
+          "2055, Sam $26K",
+          "2056, Sam $25K",
+          "2057, Sam $24K",
+          "2058, Sam $22K",
+          "2059, Sam $21K",
+          "2060, Sam $20K",
+          "2061, Sam $19K",
+          "2062, Sam $18K",
+          "2063, Sam $16K",
+          "2064, Sam $15K",
+          "2065, Sam $14K",
+          "2066, Sam $13K",
+          "2067, Sam $12K",
+          "2068, Sam $10K",
+          "2069, Sam $9K",
+          "2070, Sam $8K",
+          "2071, Sam $7K",
+          "2072, Sam $6K",
+          "2073, Sam $4K",
+          "2074, Sam $3K",
+          "2075, Sam $2K",
+          "2076, Sam $720",
+          "2077, Sam $0"
         ],
         "tops": [
           [
@@ -4882,14 +6308,287 @@
               "2077",
               "$0"
             ]
+          ],
+          "spokenRows": [
+            "2026, Sam $30K",
+            "2030, Sam $30K",
+            "2035, Sam $30K",
+            "2040, Sam $30K",
+            "2045, Sam $30K",
+            "2050, Sam $30K",
+            "2055, Sam $26K",
+            "2060, Sam $20K",
+            "2065, Sam $14K",
+            "2070, Sam $8K",
+            "2075, Sam $2K",
+            "2077, Sam $0"
           ]
         }
+      },
+      "hidden": {
+        "cards": [
+          {
+            "name": "Sam",
+            "age": "36",
+            "balance": "$••••",
+            "balanceDescription": "Sam's balance today hidden, updated Nov 3, 2026. Update",
+            "phaseCaption": "Works to Jun 2052 · no wait · draws 25 yrs",
+            "timelineDescription": "Sam: works until June 2052, withdrawals from June 2052 at 62, money lasts until June 2077.",
+            "withdrawalLabel": "Jun 2052",
+            "endLabel": "Jun 2077",
+            "atWithdrawalLabel": "At withdrawals, Jun 2052",
+            "atWithdrawal": "$••••",
+            "atWithdrawalSpoken": "At withdrawals, Jun 2052, hidden",
+            "parts": [
+              {
+                "kind": "today",
+                "label": "Today",
+                "amountCents": 3000000,
+                "text": "$••••",
+                "spoken": "Today hidden"
+              }
+            ],
+            "balanceUpdated": "Nov 3, 2026"
+          }
+        ],
+        "together": null,
+        "income": {
+          "fromPrefix": "Per month from Jun 2052, after",
+          "compactFromPrefix": "From Jun 2052, after",
+          "taxLink": "28% tax",
+          "taxLinkDescription": "28% tax. Change tax rate",
+          "spendDownAfterTax": "$••••",
+          "spendDownBeforeTax": "$•••• before tax",
+          "keepPrincipalAfterTax": "$••••",
+          "keepPrincipalBeforeTax": "$•••• before tax",
+          "liveDescription": "",
+          "amountsDescription": "Spend it down hidden a month after tax, hidden before tax. Keep the principal hidden a month after tax, hidden before tax."
+        },
+        "chart": {
+          "readout": "Peaks at $•••• in Nov 2026",
+          "readoutSpoken": "Peaks at hidden in Nov 2026",
+          "description": "Stacked balance over time for Sam. Peaks at hidden in Nov 2026, runs out by 2077.",
+          "scrubReadouts": [
+            "2026 · Sam $••••",
+            "2027 · Sam $••••",
+            "2028 · Sam $••••",
+            "2029 · Sam $••••",
+            "2030 · Sam $••••",
+            "2031 · Sam $••••",
+            "2032 · Sam $••••",
+            "2033 · Sam $••••",
+            "2034 · Sam $••••",
+            "2035 · Sam $••••",
+            "2036 · Sam $••••",
+            "2037 · Sam $••••",
+            "2038 · Sam $••••",
+            "2039 · Sam $••••",
+            "2040 · Sam $••••",
+            "2041 · Sam $••••",
+            "2042 · Sam $••••",
+            "2043 · Sam $••••",
+            "2044 · Sam $••••",
+            "2045 · Sam $••••",
+            "2046 · Sam $••••",
+            "2047 · Sam $••••",
+            "2048 · Sam $••••",
+            "2049 · Sam $••••",
+            "2050 · Sam $••••",
+            "2051 · Sam $••••",
+            "2052 · Sam $••••",
+            "2053 · Sam $••••",
+            "2054 · Sam $••••",
+            "2055 · Sam $••••",
+            "2056 · Sam $••••",
+            "2057 · Sam $••••",
+            "2058 · Sam $••••",
+            "2059 · Sam $••••",
+            "2060 · Sam $••••",
+            "2061 · Sam $••••",
+            "2062 · Sam $••••",
+            "2063 · Sam $••••",
+            "2064 · Sam $••••",
+            "2065 · Sam $••••",
+            "2066 · Sam $••••",
+            "2067 · Sam $••••",
+            "2068 · Sam $••••",
+            "2069 · Sam $••••",
+            "2070 · Sam $••••",
+            "2071 · Sam $••••",
+            "2072 · Sam $••••",
+            "2073 · Sam $••••",
+            "2074 · Sam $••••",
+            "2075 · Sam $••••",
+            "2076 · Sam $••••",
+            "2077 · Sam $••••"
+          ],
+          "scrubSpoken": [
+            "2026, Sam hidden",
+            "2027, Sam hidden",
+            "2028, Sam hidden",
+            "2029, Sam hidden",
+            "2030, Sam hidden",
+            "2031, Sam hidden",
+            "2032, Sam hidden",
+            "2033, Sam hidden",
+            "2034, Sam hidden",
+            "2035, Sam hidden",
+            "2036, Sam hidden",
+            "2037, Sam hidden",
+            "2038, Sam hidden",
+            "2039, Sam hidden",
+            "2040, Sam hidden",
+            "2041, Sam hidden",
+            "2042, Sam hidden",
+            "2043, Sam hidden",
+            "2044, Sam hidden",
+            "2045, Sam hidden",
+            "2046, Sam hidden",
+            "2047, Sam hidden",
+            "2048, Sam hidden",
+            "2049, Sam hidden",
+            "2050, Sam hidden",
+            "2051, Sam hidden",
+            "2052, Sam hidden",
+            "2053, Sam hidden",
+            "2054, Sam hidden",
+            "2055, Sam hidden",
+            "2056, Sam hidden",
+            "2057, Sam hidden",
+            "2058, Sam hidden",
+            "2059, Sam hidden",
+            "2060, Sam hidden",
+            "2061, Sam hidden",
+            "2062, Sam hidden",
+            "2063, Sam hidden",
+            "2064, Sam hidden",
+            "2065, Sam hidden",
+            "2066, Sam hidden",
+            "2067, Sam hidden",
+            "2068, Sam hidden",
+            "2069, Sam hidden",
+            "2070, Sam hidden",
+            "2071, Sam hidden",
+            "2072, Sam hidden",
+            "2073, Sam hidden",
+            "2074, Sam hidden",
+            "2075, Sam hidden",
+            "2076, Sam hidden",
+            "2077, Sam hidden"
+          ],
+          "axis": {
+            "maxCents": 4000000,
+            "ticks": [
+              {
+                "valueCents": 0,
+                "label": ""
+              },
+              {
+                "valueCents": 1000000,
+                "label": ""
+              },
+              {
+                "valueCents": 2000000,
+                "label": ""
+              },
+              {
+                "valueCents": 3000000,
+                "label": ""
+              },
+              {
+                "valueCents": 4000000,
+                "label": ""
+              }
+            ]
+          },
+          "table": {
+            "header": [
+              "Year",
+              "Sam"
+            ],
+            "rows": [
+              [
+                "2026",
+                "$••••"
+              ],
+              [
+                "2030",
+                "$••••"
+              ],
+              [
+                "2035",
+                "$••••"
+              ],
+              [
+                "2040",
+                "$••••"
+              ],
+              [
+                "2045",
+                "$••••"
+              ],
+              [
+                "2050",
+                "$••••"
+              ],
+              [
+                "2055",
+                "$••••"
+              ],
+              [
+                "2060",
+                "$••••"
+              ],
+              [
+                "2065",
+                "$••••"
+              ],
+              [
+                "2070",
+                "$••••"
+              ],
+              [
+                "2075",
+                "$••••"
+              ],
+              [
+                "2077",
+                "$••••"
+              ]
+            ],
+            "spokenRows": [
+              "2026, Sam hidden",
+              "2030, Sam hidden",
+              "2035, Sam hidden",
+              "2040, Sam hidden",
+              "2045, Sam hidden",
+              "2050, Sam hidden",
+              "2055, Sam hidden",
+              "2060, Sam hidden",
+              "2065, Sam hidden",
+              "2070, Sam hidden",
+              "2075, Sam hidden",
+              "2077, Sam hidden"
+            ]
+          }
+        },
+        "settings": [
+          {
+            "payText": "$•••• · no contributions",
+            "paySpoken": "hidden, no contributions",
+            "balanceRowText": "$••••",
+            "balanceSpoken": "hidden"
+          }
+        ]
       },
       "editors": [
         {
           "id": "person-sam",
           "ageToday": "36 today",
           "payText": "$0 · no contributions",
+          "paySpoken": "$0, no contributions",
+          "balanceRowText": "$30,000.00",
+          "balanceSpoken": "$30,000.00",
           "withdrawalAgeStepper": {
             "canDecrease": false,
             "canIncrease": true
@@ -5834,18 +7533,21 @@
           "endLabel": "May 2125",
           "atWithdrawalLabel": "At withdrawals, May 2120",
           "atWithdrawal": "$563,267,537",
+          "atWithdrawalSpoken": "At withdrawals, May 2120, $563,267,537",
           "parts": [
             {
               "kind": "today",
               "label": "Today",
               "amountCents": 100770058,
-              "text": "$1.01M"
+              "text": "$1.01M",
+              "spoken": "Today $1.01M"
             },
             {
               "kind": "growth",
               "label": "Growth",
               "amountCents": 56225983640,
-              "text": "$562.26M"
+              "text": "$562.26M",
+              "spoken": "Growth $562.26M"
             }
           ],
           "balanceUpdated": "Nov 3, 2026"
@@ -5868,7 +7570,8 @@
         "spendDownBeforeTax": "$13,021,325 before tax",
         "keepPrincipalAfterTax": "$4,055,526",
         "keepPrincipalBeforeTax": "$5,632,675 before tax",
-        "liveDescription": "Spend it down $9,375,354 a month after tax. Keep the principal $4,055,526."
+        "liveDescription": "Spend it down $9,375,354 a month after tax. Keep the principal $4,055,526.",
+        "amountsDescription": "Spend it down $9,375,354 a month after tax, $13,021,325 before tax. Keep the principal $4,055,526 a month after tax, $5,632,675 before tax."
       },
       "returnsSummary": "7% · 12%",
       "returnsChanged": true,
@@ -5911,6 +7614,7 @@
       },
       "chart": {
         "readout": "Peaks at $563.27M in May 2120",
+        "readoutSpoken": "Peaks at $563.27M in May 2120",
         "description": "Stacked balance over time for Ruth. Peaks at $563.27M in May 2120, reaches $0 by 2125.",
         "scrubReadouts": [
           "2026 · Ruth $1.01M",
@@ -6013,6 +7717,108 @@
           "2123 · Ruth $201.80M",
           "2124 · Ruth $69.76M",
           "2125 · Ruth $0"
+        ],
+        "scrubSpoken": [
+          "2026, Ruth $1.01M",
+          "2027, Ruth $1.08M",
+          "2028, Ruth $1.15M",
+          "2029, Ruth $1.23M",
+          "2030, Ruth $1.32M",
+          "2031, Ruth $1.41M",
+          "2032, Ruth $1.51M",
+          "2033, Ruth $1.62M",
+          "2034, Ruth $1.73M",
+          "2035, Ruth $1.85M",
+          "2036, Ruth $1.98M",
+          "2037, Ruth $2.12M",
+          "2038, Ruth $2.27M",
+          "2039, Ruth $2.43M",
+          "2040, Ruth $2.60M",
+          "2041, Ruth $2.78M",
+          "2042, Ruth $2.97M",
+          "2043, Ruth $3.18M",
+          "2044, Ruth $3.41M",
+          "2045, Ruth $3.64M",
+          "2046, Ruth $3.90M",
+          "2047, Ruth $4.17M",
+          "2048, Ruth $4.46M",
+          "2049, Ruth $4.78M",
+          "2050, Ruth $5.11M",
+          "2051, Ruth $5.47M",
+          "2052, Ruth $5.85M",
+          "2053, Ruth $6.26M",
+          "2054, Ruth $6.70M",
+          "2055, Ruth $7.17M",
+          "2056, Ruth $7.67M",
+          "2057, Ruth $8.21M",
+          "2058, Ruth $8.78M",
+          "2059, Ruth $9.40M",
+          "2060, Ruth $10.05M",
+          "2061, Ruth $10.76M",
+          "2062, Ruth $11.51M",
+          "2063, Ruth $12.32M",
+          "2064, Ruth $13.18M",
+          "2065, Ruth $14.10M",
+          "2066, Ruth $15.09M",
+          "2067, Ruth $16.15M",
+          "2068, Ruth $17.28M",
+          "2069, Ruth $18.49M",
+          "2070, Ruth $19.78M",
+          "2071, Ruth $21.16M",
+          "2072, Ruth $22.65M",
+          "2073, Ruth $24.23M",
+          "2074, Ruth $25.93M",
+          "2075, Ruth $27.74M",
+          "2076, Ruth $29.68M",
+          "2077, Ruth $31.76M",
+          "2078, Ruth $33.99M",
+          "2079, Ruth $36.36M",
+          "2080, Ruth $38.91M",
+          "2081, Ruth $41.63M",
+          "2082, Ruth $44.55M",
+          "2083, Ruth $47.67M",
+          "2084, Ruth $51.00M",
+          "2085, Ruth $54.57M",
+          "2086, Ruth $58.39M",
+          "2087, Ruth $62.48M",
+          "2088, Ruth $66.85M",
+          "2089, Ruth $71.53M",
+          "2090, Ruth $76.54M",
+          "2091, Ruth $81.90M",
+          "2092, Ruth $87.63M",
+          "2093, Ruth $93.77M",
+          "2094, Ruth $100.33M",
+          "2095, Ruth $107.35M",
+          "2096, Ruth $114.87M",
+          "2097, Ruth $122.91M",
+          "2098, Ruth $131.51M",
+          "2099, Ruth $140.72M",
+          "2100, Ruth $150.57M",
+          "2101, Ruth $161.11M",
+          "2102, Ruth $172.38M",
+          "2103, Ruth $184.45M",
+          "2104, Ruth $197.36M",
+          "2105, Ruth $211.18M",
+          "2106, Ruth $225.96M",
+          "2107, Ruth $241.78M",
+          "2108, Ruth $258.70M",
+          "2109, Ruth $276.81M",
+          "2110, Ruth $296.19M",
+          "2111, Ruth $316.92M",
+          "2112, Ruth $339.11M",
+          "2113, Ruth $362.84M",
+          "2114, Ruth $388.24M",
+          "2115, Ruth $415.42M",
+          "2116, Ruth $444.50M",
+          "2117, Ruth $475.61M",
+          "2118, Ruth $508.91M",
+          "2119, Ruth $544.53M",
+          "2120, Ruth $518.94M",
+          "2121, Ruth $424.95M",
+          "2122, Ruth $319.69M",
+          "2123, Ruth $201.80M",
+          "2124, Ruth $69.76M",
+          "2125, Ruth $0"
         ],
         "tops": [
           [
@@ -6262,14 +8068,444 @@
               "2125",
               "$0"
             ]
+          ],
+          "spokenRows": [
+            "2026, Ruth $1.01M",
+            "2030, Ruth $1.32M",
+            "2035, Ruth $1.85M",
+            "2040, Ruth $2.60M",
+            "2045, Ruth $3.64M",
+            "2050, Ruth $5.11M",
+            "2055, Ruth $7.17M",
+            "2060, Ruth $10.05M",
+            "2065, Ruth $14.10M",
+            "2070, Ruth $19.78M",
+            "2075, Ruth $27.74M",
+            "2080, Ruth $38.91M",
+            "2085, Ruth $54.57M",
+            "2090, Ruth $76.54M",
+            "2095, Ruth $107.35M",
+            "2100, Ruth $150.57M",
+            "2105, Ruth $211.18M",
+            "2110, Ruth $296.19M",
+            "2115, Ruth $415.42M",
+            "2120, Ruth $518.94M",
+            "2125, Ruth $0"
           ]
         }
+      },
+      "hidden": {
+        "cards": [
+          {
+            "name": "Ruth",
+            "age": "26",
+            "balance": "$••••",
+            "balanceDescription": "Ruth's balance today hidden, updated Nov 3, 2026. Update",
+            "phaseCaption": "Works to May 2060 · waits 60 yrs · draws 5 yrs",
+            "timelineDescription": "Ruth: works until May 2060, withdrawals from May 2120 at 120, money lasts until May 2125.",
+            "withdrawalLabel": "May 2120",
+            "endLabel": "May 2125",
+            "atWithdrawalLabel": "At withdrawals, May 2120",
+            "atWithdrawal": "$••••",
+            "atWithdrawalSpoken": "At withdrawals, May 2120, hidden",
+            "parts": [
+              {
+                "kind": "today",
+                "label": "Today",
+                "amountCents": 100770058,
+                "text": "$••••",
+                "spoken": "Today hidden"
+              },
+              {
+                "kind": "growth",
+                "label": "Growth",
+                "amountCents": 56225983640,
+                "text": "$••••",
+                "spoken": "Growth hidden"
+              }
+            ],
+            "balanceUpdated": "Nov 3, 2026"
+          }
+        ],
+        "together": null,
+        "income": {
+          "fromPrefix": "Per month from May 2120, after",
+          "compactFromPrefix": "From May 2120, after",
+          "taxLink": "28% tax",
+          "taxLinkDescription": "28% tax. Change tax rate",
+          "spendDownAfterTax": "$••••",
+          "spendDownBeforeTax": "$•••• before tax",
+          "keepPrincipalAfterTax": "$••••",
+          "keepPrincipalBeforeTax": "$•••• before tax",
+          "liveDescription": "",
+          "amountsDescription": "Spend it down hidden a month after tax, hidden before tax. Keep the principal hidden a month after tax, hidden before tax."
+        },
+        "chart": {
+          "readout": "Peaks at $•••• in May 2120",
+          "readoutSpoken": "Peaks at hidden in May 2120",
+          "description": "Stacked balance over time for Ruth. Peaks at hidden in May 2120, runs out by 2125.",
+          "scrubReadouts": [
+            "2026 · Ruth $••••",
+            "2027 · Ruth $••••",
+            "2028 · Ruth $••••",
+            "2029 · Ruth $••••",
+            "2030 · Ruth $••••",
+            "2031 · Ruth $••••",
+            "2032 · Ruth $••••",
+            "2033 · Ruth $••••",
+            "2034 · Ruth $••••",
+            "2035 · Ruth $••••",
+            "2036 · Ruth $••••",
+            "2037 · Ruth $••••",
+            "2038 · Ruth $••••",
+            "2039 · Ruth $••••",
+            "2040 · Ruth $••••",
+            "2041 · Ruth $••••",
+            "2042 · Ruth $••••",
+            "2043 · Ruth $••••",
+            "2044 · Ruth $••••",
+            "2045 · Ruth $••••",
+            "2046 · Ruth $••••",
+            "2047 · Ruth $••••",
+            "2048 · Ruth $••••",
+            "2049 · Ruth $••••",
+            "2050 · Ruth $••••",
+            "2051 · Ruth $••••",
+            "2052 · Ruth $••••",
+            "2053 · Ruth $••••",
+            "2054 · Ruth $••••",
+            "2055 · Ruth $••••",
+            "2056 · Ruth $••••",
+            "2057 · Ruth $••••",
+            "2058 · Ruth $••••",
+            "2059 · Ruth $••••",
+            "2060 · Ruth $••••",
+            "2061 · Ruth $••••",
+            "2062 · Ruth $••••",
+            "2063 · Ruth $••••",
+            "2064 · Ruth $••••",
+            "2065 · Ruth $••••",
+            "2066 · Ruth $••••",
+            "2067 · Ruth $••••",
+            "2068 · Ruth $••••",
+            "2069 · Ruth $••••",
+            "2070 · Ruth $••••",
+            "2071 · Ruth $••••",
+            "2072 · Ruth $••••",
+            "2073 · Ruth $••••",
+            "2074 · Ruth $••••",
+            "2075 · Ruth $••••",
+            "2076 · Ruth $••••",
+            "2077 · Ruth $••••",
+            "2078 · Ruth $••••",
+            "2079 · Ruth $••••",
+            "2080 · Ruth $••••",
+            "2081 · Ruth $••••",
+            "2082 · Ruth $••••",
+            "2083 · Ruth $••••",
+            "2084 · Ruth $••••",
+            "2085 · Ruth $••••",
+            "2086 · Ruth $••••",
+            "2087 · Ruth $••••",
+            "2088 · Ruth $••••",
+            "2089 · Ruth $••••",
+            "2090 · Ruth $••••",
+            "2091 · Ruth $••••",
+            "2092 · Ruth $••••",
+            "2093 · Ruth $••••",
+            "2094 · Ruth $••••",
+            "2095 · Ruth $••••",
+            "2096 · Ruth $••••",
+            "2097 · Ruth $••••",
+            "2098 · Ruth $••••",
+            "2099 · Ruth $••••",
+            "2100 · Ruth $••••",
+            "2101 · Ruth $••••",
+            "2102 · Ruth $••••",
+            "2103 · Ruth $••••",
+            "2104 · Ruth $••••",
+            "2105 · Ruth $••••",
+            "2106 · Ruth $••••",
+            "2107 · Ruth $••••",
+            "2108 · Ruth $••••",
+            "2109 · Ruth $••••",
+            "2110 · Ruth $••••",
+            "2111 · Ruth $••••",
+            "2112 · Ruth $••••",
+            "2113 · Ruth $••••",
+            "2114 · Ruth $••••",
+            "2115 · Ruth $••••",
+            "2116 · Ruth $••••",
+            "2117 · Ruth $••••",
+            "2118 · Ruth $••••",
+            "2119 · Ruth $••••",
+            "2120 · Ruth $••••",
+            "2121 · Ruth $••••",
+            "2122 · Ruth $••••",
+            "2123 · Ruth $••••",
+            "2124 · Ruth $••••",
+            "2125 · Ruth $••••"
+          ],
+          "scrubSpoken": [
+            "2026, Ruth hidden",
+            "2027, Ruth hidden",
+            "2028, Ruth hidden",
+            "2029, Ruth hidden",
+            "2030, Ruth hidden",
+            "2031, Ruth hidden",
+            "2032, Ruth hidden",
+            "2033, Ruth hidden",
+            "2034, Ruth hidden",
+            "2035, Ruth hidden",
+            "2036, Ruth hidden",
+            "2037, Ruth hidden",
+            "2038, Ruth hidden",
+            "2039, Ruth hidden",
+            "2040, Ruth hidden",
+            "2041, Ruth hidden",
+            "2042, Ruth hidden",
+            "2043, Ruth hidden",
+            "2044, Ruth hidden",
+            "2045, Ruth hidden",
+            "2046, Ruth hidden",
+            "2047, Ruth hidden",
+            "2048, Ruth hidden",
+            "2049, Ruth hidden",
+            "2050, Ruth hidden",
+            "2051, Ruth hidden",
+            "2052, Ruth hidden",
+            "2053, Ruth hidden",
+            "2054, Ruth hidden",
+            "2055, Ruth hidden",
+            "2056, Ruth hidden",
+            "2057, Ruth hidden",
+            "2058, Ruth hidden",
+            "2059, Ruth hidden",
+            "2060, Ruth hidden",
+            "2061, Ruth hidden",
+            "2062, Ruth hidden",
+            "2063, Ruth hidden",
+            "2064, Ruth hidden",
+            "2065, Ruth hidden",
+            "2066, Ruth hidden",
+            "2067, Ruth hidden",
+            "2068, Ruth hidden",
+            "2069, Ruth hidden",
+            "2070, Ruth hidden",
+            "2071, Ruth hidden",
+            "2072, Ruth hidden",
+            "2073, Ruth hidden",
+            "2074, Ruth hidden",
+            "2075, Ruth hidden",
+            "2076, Ruth hidden",
+            "2077, Ruth hidden",
+            "2078, Ruth hidden",
+            "2079, Ruth hidden",
+            "2080, Ruth hidden",
+            "2081, Ruth hidden",
+            "2082, Ruth hidden",
+            "2083, Ruth hidden",
+            "2084, Ruth hidden",
+            "2085, Ruth hidden",
+            "2086, Ruth hidden",
+            "2087, Ruth hidden",
+            "2088, Ruth hidden",
+            "2089, Ruth hidden",
+            "2090, Ruth hidden",
+            "2091, Ruth hidden",
+            "2092, Ruth hidden",
+            "2093, Ruth hidden",
+            "2094, Ruth hidden",
+            "2095, Ruth hidden",
+            "2096, Ruth hidden",
+            "2097, Ruth hidden",
+            "2098, Ruth hidden",
+            "2099, Ruth hidden",
+            "2100, Ruth hidden",
+            "2101, Ruth hidden",
+            "2102, Ruth hidden",
+            "2103, Ruth hidden",
+            "2104, Ruth hidden",
+            "2105, Ruth hidden",
+            "2106, Ruth hidden",
+            "2107, Ruth hidden",
+            "2108, Ruth hidden",
+            "2109, Ruth hidden",
+            "2110, Ruth hidden",
+            "2111, Ruth hidden",
+            "2112, Ruth hidden",
+            "2113, Ruth hidden",
+            "2114, Ruth hidden",
+            "2115, Ruth hidden",
+            "2116, Ruth hidden",
+            "2117, Ruth hidden",
+            "2118, Ruth hidden",
+            "2119, Ruth hidden",
+            "2120, Ruth hidden",
+            "2121, Ruth hidden",
+            "2122, Ruth hidden",
+            "2123, Ruth hidden",
+            "2124, Ruth hidden",
+            "2125, Ruth hidden"
+          ],
+          "axis": {
+            "maxCents": 72000000000,
+            "ticks": [
+              {
+                "valueCents": 0,
+                "label": ""
+              },
+              {
+                "valueCents": 18000000000,
+                "label": ""
+              },
+              {
+                "valueCents": 36000000000,
+                "label": ""
+              },
+              {
+                "valueCents": 54000000000,
+                "label": ""
+              },
+              {
+                "valueCents": 72000000000,
+                "label": ""
+              }
+            ]
+          },
+          "table": {
+            "header": [
+              "Year",
+              "Ruth"
+            ],
+            "rows": [
+              [
+                "2026",
+                "$••••"
+              ],
+              [
+                "2030",
+                "$••••"
+              ],
+              [
+                "2035",
+                "$••••"
+              ],
+              [
+                "2040",
+                "$••••"
+              ],
+              [
+                "2045",
+                "$••••"
+              ],
+              [
+                "2050",
+                "$••••"
+              ],
+              [
+                "2055",
+                "$••••"
+              ],
+              [
+                "2060",
+                "$••••"
+              ],
+              [
+                "2065",
+                "$••••"
+              ],
+              [
+                "2070",
+                "$••••"
+              ],
+              [
+                "2075",
+                "$••••"
+              ],
+              [
+                "2080",
+                "$••••"
+              ],
+              [
+                "2085",
+                "$••••"
+              ],
+              [
+                "2090",
+                "$••••"
+              ],
+              [
+                "2095",
+                "$••••"
+              ],
+              [
+                "2100",
+                "$••••"
+              ],
+              [
+                "2105",
+                "$••••"
+              ],
+              [
+                "2110",
+                "$••••"
+              ],
+              [
+                "2115",
+                "$••••"
+              ],
+              [
+                "2120",
+                "$••••"
+              ],
+              [
+                "2125",
+                "$••••"
+              ]
+            ],
+            "spokenRows": [
+              "2026, Ruth hidden",
+              "2030, Ruth hidden",
+              "2035, Ruth hidden",
+              "2040, Ruth hidden",
+              "2045, Ruth hidden",
+              "2050, Ruth hidden",
+              "2055, Ruth hidden",
+              "2060, Ruth hidden",
+              "2065, Ruth hidden",
+              "2070, Ruth hidden",
+              "2075, Ruth hidden",
+              "2080, Ruth hidden",
+              "2085, Ruth hidden",
+              "2090, Ruth hidden",
+              "2095, Ruth hidden",
+              "2100, Ruth hidden",
+              "2105, Ruth hidden",
+              "2110, Ruth hidden",
+              "2115, Ruth hidden",
+              "2120, Ruth hidden",
+              "2125, Ruth hidden"
+            ]
+          }
+        },
+        "settings": [
+          {
+            "payText": "$•••• · no contributions",
+            "paySpoken": "hidden, no contributions",
+            "balanceRowText": "$••••",
+            "balanceSpoken": "hidden"
+          }
+        ]
       },
       "editors": [
         {
           "id": "person-ruth",
           "ageToday": "26 today",
           "payText": "$182,199 · no contributions",
+          "paySpoken": "$182,199, no contributions",
+          "balanceRowText": "$1,007,700.58",
+          "balanceSpoken": "$1,007,700.58",
           "withdrawalAgeStepper": {
             "canDecrease": true,
             "canIncrease": false

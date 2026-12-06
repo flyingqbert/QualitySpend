@@ -5,13 +5,16 @@ import {
   chartDescription,
   chartPlot,
   chartReadout,
+  chartReadoutSpoken,
   chartSeries,
   chartTable,
   chartValueAxis,
   chartYearTicks,
   type RetirementChartLike,
 } from "@/display/retirement";
-import { Button, Card } from "@/ui";
+import { HIDDEN_AMOUNTS, type AmountVisibility } from "@/display/hiddenAmounts";
+import { Button, Card, PeekAnnouncement, PeekButton } from "@/ui";
+import type { Peek } from "./PersonCard";
 import { RETIREMENT_WORDS as W } from "./strings";
 import { personColor, PersonSwatch } from "./PersonSwatch";
 import { useSize } from "./useSize";
@@ -29,18 +32,32 @@ export interface ChartPerson {
  * year above it ("2041 · Matt $2.39M · Kelly $1.26M · together $3.65M"), which is also its value for screen readers.
  * "Show as table" is the same data as a <table>.
  */
-export function RetirementChart({ chart, people }: { chart: RetirementChartLike; people: readonly ChartPerson[] }) {
+export function RetirementChart({
+  chart,
+  people,
+  visibility,
+  peek,
+}: {
+  chart: RetirementChartLike;
+  people: readonly ChartPerson[];
+  /** Hide balances: readout, scrub readouts, value-axis labels ("", gridlines stay) and the table's amounts. */
+  visibility: AmountVisibility;
+  /** The Eye on the readout line (chart and table are one group). */
+  peek?: Peek;
+}) {
   const { ref, probeRef, width, rem, large } = useSize(640);
   const [scrub, setScrub] = useState<number | null>(null);
   const [showTable, setShowTable] = useState(false);
   const [pressed, setPressed] = useState(false);
   const descId = useId();
   const tableId = useId();
-  const series = useMemo(() => chartSeries(chart, people), [chart, people]);
-  const axis = useMemo(() => chartValueAxis(chart), [chart]);
-  const readout = chartReadout(chart, people);
-  const description = chartDescription(chart, people);
-  const table = useMemo(() => chartTable(chart, people), [chart, people]);
+  const series = useMemo(() => chartSeries(chart, people, visibility), [chart, people, visibility]);
+  const axis = useMemo(() => chartValueAxis(chart, visibility), [chart, visibility]);
+  const readout = chartReadout(chart, people, visibility);
+  const readoutSpoken = chartReadoutSpoken(chart, people, visibility);
+  const description = chartDescription(chart, people, visibility);
+  const table = useMemo(() => chartTable(chart, people, visibility), [chart, people, visibility]);
+  const masked = visibility === "hidden";
   const yearTicks = useMemo(() => chartYearTicks(chart, large ? 25 : 10), [chart, large]);
   const plot = useMemo(() => chartPlot(chart, series, axis, yearTicks), [chart, series, axis, yearTicks]);
   const years = chart.years;
@@ -48,7 +65,8 @@ export function RetirementChart({ chart, people }: { chart: RetirementChartLike;
 
   // Geometry in px: 11px labels (they grow with the text size).
   const font = (11 / 16) * rem;
-  const longest = Math.max(...axis.ticks.map((t) => t.label.length));
+  // Masked labels are "": keep room for a typical label ("$0.5M") so the plot doesn't jump on a peek.
+  const longest = masked ? 5 : Math.max(...axis.ticks.map((t) => t.label.length));
   const left = longest * font * 0.62 + 8;
   const right = 6;
   const top = 8;
@@ -103,14 +121,25 @@ export function RetirementChart({ chart, people }: { chart: RetirementChartLike;
   };
 
   const value = at === null ? readout : series.scrubReadouts[at]!;
+  const valueSpoken = at === null ? readoutSpoken : series.scrubSpoken[at]!;
   return (
     <Card as="section" aria-labelledby={`${descId}-h`} className={styles.chartCard}>
       <h2 id={`${descId}-h`} className="visually-hidden">
         {W.chartLabel}
       </h2>
-      <p className={`${styles.readout} num`} aria-hidden="true">
-        {value}
-      </p>
+      {peek ? (
+        <div className={styles.readoutLine}>
+          <p className={`${styles.readout} num`} aria-hidden="true">
+            {value}
+          </p>
+          <PeekButton peeking={peek.peeking} onClick={peek.onToggle} className={styles.readoutEye} />
+        </div>
+      ) : (
+        <p className={`${styles.readout} num`} aria-hidden="true">
+          {value}
+        </p>
+      )}
+      {peek ? <PeekAnnouncement text={peek.peeking ? description : null} /> : null}
       <span ref={probeRef} className={styles.remProbe} aria-hidden="true" />
       <div
         ref={ref}
@@ -122,7 +151,7 @@ export function RetirementChart({ chart, people }: { chart: RetirementChartLike;
         aria-valuemin={years[0]}
         aria-valuemax={years.at(-1)}
         aria-valuenow={at === null ? years[0] : years[at]}
-        aria-valuetext={value}
+        aria-valuetext={valueSpoken}
         aria-orientation="horizontal"
         onKeyDown={onKey}
         onBlur={() => setScrub(null)}
@@ -141,8 +170,8 @@ export function RetirementChart({ chart, people }: { chart: RetirementChartLike;
         }}
       >
         <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} aria-hidden="true" className={styles.chartSvg} style={{ fontSize: `${font}px` }}>
-          {plot.ticks.map((t) => (
-            <g key={t.label}>
+          {plot.ticks.map((t, i) => (
+            <g key={i}>
               <line x1={left} x2={width - right} y1={Y(t.y)} y2={Y(t.y)} className={styles.grid} />
               <text x={left - 6} y={Y(t.y)} textAnchor="end" dominantBaseline="central" className={styles.axis}>
                 {t.label}
@@ -228,6 +257,12 @@ export function RetirementChart({ chart, people }: { chart: RetirementChartLike;
                       <th key={i} scope="row" className={styles.cellStart}>
                         {cell}
                       </th>
+                    ) : masked ? (
+                      // A masked cell is read as "hidden", never the bullets.
+                      <td key={i}>
+                        <span aria-hidden="true">{cell}</span>
+                        <span className="visually-hidden">{HIDDEN_AMOUNTS.SPOKEN}</span>
+                      </td>
                     ) : (
                       <td key={i}>{cell}</td>
                     ),

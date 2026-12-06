@@ -57,7 +57,7 @@ pnpm build:catalog && pnpm serve:catalog   # the dev export (catalog + dev user)
 | `src/api/` | generated `schema.d.ts`, `client.ts` (headers, 15s timeout, 401 single-flight refresh, terminal codes, 426), `errors.ts` (AppError port) |
 | `src/auth/` | `SessionProvider` (session, sign-out, upgrade flag), `devAuth.ts` (dev user, dev builds only) |
 | `src/data/` | TanStack Query hooks per area (query keys mirror the shared repositories) |
-| `src/display/` | TypeScript ports of `:shared` formatters, golden-tested against `test/golden/` |
+| `src/display/` | TypeScript ports of `:shared` formatters, golden-tested against `test/golden/`. A new or changed `:shared` display function gets its port here and its cases in the golden export (`shared/src/jvmTest/.../web/*Golden.kt`, then `pnpm golden`); amount-bearing ones take `AmountVisibility` and export both shown and hidden output (Hide balances) |
 | `src/shell/` | app frame (sidebar / rail / phone tabs), theme, version check, providers |
 | `src/features/` | screens |
 | `src/ui/` | design system (twins of Android's `ui/designsystem/`) |

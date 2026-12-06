@@ -4,6 +4,11 @@
  */
 export const ACCOUNTS = {
   manageCategories: "Manage categories",
+  hideBalances: "Hide balances",
+  hideBalancesDesc: "Bank balances and retirement amounts stay hidden on this device until you tap the eye.",
+  /** An account row's Eye (masked / peeking). */
+  showBalanceFor: (account: string) => `Show balance for ${account}`,
+  hideBalanceFor: (account: string) => `Hide balance for ${account}`,
   title: "Accounts",
   banks: "Banks",
   loading: "Loading accounts",

@@ -1,6 +1,7 @@
 import { ago } from "./dates";
 import { formatMoney } from "./money";
 import { accountDisplayName } from "./transactions";
+import { HIDDEN_AMOUNTS, maskSpoken, maskText, type AmountVisibility } from "./hiddenAmounts";
 
 /**
  * Ports of `:shared`'s Accounts words: `typeLabel`, `balanceDisplay` (AccountDisplay.kt), `setAsideBreakdown`
@@ -57,8 +58,9 @@ export const canSetCreditLimit = (a: AccountLike): boolean => a.type === "credit
 /** Money with a true minus sign ("−$120.00"): a computed amount that can go below zero. */
 export const formatSigned = (cents: number): string => (cents < 0 ? `−${formatMoney(-cents)}` : formatMoney(cents));
 
-/** "$120.00 more set aside than in the account". */
-export const overSetAsideText = (freeCents: number): string => `${formatMoney(Math.abs(freeCents))} more set aside than in the account`;
+/** "$120.00 more set aside than in the account"; hidden: "More set aside than in the account" (the warning stays). */
+export const overSetAsideText = (freeCents: number, visibility: AmountVisibility): string =>
+  visibility === "hidden" ? "More set aside than in the account" : `${formatMoney(Math.abs(freeCents))} more set aside than in the account`;
 
 export interface AccountBalanceDisplay {
   id: string;
@@ -81,8 +83,13 @@ export interface AccountBalanceDisplay {
   freeOver: boolean;
 }
 
-/** Port of `Account.balanceDisplay()` with the server's set-aside total. */
-export function balanceDisplay(a: AccountLike): AccountBalanceDisplay {
+/**
+ * Port of `Account.balanceDisplay()` with the server's set-aside total. [visibility] "hidden" (Hide balances) masks
+ * every amount ("$••••", spoken "hidden") but keeps the words, the credit-used bar and the over-limit / below-$0 warnings.
+ */
+export function balanceDisplay(a: AccountLike, visibility: AmountVisibility): AccountBalanceDisplay {
+  const v = visibility;
+  const hidden = v === "hidden";
   const title = accountDisplayName(a);
   const type = typeLabel(a);
   const balance = a.balanceCents;
@@ -92,6 +99,7 @@ export function balanceDisplay(a: AccountLike): AccountBalanceDisplay {
   let over = false;
   let used: number | null = null;
   let detail: string | null;
+  let spokenDetail: string | null = null;
   if (balance === null) {
     detail = "Balance not reported yet";
   } else if (isCreditLine(a)) {
@@ -104,24 +112,32 @@ export function balanceDisplay(a: AccountLike): AccountBalanceDisplay {
     else if (left < 0) {
       over = true;
       used = 1;
-      detail = `Over limit by ${formatMoney(-left)}`;
-    } else if (limit !== null) detail = `${formatMoney(left)} available of ${formatMoney(limit)}`;
-    else detail = `${formatMoney(left)} available`;
+      spokenDetail = `over limit by ${maskSpoken(v, () => formatMoney(-left))}`;
+      detail = `Over limit by ${maskText(v, () => formatMoney(-left))}`;
+    } else if (limit !== null) detail = `${maskText(v, () => formatMoney(left))} available of ${maskText(v, () => formatMoney(limit))}`;
+    else detail = `${maskText(v, () => formatMoney(left))} available`;
   } else if (free !== null) {
-    detail = `${formatSigned(free)} free to spend`;
+    detail = `${maskText(v, () => formatSigned(free))} free to spend`;
   } else if (a.type === "depository") {
-    detail = a.availableCents !== null && a.availableCents !== balance ? `${formatMoney(a.availableCents)} available` : null;
+    const avail = a.availableCents;
+    detail = avail !== null && avail !== balance ? `${maskText(v, () => formatMoney(avail))} available` : null;
   } else {
     detail = null;
   }
-  const amount = balance === null ? null : formatMoney(balance);
+  const amount = balance === null ? null : maskText(v, () => formatMoney(balance));
+  const spokenAmount = balance === null ? null : maskSpoken(v, () => formatMoney(balance));
   const owed = a.type === "credit" || a.type === "loan";
+  let spokenTail: string | null;
+  if (free !== null && free < 0) spokenTail = hidden ? overSetAsideText(free, v).toLowerCase() : overSetAsideText(free, v);
+  // Hidden: "available hidden", "free to spend hidden" (the words first, so it reads as a sentence).
+  else if (hidden && detail !== null && balance !== null) spokenTail = spokenDetail ?? (free !== null ? `free to spend ${HIDDEN_AMOUNTS.SPOKEN}` : `available ${HIDDEN_AMOUNTS.SPOKEN}`);
+  else spokenTail = detail;
   const spoken = [
     title,
     type.toLowerCase(),
-    amount === null ? null : owed ? `${amount} owed` : `balance ${amount}`,
-    setAside > 0 ? `${formatMoney(setAside)} set aside` : null,
-    free !== null && free < 0 ? overSetAsideText(free) : detail,
+    spokenAmount === null ? null : owed && !hidden ? `${spokenAmount} owed` : `balance ${spokenAmount}`,
+    setAside > 0 ? `${maskSpoken(v, () => formatMoney(setAside))} set aside` : null,
+    spokenTail,
     a.inOverview ? null : "not counted in Overview",
   ].filter((s): s is string => s !== null);
   return {
@@ -135,7 +151,7 @@ export function balanceDisplay(a: AccountLike): AccountBalanceDisplay {
     accessibilityLabel: spoken.join(", "),
     notInOverview: !a.inOverview,
     typeLine: a.inOverview ? type : accountsNotInOverview(type),
-    setAsideText: setAside > 0 ? `${formatMoney(setAside)} set aside` : null,
+    setAsideText: setAside > 0 ? `${maskText(v, () => formatMoney(setAside))} set aside` : null,
     freeOver: free !== null && free < 0,
   };
 }
@@ -160,42 +176,45 @@ const ROLES = ["balance", "available", "pending", "adjustment", "goal", "set_asi
  * each goal = Free to spend. Null when the server sent no breakdown (nothing set aside) or a line kind this port
  * doesn't know. Nothing is summed or recomputed here (Android keeps a local fallback for goal edits it hasn't synced).
  */
-export function setAsideBreakdown(a: AccountLike): SetAsideBreakdown | null {
+export function setAsideBreakdown(a: AccountLike, visibility: AmountVisibility): SetAsideBreakdown | null {
   const server = a.breakdown;
   if (!server || server.length === 0 || !server.every((l) => ROLES.includes(l.kind))) return null;
-  return formatBreakdown(a, server.map((l) => ({ role: l.kind, label: l.label, cents: l.amountCents })));
+  return formatBreakdown(a, server.map((l) => ({ role: l.kind, label: l.label, cents: l.amountCents })), visibility);
 }
 
-function formatBreakdown(a: AccountLike, amounts: readonly Amount[]): SetAsideBreakdown {
+/** Hidden: every line's amount is "$••••" (no parentheses or sign), spoken "hidden"; the over warning keeps its words. */
+function formatBreakdown(a: AccountLike, amounts: readonly Amount[], v: AmountVisibility): SetAsideBreakdown {
+  const hidden = v === "hidden";
   const lines = amounts.map((x) => {
-    if (x.role === "balance" || x.role === "available") return { label: x.label, amountText: formatMoney(x.cents), kind: "balance" as const };
-    if (x.role === "adjustment") return { label: x.label, amountText: `+${formatMoney(x.cents)}`, kind: "adjustment" as const };
-    return { label: x.label, amountText: `(${formatMoney(x.cents)})`, kind: "subtraction" as const };
+    if (x.role === "balance" || x.role === "available") return { label: x.label, amountText: maskText(v, () => formatMoney(x.cents)), kind: "balance" as const };
+    if (x.role === "adjustment") return { label: x.label, amountText: maskText(v, () => `+${formatMoney(x.cents)}`), kind: "adjustment" as const };
+    return { label: x.label, amountText: maskText(v, () => `(${formatMoney(x.cents)})`), kind: "subtraction" as const };
   });
   const spoken = amounts.map((x) => {
+    const amount = maskSpoken(v, () => formatMoney(x.cents));
     switch (x.role) {
       case "balance":
-        return `Balance ${formatMoney(x.cents)}`;
+        return `Balance ${amount}`;
       case "available":
-        return `Available ${formatMoney(x.cents)}`;
+        return `Available ${amount}`;
       case "pending":
-        return `pending ${formatMoney(x.cents)}`;
+        return `pending ${amount}`;
       case "adjustment":
-        return `bank adjustment plus ${formatMoney(x.cents)}`;
+        return hidden ? `bank adjustment ${amount}` : `bank adjustment plus ${amount}`;
       default:
-        return `${x.label} ${formatMoney(x.cents)} set aside`;
+        return `${x.label} ${amount} set aside`;
     }
   });
   const free = a.freeToSpendCents;
   const over = free !== null && free < 0;
-  spoken.push(`free to spend ${free === null ? "not reported yet" : formatSigned(free)}`);
-  if (over) spoken.push(overSetAsideText(free));
+  spoken.push(`free to spend ${free === null ? "not reported yet" : maskSpoken(v, () => formatSigned(free))}`);
+  if (over) spoken.push(hidden ? overSetAsideText(free, v).toLowerCase() : overSetAsideText(free, v));
   return {
     lines,
     freeLabel: FREE_TO_SPEND,
-    freeText: free === null ? "Not reported yet" : formatSigned(free),
+    freeText: free === null ? "Not reported yet" : maskText(v, () => formatSigned(free)),
     over,
-    overText: over ? overSetAsideText(free) : null,
+    overText: over ? overSetAsideText(free, v) : null,
     accessibilityText: spoken.join(", "),
   };
 }

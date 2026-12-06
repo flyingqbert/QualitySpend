@@ -30,10 +30,12 @@ import {
   InlineErrorBanner,
   LinkBankCard,
   OverByText,
+  PeekButton,
   SkeletonList,
   useToast,
 } from "@/ui";
 import { FAMILY } from "@/features/family/strings";
+import { useAmountPeek, useHideBalances } from "@/shell/hideBalances";
 import { AccountSettingsSheet, ManageAccountsSheet } from "./AccountSheets";
 import { ACCOUNTS } from "./strings";
 import styles from "./AccountsScreen.module.css";
@@ -58,6 +60,9 @@ export function Banks() {
   const { capabilities: caps, me } = useCapabilities();
   const member = me !== undefined && caps.canLeaveFamily;
   const owner = familyOwnerName(me, useFamily().data) ?? FAMILY.ownerFallback;
+  // Hide balances: rows and the settings breakdown are peek groups of this screen (one at a time).
+  const [hideBalances] = useHideBalances();
+  const peek = useAmountPeek<string>(hideBalances);
 
   let body;
   if (!list) {
@@ -98,9 +103,17 @@ export function Banks() {
           <ul className={styles.balanceList}>
             {accounts
               .filter((a) => a.shown)
-              .map((a) => (
-                <BalanceRow key={a.id} model={balanceDisplay(a)} onOpen={caps.canEditAccountSettings ? () => setSettingsFor(a.id) : undefined} />
-              ))}
+              .map((a) => {
+                const group = rowGroup(a.id);
+                return (
+                  <BalanceRow
+                    key={a.id}
+                    model={balanceDisplay(a, peek.visibility(group))}
+                    onOpen={caps.canEditAccountSettings ? () => setSettingsFor(a.id) : undefined}
+                    peek={peek.masked ? { peeking: peek.peeking === group, onToggle: () => peek.toggle(group) } : undefined}
+                  />
+                );
+              })}
           </ul>
           {/* A family member: the owner picks which accounts show and sets them up. */}
           {caps.canEditAccountSettings ? (
@@ -117,7 +130,7 @@ export function Banks() {
         {caps.canEditAccountSettings ? (
           <>
             <ManageAccountsSheet open={manageOpen} onOpenChange={setManageOpen} connections={list} />
-            <AccountSettingsSheet account={findAccount(list, settingsFor)} onClose={() => setSettingsFor(null)} shownCount={shown} />
+            <AccountSettingsSheet account={findAccount(list, settingsFor)} onClose={() => setSettingsFor(null)} shownCount={shown} peek={peek} />
           </>
         ) : null}
       </>
@@ -125,6 +138,9 @@ export function Banks() {
   }
   return <div className={styles.stack}>{body}</div>;
 }
+
+/** The peek group of an account's row. */
+const rowGroup = (accountId: string) => `account:${accountId}`;
 
 const findAccount = (list: readonly Connection[], id: string | null): Account | null =>
   id === null ? null : (list.flatMap((c) => c.accounts).find((a) => a.id === id) ?? null);
@@ -188,9 +204,25 @@ function ConnectionCard({ connection: c, now, canFix, ownerName }: { connection:
 
 /**
  * One shown account: name and balance, a credit-used bar for cards with a limit, then type and what's available (or
- * what's set aside and free to spend). One button, read as one sentence; it opens the account's settings.
+ * what's set aside and free to spend). One button, read as one sentence; it opens the account's settings. With Hide
+ * balances on, [peek] adds the Eye before the chevron: its own button (a sibling, so it never opens the settings), and
+ * a peek announces the row's real sentence once.
  */
-function BalanceRow({ model: m, onOpen }: { model: AccountBalanceDisplay; onOpen?: () => void }) {
+function BalanceRow({ model: m, onOpen, peek }: { model: AccountBalanceDisplay; onOpen?: () => void; peek?: { peeking: boolean; onToggle: () => void } }) {
+  const eye = peek ? (
+    <>
+      <PeekButton
+        peeking={peek.peeking}
+        onClick={peek.onToggle}
+        showLabel={ACCOUNTS.showBalanceFor(m.title)}
+        hideLabel={ACCOUNTS.hideBalanceFor(m.title)}
+        className={styles.rowEye}
+      />
+      <span className="visually-hidden" aria-live="polite">
+        {peek.peeking ? m.accessibilityLabel : ""}
+      </span>
+    </>
+  ) : null;
   const warn = m.overLimit || m.freeOver;
   const detail = m.detailText === null ? null : warn ? <OverByText strong={false}>{m.detailText}</OverByText> : <span className={`${styles.detail} num`}>{m.detailText}</span>;
   const main = (
@@ -226,20 +258,24 @@ function BalanceRow({ model: m, onOpen }: { model: AccountBalanceDisplay; onOpen
   // A family member can't open the settings: the same lines, read as the same one sentence, without the button.
   if (!onOpen) {
     return (
-      <li className={`${styles.balanceRow} ${styles.staticRow}`}>
+      <li className={`${styles.balanceRow} ${styles.staticRow} ${peek ? styles.peekRow : ""}`}>
         <span className="visually-hidden">{m.accessibilityLabel}</span>
         <span aria-hidden="true" className={styles.staticMain}>
           {main}
         </span>
+        {peek ? <span className={styles.eyeSpace} aria-hidden="true" /> : null}
+        {eye}
       </li>
     );
   }
   return (
-    <li>
+    <li className={peek ? styles.peekRow : undefined}>
       <button type="button" className={styles.balanceRow} onClick={onOpen} aria-label={m.accessibilityLabel} aria-haspopup="dialog">
         {main}
+        {peek ? <span className={styles.eyeSpace} /> : null}
         <Icon name="ChevronRight" size={18} className={styles.chevron} />
       </button>
+      {eye}
     </li>
   );
 }

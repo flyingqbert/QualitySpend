@@ -80,6 +80,16 @@ for (const mode of MODES) {
       await expectClearOfTabBar(page, page.getByRole("button", { name: "Add a person" }));
     });
 
+    test("Hide balances: everything masked, the dock peeked, matches the snapshot", async ({ page }, info) => {
+      await page.addInitScript(() => localStorage.setItem("hide_balances", "true"));
+      await open(page, "/retirement/", { ...mode, ready: (p) => expect(dock(p).getByRole("button", { name: "Show amounts" })).toBeVisible() });
+      await expect(chart(page)).toHaveAttribute("aria-valuetext", full.hidden.chart.readoutSpoken);
+      await dock(page).getByRole("button", { name: "Show amounts" }).click();
+      await expect(dock(page).getByText(full.income.spendDownAfterTax, { exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Show as table" }).click();
+      await check(page, `retirement-hidden-${info.project.name}-${mode.name}.png`);
+    });
+
     test("the chart's table", async ({ page }, info) => {
       await open(page, "/retirement/", mode);
       await page.getByRole("button", { name: "Show as table" }).click();

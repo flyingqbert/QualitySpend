@@ -7,6 +7,7 @@
 import { monthShort, monthTitle } from "./dates";
 import { formatMoney, formatMoneyShort, parseMoney } from "./money";
 import { retirementDollars } from "./overview";
+import { HIDDEN_AMOUNTS, maskSpoken, maskText, type AmountVisibility } from "./hiddenAmounts";
 
 // ---------- Limits (RetirementMath, RetirementInput) ----------
 
@@ -239,26 +240,39 @@ export function balanceUpdatedText(p: { balanceUpdatedAt: string }, timeZone: st
   return `${monthShort(`${d.year}-${pad2(d.month)}`).slice(0, 3)} ${d.day}, ${d.year}`;
 }
 
-/** "Matt's balance today $1,007,700.58, updated Nov 3, 2026. Update". */
-export function balanceDescription(p: { name: string; balanceCents: number; balanceUpdatedAt: string }, timeZone: string): string {
-  return `${p.name}'s balance today ${formatMoney(p.balanceCents)}, updated ${balanceUpdatedText(p, timeZone)}. Update`;
+/** "Matt's balance today $1,007,700.58, updated Nov 3, 2026. Update" (hidden: "… today hidden, …"). */
+export function balanceDescription(p: { name: string; balanceCents: number; balanceUpdatedAt: string }, timeZone: string, visibility: AmountVisibility): string {
+  return `${p.name}'s balance today ${maskSpoken(visibility, () => formatMoney(p.balanceCents))}, updated ${balanceUpdatedText(p, timeZone)}. Update`;
 }
+
+/** "Balance today" on the person card and the person settings row: "$1,007,700.58" or the mask. */
+export const balanceText = (p: { balanceCents: number }, visibility: AmountVisibility): string => maskText(visibility, () => formatMoney(p.balanceCents));
+
+/** What screen readers say for [balanceText]: the balance, or "hidden". */
+export const balanceSpoken = (p: { balanceCents: number }, visibility: AmountVisibility): string => maskSpoken(visibility, () => formatMoney(p.balanceCents));
 
 export type RetirementPartKind = "today" | "added" | "growth";
 
 export interface RetirementPartDisplay {
   kind: RetirementPartKind;
   label: string;
+  /** Sizes the bar only (the bar stays while hidden). */
   amountCents: number;
   text: string;
+  /** "Growth $1.2M" (hidden: "Growth hidden"). */
+  spoken: string;
 }
 
-/** Today / Added / Growth in compact money; parts under 50¢ are left out. */
-export function retirementParts(parts: RetirementPartsLike): RetirementPartDisplay[] {
+function part(kind: RetirementPartKind, label: string, cents: number, v: AmountVisibility): RetirementPartDisplay {
+  return { kind, label, amountCents: cents, text: maskText(v, () => compact(cents)), spoken: `${label} ${maskSpoken(v, () => compact(cents))}` };
+}
+
+/** Today / Added / Growth in compact money; parts under 50¢ are left out. Hidden masks the legend text, not the bar. */
+export function retirementParts(parts: RetirementPartsLike, visibility: AmountVisibility): RetirementPartDisplay[] {
   const all: RetirementPartDisplay[] = [
-    { kind: "today", label: "Today", amountCents: parts.todayCents, text: compact(parts.todayCents) },
-    { kind: "added", label: "Added", amountCents: parts.addedCents, text: compact(parts.addedCents) },
-    { kind: "growth", label: "Growth", amountCents: parts.growthCents, text: compact(parts.growthCents) },
+    part("today", "Today", parts.todayCents, visibility),
+    part("added", "Added", parts.addedCents, visibility),
+    part("growth", "Growth", parts.growthCents, visibility),
   ];
   return all.filter((p) => p.amountCents >= 50);
 }
@@ -280,23 +294,27 @@ export interface RetirementPersonCardDisplay {
   endLabel: string;
   atWithdrawalLabel: string;
   atWithdrawal: string;
+  /** "At withdrawals, Sep 2039, $2,387,672" (hidden: "…, hidden"). */
+  atWithdrawalSpoken: string;
   parts: RetirementPartDisplay[];
 }
 
 /** `RetirementDisplay.personCard`. */
-export function personCard(p: RetirementPersonLike, r: RetirementPersonProjectionLike, today: string, timeZone: string): RetirementPersonCardDisplay {
+export function personCard(p: RetirementPersonLike, r: RetirementPersonProjectionLike, today: string, timeZone: string, visibility: AmountVisibility): RetirementPersonCardDisplay {
+  const atLabel = `At withdrawals, ${monthShort(r.withdrawalMonth)}`;
   return {
     name: p.name,
     age: String(ageAt(p.birthMonth, today)),
-    balance: formatMoney(p.balanceCents),
-    balanceDescription: balanceDescription(p, timeZone),
+    balance: balanceText(p, visibility),
+    balanceDescription: balanceDescription(p, timeZone, visibility),
     phaseCaption: phaseCaption(p, r, today),
     timelineDescription: timelineDescription(p, r, today),
     withdrawalLabel: monthShort(r.withdrawalMonth),
     endLabel: monthShort(r.endMonth),
-    atWithdrawalLabel: `At withdrawals, ${monthShort(r.withdrawalMonth)}`,
-    atWithdrawal: retirementDollars(r.atWithdrawalCents),
-    parts: retirementParts(r.parts),
+    atWithdrawalLabel: atLabel,
+    atWithdrawal: maskText(visibility, () => retirementDollars(r.atWithdrawalCents)),
+    atWithdrawalSpoken: `${atLabel}, ${maskSpoken(visibility, () => retirementDollars(r.atWithdrawalCents))}`,
+    parts: retirementParts(r.parts, visibility),
   };
 }
 
@@ -320,16 +338,23 @@ export interface RetirementTogetherDisplay {
   sumAtStarts: string;
   starts: string;
   parts: RetirementPartDisplay[];
+  /** What screen readers say for each row ("Balance today, hidden"). */
+  balanceTodaySpoken: string;
+  sumAtStartsSpoken: string;
 }
 
 /** The "Together" card (2 people only). */
-export function together(people: readonly { name: string }[], h: RetirementHouseholdLike): RetirementTogetherDisplay | null {
+export function together(people: readonly { name: string }[], h: RetirementHouseholdLike, visibility: AmountVisibility): RetirementTogetherDisplay | null {
   if (people.length < 2) return null;
+  const v = visibility;
+  const starts = people.map((p, i) => `${p.name} ${monthShort(h.people[i]!.withdrawalMonth)}`).join(" + ");
   return {
-    balanceToday: formatMoney(h.balanceTodayCents),
-    sumAtStarts: retirementDollars(h.sumAtStartsCents),
-    starts: people.map((p, i) => `${p.name} ${monthShort(h.people[i]!.withdrawalMonth)}`).join(" + "),
-    parts: retirementParts(h.parts),
+    balanceToday: maskText(v, () => formatMoney(h.balanceTodayCents)),
+    sumAtStarts: maskText(v, () => retirementDollars(h.sumAtStartsCents)),
+    starts,
+    parts: retirementParts(h.parts, v),
+    balanceTodaySpoken: `Balance today, ${maskSpoken(v, () => formatMoney(h.balanceTodayCents))}`,
+    sumAtStartsSpoken: `Sum at each start, ${starts}, ${maskSpoken(v, () => retirementDollars(h.sumAtStartsCents))}`,
   };
 }
 
@@ -342,26 +367,36 @@ export interface RetirementIncomeDisplay {
   spendDownBeforeTax: string;
   keepPrincipalAfterTax: string;
   keepPrincipalBeforeTax: string;
+  /** Polite live region after a slider moves; "" while hidden (nothing to announce). */
   liveDescription: string;
+  /** The four amounts as screen readers say them on focus (hidden: "Spend it down hidden a month after tax, …"). */
+  amountsDescription: string;
 }
 
-/** The dock: both income views, before and after tax. Null with nobody. */
-export function income(h: RetirementHouseholdLike, settings: RetirementSettingsLike): RetirementIncomeDisplay | null {
+/** The dock: both income views, before and after tax. Null with nobody. Hidden masks the four amounts. */
+export function income(h: RetirementHouseholdLike, settings: RetirementSettingsLike, visibility: AmountVisibility): RetirementIncomeDisplay | null {
   const from = h.fullFromMonth;
   if (!from) return null;
+  const v = visibility;
   const tax = percent(settings.taxRateBp);
-  const sd = retirementDollars(h.spendDownMonthly.afterTaxCents);
-  const kp = retirementDollars(h.keepPrincipalMonthly.afterTaxCents);
+  const d = retirementDollars;
+  const sdAfter = h.spendDownMonthly.afterTaxCents;
+  const sdBefore = h.spendDownMonthly.beforeTaxCents;
+  const kpAfter = h.keepPrincipalMonthly.afterTaxCents;
+  const kpBefore = h.keepPrincipalMonthly.beforeTaxCents;
   return {
     fromPrefix: `Per month from ${monthShort(from)}, after`,
     compactFromPrefix: `From ${monthShort(from)}, after`,
     taxLink: `${tax} tax`,
     taxLinkDescription: `${tax} tax. Change tax rate`,
-    spendDownAfterTax: sd,
-    spendDownBeforeTax: `${retirementDollars(h.spendDownMonthly.beforeTaxCents)} before tax`,
-    keepPrincipalAfterTax: kp,
-    keepPrincipalBeforeTax: `${retirementDollars(h.keepPrincipalMonthly.beforeTaxCents)} before tax`,
-    liveDescription: `Spend it down ${sd} a month after tax. Keep the principal ${kp}.`,
+    spendDownAfterTax: maskText(v, () => d(sdAfter)),
+    spendDownBeforeTax: `${maskText(v, () => d(sdBefore))} before tax`,
+    keepPrincipalAfterTax: maskText(v, () => d(kpAfter)),
+    keepPrincipalBeforeTax: `${maskText(v, () => d(kpBefore))} before tax`,
+    liveDescription: v === "hidden" ? "" : `Spend it down ${d(sdAfter)} a month after tax. Keep the principal ${d(kpAfter)}.`,
+    amountsDescription:
+      `Spend it down ${maskSpoken(v, () => d(sdAfter))} a month after tax, ${maskSpoken(v, () => d(sdBefore))} before tax. ` +
+      `Keep the principal ${maskSpoken(v, () => d(kpAfter))} a month after tax, ${maskSpoken(v, () => d(kpBefore))} before tax.`,
   };
 }
 
@@ -390,22 +425,38 @@ export function taxChoices(s: RetirementSettingsLike): RetirementTaxChoices {
 // ---------- Chart ----------
 
 /** "Together, peaks at $3.61M in Jul 2041" (one person: "Peaks at …"). */
-export function chartReadout(c: RetirementChartLike, people: readonly { name: string }[]): string {
-  return `${people.length > 1 ? "Together, peaks" : "Peaks"} at ${compact(c.peakCents)} in ${monthShort(c.peakMonth)}`;
+export function chartReadout(c: RetirementChartLike, people: readonly { name: string }[], visibility: AmountVisibility): string {
+  return `${people.length > 1 ? "Together, peaks" : "Peaks"} at ${maskText(visibility, () => compact(c.peakCents))} in ${monthShort(c.peakMonth)}`;
+}
+
+/** What screen readers say for [chartReadout] (hidden: "Together, peaks at hidden in Jul 2041"). */
+export function chartReadoutSpoken(c: RetirementChartLike, people: readonly { name: string }[], visibility: AmountVisibility): string {
+  return `${people.length > 1 ? "Together, peaks" : "Peaks"} at ${maskSpoken(visibility, () => compact(c.peakCents))} in ${monthShort(c.peakMonth)}`;
+}
+
+function scrub(c: RetirementChartLike, people: readonly { name: string }[], year: number, sep: string, amount: (real: () => string) => string): string {
+  const k = c.years.indexOf(year);
+  if (k < 0) return String(year);
+  const each = people.map((p, i) => `${p.name} ${amount(() => compact(c.valuesCents[i]![k]!))}`);
+  const all = people.length > 1 ? [`together ${amount(() => compact(c.totalsCents[k]!))}`] : [];
+  return [String(year), ...each, ...all].join(sep);
 }
 
 /** While reading a year: "2041 · Matt $2.39M · Kelly $1.26M · together $3.65M". */
-export function chartScrubReadout(c: RetirementChartLike, people: readonly { name: string }[], year: number): string {
-  const k = c.years.indexOf(year);
-  if (k < 0) return String(year);
-  const each = people.map((p, i) => `${p.name} ${compact(c.valuesCents[i]![k]!)}`);
-  const all = people.length > 1 ? [`together ${compact(c.totalsCents[k]!)}`] : [];
-  return [String(year), ...each, ...all].join(" · ");
+export function chartScrubReadout(c: RetirementChartLike, people: readonly { name: string }[], year: number, visibility: AmountVisibility): string {
+  return scrub(c, people, year, " · ", (real) => maskText(visibility, real));
 }
 
-/** The chart's accessible summary. */
-export function chartDescription(c: RetirementChartLike, people: readonly { name: string }[]): string {
-  return `Stacked balance over time for ${people.map((p) => p.name).join(" and ")}. Peaks at ${compact(c.peakCents)} in ${monthShort(c.peakMonth)}, reaches $0 by ${c.endYear}.`;
+/** What screen readers say for [chartScrubReadout]: "2041, Matt $2.39M, …" (hidden: "2041, Matt hidden, …"). */
+export function chartScrubSpoken(c: RetirementChartLike, people: readonly { name: string }[], year: number, visibility: AmountVisibility): string {
+  return scrub(c, people, year, ", ", (real) => maskSpoken(visibility, real));
+}
+
+/** The chart's accessible summary. Hidden: "Peaks at hidden in Jul 2041, runs out by 2080." */
+export function chartDescription(c: RetirementChartLike, people: readonly { name: string }[], visibility: AmountVisibility): string {
+  const names = people.map((p) => p.name).join(" and ");
+  if (visibility === "hidden") return `Stacked balance over time for ${names}. Peaks at ${HIDDEN_AMOUNTS.SPOKEN} in ${monthShort(c.peakMonth)}, runs out by ${c.endYear}.`;
+  return `Stacked balance over time for ${names}. Peaks at ${compact(c.peakCents)} in ${monthShort(c.peakMonth)}, reaches $0 by ${c.endYear}.`;
 }
 
 /** A person's balance at fractional [year]: straight lines between the series' points; $0 after the last. */
@@ -444,10 +495,12 @@ export interface RetirementChartSeries {
   markers: RetirementChartMarker[];
   /** By year index. */
   scrubReadouts: string[];
+  /** [scrubReadouts] as screen readers say them. */
+  scrubSpoken: string[];
 }
 
 /** `RetirementDisplay.chartSeries`: stacked band tops, the stop / withdrawal markers on each band, and each year's readout. */
-export function chartSeries(c: RetirementChartLike, people: readonly { name: string; position: number }[]): RetirementChartSeries {
+export function chartSeries(c: RetirementChartLike, people: readonly { name: string; position: number }[], visibility: AmountVisibility): RetirementChartSeries {
   return {
     tops: people.map((_, i) => c.years.map((_, k) => c.valuesCents.slice(0, i + 1).reduce((s, v) => s + v[k]!, 0))),
     markers: people.flatMap((p, i) => {
@@ -458,7 +511,8 @@ export function chartSeries(c: RetirementChartLike, people: readonly { name: str
       out.push({ year: w, valueCents: stackedAt(c, i, w), position: p.position, stop: false });
       return out;
     }),
-    scrubReadouts: c.years.map((y) => chartScrubReadout(c, people, y)),
+    scrubReadouts: c.years.map((y) => chartScrubReadout(c, people, y, visibility)),
+    scrubSpoken: c.years.map((y) => chartScrubSpoken(c, people, y, visibility)),
   };
 }
 
@@ -475,12 +529,15 @@ function axisLabel(dollars: number): string {
   return `$${Math.trunc(dollars / 1000)}K`;
 }
 
-/** The value axis: a round step that fits the peak in about 3 gridlines, the top a step above the peak (+5%). */
-export function chartValueAxis(c: Pick<RetirementChartLike, "peakCents">): RetirementAxis {
+/**
+ * The value axis: a round step that fits the peak in about 3 gridlines, the top a step above the peak (+5%). Hidden: the
+ * same ticks (gridlines don't move) with "" labels.
+ */
+export function chartValueAxis(c: Pick<RetirementChartLike, "peakCents">, visibility: AmountVisibility): RetirementAxis {
   const peakDollars = c.peakCents / 100;
   const step = AXIS_STEPS.find((s) => peakDollars / s <= 3.2) ?? Math.ceil(peakDollars / 3.2 / 10_000_000) * 10_000_000;
   const top = Math.max(step, Math.ceil((peakDollars * 1.05) / step) * step);
-  const ticks = Array.from({ length: Math.trunc(top / step) + 1 }, (_, k) => ({ valueCents: k * step * 100, label: axisLabel(k * step) }));
+  const ticks = Array.from({ length: Math.trunc(top / step) + 1 }, (_, k) => ({ valueCents: k * step * 100, label: visibility === "hidden" ? "" : axisLabel(k * step) }));
   return { maxCents: top * 100, ticks };
 }
 
@@ -495,10 +552,12 @@ export function chartYearTicks(c: Pick<RetirementChartLike, "years" | "endYear">
 export interface RetirementTable {
   header: string[];
   rows: string[][];
+  /** Each row as screen readers say it: "2041, Matt $2.39M, Kelly $1.26M, Together $3.65M" (hidden: "… Matt hidden, …"). */
+  spokenRows: string[];
 }
 
-/** "Show as table": Year, each person, Together (2 people). Rows: today's year, then every 5th year, then the last. */
-export function chartTable(c: RetirementChartLike, people: readonly { name: string }[]): RetirementTable {
+/** "Show as table": Year, each person, Together (2 people); hidden masks every cell but the year. Rows: today's year, then every 5th year, then the last. */
+export function chartTable(c: RetirementChartLike, people: readonly { name: string }[], visibility: AmountVisibility): RetirementTable {
   const start = c.years[0]!;
   const rows: number[] = [];
   let y = start;
@@ -508,11 +567,17 @@ export function chartTable(c: RetirementChartLike, people: readonly { name: stri
   }
   if (rows.at(-1) !== c.endYear) rows.push(c.endYear);
   const two = people.length > 1;
+  const header = ["Year", ...people.map((p) => p.name), ...(two ? ["Together"] : [])];
+  const cells = (yr: number, amount: (real: () => string) => string): string[] => {
+    const k = c.years.indexOf(yr);
+    return [String(yr), ...people.map((_, i) => amount(() => compact(c.valuesCents[i]![k]!))), ...(two ? [amount(() => compact(c.totalsCents[k]!))] : [])];
+  };
   return {
-    header: ["Year", ...people.map((p) => p.name), ...(two ? ["Together"] : [])],
-    rows: rows.map((yr) => {
-      const k = c.years.indexOf(yr);
-      return [String(yr), ...people.map((_, i) => compact(c.valuesCents[i]![k]!)), ...(two ? [compact(c.totalsCents[k]!)] : [])];
+    header,
+    rows: rows.map((yr) => cells(yr, (real) => maskText(visibility, real))),
+    spokenRows: rows.map((yr) => {
+      const [year, ...amounts] = cells(yr, (real) => maskSpoken(visibility, real));
+      return [year, ...amounts.map((a, i) => `${header[i + 1]} ${a}`)].join(", ");
     }),
   };
 }
@@ -543,13 +608,25 @@ export function chartPlot(c: RetirementChartLike, series: RetirementChartSeries,
 
 // ---------- Editors ----------
 
-/** "$102,948 · 4%, employer 75% up to 4%" (", pension 3%"); "$182,199 · no contributions". */
-export function payText(d: Pick<RetirementDraftLike, "salaryCents" | "contributionBp" | "matchBp" | "matchUpToBp" | "pensionBp">): string {
-  let contributions: string;
-  if (d.contributionBp === 0 && d.pensionBp === 0) contributions = "no contributions";
-  else if (d.contributionBp === 0) contributions = `pension ${percent(d.pensionBp)}`;
-  else contributions = `${percent(d.contributionBp)}, employer ${percent(d.matchBp)} up to ${percent(d.matchUpToBp)}` + (d.pensionBp > 0 ? `, pension ${percent(d.pensionBp)}` : "");
-  return `${retirementDollars(d.salaryCents)} · ${contributions}`;
+type PayLike = Pick<RetirementDraftLike, "salaryCents" | "contributionBp" | "matchBp" | "matchUpToBp" | "pensionBp">;
+
+function contributionsText(d: PayLike): string {
+  if (d.contributionBp === 0 && d.pensionBp === 0) return "no contributions";
+  if (d.contributionBp === 0) return `pension ${percent(d.pensionBp)}`;
+  return `${percent(d.contributionBp)}, employer ${percent(d.matchBp)} up to ${percent(d.matchUpToBp)}` + (d.pensionBp > 0 ? `, pension ${percent(d.pensionBp)}` : "");
+}
+
+/**
+ * "$102,948 · 4%, employer 75% up to 4%" (", pension 3%"); "$182,199 · no contributions". Hidden (the settings row only;
+ * the wizard's review is an editor and stays shown): "$•••• · 4%, …".
+ */
+export function payText(d: PayLike, visibility: AmountVisibility): string {
+  return `${maskText(visibility, () => retirementDollars(d.salaryCents))} · ${contributionsText(d)}`;
+}
+
+/** What screen readers say for [payText]: "$102,948, 4%, employer 75% up to 4%" (hidden: "hidden, 4%, …"). */
+export function paySpoken(d: PayLike, visibility: AmountVisibility): string {
+  return `${maskSpoken(visibility, () => retirementDollars(d.salaryCents))}, ${contributionsText(d)}`;
 }
 
 /** `RetirementMath.yearlyContribution` for typed answers (the pay editor's live sum): what goes in each year, in cents. */
@@ -861,7 +938,7 @@ export interface RetirementReview {
 export function reviewAnswers(d: RetirementDraftLike, today: string): Pick<RetirementReview, "nameAndBirth" | "pay" | "balance" | "stop" | "years"> {
   return {
     nameAndBirth: `${d.name.trim()}, ${monthShort(d.birthMonth)} (${ageAt(d.birthMonth, today)})`,
-    pay: payText(d),
+    pay: payText(d, "shown"),
     balance: formatMoney(d.balanceCents),
     stop: monthShort(d.stopWorkMonth),
     years: d.retirementYears === 1 ? "1 year" : `${d.retirementYears} years`,

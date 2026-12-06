@@ -12,6 +12,8 @@ export interface ConfirmDialogProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   body: string;
+  /** Screen readers: [body] as said, when it shows a masked amount (Hide balances: "… drops to hidden a month …"). */
+  bodySpoken?: string;
   /** A second paragraph under the body ("You can sign in again later…"). */
   note?: string;
   confirmLabel: string;
@@ -34,7 +36,8 @@ export function ConfirmDialog({
   open,
   onOpenChange,
   title,
-  body,
+  body: bodyText,
+  bodySpoken,
   note,
   confirmLabel,
   onConfirm,
@@ -45,6 +48,14 @@ export function ConfirmDialog({
   inline = false,
 }: ConfirmDialogProps) {
   const inlineId = useId();
+  const body = bodySpoken ? (
+    <>
+      <span aria-hidden="true">{bodyText}</span>
+      <span className="visually-hidden">{bodySpoken}</span>
+    </>
+  ) : (
+    bodyText
+  );
   const returnFocus = useReturnFocus(open && !inline);
   const actions = (cancel: ReactNode) => (
     <div className={styles.actions}>

@@ -11,6 +11,7 @@ import {
   canWorkLonger,
   chartDescription,
   chartReadout,
+  chartReadoutSpoken,
   chartSeries,
   chartTable,
   chartValueAxis,
@@ -24,7 +25,10 @@ import {
   parsePercent,
   payFormFrom,
   payText,
+  paySpoken,
   paySummary,
+  balanceText,
+  balanceSpoken,
   payMatchApplies,
   payForm,
   percent,
@@ -95,7 +99,7 @@ describe.each(golden.plans)("plan: $name", (plan) => {
   it("person cards", () => {
     people.forEach((p, i) => {
       const { balanceUpdated, ...card } = plan.cards[i]!;
-      expect(personCard(p, h.people[i]!, today, zone)).toEqual(card);
+      expect(personCard(p, h.people[i]!, today, zone, "shown")).toEqual(card);
       expect(balanceUpdatedText(p, zone)).toBe(balanceUpdated);
     });
   });
@@ -110,8 +114,8 @@ describe.each(golden.plans)("plan: $name", (plan) => {
   });
 
   it("Together, the dock, returns and tax", () => {
-    expect(together(people, h)).toEqual(plan.together);
-    expect(income(h, r.settings)).toEqual(plan.income);
+    expect(together(people, h, "shown")).toEqual(plan.together);
+    expect(income(h, r.settings, "shown")).toEqual(plan.income);
     expect(returnsSummary(r.settings)).toBe(plan.returnsSummary);
     expect(returnsChanged(r.settings)).toBe(plan.returnsChanged);
     const tax = taxChoices(r.settings);
@@ -121,16 +125,70 @@ describe.each(golden.plans)("plan: $name", (plan) => {
 
   it("the chart: readout, description, scrub readouts, stacked tops, markers, axes and the table", () => {
     const c = h.chart;
-    expect(chartReadout(c, people)).toBe(plan.chart.readout);
-    expect(chartDescription(c, people)).toBe(plan.chart.description);
-    const s = chartSeries(c, people);
+    expect(chartReadout(c, people, "shown")).toBe(plan.chart.readout);
+    expect(chartReadoutSpoken(c, people, "shown")).toBe(plan.chart.readoutSpoken);
+    expect(chartDescription(c, people, "shown")).toBe(plan.chart.description);
+    const s = chartSeries(c, people, "shown");
     expect(s.scrubReadouts).toEqual(plan.chart.scrubReadouts);
+    expect(s.scrubSpoken).toEqual(plan.chart.scrubSpoken);
     expect(s.tops).toEqual(plan.chart.tops);
     expect(s.markers).toEqual(plan.chart.markers);
-    expect(chartValueAxis(c)).toEqual(plan.chart.axis);
+    expect(chartValueAxis(c, "shown")).toEqual(plan.chart.axis);
     expect(chartYearTicks(c)).toEqual(plan.chart.yearTicks);
     expect(chartYearTicks(c, 25)).toEqual(plan.chart.yearTicksLarge);
-    expect(chartTable(c, people)).toEqual(plan.chart.table);
+    expect(chartTable(c, people, "shown")).toEqual(plan.chart.table);
+  });
+
+  // Hide balances: the same plan through AmountVisibility.Hidden (RetirementGolden's "hidden").
+  it("hidden: cards, Together, the dock, the chart and the settings rows are masked like :shared", () => {
+    const hv = plan.hidden;
+    people.forEach((p, i) => {
+      expect({ ...personCard(p, h.people[i]!, today, zone, "hidden"), balanceUpdated: hv.cards[i]!.balanceUpdated }).toEqual(hv.cards[i]);
+      expect(payText(p, "hidden")).toBe(hv.settings[i]!.payText);
+      expect(paySpoken(p, "hidden")).toBe(hv.settings[i]!.paySpoken);
+      expect(balanceText(p, "hidden")).toBe(hv.settings[i]!.balanceRowText);
+      expect(balanceSpoken(p, "hidden")).toBe(hv.settings[i]!.balanceSpoken);
+    });
+    expect(together(people, h, "hidden")).toEqual(hv.together);
+    expect(income(h, r.settings, "hidden")).toEqual(hv.income);
+    const c = h.chart;
+    expect(chartReadout(c, people, "hidden")).toBe(hv.chart.readout);
+    expect(chartReadoutSpoken(c, people, "hidden")).toBe(hv.chart.readoutSpoken);
+    expect(chartDescription(c, people, "hidden")).toBe(hv.chart.description);
+    const s = chartSeries(c, people, "hidden");
+    expect(s.scrubReadouts).toEqual(hv.chart.scrubReadouts);
+    expect(s.scrubSpoken).toEqual(hv.chart.scrubSpoken);
+    expect(chartValueAxis(c, "hidden")).toEqual(hv.chart.axis);
+    expect(chartTable(c, people, "hidden")).toEqual(hv.chart.table);
+  });
+
+  it("hidden: the axis keeps the same ticks with empty labels; nothing said or shown has an amount", () => {
+    const c = h.chart;
+    const shownAxis = chartValueAxis(c, "shown");
+    const hiddenAxis = chartValueAxis(c, "hidden");
+    expect(hiddenAxis.maxCents).toBe(shownAxis.maxCents);
+    expect(hiddenAxis.ticks.map((t) => t.valueCents)).toEqual(shownAxis.ticks.map((t) => t.valueCents));
+    expect(hiddenAxis.ticks.every((t) => t.label === "")).toBe(true);
+    const visible = JSON.stringify([plan.hidden.cards.map((x) => [x.balance, x.atWithdrawal, x.parts.map((p) => p.text)]), plan.hidden.together, plan.hidden.chart.readout, plan.hidden.chart.table.rows]);
+    expect(visible).not.toMatch(/\$\d/);
+    const spoken = [
+      ...people.flatMap((p, i) => {
+        const card = personCard(p, h.people[i]!, today, zone, "hidden");
+        return [card.balanceDescription, card.atWithdrawalSpoken, ...card.parts.map((x) => x.spoken), balanceSpoken(p, "hidden"), paySpoken(p, "hidden")];
+      }),
+      income(h, r.settings, "hidden")!.amountsDescription,
+      income(h, r.settings, "hidden")!.liveDescription,
+      chartReadoutSpoken(c, people, "hidden"),
+      chartDescription(c, people, "hidden"),
+      ...chartSeries(c, people, "hidden").scrubSpoken,
+      ...chartTable(c, people, "hidden").spokenRows,
+    ];
+    const t = together(people, h, "hidden");
+    if (t) spoken.push(t.balanceTodaySpoken, t.sumAtStartsSpoken, ...t.parts.map((x) => x.spoken));
+    for (const s of spoken) {
+      expect(s).not.toMatch(/\$\d/);
+      expect(s).not.toContain("•");
+    }
   });
 
   it("each person's editors", () => {
@@ -139,7 +197,10 @@ describe.each(golden.plans)("plan: $name", (plan) => {
       const proj = h.people[i]!;
       const range = stopRange(p, today);
       expect(ageTodayText(p, today)).toBe(e.ageToday);
-      expect(payText(p)).toBe(e.payText);
+      expect(payText(p, "shown")).toBe(e.payText);
+      expect(paySpoken(p, "shown")).toBe(e.paySpoken);
+      expect(balanceText(p, "shown")).toBe(e.balanceRowText);
+      expect(balanceSpoken(p, "shown")).toBe(e.balanceSpoken);
       expect(withdrawalAgeStepper(p, proj, today)).toEqual(e.withdrawalAgeStepper);
       expect(yearsStepper(p)).toEqual(e.yearsStepper);
       expect(withdrawalStartsAtAge(p.birthMonth, p.withdrawalAge, proj)).toBe(e.withdrawalStartsAtAge);
@@ -198,7 +259,7 @@ describe.each(golden.pay)("pay form $form.salaryText / $form.contributionText", 
     expect({ salary: v.form.salaryError, contribution: v.form.contributionError, match: v.form.matchError, matchUpTo: v.form.matchUpToError, pension: v.form.pensionError }).toEqual(c.errors);
     expect(v.values).toEqual(c.values);
     expect(paySummary(form)).toBe(c.summary);
-    expect(v.values ? payText(v.values) : null).toBe(c.payText);
+    expect(v.values ? payText(v.values, "shown") : null).toBe(c.payText);
   });
 });
 

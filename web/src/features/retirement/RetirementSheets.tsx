@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import { useState } from "react";
 import type { RetirementPerson, RetirementPlan, RetirementProjection, RetirementWriter, PersonChange } from "@/data/retirement";
 import { useRetirementPreview, zeroedPerson } from "@/data/retirement";
-import { formatMoney, monthShort } from "@/display";
+import { monthShort } from "@/display";
 import {
   ageTodayText,
   birthRange,
@@ -18,6 +18,9 @@ import {
   payFormFrom,
   paySummary,
   payText,
+  paySpoken,
+  balanceText,
+  balanceSpoken,
   percentProblem,
   percentText,
   RETIREMENT,
@@ -37,6 +40,7 @@ import {
   amountText,
   type RetirementPayForm,
 } from "@/display/retirement";
+import { HIDDEN_AMOUNTS, type AmountVisibility } from "@/display/hiddenAmounts";
 import { Button, ConfirmDialog, FilterChip, ListCard, MonthGridPicker, NavigationRow, Sheet, TextField } from "@/ui";
 import { BalanceField, NameField, PayFields, WithdrawalAgeField, WithdrawalFixBox, YearsField } from "./RetirementFields";
 import { RETIREMENT_WORDS as W } from "./strings";
@@ -115,6 +119,8 @@ export function RetirementSheets({
   onClose,
   onCloseAll,
   onError,
+  visibility,
+  deleteVisibility,
 }: {
   sheet: RetirementSheet | null;
   /** The answers as shown (saved, plus saves on their way). */
@@ -129,11 +135,15 @@ export function RetirementSheets({
   /** Close everything (a deleted person's settings can't stay open). */
   onCloseAll: () => void;
   onError: (message: string) => void;
+  /** Hide balances: a person's settings rows (Balance today, Pay) follow that person's peek. Editors show real values. */
+  visibility: (personId: string) => AmountVisibility;
+  /** The delete dialog's income: masked whenever Hide balances is on (reaching Delete isn't a peek). */
+  deleteVisibility: AmountVisibility;
 }) {
   const [deleting, setDeleting] = useState(false);
   const person = sheet && "id" in sheet ? (plan.people.find((p) => p.id === sheet.id) ?? null) : null;
   const proj = person ? (projection?.people.find((r) => r.personId === person.id) ?? null) : null;
-  const deleteBody = useDeleteBody(sheet?.kind === "delete" ? sheet.id : null, plan);
+  const deleteBody = useDeleteBody(sheet?.kind === "delete" ? sheet.id : null, plan, deleteVisibility);
 
   const save = (id: string, change: PersonChange) => {
     void writer.updatePerson(id, change).then((r) => {
@@ -208,11 +218,12 @@ export function RetirementSheets({
 
   switch (sheet.kind) {
     case "settings": {
-      const rows: { field: PersonField; title: string; value: string }[] = [
-        { field: "balance", title: W.balanceToday, value: formatMoney(person.balanceCents) },
+      const v = visibility(person.id);
+      const rows: { field: PersonField; title: string; value: string; spoken?: string }[] = [
+        { field: "balance", title: W.balanceToday, value: balanceText(person, v), spoken: `${W.balanceToday}, ${balanceSpoken(person, v)}` },
         { field: "name", title: W.name, value: person.name },
         { field: "birth", title: W.birthDate, value: W.birthValue(monthShort(person.birthMonth), ageTodayText(person, today)) },
-        { field: "pay", title: W.pay, value: payText(person) },
+        { field: "pay", title: W.pay, value: payText(person, v), spoken: `${W.pay}, ${paySpoken(person, v)}` },
         { field: "stop", title: W.stopsWorking, value: monthShort(person.stopWorkMonth) },
         ...(proj
           ? [
@@ -226,7 +237,13 @@ export function RetirementSheets({
           <div className={styles.settings}>
             <ListCard>
               {rows.map((r) => (
-                <NavigationRow key={r.field} title={r.title} subtitle={r.value} onClick={() => onSheet(fieldSheet(person, r.field))} />
+                <NavigationRow
+                  key={r.field}
+                  title={r.title}
+                  subtitle={r.value}
+                  accessibilityLabel={v === "hidden" ? r.spoken : undefined}
+                  onClick={() => onSheet(fieldSheet(person, r.field))}
+                />
               ))}
             </ListCard>
             <ListCard>
@@ -402,6 +419,7 @@ export function RetirementSheets({
           }}
           title={W.deleteTitle(person.name)}
           body={plan.people.length < 2 ? W.deleteBodyLast : deleteBody ? W.deleteBody(deleteBody) : W.deleteBodyWaiting}
+          bodySpoken={plan.people.length >= 2 && deleteVisibility === "hidden" ? W.deleteBody(HIDDEN_AMOUNTS.SPOKEN) : undefined}
           confirmLabel={W.delete}
           dismissLabel={W.cancel}
           destructive
@@ -435,9 +453,12 @@ function SaveButton({ form }: { form: string }) {
  * The delete dialog's "Household income drops to $4,429 a month": the server's preview of the plan with this person's
  * money at $0 (their share of the household's income is then nothing). Null while it loads, or with one person.
  */
-function useDeleteBody(id: string | null, plan: RetirementPlan): string | null {
-  const body = id && plan.people.length > 1 ? { people: [zeroedPerson(id)] } : null;
+function useDeleteBody(id: string | null, plan: RetirementPlan, visibility: AmountVisibility): string | null {
+  // Masked: no preview is asked for, and the dialog says "$••••" at once.
+  const masked = visibility === "hidden";
+  const body = id && plan.people.length > 1 && !masked ? { people: [zeroedPerson(id)] } : null;
   const preview = useRetirementPreview(body, { immediate: true });
+  if (masked) return id && plan.people.length > 1 ? HIDDEN_AMOUNTS.TEXT : null;
   const cents = preview.data?.projection?.spendDownMonthly.afterTaxCents;
   return body && cents !== undefined ? retirementMoney(cents) : null;
 }

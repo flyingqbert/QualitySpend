@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { partShares, type RetirementLane, type RetirementPartDisplay, type RetirementPartKind, type RetirementPersonCardDisplay, type RetirementTogetherDisplay } from "@/display/retirement";
-import { Card, Icon, IconButton } from "@/ui";
+import { Card, Icon, IconButton, PeekAnnouncement, PeekButton } from "@/ui";
 import { personColor, PersonSwatch } from "./PersonSwatch";
 import { RETIREMENT_WORDS as W } from "./strings";
 import { useSize } from "./useSize";
@@ -18,12 +18,18 @@ export function PersonCard({
   lane,
   onSettings,
   onBalance,
+  peek,
+  balanceSpoken,
 }: {
   position: number;
   card: RetirementPersonCardDisplay;
   lane: RetirementLane;
   onSettings: () => void;
   onBalance: () => void;
+  /** Hide balances: the Eye in the header, left of Settings. */
+  peek?: Peek;
+  /** The balance as read when a peek is announced. */
+  balanceSpoken: string;
 }) {
   const color = personColor(position);
   const headId = useId();
@@ -35,8 +41,12 @@ export function PersonCard({
           <span>{card.name}</span>
           <span className={styles.personAge}>{card.age}</span>
         </h2>
-        <IconButton icon="Settings" label={W.settingsLabel(card.name)} onClick={onSettings} />
+        <span className={styles.personActions}>
+          {peek ? <PeekButton peeking={peek.peeking} onClick={peek.onToggle} /> : null}
+          <IconButton icon="Settings" label={W.settingsLabel(card.name)} onClick={onSettings} />
+        </span>
       </div>
+      {peek ? <PeekAnnouncement text={peek.peeking ? `${card.name}, ${W.balanceToday} ${balanceSpoken}. ${card.atWithdrawalSpoken}.` : null} /> : null}
       <button type="button" className={styles.balanceRow} aria-label={card.balanceDescription} onClick={onBalance}>
         <span className={styles.balanceLabel}>{W.balanceToday}</span>
         {/* The chevron stays with the amount when large text wraps the row. */}
@@ -47,36 +57,49 @@ export function PersonCard({
       </button>
       <Timeline lane={lane} color={color} card={card} />
       <p className={styles.caption}>{card.phaseCaption}</p>
-      <AtRow label={card.atWithdrawalLabel} amount={card.atWithdrawal} />
+      <AtRow label={card.atWithdrawalLabel} amount={card.atWithdrawal} spoken={card.atWithdrawalSpoken} />
       <PartsBar parts={card.parts} color={color} />
       <PartsLegend parts={card.parts} color={color} label={W.whereFrom} />
     </Card>
   );
 }
 
-/** "At withdrawals, Sep 2039 … $2,387,672" (wraps at large text). */
-function AtRow({ label, sub, amount }: { label: string; sub?: string; amount: string }) {
+/** A group's Eye: whether it peeks, and its toggle. */
+export interface Peek {
+  peeking: boolean;
+  onToggle: () => void;
+}
+
+/** "At withdrawals, Sep 2039 … $2,387,672" (wraps at large text); read as [spoken] (a masked amount says "hidden"). */
+function AtRow({ label, sub, amount, spoken }: { label: string; sub?: string; amount: string; spoken: string }) {
   return (
     <div className={styles.atRow}>
+      <span className="visually-hidden">{spoken}</span>
+      <span aria-hidden="true" className={styles.atRowVisual}>
       <span>
         <span className={styles.atLabel}>{label}</span>
         {sub ? <span className={styles.atSub}>{sub}</span> : null}
       </span>
       <span className={`${styles.atAmount} num`}>{amount}</span>
+      </span>
     </div>
   );
 }
 
 /** Together (2 people, read only): today's combined balance, the sum at each start, and where it comes from. */
-export function TogetherCard({ together }: { together: RetirementTogetherDisplay }) {
+export function TogetherCard({ together, peek }: { together: RetirementTogetherDisplay; peek?: Peek }) {
   const headId = useId();
   return (
     <Card as="section" aria-labelledby={headId}>
-      <h2 id={headId} className={styles.togetherTitle}>
-        {W.together}
-      </h2>
-      <AtRow label={W.balanceToday} amount={together.balanceToday} />
-      <AtRow label={W.sumAtStarts} sub={together.starts} amount={together.sumAtStarts} />
+      <div className={peek ? styles.togetherHead : undefined}>
+        <h2 id={headId} className={styles.togetherTitle}>
+          {W.together}
+        </h2>
+        {peek ? <PeekButton peeking={peek.peeking} onClick={peek.onToggle} /> : null}
+      </div>
+      {peek ? <PeekAnnouncement text={peek.peeking ? `${together.balanceTodaySpoken}. ${together.sumAtStartsSpoken}.` : null} /> : null}
+      <AtRow label={W.balanceToday} amount={together.balanceToday} spoken={together.balanceTodaySpoken} />
+      <AtRow label={W.sumAtStarts} sub={together.starts} amount={together.sumAtStarts} spoken={together.sumAtStartsSpoken} />
       <PartsBar parts={together.parts} color="var(--muted)" />
       <PartsLegend parts={together.parts} color="var(--muted)" label={W.whereFromTogether} />
     </Card>
@@ -191,7 +214,8 @@ function PartsLegend({ parts, color, label }: { parts: readonly RetirementPartDi
       {parts.map((p) => (
         <li key={p.kind}>
           <PartSwatch kind={p.kind} color={color} />
-          <span className={styles.legendText}>
+          <span className="visually-hidden">{p.spoken}</span>
+          <span className={styles.legendText} aria-hidden="true">
             <span>{p.label}</span> <strong className="num">{p.text}</strong>
           </span>
         </li>

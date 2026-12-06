@@ -1,6 +1,7 @@
 import { ago, daysLeftText } from "./dates";
 import { formatMoney, formatMoneyShort } from "./money";
 import { accountDisplayName } from "./transactions";
+import { HIDDEN_AMOUNTS, type AmountVisibility } from "./hiddenAmounts";
 
 /**
  * Ports of the `:shared` words Overview shows (display/BudgetDisplay.kt, GoalDisplay.kt, RetirementDisplay.kt,
@@ -209,9 +210,23 @@ export interface RetirementOverviewDisplay {
   description: string;
 }
 
-/** `RetirementDisplay.overview`, from the server's projection; null before anyone is added (the set-up card). */
-export function retirementOverview(projection: RetirementProjectionLike | null): RetirementOverviewDisplay | null {
+/**
+ * `RetirementDisplay.overview`, from the server's projection; null before anyone is added (the set-up card). Hidden
+ * (Hide balances): "$••••" and "$••••/mo", spoken "hidden"; the real amounts are never worded.
+ */
+export function retirementOverview(projection: RetirementProjectionLike | null, visibility: AmountVisibility): RetirementOverviewDisplay | null {
   if (!projection) return null;
+  if (visibility === "hidden") {
+    const year = projection.fullFromMonth?.slice(0, 4) ?? null;
+    const starting = year ? ` starting in ${year}` : "";
+    return {
+      title: "Retirement savings today",
+      balance: HIDDEN_AMOUNTS.TEXT,
+      monthly: HIDDEN_AMOUNTS.PER_MONTH,
+      rest: `after tax${starting}`,
+      description: `Retirement savings today ${HIDDEN_AMOUNTS.SPOKEN}, income ${HIDDEN_AMOUNTS.SPOKEN} a month after tax${year ? `, starting in ${year}` : ""}. Open Retirement`,
+    };
+  }
   const balance = formatMoney(projection.balanceTodayCents);
   const monthly = retirementDollars(projection.spendDownMonthly.afterTaxCents);
   const year = projection.fullFromMonth?.slice(0, 4) ?? null;

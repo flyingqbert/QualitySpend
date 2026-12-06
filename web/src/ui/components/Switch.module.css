@@ -38,3 +38,5 @@
 .description { font-size: var(--t-caption); color: var(--muted); }
 .note { display: flex; align-items: center; gap: var(--s-1); margin-top: 2px; font-size: var(--t-caption); color: var(--ink); }
 .noteIcon { flex: none; color: var(--muted); }
+/* Leading icon: top-aligned with the label when the description wraps (matches NavigationRow's 20px icon). */
+.icon { flex: none; align-self: flex-start; margin-top: 2px; }

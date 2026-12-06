@@ -16,7 +16,8 @@ import {
   typeLabel,
   type SetAsideBreakdown,
 } from "@/display";
-import { Button, Card, LabeledSwitch, ListCard, MoneyField, OverByText, Sheet, useToast } from "@/ui";
+import type { AmountPeek } from "@/shell/hideBalances";
+import { Button, Card, LabeledSwitch, ListCard, MoneyField, OverByText, PeekButton, Sheet, useToast } from "@/ui";
 import { ACCOUNTS } from "./strings";
 import styles from "./AccountsScreen.module.css";
 
@@ -32,7 +33,18 @@ function useAccountSwitch() {
  * aside and Free to spend, Show in QualitySpend, Count in Overview & budgets, and (cards and credit lines) a typed-in
  * credit limit. Switches apply at once (no Done: the header's Close shuts it); the limit saves with Save limit or Enter.
  */
-export function AccountSettingsSheet({ account, onClose, shownCount }: { account: Account | null; onClose: () => void; shownCount: number }) {
+export function AccountSettingsSheet({
+  account,
+  onClose,
+  shownCount,
+  peek,
+}: {
+  account: Account | null;
+  onClose: () => void;
+  shownCount: number;
+  /** Hide balances: the Accounts screen's peek (one group at a time across rows and this breakdown). */
+  peek: AmountPeek<string>;
+}) {
   return (
     <Sheet
       open={account !== null}
@@ -43,19 +55,23 @@ export function AccountSettingsSheet({ account, onClose, shownCount }: { account
       subtitle={account ? typeLabel(account) : undefined}
       variant="panel"
     >
-      {account ? <AccountSettings account={account} shownCount={shownCount} /> : null}
+      {account ? <AccountSettings account={account} shownCount={shownCount} peek={peek} /> : null}
     </Sheet>
   );
 }
 
 /** The panel's inside (also drawn inline by tests). */
-export function AccountSettings({ account: a, shownCount }: { account: Account; shownCount: number }) {
+export function AccountSettings({ account: a, shownCount, peek }: { account: Account; shownCount: number; peek: AmountPeek<string> }) {
   const setSwitch = useAccountSwitch();
-  const breakdown = setAsideBreakdown(a);
+  const group = breakdownGroup(a.id);
+  // Masked unless the pref is off or this breakdown peeks: the real lines are never worded while hidden.
+  const breakdown = setAsideBreakdown(a, peek.visibility(group));
   const locked = a.shown && shownCount <= 1;
   return (
     <div className={styles.settings}>
-      {breakdown ? <BreakdownCard breakdown={breakdown} /> : null}
+      {breakdown ? (
+        <BreakdownCard breakdown={breakdown} peek={peek.masked ? { peeking: peek.peeking === group, onToggle: () => peek.toggle(group) } : undefined} />
+      ) : null}
       <ListCard>
         <div className={styles.switchRow}>
           <LabeledSwitch
@@ -132,14 +148,25 @@ function CreditLimit({ account: a }: { account: Account }) {
   );
 }
 
+/** The peek group of an account's settings breakdown (its row is `account:{id}`). */
+export const breakdownGroup = (accountId: string) => `breakdown:${accountId}`;
+
 /**
  * The balance, then what's taken off it (pending, each savings goal: muted, in parentheses), a hairline, then Free to
- * spend: the lines add up. Below $0 it uses the warning style with icon and words. Read as one sentence.
+ * spend: the lines add up. Below $0 it uses the warning style with icon and words. Read as one sentence. With Hide
+ * balances on, [peek] adds the Eye beside the Balance line; a peek announces the real sentence once (masking is silent).
  */
-export function BreakdownCard({ breakdown: b }: { breakdown: SetAsideBreakdown }) {
+export function BreakdownCard({ breakdown: b, peek }: { breakdown: SetAsideBreakdown; peek?: { peeking: boolean; onToggle: () => void } }) {
   return (
     <Card>
-      <p className="visually-hidden">{b.accessibilityText}</p>
+      {/* One copy at a time: a peek moves the sentence into the live region (announced once); masking is silent. */}
+      {peek?.peeking ? null : <p className="visually-hidden">{b.accessibilityText}</p>}
+      {peek ? (
+        <p className="visually-hidden" aria-live="polite">
+          {peek.peeking ? b.accessibilityText : ""}
+        </p>
+      ) : null}
+      <div className={peek ? styles.breakdownPeek : undefined}>
       <div aria-hidden="true" className={styles.breakdown}>
         {b.lines.map((l, i) => (
           <div key={i} className={`${styles.breakdownLine} ${l.kind === "balance" ? "" : styles.mutedText}`}>
@@ -152,6 +179,8 @@ export function BreakdownCard({ breakdown: b }: { breakdown: SetAsideBreakdown }
           <span className={`num ${b.over ? styles.warningText : ""}`}>{b.freeText}</span>
         </div>
         {b.overText ? <OverByText strong={false}>{b.overText}</OverByText> : null}
+      </div>
+      {peek ? <PeekButton peeking={peek.peeking} onClick={peek.onToggle} className={styles.breakdownEye} /> : null}
       </div>
     </Card>
   );

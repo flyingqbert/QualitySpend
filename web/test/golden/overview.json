@@ -1821,6 +1821,13 @@
         "monthly": "$12,826/mo",
         "rest": "after tax starting in 2041",
         "description": "Retirement savings today $1,424,373.39. $12,826 a month after tax starting in 2041. Open Retirement"
+      },
+      "overviewHidden": {
+        "title": "Retirement savings today",
+        "balance": "$••••",
+        "monthly": "$••••/mo",
+        "rest": "after tax starting in 2041",
+        "description": "Retirement savings today hidden, income hidden a month after tax, starting in 2041. Open Retirement"
       }
     },
     {
@@ -2354,6 +2361,13 @@
         "monthly": "$8,396/mo",
         "rest": "after tax starting in 2039",
         "description": "Retirement savings today $1,007,700.58. $8,396 a month after tax starting in 2039. Open Retirement"
+      },
+      "overviewHidden": {
+        "title": "Retirement savings today",
+        "balance": "$••••",
+        "monthly": "$••••/mo",
+        "rest": "after tax starting in 2039",
+        "description": "Retirement savings today hidden, income hidden a month after tax, starting in 2039. Open Retirement"
       }
     },
     {
@@ -2366,7 +2380,8 @@
         "people": [],
         "projection": null
       },
-      "overview": null
+      "overview": null,
+      "overviewHidden": null
     }
   ],
   "dollars": [
