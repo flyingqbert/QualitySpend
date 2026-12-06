@@ -57,6 +57,7 @@ import com.qualityspend.shared.api.RuleWithResult
 import com.qualityspend.shared.api.SavingsEntryPage
 import com.qualityspend.shared.api.SavingsGoalDto
 import com.qualityspend.shared.api.SetBudgetRequest
+import com.qualityspend.shared.api.SignOutOthersRequest
 import com.qualityspend.shared.api.SignOutOthersResponse
 import com.qualityspend.shared.api.SplitsRequest
 import com.qualityspend.shared.api.SyncResultDto
@@ -123,9 +124,13 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
         "DELETE", "/v1/me",
         "Delete the account: ends every bank connection at Plaid and deletes all of the person's data (a family member: only themselves; an owner with members: the family's data)",
     ),
-    Endpoint("GET", "/v1/devices", "Signed-in devices", response = serializer<List<DeviceDto>>()),
+    Endpoint("GET", "/v1/devices", "Signed-in devices (drops devices idle 60+ days)", response = serializer<List<DeviceDto>>()),
     Endpoint("DELETE", "/v1/devices/{id}", "Sign one device out"),
-    Endpoint("POST", "/v1/devices/sign-out-others", "Sign out every other device", response = serializer<SignOutOthersResponse>()),
+    Endpoint(
+        "POST", "/v1/devices/sign-out-others",
+        "Sign out every other device, or only one platform's (optional body `{platform}`; no body, `{}` or a null platform: all others)",
+        request = serializer<SignOutOthersRequest>(), response = serializer<SignOutOthersResponse>(), requestOptional = true,
+    ),
 
     // ---------- Family (the signed-in person's family; data stays owned by the owner)
     Endpoint("GET", "/v1/family", "The caller's role, the owner, members and (owner only) pending invites", response = serializer<FamilyDto>()),

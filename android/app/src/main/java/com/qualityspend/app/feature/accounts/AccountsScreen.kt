@@ -54,6 +54,14 @@ import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
 import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
 import com.qualityspend.app.ui.designsystem.components.QsTopBar
 import com.qualityspend.app.ui.designsystem.components.SkeletonCard
+import com.qualityspend.app.ui.designsystem.components.SkeletonList
+import com.qualityspend.app.ui.designsystem.components.HelperText
+import com.qualityspend.shared.core.DevicePolicy
+import com.qualityspend.shared.display.DeviceEntry
+import com.qualityspend.shared.display.DeviceRowDisplay
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.Dp
 import com.qualityspend.app.ui.designsystem.components.SyncRefreshBox
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
@@ -88,23 +96,26 @@ fun AccountsRoute(
     state.deleteAccount?.let { DeleteAccountSheet(it, vm::onAction) }
     state.accountSettings?.let { AccountSettingsSheet(it, vm::onAction) }
 
-    when (val target = state.confirmSignOut) {
-        SignOutTarget.ThisDevice -> QsConfirmDialog(
-            title = stringResource(R.string.accounts_sign_out_this_title),
-            body = stringResource(R.string.accounts_sign_out_this_body),
-            confirmLabel = stringResource(R.string.accounts_sign_out),
-            onConfirm = { vm.onAction(AccountsAction.ConfirmSignOut) },
-            onDismiss = { vm.onAction(AccountsAction.DismissSignOut) },
-        )
-        is SignOutTarget.OtherDevice -> QsConfirmDialog(
-            title = stringResource(R.string.accounts_sign_out_other_title, target.name),
-            body = stringResource(R.string.accounts_sign_out_other_body),
-            confirmLabel = stringResource(R.string.accounts_sign_out),
-            onConfirm = { vm.onAction(AccountsAction.ConfirmSignOut) },
-            onDismiss = { vm.onAction(AccountsAction.DismissSignOut) },
-        )
-        null -> Unit
+    state.confirmSignOut?.let { SignOutConfirmDialog(it, vm::onAction) }
+}
+
+/** Every sign-out asks first. [inline]: drawn in place (Paparazzi) instead of as a dialog window. */
+@Composable
+internal fun SignOutConfirmDialog(target: SignOutTarget, onAction: (AccountsAction) -> Unit, inline: Boolean = false) {
+    val (title, body) = when (target) {
+        SignOutTarget.ThisDevice -> stringResource(R.string.accounts_sign_out_this_title) to stringResource(R.string.accounts_sign_out_this_body)
+        is SignOutTarget.OtherDevice -> stringResource(R.string.accounts_sign_out_other_title, target.name) to stringResource(R.string.accounts_sign_out_other_body)
+        is SignOutTarget.Platform -> target.bulk.confirmTitle to stringResource(R.string.accounts_sign_out_group_body)
+        is SignOutTarget.AllOthers -> target.bulk.confirmTitle to stringResource(R.string.accounts_sign_out_others_body)
     }
+    QsConfirmDialog(
+        title = title,
+        body = body,
+        confirmLabel = stringResource(R.string.accounts_sign_out),
+        onConfirm = { onAction(AccountsAction.ConfirmSignOut) },
+        onDismiss = { onAction(AccountsAction.DismissSignOut) },
+        inline = inline,
+    )
 }
 
 /** m-accounts. Stateless: previews and Paparazzi render this. */
@@ -292,21 +303,7 @@ internal fun SettingsCard(
             trailing = state.familyPeople?.takeIf { it > 1 }?.let { pluralStringResource(R.plurals.family_row_people, it, it) },
         )
         QsDivider()
-        ExpandableNavigationRow(
-            title = stringResource(R.string.accounts_devices),
-            expanded = state.devicesExpanded,
-            onToggle = { onAction(AccountsAction.ToggleDevices) },
-            icon = QsIcons.Devices,
-            trailing = state.devices.takeIf { it.isNotEmpty() }?.size?.toString(),
-        ) {
-            Column(Modifier.padding(start = 48.dp, end = 8.dp, bottom = 8.dp)) {
-                state.devices.forEachIndexed { i, d ->
-                    // The current device has no button here: "Sign out of this device" is right below.
-                    DeviceRow(d, onSignOut = if (d.current) null else ({ onAction(AccountsAction.RequestSignOut(SignOutTarget.OtherDevice(d.id, d.name))) }))
-                    if (i < state.devices.lastIndex) QsDivider()
-                }
-            }
-        }
+        DevicesSection(state, onAction)
         QsDivider()
         NavigationRow(
             stringResource(R.string.accounts_sign_out_this),
@@ -317,20 +314,112 @@ internal fun SettingsCard(
     }
 }
 
+/** Settings card's "Signed-in devices" row and, open, its devices (count = every device shown, this one included). */
 @Composable
-private fun DeviceRow(model: DeviceRowModel, onSignOut: (() -> Unit)?) {
-    val c = QsTheme.colors
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+internal fun DevicesSection(state: AccountsUiState, onAction: (AccountsAction) -> Unit) {
+    ExpandableNavigationRow(
+        title = stringResource(R.string.accounts_devices),
+        expanded = state.devicesExpanded,
+        onToggle = { onAction(AccountsAction.ToggleDevices) },
+        icon = QsIcons.Devices,
+        trailing = state.devices?.total?.takeIf { it > 0 }?.toString(),
     ) {
-        Column(Modifier.weight(1f).heightIn(min = 48.dp).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.Center) {
-            Text(model.name, style = QsTheme.type.label, color = c.ink)
-            Text(model.subtitle, style = QsTheme.type.caption, color = c.muted)
+        DevicesExpansion(state, onAction)
+    }
+}
+
+/** Device rows start under the header's title. */
+private val DeviceInset = 48.dp
+
+/**
+ * "Signed-in devices" expanded (design/signed-in-devices/grouping.md §2): this device first, then single devices and
+ * platform groups newest first, the 60-day note, and "Sign out all other devices" with 2+ others.
+ */
+@Composable
+private fun DevicesExpansion(state: AccountsUiState, onAction: (AccountsAction) -> Unit) {
+    val list = state.devices
+    // Rows inside an open group sit deeper (64dp); at 1.5× they line up with the group header to keep width.
+    val nested = if (isLargeFontScale()) DeviceInset else 64.dp
+    fun request(target: SignOutTarget) = onAction(AccountsAction.RequestSignOut(target))
+    Column(Modifier.fillMaxWidth()) {
+        state.devicesError?.let {
+            InlineErrorBanner(it, Modifier.padding(start = DeviceInset, end = 12.dp, top = 4.dp, bottom = 8.dp), onRetry = { onAction(AccountsAction.RetryDevices) })
         }
+        if (list == null) {
+            if (state.devicesLoading) SkeletonList(rows = 2, modifier = Modifier.padding(start = DeviceInset, end = 12.dp, bottom = 12.dp))
+            return@Column
+        }
+        list.current?.let {
+            // No button: "Sign out of this device" is the card's last row.
+            DeviceRow(it, indent = DeviceInset, onSignOut = null)
+            QsDivider(startIndent = DeviceInset)
+        }
+        list.entries.forEach { entry ->
+            when (entry) {
+                is DeviceEntry.Single -> DeviceRow(entry.row, indent = DeviceInset, onSignOut = { request(SignOutTarget.OtherDevice(entry.row.id, entry.row.name)) })
+                is DeviceEntry.Group -> ExpandableNavigationRow(
+                    title = entry.title,
+                    subtitle = entry.subtitle,
+                    expanded = entry.platform in state.expandedDeviceGroups,
+                    onToggle = { onAction(AccountsAction.ToggleDeviceGroup(entry.platform)) },
+                    contentPadding = PaddingValues(start = DeviceInset, end = 12.dp),
+                ) {
+                    entry.rows.forEach { row ->
+                        DeviceRow(row, indent = nested, onSignOut = { request(SignOutTarget.OtherDevice(row.id, row.name)) })
+                        QsDivider(startIndent = nested)
+                    }
+                    // NavigationRow pads its icon 16dp in; this puts the icon at the rows' inset.
+                    NavigationRow(
+                        entry.signOutAll.rowLabel,
+                        { request(SignOutTarget.Platform(entry.signOutAll)) },
+                        modifier = Modifier.padding(start = nested - 16.dp),
+                        icon = QsIcons.SignOut,
+                        showChevron = false,
+                    )
+                }
+            }
+            QsDivider(startIndent = DeviceInset)
+        }
+        HelperText(
+            stringResource(R.string.accounts_devices_idle_note, DevicePolicy.IDLE_DAYS),
+            Modifier.padding(start = DeviceInset - 4.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+        )
+        list.signOutOthers?.let { bulk ->
+            // Ink, like "Sign out of this device": danger is only for what can't be undone.
+            NavigationRow(bulk.rowLabel, { request(SignOutTarget.AllOthers(bulk)) }, icon = QsIcons.SignOut, showChevron = false)
+        }
+    }
+}
+
+/**
+ * One device: name and "iOS · active 3 hours ago", and Sign out unless it's this device. TalkBack reads the text as
+ * one item; the button says which device ([DeviceRowDisplay.signOutLabel], with its activity when names can repeat).
+ * At 1.5× the button moves under the text, start-aligned.
+ */
+@Composable
+private fun DeviceRow(row: DeviceRowDisplay, indent: Dp, onSignOut: (() -> Unit)?) {
+    val c = QsTheme.colors
+    val text = @Composable { m: Modifier ->
+        Column(m.heightIn(min = 48.dp).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.Center) {
+            Text(row.name, style = QsTheme.type.label, color = c.ink)
+            Text(row.subtitle, style = QsTheme.type.caption, color = c.muted)
+        }
+    }
+    val button = @Composable {
         if (onSignOut != null) {
-            QsSecondaryButton(stringResource(R.string.accounts_sign_out), onSignOut, size = QsButtonSize.Small, accessibilityLabel = stringResource(R.string.accounts_sign_out_device, model.name))
+            QsSecondaryButton(stringResource(R.string.accounts_sign_out), onSignOut, size = QsButtonSize.Small, accessibilityLabel = row.signOutLabel)
+        }
+    }
+    val padding = Modifier.fillMaxWidth().padding(start = indent, end = 8.dp, top = 4.dp, bottom = 4.dp)
+    if (isLargeFontScale() && onSignOut != null) {
+        Column(padding) {
+            text(Modifier.fillMaxWidth())
+            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) { button() }
+        }
+    } else {
+        Row(padding, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            text(Modifier.weight(1f))
+            button()
         }
     }
 }

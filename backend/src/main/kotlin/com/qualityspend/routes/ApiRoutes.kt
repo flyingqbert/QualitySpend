@@ -34,12 +34,17 @@ import com.qualityspend.shared.api.DevResetRequest
 import com.qualityspend.shared.api.RuleRequest
 import com.qualityspend.shared.api.RuleWithResult
 import com.qualityspend.shared.api.SetBudgetRequest
+import com.qualityspend.shared.api.SignOutOthersRequest
 import com.qualityspend.shared.api.SignOutOthersResponse
 import com.qualityspend.shared.api.SplitsRequest
 import com.qualityspend.shared.api.TransactionUpdate
 import com.qualityspend.shared.api.UpdateCategoryRequest
 import com.qualityspend.toUuidOr400
 import com.qualityspend.ApiException
+import com.qualityspend.ClientPlatform
+import com.qualityspend.apiJson
+import kotlinx.serialization.SerializationException
+import io.ktor.server.request.receiveText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.header
@@ -105,8 +110,21 @@ private fun Route.accountRoutes(s: Services) {
         s.users.revokeDevice(call.ctx.personId, call.idParam())
         call.respond(HttpStatusCode.NoContent)
     }
+    // No body, an empty body, {} or {"platform":null}: every other device. A known platform: only those.
+    // Malformed JSON is a 400 (never "all"); an unknown or blank platform is a 400 on `platform`.
     post("/devices/sign-out-others") {
-        val n = s.users.revokeOtherDevices(call.ctx.personId, call.ctx.deviceId)
+        val req = call.receiveText().takeIf { it.isNotBlank() }?.let { text ->
+            try {
+                apiJson.decodeFromString(SignOutOthersRequest.serializer(), text)
+            } catch (e: SerializationException) {
+                throw badRequest("The request body isn't valid JSON for this request")
+            }
+        }
+        val platform = req?.platform?.let { raw ->
+            ClientPlatform.parse(raw)?.takeIf { it != ClientPlatform.Other }
+                ?: throw badRequest("platform must be ios, android or web", field = "platform")
+        }
+        val n = s.users.revokeOtherDevices(call.ctx.personId, call.ctx.deviceId, platform)
         call.respond(SignOutOthersResponse(n))
     }
 }

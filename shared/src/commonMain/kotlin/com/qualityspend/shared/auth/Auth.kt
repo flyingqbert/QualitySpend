@@ -11,7 +11,21 @@ class DevAuthProvider(private val name: String) : AuthProvider {
     override suspend fun token(forceRefresh: Boolean): String = "dev-$name"
 }
 
-enum class DevicePlatform(val header: String) { Android("android"), Ios("ios"), Web("web") }
+/**
+ * The platforms a device can be (sent as X-Device-Platform). Locked to the server's `ClientPlatform` minus `Other`
+ * by a backend test, so the two lists can't drift.
+ */
+enum class DevicePlatform(val header: String) {
+    Android("android"), Ios("ios"), Web("web");
+
+    companion object {
+        /** A device's `platform` from the API; null for null, blank or a value this build doesn't know. */
+        fun fromWire(raw: String?): DevicePlatform? {
+            val v = raw?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
+            return entries.firstOrNull { it.header == v }
+        }
+    }
+}
 
 /** Sent as X-Device-Id / X-Device-Name / X-Device-Platform so one device can be signed out alone. */
 data class DeviceInfo(val id: String, val name: String, val platform: DevicePlatform)

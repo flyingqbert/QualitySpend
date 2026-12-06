@@ -19,5 +19,33 @@
     "platform": "ios",
     "lastActiveAt": "2026-11-28T18:00:00Z",
     "current": false
+  },
+  {
+    "id": "device-safari",
+    "displayName": "Safari on iPhone",
+    "platform": "web",
+    "lastActiveAt": "2026-11-25T21:00:00Z",
+    "current": false
+  },
+  {
+    "id": "device-tablet",
+    "displayName": "Pixel Tablet",
+    "platform": "android",
+    "lastActiveAt": "2026-11-25T21:00:00Z",
+    "current": false
+  },
+  {
+    "id": "device-chrome-old",
+    "displayName": "Chrome on Mac",
+    "platform": "web",
+    "lastActiveAt": "2026-11-16T21:00:00Z",
+    "current": false
+  },
+  {
+    "id": "device-firefox",
+    "displayName": "Firefox on Windows",
+    "platform": "web",
+    "lastActiveAt": "2026-10-18T21:00:00Z",
+    "current": false
   }
 ]

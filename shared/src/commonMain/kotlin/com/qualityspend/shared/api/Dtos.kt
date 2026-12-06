@@ -424,6 +424,13 @@ data class SetBudgetRequest(val amountCents: Long?)
 
 // ---------- Small results ----------
 
+/**
+ * Optional body of `POST /v1/devices/sign-out-others`. [platform] null (or no body at all): every other device;
+ * "ios" / "android" / "web": only that platform's other devices. Anything else is a 400.
+ */
+@Serializable
+data class SignOutOthersRequest(val platform: String? = null)
+
 @Serializable
 data class SignOutOthersResponse(val signedOut: Int)
 

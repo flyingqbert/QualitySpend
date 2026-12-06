@@ -71,6 +71,7 @@ import com.qualityspend.shared.display.typedBudgetTotals
 import com.qualityspend.shared.display.uncategorizedCaption
 import com.qualityspend.shared.display.text
 import com.qualityspend.shared.display.deviceSubtitle
+import com.qualityspend.shared.core.DevicePolicy
 import com.qualityspend.shared.display.caption
 import com.qualityspend.shared.display.formatSigned
 import com.qualityspend.shared.display.payeeChanges
@@ -131,6 +132,7 @@ object WebGolden {
     /** Relative path (under the repo root) → file content. */
     fun files(): Map<String, String> = linkedMapOf(
         "web/test/golden/display.json" to pretty(display()),
+        "web/test/golden/devices.json" to pretty(DevicesGolden.build(data, webDevices())),
         "web/test/golden/errors.json" to pretty(errors()),
         "web/test/fixtures/me.json" to pretty(QualitySpendJson.encodeToJsonElement(webMe())),
         "web/test/fixtures/devices.json" to pretty(QualitySpendJson.encodeToJsonElement(webDevices())),
@@ -290,6 +292,9 @@ object WebGolden {
                     put("text", deviceSubtitle(device, now))
                 })
             }
+        })
+        put("devicePolicy", buildJsonObject {
+            put("idleDays", DevicePolicy.IDLE_DAYS); put("activeNowMinutes", DevicePolicy.ACTIVE_NOW.inWholeMinutes)
         })
         put("counts", buildJsonArray {
             listOf(0, 1, 2).forEach { n -> add(buildJsonObject { put("n", n); put("one", "transaction"); put("text", Formatters.count(n, "transaction")) }) }

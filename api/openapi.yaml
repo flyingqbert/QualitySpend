@@ -796,7 +796,7 @@ paths:
   "/v1/devices":
     get:
       operationId: getDevices
-      summary: Signed-in devices
+      summary: "Signed-in devices (drops devices idle 60+ days)"
       tags: [devices]
       parameters:
         - "$ref": "#/components/parameters/XDeviceId"
@@ -823,7 +823,7 @@ paths:
   "/v1/devices/sign-out-others":
     post:
       operationId: postDevicesSignOutOthers
-      summary: Sign out every other device
+      summary: "Sign out every other device, or only one platform's (optional body `{platform}`; no body, `{}` or a null platform: all others)"
       tags: [devices]
       parameters:
         - "$ref": "#/components/parameters/XDeviceId"
@@ -832,6 +832,12 @@ paths:
         - "$ref": "#/components/parameters/XTimeZone"
         - "$ref": "#/components/parameters/XClientVersion"
         - "$ref": "#/components/parameters/XClientPlatform"
+      requestBody:
+        required: false
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/SignOutOthersRequest"
       responses:
         "200":
           description: OK
@@ -4058,6 +4064,12 @@ components:
           type: [integer, "null"]
           format: int64
           description: Integer cents.
+    SignOutOthersRequest:
+      type: object
+      properties:
+        platform:
+          type: [string, "null"]
+          enum: [ios, android, web, null]
     SignOutOthersResponse:
       type: object
       required: [signedOut]

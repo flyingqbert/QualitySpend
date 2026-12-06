@@ -1,6 +1,9 @@
 package com.qualityspend.app.ui.designsystem.components
 
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.platform.LocalDensity
+import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
 import androidx.compose.ui.draw.rotate
 import com.qualityspend.app.R
 import androidx.compose.ui.res.stringResource
@@ -175,6 +178,9 @@ fun NavigationRow(
  * A [NavigationRow] that expands in place instead of navigating (Accounts: "Signed-in devices 2 ⌄").
  * The chevron points down when collapsed and up when expanded; TalkBack reads "Expanded"/"Collapsed"
  * and offers "Expand"/"Collapse". [content] shows under the row while [expanded].
+ * [subtitle]: a muted caption under the title ("4 browsers · active now"). [contentPadding]: the row's own padding;
+ * a nested header (a group inside another expansion) moves its start in so its title lines up with the rows above it.
+ * At 1.5× font with a subtitle the chevron stays beside the title's first line while the text wraps.
  */
 @Composable
 fun ExpandableNavigationRow(
@@ -184,10 +190,15 @@ fun ExpandableNavigationRow(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     trailing: String? = null,
+    subtitle: String? = null,
+    contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 12.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = QsTheme.colors
     val state = stringResource(if (expanded) R.string.ds_expanded else R.string.ds_collapsed)
+    val topAligned = subtitle != null && isLargeFontScale()
+    // Centers the 18dp chevron on the title's first line when the row is top-aligned.
+    val chevronTop = if (topAligned) with(LocalDensity.current) { ((QsTheme.type.bodyMedium.lineHeight.toDp() - 18.dp) / 2).coerceAtLeast(0.dp) } else 0.dp
     Column(modifier) {
         Row(
             Modifier
@@ -195,14 +206,21 @@ fun ExpandableNavigationRow(
                 .heightIn(min = 48.dp)
                 .clickable(role = Role.Button, onClickLabel = stringResource(if (expanded) R.string.ds_collapse else R.string.ds_expand), onClick = onToggle)
                 .semantics(mergeDescendants = true) { stateDescription = state }
-                .padding(start = 16.dp, end = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(contentPadding)
+                .padding(vertical = if (subtitle != null) 8.dp else 0.dp),
+            verticalAlignment = if (topAligned) Alignment.Top else Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (icon != null) Icon(icon, contentDescription = null, tint = c.ink, modifier = Modifier.size(20.dp))
-            Text(title, style = QsTheme.type.bodyMedium, color = c.ink, modifier = Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = QsTheme.type.bodyMedium, color = c.ink)
+                if (subtitle != null) Text(subtitle, style = QsTheme.type.caption, color = c.muted)
+            }
             if (trailing != null) Text(trailing, style = QsTheme.type.caption, color = c.muted)
-            Icon(QsIcons.ChevronDown, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp).rotate(if (expanded) 180f else 0f))
+            Icon(
+                QsIcons.ChevronDown, contentDescription = null, tint = c.muted,
+                modifier = Modifier.padding(top = chevronTop).size(18.dp).rotate(if (expanded) 180f else 0f),
+            )
         }
         if (expanded) content()
     }

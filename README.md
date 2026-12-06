@@ -94,9 +94,9 @@ and request changes are additive only (new fields with defaults); anything break
 | DELETE | `/v1/family/invites/{id}`, `/v1/family/members/{personId}` | Owner: withdraw an invite / remove a member (they get a fresh, empty account) |
 | POST | `/v1/family/join` | `code` (any case, dash optional) for the caller's verified email. 404 `invalid_code` for a bad, expired, used or other-email code; 409 `has_banks` (unlink banks first), `has_members`, `already_member`; 429 past 3 tries a second. Deletes the joiner's own data, in one transaction with the membership. Returns the family |
 | POST | `/v1/family/leave` | Member: leave; back to a fresh, empty account (409 `not_member` otherwise) |
-| GET | `/v1/devices` | Signed-in devices |
+| GET | `/v1/devices` | Signed-in devices (drops devices idle 60+ days) |
 | DELETE | `/v1/devices/{id}` | Sign one device out |
-| POST | `/v1/devices/sign-out-others` | Sign out every other device |
+| POST | `/v1/devices/sign-out-others` | Sign out every other device, or only one platform's (optional `{platform}`) |
 | POST | `/v1/plaid/link-token` | Token for opening Plaid Link (`itemId` set = fix a connection). `platform: "web"` adds Plaid's OAuth `redirect_uri`, picked by the server from its `PLAID_WEB_REDIRECT_URIS` allow-list (the entry on the caller's `Origin`, else the first; never a client value; none configured = no redirect URI, non-OAuth banks only). Android sends `androidPackageName` as before |
 | POST | `/v1/plaid/exchange` | Finish linking with Link's `publicToken` |
 | GET | `/v1/connections` | Linked banks, their accounts and status (`connected` / `needs_reauth`); each account's `setAsideCents` is what its active and reached savings goals hold (paused ones too), plus server-computed `spendableCents` (checking/savings: available, else balance), `freeToSpendCents` (spendable − set aside) and `breakdown` (the Free to spend lines: `balance`/`available`, `pending`/`adjustment`, one `goal` line per goal; null when nothing is set aside). `PATCH /v1/accounts/{id}` and Overview's connections carry the same |

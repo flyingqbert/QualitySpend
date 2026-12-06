@@ -56,13 +56,114 @@ class AccountsViewModelTest {
         // Needs re-auth sorts first (design review #11).
         assertEquals(listOf("Checking ••0000", "BCU Visa Signature ••4417"), s.connections.map { it.title })
         assertTrue(s.needsAttention)
-        assertTrue(s.devicesExpanded) // ≤ 3 devices: open by default
+        assertTrue(s.devicesExpanded) // open by default: grouping keeps it short
         assertEquals("Baxter Credit Union · via Plaid", s.connections[1].subtitle)
         assertEquals("Last synced 2 min ago · updates arrive automatically", s.connections[1].detail)
         assertEquals(ConnectionState.NeedsReauth, s.connections[0].state)
         assertEquals(3, s.rulesCount)
         assertEquals(7, s.categoriesCount)
-        assertEquals("This device · active now", s.devices.first().subtitle)
+        assertEquals("This device · active now", s.devices?.current?.subtitle)
+        // Web's 4 browsers grouped (collapsed); the Pixel Tablet and iPhone are lone rows.
+        assertEquals(listOf("Web", "iPhone", "Pixel Tablet"), s.devices?.entries?.map { it.label() })
+        assertEquals(7, s.devices?.total)
+        assertTrue(s.expandedDeviceGroups.isEmpty())
+    }
+
+    private fun com.qualityspend.shared.display.DeviceEntry.label() = when (this) {
+        is com.qualityspend.shared.display.DeviceEntry.Single -> row.name
+        is com.qualityspend.shared.display.DeviceEntry.Group -> title
+    }
+
+    /** The fake session, with sign-outs and refreshes replaced where a test needs the server to say something else. */
+    private class ScriptedSession(
+        private val base: com.qualityspend.shared.repo.SessionRepository,
+        private val othersResult: (() -> ApiResult<Int>)? = null,
+    ) : com.qualityspend.shared.repo.SessionRepository by base {
+        var refreshes = 0
+        var othersPlatform: com.qualityspend.shared.auth.DevicePlatform? = null
+        override suspend fun refreshDevices() = base.refreshDevices().also { refreshes++ }
+        override suspend fun signOutOtherDevices(platform: com.qualityspend.shared.auth.DevicePlatform?): ApiResult<Int> {
+            othersPlatform = platform
+            val scripted = othersResult ?: return base.signOutOtherDevices(platform)
+            base.signOutOtherDevices(platform) // the rows leave, as they would optimistically
+            return scripted()
+        }
+    }
+
+    private fun vm(session: com.qualityspend.shared.repo.SessionRepository) = AccountsViewModel(
+        connections = backend.connectionsRepo,
+        session = session,
+        rules = backend.rulesRepo,
+        categories = backend.categories,
+        signOut = { signedOut = true },
+        deleteAccount = { deleteResult },
+        plaid = com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(Dispatchers.Main)),
+        clock = backend.clock,
+        goals = backend.goals,
+        family = backend.family,
+        prefs = prefs,
+    )
+
+    private fun webGroup(vm: AccountsViewModel) =
+        vm.state.value.devices!!.entries.filterIsInstance<com.qualityspend.shared.display.DeviceEntry.Group>().single()
+
+    @Test fun `a device group opens and closes`() = runTest {
+        val vm = vm()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        val web = com.qualityspend.shared.auth.DevicePlatform.Web
+        vm.onAction(AccountsAction.ToggleDeviceGroup(web))
+        assertEquals(setOf(web), vm.state.value.expandedDeviceGroups)
+        vm.onAction(AccountsAction.ToggleDeviceGroup(web))
+        assertTrue(vm.state.value.expandedDeviceGroups.isEmpty())
+    }
+
+    @Test fun `signing out one device says so and refreshes the list`() = runTest {
+        val session = ScriptedSession(backend.session)
+        val vm = vm(session)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        val before = session.refreshes
+        vm.onAction(AccountsAction.RequestSignOut(SignOutTarget.OtherDevice(FakeQualitySpendData.DEVICE_IPHONE, "iPhone")))
+        vm.onAction(AccountsAction.ConfirmSignOut)
+        assertNull(vm.state.value.confirmSignOut)
+        assertEquals(UiText.res(R.string.accounts_device_signed_out, "iPhone"), vm.state.value.message?.text)
+        assertEquals(before + 1, session.refreshes)
+        assertTrue(vm.state.value.devices!!.entries.none { it.label() == "iPhone" })
+    }
+
+    @Test fun `a group sign-out reports the server's count, not the rows removed`() = runTest {
+        val session = ScriptedSession(backend.session) { ApiResult.Ok(2) }
+        val vm = vm(session)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        val bulk = webGroup(vm).signOutAll
+        assertEquals(4, bulk.count)
+        vm.onAction(AccountsAction.RequestSignOut(SignOutTarget.Platform(bulk)))
+        vm.onAction(AccountsAction.ConfirmSignOut)
+        assertEquals(com.qualityspend.shared.auth.DevicePlatform.Web, session.othersPlatform)
+        assertEquals(UiText.Plain("2 browsers signed out."), vm.state.value.message?.text)
+        assertTrue(vm.state.value.devices!!.entries.none { it.label() == "Web" })
+    }
+
+    @Test fun `a sign-out that finds nothing left says they were already signed out`() = runTest {
+        val vm = vm(ScriptedSession(backend.session) { ApiResult.Ok(0) })
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        val all = vm.state.value.devices!!.signOutOthers!!
+        vm.onAction(AccountsAction.RequestSignOut(SignOutTarget.AllOthers(all)))
+        vm.onAction(AccountsAction.ConfirmSignOut)
+        assertEquals(UiText.Plain("Those devices were already signed out."), vm.state.value.message?.text)
+    }
+
+    @Test fun `a failed group sign-out keeps every row and says why`() = runTest {
+        val vm = vm()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        val web = com.qualityspend.shared.auth.DevicePlatform.Web
+        vm.onAction(AccountsAction.ToggleDeviceGroup(web))
+        val before = vm.state.value.devices
+        backend.failNext = AppError.Offline
+        vm.onAction(AccountsAction.RequestSignOut(SignOutTarget.Platform(webGroup(vm).signOutAll)))
+        vm.onAction(AccountsAction.ConfirmSignOut)
+        assertEquals(before, vm.state.value.devices)
+        assertEquals(setOf(web), vm.state.value.expandedDeviceGroups)
+        assertEquals(UiText.Plain(AppError.Offline.message), vm.state.value.message?.text)
     }
 
     @Test fun `fix connection opens Plaid in update mode then reports back`() = runTest {

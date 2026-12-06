@@ -4,6 +4,7 @@ import kotlinx.datetime.TimeZone
 import com.qualityspend.shared.auth.ApiConfig
 import com.qualityspend.shared.auth.AuthProvider
 import com.qualityspend.shared.auth.DeviceInfo
+import com.qualityspend.shared.auth.DevicePlatform
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
 import io.ktor.client.HttpClient
@@ -88,7 +89,10 @@ class QualitySpendApi(
     suspend fun signOutDevice(id: String): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/devices/${id.p}")
     /** Delete account: ends bank connections and deletes everything this user owns, on every device. */
     suspend fun deleteAccount(): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/me")
-    suspend fun signOutOtherDevices(): ApiResult<SignOutOthersResponse> = send(HttpMethod.Post, "/v1/devices/sign-out-others")
+    /** [platform] null sends no body (every other device; works on any server); else `{"platform":"web"}`. */
+    suspend fun signOutOtherDevices(platform: DevicePlatform? = null): ApiResult<SignOutOthersResponse> =
+        if (platform == null) send(HttpMethod.Post, "/v1/devices/sign-out-others")
+        else send(HttpMethod.Post, "/v1/devices/sign-out-others", SignOutOthersRequest(platform.header))
 
     // ---------- Connections ----------
     suspend fun linkToken(req: LinkTokenRequest): ApiResult<LinkTokenResponse> = send(HttpMethod.Post, "/v1/plaid/link-token", req)

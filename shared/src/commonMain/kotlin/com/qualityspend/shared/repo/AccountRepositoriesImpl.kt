@@ -6,6 +6,7 @@ import com.qualityspend.shared.api.AccountUpdate
 import com.qualityspend.shared.api.ExchangeRequest
 import com.qualityspend.shared.api.LinkTokenRequest
 import com.qualityspend.shared.api.QualitySpendApi
+import com.qualityspend.shared.auth.DevicePlatform
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.Loadable
@@ -56,19 +57,30 @@ internal class SessionRepositoryImpl(
         _devices.loadFrom(coordinator) { api.devices().map { list -> list.map { it.toDomain() } } }
 
     override suspend fun signOutDevice(id: String): ApiResult<Unit> {
+        val generation = coordinator.generation
         val before = _devices.value.value
         _devices.update { it.copy(value = before?.filterNot { d -> d.id == id }) }
-        return api.signOutDevice(id).also { r ->
-            if (r is ApiResult.Err && before != null) _devices.update { it.copy(value = before) }
-        }
+        val r = api.signOutDevice(id)
+        // Already signed out (by another device, or idle expiry): that's what was asked for, so the row stays gone.
+        if (r is ApiResult.Err && r.error is AppError.NotFound) return ApiResult.Ok(Unit)
+        if (r is ApiResult.Err && before != null && coordinator.generation == generation) _devices.update { it.copy(value = before) }
+        return r
     }
 
-    override suspend fun signOutOtherDevices(): ApiResult<Int> {
+    override suspend fun signOutOtherDevices(platform: DevicePlatform?): ApiResult<Int> {
+        val generation = coordinator.generation
         val before = _devices.value.value
-        _devices.update { it.copy(value = before?.filter { d -> d.current }) }
-        return api.signOutOtherDevices().map { it.signedOut }.also { r ->
-            if (r is ApiResult.Err && before != null) _devices.update { it.copy(value = before) }
+        _devices.update {
+            it.copy(value = before?.filter { d -> d.current || (platform != null && DevicePlatform.fromWire(d.platform) != platform) })
         }
+        val r = api.signOutOtherDevices(platform).map { it.signedOut }
+        if (coordinator.generation != generation) return r
+        when (r) {
+            is ApiResult.Err -> if (before != null) _devices.update { it.copy(value = before) }
+            // The server's count is the truth (some may have been signed out already); the refresh reconciles the list.
+            is ApiResult.Ok -> refreshDevices()
+        }
+        return r
     }
 
     override suspend fun deleteAccount(): ApiResult<Unit> = api.deleteAccount()

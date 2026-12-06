@@ -1,6 +1,7 @@
 package com.qualityspend.service
 
 import com.qualityspend.ApiException
+import com.qualityspend.ClientPlatform
 import com.qualityspend.auth.AuthUser
 import com.qualityspend.db.Db
 import com.qualityspend.db.Tx
@@ -8,6 +9,7 @@ import com.qualityspend.db.instantOrNull
 import com.qualityspend.db.uuid
 import com.qualityspend.notFound
 import com.qualityspend.shared.api.DeviceDto
+import com.qualityspend.shared.core.DevicePolicy
 import io.ktor.http.HttpStatusCode
 import java.time.Instant
 import java.util.UUID
@@ -98,8 +100,11 @@ class UserService(
             }
 
     /**
-     * Records that this device is active and returns its id, or null if it has been signed out
-     * and the person hasn't signed in again on it since.
+     * Records that this device is active and returns its id, or null if it has been signed out (by hand, or by
+     * being idle [DevicePolicy.IDLE_DAYS]+ days) and the person hasn't signed in again on it since.
+     *
+     * An idle row counts as signed out at `last_active_at + IDLE_DAYS` (the same instant [listDevices] writes), so
+     * the order of a list and a fresh sign-in doesn't matter: a sign-in after that instant re-admits the device.
      */
     suspend fun touchDevice(
         userId: UUID,
@@ -108,11 +113,15 @@ class UserService(
         platform: String,
         authTime: Instant?,
     ): UUID? = db.tx {
-        data class Row(val id: UUID, val revokedAt: Instant?)
+        data class Row(val id: UUID, val revokedAt: Instant?, val idleSince: Instant?)
         val existing = one(
-            "SELECT id, revoked_at FROM devices WHERE user_id = ? AND client_device_id = ?",
-            userId, clientDeviceId,
-        ) { Row(it.uuid("id"), it.instantOrNull("revoked_at")) }
+            """SELECT id, revoked_at,
+                      CASE WHEN last_active_at <= now() - make_interval(hours => ?)
+                           THEN last_active_at + make_interval(hours => ?) END AS idle_since
+               FROM devices WHERE user_id = ? AND client_device_id = ?""",
+            idleHours, idleHours, userId, clientDeviceId,
+        ) { Row(it.uuid("id"), it.instantOrNull("revoked_at"), it.instantOrNull("idle_since")) }
+        val signedOutAt = existing?.let { it.revokedAt ?: it.idleSince }
 
         when {
             existing == null -> one(
@@ -122,22 +131,42 @@ class UserService(
                 userId, clientDeviceId, name, platform,
             ) { it.uuid("id") }
 
-            existing.revokedAt != null && (authTime == null || !authTime.isAfter(existing.revokedAt)) -> null
+            signedOutAt != null && (authTime == null || !authTime.isAfter(signedOutAt)) -> {
+                // Idle and not yet marked: record it, at the moment it became idle.
+                if (existing.revokedAt == null) {
+                    update(
+                        """UPDATE devices SET revoked_at = last_active_at + make_interval(hours => ?)
+                           WHERE id = ? AND revoked_at IS NULL""",
+                        idleHours, existing.id,
+                    )
+                }
+                null
+            }
 
             else -> {
-                // A fresh sign-in after a sign-out re-admits the device. Activity is written at most every 5 minutes.
+                // A fresh sign-in after a sign-out re-admits the device. Activity is written at most every ACTIVE_NOW.
                 update(
                     """UPDATE devices SET revoked_at = NULL, display_name = ?, platform = ?, last_active_at = now()
-                       WHERE id = ? AND (revoked_at IS NOT NULL OR last_active_at < now() - interval '5 minutes'
+                       WHERE id = ? AND (revoked_at IS NOT NULL OR last_active_at < now() - make_interval(secs => ?)
                                          OR display_name <> ?)""",
-                    name, platform, existing.id, name,
+                    name, platform, existing.id, DevicePolicy.ACTIVE_NOW.inWholeSeconds.toDouble(), name,
                 )
                 existing.id
             }
         }
     }
 
+    /**
+     * The person's signed-in devices, newest first. First signs out every other device idle [DevicePolicy.IDLE_DAYS]+
+     * days (in the same transaction; `revoked_at` = the moment it became idle; a second call changes nothing).
+     */
     suspend fun listDevices(userId: UUID, currentDeviceId: UUID): List<DeviceDto> = db.tx {
+        update(
+            """UPDATE devices SET revoked_at = last_active_at + make_interval(hours => ?)
+               WHERE user_id = ? AND id <> ? AND revoked_at IS NULL
+                 AND last_active_at <= now() - make_interval(hours => ?)""",
+            idleHours, userId, currentDeviceId, idleHours,
+        )
         query(
             """SELECT id, display_name, platform, last_active_at FROM devices
                WHERE user_id = ? AND revoked_at IS NULL ORDER BY last_active_at DESC""",
@@ -155,6 +184,12 @@ class UserService(
     }
 
     /** Signs one device out. Its next request is refused until someone signs in on it again. */
+    /**
+     * [DevicePolicy.IDLE_DAYS] in hours: a fixed length like the clients' `isIdle`, so the boundary can't move by an
+     * hour when the window crosses a daylight-saving change in the database's time zone.
+     */
+    private val idleHours = DevicePolicy.IDLE_DAYS * 24
+
     suspend fun revokeDevice(userId: UUID, deviceId: UUID) = db.tx {
         val n = update(
             "UPDATE devices SET revoked_at = now() WHERE id = ? AND user_id = ? AND revoked_at IS NULL",
@@ -163,11 +198,22 @@ class UserService(
         if (n == 0) throw notFound("Device")
     }
 
-    suspend fun revokeOtherDevices(userId: UUID, currentDeviceId: UUID): Int = db.tx {
-        update(
-            "UPDATE devices SET revoked_at = now() WHERE user_id = ? AND id <> ? AND revoked_at IS NULL",
-            userId, currentDeviceId,
-        )
+    /**
+     * Signs out every other device of the person's, or only [platform]'s (one statement: atomic, never the current
+     * device, never anyone else's). Returns how many were signed out.
+     */
+    suspend fun revokeOtherDevices(userId: UUID, currentDeviceId: UUID, platform: ClientPlatform? = null): Int = db.tx {
+        if (platform == null) {
+            update(
+                "UPDATE devices SET revoked_at = now() WHERE user_id = ? AND id <> ? AND revoked_at IS NULL",
+                userId, currentDeviceId,
+            )
+        } else {
+            update(
+                "UPDATE devices SET revoked_at = now() WHERE user_id = ? AND id <> ? AND revoked_at IS NULL AND platform = ?",
+                userId, currentDeviceId, platform.wire,
+            )
+        }
     }
 
 }

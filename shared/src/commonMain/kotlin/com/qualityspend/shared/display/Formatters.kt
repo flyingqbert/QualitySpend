@@ -104,7 +104,7 @@ fun deviceSubtitle(device: com.qualityspend.shared.model.Device, now: Instant): 
     if (device.current) return "This device · active now"
     val platform = when (device.platform) { "android" -> "Android"; "ios" -> "iOS"; "web" -> "Web"; else -> device.platform }
     val d = now - device.lastActiveAt
-    val active = if (d.inWholeMinutes < 5) "active now" else "active " + Formatters.ago(device.lastActiveAt, now)
+    val active = if (d < com.qualityspend.shared.core.DevicePolicy.ACTIVE_NOW) "active now" else "active " + Formatters.ago(device.lastActiveAt, now)
     return "$platform · $active"
 }
 

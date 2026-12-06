@@ -27,6 +27,9 @@ import com.qualityspend.app.core.settings.HideBalancesStore
 import com.qualityspend.app.feature.common.AmountPeekController
 import com.qualityspend.shared.model.SavingsGoal
 import kotlinx.coroutines.flow.MutableStateFlow
+import com.qualityspend.shared.display.BulkSignOut
+import com.qualityspend.shared.display.bulkSignOutDone
+import kotlinx.datetime.TimeZone
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -62,6 +65,9 @@ class AccountsViewModel(
 
     private val local = MutableStateFlow(AccountsUiState())
 
+    /** Device groups' "last active today / yesterday" go by this phone's calendar. */
+    private val zone: TimeZone = TimeZone.currentSystemDefault()
+
     /** Hide balances peeks: each balance row and the settings sheet's breakdown; cleared on stop and on a switch flip. */
     private val peek = AmountPeekController<AccountsPeek>(viewModelScope, prefs.hideBalances)
 
@@ -71,7 +77,7 @@ class AccountsViewModel(
     private val sources = combine(
         combine(connections.connections, session.devices, rules.rules, categories.categories, goals.goals) { conns, devices, ruleList, cats, g ->
             { hide: Boolean?, peeking: AccountsPeek? ->
-                Mapped(accountsUiState(conns, devices, ruleList, cats, clock.now(), goals = g.value, hideBalances = hide, peeking = peeking), g.value, hide, peeking)
+                Mapped(accountsUiState(conns, devices, ruleList, cats, clock.now(), goals = g.value, hideBalances = hide, peeking = peeking, zone = zone, today = clock.today()), g.value, hide, peeking)
             }
         },
         peek.hideBalances,
@@ -95,6 +101,7 @@ class AccountsViewModel(
             preparingLinkFor = p.preparing,
             pendingPlaidLink = p.pending,
             devicesExpandedOverride = l.devicesExpandedOverride,
+            expandedDeviceGroups = shownDeviceGroups(l.expandedDeviceGroups, base.devices),
             confirmSignOut = l.confirmSignOut,
             // Nothing to manage once every connection is gone.
             manageAccountsOpen = l.manageAccountsOpen && base.connections.isNotEmpty() && caps.canEditAccountSettings,
@@ -115,6 +122,8 @@ class AccountsViewModel(
             goals = goals.goals.value.value,
             // Masked until the pref has been read.
             hideBalances = null,
+            zone = zone,
+            today = clock.today(),
         ),
     )
 
@@ -148,6 +157,12 @@ class AccountsViewModel(
             AccountsAction.PlaidLaunched -> plaid.launched()
             is AccountsAction.PlaidFinished -> plaid.finished(action.outcome)
             AccountsAction.ToggleDevices -> local.update { it.copy(devicesExpandedOverride = !state.value.devicesExpanded) }
+            is AccountsAction.ToggleDeviceGroup -> {
+                // From what's on screen, so groups that have gone don't linger in the set.
+                val open = state.value.expandedDeviceGroups
+                local.update { it.copy(expandedDeviceGroups = if (action.platform in open) open - action.platform else open + action.platform) }
+            }
+            AccountsAction.RetryDevices -> viewModelScope.launch { session.refreshDevices() }
             is AccountsAction.RequestSignOut -> local.update { it.copy(confirmSignOut = action.target) }
             AccountsAction.DismissSignOut -> local.update { it.copy(confirmSignOut = null) }
             AccountsAction.ConfirmSignOut -> confirmSignOut()
@@ -276,6 +291,18 @@ class AccountsViewModel(
         }
     }
 
+    /**
+     * A group's "Sign out all N" or "Sign out all other devices". The repository removes the rows at once, rolls back
+     * to the exact list on failure, and on success refreshes. The snackbar counts what the server signed out.
+     */
+    private suspend fun signOutSeveral(bulk: BulkSignOut) {
+        val message = when (val r = session.signOutOtherDevices(bulk.platform)) {
+            is ApiResult.Ok -> UiMessage(UiText.Plain(bulkSignOutDone(r.value, bulk.platform)))
+            is ApiResult.Err -> UiMessage.error(r.error.message)
+        }
+        local.update { it.copy(message = message) }
+    }
+
     private fun confirmSignOut() {
         val target = local.value.confirmSignOut ?: return
         local.update { it.copy(confirmSignOut = null) }
@@ -283,11 +310,16 @@ class AccountsViewModel(
             when (target) {
                 SignOutTarget.ThisDevice -> signOut.signOutThisDevice()
                 is SignOutTarget.OtherDevice -> {
+                    // Optimistic in the repository (rolls back on failure; a device already gone counts as done).
                     val r = session.signOutDevice(target.id)
                     local.update {
                         it.copy(message = if (r is ApiResult.Err) UiMessage.error(r.error.message) else UiMessage(UiText.res(R.string.accounts_device_signed_out, target.name)))
                     }
+                    // The repository doesn't refresh after one device: replace the cache with the server's list.
+                    if (r is ApiResult.Ok) session.refreshDevices()
                 }
+                is SignOutTarget.Platform -> signOutSeveral(target.bulk)
+                is SignOutTarget.AllOthers -> signOutSeveral(target.bulk)
             }
         }
     }

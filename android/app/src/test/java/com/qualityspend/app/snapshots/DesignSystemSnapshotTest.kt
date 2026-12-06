@@ -8,6 +8,8 @@ import com.qualityspend.app.ui.designsystem.catalog.CatalogProgress
 import com.qualityspend.app.ui.designsystem.catalog.CatalogRows
 import com.qualityspend.app.ui.designsystem.catalog.CatalogSheet
 import com.qualityspend.app.ui.designsystem.catalog.CatalogStates
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import org.junit.Rule
 import org.junit.Test
 
@@ -30,4 +32,28 @@ class DesignSystemSnapshotTest {
     @Test fun feedback() = both("ds_feedback") { CatalogFeedback() }
     @Test fun rowsLargeFont() = paparazzi.snap("ds_rows", Look.LargeFont) { CatalogRows() }
     @Test fun chipsLargeFont() = paparazzi.snap("ds_chips", Look.LargeFont) { CatalogChips() }
+
+    /** ExpandableNavigationRow with a subtitle, nested under another (Accounts › Signed-in devices groups). */
+    @Test fun expandableNested() {
+        for (look in Look.entries) paparazzi.snap("ds_expandable_nested", look) {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
+                com.qualityspend.app.ui.designsystem.components.QsListCard {
+                    com.qualityspend.app.ui.designsystem.components.ExpandableNavigationRow(
+                        "Signed-in devices", expanded = true, onToggle = {},
+                        icon = com.qualityspend.app.ui.designsystem.icons.QsIcons.Devices, trailing = "8",
+                    ) {
+                        com.qualityspend.app.ui.designsystem.components.ExpandableNavigationRow(
+                            "Web", expanded = false, onToggle = {}, subtitle = "4 browsers · active now",
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 48.dp, end = 12.dp),
+                        ) {}
+                        com.qualityspend.app.ui.designsystem.components.QsDivider(startIndent = 48.dp)
+                        com.qualityspend.app.ui.designsystem.components.ExpandableNavigationRow(
+                            "Android", expanded = true, onToggle = {}, subtitle = "2 devices · last active 12 days ago",
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 48.dp, end = 12.dp),
+                        ) {}
+                    }
+                }
+            }
+        }
+    }
 }

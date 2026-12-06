@@ -9,6 +9,7 @@ import com.auth0.jwt.algorithms.Algorithm
 import io.ktor.http.auth.HttpAuthHeader
 import java.security.interfaces.RSAPublicKey
 import com.qualityspend.ApiException
+import com.qualityspend.ClientPlatform
 import com.qualityspend.service.UserService
 import com.qualityspend.shared.api.ErrorResponse
 import io.ktor.http.HttpStatusCode
@@ -142,8 +143,9 @@ fun userContextPlugin(users: UserService) = createRouteScopedPlugin("UserContext
         val clientDeviceId = call.request.headers["X-Device-Id"]?.trim()?.takeIf { it.length in 8..128 }
             ?: throw ApiException(HttpStatusCode.BadRequest, "missing_device", "X-Device-Id header is required")
         val name = call.request.headers["X-Device-Name"]?.trim()?.take(80)?.ifEmpty { null } ?: "Unknown device"
-        val platform = call.request.headers["X-Device-Platform"]?.trim()?.lowercase()
-            ?.takeIf { it in setOf("ios", "android", "web") } ?: "web"
+        // One platform list (ClientPlatform); a missing or unknown value is stored as "web", as before.
+        val platform = ClientPlatform.parse(call.request.headers["X-Device-Platform"])
+            ?.takeIf { it != ClientPlatform.Other }?.wire ?: "web"
         val sentZone = call.request.headers["X-Time-Zone"]?.let { runCatching { ZoneId.of(it.trim()) }.getOrNull() }
 
         if (users.deletedSinceSignIn(auth)) {

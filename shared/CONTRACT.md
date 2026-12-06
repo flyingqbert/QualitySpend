@@ -28,7 +28,9 @@ startKoin { modules(fakeSharedModule()) }             // previews / Paparazzi / 
   (`CAT_DINING`, `LABEL_KIDS`, `ITEM_SAMPLE` …). The 8 brief transactions are `data.briefTransactions`; 4 more
   earlier-November needs-review rows (Caribou Coffee, Walgreens, Speedway, Barnes & Noble, all bank-suggested)
   make the review queue 6. Devices: **Pixel 9 is "This device"** (the app runs on Android), iPhone 3 hours ago,
-  Chrome on Mac. `FakeQualitySpendData(includeReauthExample = false)` drops "Checking ••0000 · Sample bank".
+  Chrome on Mac 1 min ago, plus Chrome on Mac 12 days, Safari on iPhone 3 days, Firefox on Windows 41 days (4 browsers
+  group as Web) and Pixel Tablet 3 days. The fake `signOutOtherDevices(platform)` honours the platform filter.
+  `FakeQualitySpendData(includeReauthExample = false)` drops "Checking ••0000 · Sample bank".
 - The HTTP engine is picked per platform (`OkHttp` on Android, `Darwin` on iOS, `CIO` on JVM).
 
 ```kotlin
@@ -39,6 +41,8 @@ interface AuthProvider {
 class DevAuthProvider(name: String) : AuthProvider            // "dev-<name>", for "Continue as dev user"
 data class DeviceInfo(val id: String, val name: String, val platform: DevicePlatform)
 enum class DevicePlatform { Android, Ios, Web }               // header values: android | ios | web
+DevicePlatform.fromWire(raw: String?): DevicePlatform?        // a Device.platform; null for null / blank / unknown
+// The list is locked to the server's ClientPlatform (minus Other) by a backend test: add a platform on both sides.
 data class ApiConfig(val baseUrl: String, val clientVersion: String? = null)  // e.g. "http://10.0.2.2:8080", BuildConfig.VERSION_NAME
 ```
 
@@ -228,7 +232,8 @@ sealed interface AppError {
 }
   Offline              // no connection / timeout ("You're offline. Changes weren't saved.")
   Unauthorized         // token rejected after refresh → go to Sign in
-  DeviceSignedOut      // code device_signed_out → this device was signed out elsewhere → Sign in
+  DeviceSignedOut      // code device_signed_out → this device was signed out elsewhere, or was idle
+                       //   DevicePolicy.IDLE_DAYS (60)+ days → Sign in; a fresh sign-in re-admits it
   AccountDeleted       // code account_deleted → the account was deleted (here or elsewhere) → Sign in
   NotInvited           // 403 not_invited → sign-up is invite-only and this email isn't on ALLOWED_EMAILS → Sign in
   NeedsReauth(itemId)  // code needs_reauth → show "Fix connection"
@@ -337,7 +342,11 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
 - `Me(userId, email, displayName, deviceId, role: FamilyRole, familyOwnerName)`: **`userId` is the signed-in person**, not
   the family's data owner; `role` is `Owner` (own data, or a family's owner) or `Member` (sees and edits
   `familyOwnerName`'s data; null for an owner). Older servers without `role` read as `Owner`; an unknown role reads as `Member`.
-  `Device(id, displayName, platform, lastActiveAt, current)`.
+  `Device(id, displayName, platform, lastActiveAt, current)`: `platform` is the wire string and may be one this build
+  doesn't know (`DevicePlatform.fromWire` → null); such a device is never grouped or bulk-targeted by platform.
+- `DevicePolicy` (`core/`, shared with the server): `IDLE_DAYS = 60`, `ACTIVE_NOW = 5.minutes` (the server's touch
+  throttle), `isIdle(lastActiveAt, now)` ⇔ `now - lastActiveAt >= IDLE_DAYS` (exactly 60 days is idle; the server's
+  SQL uses the same boundary and signs idle devices out lazily on `GET /v1/devices` and on their next request).
 - `BudgetMonth(month, lines: List<BudgetLine>, totalBudget, spentInBudgeted, totalSpent, uncategorized)`;
   `BudgetLine(categoryId, categoryName, budget: Money?, carryIn, spent, remaining: Money?, rollover)`.
 - `Overview(month, budget: BudgetMonth, needsReviewCount, uncategorizedCount, reviewPreview: List<Transaction>,
@@ -388,6 +397,19 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
 - `groupByDay(transactions, today): List<DayGroup(date, header, items)>`.
 - `connectionSubtitle(c, now)` → `"Connected · synced 2 min ago"` / `"Needs re-auth"`;
   `deviceSubtitle(d, now)` → `"This device · active now"`, `"iOS · active 3 hours ago"`.
+- Signed-in devices (`DeviceList.kt`): `deviceList(devices, now, today, zone): DeviceListDisplay(current, entries,
+  total, othersCount, signOutOthers)`. The current device is pinned (`current`, never grouped); other devices idle
+  `IDLE_DAYS`+ are dropped (counts use the filtered list); `entries` newest first: 2+ devices on a known platform →
+  `DeviceEntry.Group(platform, title "Web", subtitle "4 browsers · active now", rows, signOutAll: BulkSignOut)`, else
+  `DeviceEntry.Single(row)` (a lone known device keeps "iOS · active 3 hours ago"; unknown platforms always single,
+  "Active 3 days ago"). `DeviceRowDisplay(id, name, subtitle, signOutLabel)`: in groups and for unknown platforms the
+  label carries the activity ("Sign out Chrome on Mac, active 12 days ago"). `BulkSignOut(platform?, count, rowLabel,
+  confirmTitle)`: "Sign out all 4 browsers" / "Sign out 4 browsers?", "Sign out all 2 Android devices";
+  `signOutOthers` ("Sign out all other devices" / "Sign out 7 other devices?") only with 2+ others.
+  Activity words: current → "active now"; others under `ACTIVE_NOW` → "active now"; group subtitles by calendar day in
+  `zone` ("last active today / yesterday / 12 days ago"); rows use `Formatters.ago`. `bulkSignOutDone(signedOut,
+  platform)` → snackbar from the **server's** count: "2 browsers signed out.", "7 devices signed out.", 0 → "Those
+  devices were already signed out." Exported to `web/test/golden/devices.json` (policy numbers in `display.json`).
 - `splitBalance(total, lines)` → `SplitBalance(allocated, remaining, fullyAllocated, text "Fully allocated" | "$0.99 left to assign" | "$1.00 over")`.
 - Goals: `goal.scheduleText(today?)` → `"$200 on the 1st"`, `"$200 on the last day"`, `"$100 every paycheck"`, `"$100 every other
   paycheck"`, `"$100 every 3 paychecks"` (with `today`, the contribution after increases already due); `goal.nextContribution(today, accounts)`
@@ -510,8 +532,11 @@ interface SessionRepository {
     val events: SharedFlow<SessionEvent>
     suspend fun refreshMe(): ApiResult<Me>              // call after sign-in: registers this device
     suspend fun refreshDevices(): ApiResult<List<Device>>
-    suspend fun signOutDevice(id: String): ApiResult<Unit>   // optimistic remove
-    suspend fun signOutOtherDevices(): ApiResult<Int>
+    suspend fun signOutDevice(id: String): ApiResult<Unit>   // optimistic remove; NotFound (already gone) → Ok, row stays gone
+    // Optimistic: drops every other device, or only `platform`'s; Err → back to the exact pre-call list; Ok → the
+    // server's signedOut count (may be lower than the rows removed) and a refresh. API: null sends no body (works on
+    // any server), a platform sends {"platform":"web"}.
+    suspend fun signOutOtherDevices(platform: DevicePlatform? = null): ApiResult<Int>
     suspend fun deleteAccount(): ApiResult<Unit>   // not optimistic; on Ok the app deletes the Firebase user and signs out
     fun clear()                                           // on sign-out: drops every repository cache
 }

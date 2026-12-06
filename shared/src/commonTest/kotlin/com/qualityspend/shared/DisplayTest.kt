@@ -102,7 +102,7 @@ class DisplayTest {
         assertEquals("Needs re-auth", connectionSubtitle(data.sampleBank, data.now))
         assertEquals(
             listOf("This device · active now", "iOS · active 3 hours ago", "Web · active now"),
-            data.devices.map { deviceSubtitle(it, data.now) },
+            data.devices.take(3).map { deviceSubtitle(it, data.now) },
         )
         val groups = groupByDay(data.briefTransactions, today)
         assertEquals(7, groups.size)

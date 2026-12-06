@@ -216,6 +216,11 @@ class FakeQualitySpendData(
         Device(DEVICE_PIXEL, "Pixel 9", "android", now, current = true),
         Device(DEVICE_IPHONE, "iPhone", "ios", now - 3.hours, current = false),
         Device(DEVICE_CHROME, "Chrome on Mac", "web", now - 1.minutes, current = false),
+        // A pile of browsers (a cleared profile makes a new device) and a second Android: Signed-in devices groups them.
+        Device(DEVICE_CHROME_OLD, "Chrome on Mac", "web", now - 12.days, current = false),
+        Device(DEVICE_SAFARI, "Safari on iPhone", "web", now - 3.days, current = false),
+        Device(DEVICE_FIREFOX, "Firefox on Windows", "web", now - 41.days, current = false),
+        Device(DEVICE_TABLET, "Pixel Tablet", "android", now - 3.days, current = false),
     )
 
     // ---------- Family (Matt owns it; Kelly joined Nov 20; Sam's invite expires in 6 days) ----------
@@ -263,6 +268,10 @@ class FakeQualitySpendData(
         const val DEVICE_PIXEL = "device-pixel"
         const val DEVICE_IPHONE = "device-iphone"
         const val DEVICE_CHROME = "device-chrome"
+        const val DEVICE_CHROME_OLD = "device-chrome-old"
+        const val DEVICE_SAFARI = "device-safari"
+        const val DEVICE_FIREFOX = "device-firefox"
+        const val DEVICE_TABLET = "device-tablet"
         const val FAMILY_KELLY = "user-kelly"
         const val INVITE_SAM = "invite-sam"
         /** Every invite the fake creates gets this code ("K7MP-2QXR"), so snapshots don't change. */

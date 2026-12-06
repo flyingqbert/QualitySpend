@@ -1,5 +1,6 @@
 package com.qualityspend.shared.fake
 
+import com.qualityspend.shared.auth.DevicePlatform
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.model.Device
@@ -29,9 +30,11 @@ internal class FakeSessionRepository(private val b: FakeBackend) : SessionReposi
         publish()
         return ok(Unit)
     }
-    override suspend fun signOutOtherDevices(): ApiResult<Int> {
-        val n = b.devices.value.count { !it.current }
-        b.devices.update { l -> l.filter { it.current } }
+    override suspend fun signOutOtherDevices(platform: DevicePlatform?): ApiResult<Int> {
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        fun goes(d: Device) = !d.current && (platform == null || DevicePlatform.fromWire(d.platform) == platform)
+        val n = b.devices.value.count(::goes)
+        b.devices.update { l -> l.filterNot(::goes) }
         publish()
         return ok(n)
     }

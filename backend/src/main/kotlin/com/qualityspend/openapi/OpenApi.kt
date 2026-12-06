@@ -25,7 +25,7 @@ import java.io.File
  * One API operation in the route table (`routes/ApiSpec.kt`). [response] null means 204 No Content.
  * [conflicts]: the 409 error codes it can answer. [notFound]: answers 404 even without a path parameter.
  * [rateLimited]: answers 429 (`rate_limited`, with Retry-After) past its per-user rate.
- * [ownerOnly]: a family member gets 403 `owner_only`.
+ * [ownerOnly]: a family member gets 403 `owner_only`. [requestOptional]: the [request] body may be left out.
  */
 class Endpoint(
     val method: String,
@@ -41,6 +41,7 @@ class Endpoint(
     val localOnly: Boolean = false,
     val rateLimited: Boolean = false,
     val ownerOnly: Boolean = false,
+    val requestOptional: Boolean = false,
 ) {
     val key get() = "$method $path"
     val pathParams: List<String> get() = Regex("""\{(\w+)}""").findAll(path).map { it.groupValues[1] }.toList()
@@ -96,6 +97,7 @@ object OpenApi {
         put("TransactionFilterDto.categorySource", CategorySource.entries.map { it.wire })
         put("TransactionSnapshotDto.categorySource", CategorySource.entries.map { it.wire })
         put("LinkTokenRequest.platform", CLIENT_PLATFORMS)
+        put("SignOutOthersRequest.platform", CLIENT_PLATFORMS)
     }
 
     fun generate(endpoints: List<Endpoint> = API_ENDPOINTS): String {
@@ -167,7 +169,7 @@ object OpenApi {
         }
         HEADERS.forEach { (name) -> params += ref(name.replace("-", ""), "parameters") }
         op["parameters"] = params
-        e.request?.let { op["requestBody"] = linkedMapOf("required" to true, "content" to json(schemas.schemaFor(it.descriptor))) }
+        e.request?.let { op["requestBody"] = linkedMapOf("required" to !e.requestOptional, "content" to json(schemas.schemaFor(it.descriptor))) }
 
         val responses = linkedMapOf<String, Any?>()
         responses[e.status.toString()] = if (e.response == null) {

@@ -1,0 +1,804 @@
+{
+  "deviceList": [
+    {
+      "name": "fake data seen from the web",
+      "devices": [
+        {
+          "id": "device-chrome",
+          "displayName": "Chrome on Mac",
+          "platform": "web",
+          "lastActiveAt": "2026-11-28T20:59:00Z",
+          "current": true
+        },
+        {
+          "id": "device-pixel",
+          "displayName": "Pixel 9",
+          "platform": "android",
+          "lastActiveAt": "2026-11-28T21:00:00Z",
+          "current": false
+        },
+        {
+          "id": "device-iphone",
+          "displayName": "iPhone",
+          "platform": "ios",
+          "lastActiveAt": "2026-11-28T18:00:00Z",
+          "current": false
+        },
+        {
+          "id": "device-safari",
+          "displayName": "Safari on iPhone",
+          "platform": "web",
+          "lastActiveAt": "2026-11-25T21:00:00Z",
+          "current": false
+        },
+        {
+          "id": "device-tablet",
+          "displayName": "Pixel Tablet",
+          "platform": "android",
+          "lastActiveAt": "2026-11-25T21:00:00Z",
+          "current": false
+        },
+        {
+          "id": "device-chrome-old",
+          "displayName": "Chrome on Mac",
+          "platform": "web",
+          "lastActiveAt": "2026-11-16T21:00:00Z",
+          "current": false
+        },
+        {
+          "id": "device-firefox",
+          "displayName": "Firefox on Windows",
+          "platform": "web",
+          "lastActiveAt": "2026-10-18T21:00:00Z",
+          "current": false
+        }
+      ],
+      "now": "2026-11-28T21:00:00Z",
+      "today": "2026-11-28",
+      "zone": "UTC",
+      "display": {
+        "current": {
+          "id": "device-chrome",
+          "name": "Chrome on Mac",
+          "subtitle": "This device · active now",
+          "signOutLabel": "Sign out Chrome on Mac"
+        },
+        "entries": [
+          {
+            "kind": "group",
+            "platform": "android",
+            "title": "Android",
+            "subtitle": "2 devices · active now",
+            "rows": [
+              {
+                "id": "device-pixel",
+                "name": "Pixel 9",
+                "subtitle": "Active now",
+                "signOutLabel": "Sign out Pixel 9, active now"
+              },
+              {
+                "id": "device-tablet",
+                "name": "Pixel Tablet",
+                "subtitle": "Active 3 days ago",
+                "signOutLabel": "Sign out Pixel Tablet, active 3 days ago"
+              }
+            ],
+            "signOutAll": {
+              "platform": "android",
+              "count": 2,
+              "rowLabel": "Sign out all 2 Android devices",
+              "confirmTitle": "Sign out 2 Android devices?"
+            }
+          },
+          {
+            "kind": "single",
+            "row": {
+              "id": "device-iphone",
+              "name": "iPhone",
+              "subtitle": "iOS · active 3 hours ago",
+              "signOutLabel": "Sign out iPhone"
+            }
+          },
+          {
+            "kind": "group",
+            "platform": "web",
+            "title": "Web",
+            "subtitle": "3 browsers · last active 3 days ago",
+            "rows": [
+              {
+                "id": "device-safari",
+                "name": "Safari on iPhone",
+                "subtitle": "Active 3 days ago",
+                "signOutLabel": "Sign out Safari on iPhone, active 3 days ago"
+              },
+              {
+                "id": "device-chrome-old",
+                "name": "Chrome on Mac",
+                "subtitle": "Active 12 days ago",
+                "signOutLabel": "Sign out Chrome on Mac, active 12 days ago"
+              },
+              {
+                "id": "device-firefox",
+                "name": "Firefox on Windows",
+                "subtitle": "Active 41 days ago",
+                "signOutLabel": "Sign out Firefox on Windows, active 41 days ago"
+              }
+            ],
+            "signOutAll": {
+              "platform": "web",
+              "count": 3,
+              "rowLabel": "Sign out all 3 browsers",
+              "confirmTitle": "Sign out 3 browsers?"
+            }
+          }
+        ],
+        "total": 7,
+        "othersCount": 6,
+        "signOutOthers": {
+          "platform": null,
+          "count": 6,
+          "rowLabel": "Sign out all other devices",
+          "confirmTitle": "Sign out 6 other devices?"
+        }
+      }
+    },
+    {
+      "name": "fake data seen from the Pixel",
+      "devices": [
+        {
+          "id": "device-pixel",
+          "displayName": "Pixel 9",
+          "platform": "android",
+          "lastActiveAt": "2026-11-28T21:00:00Z",
+          "current": true
+        },
+        {
+          "id": "device-iphone",
+          "displayName": "iPhone",
+          "platform": "ios",
+          "lastActiveAt": "2026-11-28T18:00:00Z",
+          "current": false
+        },
+        {
+          "id": "device-chrome",
+          "displayName": "Chrome on Mac",
+          "platform": "web",
+          "lastActiveAt": "2026-11-28T20:59:00Z",
+          "current": false
+        },
+        {
+          "id": "device-chrome-old",
+          "displayName": "Chrome on Mac",
+          "platform": "web",
+          "lastActiveAt": "2026-11-16T21:00:00Z",
+          "current": false
+        },
+        {
+          "id": "device-safari",
+          "displayName": "Safari on iPhone",
+          "platform": "web",
+          "lastActiveAt": "2026-11-25T21:00:00Z",
+          "current": false
+        },
+        {
+          "id": "device-firefox",
+          "displayName": "Firefox on Windows",
+          "platform": "web",
+          "lastActiveAt": "2026-10-18T21:00:00Z",
+          "current": false
+        },
+        {
+          "id": "device-tablet",
+          "displayName": "Pixel Tablet",
+          "platform": "android",
+          "lastActiveAt": "2026-11-25T21:00:00Z",
+          "current": false
+        }
+      ],
+      "now": "2026-11-28T21:00:00Z",
+      "today": "2026-11-28",
+      "zone": "UTC",
+      "display": {
+        "current": {
+          "id": "device-pixel",
+          "name": "Pixel 9",
+          "subtitle": "This device · active now",
+          "signOutLabel": "Sign out Pixel 9"
+        },
+        "entries": [
+          {
+            "kind": "group",
+            "platform": "web",
+            "title": "Web",
+            "subtitle": "4 browsers · active now",
+            "rows": [
+              {
+                "id": "device-chrome",
+                "name": "Chrome on Mac",
+                "subtitle": "Active now",
+                "signOutLabel": "Sign out Chrome on Mac, active now"
+              },
+              {
+                "id": "device-safari",
+                "name": "Safari on iPhone",
+                "subtitle": "Active 3 days ago",
+                "signOutLabel": "Sign out Safari on iPhone, active 3 days ago"
+              },
+              {
+                "id": "device-chrome-old",
+                "name": "Chrome on Mac",
+                "subtitle": "Active 12 days ago",
+                "signOutLabel": "Sign out Chrome on Mac, active 12 days ago"
+              },
+              {
+                "id": "device-firefox",
+                "name": "Firefox on Windows",
+                "subtitle": "Active 41 days ago",
+                "signOutLabel": "Sign out Firefox on Windows, active 41 days ago"
+              }
+            ],
+            "signOutAll": {
+              "platform": "web",
+              "count": 4,
+              "rowLabel": "Sign out all 4 browsers",
+              "confirmTitle": "Sign out 4 browsers?"
+            }
+          },
+          {
+            "kind": "single",
+            "row": {
+              "id": "device-iphone",
+              "name": "iPhone",
+              "subtitle": "iOS · active 3 hours ago",
+              "signOutLabel": "Sign out iPhone"
+            }
+          },
+          {
+            "kind": "single",
+            "row": {
+              "id": "device-tablet",
+              "name": "Pixel Tablet",
+              "subtitle": "Android · active 3 days ago",
+              "signOutLabel": "Sign out Pixel Tablet"
+            }
+          }
+        ],
+        "total": 7,
+        "othersCount": 6,
+        "signOutOthers": {
+          "platform": null,
+          "count": 6,
+          "rowLabel": "Sign out all other devices",
+          "confirmTitle": "Sign out 6 other devices?"
+        }
+      }
+    },
+    {
+      "name": "unknown platforms stay single rows",
+      "devices": [
+        {
+          "id": "me",
+          "displayName": "Pixel 9",
+          "platform": "android",
+          "lastActiveAt": "2026-11-28T21:00:00Z",
+          "current": true
+        },
+        {
+          "id": "tv1",
+          "displayName": "Living room",
+          "platform": "tv",
+          "lastActiveAt": "2026-11-28T20:00:00Z",
+          "current": false
+        },
+        {
+          "id": "tv2",
+          "displayName": "Living room",
+          "platform": "tv",
+          "lastActiveAt": "2026-11-28T19:00:00Z",
+          "current": false
+        },
+        {
+          "id": "tv3",
+          "displayName": "Living room",
+          "platform": "tv",
+          "lastActiveAt": "2026-11-28T18:00:00Z",
+          "current": false
+        },
+        {
+          "id": "blank",
+          "displayName": "Script",
+          "platform": "",
+          "lastActiveAt": "2026-11-28T17:00:00Z",
+          "current": false
+        },
+        {
+          "id": "w1",
+          "displayName": "Chrome on Mac",
+          "platform": "web",
+          "lastActiveAt": "2026-11-28T15:00:00Z",
+          "current": false
+        },
+        {
+          "id": "w2",
+          "displayName": "Chrome on Mac",
+          "platform": "web",
+          "lastActiveAt": "2026-11-28T14:00:00Z",
+          "current": false
+        },
+        {
+          "id": "i1",
+          "displayName": "iPhone",
+          "platform": "ios",
+          "lastActiveAt": "2026-11-28T13:00:00Z",
+          "current": false
+        },
+        {
+          "id": "i2",
+          "displayName": "iPad",
+          "platform": "ios",
+          "lastActiveAt": "2026-11-19T21:00:00Z",
+          "current": false
+        }
+      ],
+      "now": "2026-11-28T21:00:00Z",
+      "today": "2026-11-28",
+      "zone": "UTC",
+      "display": {
+        "current": {
+          "id": "me",
+          "name": "Pixel 9",
+          "subtitle": "This device · active now",
+          "signOutLabel": "Sign out Pixel 9"
+        },
+        "entries": [
+          {
+            "kind": "single",
+            "row": {
+              "id": "tv1",
+              "name": "Living room",
+              "subtitle": "Active 1 hour ago",
+              "signOutLabel": "Sign out Living room, active 1 hour ago"
+            }
+          },
+          {
+            "kind": "single",
+            "row": {
+              "id": "tv2",
+              "name": "Living room",
+              "subtitle": "Active 2 hours ago",
+              "signOutLabel": "Sign out Living room, active 2 hours ago"
+            }
+          },
+          {
+            "kind": "single",
+            "row": {
+              "id": "tv3",
+              "name": "Living room",
+              "subtitle": "Active 3 hours ago",
+              "signOutLabel": "Sign out Living room, active 3 hours ago"
+            }
+          },
+          {
+            "kind": "single",
+            "row": {
+              "id": "blank",
+              "name": "Script",
+              "subtitle": "Active 4 hours ago",
+              "signOutLabel": "Sign out Script, active 4 hours ago"
+            }
+          },
+          {
+            "kind": "group",
+            "platform": "web",
+            "title": "Web",
+            "subtitle": "2 browsers · last active today",
+            "rows": [
+              {
+                "id": "w1",
+                "name": "Chrome on Mac",
+                "subtitle": "Active 6 hours ago",
+                "signOutLabel": "Sign out Chrome on Mac, active 6 hours ago"
+              },
+              {
+                "id": "w2",
+                "name": "Chrome on Mac",
+                "subtitle": "Active 7 hours ago",
+                "signOutLabel": "Sign out Chrome on Mac, active 7 hours ago"
+              }
+            ],
+            "signOutAll": {
+              "platform": "web",
+              "count": 2,
+              "rowLabel": "Sign out all 2 browsers",
+              "confirmTitle": "Sign out 2 browsers?"
+            }
+          },
+          {
+            "kind": "group",
+            "platform": "ios",
+            "title": "iOS",
+            "subtitle": "2 devices · last active today",
+            "rows": [
+              {
+                "id": "i1",
+                "name": "iPhone",
+                "subtitle": "Active 8 hours ago",
+                "signOutLabel": "Sign out iPhone, active 8 hours ago"
+              },
+              {
+                "id": "i2",
+                "name": "iPad",
+                "subtitle": "Active 9 days ago",
+                "signOutLabel": "Sign out iPad, active 9 days ago"
+              }
+            ],
+            "signOutAll": {
+              "platform": "ios",
+              "count": 2,
+              "rowLabel": "Sign out all 2 iOS devices",
+              "confirmTitle": "Sign out 2 iOS devices?"
+            }
+          }
+        ],
+        "total": 9,
+        "othersCount": 8,
+        "signOutOthers": {
+          "platform": null,
+          "count": 8,
+          "rowLabel": "Sign out all other devices",
+          "confirmTitle": "Sign out 8 other devices?"
+        }
+      }
+    },
+    {
+      "name": "stale boundary",
+      "devices": [
+        {
+          "id": "me",
+          "displayName": "Pixel 9",
+          "platform": "android",
+          "lastActiveAt": "2026-05-12T21:00:00Z",
+          "current": true
+        },
+        {
+          "id": "almost",
+          "displayName": "Chrome on Mac",
+          "platform": "web",
+          "lastActiveAt": "2026-09-29T21:01:00Z",
+          "current": false
+        },
+        {
+          "id": "gone",
+          "displayName": "Safari on iPhone",
+          "platform": "web",
+          "lastActiveAt": "2026-09-29T21:00:00Z",
+          "current": false
+        }
+      ],
+      "now": "2026-11-28T21:00:00Z",
+      "today": "2026-11-28",
+      "zone": "UTC",
+      "display": {
+        "current": {
+          "id": "me",
+          "name": "Pixel 9",
+          "subtitle": "This device · active now",
+          "signOutLabel": "Sign out Pixel 9"
+        },
+        "entries": [
+          {
+            "kind": "single",
+            "row": {
+              "id": "almost",
+              "name": "Chrome on Mac",
+              "subtitle": "Web · active 59 days ago",
+              "signOutLabel": "Sign out Chrome on Mac"
+            }
+          }
+        ],
+        "total": 2,
+        "othersCount": 1,
+        "signOutOthers": null
+      }
+    },
+    {
+      "name": "active now under 5 minutes",
+      "devices": [
+        {
+          "id": "a",
+          "displayName": "A",
+          "platform": "tv",
+          "lastActiveAt": "2026-11-28T20:55:01Z",
+          "current": false
+        },
+        {
+          "id": "b",
+          "displayName": "B",
+          "platform": "tv",
+          "lastActiveAt": "2026-11-28T20:55:00Z",
+          "current": false
+        },
+        {
+          "id": "c",
+          "displayName": "C",
+          "platform": "tv",
+          "lastActiveAt": "2026-11-28T20:54:59Z",
+          "current": false
+        },
+        {
+          "id": "g1",
+          "displayName": "Chrome",
+          "platform": "web",
+          "lastActiveAt": "2026-11-28T20:55:00Z",
+          "current": false
+        },
+        {
+          "id": "g2",
+          "displayName": "Edge",
+          "platform": "web",
+          "lastActiveAt": "2026-11-27T21:00:00Z",
+          "current": false
+        }
+      ],
+      "now": "2026-11-28T21:00:00Z",
+      "today": "2026-11-28",
+      "zone": "UTC",
+      "display": {
+        "current": null,
+        "entries": [
+          {
+            "kind": "single",
+            "row": {
+              "id": "a",
+              "name": "A",
+              "subtitle": "Active now",
+              "signOutLabel": "Sign out A, active now"
+            }
+          },
+          {
+            "kind": "single",
+            "row": {
+              "id": "b",
+              "name": "B",
+              "subtitle": "Active 5 min ago",
+              "signOutLabel": "Sign out B, active 5 min ago"
+            }
+          },
+          {
+            "kind": "group",
+            "platform": "web",
+            "title": "Web",
+            "subtitle": "2 browsers · last active today",
+            "rows": [
+              {
+                "id": "g1",
+                "name": "Chrome",
+                "subtitle": "Active 5 min ago",
+                "signOutLabel": "Sign out Chrome, active 5 min ago"
+              },
+              {
+                "id": "g2",
+                "name": "Edge",
+                "subtitle": "Active yesterday",
+                "signOutLabel": "Sign out Edge, active yesterday"
+              }
+            ],
+            "signOutAll": {
+              "platform": "web",
+              "count": 2,
+              "rowLabel": "Sign out all 2 browsers",
+              "confirmTitle": "Sign out 2 browsers?"
+            }
+          },
+          {
+            "kind": "single",
+            "row": {
+              "id": "c",
+              "name": "C",
+              "subtitle": "Active 5 min ago",
+              "signOutLabel": "Sign out C, active 5 min ago"
+            }
+          }
+        ],
+        "total": 5,
+        "othersCount": 5,
+        "signOutOthers": {
+          "platform": null,
+          "count": 5,
+          "rowLabel": "Sign out all other devices",
+          "confirmTitle": "Sign out 5 other devices?"
+        }
+      }
+    },
+    {
+      "name": "today and yesterday by the device's calendar",
+      "devices": [
+        {
+          "id": "t1",
+          "displayName": "Chrome",
+          "platform": "web",
+          "lastActiveAt": "2026-11-29T06:10:00Z",
+          "current": false
+        },
+        {
+          "id": "t2",
+          "displayName": "Edge",
+          "platform": "web",
+          "lastActiveAt": "2026-11-26T06:30:00Z",
+          "current": false
+        },
+        {
+          "id": "y1",
+          "displayName": "Pixel Tablet",
+          "platform": "android",
+          "lastActiveAt": "2026-11-29T05:50:00Z",
+          "current": false
+        },
+        {
+          "id": "y2",
+          "displayName": "Galaxy Tab",
+          "platform": "android",
+          "lastActiveAt": "2026-11-24T06:30:00Z",
+          "current": false
+        }
+      ],
+      "now": "2026-11-29T06:30:00Z",
+      "today": "2026-11-29",
+      "zone": "America/Chicago",
+      "display": {
+        "current": null,
+        "entries": [
+          {
+            "kind": "group",
+            "platform": "web",
+            "title": "Web",
+            "subtitle": "2 browsers · last active today",
+            "rows": [
+              {
+                "id": "t1",
+                "name": "Chrome",
+                "subtitle": "Active 20 min ago",
+                "signOutLabel": "Sign out Chrome, active 20 min ago"
+              },
+              {
+                "id": "t2",
+                "name": "Edge",
+                "subtitle": "Active 3 days ago",
+                "signOutLabel": "Sign out Edge, active 3 days ago"
+              }
+            ],
+            "signOutAll": {
+              "platform": "web",
+              "count": 2,
+              "rowLabel": "Sign out all 2 browsers",
+              "confirmTitle": "Sign out 2 browsers?"
+            }
+          },
+          {
+            "kind": "group",
+            "platform": "android",
+            "title": "Android",
+            "subtitle": "2 devices · last active yesterday",
+            "rows": [
+              {
+                "id": "y1",
+                "name": "Pixel Tablet",
+                "subtitle": "Active 40 min ago",
+                "signOutLabel": "Sign out Pixel Tablet, active 40 min ago"
+              },
+              {
+                "id": "y2",
+                "name": "Galaxy Tab",
+                "subtitle": "Active 5 days ago",
+                "signOutLabel": "Sign out Galaxy Tab, active 5 days ago"
+              }
+            ],
+            "signOutAll": {
+              "platform": "android",
+              "count": 2,
+              "rowLabel": "Sign out all 2 Android devices",
+              "confirmTitle": "Sign out 2 Android devices?"
+            }
+          }
+        ],
+        "total": 4,
+        "othersCount": 4,
+        "signOutOthers": {
+          "platform": null,
+          "count": 4,
+          "rowLabel": "Sign out all other devices",
+          "confirmTitle": "Sign out 4 other devices?"
+        }
+      }
+    },
+    {
+      "name": "only this device",
+      "devices": [
+        {
+          "id": "me",
+          "displayName": "Pixel 9",
+          "platform": "android",
+          "lastActiveAt": "2026-11-28T21:00:00Z",
+          "current": true
+        }
+      ],
+      "now": "2026-11-28T21:00:00Z",
+      "today": "2026-11-28",
+      "zone": "UTC",
+      "display": {
+        "current": {
+          "id": "me",
+          "name": "Pixel 9",
+          "subtitle": "This device · active now",
+          "signOutLabel": "Sign out Pixel 9"
+        },
+        "entries": [],
+        "total": 1,
+        "othersCount": 0,
+        "signOutOthers": null
+      }
+    }
+  ],
+  "bulkSignOutDone": [
+    {
+      "signedOut": 0,
+      "platform": "web",
+      "text": "Those devices were already signed out."
+    },
+    {
+      "signedOut": 1,
+      "platform": "web",
+      "text": "1 browser signed out."
+    },
+    {
+      "signedOut": 2,
+      "platform": "web",
+      "text": "2 browsers signed out."
+    },
+    {
+      "signedOut": 0,
+      "platform": "android",
+      "text": "Those devices were already signed out."
+    },
+    {
+      "signedOut": 1,
+      "platform": "android",
+      "text": "1 Android device signed out."
+    },
+    {
+      "signedOut": 2,
+      "platform": "android",
+      "text": "2 Android devices signed out."
+    },
+    {
+      "signedOut": 0,
+      "platform": "ios",
+      "text": "Those devices were already signed out."
+    },
+    {
+      "signedOut": 1,
+      "platform": "ios",
+      "text": "1 iOS device signed out."
+    },
+    {
+      "signedOut": 2,
+      "platform": "ios",
+      "text": "2 iOS devices signed out."
+    },
+    {
+      "signedOut": 0,
+      "platform": null,
+      "text": "Those devices were already signed out."
+    },
+    {
+      "signedOut": 1,
+      "platform": null,
+      "text": "1 device signed out."
+    },
+    {
+      "signedOut": 2,
+      "platform": null,
+      "text": "2 devices signed out."
+    }
+  ]
+}

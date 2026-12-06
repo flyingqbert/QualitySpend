@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.width
@@ -197,6 +198,22 @@ fun CatalogRows() = CatalogPage("Rows") {
         NavigationRow("Sign out of this device", {}, icon = QsIcons.SignOut, showChevron = false)
         QsDivider()
         NavigationRow("Delete account", {}, icon = QsIcons.Trash, showChevron = false, destructive = true)
+    }
+    Caption("Nested expandable rows (subtitle, title under the parent's)")
+    QsListCard {
+        ExpandableNavigationRow("Signed-in devices", expanded = true, onToggle = {}, icon = QsIcons.Devices, trailing = "8") {
+            ExpandableNavigationRow(
+                "Web", expanded = false, onToggle = {}, subtitle = "4 browsers · active now",
+                contentPadding = PaddingValues(start = 48.dp, end = 12.dp),
+            ) {}
+            QsDivider(startIndent = 48.dp)
+            ExpandableNavigationRow(
+                "Android", expanded = true, onToggle = {}, subtitle = "2 devices · last active 3 days ago",
+                contentPadding = PaddingValues(start = 48.dp, end = 12.dp),
+            ) {
+                NavigationRow("Sign out all 2 Android devices", {}, modifier = Modifier.padding(start = 48.dp), icon = QsIcons.SignOut, showChevron = false)
+            }
+        }
     }
     Caption("Picker")
     PickerList(

@@ -320,7 +320,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Signed-in devices */
+        /** Signed-in devices (drops devices idle 60+ days) */
         get: operations["getDevices"];
         put?: never;
         post?: never;
@@ -339,7 +339,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign out every other device */
+        /** Sign out every other device, or only one platform's (optional body `{platform}`; no body, `{}` or a null platform: all others) */
         post: operations["postDevicesSignOutOthers"];
         delete?: never;
         options?: never;
@@ -1912,6 +1912,10 @@ export interface components {
              */
             amountCents: number | null;
         };
+        SignOutOthersRequest: {
+            /** @enum {string|null} */
+            platform?: "ios" | "android" | "web" | null;
+        };
         SignOutOthersResponse: {
             /** Format: int32 */
             signedOut: number;
@@ -3121,7 +3125,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SignOutOthersRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

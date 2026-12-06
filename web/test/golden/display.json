@@ -432,6 +432,50 @@
     },
     {
       "device": {
+        "id": "device-safari",
+        "displayName": "Safari on iPhone",
+        "platform": "web",
+        "lastActiveAt": "2026-11-25T21:00:00Z",
+        "current": false
+      },
+      "now": "2026-11-28T21:00:00Z",
+      "text": "Web · active 3 days ago"
+    },
+    {
+      "device": {
+        "id": "device-tablet",
+        "displayName": "Pixel Tablet",
+        "platform": "android",
+        "lastActiveAt": "2026-11-25T21:00:00Z",
+        "current": false
+      },
+      "now": "2026-11-28T21:00:00Z",
+      "text": "Android · active 3 days ago"
+    },
+    {
+      "device": {
+        "id": "device-chrome-old",
+        "displayName": "Chrome on Mac",
+        "platform": "web",
+        "lastActiveAt": "2026-11-16T21:00:00Z",
+        "current": false
+      },
+      "now": "2026-11-28T21:00:00Z",
+      "text": "Web · active 12 days ago"
+    },
+    {
+      "device": {
+        "id": "device-firefox",
+        "displayName": "Firefox on Windows",
+        "platform": "web",
+        "lastActiveAt": "2026-10-18T21:00:00Z",
+        "current": false
+      },
+      "now": "2026-11-28T21:00:00Z",
+      "text": "Web · active 41 days ago"
+    },
+    {
+      "device": {
         "id": "d-web-old",
         "displayName": "Firefox on Windows",
         "platform": "web",
@@ -464,6 +508,10 @@
       "text": "cli · active 5 days ago"
     }
   ],
+  "devicePolicy": {
+    "idleDays": 60,
+    "activeNowMinutes": 5
+  },
   "counts": [
     {
       "n": 0,

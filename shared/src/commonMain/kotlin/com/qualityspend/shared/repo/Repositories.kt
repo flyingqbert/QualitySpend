@@ -1,5 +1,6 @@
 package com.qualityspend.shared.repo
 
+import com.qualityspend.shared.auth.DevicePlatform
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.Loadable
@@ -53,9 +54,17 @@ interface SessionRepository {
     /** Call right after sign-in: registers this device with the backend. */
     suspend fun refreshMe(): ApiResult<Me>
     suspend fun refreshDevices(): ApiResult<List<Device>>
-    /** Optimistic: the row disappears at once and comes back on error. */
+    /**
+     * Optimistic: the row disappears at once and comes back on error. A device already gone (404 [AppError.NotFound])
+     * counts as done: Ok, and the row stays gone.
+     */
     suspend fun signOutDevice(id: String): ApiResult<Unit>
-    suspend fun signOutOtherDevices(): ApiResult<Int>
+    /**
+     * Signs out every other device, or only [platform]'s (null = all others). Optimistic: those rows leave at once;
+     * on Err the list goes back to exactly what it was. On Ok returns the server's count (it can be lower than the
+     * rows removed, e.g. 0 when they were already signed out) and refreshes the list.
+     */
+    suspend fun signOutOtherDevices(platform: DevicePlatform? = null): ApiResult<Int>
     /**
      * Deletes the account on the server: bank connections end at Plaid and every transaction, category,
      * budget, rule, label and device is removed. Not optimistic; on success the caller signs out locally.

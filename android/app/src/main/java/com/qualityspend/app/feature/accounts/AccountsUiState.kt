@@ -17,14 +17,21 @@ import com.qualityspend.shared.display.setAsideBreakdown
 import com.qualityspend.shared.display.setAsideIn
 import com.qualityspend.shared.model.SavingsGoal
 import com.qualityspend.shared.display.typeLabel
-import com.qualityspend.shared.display.deviceSubtitle
+import com.qualityspend.shared.auth.DevicePlatform
+import com.qualityspend.shared.display.BulkSignOut
+import com.qualityspend.shared.display.DeviceEntry
+import com.qualityspend.shared.display.DeviceListDisplay
+import com.qualityspend.shared.display.deviceList
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import com.qualityspend.shared.display.connectionSourceText
 import com.qualityspend.shared.display.connectionTitle
 import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.Category
 import com.qualityspend.shared.model.Connection
-import com.qualityspend.shared.model.ConnectionStatus
 import com.qualityspend.shared.model.Device
+import com.qualityspend.shared.model.ConnectionStatus
 import com.qualityspend.shared.model.Rule
 import kotlin.time.Instant
 import com.qualityspend.app.core.plaid.PlaidLinkOutcome
@@ -64,12 +71,13 @@ data class AccountRowModel(
     val stateDescription: String?,
 )
 
-@Immutable
-data class DeviceRowModel(val id: String, val name: String, val subtitle: String, val current: Boolean)
-
 sealed interface SignOutTarget {
     data object ThisDevice : SignOutTarget
     data class OtherDevice(val id: String, val name: String) : SignOutTarget
+    /** A group's "Sign out all 4 browsers" (closes its expansion). */
+    data class Platform(val bulk: BulkSignOut) : SignOutTarget
+    /** "Sign out all other devices" (2+ other devices). */
+    data class AllOthers(val bulk: BulkSignOut) : SignOutTarget
 }
 
 @Immutable
@@ -88,9 +96,19 @@ data class AccountsUiState(
     val pendingPlaidLink: PendingPlaidLink? = null,
     val rulesCount: Int? = null,
     val categoriesCount: Int? = null,
-    val devices: List<DeviceRowModel> = emptyList(),
-    /** Explicit expand/collapse; null = automatic (expanded when there are ≤ 3 devices). */
+    /** Signed-in devices, grouped by platform (`deviceList`); null until the first load (or it failed with no cache). */
+    val devices: DeviceListDisplay? = null,
+    /** First devices load, nothing cached: the expansion shows a skeleton and the header no count. */
+    val devicesLoading: Boolean = false,
+    /** The last devices load failed (`AppError.readMessage`); shown above the cached list, if any. */
+    val devicesError: String? = null,
+    /** Explicit expand/collapse of "Signed-in devices"; null = open (the default). */
     val devicesExpandedOverride: Boolean? = null,
+    /**
+     * Screen-local: the platform groups opened (all start collapsed). Only groups on screen are kept: a group that
+     * drops to one device (a plain row) or disappears leaves the set; one that shrinks 3 → 2 stays open.
+     */
+    val expandedDeviceGroups: Set<DevicePlatform> = emptySet(),
     val confirmSignOut: SignOutTarget? = null,
     /** Any connection needs re-auth: the Accounts tab shows an attention dot. */
     val needsAttention: Boolean = false,
@@ -209,8 +227,14 @@ val AccountsUiState.activeAccountsSummary: String
 val AccountsUiState.manageAccountsLabel: String
     get() = AccountsDisplay.manageLabel(activeAccountCount, totalAccountCount)
 
-/** Devices list open: the person's choice, else open for the normal household case (≤ 3 devices). */
-val AccountsUiState.devicesExpanded: Boolean get() = devicesExpandedOverride ?: (devices.size <= 3)
+/** "Signed-in devices" open: the person's choice, else open (grouping keeps the list short). */
+val AccountsUiState.devicesExpanded: Boolean get() = devicesExpandedOverride ?: true
+
+/** [expanded] limited to the groups [devices] shows (a group gone, or down to one plain row, drops out). */
+fun shownDeviceGroups(expanded: Set<DevicePlatform>, devices: DeviceListDisplay?): Set<DevicePlatform> {
+    if (expanded.isEmpty() || devices == null) return emptySet()
+    return devices.entries.filterIsInstance<DeviceEntry.Group>().map { it.platform }.filterTo(mutableSetOf()) { it in expanded }
+}
 
 sealed interface AccountsAction {
     data object SyncAll : AccountsAction
@@ -220,6 +244,10 @@ sealed interface AccountsAction {
     data object PlaidLaunched : AccountsAction
     data class PlaidFinished(val outcome: PlaidLinkOutcome) : AccountsAction
     data object ToggleDevices : AccountsAction
+    /** A platform group's header: open or close it. */
+    data class ToggleDeviceGroup(val platform: DevicePlatform) : AccountsAction
+    /** The devices error banner's Retry. */
+    data object RetryDevices : AccountsAction
     data class RequestSignOut(val target: SignOutTarget) : AccountsAction
     data object ConfirmSignOut : AccountsAction
     data object DismissSignOut : AccountsAction
@@ -298,8 +326,6 @@ fun Connection.toCardModel(now: Instant, shownCount: Int = accounts.count { it.s
     }
 }
 
-fun Device.toRowModel(now: Instant) = DeviceRowModel(id, displayName, deviceSubtitle(this, now), current)
-
 /** Builds the screen state from repository values plus the screen's own local state. */
 fun accountsUiState(
     connections: Loadable<List<Connection>>,
@@ -314,6 +340,9 @@ fun accountsUiState(
     hideBalances: Boolean?,
     /** The row showing its real balance for a few seconds; ignored unless [hideBalances] is true. */
     peeking: AccountsPeek? = null,
+    /** The device's time zone and today in it: a device group's "last active today / yesterday". */
+    zone: TimeZone = TimeZone.UTC,
+    today: LocalDate = now.toLocalDateTime(zone).date,
 ): AccountsUiState {
     val list = connections.value
     val shownCount = list.orEmpty().shownAccountCount()
@@ -321,6 +350,8 @@ fun accountsUiState(
     val sorted = list.orEmpty().sortedBy { if (it.status == ConnectionStatus.NeedsReauth) 0 else 1 }
     val cards = sorted.map { it.toCardModel(now, shownCount) }
     val rows = cards.flatMap { it.accounts }
+    // This device pinned first, the rest grouped by platform; devices idle 60+ days are dropped.
+    val deviceDisplay = devices.value?.let { deviceList(it, now, today, zone) }
     return local.copy(
         connections = cards,
         activeAccountCount = shownCount,
@@ -336,9 +367,9 @@ fun accountsUiState(
         staleError = if (list != null) connections.error?.readMessage else null,
         rulesCount = rules.value?.size,
         categoriesCount = categories.value?.size,
-        // Current device first, then most recently active.
-        devices = devices.value.orEmpty()
-            .sortedWith(compareByDescending<Device> { it.current }.thenByDescending { it.lastActiveAt })
-            .map { it.toRowModel(now) },
+        devices = deviceDisplay,
+        devicesLoading = devices.value == null && devices.error == null,
+        devicesError = devices.error?.readMessage,
+        expandedDeviceGroups = shownDeviceGroups(local.expandedDeviceGroups, deviceDisplay),
     )
 }
