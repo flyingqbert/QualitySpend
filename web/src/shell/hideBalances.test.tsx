@@ -37,6 +37,20 @@ describe("the pref", () => {
     expect(readHideBalances({ getItem: () => { throw new Error("blocked"); } })).toBe(false);
   });
 
+  it("still switches for this tab when storage refuses the write, and says it wasn't stored", () => {
+    const refusing = { setItem: () => { throw new Error("QuotaExceededError"); } };
+    const { result } = renderHook(() => useHideBalances());
+    let stored = true;
+    act(() => { stored = writeHideBalances(true, refusing); });
+    expect(stored).toBe(false);
+    expect(result.current[0]).toBe(true);
+    expect(readHideBalances({ getItem: () => { throw new Error("blocked"); } })).toBe(true);
+    act(() => { stored = writeHideBalances(false); }); // storage works again: stored, the tab-only value is dropped
+    expect(stored).toBe(true);
+    expect(result.current[0]).toBe(false);
+    expect(localStorage.getItem(HIDE_BALANCES_KEY)).toBe("false");
+  });
+
   it("is null in the static HTML (server render), whatever is stored", () => {
     localStorage.setItem(HIDE_BALANCES_KEY, "false");
     function Probe() {

@@ -13,6 +13,12 @@ export const HIDE_BALANCES_KEY = HIDDEN_AMOUNTS.PREF_KEY;
 
 const listeners = new Set<() => void>();
 
+/**
+ * The pref this tab set when storage refused it (private mode, quota): the switch still works until the tab closes,
+ * rather than silently doing nothing. Cleared once a write is stored.
+ */
+let unsaved: boolean | null = null;
+
 function safeStorage(): Storage | null {
   try {
     return typeof localStorage === "undefined" ? null : localStorage;
@@ -23,6 +29,7 @@ function safeStorage(): Storage | null {
 
 /** The stored pref ("true" / "false"); anything else (or no storage) is the default, off. */
 export function readHideBalances(storage: Pick<Storage, "getItem"> | null = safeStorage()): boolean {
+  if (unsaved !== null) return unsaved;
   try {
     const v = storage?.getItem(HIDE_BALANCES_KEY);
     return v === "true" ? true : v === "false" ? false : HIDDEN_AMOUNTS.PREF_DEFAULT;
@@ -31,13 +38,20 @@ export function readHideBalances(storage: Pick<Storage, "getItem"> | null = safe
   }
 }
 
-export function writeHideBalances(on: boolean, storage: Pick<Storage, "setItem"> | null = safeStorage()) {
+/** Stores the pref; returns false when this browser refused it (it then holds for this tab only). */
+export function writeHideBalances(on: boolean, storage: Pick<Storage, "setItem"> | null = safeStorage()): boolean {
+  let stored = false;
   try {
-    storage?.setItem(HIDE_BALANCES_KEY, String(on));
+    if (storage) {
+      storage.setItem(HIDE_BALANCES_KEY, String(on));
+      stored = true;
+    }
   } catch {
-    // Not stored (private mode): readers still get the event; the setting reads as before.
+    // Refused (private mode, quota): fall through to the tab-only value.
   }
+  unsaved = stored ? null : on;
   for (const l of listeners) l();
+  return stored;
 }
 
 function subscribe(onChange: () => void) {

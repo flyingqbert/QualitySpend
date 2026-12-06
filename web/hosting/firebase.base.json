@@ -3,7 +3,7 @@
     "public": "out",
     "cleanUrls": false,
     "trailingSlash": true,
-    "ignore": ["**/.DS_Store"],
+    "ignore": ["**/.!(well-known)", "**/.!(well-known)/**"],
     "rewrites": [
       { "source": "/v1/**", "run": { "serviceId": "qualityspend-api", "region": "us-central1" } },
       { "source": "/webhooks/**", "run": { "serviceId": "qualityspend-api", "region": "us-central1" } }

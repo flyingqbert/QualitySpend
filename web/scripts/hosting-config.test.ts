@@ -35,16 +35,27 @@ describe("hosting config", () => {
     expect(base.hosting.headers[0]!.headers).toHaveLength(1);
   });
 
-  it("deploys /.well-known/assetlinks.json (dot folders aren't ignored) as JSON, for com.qualityspend.app's /join links", () => {
+  it("deploys /.well-known/assetlinks.json as JSON, for com.qualityspend.app's /join links, and no other dotfile", () => {
     const web = join(__dirname, "..");
     for (const file of ["hosting/firebase.base.json", "firebase.json"]) {
       const hosting = JSON.parse(readFileSync(join(web, file), "utf8")).hosting as { ignore: string[]; headers: { source: string; headers: { key: string; value: string }[] }[] };
-      expect(hosting.ignore.some((g) => g.includes("/.*") || g.includes(".well-known"))).toBe(false);
+      // firebase-tools globs with dot: true; these extglobs (checked against its glob 10) skip every dotfile and dot
+      // folder except .well-known. Its default "**/.*" would drop .well-known too.
+      expect(hosting.ignore).toEqual(["**/.!(well-known)", "**/.!(well-known)/**"]);
       const rule = hosting.headers.find((h) => h.source === "/.well-known/assetlinks.json");
       expect(rule?.headers).toContainEqual({ key: "Content-Type", value: "application/json" });
     }
     const links = JSON.parse(readFileSync(join(web, "public/.well-known/assetlinks.json"), "utf8")) as { target: { package_name: string; sha256_cert_fingerprints: string[] } }[];
     expect(links[0]!.target.package_name).toBe("com.qualityspend.app");
     for (const f of links[0]!.target.sha256_cert_fingerprints) expect(f).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  });
+
+  it("firebase.json is hosting/firebase.base.json plus only the CSP", () => {
+    const web = join(__dirname, "..");
+    const base = JSON.parse(readFileSync(join(web, "hosting/firebase.base.json"), "utf8"));
+    const generated = JSON.parse(readFileSync(join(web, "firebase.json"), "utf8"));
+    const csp = (generated.hosting.headers as { source: string; headers: { key: string; value: string }[] }[])
+      .find((h) => h.source === "**")!.headers.find((h) => h.key === "Content-Security-Policy")!.value;
+    expect(generated).toEqual(hostingConfig(base, csp));
   });
 });
