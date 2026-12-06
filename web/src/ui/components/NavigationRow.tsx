@@ -25,14 +25,27 @@ interface NavigationRowBase {
 }
 
 export type NavigationRowProps = NavigationRowBase &
-  ({ href: string; onClick?: MouseEventHandler<HTMLAnchorElement> } | { href?: undefined; onClick: MouseEventHandler<HTMLButtonElement> });
+  (
+    | { href: string; onClick?: MouseEventHandler<HTMLAnchorElement>; expanded?: undefined; controls?: undefined }
+    | {
+        href?: undefined;
+        onClick: MouseEventHandler<HTMLButtonElement>;
+        /**
+         * Twin of ExpandableNavigationRow: the row opens and closes the element [controls] names (`aria-expanded`,
+         * `aria-controls`); the chevron points down when closed, up when open.
+         */
+        expanded?: boolean;
+        controls?: string;
+      }
+  );
 
 /**
  * Twin of Android's NavigationRow: leading icon, title (+ subtitle), muted trailing value, chevron. A link when it
  * navigates (`href`), a button when it acts. One accessible name, read in visual order ("Rules 3").
  */
 export function NavigationRow(props: NavigationRowProps) {
-  const { title, subtitle, icon, trailing, showChevron = true, trailingIcon = "ChevronRight", accent, destructive, shortcut, className, accessibilityLabel } = props;
+  const { title, subtitle, icon, trailing, showChevron = true, accent, destructive, shortcut, className, accessibilityLabel, expanded } = props;
+  const trailingIcon = expanded === undefined ? (props.trailingIcon ?? "ChevronRight") : expanded ? "ChevronUp" : "ChevronDown";
   const tone = destructive ? styles.destructive : accent ? styles.accent : undefined;
   const classes = [styles.row, tone, className].filter(Boolean).join(" ");
   const content = (
@@ -59,7 +72,7 @@ export function NavigationRow(props: NavigationRowProps) {
     );
   }
   return (
-    <button type="button" onClick={props.onClick} className={classes} aria-label={accessibilityLabel}>
+    <button type="button" onClick={props.onClick} className={classes} aria-label={accessibilityLabel} aria-expanded={expanded} aria-controls={props.controls}>
       {content}
     </button>
   );

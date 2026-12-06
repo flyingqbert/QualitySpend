@@ -159,10 +159,29 @@ for (const mode of MODES) {
       await expectAxeClean(page);
     });
 
+    test("Signed-in devices with the Web group open matches the snapshot, is axe-clean and doesn't overflow", async ({ page }, info) => {
+      await open(page, mode);
+      await loaded(page);
+      const section = page.getByRole("region", { name: "Signed-in devices" });
+      const web = section.getByRole("button", { name: /^Web/ });
+      await web.click();
+      await expect(web).toHaveAttribute("aria-expanded", "true");
+      await expect(section.getByRole("button", { name: "Sign out Chrome on Mac, active 12 days ago" })).toBeVisible();
+      await expect(section.getByRole("button", { name: "Sign out all 3 browsers" })).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+      await expectAxeClean(page);
+      // No hover tint from the click; the phone tab bar is fixed and would sit over part of the section.
+      await page.mouse.move(0, 0);
+      await page.addStyleTag({ content: "nav[data-tab-bar] { display: none !important; }" });
+      await expect(section).toHaveScreenshot(`accounts-devices-web-open-${info.project.name}-${mode.name}.png`);
+    });
+
     test("signing out another device: the dialog matches the snapshot and is axe-clean", async ({ page }, info) => {
       await open(page, mode);
       await loaded(page);
-      await page.getByRole("button", { name: "Sign out Pixel 9" }).click();
+      // Pixel 9 is in the Android group (collapsed until opened).
+      await page.getByRole("button", { name: /^Android/ }).click();
+      await page.getByRole("button", { name: /^Sign out Pixel 9,/ }).click();
       const dialog = page.getByRole("alertdialog", { name: "Sign out Pixel 9?" });
       await expect(dialog).toHaveScreenshot(`accounts-sign-out-other-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
@@ -484,20 +503,29 @@ test.describe("delete account, devices, dev tools", () => {
     });
     await loaded(page);
     const list = page.getByRole("list", { name: "Signed-in devices" });
-    await expect(list.getByRole("button", { name: /^Sign out/ })).toHaveText(["Sign out", "Sign out"]);
-    await page.getByRole("button", { name: "Sign out Pixel 9" }).click();
+    // This device, the Android group (2), iPhone alone, the Web group (browsers); groups start collapsed.
+    await expect(list.getByRole("listitem")).toHaveCount(4);
+    await expect(list.getByRole("button", { name: /^Sign out/ })).toHaveText(["Sign out"]);
+    const android = list.getByRole("button", { name: /^Android/ });
+    await expect(android).toHaveAttribute("aria-expanded", "false");
+    await android.click();
+    await expect(android).toHaveAttribute("aria-expanded", "true");
+    await expect(list.getByRole("button", { name: "Sign out all 2 Android devices" })).toBeVisible();
+    await page.getByRole("button", { name: /^Sign out Pixel 9,/ }).click();
     await page.getByRole("alertdialog", { name: "Sign out Pixel 9?" }).getByRole("button", { name: "Sign out" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Pixel 9 is signed out." })).toBeVisible();
     expect(sent.some((r) => r.method === "DELETE" && r.path === "/v1/devices/device-pixel")).toBe(true);
-    await expect(list.getByRole("listitem")).toHaveCount(2);
+    // The Android group is down to one: Pixel Tablet is a plain row now.
     await expect(list.getByText("Pixel 9")).toHaveCount(0);
+    await expect(list.getByRole("button", { name: "Sign out Pixel Tablet" })).toBeVisible();
+    await expect(list.getByRole("listitem")).toHaveCount(4);
 
     fail = true;
     await page.getByRole("button", { name: "Sign out iPhone" }).click();
     await page.getByRole("alertdialog", { name: "Sign out iPhone?" }).getByRole("button", { name: "Sign out" }).click();
     await expect(page.getByRole("status").filter({ hasText: errorWords("internal").message })).toBeVisible();
-    await expect(list.getByText("iPhone")).toBeVisible();
-    await expect(list.getByRole("listitem")).toHaveCount(2);
+    await expect(list.getByText("iPhone", { exact: true })).toBeVisible();
+    await expect(list.getByRole("listitem")).toHaveCount(4);
     // This device has no Sign out of its own in the list (that's "Sign out of this device").
     await expect(page.getByRole("button", { name: "Sign out Chrome on Mac" })).toHaveCount(0);
   });

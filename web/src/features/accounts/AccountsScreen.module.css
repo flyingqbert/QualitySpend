@@ -105,14 +105,16 @@
 }
 .deviceName { font-size: var(--t-body); font-weight: 500; overflow-wrap: anywhere; }
 .deviceSubtitle { font-size: var(--t-caption); color: var(--muted); }
+/* Large text or little width: Sign out wraps under the name, start-aligned. */
 .deviceRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--s-3);
+  gap: var(--s-1) var(--s-3);
   min-height: var(--row-min-h);
   padding: var(--s-2) var(--s-4);
 }
-.deviceRow .device { flex: 1; min-width: 0; padding: 0; }
+.deviceRow .device { flex: 1 1 12rem; min-width: 0; padding: 0; }
 
 /* ---------- Hide balances ---------- */
 /* The Settings card's switch row, lined up with the NavigationRows under it. */
@@ -126,3 +128,9 @@
 .eyeSpace { flex: none; width: 3rem; }
 .rowEye { position: absolute; inset-inline-end: calc(18px + var(--s-2)); top: 50%; transform: translateY(-50%); }
 .staticRow .rowEye { inset-inline-end: 0; }
+
+/* ---------- Signed-in devices: platform groups ---------- */
+/* An open group's devices and its "Sign out all N" sit inset under the header; their hairlines start at the inset. */
+.groupRows { list-style: none; margin: 0; padding: 0 0 0 var(--s-5); }
+.groupRows > li { border-top: 1px solid var(--hairline); }
+.sectionTitle:focus-visible { outline-offset: 2px; }

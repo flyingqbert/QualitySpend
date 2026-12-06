@@ -159,7 +159,8 @@ test.describe("session", () => {
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Accounts" }).click();
     const list = page.getByRole("list", { name: "Signed-in devices" });
     await expect(list.getByRole("listitem").first()).toHaveText(/Chrome on Mac\s*This device · active now/);
-    await expect(list.getByRole("listitem")).toHaveCount(3);
+    // This device, then the Android group, iPhone and the Web group (collapsed).
+    await expect(list.getByRole("listitem")).toHaveCount(4);
 
     const call = requests.find((r) => new URL(r.url()).pathname === "/v1/devices")!;
     const h = call.headers();

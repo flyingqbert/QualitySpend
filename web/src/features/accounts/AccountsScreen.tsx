@@ -1,14 +1,25 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useSession } from "@/auth/SessionProvider";
 import { isLocalApiBase } from "@/config";
-import { useDeleteAccount, useDevices, useMe, useSignOutDevice, useSignOutThisDevice, type Device, type Me } from "@/data/account";
+import { timeZone } from "@/api/device";
+import { useDeleteAccount, useDevices, useMe, useSignOutDevice, useSignOutOtherDevices, useSignOutThisDevice, type Me } from "@/data/account";
 import { useConnections } from "@/data/connections";
 import { familyOwnerName, useCapabilities, useFamily, type Family } from "@/data/family";
 import { useCategories } from "@/data/transactions";
-import { deleteAccountDeletesFamilyData, deviceSubtitle, familyRole } from "@/display";
+import { localToday } from "@/data/today";
+import {
+  DEVICES_IDLE_NOTE,
+  bulkSignOutDone,
+  deleteAccountDeletesFamilyData,
+  deviceList,
+  familyRole,
+  type BulkSignOut,
+  type DevicePlatform,
+  type DeviceRowDisplay,
+} from "@/display";
 import { familyPeopleText } from "@/features/family/FamilyScreen";
 import { FAMILY } from "@/features/family/strings";
 import { isPreparing, usePlaidLink } from "@/features/plaid/PlaidLinkProvider";
@@ -153,89 +164,197 @@ function Keyboard() {
   );
 }
 
-function Devices() {
+/** What a Sign out confirm is for: one other device, or several (a platform's or every other device). */
+type SignOutTarget = { kind: "device"; id: string; name: string } | { kind: "bulk"; bulk: BulkSignOut };
+
+/**
+ * Signed-in devices (design/signed-in-devices/grouping.md §2): this device pinned first; the others newest first, 2+ on
+ * one platform folded into a group (collapsed by default) whose expansion ends with "Sign out all N <platform>"; the
+ * 60-day note; "Sign out all other devices" (with 2+ others) above "Sign out of this device". Every sign-out confirms,
+ * then is optimistic (rows leave at once, come back on failure).
+ */
+export function Devices() {
   const devices = useDevices();
   const me = useMe();
   const signOut = useSignOutThisDevice();
   const signOutOther = useSignOutDevice();
+  const signOutSeveral = useSignOutOtherDevices();
   const toast = useToast();
+  const titleId = useId();
+  const groupsId = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
   const [confirming, setConfirming] = useState(false);
-  const [other, setOther] = useState<Device | null>(null);
+  const [target, setTarget] = useState<SignOutTarget | null>(null);
+  const [expanded, setExpanded] = useState<ReadonlySet<DevicePlatform>>(new Set());
   // The clock the subtitles are measured against: when the list arrived (a list refresh moves it).
   const now = devices.dataUpdatedAt ? new Date(devices.dataUpdatedAt) : new Date();
+  const list = devices.data ? deviceList(devices.data, now, localToday(now), timeZone()) : null;
 
+  // A group that's gone (signed out, or down to one device) leaves the open set, so it comes back collapsed.
+  const groups = list?.entries.flatMap((e) => (e.kind === "group" ? [e.platform] : [])) ?? [];
+  const groupsKey = groups.join(",");
+  const [seenGroups, setSeenGroups] = useState(groupsKey);
+  if (list && seenGroups !== groupsKey) {
+    setSeenGroups(groupsKey);
+    setExpanded((open) => new Set([...open].filter((p) => groups.includes(p))));
+  }
+
+  // While a sign-out runs, a focused row that leaves (signed out, or its group folded away) sends focus to the title.
+  const focusCheck = useRef(false);
+  useEffect(() => {
+    if (!focusCheck.current) return;
+    const active = document.activeElement;
+    if (!active || active === document.body || !active.isConnected) heading.current?.focus();
+  });
+
+  const toggle = (platform: DevicePlatform) =>
+    setExpanded((open) => {
+      const next = new Set(open);
+      if (!next.delete(platform)) next.add(platform);
+      return next;
+    });
+
+  const confirm = () => {
+    const t = target;
+    setTarget(null);
+    if (!t) return;
+    focusCheck.current = true;
+    if (t.kind === "device") {
+      signOutOther.mutate(
+        { id: t.id },
+        {
+          onSuccess: () => toast.show({ message: ACCOUNTS.deviceSignedOut(t.name) }),
+          onError: (e) => toast.show({ message: e.message }),
+          onSettled: () => (focusCheck.current = false),
+        },
+      );
+    } else {
+      signOutSeveral.mutate(t.bulk.platform, {
+        // The server's count, not the rows removed (one may have gone meanwhile).
+        onSuccess: (signedOut) => toast.show({ message: bulkSignOutDone(signedOut, t.bulk.platform) }),
+        onError: (e) => toast.show({ message: e.message }),
+        onSettled: () => (focusCheck.current = false),
+      });
+    }
+  };
+
+  const retry = () => void devices.refetch();
   return (
-    <section aria-labelledby="devices-title" className={styles.section}>
-      <h2 id="devices-title" className={styles.sectionTitle}>
+    <section aria-labelledby={titleId} className={styles.section}>
+      <h2 id={titleId} ref={heading} tabIndex={-1} className={styles.sectionTitle}>
         {ACCOUNTS.devices}
       </h2>
-      {devices.data ? (
+      {list ? (
         <>
-          {devices.error ? <InlineErrorBanner message={devices.error.readMessage} onRetry={() => void devices.refetch()} /> : null}
-          <ListCard as="ul" aria-labelledby="devices-title">
-            {devices.data.map((d) => (
-              <DeviceRow key={d.id} device={d} now={now} onSignOut={d.current ? undefined : () => setOther(d)} />
-            ))}
+          {devices.error ? <InlineErrorBanner message={devices.error.readMessage} onRetry={retry} /> : null}
+          <ListCard as="ul" aria-labelledby={titleId}>
+            {list.current ? (
+              <li>
+                <DeviceRow row={list.current} />
+              </li>
+            ) : null}
+            {list.entries.map((entry) => {
+              if (entry.kind === "single") {
+                const { row } = entry;
+                return (
+                  <li key={row.id}>
+                    <DeviceRow row={row} onSignOut={() => setTarget({ kind: "device", id: row.id, name: row.name })} />
+                  </li>
+                );
+              }
+              const open = expanded.has(entry.platform);
+              const id = `${groupsId}-${entry.platform}`;
+              return (
+                <li key={entry.platform}>
+                  <NavigationRow title={entry.title} subtitle={entry.subtitle} expanded={open} controls={id} onClick={() => toggle(entry.platform)} />
+                  <ul id={id} hidden={!open} aria-label={entry.title} className={styles.groupRows}>
+                    {entry.rows.map((row) => (
+                      <li key={row.id}>
+                        <DeviceRow row={row} onSignOut={() => setTarget({ kind: "device", id: row.id, name: row.name })} />
+                      </li>
+                    ))}
+                    <li>
+                      <NavigationRow
+                        title={entry.signOutAll.rowLabel}
+                        icon="SignOut"
+                        showChevron={false}
+                        onClick={() => setTarget({ kind: "bulk", bulk: entry.signOutAll })}
+                      />
+                    </li>
+                  </ul>
+                </li>
+              );
+            })}
           </ListCard>
+          <p className={styles.caption}>{DEVICES_IDLE_NOTE}</p>
         </>
       ) : devices.error ? (
-        <ErrorState message={devices.error.readMessage} onRetry={() => void devices.refetch()} retrying={devices.isFetching} headingLevel="h3" />
+        <ErrorState message={devices.error.readMessage} onRetry={retry} retrying={devices.isFetching} headingLevel="h3" />
       ) : (
-        <SkeletonList rows={2} label="Loading devices" />
+        <SkeletonList rows={2} label={ACCOUNTS.loadingDevices} />
       )}
       <ListCard>
-        <NavigationRow title="Sign out of this device" icon="SignOut" showChevron={false} onClick={() => setConfirming(true)} />
+        {list?.signOutOthers ? (
+          // Ink, like "Sign out of this device": danger is only for what can't be undone.
+          <NavigationRow
+            title={list.signOutOthers.rowLabel}
+            icon="SignOut"
+            showChevron={false}
+            onClick={() => list.signOutOthers && setTarget({ kind: "bulk", bulk: list.signOutOthers })}
+          />
+        ) : null}
+        <NavigationRow title={ACCOUNTS.signOutThis} icon="SignOut" showChevron={false} onClick={() => setConfirming(true)} />
       </ListCard>
       <ConfirmDialog
         open={confirming}
         onOpenChange={(open) => {
           if (!signOut.isPending) setConfirming(open);
         }}
-        title="Sign out of this device?"
-        body="Your other devices stay signed in. Your bank stays linked."
-        confirmLabel="Sign out"
+        title={ACCOUNTS.signOutThisTitle}
+        body={ACCOUNTS.signOutThisBody}
+        confirmLabel={ACCOUNTS.signOut}
         onConfirm={() => signOut.mutate(me.data?.deviceId ?? null)}
         loading={signOut.isPending}
-        loadingText="Signing out…"
+        loadingText={ACCOUNTS.signingOut}
       />
       <ConfirmDialog
-        open={other !== null}
+        open={target !== null}
         onOpenChange={(open) => {
-          if (!open) setOther(null);
+          if (!open) setTarget(null);
         }}
-        title={other ? ACCOUNTS.signOutOtherTitle(other.displayName) : ""}
-        body={ACCOUNTS.signOutOtherBody}
-        confirmLabel="Sign out"
-        onConfirm={() => {
-          const d = other;
-          setOther(null);
-          if (!d) return;
-          // Optimistic: the row leaves at once and comes back if the server says no.
-          signOutOther.mutate(d, {
-            onSuccess: () => toast.show({ message: ACCOUNTS.deviceSignedOut(d.displayName) }),
-            onError: (e) => toast.show({ message: e.message }),
-          });
-        }}
+        title={target ? confirmTitle(target) : ""}
+        body={target?.kind === "bulk" ? (target.bulk.platform === null ? ACCOUNTS.signOutOthersBody : ACCOUNTS.signOutGroupBody) : ACCOUNTS.signOutOtherBody}
+        confirmLabel={ACCOUNTS.signOut}
+        onConfirm={confirm}
       />
     </section>
   );
 }
 
-function DeviceRow({ device, now, onSignOut }: { device: Device; now: Date; onSignOut?: () => void }) {
+function confirmTitle(target: SignOutTarget): string {
+  return target.kind === "device" ? ACCOUNTS.signOutOtherTitle(target.name) : target.bulk.confirmTitle;
+}
+
+/**
+ * One device: name and "iOS · active 3 hours ago" read as one item, and Sign out unless it's this device. The button
+ * says which device (`signOutLabel`: with its activity when names can repeat, "Sign out Chrome on Mac, active 12 days
+ * ago"). With large text or little width the button wraps under the text.
+ */
+function DeviceRow({ row, onSignOut }: { row: DeviceRowDisplay; onSignOut?: () => void }) {
   const text = (
-    <>
-      <span className={styles.deviceName}>{device.displayName}</span>
-      <span className={styles.deviceSubtitle}>{deviceSubtitle(device, now)}</span>
-    </>
+    <span className={styles.device}>
+      <span className={styles.deviceName}>{row.name}</span>
+      <span className={styles.deviceSubtitle}>{row.subtitle}</span>
+    </span>
   );
-  if (!onSignOut) return <li className={styles.device}>{text}</li>;
+  if (!onSignOut) return text;
   return (
-    <li className={styles.deviceRow}>
-      <span className={styles.device}>{text}</span>
-      <Button size="small" onClick={onSignOut} aria-label={ACCOUNTS.signOutDevice(device.displayName)}>
-        Sign out
+    <div className={styles.deviceRow}>
+      {text}
+      <Button size="small" onClick={onSignOut} aria-label={row.signOutLabel}>
+        {ACCOUNTS.signOut}
       </Button>
-    </li>
+    </div>
   );
 }
 

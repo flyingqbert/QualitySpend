@@ -44,6 +44,16 @@ export const ACCOUNTS = {
   keyboard: "Keyboard",
   shortcuts: "Keyboard shortcuts",
   shortcutsDesc: "Single keys in Review and Transactions (J, K, digits, C, X, /). Turn off if they get in the way of a screen reader or voice control.",
+  loadingDevices: "Loading devices",
+  signOut: "Sign out",
+  signingOut: "Signing out…",
+  signOutThis: "Sign out of this device",
+  signOutThisTitle: "Sign out of this device?",
+  signOutThisBody: "Your other devices stay signed in. Your bank stays linked.",
+  /** "Sign out all 4 browsers" confirm body (the title is the shared `BulkSignOut.confirmTitle`). */
+  signOutGroupBody: "They'll need to sign in again. This device stays signed in.",
+  /** "Sign out all other devices" confirm body. */
+  signOutOthersBody: "Each will need to sign in again. This device stays signed in. Your bank stays linked.",
   signOutOtherTitle: (name: string) => `Sign out ${name}?`,
   signOutOtherBody: "It will need to sign in again. Nothing else changes.",
   signOutDevice: (name: string) => `Sign out ${name}`,

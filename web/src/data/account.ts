@@ -5,6 +5,7 @@ import { call, unwrap } from "@/api/client";
 import { fromCode } from "@/api/errors";
 import type { components } from "@/api/schema";
 import { useApi, useSession } from "@/auth/SessionProvider";
+import { devicePlatformFromWire, type DevicePlatform } from "@/display";
 
 export type Me = components["schemas"]["MeResponse"];
 export type Device = components["schemas"]["DeviceDto"];
@@ -52,14 +53,15 @@ export function useSignOutThisDevice() {
 
 /**
  * Sign another device out (`DELETE /v1/devices/{id}`): it leaves the list at once and comes back if the server says no.
+ * A device already gone (404) counts as done, as Android's repository. On success the list is refreshed from the server.
  */
 export function useSignOutDevice() {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (device: Device) => {
+    mutationFn: async (device: { id: string }) => {
       const r = await call(api.DELETE("/v1/devices/{id}", { params: { path: { id: device.id } } }));
-      if (!r.ok) throw r.error;
+      if (!r.ok && r.error.kind !== "not_found") throw r.error;
     },
     onMutate: async (device) => {
       await qc.cancelQueries({ queryKey: accountKeys.devices });
@@ -70,7 +72,39 @@ export function useSignOutDevice() {
     onError: (_e, _device, context) => {
       if (context?.previous) qc.setQueryData(accountKeys.devices, context.previous);
     },
-    onSettled: () => void qc.invalidateQueries({ queryKey: accountKeys.devices }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: accountKeys.devices }),
+  });
+}
+
+/**
+ * "Sign out all N <platform>" / "Sign out all other devices" (`POST /v1/devices/sign-out-others`). `platform` null sends
+ * no body (every other device, as an older server expects); a platform sends `{platform}`. Optimistic: the matching rows
+ * (never this device) leave at once; a failure restores the exact list from before. Resolves to the server's
+ * `signedOut` (which can be lower than the rows removed), then refreshes the list.
+ */
+export function useSignOutOtherDevices() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (platform: DevicePlatform | null): Promise<number> => {
+      const r = await call(
+        platform === null ? api.POST("/v1/devices/sign-out-others") : api.POST("/v1/devices/sign-out-others", { body: { platform } }),
+      );
+      if (!r.ok) throw r.error;
+      return r.value.signedOut;
+    },
+    onMutate: async (platform) => {
+      await qc.cancelQueries({ queryKey: accountKeys.devices });
+      const previous = qc.getQueryData<Device[]>(accountKeys.devices);
+      qc.setQueryData<Device[]>(accountKeys.devices, (list) =>
+        list?.filter((d) => d.current || (platform !== null && devicePlatformFromWire(d.platform) !== platform)),
+      );
+      return { previous };
+    },
+    onError: (_e, _platform, context) => {
+      if (context?.previous) qc.setQueryData(accountKeys.devices, context.previous);
+    },
+    onSuccess: () => void qc.invalidateQueries({ queryKey: accountKeys.devices }),
   });
 }
 

@@ -191,6 +191,7 @@ function Catalog() {
             <NavigationRow icon="Rules" title="Rules" trailing="3" onClick={() => toast.show({ message: "Rules" })} />
             <NavigationRow icon="Categories" title="Manage categories" subtitle="12 categories, 2 archived" href="#rows-h" />
             <NavigationRow icon="Devices" title="Signed-in devices" trailing="2" trailingIcon="ChevronDown" onClick={() => {}} />
+            <NavigationRow title="Web" subtitle="4 browsers · active now" expanded={false} onClick={() => {}} />
             <NavigationRow icon="Plus" title="New category" accent showChevron={false} onClick={() => {}} />
             <NavigationRow icon="Trash" title="Delete account" destructive showChevron={false} onClick={() => setConfirm(true)} />
           </ListCard>
