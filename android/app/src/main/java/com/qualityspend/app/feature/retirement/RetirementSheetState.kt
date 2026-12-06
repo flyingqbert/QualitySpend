@@ -110,7 +110,7 @@ internal fun sheetUi(
     today: YearMonth,
     zone: TimeZone,
     /** Hide balances: person settings' Balance and Pay rows follow that person's card (editors are always real). */
-    hideBalances: Boolean? = false,
+    hideBalances: Boolean?,
     peeking: RetirementPeek? = null,
 ): RetirementSheetUi? {
     fun person(id: String) = r.person(id)

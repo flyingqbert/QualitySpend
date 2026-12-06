@@ -14,14 +14,21 @@ class RobolectricCategoryGuardTest {
     @Test fun `every Robolectric test is in the RobolectricTest category`() {
         val root = File("src/test/java")
         assertTrue(root.isDirectory, "run from android/app (Gradle's default for unit tests): ${root.absolutePath}")
-        val runner = "Robolectric" + "TestRunner"
-        val category = "@Category(" + "RobolectricTest::class)"
         val missing = root.walkTopDown()
             .filter { it.isFile && (it.extension == "kt" || it.extension == "java") }
             .filter { it.name != "RobolectricCategoryGuardTest.kt" }
-            .filter { runner in it.readText() && category !in it.readText() }
+            .filter { val code = withoutComments(it.readText()); usesRobolectric.containsMatchIn(code) && !category.containsMatchIn(code) }
             .map { it.relativeTo(root).path }
             .toList()
         if (missing.isNotEmpty()) fail("Add @Category(RobolectricTest::class) to: $missing")
     }
+
+    /** Anything that boots Robolectric: its runner, AndroidJUnit4 (Robolectric on the JVM) or a Compose rule. */
+    private val usesRobolectric = Regex("""RobolectricTestRunner|AndroidJUnit4\b|createComposeRule|createAndroidComposeRule""")
+
+    /** `@Category(RobolectricTest::class)` in Kotlin or `@Category(RobolectricTest.class)` in Java. */
+    private val category = Regex("""@(?:org\.junit\.experimental\.categories\.)?Category\(\s*(?:[\w.]+\.)?RobolectricTest(?:::class|\.class)\s*\)""")
+
+    /** Drops comments, so a commented-out annotation doesn't count. */
+    private fun withoutComments(code: String) = code.replace(Regex("""/\*[\s\S]*?\*/"""), "").replace(Regex("""//[^\n]*"""), "")
 }

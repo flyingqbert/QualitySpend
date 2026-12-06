@@ -143,6 +143,14 @@ val testDebugRobolectric = tasks.register<Test>("testDebugRobolectric") {
     useJUnit { includeCategories(robolectricCategory) }
     // `--tests` (e.g. recordPaparazziDebug for one snapshot class) applies here too and may match nothing.
     filter.isFailOnNoMatchingTests = false
+    // ...but an unfiltered run that finds nothing means the category filter broke: fail rather than pass silently.
+    val testFilter = filter as org.gradle.api.internal.tasks.testing.filter.DefaultTestFilter
+    val results = reports.junitXml.outputLocation
+    doLast {
+        val filtered = testFilter.commandLineIncludePatterns.isNotEmpty() || testFilter.includePatterns.isNotEmpty()
+        val ran = results.get().asFile.listFiles { f -> f.name.startsWith("TEST-") }.orEmpty()
+        if (!filtered && ran.isEmpty()) throw GradleException("testDebugRobolectric ran no tests: check the $robolectricCategory filter")
+    }
 }
 tasks.withType<Test>().configureEach {
     if (name == "testDebugUnitTest") {

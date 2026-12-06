@@ -38,7 +38,7 @@ class AccountsSnapshotTest {
         )
         val state = accountsUiState(
             Loadable(data.connections.map { if (it.id == data.bcu.id) it.copy(accounts = it.accounts + extra) else it }),
-            Loadable(data.devices), Loadable(data.rules), Loadable(data.categories), data.now,
+            Loadable(data.devices), Loadable(data.rules), Loadable(data.categories), data.now, hideBalances = false,
         )
         for (look in Look.entries) {
             paparazzi.snap("accounts_balances", look) {
@@ -62,7 +62,7 @@ class AccountsSnapshotTest {
                 val data = FakeQualitySpendData()
                 AccountsScreen(
                     accountsUiState(
-                        Loadable(emptyList()), Loadable(data.devices), Loadable(emptyList()), Loadable(data.categories), data.now,
+                        Loadable(emptyList()), Loadable(data.devices), Loadable(emptyList()), Loadable(data.categories), data.now, hideBalances = false,
                     ),
                     {}, {}, {},
                 )
@@ -103,7 +103,7 @@ class AccountsSnapshotTest {
         )
         val state = accountsUiState(
             Loadable(listOf(bcu, data.sampleBank)), Loadable(data.devices), Loadable(data.rules), Loadable(data.categories), data.now,
-            local = AccountsUiState(manageAccountsOpen = true),
+            local = AccountsUiState(manageAccountsOpen = true), hideBalances = false,
         )
         for (look in listOf(Look.Light, Look.LargeFont)) {
             paparazzi.snap("manage_accounts_sheet", look) { SheetFrame { ManageAccountsSheet(state, {}, asSheet = false) } }
@@ -158,7 +158,7 @@ class AccountsSnapshotTest {
         val data = FakeQualitySpendData()
         val state = accountsUiState(
             Loadable(data.connections), Loadable(data.devices), Loadable(data.rules), Loadable(data.categories), data.now,
-            goals = data.goals,
+            goals = data.goals, hideBalances = false,
         )
         for (look in Look.entries) {
             paparazzi.snap("accounts_set_aside", look) {
@@ -175,7 +175,7 @@ class AccountsSnapshotTest {
         }
         val state = accountsUiState(
             Loadable(connections), Loadable(data.devices), Loadable(data.rules), Loadable(data.categories), data.now,
-            goals = data.goals,
+            goals = data.goals, hideBalances = false,
         )
         for (look in listOf(Look.Light, Look.LargeFont)) {
             paparazzi.snap("accounts_set_aside_not_in_overview", look) {
@@ -188,7 +188,7 @@ class AccountsSnapshotTest {
     @Test fun setAsideSheet() {
         val data = FakeQualitySpendData()
         fun model(goals: List<com.qualityspend.shared.model.SavingsGoal>) = com.qualityspend.app.feature.accounts.accountSettingsModel(
-            com.qualityspend.app.feature.accounts.AccountSettingsForm(FakeQualitySpendData.ACCOUNT_SAMPLE, ""), data.connections, goals,
+            com.qualityspend.app.feature.accounts.AccountSettingsForm(FakeQualitySpendData.ACCOUNT_SAMPLE, ""), data.connections, goals, hideBalances = false,
         )!!
         for (look in Look.entries) {
             paparazzi.snap("account_settings_set_aside", look) {
@@ -203,7 +203,7 @@ class AccountsSnapshotTest {
         // The row in that state: warning icon + words.
         val over = accountsUiState(
             Loadable(data.connections), Loadable(data.devices), Loadable(data.rules), Loadable(data.categories), data.now,
-            goals = listOf(data.couch.copy(saved = Money(900_000))),
+            goals = listOf(data.couch.copy(saved = Money(900_000))), hideBalances = false,
         )
         for (look in Look.entries) {
             paparazzi.snap("accounts_set_aside_over", look) { AccountsInQualitySpendCard(over, onManage = {}, modifier = Modifier.padding(16.dp), onOpenAccount = {}) }

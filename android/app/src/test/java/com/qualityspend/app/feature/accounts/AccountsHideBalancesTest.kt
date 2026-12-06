@@ -104,6 +104,19 @@ class AccountsHideBalancesTest : VmTest() {
         assertEquals("$2,434.07", vm.state.value.accountSettings!!.breakdown!!.value.freeText)
         assertTrue(vm.rows.getValue(checking).hidden) // the row is another group
         assertNoAmounts(vm.state.value.copy(accountSettings = null))
+
+        // Closing the sheet hides the breakdown again; reopening starts masked.
+        vm.onAction(AccountsAction.CloseAccountSettings)
+        vm.onAction(AccountsAction.OpenAccountSettings(checking))
+        assertTrue(vm.state.value.accountSettings!!.breakdown!!.hidden)
+    }
+
+    @Test fun `closing the settings sheet leaves a peeked row alone`() = runVm {
+        val vm = started()
+        vm.onAction(AccountsAction.TogglePeek(AccountsPeek.Row(visa), 5_000))
+        vm.onAction(AccountsAction.OpenAccountSettings(checking))
+        vm.onAction(AccountsAction.CloseAccountSettings)
+        assertFalse(vm.rows.getValue(visa).hidden)
     }
 
     /** TalkBack: every spoken string in a hidden state says "hidden", never "•" (bar the account's own ••4417) or "$1". */

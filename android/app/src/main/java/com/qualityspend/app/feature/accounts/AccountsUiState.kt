@@ -168,7 +168,7 @@ fun accountSettingsModel(
     connections: List<Connection>,
     goals: List<SavingsGoal>? = null,
     /** Hide balances: null = not read yet (masked). */
-    hideBalances: Boolean? = false,
+    hideBalances: Boolean?,
     peeking: AccountsPeek? = null,
 ): AccountSettingsModel? {
     val account = connections.flatMap { it.accounts }.firstOrNull { it.id == form.accountId } ?: return null
@@ -311,7 +311,7 @@ fun accountsUiState(
     /** Savings goals, for each account's "set aside" line; null = not loaded (the server's numbers are used). */
     goals: List<SavingsGoal>? = null,
     /** Hide balances: null = not read yet (every row masked; real text is never built). */
-    hideBalances: Boolean? = false,
+    hideBalances: Boolean?,
     /** The row showing its real balance for a few seconds; ignored unless [hideBalances] is true. */
     peeking: AccountsPeek? = null,
 ): AccountsUiState {

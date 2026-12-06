@@ -111,13 +111,13 @@ class FamilySnapshotTest {
 
     /** Kelly on Accounts: no Link, Fix, Manage or account settings; the owner's name says who does them. */
     @Test fun accountsMember() {
-        val state = accountsUiState(Loadable(data.connections), Loadable(data.devices), Loadable(data.rules), Loadable(data.categories), data.now)
+        val state = accountsUiState(Loadable(data.connections), Loadable(data.devices), Loadable(data.rules), Loadable(data.categories), data.now, hideBalances = false)
             .copy(canManageBanks = false, canEditAccountSettings = false, isMember = true, familyOwnerName = "Matt", familyPeople = 2)
         for (look in Look.entries) paparazzi.snap("family_accounts_member", look, TallPhone) { AccountsScreen(state, {}, {}, {}) }
     }
 
     @Test fun accountsMemberNoBank() {
-        val state = accountsUiState(Loadable(emptyList()), Loadable(data.devices), Loadable(emptyList()), Loadable(data.categories), data.now)
+        val state = accountsUiState(Loadable(emptyList()), Loadable(data.devices), Loadable(emptyList()), Loadable(data.categories), data.now, hideBalances = false)
             .copy(canManageBanks = false, canEditAccountSettings = false, isMember = true, familyOwnerName = "Matt")
         for (look in listOf(Look.Light, Look.LargeFont)) paparazzi.snap("family_accounts_member_empty", look) { AccountsScreen(state, {}, {}, {}) }
     }

@@ -99,7 +99,7 @@ sealed interface RetirementCardModel {
 }
 
 /** Pure mapper: the plan → the card; null (no card) until it has loaded, so a failed load never shows a broken card. */
-fun retirementCard(r: Retirement?, today: LocalDate, hideBalances: Boolean? = false, peeking: Boolean = false): RetirementCardModel? {
+fun retirementCard(r: Retirement?, today: LocalDate, hideBalances: Boolean?, peeking: Boolean = false): RetirementCardModel? {
     r ?: return null
     if (r.people.isEmpty()) return RetirementCardModel.SetUp
     val card = Hideable.of(hideBalances, peeking) { RetirementDisplay.overview(r, today, it) }

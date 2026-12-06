@@ -204,7 +204,7 @@ fun retirementUiState(
     zone: TimeZone,
     local: RetirementLocal = RetirementLocal(),
     /** Hide balances: null = not read yet (every group masked; real text is never built). */
-    hideBalances: Boolean? = false,
+    hideBalances: Boolean?,
     /** The group showing its real amounts for a few seconds; ignored unless [hideBalances] is true. */
     peeking: RetirementPeek? = null,
 ): RetirementUiState {

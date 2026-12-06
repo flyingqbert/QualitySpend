@@ -344,6 +344,7 @@ fun previewAccountsState(
     devices = Loadable(data.devices),
     rules = Loadable(data.rules),
     categories = Loadable(data.categories),
+    hideBalances = false,
     now = data.now,
     local = AccountsUiState(devicesExpandedOverride = devicesExpanded),
 )

@@ -243,6 +243,6 @@ private fun AddPersonRow(canAdd: Boolean, onAction: (RetirementAction) -> Unit) 
 private fun RetirementPreview() {
     val data = FakeQualitySpendData()
     QualitySpendTheme {
-        RetirementScreen(retirementUiState(Loadable(data.retirement), YearMonth(2026, 12), TimeZone.UTC), onBack = {}, onAction = {})
+        RetirementScreen(retirementUiState(Loadable(data.retirement), YearMonth(2026, 12), TimeZone.UTC, hideBalances = false), onBack = {}, onAction = {})
     }
 }

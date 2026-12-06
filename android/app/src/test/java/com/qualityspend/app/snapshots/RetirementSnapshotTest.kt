@@ -40,7 +40,7 @@ class RetirementSnapshotTest {
     private val zone = TimeZone.UTC
 
     private fun state(r: Retirement = data.retirement, local: RetirementLocal = RetirementLocal()): RetirementUiState =
-        retirementUiState(Loadable(r), today, zone, local)
+        retirementUiState(Loadable(r), today, zone, local, hideBalances = false)
 
     private fun allLooks(name: String, content: @androidx.compose.runtime.Composable () -> Unit) {
         Look.entries.forEach { paparazzi.snap(name, it, content) }

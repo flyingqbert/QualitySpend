@@ -166,7 +166,11 @@ class AccountsViewModel(
                 val account = connections.connections.value.value.orEmpty().flatMap { it.accounts }.firstOrNull { it.id == action.accountId } ?: return
                 local.update { it.copy(accountSettingsForm = AccountSettingsForm(account.id, account.manualCreditLimit?.toPlainString().orEmpty())) }
             }
-            AccountsAction.CloseAccountSettings -> local.update { it.copy(accountSettingsForm = null) }
+            AccountsAction.CloseAccountSettings -> {
+                local.update { it.copy(accountSettingsForm = null) }
+                // A peeked breakdown hides again with its sheet, so reopening the sheet starts masked.
+                if (peek.peeking.value is AccountsPeek.Breakdown) peek.maskAll()
+            }
             is AccountsAction.SetAccountInOverview -> viewModelScope.launch {
                 val r = connections.setAccountInOverview(action.accountId, action.inOverview)
                 if (r is ApiResult.Err) local.update { it.copy(message = UiMessage.error(r.error.message)) }
