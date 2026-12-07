@@ -11,6 +11,9 @@ snackbar for draw start (tapping saves; changing it again is 2 taps).
 
 Rev 2 answers round 1 must-fixes (marked **[R1-n]**).
 
+Mockups: [`mockups.html`](mockups.html) (light, phone width): A saved plan, B before setup, C draw start picker,
+D member view, E inputs at 150%.
+
 ## 1. Goal and flows
 
 Matt opens a 529 account and sees, without leaving the sheet he already uses, how the balance grows until college and
