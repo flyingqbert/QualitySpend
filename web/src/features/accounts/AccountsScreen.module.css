@@ -47,6 +47,12 @@
 .summary { margin: 0 0 var(--s-3); font-size: var(--t-label); font-weight: 500; }
 .balanceList { list-style: none; margin: 0 0 var(--s-3); padding: 0; border-top: 1px solid var(--hairline); }
 .balanceList > li { border-bottom: 1px solid var(--hairline); }
+/* Account groups: a header row per group (opens and closes it in place); its rows keep the card's full width. */
+.groups { margin: 0 0 var(--s-3); border-top: 1px solid var(--hairline); }
+.group { border-bottom: 1px solid var(--hairline); }
+.groupHeader { padding-inline: 0 var(--s-1); }
+.groupList { margin: 0; }
+.groupList > li:last-child { border-bottom: 0; }
 .balanceRow {
   display: flex;
   align-items: center;

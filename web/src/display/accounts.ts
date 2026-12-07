@@ -264,3 +264,50 @@ export const accountsCreditLimitHelp = (bankLimit: string | null): string =>
   bankLimit !== null
     ? `Your bank reports ${bankLimit}. Enter a different limit to use yours instead.`
     : "Your bank doesn't report a limit. Enter it to see how much credit is left.";
+
+/** `AccountGroup` (AccountDisplay.kt): "Accounts in QualitySpend" groups in screen order; `key` is stored per device. */
+export const ACCOUNT_GROUPS = [
+  { key: "cards_loans", title: "Cards and loans" },
+  { key: "checking_savings", title: "Checking and savings" },
+  { key: "529_plans", title: "529 plans" },
+  { key: "other", title: "Other" },
+] as const;
+export type AccountGroupKey = (typeof ACCOUNT_GROUPS)[number]["key"];
+
+/** `AccountsDisplay.COLLAPSED_GROUPS_PREF_KEY`: the collapsed groups' keys (none stored = every group open). */
+export const ACCOUNTS_COLLAPSED_GROUPS_KEY = "accounts_collapsed_groups";
+
+const BANK_SUBTYPES = new Set(["checking", "savings", "money market", "cd", "cash management"]);
+
+/** `Account.group`: cards and loans; plain bank accounts; 529 plans; everything else (HSA, brokerage). */
+export function accountGroup(a: { type: string; subtype: string | null }): AccountGroupKey {
+  const sub = a.subtype?.toLowerCase() ?? null;
+  if (a.type === "credit" || a.type === "loan") return "cards_loans";
+  if (a.type === "depository" && (sub === null || BANK_SUBTYPES.has(sub))) return "checking_savings";
+  if (sub === "529") return "529_plans";
+  return "other";
+}
+
+/** `AccountsDisplay.groupCount`: "1 account", "2 accounts". */
+export const accountsGroupCount = (n: number): string => `${n} ${n === 1 ? "account" : "accounts"}`;
+
+export interface AccountGroupSection<T> {
+  key: AccountGroupKey;
+  title: string;
+  countText: string;
+  items: T[];
+}
+
+/** `accountGroups`: grouped in screen order, empty groups left out, rows in incoming order; null when all in one group. */
+export function accountGroups<T>(items: readonly T[], account: (t: T) => { type: string; subtype: string | null }): AccountGroupSection<T>[] | null {
+  const by = new Map<AccountGroupKey, T[]>();
+  for (const t of items) {
+    const k = accountGroup(account(t));
+    by.set(k, [...(by.get(k) ?? []), t]);
+  }
+  if (by.size <= 1) return null;
+  return ACCOUNT_GROUPS.flatMap((g) => {
+    const list = by.get(g.key);
+    return list ? [{ key: g.key, title: g.title, countText: accountsGroupCount(list.length), items: list }] : [];
+  });
+}

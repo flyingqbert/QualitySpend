@@ -5,6 +5,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalDensity
 import com.qualityspend.app.ui.designsystem.components.BudgetProgressBar
 import com.qualityspend.app.ui.designsystem.components.QsCard
+import com.qualityspend.app.ui.designsystem.components.ExpandableNavigationRow
 import com.qualityspend.app.ui.designsystem.components.QsDivider
 import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
@@ -61,6 +63,8 @@ internal fun AccountsInQualitySpendCard(
     onOpenAccount: ((String) -> Unit)? = null,
     /** Hide balances: a row's Eye (peek that row, or mask it again). */
     onTogglePeek: (String) -> Unit = {},
+    /** Open or close an account group (by its key). */
+    onToggleGroup: (String) -> Unit = {},
 ) {
     val c = QsTheme.colors
     QsCard(modifier) {
@@ -69,12 +73,37 @@ internal fun AccountsInQualitySpendCard(
                 Text(stringResource(R.string.accounts_in_app), style = QsTheme.type.bodyStrong, color = c.ink, modifier = Modifier.semantics { heading() })
                 Text(state.activeAccountsSummary, style = QsTheme.type.label, color = c.ink)
             }
-            if (state.activeAccounts.isNotEmpty()) {
+            val groups = state.accountGroups
+            val row = @Composable { a: Hideable<AccountBalanceDisplay> ->
+                val id = a.value.id
+                AccountBalanceRow(a, onClick = onOpenAccount?.let { open -> { open(id) } }, onTogglePeek = { onTogglePeek(id) })
+            }
+            if (groups != null) {
+                // Cards and loans, checking and savings, …: each heading opens or closes its rows in place. The rows keep
+                // the card's full width (an inset would cut "set aside" and long names short).
+                Column {
+                    groups.forEach { g ->
+                        QsDivider()
+                        ExpandableNavigationRow(
+                            title = g.title,
+                            expanded = g.expanded,
+                            onToggle = { onToggleGroup(g.key) },
+                            trailing = g.countText,
+                            contentPadding = PaddingValues(start = 0.dp, end = 4.dp),
+                        ) {
+                            g.rows.forEach { a ->
+                                QsDivider()
+                                row(a)
+                            }
+                        }
+                    }
+                    QsDivider()
+                }
+            } else if (state.activeAccounts.isNotEmpty()) {
                 Column {
                     state.activeAccounts.forEach { a ->
                         QsDivider()
-                        val id = a.value.id
-                        AccountBalanceRow(a, onClick = onOpenAccount?.let { open -> { open(id) } }, onTogglePeek = { onTogglePeek(id) })
+                        row(a)
                     }
                     QsDivider()
                 }

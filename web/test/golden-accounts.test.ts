@@ -5,6 +5,11 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  ACCOUNT_GROUPS,
+  ACCOUNTS_COLLAPSED_GROUPS_KEY,
+  accountGroup,
+  accountGroups,
+  accountsGroupCount,
   ACCOUNTS_FIXED,
   ACCOUNTS_LAST_ACCOUNT_LOCKED,
   ACCOUNTS_LIMIT_INVALID,
@@ -123,5 +128,23 @@ describe("AccountsDisplay", () => {
   it.each(golden.words.active)("$active of $total", (c) => {
     expect(accountsActiveSummary(c.active, c.total)).toBe(c.summary);
     expect(accountsManageLabel(c.active, c.total)).toBe(c.manageLabel);
+  });
+});
+
+describe("account groups", () => {
+  it("order, titles and the pref key", () => {
+    expect(ACCOUNT_GROUPS.map((g) => ({ key: g.key, title: g.title }))).toEqual(golden.groups.order);
+    expect(ACCOUNTS_COLLAPSED_GROUPS_KEY).toBe(golden.groups.collapsedPrefKey);
+  });
+  it.each(golden.groups.types)("$type / $subtype is $group", (c) => expect(accountGroup(c)).toBe(c.group));
+  it.each(golden.groups.counts)("$n", (c) => expect(accountsGroupCount(c.n)).toBe(c.text));
+  it("groups in screen order and shows no headings for one group", () => {
+    const a = (id: string, type: string, subtype: string | null) => ({ id, type, subtype });
+    const g = accountGroups([a("chk", "depository", "checking"), a("visa", "credit", "credit card"), a("sav", "depository", "savings")], (x) => x)!;
+    expect(g.map((s) => [s.key, s.items.map((i) => i.id), s.countText])).toEqual([
+      ["cards_loans", ["visa"], "1 account"],
+      ["checking_savings", ["chk", "sav"], "2 accounts"],
+    ]);
+    expect(accountGroups([a("chk", "depository", "checking")], (x) => x)).toBeNull();
   });
 });

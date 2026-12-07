@@ -167,6 +167,26 @@ class AccountsSnapshotTest {
         }
     }
 
+    /** Account groups: cards and loans, checking and savings open; 529 plans closed on this device. */
+    @Test fun groups() {
+        val data = FakeQualitySpendData()
+        val extra = listOf(
+            com.qualityspend.shared.model.Account("acc-auto", "Auto loan", "2210", "loan", "auto", balance = Money(894_000)),
+            com.qualityspend.shared.model.Account("acc-sav", "Savings", "1234", "depository", "savings", balance = Money(243_433)),
+            com.qualityspend.shared.model.Account("acc-529", "Emma's 529", "8801", "investment", "529", balance = Money(1_825_000)),
+        )
+        val connections = data.connections.mapIndexed { i, c -> if (i == data.connections.lastIndex) c.copy(accounts = c.accounts + extra) else c }
+        val state = accountsUiState(
+            Loadable(connections), Loadable(data.devices), Loadable(data.rules), Loadable(data.categories), data.now,
+            goals = data.goals, hideBalances = false, collapsedGroups = setOf("529_plans"),
+        )
+        for (look in Look.entries) {
+            paparazzi.snap("accounts_groups", look) {
+                AccountsInQualitySpendCard(state, onManage = {}, modifier = Modifier.padding(16.dp), onOpenAccount = {})
+            }
+        }
+    }
+
     /** A row with goals that isn't counted in Overview: "Checking · Not in Overview" on its own line. */
     @Test fun setAsideNotInOverview() {
         val data = FakeQualitySpendData()

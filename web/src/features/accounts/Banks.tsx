@@ -5,6 +5,7 @@ import { sortConnections, useConnections, useSyncConnection, type Account, type 
 import { familyOwnerName, useCapabilities, useFamily } from "@/data/family";
 import {
   ACCOUNTS_SYNC_FIX,
+  accountGroups,
   accountsActiveSummary,
   accountsCreditUsedLabel,
   accountsFixLabel,
@@ -29,6 +30,7 @@ import {
   InfoNote,
   InlineErrorBanner,
   LinkBankCard,
+  NavigationRow,
   OverByText,
   PeekButton,
   SkeletonList,
@@ -37,6 +39,7 @@ import {
 import { FAMILY } from "@/features/family/strings";
 import { useAmountPeek, useHideBalances } from "@/shell/hideBalances";
 import { AccountSettingsSheet, ManageAccountsSheet } from "./AccountSheets";
+import { useCollapsedGroups } from "./collapsedGroups";
 import { Section } from "./Section";
 import { ACCOUNTS } from "./strings";
 import styles from "./AccountsScreen.module.css";
@@ -64,6 +67,8 @@ export function Banks() {
   // Hide balances: rows and the settings breakdown are peek groups of this screen (one at a time).
   const [hideBalances] = useHideBalances();
   const peek = useAmountPeek<string>(hideBalances);
+  // Which account groups this browser keeps closed (every group starts open).
+  const [collapsed, toggleGroup] = useCollapsedGroups();
 
   let body;
   if (!list) {
@@ -92,6 +97,20 @@ export function Banks() {
   } else {
     const accounts = list.flatMap((c) => c.accounts);
     const shown = shownCount(list);
+    const shownAccounts = accounts.filter((a) => a.shown);
+    // Cards and loans, checking and savings, 529 plans, other: null (no headings) when they're all one kind.
+    const groups = accountGroups(shownAccounts, (a) => a);
+    const row = (a: Account) => {
+      const group = rowGroup(a.id);
+      return (
+        <BalanceRow
+          key={a.id}
+          model={balanceDisplay(a, peek.visibility(group))}
+          onOpen={caps.canEditAccountSettings ? () => setSettingsFor(a.id) : undefined}
+          peek={peek.masked ? { peeking: peek.peeking === group, onToggle: () => peek.toggle(group) } : undefined}
+        />
+      );
+    };
     body = (
       <>
         {connections.error ? <InlineErrorBanner message={connections.error.readMessage} onRetry={retry} /> : null}
@@ -103,21 +122,24 @@ export function Banks() {
         <Section title={ACCOUNTS.inApp}>
           <Card className={styles.inApp}>
             <p className={styles.summary}>{accountsActiveSummary(shown, accounts.length)}</p>
-            <ul className={styles.balanceList}>
-              {accounts
-                .filter((a) => a.shown)
-                .map((a) => {
-                  const group = rowGroup(a.id);
+            {groups ? (
+              <div className={styles.groups}>
+                {groups.map((g) => {
+                  const open = !collapsed.has(g.key);
+                  const listId = `account-group-${g.key}`;
                   return (
-                    <BalanceRow
-                      key={a.id}
-                      model={balanceDisplay(a, peek.visibility(group))}
-                      onOpen={caps.canEditAccountSettings ? () => setSettingsFor(a.id) : undefined}
-                      peek={peek.masked ? { peeking: peek.peeking === group, onToggle: () => peek.toggle(group) } : undefined}
-                    />
+                    <div key={g.key} className={styles.group}>
+                      <NavigationRow title={g.title} trailing={g.countText} expanded={open} controls={listId} onClick={() => toggleGroup(g.key)} className={styles.groupHeader} />
+                      <ul id={listId} hidden={!open} aria-label={g.title} className={`${styles.balanceList} ${styles.groupList}`}>
+                        {g.items.map(row)}
+                      </ul>
+                    </div>
                   );
                 })}
-            </ul>
+              </div>
+            ) : (
+              <ul className={styles.balanceList}>{shownAccounts.map(row)}</ul>
+            )}
             {/* A family member: the owner picks which accounts show and sets them up. */}
             {caps.canEditAccountSettings ? (
               <Button fullWidth onClick={() => setManageOpen(true)} aria-label={accountsManageLabel(shown, accounts.length)}>

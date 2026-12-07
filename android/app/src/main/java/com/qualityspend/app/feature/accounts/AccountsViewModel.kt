@@ -23,6 +23,7 @@ import com.qualityspend.shared.model.FamilyCapabilities
 import com.qualityspend.shared.model.FamilyRole
 import com.qualityspend.shared.repo.RulesRepository
 import com.qualityspend.shared.repo.SessionRepository
+import com.qualityspend.app.core.settings.AccountGroupsStore
 import com.qualityspend.app.core.settings.HideBalancesStore
 import com.qualityspend.app.feature.common.AmountPeekController
 import com.qualityspend.shared.model.SavingsGoal
@@ -61,6 +62,8 @@ class AccountsViewModel(
     private val family: FamilyRepository,
     /** Hide balances (this device): the Settings switch and the masked balance rows. */
     private val prefs: HideBalancesStore,
+    /** The account groups closed on this device. */
+    private val groupsStore: AccountGroupsStore,
 ) : ViewModel() {
 
     private val local = MutableStateFlow(AccountsUiState())
@@ -76,13 +79,17 @@ class AccountsViewModel(
     /** The mapped screen, plus what it was built from (the settings sheet's breakdown uses the same goals and peek). */
     private val sources = combine(
         combine(connections.connections, session.devices, rules.rules, categories.categories, goals.goals) { conns, devices, ruleList, cats, g ->
-            { hide: Boolean?, peeking: AccountsPeek? ->
-                Mapped(accountsUiState(conns, devices, ruleList, cats, clock.now(), goals = g.value, hideBalances = hide, peeking = peeking, zone = zone, today = clock.today()), g.value, hide, peeking)
+            { hide: Boolean?, peeking: AccountsPeek?, collapsed: Set<String> ->
+                Mapped(
+                    accountsUiState(conns, devices, ruleList, cats, clock.now(), goals = g.value, hideBalances = hide, collapsedGroups = collapsed, peeking = peeking, zone = zone, today = clock.today()),
+                    g.value, hide, peeking,
+                )
             }
         },
         peek.hideBalances,
         peek.peeking,
-    ) { map, hide, peeking -> map(hide, peeking) }
+        groupsStore.collapsedAccountGroups,
+    ) { map, hide, peeking, collapsed -> map(hide, peeking, collapsed) }
 
     val state: StateFlow<AccountsUiState> = combine(sources, local, plaid.state, session.me, family.family) { m, l, p, meL, fam ->
         val base = m.base
@@ -157,6 +164,7 @@ class AccountsViewModel(
             AccountsAction.PlaidLaunched -> plaid.launched()
             is AccountsAction.PlaidFinished -> plaid.finished(action.outcome)
             AccountsAction.ToggleDevices -> local.update { it.copy(devicesExpandedOverride = !state.value.devicesExpanded) }
+            is AccountsAction.ToggleAccountGroup -> viewModelScope.launch { groupsStore.toggleAccountGroup(action.key) }
             is AccountsAction.ToggleDeviceGroup -> {
                 // From what's on screen, so groups that have gone don't linger in the set.
                 val open = state.value.expandedDeviceGroups

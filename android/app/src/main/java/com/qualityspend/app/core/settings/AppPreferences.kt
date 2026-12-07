@@ -8,6 +8,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.qualityspend.shared.display.AccountsDisplay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -28,8 +32,9 @@ private val Context.qsDataStore: DataStore<Preferences> by preferencesDataStore(
  * - **Pending email**: the address an email sign-in link was sent to, needed to finish the sign-in.
  * - **Budgets view**: Spending, Saving or Bills, whichever was shown last.
  * - **Hide balances**: mask bank balances and retirement amounts on this device ([HiddenAmounts]).
+ * - **Collapsed account groups**: the "Accounts in QualitySpend" groups closed on this device ([AccountGroupsStore]).
  */
-class AppPreferences(private val store: DataStore<Preferences>) : BudgetsViewMemory, HideBalancesStore {
+class AppPreferences(private val store: DataStore<Preferences>) : BudgetsViewMemory, HideBalancesStore, AccountGroupsStore {
     constructor(context: Context) : this(context.applicationContext.qsDataStore)
 
     /** Returns the persisted device id, creating it on first call. */
@@ -65,8 +70,14 @@ class AppPreferences(private val store: DataStore<Preferences>) : BudgetsViewMem
         store.data.map<Preferences, Boolean?> { it[HIDE_BALANCES] ?: HiddenAmounts.PREF_DEFAULT }.onStart { emit(null) }
     override suspend fun setHideBalances(hide: Boolean) { store.edit { it[HIDE_BALANCES] = hide } }
 
+    override val collapsedAccountGroups: Flow<Set<String>> = store.data.map { it[COLLAPSED_GROUPS] ?: emptySet() }
+    override suspend fun toggleAccountGroup(key: String) {
+        store.edit { val now = it[COLLAPSED_GROUPS] ?: emptySet(); it[COLLAPSED_GROUPS] = if (key in now) now - key else now + key }
+    }
+
     private companion object {
         val HIDE_BALANCES = booleanPreferencesKey(HiddenAmounts.PREF_KEY)
+        val COLLAPSED_GROUPS = stringSetPreferencesKey(AccountsDisplay.COLLAPSED_GROUPS_PREF_KEY)
         val BUDGETS_SAVING = booleanPreferencesKey("budgets_shows_saving")
         val BUDGETS_VIEW = stringPreferencesKey("budgets_view")
         val DEVICE_ID = stringPreferencesKey("device_id")
@@ -81,4 +92,19 @@ interface HideBalancesStore {
     /** Null until read, then on/off. */
     val hideBalances: Flow<Boolean?>
     suspend fun setHideBalances(hide: Boolean)
+}
+
+/**
+ * The "Accounts in QualitySpend" groups closed on this device ([com.qualityspend.shared.display.AccountGroup.key]s;
+ * none stored = every group open). AppPreferences in the app; [MemoryAccountGroupsStore] in tests and previews.
+ */
+interface AccountGroupsStore {
+    val collapsedAccountGroups: Flow<Set<String>>
+    suspend fun toggleAccountGroup(key: String)
+}
+
+class MemoryAccountGroupsStore(initial: Set<String> = emptySet()) : AccountGroupsStore {
+    val value = MutableStateFlow(initial)
+    override val collapsedAccountGroups: Flow<Set<String>> = value
+    override suspend fun toggleAccountGroup(key: String) = value.update { if (key in it) it - key else it + key }
 }

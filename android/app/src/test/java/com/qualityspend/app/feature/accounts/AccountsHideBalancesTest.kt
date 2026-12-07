@@ -24,6 +24,7 @@ import kotlin.test.fail
 class AccountsHideBalancesTest : VmTest() {
     private val backend = FakeBackend()
     private val prefs = FakeHideBalances(true)
+    private val groups = com.qualityspend.app.core.settings.MemoryAccountGroupsStore()
     private val visa = FakeQualitySpendData.ACCOUNT_BCU
     private val checking = FakeQualitySpendData.ACCOUNT_SAMPLE
 
@@ -31,7 +32,7 @@ class AccountsHideBalancesTest : VmTest() {
         connections = backend.connectionsRepo, session = backend.session, rules = backend.rulesRepo, categories = backend.categories,
         signOut = {}, deleteAccount = { com.qualityspend.shared.core.ApiResult.Ok(Unit) },
         plaid = PlaidLinkController(backend.connectionsRepo, CoroutineScope(Dispatchers.Main)),
-        clock = backend.clock, goals = backend.goals, family = backend.family, prefs = prefs,
+        clock = backend.clock, goals = backend.goals, family = backend.family, prefs = prefs, groupsStore = groups,
     )
 
     private fun TestScope.started() = vm().also { collect(it.state) }

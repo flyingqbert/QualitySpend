@@ -106,3 +106,36 @@ describe("Accounts with Hide balances on", () => {
     expect(screen.queryByRole("button", { name: `Show balance for ${visa.title}` })).toBeNull();
   });
 });
+
+describe("account groups", () => {
+  beforeEach(() => localStorage.setItem("hide_balances", "false"));
+
+  it("groups cards and loans before checking and savings, each open, with its count", async () => {
+    setup();
+    const cards = await screen.findByRole("button", { name: /Cards and loans/ });
+    const bank = screen.getByRole("button", { name: /Checking and savings/ });
+    expect(cards).toHaveAttribute("aria-expanded", "true");
+    expect(cards).toHaveTextContent("1 account");
+    expect(cards.compareDocumentPosition(bank) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(screen.getByRole("list", { name: "Cards and loans" })).getByRole("button", { name: visa.accessibilityLabel })).toBeVisible();
+  });
+
+  it("a tap closes a group in place and this browser remembers it", async () => {
+    setup();
+    const cards = await screen.findByRole("button", { name: /Cards and loans/ });
+    await userEvent.click(cards);
+    expect(cards).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: visa.accessibilityLabel })).toBeNull();
+    expect(screen.getByRole("button", { name: checking.accessibilityLabel })).toBeVisible();
+    expect(JSON.parse(localStorage.getItem("accounts_collapsed_groups")!)).toEqual(["cards_loans"]);
+    await userEvent.click(cards);
+    expect(cards).toHaveAttribute("aria-expanded", "true");
+    expect(JSON.parse(localStorage.getItem("accounts_collapsed_groups")!)).toEqual([]);
+  });
+
+  it("starts closed when this browser stored it closed", async () => {
+    localStorage.setItem("accounts_collapsed_groups", JSON.stringify(["checking_savings"]));
+    setup();
+    expect(await screen.findByRole("button", { name: /Checking and savings/ })).toHaveAttribute("aria-expanded", "false");
+  });
+});

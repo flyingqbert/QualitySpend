@@ -26,7 +26,9 @@ import com.qualityspend.shared.api.RetirementDto
 import com.qualityspend.shared.api.RetirementPersonDto
 import com.qualityspend.shared.api.RetirementSettingsDto
 import com.qualityspend.shared.display.BudgetStatus
+import com.qualityspend.shared.display.AccountGroup
 import com.qualityspend.shared.display.AccountsDisplay
+import com.qualityspend.shared.display.group
 import com.qualityspend.shared.display.balanceDisplay
 import com.qualityspend.shared.display.connectionDetail
 import com.qualityspend.shared.display.connectionSourceText
@@ -967,6 +969,21 @@ object WebGolden {
                     })
                 })
             }
+        })
+        // "Accounts in QualitySpend" groups: each type's group, and the count beside a heading.
+        put("groups", buildJsonObject {
+            put("collapsedPrefKey", AccountsDisplay.COLLAPSED_GROUPS_PREF_KEY)
+            put("order", buildJsonArray { AccountGroup.entries.forEach { g -> add(buildJsonObject { put("key", g.key); put("title", g.title) }) } })
+            put("types", buildJsonArray {
+                listOf(
+                    "credit" to "credit card", "loan" to "auto", "loan" to "mortgage", "depository" to "checking", "depository" to "Savings",
+                    "depository" to "money market", "depository" to "cd", "depository" to "cash management", "depository" to null,
+                    "depository" to "hsa", "investment" to "529", "investment" to "brokerage", "other" to null,
+                ).forEach { (t, st) ->
+                    add(buildJsonObject { put("type", t); put("subtype", st); put("group", Account("x", "x", null, t, st).group.key) })
+                }
+            })
+            put("counts", buildJsonArray { listOf(1, 2, 5).forEach { n -> add(buildJsonObject { put("n", n); put("text", AccountsDisplay.groupCount(n)) }) } })
         })
         put("words", buildJsonObject {
             put("fixed", AccountsDisplay.FIXED); put("syncFix", AccountsDisplay.SYNC_FIX); put("limitInvalid", AccountsDisplay.LIMIT_INVALID)

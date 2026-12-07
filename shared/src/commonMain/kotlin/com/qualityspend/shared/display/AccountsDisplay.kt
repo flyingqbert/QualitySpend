@@ -31,6 +31,12 @@ object AccountsDisplay {
     /** "4 of 9 accounts active", "1 of 1 account active". */
     fun activeSummary(active: Int, total: Int): String = "$active of $total ${if (total == 1) "account" else "accounts"} active"
 
+    /** A group heading's count: "1 account", "2 accounts". */
+    fun groupCount(n: Int): String = "$n ${if (n == 1) "account" else "accounts"}"
+
+    /** The per-device setting holding the collapsed groups' [AccountGroup.key]s (none stored = every group open). */
+    const val COLLAPSED_GROUPS_PREF_KEY = "accounts_collapsed_groups"
+
     /** Manage's accessible name: "Manage Plaid accounts, 4 of 9 active". */
     fun manageLabel(active: Int, total: Int): String = "Manage Plaid accounts, $active of $total active"
 

@@ -2,6 +2,7 @@ package com.qualityspend.app.feature.accounts
 
 import com.qualityspend.app.feature.common.Hideable
 import com.qualityspend.shared.display.shownAccountCount
+import com.qualityspend.shared.display.accountGroups
 import com.qualityspend.app.feature.common.UiMessage
 import androidx.compose.runtime.Immutable
 import com.qualityspend.app.core.plaid.LinkTarget
@@ -117,6 +118,11 @@ data class AccountsUiState(
     val totalAccountCount: Int = 0,
     /** Shown accounts with their balances, in card order; each row is its own Hide balances peek group. */
     val activeAccounts: List<Hideable<AccountBalanceDisplay>> = emptyList(),
+    /**
+     * [activeAccounts] by type (cards and loans, checking and savings, 529 plans, other), each opened or closed in
+     * place; null when they're all one type (the rows show without headings).
+     */
+    val accountGroups: List<AccountRowGroup>? = null,
     /** Hide balances (this device): null until the pref is read (amounts masked), then the switch's value. */
     val hideBalances: Boolean? = false,
     /** The Manage Plaid accounts bottom sheet is open. */
@@ -244,6 +250,8 @@ sealed interface AccountsAction {
     data object ToggleDevices : AccountsAction
     /** A platform group's header: open or close it. */
     data class ToggleDeviceGroup(val platform: DevicePlatform) : AccountsAction
+    /** Open or close one "Accounts in QualitySpend" group (remembered on this device). */
+    data class ToggleAccountGroup(val key: String) : AccountsAction
     /** The devices error banner's Retry. */
     data object RetryDevices : AccountsAction
     data class RequestSignOut(val target: SignOutTarget) : AccountsAction
@@ -336,6 +344,8 @@ fun accountsUiState(
     goals: List<SavingsGoal>? = null,
     /** Hide balances: null = not read yet (every row masked; real text is never built). */
     hideBalances: Boolean?,
+    /** The account groups closed on this device (`AccountGroup.key`s). */
+    collapsedGroups: Set<String> = emptySet(),
     /** The row showing its real balance for a few seconds; ignored unless [hideBalances] is true. */
     peeking: AccountsPeek? = null,
     /** The device's time zone and today in it: a device group's "last active today / yesterday". */
@@ -348,14 +358,18 @@ fun accountsUiState(
     val sorted = list.orEmpty().sortedBy { if (it.status == ConnectionStatus.NeedsReauth) 0 else 1 }
     val cards = sorted.map { it.toCardModel(now, shownCount) }
     val rows = cards.flatMap { it.accounts }
+    val active = sorted.flatMap { it.accounts }.filter { it.shown }.map { a ->
+        a to Hideable.of(hideBalances, peeking == AccountsPeek.Row(a.id)) { a.balanceDisplay(a.setAsideIn(goals), it) }
+    }
     // This device pinned first, the rest grouped by platform; devices idle 60+ days are dropped.
     val deviceDisplay = devices.value?.let { deviceList(it, now, today, zone) }
     return local.copy(
         connections = cards,
         activeAccountCount = shownCount,
         totalAccountCount = rows.size,
-        activeAccounts = sorted.flatMap { it.accounts }.filter { it.shown }.map { a ->
-            Hideable.of(hideBalances, peeking == AccountsPeek.Row(a.id)) { a.balanceDisplay(a.setAsideIn(goals), it) }
+        activeAccounts = active.map { it.second },
+        accountGroups = accountGroups(active) { it.first }?.map { g ->
+            AccountRowGroup(g.group.key, g.group.title, g.countText, expanded = g.group.key !in collapsedGroups, rows = g.items.map { it.second })
         },
         hideBalances = hideBalances,
         manageAccountsOpen = local.manageAccountsOpen && cards.isNotEmpty(),
@@ -371,3 +385,13 @@ fun accountsUiState(
         expandedDeviceGroups = shownDeviceGroups(local.expandedDeviceGroups, deviceDisplay),
     )
 }
+
+/** One "Accounts in QualitySpend" group: heading, count ("2 accounts"), open or closed, and its rows. */
+@Immutable
+data class AccountRowGroup(
+    val key: String,
+    val title: String,
+    val countText: String,
+    val expanded: Boolean,
+    val rows: List<Hideable<AccountBalanceDisplay>>,
+)

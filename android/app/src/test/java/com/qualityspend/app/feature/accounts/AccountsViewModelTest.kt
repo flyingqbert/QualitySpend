@@ -30,6 +30,7 @@ class AccountsViewModelTest {
     private val backend = FakeBackend()
     private var signedOut = false
     private val prefs = com.qualityspend.app.feature.common.FakeHideBalances(false)
+    private val groups = com.qualityspend.app.core.settings.MemoryAccountGroupsStore()
     private var deleteResult: com.qualityspend.shared.core.ApiResult<Unit> = com.qualityspend.shared.core.ApiResult.Ok(Unit)
 
     private fun vm(backend: FakeBackend = this.backend) = AccountsViewModel(
@@ -44,6 +45,7 @@ class AccountsViewModelTest {
         goals = backend.goals,
         family = backend.family,
         prefs = prefs,
+        groupsStore = groups,
     )
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -102,10 +104,28 @@ class AccountsViewModelTest {
         goals = backend.goals,
         family = backend.family,
         prefs = prefs,
+        groupsStore = groups,
     )
 
     private fun webGroup(vm: AccountsViewModel) =
         vm.state.value.devices!!.entries.filterIsInstance<com.qualityspend.shared.display.DeviceEntry.Group>().single()
+
+    @Test fun `account groups - cards and loans first, all open, a toggle closes one and is remembered`() = runTest {
+        val vm = vm()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        val groups = vm.state.value.accountGroups!!
+        assertEquals(listOf("Cards and loans", "Checking and savings"), groups.map { it.title })
+        assertEquals(listOf("1 account", "1 account"), groups.map { it.countText })
+        assertTrue(groups.all { it.expanded })
+        assertEquals(listOf("BCU Visa Signature ••4417"), groups[0].rows.map { it.value.title })
+        vm.onAction(AccountsAction.ToggleAccountGroup("cards_loans"))
+        assertEquals(setOf("cards_loans"), this@AccountsViewModelTest.groups.value.value)
+        assertEquals(listOf(false, true), vm.state.value.accountGroups!!.map { it.expanded })
+        // Rows stay in the state (Hide balances, settings) whether or not their group is open.
+        assertEquals(2, vm.state.value.activeAccounts.size)
+        vm.onAction(AccountsAction.ToggleAccountGroup("cards_loans"))
+        assertTrue(vm.state.value.accountGroups!!.all { it.expanded })
+    }
 
     @Test fun `a device group opens and closes`() = runTest {
         val vm = vm()

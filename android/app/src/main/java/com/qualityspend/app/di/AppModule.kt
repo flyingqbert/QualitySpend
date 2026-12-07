@@ -54,6 +54,7 @@ val appModule = module {
     single<CoroutineScope>(AppScope) { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     single { AppPreferences(androidContext()) }
     single<com.qualityspend.app.core.settings.HideBalancesStore> { get<AppPreferences>() }
+    single<com.qualityspend.app.core.settings.AccountGroupsStore> { get<AppPreferences>() }
     single { AuthManager(get(), FirebaseAuthGateway.create(androidContext()), get(AppScope)) }
     single<AuthProvider> { get<AuthManager>() }
     single { SessionController(get(), get(), get(AppScope)) }

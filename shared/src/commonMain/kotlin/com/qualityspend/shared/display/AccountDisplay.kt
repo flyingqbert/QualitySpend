@@ -110,5 +110,42 @@ fun Account.balanceDisplay(setAside: Money = this.setAside, visibility: AmountVi
 }
 
 
+/**
+ * The "Accounts in QualitySpend" groups, in screen order. [key] is what a device stores to remember a collapsed group
+ * ([AccountsDisplay.COLLAPSED_GROUPS_PREF_KEY]); [title] is the group's heading.
+ */
+enum class AccountGroup(val key: String, val title: String) {
+    CardsAndLoans("cards_loans", "Cards and loans"),
+    CheckingAndSavings("checking_savings", "Checking and savings"),
+    Plans529("529_plans", "529 plans"),
+    Other("other", "Other"),
+}
+
+/** Credit cards and loans; checking, savings and other plain bank accounts; 529 plans; everything else (HSA, brokerage). */
+val Account.group: AccountGroup get() {
+    val sub = subtype?.lowercase()
+    return when {
+        type == "credit" || type == "loan" -> AccountGroup.CardsAndLoans
+        type == "depository" && (sub == null || sub in BANK_SUBTYPES) -> AccountGroup.CheckingAndSavings
+        sub == "529" -> AccountGroup.Plans529
+        else -> AccountGroup.Other
+    }
+}
+
+private val BANK_SUBTYPES = setOf("checking", "savings", "money market", "cd", "cash management")
+
+/** One group of rows: its heading, its count ("2 accounts", beside the heading) and its rows in their incoming order. */
+data class AccountGroupSection<T>(val group: AccountGroup, val countText: String, val items: List<T>)
+
+/**
+ * [items] grouped by [Account.group] in [AccountGroup] order, empty groups left out. Null when they all fall in one
+ * group: the list shows as it always has, without headings.
+ */
+fun <T> accountGroups(items: List<T>, account: (T) -> Account): List<AccountGroupSection<T>>? {
+    val byGroup = items.groupBy { account(it).group }
+    if (byGroup.size <= 1) return null
+    return AccountGroup.entries.mapNotNull { g -> byGroup[g]?.let { AccountGroupSection(g, AccountsDisplay.groupCount(it.size), it) } }
+}
+
 /** How many accounts across every connection are shown in QualitySpend (the last one can't be turned off). */
 fun List<Connection>.shownAccountCount(): Int = sumOf { c -> c.accounts.count { it.shown } }

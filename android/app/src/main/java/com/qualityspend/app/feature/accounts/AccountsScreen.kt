@@ -174,6 +174,7 @@ fun AccountsScreen(
                             onManage = if (editable) ({ onAction(AccountsAction.OpenManageAccounts) }) else null,
                             onOpenAccount = if (editable) ({ onAction(AccountsAction.OpenAccountSettings(it)) }) else null,
                             onTogglePeek = { onAction(AccountsAction.TogglePeek(AccountsPeek.Row(it), peekMillis)) },
+                            onToggleGroup = { onAction(AccountsAction.ToggleAccountGroup(it)) },
                         )
                         if (state.isMember) InfoNote(stringResource(R.string.family_owner_manages_banks, ownerName), QsIcons.People)
                     }

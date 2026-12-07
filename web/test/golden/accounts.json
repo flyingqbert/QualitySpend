@@ -1532,6 +1532,108 @@
       }
     }
   ],
+  "groups": {
+    "collapsedPrefKey": "accounts_collapsed_groups",
+    "order": [
+      {
+        "key": "cards_loans",
+        "title": "Cards and loans"
+      },
+      {
+        "key": "checking_savings",
+        "title": "Checking and savings"
+      },
+      {
+        "key": "529_plans",
+        "title": "529 plans"
+      },
+      {
+        "key": "other",
+        "title": "Other"
+      }
+    ],
+    "types": [
+      {
+        "type": "credit",
+        "subtype": "credit card",
+        "group": "cards_loans"
+      },
+      {
+        "type": "loan",
+        "subtype": "auto",
+        "group": "cards_loans"
+      },
+      {
+        "type": "loan",
+        "subtype": "mortgage",
+        "group": "cards_loans"
+      },
+      {
+        "type": "depository",
+        "subtype": "checking",
+        "group": "checking_savings"
+      },
+      {
+        "type": "depository",
+        "subtype": "Savings",
+        "group": "checking_savings"
+      },
+      {
+        "type": "depository",
+        "subtype": "money market",
+        "group": "checking_savings"
+      },
+      {
+        "type": "depository",
+        "subtype": "cd",
+        "group": "checking_savings"
+      },
+      {
+        "type": "depository",
+        "subtype": "cash management",
+        "group": "checking_savings"
+      },
+      {
+        "type": "depository",
+        "subtype": null,
+        "group": "checking_savings"
+      },
+      {
+        "type": "depository",
+        "subtype": "hsa",
+        "group": "other"
+      },
+      {
+        "type": "investment",
+        "subtype": "529",
+        "group": "529_plans"
+      },
+      {
+        "type": "investment",
+        "subtype": "brokerage",
+        "group": "other"
+      },
+      {
+        "type": "other",
+        "subtype": null,
+        "group": "other"
+      }
+    ],
+    "counts": [
+      {
+        "n": 1,
+        "text": "1 account"
+      },
+      {
+        "n": 2,
+        "text": "2 accounts"
+      },
+      {
+        "n": 5,
+        "text": "5 accounts"
+      }
+    ]
+  },
   "words": {
     "fixed": "Connection fixed. Syncing resumes on every device.",
     "syncFix": "Fix the bank connection to sync again.",
