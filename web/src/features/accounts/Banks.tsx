@@ -232,7 +232,9 @@ function BalanceRow({ model: m, onOpen, peek }: { model: AccountBalanceDisplay; 
   const main = (
         <span className={styles.balanceMain}>
           <span className={styles.balanceTop}>
-            <span className={styles.balanceTitle}>{m.title}</span>
+            <span className={styles.balanceTitle} title={m.title}>
+              {m.title}
+            </span>
             <span className={`${styles.amount} num ${m.balanceText === null ? styles.mutedText : ""}`}>{m.balanceText ?? ACCOUNTS.noBalance}</span>
           </span>
           {m.creditUsed !== null ? (

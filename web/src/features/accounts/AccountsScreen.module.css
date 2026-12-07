@@ -70,8 +70,10 @@
 .balanceTop,
 .balanceBottom { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-1) var(--s-2); flex-wrap: wrap; }
 .balanceBottom { align-items: center; }
-.balanceTitle { font-size: var(--t-body); font-weight: 500; overflow-wrap: anywhere; min-width: 0; }
-.amount { font-size: var(--t-body); font-weight: 600; }
+/* The name ellipsizes so the amount always stays on its right (the row's label reads the full name). */
+.balanceTop { flex-wrap: nowrap; }
+.balanceTitle { flex: 1 1 auto; min-width: 0; font-size: var(--t-body); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.amount { flex: none; white-space: nowrap; font-size: var(--t-body); font-weight: 600; }
 .typeLine { font-size: var(--t-caption); color: var(--muted); }
 .detail { font-size: var(--t-caption); color: var(--muted); }
 .balanceBottom :global(.num) { font-variant-numeric: tabular-nums; }
