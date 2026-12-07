@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connected banks summary: mockups (light)</title>
+<!-- Low-fidelity mockups for plan.md (rev 2), in QualitySpend's light tokens. Layout and copy follow the plan;
+     exact spacing, type and components come from the design system at build time. -->
+<style>
+:root{--ground:#F6F6F3;--surface:#FFFFFF;--ink:#17181A;--muted:#55575C;--hairline:#DADBD6;--strong:#B9BAB4;--accent:#2153C4;--accent-soft:#E6ECFA;--warn:#A9480A;--warn-soft:#FBEBDD;--ok:#1E6B45}
+body{margin:24px;background:var(--ground);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+h1{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:22px;margin:0 0 4px}
+.intro{color:var(--muted);font-size:13px;margin:0 0 16px;max-width:780px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,340px));gap:20px;align-items:start}
+.lab{font-size:13px;font-weight:600;margin:0 0 6px}
+.ph{background:#E9E9E4;border-radius:18px;padding:10px}
+.sec{font-family:"Space Grotesk",Inter,sans-serif;font-size:13px;font-weight:600;margin:8px 2px 6px}
+.card{background:var(--surface);border:1px solid var(--hairline);border-radius:12px;overflow:hidden;margin-bottom:8px}
+.r{display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:48px;box-sizing:border-box;border-top:1px solid var(--hairline)}
+.r:first-child{border-top:0}
+.ic{width:22px;height:22px;flex:none;border:1.5px solid var(--muted);border-radius:5px;box-sizing:border-box}
+.tile{width:36px;height:36px;flex:none;border-radius:8px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center}
+.tile i{width:16px;height:16px;border:1.5px solid var(--accent);border-radius:4px}
+.tile.w{background:var(--warn-soft)}.tile.w i{border:0;width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:14px solid var(--warn);border-radius:0}
+.tx{flex:1;min-width:0}
+.t{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s{font-size:11px;color:var(--muted);margin-top:2px}
+.ok{color:var(--ok);font-weight:600}.ok:before{content:"✓ "}
+.wn{color:var(--warn);font-weight:600}.wn:before{content:"⚠ "}
+.chev{color:var(--muted);font-size:14px}
+.cbtn{width:28px;height:28px;border:1px solid var(--strong);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);flex:none}
+.btn{border:1px solid var(--strong);border-radius:999px;font-size:11px;font-weight:600;padding:6px 12px;white-space:nowrap}
+.btn.p{background:var(--accent);color:#fff;border-color:transparent}
+.foot{font-size:13px;font-weight:600}
+.note{font-size:11px;color:var(--muted);padding:8px 12px;border-top:1px solid var(--hairline)}
+.re{background:var(--warn-soft);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:12px}
+.re b{color:var(--warn);display:block;margin-bottom:6px}
+.body{padding:12px;border-top:1px solid var(--hairline)}
+.body .top{display:flex;gap:10px}
+.ghost{background:var(--surface);border:1px dashed var(--strong);border-radius:12px;padding:12px;font-size:11px;color:var(--muted);margin-bottom:8px}
+.cap{font-size:11px;color:var(--muted);margin:6px 2px 0}
+.big .t{font-size:16px;white-space:normal}.big .s{font-size:14px}.big .foot{font-size:16px}
+</style>
+</head>
+<body>
+<h1>Connected banks summary: mockups</h1>
+<p class="intro">Low-fidelity, light theme, phone width. Layout and copy follow <code>plan.md</code> (rev 2). With 0 or 1
+bank, Overview and Accounts don't change (A). With 2 or more banks there's one summary card. It starts collapsed and
+remembers open or closed per device. Every word on it comes from the shared <code>banksSummary(...)</code>.</p>
+<div class="g">
+
+<div><p class="lab">A. Overview, 1 bank: unchanged (today)</p><div class="ph">
+<div class="card"><div class="r"><span class="ic"></span><div class="tx"><div class="t">BCU Visa ••4417</div><div class="s"><span class="ok">Connected</span> · synced 3 h ago</div></div><span class="cbtn">›</span></div></div>
+</div></div>
+
+<div><p class="lab">B. Overview, 3 banks, all fine (collapsed)</p><div class="ph">
+<div class="card">
+<div class="r"><span class="ic"></span><div class="tx"><div class="t">3 banks connected</div><div class="s"><span class="ok">Connected</span> · synced 3 h ago</div></div><span class="chev">⌄</span></div>
+<div class="r"><div class="tx foot">Manage banks</div><span class="chev">›</span></div>
+</div>
+<p class="cap">"synced 3 h ago" is the oldest bank's sync, so a stale bank never hides behind a fresh one. 0 taps to check; Manage banks opens Accounts in 1.</p>
+</div></div>
+
+<div><p class="lab">C. Overview, 1 of 3 needs re-auth (owner, collapsed)</p><div class="ph">
+<div class="re"><b>Sample bank needs re-auth</b>Syncing is paused.<div style="margin-top:8px"><span class="btn p">Fix connection</span></div></div>
+<div class="ghost">… Spent, Top categories, Retirement cards …</div>
+<div class="card">
+<div class="r"><span class="ic"></span><div class="tx"><div class="t">3 banks connected</div><div class="s"><span class="wn">1 of 3 needs attention</span> · synced 3 h ago</div></div><span class="chev">⌄</span></div>
+<div class="r"><span class="ic"></span><div class="tx"><div class="t">Sample bank</div><div class="s"><span class="wn">Needs re-auth</span></div></div><span class="btn">Fix</span></div>
+<div class="r"><div class="tx foot">Manage banks</div><span class="chev">›</span></div>
+</div>
+<p class="cap">The top card and the pinned row both open the same Plaid fix and show "Opening Plaid…" together.</p>
+</div></div>
+
+<div><p class="lab">D. Overview, 3 banks, expanded</p><div class="ph">
+<div class="card">
+<div class="r"><span class="ic"></span><div class="tx"><div class="t">3 banks connected</div><div class="s"><span class="ok">Connected</span> · synced 3 h ago</div></div><span class="chev">⌃</span></div>
+<div class="r"><span class="ic"></span><div class="tx"><div class="t">BCU Visa ••4417</div><div class="s"><span class="ok">Connected</span> · synced 3 h ago</div></div><span class="cbtn">›</span></div>
+<div class="r"><span class="ic"></span><div class="tx"><div class="t">BCU Checking</div><div class="s"><span class="ok">Connected</span> · synced 12 min ago</div></div><span class="cbtn">›</span></div>
+<div class="r"><span class="ic"></span><div class="tx"><div class="t">Vanguard 529</div><div class="s"><span class="ok">Connected</span> · synced 1 h ago</div></div><span class="cbtn">›</span></div>
+<div class="r"><div class="tx foot">Manage banks</div><span class="chev">›</span></div>
+</div>
+<p class="cap">The expanded rows are today's rows, unchanged.</p>
+</div></div>
+
+<div><p class="lab">E. Accounts, 1 of 3 needs re-auth (owner, collapsed)</p><div class="ph">
+<p class="sec">Banks</p>
+<div class="card">
+<div class="r"><span class="tile w"><i></i></span><div class="tx"><div class="t">3 banks connected</div><div class="s"><span class="wn">1 of 3 needs attention</span> · synced 3 h ago</div></div><span class="chev">⌄</span></div>
+<div class="r"><span class="ic"></span><div class="tx"><div class="t">Sample bank</div><div class="s"><span class="wn">Needs re-auth</span> · syncing paused</div></div><span class="btn">Fix</span></div>
+</div>
+<p class="sec">Accounts in QualitySpend</p>
+<div class="ghost">… account groups, unchanged …</div>
+<p class="cap">No Sync now on the summary. Each bank's Sync now is on its expanded body (F).</p>
+</div></div>
+
+<div><p class="lab">F. Accounts, expanded</p><div class="ph">
+<p class="sec">Banks</p>
+<div class="card">
+<div class="r"><span class="tile w"><i></i></span><div class="tx"><div class="t">3 banks connected</div><div class="s"><span class="wn">1 of 3 needs attention</span> · syncing…</div></div><span class="chev">⌃</span></div>
+<div class="body"><div class="top"><span class="tile w"><i></i></span><div class="tx"><div class="t">Sample bank</div><div class="s">Plaid · 2 accounts</div><div class="s"><span class="wn">Needs re-auth</span></div></div></div><div style="margin-top:8px"><span class="btn p" style="display:block;text-align:center">Fix connection</span></div></div>
+<div class="body"><div class="top"><span class="tile"><i></i></span><div class="tx"><div class="t">BCU Visa ••4417</div><div class="s">Plaid · 1 account</div><div class="s"><span class="ok">Connected</span> · syncing now…</div></div></div><div style="margin-top:8px"><span class="btn" style="display:block;text-align:center">⟳ Syncing…</span></div></div>
+<div class="body"><div class="top"><span class="tile"><i></i></span><div class="tx"><div class="t">Vanguard 529</div><div class="s">Plaid · 1 account</div><div class="s"><span class="ok">Connected</span> · synced 1 h ago</div></div></div><div style="margin-top:8px"><span class="btn" style="display:block;text-align:center">⟳ Sync now</span></div></div>
+</div>
+<p class="cap">The bodies are today's ConnectionCard, unchanged. While a bank syncs, the warning stays first and "syncing…" follows it.</p>
+</div></div>
+
+<div><p class="lab">G. Family member, 2 of 3 need re-auth (collapsed)</p><div class="ph">
+<p class="sec">Banks</p>
+<div class="card">
+<div class="r"><span class="tile w"><i></i></span><div class="tx"><div class="t">3 banks connected</div><div class="s"><span class="wn">2 of 3 need attention</span> · synced 1 h ago</div></div><span class="chev">⌄</span></div>
+<div class="r"><span class="ic"></span><div class="tx"><div class="t">Sample bank</div><div class="s"><span class="wn">Needs re-auth</span> · syncing paused</div></div></div>
+<div class="r"><span class="ic"></span><div class="tx"><div class="t">BCU Checking</div><div class="s"><span class="wn">Needs re-auth</span> · syncing paused</div></div></div>
+<div class="note">Matt can reconnect them in Accounts.</div>
+</div>
+<p class="cap">There's no Fix for a member. The note is plural for 2 or more.</p>
+</div></div>
+
+<div><p class="lab">H. C's card at 150% text</p><div class="ph big">
+<div class="card">
+<div class="r" style="align-items:flex-start"><span class="ic"></span><div class="tx"><div class="t">3 banks connected</div><div class="s"><span class="wn">1 of 3 needs attention</span> · synced 3 h ago</div></div><span class="chev">⌄</span></div>
+<div class="r" style="display:block"><div style="display:flex;gap:10px"><span class="ic"></span><div class="tx"><div class="t">Sample bank</div><div class="s"><span class="wn">Needs re-auth</span></div></div></div><div style="margin:8px 0 0 32px"><span class="btn" style="font-size:14px">Fix</span></div></div>
+<div class="r"><div class="tx foot">Manage banks</div><span class="chev">›</span></div>
+</div>
+<p class="cap">The header aligns to the top, and the chevron sits on the title's first line. Fix moves under the text.</p>
+</div></div>
+
+</div>
+</body>
+</html>
