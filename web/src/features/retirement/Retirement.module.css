@@ -25,23 +25,8 @@
 /* Hide balances: the readout with its Eye at the trailing end (pulled into the card's padding). */
 .readoutLine { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
 .readoutEye { flex: none; margin-block: calc(-1 * var(--s-2)); margin-inline-end: calc(-1 * var(--s-2)); }
-.chart { position: relative; width: 100%; border-radius: var(--r-control); touch-action: pan-y; cursor: crosshair; }
-.chart:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-.chartSvg { display: block; overflow: visible; }
-.grid { stroke: var(--hairline); stroke-width: 1; }
-.axis { fill: var(--muted); font-family: var(--font-body); font-variant-numeric: tabular-nums; }
-.band { fill: currentColor; fill-opacity: 0.22; }
-.bandLine { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
-.markerStop { fill: var(--surface); stroke: currentColor; stroke-width: 2; }
-.markerDraw { fill: currentColor; stroke: var(--surface); stroke-width: 1.5; }
-.scrubLine { stroke: var(--ink); stroke-width: 1; }
-.scrubDot { fill: var(--ink); }
 .keyStop { fill: none; stroke: var(--ink); stroke-width: 1.5; }
 .keyDraw { fill: var(--ink); }
-:global(:root[data-theme="dark"]) .band { fill-opacity: 0.38; }
-@media (prefers-color-scheme: dark) {
-  :global(:root:not([data-theme="light"])) .band { fill-opacity: 0.38; }
-}
 .chartFoot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); }
 .key { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); margin: 0; padding: 0; list-style: none; font-size: var(--t-caption); color: var(--muted); }
 .key li { display: inline-flex; align-items: center; gap: 6px; }

@@ -38,6 +38,7 @@ export { moveFocus } from "./components/rovingFocus";
 export { useReturnFocus } from "./components/returnFocus";
 export { useRovingList, focusRow, type RovingListOptions } from "./components/rovingList";
 export { useMediaQuery } from "./components/useMediaQuery";
+export { useSize } from "./components/useSize";
 export { ReorderList, moved, dropIndex, type ReorderListProps } from "./components/ReorderList";
 export { BudgetProgressBar, BudgetProgressRow, CategorySwatch, type BudgetProgressBarProps, type BudgetProgressRowProps, type BudgetRowModel } from "./components/Progress";
 export { OverByText, ConnectionStatusText, type ConnectionState } from "./components/Status";
@@ -45,5 +46,6 @@ export { MonthGridPicker, MonthSwitcher, type MonthGridPickerProps, type MonthSw
 export { Slider, type SliderProps } from "./components/Slider";
 export { Stepper, type StepperProps } from "./components/Stepper";
 export { CaptionStepper, type CaptionStepperProps } from "./components/CaptionStepper";
+export { BalanceAreaChart, type BalanceAreaChartProps, type BalanceSeries, type BalanceMarker, type ChartTick } from "./components/BalanceAreaChart";
 // Not re-exported here: CommandMenu and ShortcutHelp. Import them from their files, so they stay in the lazily loaded
 // palette and help chunks instead of every page's first load (this barrel is in all of them).

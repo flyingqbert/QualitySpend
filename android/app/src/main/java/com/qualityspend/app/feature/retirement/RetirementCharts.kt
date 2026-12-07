@@ -1,10 +1,7 @@
 package com.qualityspend.app.feature.retirement
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,143 +21,66 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.qualityspend.app.ui.designsystem.components.BalanceAreaChart
+import com.qualityspend.app.ui.designsystem.components.BalanceMarker
+import com.qualityspend.app.ui.designsystem.components.BalanceSeries
+import com.qualityspend.app.ui.designsystem.components.ChartTick
 import com.qualityspend.app.ui.designsystem.components.QsDivider
+import com.qualityspend.app.ui.designsystem.components.chartAxisStyle
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
 import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
 import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
 import com.qualityspend.shared.display.RetirementPartDisplay
 import com.qualityspend.shared.display.RetirementPartKind
 import com.qualityspend.shared.display.RetirementTable
-import kotlin.math.roundToInt
-
-/** Chart and lane labels: 11sp muted (they grow with the font scale). */
-@Composable
-private fun axisStyle(): TextStyle = QsTheme.type.caption.copy(fontSize = 11.sp, color = QsTheme.colors.muted, fontFeatureSettings = TabularNumbers)
 
 // ---------------------------------------------------------------------------------------------
 // Stacked balance over time
 // ---------------------------------------------------------------------------------------------
 
 /**
- * The 120dp stacked balance-over-time chart: one band per person (person colors, the top line 2dp), a hollow dot where
- * someone stops working and a filled one where withdrawals start. Dragging across it reports the year index under the
- * finger ([onScrub]; null on release) and draws a line and a dot on the total. TalkBack reads [RetirementChartModel.description]
- * (the table is the full answer).
+ * Retirement's stacked balance chart: one band per person in their color, a hollow dot where someone stops working and
+ * a filled one where withdrawals start. TalkBack reads [RetirementChartModel.description] (the table is the full answer).
  */
 @Composable
 fun RetirementBalanceChart(chart: RetirementChartModel, scrub: Int?, onScrub: (Int?) -> Unit, modifier: Modifier = Modifier) {
     val c = QsTheme.colors
-    val large = isLargeFontScale()
-    val measurer = rememberTextMeasurer()
-    val style = axisStyle()
-    val density = LocalDensity.current
-    val yLabels = remember(chart, style, density) { chart.yTicks.map { measurer.measure(it.label, style) } }
-    val xTicks = if (large) chart.xTicksLarge else chart.xTicks
-    val xLabels = remember(xTicks, style, density) { xTicks.map { measurer.measure(it.toString(), style) } }
-    val left = with(density) { (yLabels.maxOfOrNull { it.size.width } ?: 0) + 6.dp.toPx() }
-    val right = with(density) { 6.dp.toPx() }
-    val top = with(density) { 8.dp.toPx() }
-    val bottom = with(density) { (xLabels.firstOrNull()?.size?.height ?: 0) + 6.dp.toPx() }
-    val x0 = chart.years.first().toFloat()
-    val x1 = chart.years.last().toFloat().coerceAtLeast(x0 + 1)
-
-    fun indexAt(x: Float, width: Float): Int {
-        val year = x0 + (x - left) / (width - left - right) * (x1 - x0)
-        return (year - x0).roundToInt().coerceIn(0, chart.years.lastIndex)
+    val fillAlpha = if (c.isDark) 0.38f else 0.22f
+    val x = remember(chart.years) { chart.years.map { it.toFloat() } }
+    val series = remember(chart, c) {
+        chart.tops.mapIndexed { i, tops -> c.person(chart.slots[i]).let { BalanceSeries(tops, line = it, fill = it.copy(alpha = fillAlpha)) } }
     }
-
-    Canvas(
-        modifier
-            .fillMaxWidth()
-            .height(if (large) 140.dp else 120.dp)
-            .pointerInput(chart) {
-                detectHorizontalDragGestures(
-                    onDragStart = { onScrub(indexAt(it.x, size.width.toFloat())) },
-                    onDragEnd = { onScrub(null) },
-                    onDragCancel = { onScrub(null) },
-                ) { change, _ -> onScrub(indexAt(change.position.x, size.width.toFloat())) }
-            }
-            .pointerInput(chart) {
-                detectTapGestures(onPress = {
-                    onScrub(indexAt(it.x, size.width.toFloat()))
-                    tryAwaitRelease()
-                    onScrub(null)
-                })
-            }
-            .semantics { contentDescription = chart.description },
-    ) {
-        val w = size.width
-        val h = size.height
-        fun x(year: Float) = left + (year - x0) / (x1 - x0) * (w - left - right)
-        fun y(v: Float) = top + (1 - v / chart.yMax) * (h - top - bottom)
-
-        chart.yTicks.forEachIndexed { i, t ->
-            drawLine(c.hairline, Offset(left, y(t.value)), Offset(w - right, y(t.value)), strokeWidth = 1.dp.toPx())
-            val l = yLabels[i]
-            drawText(l, topLeft = Offset(left - 6.dp.toPx() - l.size.width, y(t.value) - l.size.height / 2f))
-        }
-        xTicks.forEachIndexed { i, yr ->
-            val l = xLabels[i]
-            val cx = x(yr.toFloat())
-            val lx = when {
-                i == 0 -> cx
-                cx + l.size.width / 2f > w -> w - l.size.width
-                else -> cx - l.size.width / 2f
-            }
-            drawText(l, topLeft = Offset(lx, h - l.size.height.toFloat()))
-        }
-
-        val fillAlpha = if (c.isDark) 0.38f else 0.22f
-        var below = chart.years.map { 0f }
-        chart.tops.forEachIndexed { i, tops ->
-            val color = c.person(chart.slots[i])
-            val area = Path().apply {
-                chart.years.forEachIndexed { k, yr -> if (k == 0) moveTo(x(yr.toFloat()), y(tops[k])) else lineTo(x(yr.toFloat()), y(tops[k])) }
-                for (k in chart.years.indices.reversed()) lineTo(x(chart.years[k].toFloat()), y(below[k]))
-                close()
-            }
-            drawPath(area, color.copy(alpha = fillAlpha))
-            val line = Path().apply {
-                chart.years.forEachIndexed { k, yr -> if (k == 0) moveTo(x(yr.toFloat()), y(tops[k])) else lineTo(x(yr.toFloat()), y(tops[k])) }
-            }
-            drawPath(line, color, style = Stroke(width = 2.dp.toPx(), join = StrokeJoin.Round))
-            below = tops
-        }
-        chart.markers.forEach { m ->
-            val color = c.person(m.slot)
-            val at = Offset(x(m.year), y(m.value))
-            if (m.stop) {
-                drawCircle(c.surface, 4.dp.toPx(), at)
-                drawCircle(color, 4.dp.toPx(), at, style = Stroke(2.dp.toPx()))
-            } else {
-                drawCircle(color, 4.dp.toPx(), at)
-                drawCircle(c.surface, 4.dp.toPx(), at, style = Stroke(1.5.dp.toPx()))
-            }
-        }
-        if (scrub != null) {
-            val sx = x(chart.years[scrub].toFloat())
-            drawLine(c.ink, Offset(sx, top), Offset(sx, h - bottom), strokeWidth = 1.dp.toPx())
-            drawCircle(c.ink, 3.5.dp.toPx(), Offset(sx, y(chart.tops.last()[scrub])))
-        }
-    }
+    val markers = remember(chart, c) { chart.markers.map { BalanceMarker(it.year, it.value, c.person(it.slot), filled = !it.stop) } }
+    val xTicks = remember(chart.xTicks) { chart.xTicks.map { ChartTick(it.toFloat(), it.toString()) } }
+    val xTicksLarge = remember(chart.xTicksLarge) { chart.xTicksLarge.map { ChartTick(it.toFloat(), it.toString()) } }
+    BalanceAreaChart(
+        x = x,
+        series = series,
+        yMax = chart.yMax,
+        yTicks = chart.yTicks,
+        xTicks = xTicks,
+        xTicksLarge = xTicksLarge,
+        description = chart.description,
+        scrub = scrub,
+        onScrub = onScrub,
+        modifier = modifier,
+        markers = markers,
+    )
 }
 
 /** "Show as table": Year, each person, Together. Each row reads as one line in TalkBack. */
@@ -215,7 +135,7 @@ fun RetirementTimeline(
     val c = QsTheme.colors
     val color = c.person(slot)
     val measurer = rememberTextMeasurer()
-    val muted = axisStyle().copy(fontSize = 12.sp)
+    val muted = chartAxisStyle().copy(fontSize = 12.sp)
     val strong = muted.copy(color = c.ink, fontWeight = FontWeight.SemiBold)
     val density = LocalDensity.current
     val now = remember(nowLabel, muted, density) { measurer.measure(nowLabel, muted) }
@@ -347,18 +267,6 @@ private fun DrawScope.partFill(kind: RetirementPartKind, color: Color, at: Offse
                     x += step
                 }
             }
-        }
-    }
-}
-
-/** The chart key's marker dots: hollow = stops working, filled = withdrawals start. */
-@Composable
-fun MarkerDot(filled: Boolean, modifier: Modifier = Modifier) {
-    val c = QsTheme.colors
-    Box(modifier.size(10.dp)) {
-        Canvas(Modifier.size(10.dp).clearAndSetSemantics {}) {
-            if (filled) drawCircle(c.ink, 4.dp.toPx())
-            else drawCircle(c.ink, 3.5.dp.toPx(), style = Stroke(1.5.dp.toPx()))
         }
     }
 }

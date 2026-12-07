@@ -2,10 +2,9 @@
 
 import { useId } from "react";
 import { partShares, type RetirementLane, type RetirementPartDisplay, type RetirementPartKind, type RetirementPersonCardDisplay, type RetirementTogetherDisplay } from "@/display/retirement";
-import { Card, Icon, IconButton, PeekAnnouncement, PeekButton } from "@/ui";
+import { Card, Icon, IconButton, PeekAnnouncement, PeekButton, useSize } from "@/ui";
 import { personColor, PersonSwatch } from "./PersonSwatch";
 import { RETIREMENT_WORDS as W } from "./strings";
-import { useSize } from "./useSize";
 import styles from "./Retirement.module.css";
 
 /**

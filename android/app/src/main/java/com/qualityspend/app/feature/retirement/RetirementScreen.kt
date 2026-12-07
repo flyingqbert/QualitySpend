@@ -45,6 +45,7 @@ import com.qualityspend.app.feature.common.asString
 import com.qualityspend.app.ui.designsystem.components.EmptyState
 import com.qualityspend.app.ui.designsystem.components.ErrorState
 import com.qualityspend.app.ui.designsystem.components.InlineErrorBanner
+import com.qualityspend.app.ui.designsystem.components.MarkerDot
 import com.qualityspend.app.ui.designsystem.components.NavigationRow
 import com.qualityspend.app.ui.designsystem.components.PersonSwatch
 import com.qualityspend.app.ui.designsystem.components.QsCard

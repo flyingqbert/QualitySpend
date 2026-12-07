@@ -582,30 +582,6 @@ export function chartTable(c: RetirementChartLike, people: readonly { name: stri
   };
 }
 
-/** Where things sit in the chart, as 0–1 fractions of the plot (x from the first year, y up from $0). */
-export interface RetirementChartPlot {
-  x: (year: number) => number;
-  /** [person][yearIndex]. */
-  tops: number[][];
-  markers: (RetirementChartMarker & { x: number; y: number })[];
-  ticks: { y: number; label: string }[];
-  years: { x: number; year: number }[];
-}
-
-export function chartPlot(c: RetirementChartLike, series: RetirementChartSeries, axis: RetirementAxis, yearTicks: readonly number[]): RetirementChartPlot {
-  const x0 = c.years[0]!;
-  const x1 = Math.max(c.years.at(-1)!, x0 + 1);
-  const x = (year: number) => (year - x0) / (x1 - x0);
-  const y = (cents: number) => cents / axis.maxCents;
-  return {
-    x,
-    tops: series.tops.map((band) => band.map(y)),
-    markers: series.markers.map((m) => ({ ...m, x: x(m.year), y: y(m.valueCents) })),
-    ticks: axis.ticks.map((t) => ({ y: y(t.valueCents), label: t.label })),
-    years: yearTicks.map((yr) => ({ x: x(yr), year: yr })),
-  };
-}
-
 // ---------- Editors ----------
 
 type PayLike = Pick<RetirementDraftLike, "salaryCents" | "contributionBp" | "matchBp" | "matchUpToBp" | "pensionBp">;

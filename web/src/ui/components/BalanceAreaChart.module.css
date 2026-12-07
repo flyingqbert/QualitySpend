@@ -1,0 +1,17 @@
+/* BalanceAreaChart: the slider box, its SVG, and the 1rem probe that tracks the text size. */
+.remProbe { position: absolute; width: 1rem; height: 1px; visibility: hidden; pointer-events: none; }
+.chart { position: relative; width: 100%; border-radius: var(--r-control); touch-action: pan-y; cursor: crosshair; }
+.chart:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.chartSvg { display: block; overflow: visible; }
+.grid { stroke: var(--hairline); stroke-width: 1; }
+.axis { fill: var(--muted); font-family: var(--font-body); font-variant-numeric: tabular-nums; }
+.band { fill: currentColor; fill-opacity: 0.22; }
+.bandLine { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.markerStop { fill: var(--surface); stroke: currentColor; stroke-width: 2; }
+.markerDraw { fill: currentColor; stroke: var(--surface); stroke-width: 1.5; }
+.scrubLine { stroke: var(--ink); stroke-width: 1; }
+.scrubDot { fill: var(--ink); }
+:global(:root[data-theme="dark"]) .band { fill-opacity: 0.38; }
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .band { fill-opacity: 0.38; }
+}

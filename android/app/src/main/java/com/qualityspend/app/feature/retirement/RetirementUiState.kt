@@ -6,6 +6,7 @@ import com.qualityspend.app.R
 import com.qualityspend.app.feature.common.Hideable
 import com.qualityspend.app.feature.common.UiMessage
 import com.qualityspend.app.feature.common.UiText
+import com.qualityspend.app.ui.designsystem.components.ChartTick
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.display.HiddenAmounts
 import com.qualityspend.shared.display.RetirementDisplay
@@ -78,8 +79,6 @@ data class RetirementChartModel(
     val description: String,
     val table: RetirementTable,
 )
-
-@Immutable data class ChartTick(val value: Float, val label: String)
 
 /** A phase marker on a person's band: [stop] = stops working (hollow), else withdrawals start (filled). */
 @Immutable data class ChartMarker(val year: Float, val value: Float, val slot: Int, val stop: Boolean)
