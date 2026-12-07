@@ -6,6 +6,7 @@ import com.qualityspend.shared.display.AmountVisibility.Hidden
 import com.qualityspend.shared.display.AmountVisibility.Shown
 import com.qualityspend.shared.display.Formatters
 import com.qualityspend.shared.display.HiddenAmounts
+import com.qualityspend.shared.display.Plan529Display
 import com.qualityspend.shared.display.RetirementDisplay
 import com.qualityspend.shared.display.SetAsideBreakdown
 import com.qualityspend.shared.display.balanceDisplay
@@ -14,6 +15,7 @@ import com.qualityspend.shared.display.setAsideBreakdown
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.Plan529
 import com.qualityspend.shared.model.Retirement
 import com.qualityspend.shared.model.RetirementPerson
 import com.qualityspend.shared.model.toDraft
@@ -204,6 +206,41 @@ class HiddenAmountsTest {
         assertEquals(RetirementDisplay.parts(h.parts, Shown).map { it.amount }, RetirementDisplay.parts(h.parts, Hidden).map { it.amount })
     }
 
+    @Test fun `the 529 projection is masked everywhere`() {
+        val start = YearMonth(2031, 8)
+        val plans = listOf(
+            Plan529(600, 25_000, start, 4), Plan529(600, 0, YearMonth(2025, 9), 4), Plan529(600, 0, today, 1),
+            Plan529(600, 0, YearMonth(2020, 9), 4), null,
+        )
+        plans.forEach { p ->
+            listOf(Money(3_241_000), Money.ZERO, null).forEach { b ->
+                val where = "529 $p $b"
+                val v = Plan529Display.view(p, b, today, Hidden)
+                visible("$where readout", v.readout)
+                spoken("$where readoutSpoken", v.readoutSpoken)
+                visible("$where message", v.message)
+                v.chart?.let { c ->
+                    c.axis.ticks.forEach { visible("$where axis", it.label) }
+                    c.scrubReadouts.forEach { visible("$where scrub", it) }
+                    c.scrubSpoken.forEach { spoken("$where scrubSpoken", it) }
+                    spoken("$where description", c.description)
+                }
+                v.summary?.let { s ->
+                    visible("$where headline", s.headline); visible("$where detail", s.detail); visible("$where basis", s.basis)
+                    spoken("$where summary spoken", s.spoken)
+                }
+                v.table?.rows?.forEach { r ->
+                    listOf(r.added, r.drawn, r.endBalance, r.addedCompact, r.drawnCompact, r.endBalanceCompact).forEach { visible("$where cell", it) }
+                    spoken("$where row", r.spoken)
+                }
+                // Dates and the shape stay.
+                assertEquals(Plan529Display.view(p, b, today, Shown).chart?.values, v.chart?.values)
+            }
+            Plan529Display.memberValues(p ?: Plan529(600, 25_000, start, 4), Hidden).forEach { visible("529 member", it.value); spoken("529 member", it.spoken) }
+        }
+        RetirementDisplay.valueAxis(Money(8_000_000), Hidden).ticks.forEach { visible("valueAxis", it.label) }
+    }
+
     @Test fun `editors stay real and Shown is the real text`() {
         val h = data.retirement.household(today)
         assertTrue(amount.containsMatchIn(RetirementDisplay.personCard(matt, h.people[0], today, zone, Shown).balance))
@@ -236,4 +273,5 @@ internal val HIDDEN_CHECKED_FUNCTIONS = setOf(
     "balanceDisplay", "setAsideBreakdown", "overSetAsideText", "personCard", "balanceDescription", "balanceText",
     "parts", "payText", "together", "income", "overview", "chartReadout", "chartScrubReadout", "chartDescription",
     "chartSeries", "chartValueAxis", "chartTable", "balanceSpoken", "paySpoken", "chartReadoutSpoken", "chartScrubSpoken",
+    "valueAxis", "view", "memberValues",
 )

@@ -515,6 +515,20 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   type: `"abcde"` → `"ABCD-E"`, other characters dropped, 8 max), `fromPayload(scanned)` (a QR/link `…/join?code=K7MP2QXR`, any
   host, or a bare code → the code; null otherwise), `joinUrl(code)`. `FamilyDisplay.expiryText(expiresAt, now)` → `"Expires in
   6 days"`, `"Expires in 1 day"`, `"Expires in 5 hours"`, `"Expires in 12 min"`, `"Expired"` (rounded down).
+- 529 projection (`model/Plan529.kt`, `display/Plan529Display.kt`; design/529-projection/projection.md §7.1). `Plan529`
+  (growthBp, monthlyContributionCents, drawStartMonth, drawYears) is independent of the wire DTO. `Plan529Math.project(plan,
+  balance, today)` (null balance → null; negative → $0) simulates month by month from today's month (from `AppClock`):
+  **draw first** (start of month), then growth at `(1 + g)^(1/12)` (effective annual rate exactly g), then the contribution
+  (only before the draw start month). Draws are annuity-due, even, half-up cents; **the last draw takes the whole remaining
+  balance (half-up) and the balance is then exactly $0**. Points: today, then each month to the last draw month, a draw
+  month twice (before and after its draw). Phases Growing / Drawing (next draw counts this month's if it's a draw month) /
+  Ended. Only + − × ÷ (Newton for the 12th root), so JS and the JVM agree bit for bit. The backend validates with the
+  raw overload `problem(growthBp, monthlyContributionCents, drawStartMonth: String, drawYears, today, slackMonths)` (the
+  stable entry point; it passes `SERVER_SLACK_MONTHS` = 1); `problem(plan, today)` delegates to it, so apps and server agree; `drawStartRange(today)` = 120 months back to 480 ahead;
+  `exampleDrawStart(today)` = August of today's year + 10. `Plan529Input.parseContribution` (blank = $0, max $100,000).
+  `Plan529Display.view(plan?, balance?, today, visibility)` (null plan = the example) → Ended / NoBalance / Projection with
+  readout, chart (ticks, markers, scrub readouts, description), summary, table; `inputs`, `memberValues`. Web port
+  `web/src/display/plan529.ts`, golden `web/test/golden/plan529.json` (`Plan529Golden.kt`).
 - Adopted by web only so far (Android hasn't adopted these yet; iOS should use them):
   `RetirementDisplay.payMatchApplies(contributionText)` (the employer match fields are off while "Puts in" is 0%; blank
   is 0; an invalid percent leaves them on; golden `retirement.json` › `matchApplies`), and

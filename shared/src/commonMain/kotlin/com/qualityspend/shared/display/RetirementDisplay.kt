@@ -362,8 +362,11 @@ object RetirementDisplay {
      * The chart's value axis: a round step that fits the peak in about 3 gridlines, the top a step above the peak (+5%),
      * labeled "$0", "$2M", "$0.5M", "$250K". Hidden: the same ticks (gridlines don't move) with "" labels.
      */
-    fun chartValueAxis(c: RetirementChart, visibility: AmountVisibility): RetirementAxis {
-        val peakDollars = c.peak.cents / 100.0
+    fun chartValueAxis(c: RetirementChart, visibility: AmountVisibility): RetirementAxis = valueAxis(c.peak, visibility)
+
+    /** [chartValueAxis] for any peak (the 529 projection chart uses the same axis). */
+    internal fun valueAxis(peak: Money, visibility: AmountVisibility): RetirementAxis {
+        val peakDollars = peak.cents / 100.0
         val step = AXIS_STEPS.firstOrNull { peakDollars / it <= 3.2 } ?: (ceil(peakDollars / 3.2 / 10_000_000) * 10_000_000).toLong()
         val top = max(step, ceil(peakDollars * 1.05 / step).toLong() * step)
         val ticks = (0..top / step).map { k -> Money.dollars(k * step).let { RetirementTick(it, if (visibility.isHidden) "" else axisLabel(k * step)) } }
