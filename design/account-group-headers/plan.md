@@ -245,3 +245,5 @@ None.
    shows it too close to the account names, go to 15 and promote the Android card title to `cardTitle` (17).
 
 **Decisions (Matt, 2026-12-07): accepted all three recommendations.**
+
+Rev 3 (Matt, 2026-12-08): headers back to 15 as in option C; to keep the hierarchy, Android's card title "Accounts in QualitySpend" uses `cardTitle` (17), as §10 Q3's fallback describes. Web's title is a section heading outside the card and is unchanged.

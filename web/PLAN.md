@@ -148,7 +148,7 @@ bottom sheet by breakpoint, one API), `ConfirmDialog` (`destructive`), `Toast` (
 `ErrorState`, `EmptyState`, `CaughtUpState`, `Skeleton`, `OverByText`, `ConnectionStatusText`, `Kbd`, and web-only
 `DataTable`, `BulkBar`, `SplitPane`, `SideNav`, `ShortcutHelp`. Icons: `QsIcons` exported to SVG (`currentColor`).
 `NavigationRow heading={3}` (only with `expanded`) is a **group heading inside a card** (Accounts' "Cards and loans";
-design/account-group-headers): `<h3>` around the button (WAI-ARIA accordion), Space Grotesk 600 at `--t-group` / `--lh-group` (14 / 1.3),
+design/account-group-headers): `<h3>` around the button (WAI-ARIA accordion), Space Grotesk 600 at `--t-group` / `--lh-group` (15 / 1.3),
 min-height `--group-row-min-h` (3.25rem, 52) with `--s-4` above; at large text the trailing count moves under the title, and 8px goes below it then or when the title wraps. Group headings sit inside a card and
 are never its title (card titles stay the Section `h2`); a hairline above each header and between rows, never between
 a header and its first row. Twin of Android's `ExpandableNavigationRow(groupHeading = true)`.

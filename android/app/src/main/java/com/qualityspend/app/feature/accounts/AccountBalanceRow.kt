@@ -72,7 +72,7 @@ internal fun AccountsInQualitySpendCard(
     QsCard(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.accounts_in_app), style = QsTheme.type.bodyStrong, color = c.ink, modifier = Modifier.semantics { heading() })
+                Text(stringResource(R.string.accounts_in_app), style = QsTheme.type.cardTitle, color = c.ink, modifier = Modifier.semantics { heading() })
                 Text(state.activeAccountsSummary, style = QsTheme.type.label, color = c.ink)
             }
             val groups = state.accountGroups

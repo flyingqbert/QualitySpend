@@ -35,7 +35,7 @@
   --t-table: 0.875rem;       /* 14 */
   --t-caption: 0.8125rem;    /* 13 */
   /* Group heading inside a card ("Cards and loans"; Space Grotesk 600), QsTypography.groupTitle: 14 / 1.3. */
-  --t-group: 0.875rem;       /* 14 */
+  --t-group: 0.9375rem;      /* 15 */
   --lh-group: 1.3;
 
   /* Controls: compact on fine pointers (every target still ≥ 32px via .hit), 48px on touch (PLAN §4). */

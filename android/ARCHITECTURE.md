@@ -143,7 +143,7 @@ Rules:
   (e.g. a `ConnectionStatusText` with `label`) slots replace `icon` / `subtitle` when strings can't draw the header;
   `accessibilityLabel` + `liveRegion` give it one spoken name that's announced when it changes.
   `groupHeading = true` makes it a **group heading inside a card** (Accounts' "Cards and loans"; design/account-group-headers):
-  title in `QsTheme.type.groupTitle` (Space Grotesk 600, 14, below the 15sp card title), `heading()` semantics, min-height 52dp
+  title in `QsTheme.type.groupTitle` (Space Grotesk 600, 15, below the 17sp `cardTitle` card title), `heading()` semantics, min-height 52dp
   with 16dp above the title (8dp below when the title wraps), and at 1.5× the `trailing` count moves under the
   wrapping title. `groupHeading` exists only on `ExpandableNavigationRow` (web: `heading` only with `expanded`). Rule: group headings sit
   inside a card and are never its title (a card title stays `bodyStrong`/`cardTitle` + `heading()`); draw a hairline

@@ -65,8 +65,8 @@ data class QsTypography(
     val monthTitle: TextStyle = heading(18, 1.3),
     /** Card title ("Top categories"), 17. */
     val cardTitle: TextStyle = heading(17, 1.3),
-    /** Group heading inside a card ("Cards and loans"), 14. Stays below the 15sp card title at every scale. */
-    val groupTitle: TextStyle = heading(14, 1.3),
+    /** Group heading inside a card ("Cards and loans"), 15. Stays below the 17sp card title at every scale. */
+    val groupTitle: TextStyle = heading(15, 1.3),
 
     /** Sign-in tagline, 18. */
     val lead: TextStyle = body(18, FontWeight.Normal, 1.45),
