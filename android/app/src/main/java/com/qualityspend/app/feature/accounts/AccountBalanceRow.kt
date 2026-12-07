@@ -204,7 +204,8 @@ internal fun AccountBalanceRow(item: Hideable<AccountBalanceDisplay>, onClick: (
                     title(Modifier)
                     one(amount, amountStyle, amountColor, Modifier)
                 } else {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // 16dp: an ellipsized name stays clear of the amount.
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         title(Modifier.weight(1f))
                         one(amount, amountStyle, amountColor, Modifier)
                     }
