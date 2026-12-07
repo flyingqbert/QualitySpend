@@ -18,6 +18,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.qualityspend.app.R
+import com.qualityspend.app.ui.designsystem.components.BankLogoTile
+import com.qualityspend.app.ui.designsystem.components.BankTileSize
 import com.qualityspend.app.ui.designsystem.components.ConnectionState
 import com.qualityspend.app.ui.designsystem.components.ConnectionStatusText
 import com.qualityspend.app.ui.designsystem.components.QsButtonSize
@@ -26,6 +28,7 @@ import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
 import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
+import com.qualityspend.shared.display.BankLogoModel
 import com.qualityspend.shared.display.BanksSummary
 import com.qualityspend.shared.display.BanksTone
 
@@ -37,7 +40,8 @@ import com.qualityspend.shared.display.BanksTone
  * [pinned]: a row under the summary: at 1.5× its Fix moves under the text, start-aligned (today's rows keep their
  * layout). [showSyncPaused]: Accounts' pinned rows say "Needs re-auth · syncing paused".
  * [indented]: Overview's expanded summary rows: plain status rows (no [onFix], no [onOpen]) whose icon lines up under
- * the summary header's title.
+ * the summary header's title. [logo]: the bank's logo tile (shared `AccountsDisplay.bankLogo`) in the 28dp leading slot,
+ * also on re-auth rows (the ⚠ status text carries the state); null or not loaded: the muted bank icon in that slot.
  */
 @Composable
 fun SyncRow(
@@ -52,6 +56,7 @@ fun SyncRow(
     pinned: Boolean = false,
     showSyncPaused: Boolean = false,
     indented: Boolean = false,
+    logo: BankLogoModel? = null,
 ) {
     val c = QsTheme.colors
     val reauth = state == ConnectionState.NeedsReauth
@@ -72,18 +77,24 @@ fun SyncRow(
             accessibilityLabel = fixLabel,
         )
     }
-    // Indented rows at 1.5× top-align like the summary header: the icon centered on the title's first line.
+    // Indented rows at 1.5× top-align like the summary header: the 28dp slot centered on the title's first line.
+    val slot = BankTileSize.Row.tile
     val topAligned = indented && isLargeFontScale()
-    val iconTop = if (topAligned) with(LocalDensity.current) { ((QsTheme.type.bodyMedium.lineHeight.toDp() - 22.dp) / 2).coerceAtLeast(0.dp) } else 0.dp
-    val icon = @Composable { Icon(QsIcons.Accounts, contentDescription = null, tint = c.muted, modifier = Modifier.padding(top = iconTop).size(22.dp)) }
+    val iconTop = if (topAligned) with(LocalDensity.current) { ((QsTheme.type.bodyMedium.lineHeight.toDp() - slot) / 2).coerceAtLeast(0.dp) } else 0.dp
+    // The bank's logo tile, or today's 22dp icon centered in the same 28dp slot (titles line up either way).
+    val icon = @Composable {
+        BankLogoTile(logo, BankTileSize.Row, Modifier.padding(top = iconTop)) {
+            Icon(QsIcons.Accounts, contentDescription = null, tint = c.muted, modifier = Modifier.size(22.dp))
+        }
+    }
     if (pinned && reauth && onFix != null && isLargeFontScale()) {
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 icon()
                 text(Modifier.weight(1f))
             }
-            // Under the text: the icon's 22dp plus the 12dp gap.
-            Box(Modifier.padding(start = 34.dp).heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) { fix() }
+            // Under the text: the 28dp slot plus the 12dp gap.
+            Box(Modifier.padding(start = slot + 12.dp).heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) { fix() }
         }
         return
     }

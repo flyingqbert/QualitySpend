@@ -156,7 +156,7 @@ DTOs are in `shared.api` (`QualitySpendApi.bulkUpdate` / `restoreTransactions`).
   null for 0 or 1 connection (those screens stay as they are); `connections` may come in any order: it sorts them with
   `AccountsDisplay.sortConnections` (re-auth first, then the server's order; web's `sortConnections` is the same rule,
   and clients use it for the per-bank rows too). `BanksSummary(title, tone: BanksTone { Connected, Attention },
-  status, detail, accessibilityLabel, pinned: List<PinnedBank(id, title, fixLabel)>, showFix, ownerNoteCount)`; clients only
+  status, detail, accessibilityLabel, pinned: List<PinnedBank(id, title, fixLabel, logo)>, showFix, ownerNoteCount)`; clients only
   render it. `title` = `banksTitle(n)` ("3 banks connected"); `status` = `banksAttention(k, n)` ("1 of 3 needs attention",
   "2 of 3 need attention") when any bank needs re-auth (tone `Attention`), else "Connected". "Needs attention" only ever
   means needs re-auth. `detail`, first match wins: `syncing` → "syncing…" (Accounts: any bank or Sync all; Overview passes
@@ -165,7 +165,17 @@ DTOs are in `shared.api` (`QualitySpendApi.bulkUpdate` / `restoreTransactions`).
   bank → null. `accessibilityLabel` = "title. status" plus ", detail" when there is one. `pinned` = the re-auth banks in
   that order (`connectionTitle`, `fixLabel`); `showFix` = `canManageBanks`; `ownerNoteCount` = 0 for an owner, else
   `pinned.size` (the client picks "it" / "them"). Exported (every field, with the input connections) to
-  `web/test/golden/accounts.json` › `banksSummary`.
+  `web/test/golden/accounts.json` › `banksSummary` (`pinned` there omits `logo`: it's `bankLogo` of that connection).
+- **Bank logos** (design/bank-logos/plan.md §7): `AccountsDisplay.bankLogo(connection): BankLogoModel?` is the one place
+  the tile color is worked out. Null when `logoUrl` is null (the generic bank icon); else `BankLogoModel(url, tileArgb:
+  Long /*0xAARRGGBB*/, hairline)` (`tileHex` = `#RRGGBB`): `brandColor` at 12% over white, each channel
+  `round(255 + 0.12 × (c − 255))`, opaque and the same in light and dark; no or malformed (`^#[0-9A-Fa-f]{6}$`) brand
+  color → `#FFFFFF` with `hairline = true`. `PinnedBank.logo` carries it. Clients fetch `url` (relative to the API base)
+  with **no** auth header; a failed load silently shows the generic icon (never an error message). Exported as
+  `bankLogo` (`url`, `tile`, `hairline`, or null) on every case of `web/test/golden/accounts.json` › `connections` and
+  `overview.json` › `connections`, plus edge colors in `accounts.json` › `bankLogos`; web's port derives nothing else.
+  Fake data: BCU and Sample bank have made-up logo URLs (`FakeQualitySpendData.LOGO_BCU` / `LOGO_SAMPLE`) and brand
+  colors; the 529 plans have none.
 - `POST /v1/transactions/bulk` (`BulkTransactionUpdate`): `ids` **or** `filter: TransactionFilterDto` (the list's filters as a
   body, resolved server-side over visible rows; 1,000 max, 400 `field = "filter"` above); changes `categoryId` (manual),
   `addLabelIds`, `removeLabelIds`, `markReviewed`/`reviewed` (`false` = back to Needs review), `excluded` (409
@@ -305,7 +315,7 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   accounts: List<Account(id, name, mask, type, subtype, shown, balance, available, creditLimit, manualCreditLimit, inOverview)>,
   logoUrl: String? = null, brandColor: String? = null)`; `logoUrl` is the bank's logo relative to the API base, versioned
   (`/v1/institutions/ins_…/logo?v=…`, public, no auth header; null = generic bank icon); `brandColor` is Plaid's raw
-  `#RRGGBB`, only with a `logoUrl` (no UI uses either yet: design/bank-logos/plan.md);
+  `#RRGGBB`, only with a `logoUrl` (shown through `AccountsDisplay.bankLogo`, below);
   `account.displayName` → `BCU Visa Signature ••4417`; `effectiveCreditLimit` = the typed-in limit, else the bank's.
   Balances are Plaid's cached ones, refreshed on every sync (null when the bank doesn't report them; credit `balance` =
   amount owed). Show them with `account.balanceDisplay()` (amount, "$4,587.62 available of $5,000.00" / "Over limit by …",

@@ -26,8 +26,8 @@
         "plan529": null
       }
     ],
-    "logoUrl": null,
-    "brandColor": null
+    "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+    "brandColor": "#0B5FA5"
   },
   {
     "id": "item-sample",
@@ -81,7 +81,7 @@
         "plan529": null
       }
     ],
-    "logoUrl": null,
-    "brandColor": null
+    "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
+    "brandColor": "#1E7A4C"
   }
 ]

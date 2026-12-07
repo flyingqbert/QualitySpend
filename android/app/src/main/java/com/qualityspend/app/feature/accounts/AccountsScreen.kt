@@ -40,6 +40,8 @@ import com.qualityspend.app.core.plaid.rememberPlaidLinkLauncher
 import com.qualityspend.app.ui.designsystem.components.ConnectionState
 import com.qualityspend.app.ui.designsystem.components.ConnectionStatusText
 import com.qualityspend.app.ui.designsystem.components.ErrorState
+import com.qualityspend.app.ui.designsystem.components.BankLogoTile
+import com.qualityspend.app.ui.designsystem.components.BankTileSize
 import com.qualityspend.app.ui.designsystem.components.IconTile
 import com.qualityspend.app.ui.designsystem.components.InfoNote
 import com.qualityspend.app.ui.designsystem.components.InlineErrorBanner
@@ -268,6 +270,7 @@ private fun BanksCard(state: AccountsUiState, banks: BanksSummary, onAction: (Ac
                     onOpen = null,
                     pinned = true,
                     showSyncPaused = true,
+                    logo = bank.logo,
                 )
             }
             if (banks.ownerNoteCount > 0) {
@@ -298,7 +301,10 @@ private fun ConnectionCardContent(
                     Icon(QsIcons.Warning, contentDescription = null, tint = c.warning, modifier = Modifier.size(22.dp))
                 }
             } else {
-                IconTile { Icon(QsIcons.Accounts, contentDescription = null, tint = c.ink, modifier = Modifier.size(22.dp)) }
+                // The bank's logo when there is one; today's bank tile otherwise (same 40dp footprint).
+                BankLogoTile(model.logo, BankTileSize.Card) {
+                    IconTile { Icon(QsIcons.Accounts, contentDescription = null, tint = c.ink, modifier = Modifier.size(22.dp)) }
+                }
             }
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                 Text(model.title, style = QsTheme.type.bodyStrong, color = c.ink)

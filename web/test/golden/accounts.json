@@ -88,14 +88,19 @@
             "plan529": null
           }
         ],
-        "logoUrl": null,
-        "brandColor": null
+        "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+        "brandColor": "#0B5FA5"
       },
       "title": "BCU Visa Signature ••4417",
       "sourceText": "Baxter Credit Union · via Plaid",
       "detail": "Last synced 2 min ago · updates arrive automatically",
       "syncLabel": "Sync now: check BCU Visa Signature ••4417 for new transactions",
-      "fixLabel": "Fix connection for BCU Visa Signature ••4417"
+      "fixLabel": "Fix connection for BCU Visa Signature ••4417",
+      "bankLogo": {
+        "url": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+        "tile": "#E2ECF4",
+        "hairline": false
+      }
     },
     {
       "connection": {
@@ -150,14 +155,19 @@
             "plan529": null
           }
         ],
-        "logoUrl": null,
-        "brandColor": null
+        "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
+        "brandColor": "#1E7A4C"
       },
       "title": "Checking ••0000",
       "sourceText": "Sample bank · via Plaid",
       "detail": "Syncing is paused. Fix opens Plaid to sign in again; every device resumes.",
       "syncLabel": "Sync now: check Checking ••0000 for new transactions",
-      "fixLabel": "Fix connection for Checking ••0000"
+      "fixLabel": "Fix connection for Checking ••0000",
+      "bankLogo": {
+        "url": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
+        "tile": "#E4EFEA",
+        "hairline": false
+      }
     },
     {
       "connection": {
@@ -187,14 +197,19 @@
             "plan529": null
           }
         ],
-        "logoUrl": null,
-        "brandColor": null
+        "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+        "brandColor": "#0B5FA5"
       },
       "title": "BCU Visa Signature ••4417",
       "sourceText": "Baxter Credit Union · via Plaid",
       "detail": "Syncing your history. This can take a few minutes.",
       "syncLabel": "Sync now: check BCU Visa Signature ••4417 for new transactions",
-      "fixLabel": "Fix connection for BCU Visa Signature ••4417"
+      "fixLabel": "Fix connection for BCU Visa Signature ••4417",
+      "bankLogo": {
+        "url": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+        "tile": "#E2ECF4",
+        "hairline": false
+      }
     },
     {
       "connection": {
@@ -224,14 +239,19 @@
             "plan529": null
           }
         ],
-        "logoUrl": null,
-        "brandColor": null
+        "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+        "brandColor": "#0B5FA5"
       },
       "title": "BCU Visa Signature ••4417",
       "sourceText": "Baxter Credit Union · via Plaid",
       "detail": "Updates arrive automatically",
       "syncLabel": "Sync now: check BCU Visa Signature ••4417 for new transactions",
-      "fixLabel": "Fix connection for BCU Visa Signature ••4417"
+      "fixLabel": "Fix connection for BCU Visa Signature ••4417",
+      "bankLogo": {
+        "url": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+        "tile": "#E2ECF4",
+        "hairline": false
+      }
     },
     {
       "connection": {
@@ -280,14 +300,19 @@
             "plan529": null
           }
         ],
-        "logoUrl": null,
-        "brandColor": null
+        "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+        "brandColor": "#0B5FA5"
       },
       "title": "Baxter Credit Union",
       "sourceText": "via Plaid · 2 accounts",
       "detail": "Last synced 2 min ago · updates arrive automatically",
       "syncLabel": "Sync now: check Baxter Credit Union for new transactions",
-      "fixLabel": "Fix connection for Baxter Credit Union"
+      "fixLabel": "Fix connection for Baxter Credit Union",
+      "bankLogo": {
+        "url": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+        "tile": "#E2ECF4",
+        "hairline": false
+      }
     },
     {
       "connection": {
@@ -336,14 +361,19 @@
             "plan529": null
           }
         ],
-        "logoUrl": null,
-        "brandColor": null
+        "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+        "brandColor": "#0B5FA5"
       },
       "title": "BCU Visa Signature ••4417",
       "sourceText": "Bank · via Plaid · 2 accounts",
       "detail": "Last synced 2 min ago · updates arrive automatically",
       "syncLabel": "Sync now: check BCU Visa Signature ••4417 for new transactions",
-      "fixLabel": "Fix connection for BCU Visa Signature ••4417"
+      "fixLabel": "Fix connection for BCU Visa Signature ••4417",
+      "bankLogo": {
+        "url": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+        "tile": "#E2ECF4",
+        "hairline": false
+      }
     },
     {
       "connection": {
@@ -373,14 +403,19 @@
             "plan529": null
           }
         ],
-        "logoUrl": null,
-        "brandColor": null
+        "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+        "brandColor": "#0B5FA5"
       },
       "title": "BCU Visa Signature ••4417",
       "sourceText": "Bank · via Plaid",
       "detail": "Last synced 2 min ago · updates arrive automatically",
       "syncLabel": "Sync now: check BCU Visa Signature ••4417 for new transactions",
-      "fixLabel": "Fix connection for BCU Visa Signature ••4417"
+      "fixLabel": "Fix connection for BCU Visa Signature ••4417",
+      "bankLogo": {
+        "url": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+        "tile": "#E2ECF4",
+        "hairline": false
+      }
     },
     {
       "connection": {
@@ -390,14 +425,19 @@
         "lastSyncedAt": "2026-11-28T20:58:00Z",
         "historyPending": false,
         "accounts": [],
-        "logoUrl": null,
-        "brandColor": null
+        "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+        "brandColor": "#0B5FA5"
       },
       "title": "Bank account",
       "sourceText": "Bank · via Plaid",
       "detail": "Last synced 2 min ago · updates arrive automatically",
       "syncLabel": "Sync now: check Bank account for new transactions",
-      "fixLabel": "Fix connection for Bank account"
+      "fixLabel": "Fix connection for Bank account",
+      "bankLogo": {
+        "url": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+        "tile": "#E2ECF4",
+        "hairline": false
+      }
     },
     {
       "connection": {
@@ -427,14 +467,125 @@
             "plan529": null
           }
         ],
-        "logoUrl": null,
-        "brandColor": null
+        "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+        "brandColor": "#0B5FA5"
       },
       "title": "BCU Visa Signature ••4417",
       "sourceText": "Baxter Credit Union · via Plaid",
       "detail": "Last synced 3 days ago · updates arrive automatically",
       "syncLabel": "Sync now: check BCU Visa Signature ••4417 for new transactions",
-      "fixLabel": "Fix connection for BCU Visa Signature ••4417"
+      "fixLabel": "Fix connection for BCU Visa Signature ••4417",
+      "bankLogo": {
+        "url": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+        "tile": "#E2ECF4",
+        "hairline": false
+      }
+    }
+  ],
+  "bankLogos": [
+    {
+      "logoUrl": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+      "brandColor": null,
+      "bankLogo": {
+        "url": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+        "tile": "#FFFFFF",
+        "hairline": true
+      }
+    },
+    {
+      "logoUrl": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+      "brandColor": "#000000",
+      "bankLogo": {
+        "url": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+        "tile": "#E0E0E0",
+        "hairline": false
+      }
+    },
+    {
+      "logoUrl": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+      "brandColor": "#FFFFFF",
+      "bankLogo": {
+        "url": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+        "tile": "#FFFFFF",
+        "hairline": false
+      }
+    },
+    {
+      "logoUrl": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+      "brandColor": "#0B5FA5",
+      "bankLogo": {
+        "url": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+        "tile": "#E2ECF4",
+        "hairline": false
+      }
+    },
+    {
+      "logoUrl": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+      "brandColor": "#0b5fa5",
+      "bankLogo": {
+        "url": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+        "tile": "#E2ECF4",
+        "hairline": false
+      }
+    },
+    {
+      "logoUrl": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+      "brandColor": "#FBFAF9",
+      "bankLogo": {
+        "url": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+        "tile": "#FFFEFE",
+        "hairline": false
+      }
+    },
+    {
+      "logoUrl": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+      "brandColor": "#EA80FF",
+      "bankLogo": {
+        "url": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+        "tile": "#FCF0FF",
+        "hairline": false
+      }
+    },
+    {
+      "logoUrl": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+      "brandColor": "#808080",
+      "bankLogo": {
+        "url": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+        "tile": "#F0F0F0",
+        "hairline": false
+      }
+    },
+    {
+      "logoUrl": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+      "brandColor": "0B5FA5",
+      "bankLogo": {
+        "url": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+        "tile": "#FFFFFF",
+        "hairline": true
+      }
+    },
+    {
+      "logoUrl": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+      "brandColor": "#0B5FA",
+      "bankLogo": {
+        "url": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+        "tile": "#FFFFFF",
+        "hairline": true
+      }
+    },
+    {
+      "logoUrl": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+      "brandColor": "#GGGGGG",
+      "bankLogo": {
+        "url": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+        "tile": "#FFFFFF",
+        "hairline": true
+      }
+    },
+    {
+      "logoUrl": null,
+      "brandColor": "#0B5FA5",
+      "bankLogo": null
     }
   ],
   "banksSummary": {
@@ -501,8 +652,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+            "brandColor": "#0B5FA5"
           },
           {
             "id": "item-sample",
@@ -556,8 +707,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
+            "brandColor": "#1E7A4C"
           }
         ],
         "canManageBanks": true,
@@ -603,8 +754,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+            "brandColor": "#0B5FA5"
           },
           {
             "id": "item-sample",
@@ -658,8 +809,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
+            "brandColor": "#1E7A4C"
           },
           {
             "id": "item-529",
@@ -759,8 +910,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+            "brandColor": "#0B5FA5"
           },
           {
             "id": "item-sample",
@@ -814,8 +965,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
+            "brandColor": "#1E7A4C"
           },
           {
             "id": "item-529",
@@ -915,8 +1066,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+            "brandColor": "#0B5FA5"
           },
           {
             "id": "item-sample",
@@ -970,8 +1121,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
+            "brandColor": "#1E7A4C"
           }
         ],
         "canManageBanks": true,
@@ -1017,8 +1168,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+            "brandColor": "#0B5FA5"
           },
           {
             "id": "item-sample",
@@ -1072,8 +1223,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
+            "brandColor": "#1E7A4C"
           },
           {
             "id": "item-529",
@@ -1173,8 +1324,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+            "brandColor": "#0B5FA5"
           },
           {
             "id": "item-sample",
@@ -1228,8 +1379,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
+            "brandColor": "#1E7A4C"
           },
           {
             "id": "item-529",
@@ -1329,8 +1480,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+            "brandColor": "#0B5FA5"
           },
           {
             "id": "item-sample",
@@ -1384,8 +1535,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
+            "brandColor": "#1E7A4C"
           },
           {
             "id": "item-529",
@@ -1491,8 +1642,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+            "brandColor": "#0B5FA5"
           },
           {
             "id": "item-sample",
@@ -1546,8 +1697,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
+            "brandColor": "#1E7A4C"
           },
           {
             "id": "item-529",
@@ -1653,8 +1804,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+            "brandColor": "#0B5FA5"
           },
           {
             "id": "item-sample",
@@ -1708,8 +1859,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
+            "brandColor": "#1E7A4C"
           },
           {
             "id": "item-529",
@@ -1820,8 +1971,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+            "brandColor": "#0B5FA5"
           },
           {
             "id": "item-sample",
@@ -1875,8 +2026,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
+            "brandColor": "#1E7A4C"
           },
           {
             "id": "item-529",
@@ -1987,8 +2138,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+            "brandColor": "#0B5FA5"
           },
           {
             "id": "item-sample",
@@ -2042,8 +2193,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
+            "brandColor": "#1E7A4C"
           },
           {
             "id": "item-529",
@@ -2149,8 +2300,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+            "brandColor": "#0B5FA5"
           },
           {
             "id": "item-sample",
@@ -2204,8 +2355,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
+            "brandColor": "#1E7A4C"
           },
           {
             "id": "item-529",
@@ -2321,8 +2472,8 @@
                 "plan529": null
               }
             ],
-            "logoUrl": null,
-            "brandColor": null
+            "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
+            "brandColor": "#0B5FA5"
           }
         ],
         "canManageBanks": true,

@@ -116,6 +116,8 @@ dependencies {
     implementation(libs.plaid.link)
     implementation(libs.zxing.core)
     implementation(libs.code.scanner)
+    // Bank logos (core/images/BankLogoLoader): its own no-auth client; same OkHttp as :shared, held by the constraint below.
+    implementation(libs.okhttp)
 
     constraints {
         implementation(libs.okhttp) { version { strictly(libs.versions.okhttp.get()) }; because("okhttp 5.5+ needs compileSdk 37 (AGP 9)") }

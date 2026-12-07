@@ -344,6 +344,7 @@ internal fun SyncCard(
             onOpen = if (pinned) null else onOpenAccounts,
             openLabel = stringResource(R.string.overview_manage_connection, conn.title),
             pinned = pinned,
+            logo = conn.logo,
         )
     }
     val banks = state.banks
@@ -372,6 +373,7 @@ internal fun SyncCard(
                     fixLabel = "",
                     onOpen = null,
                     indented = true,
+                    logo = conn.logo,
                 )
             }
         }

@@ -36,6 +36,7 @@ import com.qualityspend.shared.api.SavingsGoalDto
 import com.qualityspend.shared.api.SplitDto
 import com.qualityspend.shared.api.TransactionDto
 import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.toDomain
 import com.qualityspend.shared.model.RetirementMath
 import com.qualityspend.shared.model.RetirementPerson
 import com.qualityspend.shared.model.RetirementSettings
@@ -65,6 +66,15 @@ import kotlin.test.fail
 class DtoGoldenJsonTest {
 
     @Test fun transaction() = golden("transaction", transaction)
+
+    /** An older server (or fixture) without the bank-logo fields still parses: both default to null (generic icon). */
+    @Test fun connectionWithoutLogoFields() {
+        val json = """{"id":"item-1","institutionName":"BCU","status":"connected","lastSyncedAt":null,"historyPending":false,"accounts":[]}"""
+        val c = QualitySpendJson.decodeFromString(ConnectionDto.serializer(), json).toDomain()
+        kotlin.test.assertNull(c.logoUrl)
+        kotlin.test.assertNull(c.brandColor)
+        kotlin.test.assertNull(com.qualityspend.shared.display.AccountsDisplay.bankLogo(c))
+    }
     @Test fun goal() = golden("goal", goal)
     @Test fun goalEntriesPage() = golden("goal-entries-page", entriesPage)
     @Test fun goalPreviewRequest() = golden("goal-preview-request", goalPreview)

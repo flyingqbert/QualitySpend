@@ -13,6 +13,7 @@ for the repository interfaces.
 | `di/` | `appModule` (AuthProvider, DeviceInfo, ApiConfig, app services) and `viewModelsModule` |
 | `navigation/` | `Routes.kt` (type-safe routes + the 4 tabs), `AppNavHost`, `AppRoot` (sign-in gate, Scaffold, tab bar, snackbar host), `AppShellViewModel` (review badge) |
 | `core/auth/` | `AuthManager` (Firebase + debug dev user; implements shared `AuthProvider`), `FirebaseAuthGateway`, `SessionController` (server session ↔ local sign-out) |
+| `core/images/` | `BankLogoLoader` (bank logos: no-auth OkHttp client + disk and memory caches; see Design system rules) |
 | `core/plaid/` | `rememberPlaidLinkLauncher` (Plaid Link via Activity Result API), `PlaidLinkController` (link/fix flow shared by Overview and Accounts; its result is a `UiMessage`) |
 | `core/settings/`, `core/device/` | DataStore prefs (device id, dev user, server override), device name. Per-device prefs whose contract lives in shared `prefs/` (`BanksExpandedStore`, key "banks_expanded": Overview and Accounts remember the connected banks summary open per screen) get their DataStore backing in `AppPreferences`, bound in `AppModule` |
 | `ui/designsystem/theme/` | `QsColors` (light/dark), `QsTypography`, `QsShapes`, `QsSpacing`, `QualitySpendTheme`, `QsTheme.*` accessors |
@@ -144,6 +145,17 @@ Rules:
 - Connected banks (2+ banks, `AccountsDisplay.banksSummary`): `feature/common/Banks.kt` has `SyncRow` (Overview's
   bank row, also the pinned re-auth rows on both screens; at 1.5× a pinned Fix moves under the text), `BanksStatusLine`
   and `OwnerFixesNote`; Accounts' per-bank body is `ConnectionCardContent` (today's card without its card).
+- Bank logos (design/bank-logos/plan.md): `BankLogoTile(logo, BankTileSize.Row /*28dp, 20dp logo*/ | Card /*40dp, 28dp*/)`
+  wraps `IconTile` with the plate color from shared `AccountsDisplay.bankLogo`; no logo, still loading or failed → its
+  `fallback` (today's icon/tile) in the same footprint, no error ever. Used only in `SyncRow`'s 28dp leading slot (Overview's
+  bank rows and the pinned re-auth rows on both screens; text sits 40dp in, so the stacked 1.5× Fix indents 40dp) and in
+  Accounts' Connected `ConnectionCardContent` (re-auth keeps the warning tile). Decorative: `contentDescription = null`.
+  Images come from `LocalBankLogos` (default `BankLogos.None` = always the fallback; `MainActivity` provides the app's
+  `core/images/BankLogoLoader`): its own OkHttp client **without** the auth interceptor (logos are public; our JWT never
+  goes there) and a 2 MB disk `Cache` (`cacheDir/bank-logos`, the server's immutable headers do the work), an LRU memory
+  cache (24 bitmaps, read synchronously so cached logos show on the first frame), decode sampled toward the tile on IO,
+  one in-flight request per URL, failures not cached. URLs resolve against `ApiConfig.baseUrl`. Paparazzi provides a fake
+  `BankLogos` with drawn monograms (`BankLogosSnapshotTest`).
 - Fonts are bundled in `res/font` (Space Grotesk 600, Inter 400/500/600; OFL, licenses in
   `assets/licenses/`). Amounts use tabular figures (`MoneyText`, `QsTheme.type.amount`).
 

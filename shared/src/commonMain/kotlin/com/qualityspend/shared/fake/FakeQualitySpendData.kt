@@ -87,6 +87,8 @@ class FakeQualitySpendData(
         lastSyncedAt = now - 2.minutes,
         historyPending = false,
         accounts = if (includeBcuChecking) listOf(bcuVisa, Account(ACCOUNT_BCU_CHECKING, "BCU Checking", "0921", "depository", "checking", balance = Money(325_019), available = Money(325_019))) else listOf(bcuVisa),
+        // Made-up institution ids: placeholder monogram logos in tests, never a real bank's mark.
+        logoUrl = LOGO_BCU, brandColor = "#0B5FA5",
     )
     val sampleBank = Connection(
         id = ITEM_SAMPLE,
@@ -95,6 +97,7 @@ class FakeQualitySpendData(
         lastSyncedAt = now - 3.days,
         historyPending = false,
         accounts = listOf(Account(ACCOUNT_SAMPLE, "Checking", "0000", "depository", "checking", balance = Money(718_407), available = Money(713_407))),
+        logoUrl = LOGO_SAMPLE, brandColor = "#1E7A4C",
     )
     val kids529Plan = Plan529(growthBp = 600, monthlyContributionCents = 25_000, drawStartMonth = YearMonth(2031, 8), drawYears = 4)
     val kids529 = Account(ACCOUNT_KIDS_529, "Kids 529", "5521", "investment", "529", balance = Money(3_241_000), plan529 = kids529Plan)
@@ -275,6 +278,9 @@ class FakeQualitySpendData(
         const val ACCOUNT_BCU = "acc-bcu-4417"
         const val ACCOUNT_SAMPLE = "acc-sample-0000"
         const val ITEM_529 = "item-529"
+        /** Fake banks' logo URLs (BCU, Sample bank; the 529 plans have none). Snapshot tests preload placeholder monograms. */
+        const val LOGO_BCU = "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60"
+        const val LOGO_SAMPLE = "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57"
         const val ACCOUNT_KIDS_529 = "acc-529-5521"
         const val ACCOUNT_SAM_529 = "acc-529-7710"
         const val ACCOUNT_BCU_CHECKING = "acc-bcu-checking-0921"

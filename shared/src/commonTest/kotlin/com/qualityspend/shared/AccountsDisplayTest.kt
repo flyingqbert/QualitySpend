@@ -4,6 +4,7 @@ import com.qualityspend.shared.display.AccountGroup
 import com.qualityspend.shared.display.AccountsDisplay
 import com.qualityspend.shared.display.accountGroups
 import com.qualityspend.shared.display.group
+import com.qualityspend.shared.display.BankLogoModel
 import com.qualityspend.shared.display.BanksTone
 import com.qualityspend.shared.display.PinnedBank
 import com.qualityspend.shared.model.Account
@@ -200,5 +201,40 @@ class AccountsDisplayTest {
             AccountsDisplay.banksSummary(list, true, false, now),
         )
         assertEquals(listOf("d", "b"), AccountsDisplay.banksSummary(list.reversed(), true, false, now)!!.pinned.map { it.id })
+    }
+
+    private fun logo(brandColor: String?, logoUrl: String? = "/v1/institutions/ins_1/logo?v=abc") =
+        AccountsDisplay.bankLogo(Connection("i", "Bank", ConnectionStatus.Connected, null, false, emptyList(), logoUrl = logoUrl, brandColor = brandColor))
+
+    @Test fun `no logo url means no logo tile, whatever the color`() {
+        assertNull(logo(null, logoUrl = null))
+        assertNull(logo("#0B5FA5", logoUrl = null))
+    }
+
+    @Test fun `brand color at 12 percent over white, rounded per channel`() {
+        assertEquals(BankLogoModel("/v1/institutions/ins_1/logo?v=abc", 0xFFE2ECF4, hairline = false), logo("#0B5FA5"))
+        assertEquals("#E2ECF4", logo("#0b5fa5")!!.tileHex)
+        assertEquals("#E0E0E0", logo("#000000")!!.tileHex)
+        assertEquals("#FFFFFF", logo("#FFFFFF")!!.tileHex)
+        assertFalse(logo("#FFFFFF")!!.hairline)
+        // 254.52 → 255, 254.4 → 254, 253.8 → 254 (no exact halves exist: 0.12 × d is never x.5).
+        assertEquals("#FFFEFE", logo("#FBFAF9")!!.tileHex)
+        // 252.48 → 252, 239.76 → 240.
+        assertEquals("#FCF0FF", logo("#EA80FF")!!.tileHex)
+    }
+
+    @Test fun `no or malformed brand color gives a white plate with a hairline`() {
+        val white = BankLogoModel("/v1/institutions/ins_1/logo?v=abc", 0xFFFFFFFF, hairline = true)
+        assertEquals(white, logo(null))
+        listOf("", "0B5FA5", "#0B5FA", "#0B5FA5FF", "#GGGGGG", "#fff").forEach { assertEquals(white, logo(it), it) }
+    }
+
+    @Test fun `pinned re-auth banks carry their logo`() {
+        val now = Instant.parse("2026-11-28T21:00:00Z")
+        val withLogo = Connection("b", "B", ConnectionStatus.NeedsReauth, now, false, emptyList(), logoUrl = "/v1/institutions/ins_2/logo?v=1", brandColor = "#000000")
+        val plain = Connection("a", "A", ConnectionStatus.Connected, now, false, emptyList())
+        val pinned = AccountsDisplay.banksSummary(listOf(plain, withLogo), true, false, now)!!.pinned.single()
+        assertEquals(AccountsDisplay.bankLogo(withLogo), pinned.logo)
+        assertEquals("#E0E0E0", pinned.logo!!.tileHex)
     }
 }

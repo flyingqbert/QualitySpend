@@ -9,6 +9,7 @@ import com.qualityspend.app.core.auth.FirebaseAuthGateway
 import com.qualityspend.app.core.auth.SessionController
 import com.qualityspend.app.core.auth.SignOutThisDevice
 import com.qualityspend.app.core.device.DeviceNames
+import com.qualityspend.app.core.images.BankLogoLoader
 import com.qualityspend.app.core.plaid.PlaidLinkController
 import com.qualityspend.app.core.family.FamilyJoinRequests
 import com.qualityspend.app.feature.family.FamilyViewModel
@@ -63,6 +64,8 @@ val appModule = module {
     single<DeleteAccount> { get<SessionController>() }
     single { PlaidLinkController(get(), get(AppScope)) }
     single { FamilyJoinRequests() }
+    // Public bank logos: no auth header; resolved against the API base the connections came from (read off the main thread).
+    single { BankLogoLoader.create(androidContext(), baseUrl = { get<ApiConfig>().baseUrl }) }
 
     // Both read DataStore once, the first time the API client is built (after sign-in, off the
     // first frame). The device id must be stable before any request goes out, hence blocking.

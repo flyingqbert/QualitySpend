@@ -11,6 +11,7 @@ import com.qualityspend.app.ui.designsystem.components.ConnectionState
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.display.AccountBalanceDisplay
 import com.qualityspend.shared.display.AccountsDisplay
+import com.qualityspend.shared.display.BankLogoModel
 import com.qualityspend.shared.display.connectionDetail
 import com.qualityspend.shared.display.SetAsideBreakdown
 import com.qualityspend.shared.display.balanceDisplay
@@ -57,6 +58,8 @@ data class ConnectionCardModel(
     val syncLabel: String,
     /** One switch row per account for the Manage Plaid accounts sheet, even when there's only one. */
     val accounts: List<AccountRowModel> = emptyList(),
+    /** The bank's logo tile when Connected (re-auth keeps the warning tile); null: the generic bank tile. */
+    val logo: BankLogoModel? = null,
 )
 
 /** A switch row for one account in the Manage Plaid accounts sheet. */
@@ -382,6 +385,7 @@ fun Connection.toCardModel(now: Instant, shownCount: Int = accounts.count { it.s
             detail = connectionDetail(this, now),
             syncLabel = AccountsDisplay.syncLabel(title),
             accounts = rows,
+            logo = AccountsDisplay.bankLogo(this),
         )
         ConnectionStatus.NeedsReauth -> ConnectionCardModel(
             id = id,

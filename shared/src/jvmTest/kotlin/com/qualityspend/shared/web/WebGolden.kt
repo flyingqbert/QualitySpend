@@ -28,6 +28,7 @@ import com.qualityspend.shared.api.RetirementSettingsDto
 import com.qualityspend.shared.display.BudgetStatus
 import com.qualityspend.shared.display.AccountGroup
 import com.qualityspend.shared.display.AccountsDisplay
+import com.qualityspend.shared.display.BankLogoModel
 import com.qualityspend.shared.prefs.BanksExpandedStore
 import com.qualityspend.shared.prefs.BanksScreen
 import com.qualityspend.shared.display.group
@@ -665,6 +666,7 @@ object WebGolden {
                 add(buildJsonObject {
                     put("connection", QualitySpendJson.encodeToJsonElement(c.toWire()))
                     put("title", connectionTitle(c)); put("syncDetail", connectionSyncDetail(c, data.now))
+                    put("bankLogo", bankLogoJson(AccountsDisplay.bankLogo(c)))
                 })
             }
         })
@@ -913,8 +915,23 @@ object WebGolden {
                     put("connection", QualitySpendJson.encodeToJsonElement(wire))
                     put("title", title); put("sourceText", connectionSourceText(domain)); put("detail", connectionDetail(domain, now))
                     put("syncLabel", AccountsDisplay.syncLabel(title)); put("fixLabel", AccountsDisplay.fixLabel(title))
+                    put("bankLogo", bankLogoJson(AccountsDisplay.bankLogo(domain)))
                 })
             }
+        })
+        // AccountsDisplay.bankLogo's tile color (12% brand over white) for edge colors; web's port must match exactly.
+        put("bankLogos", buildJsonArray {
+            val base = data.bcu.copy(id = "item-logo", logoUrl = "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1")
+            listOf(null, "#000000", "#FFFFFF", "#0B5FA5", "#0b5fa5", "#FBFAF9", "#EA80FF", "#808080", "0B5FA5", "#0B5FA", "#GGGGGG").forEach { color ->
+                add(buildJsonObject {
+                    put("logoUrl", base.logoUrl); put("brandColor", color)
+                    put("bankLogo", bankLogoJson(AccountsDisplay.bankLogo(base.copy(brandColor = color))))
+                })
+            }
+            add(buildJsonObject {
+                put("logoUrl", JsonNull); put("brandColor", "#0B5FA5")
+                put("bankLogo", bankLogoJson(AccountsDisplay.bankLogo(base.copy(logoUrl = null, brandColor = "#0B5FA5"))))
+            })
         })
         // The connected banks summary (2+ connections): every field of AccountsDisplay.banksSummary for each case.
         put("banksSummary", buildJsonObject {
@@ -1127,6 +1144,9 @@ object WebGolden {
 
     @OptIn(ExperimentalSerializationApi::class)
     private val prettyJson = Json { prettyPrint = true; prettyPrintIndent = "  " }
+
+    private fun bankLogoJson(l: BankLogoModel?): JsonElement =
+        l?.let { buildJsonObject { put("url", it.url); put("tile", it.tileHex); put("hairline", it.hairline) } } ?: JsonNull
 
     private fun pretty(e: JsonElement): String = prettyJson.encodeToString(JsonElement.serializer(), e) + "\n"
 }

@@ -70,6 +70,27 @@ object AccountsDisplay {
     /** The summary's status when [k] of [n] banks need re-auth: "1 of 3 needs attention", "2 of 3 need attention". */
     fun banksAttention(k: Int, n: Int): String = "$k of $n ${if (k == 1) "needs" else "need"} attention"
 
+    /**
+     * The bank's logo tile (design/bank-logos/plan.md §2.2, §7), the one place the tile color is worked out: null when
+     * the server has no logo ([Connection.logoUrl] null: the generic bank icon), else the logo's URL (relative to the
+     * API base, versioned) on an opaque plate of [Connection.brandColor] at 12% over white, the same in light and dark
+     * themes. Each channel is `round(255 + 0.12 × (c − 255))`. No (or malformed) brand color: a white plate with a
+     * hairline. Web's `bankLogo` (display/accounts.ts, golden-tested) is the same rule.
+     */
+    fun bankLogo(c: Connection): BankLogoModel? {
+        val url = c.logoUrl ?: return null
+        val rgb = c.brandColor?.takeIf { BRAND_COLOR.matches(it) }?.substring(1)?.toLong(16)
+            ?: return BankLogoModel(url, tileArgb = 0xFFFFFFFF, hairline = true)
+        fun tint(shift: Int): Long {
+            val d = 255 - ((rgb shr shift) and 0xFF)
+            // 255 − 0.12·d rounded; 12·d/100 is never exactly x.5, so integer half-up rounding is exact.
+            return (255 - (12 * d + 50) / 100) shl shift
+        }
+        return BankLogoModel(url, tileArgb = 0xFF000000 or tint(16) or tint(8) or tint(0), hairline = false)
+    }
+
+    private val BRAND_COLOR = Regex("^#[0-9A-Fa-f]{6}$")
+
     /** The summary's status when no bank needs re-auth (the single bank's "Connected" label). */
     const val BANKS_CONNECTED = "Connected"
 
@@ -108,7 +129,7 @@ object AccountsDisplay {
             connected.any { it.lastSyncedAt == null } -> "not synced yet"
             else -> "synced " + Formatters.ago(connected.minOf { it.lastSyncedAt!! }, now)
         }
-        val pinned = reauth.map { c -> connectionTitle(c).let { PinnedBank(c.id, it, fixLabel(it)) } }
+        val pinned = reauth.map { c -> connectionTitle(c).let { PinnedBank(c.id, it, fixLabel(it), bankLogo(c)) } }
         return BanksSummary(
             title = title,
             tone = if (k > 0) BanksTone.Attention else BanksTone.Connected,
@@ -125,8 +146,17 @@ object AccountsDisplay {
 /** [BanksSummary.tone]: [Attention] when at least one bank needs re-auth (warning colors), else [Connected]. */
 enum class BanksTone { Connected, Attention }
 
-/** A re-auth bank shown under the collapsed summary: its [title] ([connectionTitle]) and Fix's accessible name. */
-data class PinnedBank(val id: String, val title: String, val fixLabel: String)
+/** A re-auth bank shown under the collapsed summary: its [title] ([connectionTitle]), Fix's accessible name and its logo. */
+data class PinnedBank(val id: String, val title: String, val fixLabel: String, val logo: BankLogoModel? = null)
+
+/**
+ * A bank's logo tile ([AccountsDisplay.bankLogo]): [url] relative to the API base (fetched without the auth header),
+ * [tileArgb] the opaque plate color as `0xAARRGGBB`, [hairline] = no brand color (white plate, 1px hairline border).
+ */
+data class BankLogoModel(val url: String, val tileArgb: Long, val hairline: Boolean) {
+    /** [tileArgb] as `#RRGGBB` (web, golden files). */
+    val tileHex: String get() = "#" + (tileArgb and 0xFFFFFF).toString(16).uppercase().padStart(6, '0')
+}
 
 /** Everything the connected banks summary says; see [AccountsDisplay.banksSummary]. */
 data class BanksSummary(

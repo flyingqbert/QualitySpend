@@ -40,6 +40,7 @@ import com.qualityspend.shared.display.DateFilter
 import com.qualityspend.shared.display.connectionTitle
 import kotlin.time.Instant
 import com.qualityspend.shared.display.AccountsDisplay
+import com.qualityspend.shared.display.BankLogoModel
 import com.qualityspend.shared.display.BanksSummary
 
 /** Month header card (m-home "Spent in November"). */
@@ -74,6 +75,8 @@ data class SyncRowModel(
     val state: ConnectionState,
     /** "synced 2 min ago" (Connected), null for Needs re-auth. */
     val detail: String?,
+    /** The bank's logo tile (null: the generic bank icon). */
+    val logo: BankLogoModel? = null,
 )
 
 /** The Retirement card, just above the account card. */
@@ -281,6 +284,7 @@ fun overviewUiState(
                 state = if (c.status == ConnectionStatus.NeedsReauth) ConnectionState.NeedsReauth else ConnectionState.Connected,
                 // Shared text ("synced 2 min ago"); the status chip already says "Connected".
                 detail = if (c.status == ConnectionStatus.NeedsReauth) null else connectionSyncDetail(c, now),
+                logo = AccountsDisplay.bankLogo(c),
             )
         },
     )

@@ -7,12 +7,15 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.lifecycleScope
 import com.qualityspend.app.core.auth.AuthManager
 import com.qualityspend.app.core.family.FamilyJoinRequests
+import com.qualityspend.app.core.images.BankLogoLoader
 import com.qualityspend.app.navigation.AppRoot
+import com.qualityspend.app.ui.designsystem.components.LocalBankLogos
 import com.qualityspend.app.ui.designsystem.theme.DarkQsColors
 import com.qualityspend.app.ui.designsystem.theme.LightQsColors
 import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
@@ -24,6 +27,7 @@ class MainActivity : ComponentActivity() {
 
     private val auth: AuthManager by inject()
     private val joinRequests: FamilyJoinRequests by inject()
+    private val bankLogos: BankLogoLoader by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -37,7 +41,9 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                 onDispose {}
             }
-            QualitySpendTheme(darkTheme = dark) { AppRoot() }
+            QualitySpendTheme(darkTheme = dark) {
+                CompositionLocalProvider(LocalBankLogos provides bankLogos) { AppRoot() }
+            }
         }
         handleDeepLink(intent, restored = savedInstanceState != null)
     }
