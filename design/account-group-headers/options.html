@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account group headers: options</title>
+<!-- Low-fi, light theme, phone width. Only existing tokens: ground, surface, ink, muted, hairline. No new colors. -->
+<style>
+:root{--ground:#F6F6F3;--surface:#FFFFFF;--ink:#17181A;--muted:#55575C;--hairline:#DADBD6;--strong:#B9BAB4;--accent:#2153C4;--accent-soft:#E6ECFA}
+body{margin:24px;background:var(--ground);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+h1{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:22px;margin:0 0 4px}
+.intro{color:var(--muted);font-size:13px;margin:0 0 16px;max-width:780px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,330px));gap:22px;align-items:start}
+.lab{font-size:13px;font-weight:600;margin:0 0 2px}.why{font-size:11px;color:var(--muted);margin:0 0 6px;min-height:30px}
+.ph{background:var(--ground);border:1px solid #E2E2DD;border-radius:18px;padding:10px}
+.card{background:var(--surface);border:1px solid var(--hairline);border-radius:12px;padding:0 12px;overflow:hidden}
+.top{padding:12px 0 10px;border-bottom:1px solid var(--hairline)}
+.top b{font-size:14px;font-weight:600;display:block}.top span{font-size:12px;color:var(--muted)}
+.acc{display:flex;justify-content:space-between;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--hairline);font-size:13px}
+.acc .n{font-weight:500}.acc .s{font-size:11px;color:var(--muted);margin-top:3px}.acc .a{font-weight:600;font-variant-numeric:tabular-nums}
+.acc:last-child{border-bottom:0}
+.hd{display:flex;align-items:center;justify-content:space-between;min-height:44px;border-bottom:1px solid var(--hairline);font-size:13px}
+.hd .c{color:var(--muted);font-size:11px}.hd .ch{color:var(--muted);margin-left:8px}
+.btn{border:1px solid var(--strong);border-radius:999px;text-align:center;font-size:12px;font-weight:600;padding:9px;margin:10px 0 12px}
+/* today */
+.t0 .hd{font-weight:400}
+/* A: overline label */
+.tA .hd{min-height:36px;padding-top:12px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--hairline)}
+/* B: ground band */
+.tB .hd{margin:0 -12px;padding:0 12px;background:var(--ground);font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:13px}
+/* C: heading type + space */
+.tC .hd{min-height:48px;padding-top:10px;font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:14px;border-bottom:0}
+.tC .acc:first-of-type{border-top:1px solid var(--hairline)}
+/* D: one card per group */
+.tD .sec{display:flex;justify-content:space-between;align-items:center;margin:14px 4px 6px;font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:14px}
+.tD .sec .c{font-family:Inter,sans-serif;font-weight:400;font-size:11px;color:var(--muted)}
+.tD .card{margin-bottom:4px}
+.note{font-size:11px;color:var(--muted);margin:6px 2px 0}
+</style>
+</head>
+<body>
+<h1>Account group headers: options</h1>
+<p class="intro">Today, the group headers ("Cards and loans") use the same type, height and hairlines as the account rows,
+so they blend in. Each option uses only existing tokens and fonts, with no new colors. In every option the header still
+expands and collapses, shows its count, and meets the 48dp touch target.</p>
+<div class="g" id="g"></div>
+<script>
+var groups=[["Cards and loans","2 accounts",[["Auto loan ••2210","Auto loan","$8,940.00"],["BCU Visa Signature ••4417","Credit card · $4,587.62 available","$412.38"]]],
+["Checking and savings","2 accounts",[["Checking ••0000","Checking · $4,700.00 set aside","$7,184.07"],["Savings ••1234","Savings","$2,434.33"]]],
+["529 plans","1 account",null]];
+function accs(list){return list.map(function(a){return '<div class="acc"><div><div class="n">'+a[0]+'</div><div class="s">'+a[1]+'</div></div><div class="a">'+a[2]+' ›</div></div>'}).join("")}
+function hd(g,label){var t=label?label(g[0]):g[0];return '<div class="hd"><span>'+t+'</span><span><span class="c">'+g[1]+'</span><span class="ch">'+(g[2]?"⌃":"⌄")+'</span></span></div>'}
+function inCard(cls,label){return '<div class="ph '+cls+'"><div class="card"><div class="top"><b>Accounts in QualitySpend</b><span>5 of 5 accounts active</span></div>'+
+  groups.map(function(g){return hd(g,label)+(g[2]?accs(g[2]):"")}).join("")+'<div class="btn">Manage Plaid accounts</div></div></div>'}
+function perCard(){return '<div class="ph tD"><div style="margin:2px 4px 0"><b style="font-size:14px">Accounts in QualitySpend</b><div style="font-size:12px;color:var(--muted)">5 of 5 accounts active</div></div>'+
+  groups.map(function(g){return '<div class="sec"><span>'+g[0]+'</span><span><span class="c">'+g[1]+'</span><span style="color:var(--muted);margin-left:8px">'+(g[2]?"⌃":"⌄")+'</span></span></div>'+(g[2]?'<div class="card">'+accs(g[2])+'</div>':'')}).join("")+
+  '<div class="btn" style="background:var(--surface)">Manage Plaid accounts</div></div>'}
+var opts=[
+ ["Today","Headers use the same type, height and dividers as the rows.",inCard("t0")],
+ ["A. Overline label","Small, muted, letter-spaced caps with extra space above, the usual list-section label. Quiet, but clearly a label.",inCard("tA")],
+ ["B. Ground band","Each header sits on a full-width band in the ground color, with a Space Grotesk 600 title. Strongest separation inside one card.",inCard("tB")],
+ ["C. Heading type + space","The title in Space Grotesk 600 at 14, with more space above and no divider under it, so it reads as the start of a group.",inCard("tC")],
+ ["D. One card per group","The headers move outside, between cards, like section titles elsewhere in the app. Collapsing a group hides its card.",perCard()]
+];
+document.getElementById("g").innerHTML=opts.map(function(o){return '<div><p class="lab">'+o[0]+'</p><p class="why">'+o[1]+'</p>'+o[2]+'</div>'}).join("");
+</script>
+</body>
+</html>
