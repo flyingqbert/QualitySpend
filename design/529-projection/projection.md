@@ -107,7 +107,7 @@ FeatureSheet  title "Kids 529 ••5521"  subtitle "529 plan"
 └─ HelperText "Only Matt can change this plan."      (owner's name from Family; "Only the family owner…" if unknown)
 footer: QsPrimaryButton "Done"
 ```
-No switches, no credit limit. The set-aside breakdown still shows if goals sit on the account (read-only data). Value
+No switches (not even disabled ones: a member can never change "Show in QualitySpend" or "Count in Overview & budgets", §9.4), no credit limit. The set-aside breakdown still shows if goals sit on the account (read-only data). Value
 rows reuse `NavigationRow` if it has a static (no `onClick`) mode; otherwise a plain label/value `Row` (check before
 building; no new component for this).
 
@@ -386,12 +386,16 @@ display, golden; (3) backend; (4) Android; (5) web.
 - **Web:** Vitest for `display/plan529.ts` against the golden; component tests (owner, example, member, hidden, Enter
   and blur save); Playwright screenshots of the panel (desktop) and phone sheet.
 
-## 9. Open questions for Matt
+## 9. Decisions (Matt, 2026-12-06: all recommendations accepted)
 
-1. **Example draw start before setup.** The example chart needs a date. Recommend **August, 10 years from this year**,
-   labeled "Example" everywhere, until he picks one.
-2. **Default growth %.** Recommend **6%** (between Retirement's 7% before and 5% after; slider 0–12% in 0.5% steps).
-3. **Draw shown per year or per month.** Recommend **per year** ("$21,880 a year"), matching how college is billed.
-4. **Members tapping 529 rows.** Today members can't open any account. Recommend opening **only 529 rows**, read-only,
-   rather than a read-only sheet for every account.
-5. **Max years of draws.** Recommend **1–10** (covers grad school).
+1. **Example draw start before setup:** August, 10 years after this month's year, labeled "Example" everywhere until a
+   month is picked.
+2. **Default growth:** 6% (slider 0–12% in 0.5% steps).
+3. **Draw shown per year** ("$21,880 a year"), matching how college is billed.
+4. **Members open only 529 rows, read-only.** Explicitly: a non-owner can **never** change "Show in QualitySpend" or
+   "Count in Overview & budgets" (or any plan input). The member sheet (§2.4) renders **no switches at all**, not
+   disabled ones; the Manage Plaid accounts sheet stays owner-only as today; and the server keeps rejecting every member
+   write to `PATCH /v1/accounts/{id}` (`shown`, `inOverview`, credit limit, `plan529`) with 403 `owner_only`. Tests: a
+   member's 529 sheet snapshot has no switch; a backend test sends each of those fields as a member and gets 403 with
+   nothing changed; the Android VM ignores toggle actions when `canEditAccountSettings` is false.
+5. **Years of draws:** 1–10.
