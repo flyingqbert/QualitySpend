@@ -168,7 +168,12 @@ fun OverviewScreen(
                             RetirementCard(it, onOpenRetirement, onAddRetirementPerson, onTogglePeek = { onAction(OverviewAction.TogglePeek(OverviewPeek.Retirement, peekMillis)) })
                         }
                         if (state.connections.isNotEmpty()) {
-                            SyncCard(state.connections, state.linkPreparing, onOpenAccounts, if (state.canManageBanks) ({ onAction(OverviewAction.FixConnection(it)) }) else null)
+                            SyncCard(
+                                state, onOpenAccounts,
+                                onFix = if (state.canManageBanks) ({ onAction(OverviewAction.FixConnection(it)) }) else null,
+                                onToggleBanks = { onAction(OverviewAction.ToggleBanks) },
+                                ownerName = ownerName,
+                            )
                         }
                     }
                 }
@@ -221,6 +226,8 @@ fun previewOverviewState(
     withGoals: Boolean = false,
     /** The Retirement card (null = no card, as while it loads). */
     retirement: Retirement? = null,
+    /** Screen-local bits the mapper reads (role, the banks summary open, Fix preparing). */
+    local: OverviewUiState = OverviewUiState(),
 ): OverviewUiState {
     val backend = FakeBackend(data)
     val home = data.connections.flatMap { it.accounts }.firstOrNull { it.canHoldGoal }?.id
@@ -229,6 +236,7 @@ fun previewOverviewState(
     return overviewUiState(
         Loadable(backend.overview.overview(data.month).value.value?.copy(goalsSummary = summary)),
         data.month, data.today, data.now, backend.categories::nameOf,
+        local = local,
         retirement = retirement,
     )
 }

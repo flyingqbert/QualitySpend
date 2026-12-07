@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.width
 import com.qualityspend.app.ui.designsystem.components.FieldError
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import com.qualityspend.app.ui.designsystem.components.IconTile
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.qualityspend.app.ui.designsystem.components.BottomBarItem
@@ -184,6 +187,23 @@ fun CatalogChips() = CatalogPage("Chips & status") {
     }
 }
 
+/** [ExpandableNavigationRow] with its `leading` (warning tile) and `supporting` (status line) slots. */
+@Composable
+fun CatalogExpandableSlots() {
+    QsListCard {
+        ExpandableNavigationRow(
+            "3 banks connected", expanded = false, onToggle = {},
+            leading = {
+                IconTile(background = QsTheme.colors.warningSoft, border = null) {
+                    Icon(QsIcons.Warning, contentDescription = null, tint = QsTheme.colors.warning, modifier = Modifier.size(22.dp))
+                }
+            },
+            supporting = { ConnectionStatusText(ConnectionState.NeedsReauth, detail = "synced 3 hours ago", label = "1 of 3 needs attention") },
+            accessibilityLabel = "3 banks connected. 1 of 3 needs attention, synced 3 hours ago",
+        ) {}
+    }
+}
+
 @Composable
 fun CatalogRows() = CatalogPage("Rows") {
     Caption("Yesterday · Fri, Nov 27")
@@ -215,6 +235,8 @@ fun CatalogRows() = CatalogPage("Rows") {
             }
         }
     }
+    Caption("Expandable row with leading + supporting slots (connected banks summary)")
+    CatalogExpandableSlots()
     Caption("Picker")
     PickerList(
         listOf(PickerOption("dining", "Dining out", suggested = true), PickerOption("groceries", "Groceries", selected = true), PickerOption("gas", "Gas")),

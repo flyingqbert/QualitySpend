@@ -36,4 +36,14 @@ class AppPreferencesTest {
         withPrefs { it.setHideBalances(false) }
         assertEquals(false, withPrefs { prefs -> prefs.hideBalances.first { it != null } })
     }
+
+    @Test fun `banks summary open is per screen, collapsed by default, and persists`() {
+        val overview = com.qualityspend.shared.prefs.BanksScreen.Overview
+        val accounts = com.qualityspend.shared.prefs.BanksScreen.Accounts
+        assertEquals(false, withPrefs { it.isExpanded(overview).first() })
+        withPrefs { it.setExpanded(accounts, true) }
+        assertEquals(listOf(false, true), withPrefs { p -> listOf(p.isExpanded(overview).first(), p.isExpanded(accounts).first()) })
+        withPrefs { it.setExpanded(accounts, false) }
+        assertEquals(false, withPrefs { it.isExpanded(accounts).first() })
+    }
 }

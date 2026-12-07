@@ -33,6 +33,15 @@ class DesignSystemSnapshotTest {
     @Test fun rowsLargeFont() = paparazzi.snap("ds_rows", Look.LargeFont) { CatalogRows() }
     @Test fun chipsLargeFont() = paparazzi.snap("ds_chips", Look.LargeFont) { CatalogChips() }
 
+    /** ExpandableNavigationRow's leading + supporting slots (the connected banks summary header). */
+    @Test fun expandableSlots() {
+        for (look in Look.entries) paparazzi.snap("ds_expandable_slots", look) {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
+                com.qualityspend.app.ui.designsystem.catalog.CatalogExpandableSlots()
+            }
+        }
+    }
+
     /** ExpandableNavigationRow with a subtitle, nested under another (Accounts › Signed-in devices groups). */
     @Test fun expandableNested() {
         for (look in Look.entries) paparazzi.snap("ds_expandable_nested", look) {

@@ -39,6 +39,7 @@ import com.qualityspend.shared.model.ConnectionStatus
 import com.qualityspend.shared.model.Rule
 import kotlin.time.Instant
 import com.qualityspend.app.core.plaid.PlaidLinkOutcome
+import com.qualityspend.shared.display.BanksSummary
 
 @Immutable
 data class ConnectionCardModel(
@@ -93,6 +94,13 @@ data class AccountsUiState(
     val staleError: String? = null,
     val syncingAll: Boolean = false,
     val syncingItemId: String? = null,
+    /**
+     * 2+ banks: the Banks section is one summary (`AccountsDisplay.banksSummary`, see [withBanks]); null = today's
+     * one card per bank.
+     */
+    val banks: BanksSummary? = null,
+    /** The summary is open on Accounts (this device, `BanksExpandedStore`). */
+    val banksExpanded: Boolean = false,
     /** Creating a link token for a new link (null) or for this item's fix. */
     val preparingLinkFor: LinkTarget? = null,
     val pendingPlaidLink: PendingPlaidLink? = null,
@@ -341,6 +349,8 @@ sealed interface AccountsAction {
     /** Keyboard Done or the field losing focus: saves a valid, changed amount. */
     data object CommitContribution : AccountsAction
     data object TogglePlanTable : AccountsAction
+    /** The connected banks summary's header: open or close it (remembered on this device). */
+    data object ToggleBanks : AccountsAction
 }
 
 fun Account.toRowModel(shownCount: Int): AccountRowModel {
@@ -409,7 +419,7 @@ fun accountsUiState(
     val list = connections.value
     val shownCount = list.orEmpty().shownAccountCount()
     // The card that needs action first, then server order (oldest link first).
-    val sorted = list.orEmpty().sortedBy { if (it.status == ConnectionStatus.NeedsReauth) 0 else 1 }
+    val sorted = AccountsDisplay.sortConnections(list.orEmpty())
     val cards = sorted.map { it.toCardModel(now, shownCount) }
     val rows = cards.flatMap { it.accounts }
     val active = sorted.flatMap { it.accounts }.filter { it.shown }.map { a ->
@@ -449,4 +459,14 @@ data class AccountRowGroup(
     val countText: String,
     val expanded: Boolean,
     val rows: List<Hideable<AccountBalanceDisplay>>,
+)
+
+/**
+ * Adds the connected banks summary from [connections] (any order; `banksSummary` sorts them) and this state's role and sync
+ * flags: Fix only for [AccountsUiState.canManageBanks]; "syncing…" while any bank or pull to refresh syncs.
+ */
+fun AccountsUiState.withBanks(connections: List<Connection>?, now: Instant): AccountsUiState = copy(
+    banks = AccountsDisplay.banksSummary(
+        connections.orEmpty(), canManageBanks, syncing = syncingAll || syncingItemId != null, now = now,
+    ),
 )

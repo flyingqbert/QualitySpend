@@ -19,6 +19,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import com.qualityspend.shared.display.HiddenAmounts
 import java.util.UUID
+import com.qualityspend.shared.prefs.BanksExpandedStore
+import com.qualityspend.shared.prefs.BanksScreen
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 private val Context.qsDataStore: DataStore<Preferences> by preferencesDataStore(name = "qualityspend")
 
@@ -33,8 +36,9 @@ private val Context.qsDataStore: DataStore<Preferences> by preferencesDataStore(
  * - **Budgets view**: Spending, Saving or Bills, whichever was shown last.
  * - **Hide balances**: mask bank balances and retirement amounts on this device ([HiddenAmounts]).
  * - **Collapsed account groups**: the "Accounts in QualitySpend" groups closed on this device ([AccountGroupsStore]).
+ * - **Banks summary open**: the connected banks summary expanded on Overview / Accounts ([BanksExpandedStore], shared contract).
  */
-class AppPreferences(private val store: DataStore<Preferences>) : BudgetsViewMemory, HideBalancesStore, AccountGroupsStore {
+class AppPreferences(private val store: DataStore<Preferences>) : BudgetsViewMemory, HideBalancesStore, AccountGroupsStore, BanksExpandedStore {
     constructor(context: Context) : this(context.applicationContext.qsDataStore)
 
     /** Returns the persisted device id, creating it on first call. */
@@ -75,7 +79,14 @@ class AppPreferences(private val store: DataStore<Preferences>) : BudgetsViewMem
         store.edit { val now = it[COLLAPSED_GROUPS] ?: emptySet(); it[COLLAPSED_GROUPS] = if (key in now) now - key else now + key }
     }
 
+    override fun isExpanded(screen: BanksScreen): Flow<Boolean> =
+        store.data.map { screen.id in (it[BANKS_EXPANDED] ?: emptySet()) }.distinctUntilChanged()
+    override suspend fun setExpanded(screen: BanksScreen, expanded: Boolean) {
+        store.edit { val now = it[BANKS_EXPANDED] ?: emptySet(); it[BANKS_EXPANDED] = if (expanded) now + screen.id else now - screen.id }
+    }
+
     private companion object {
+        val BANKS_EXPANDED = stringSetPreferencesKey(BanksExpandedStore.PREF_KEY)
         val HIDE_BALANCES = booleanPreferencesKey(HiddenAmounts.PREF_KEY)
         val COLLAPSED_GROUPS = stringSetPreferencesKey(AccountsDisplay.COLLAPSED_GROUPS_PREF_KEY)
         val BUDGETS_SAVING = booleanPreferencesKey("budgets_shows_saving")

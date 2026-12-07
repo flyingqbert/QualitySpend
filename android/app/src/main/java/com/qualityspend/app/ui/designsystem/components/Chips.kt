@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -160,19 +161,35 @@ enum class ConnectionState { Connected, NeedsReauth }
 /**
  * Inline status line: icon + words in success ("Connected") or warning ("Needs re-auth") color.
  * [detail] appends " · synced 2 min ago" style text in the same color (Overview's compact form).
+ * [label] replaces the state's words, keeping its icon and color (the banks summary's "1 of 3 needs attention").
  */
 @Composable
-fun ConnectionStatusText(state: ConnectionState, modifier: Modifier = Modifier, detail: String? = null, compact: Boolean = false) {
+fun ConnectionStatusText(
+    state: ConnectionState,
+    modifier: Modifier = Modifier,
+    detail: String? = null,
+    compact: Boolean = false,
+    label: String? = null,
+) {
     val c = QsTheme.colors
-    val (color, icon, label) = when (state) {
+    val (color, icon, stateLabel) = when (state) {
         ConnectionState.Connected -> Triple(c.success, QsIcons.CheckCircle, "Connected")
         ConnectionState.NeedsReauth -> Triple(c.warning, QsIcons.Warning, "Needs re-auth")
     }
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)) {
-        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
+    val words = label ?: stateLabel
+    val style = if (compact) QsTheme.type.caption else QsTheme.type.labelStrong
+    // A [label] line (the banks summary) may wrap: its icon stays beside the first line.
+    val wraps = label != null
+    val iconTop = if (wraps) with(LocalDensity.current) { ((style.lineHeight.toDp() - 16.dp) / 2).coerceAtLeast(0.dp) } else 0.dp
+    Row(
+        modifier,
+        verticalAlignment = if (wraps) Alignment.Top else Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.padding(top = iconTop).size(16.dp))
         Text(
-            if (detail != null) "$label · $detail" else label,
-            style = if (compact) QsTheme.type.caption else QsTheme.type.labelStrong,
+            if (detail != null) "$words · $detail" else words,
+            style = style,
             color = color,
         )
     }

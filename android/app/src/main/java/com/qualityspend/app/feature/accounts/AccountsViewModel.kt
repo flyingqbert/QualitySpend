@@ -46,6 +46,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.qualityspend.shared.model.SyncResult
+import com.qualityspend.shared.prefs.BanksExpandedStore
+import com.qualityspend.shared.prefs.BanksScreen
+import com.qualityspend.shared.prefs.MemoryBanksExpandedStore
 
 /**
  * Accounts & connections: linked banks (Sync now / Fix connection / Link another account via
@@ -72,6 +75,8 @@ class AccountsViewModel(
     private val prefs: HideBalancesStore,
     /** The account groups closed on this device. */
     private val groupsStore: AccountGroupsStore,
+    /** Whether the connected banks summary (2+ banks) is open on Accounts, on this device. */
+    private val banksStore: BanksExpandedStore = MemoryBanksExpandedStore(),
 ) : ViewModel() {
 
     private val local = MutableStateFlow(AccountsUiState())
@@ -82,7 +87,7 @@ class AccountsViewModel(
     /** Hide balances peeks: each balance row and the settings sheet's breakdown; cleared on stop and on a switch flip. */
     private val peek = AmountPeekController<AccountsPeek>(viewModelScope, prefs.hideBalances)
 
-    private class Mapped(val base: AccountsUiState, val goals: List<SavingsGoal>?, val hide: Boolean?, val peeking: AccountsPeek?)
+    private class Mapped(val base: AccountsUiState, val goals: List<SavingsGoal>?, val hide: Boolean?, val peeking: AccountsPeek?, val connections: List<com.qualityspend.shared.model.Connection>?)
 
     /** The mapped screen, plus what it was built from (the settings sheet's breakdown uses the same goals and peek). */
     private val sources = combine(
@@ -90,7 +95,7 @@ class AccountsViewModel(
             { hide: Boolean?, peeking: AccountsPeek?, collapsed: Set<String> ->
                 Mapped(
                     accountsUiState(conns, devices, ruleList, cats, clock.now(), goals = g.value, hideBalances = hide, collapsedGroups = collapsed, peeking = peeking, zone = zone, today = clock.today()),
-                    g.value, hide, peeking,
+                    g.value, hide, peeking, conns.value,
                 )
             }
         },
@@ -99,7 +104,11 @@ class AccountsViewModel(
         groupsStore.collapsedAccountGroups,
     ) { map, hide, peeking, collapsed -> map(hide, peeking, collapsed) }
 
-    val state: StateFlow<AccountsUiState> = combine(sources, local, plaid.state, session.me, family.family) { m, l, p, meL, fam ->
+    val state: StateFlow<AccountsUiState> = combine(
+        sources,
+        combine(local, banksStore.isExpanded(BanksScreen.Accounts)) { l, open -> l.copy(banksExpanded = open) },
+        plaid.state, session.me, family.family,
+    ) { m, l, p, meL, fam ->
         val base = m.base
         val me = meL.value
         val caps = FamilyCapabilities.of(me)
@@ -113,6 +122,7 @@ class AccountsViewModel(
             familyPeople = fam.value?.let { 1 + it.members.size },
             syncingAll = l.syncingAll,
             syncingItemId = l.syncingItemId,
+            banksExpanded = l.banksExpanded,
             preparingLinkFor = p.preparing,
             pendingPlaidLink = p.pending,
             devicesExpandedOverride = l.devicesExpandedOverride,
@@ -137,7 +147,7 @@ class AccountsViewModel(
                 )
             },
             message = l.message ?: p.message,
-        )
+        ).withBanks(m.connections, clock.now())
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
@@ -148,7 +158,7 @@ class AccountsViewModel(
             hideBalances = null,
             zone = zone,
             today = clock.today(),
-        ),
+        ).withBanks(connections.connections.value.value, clock.now()),
     )
 
     init {
@@ -182,6 +192,10 @@ class AccountsViewModel(
             is AccountsAction.PlaidFinished -> plaid.finished(action.outcome)
             AccountsAction.ToggleDevices -> local.update { it.copy(devicesExpandedOverride = !state.value.devicesExpanded) }
             is AccountsAction.ToggleAccountGroup -> viewModelScope.launch { groupsStore.toggleAccountGroup(action.key) }
+            AccountsAction.ToggleBanks -> {
+                val open = !state.value.banksExpanded
+                viewModelScope.launch { banksStore.setExpanded(BanksScreen.Accounts, open) }
+            }
             is AccountsAction.ToggleDeviceGroup -> {
                 // From what's on screen, so groups that have gone don't linger in the set.
                 val open = state.value.expandedDeviceGroups

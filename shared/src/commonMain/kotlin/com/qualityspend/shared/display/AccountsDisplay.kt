@@ -75,8 +75,8 @@ object AccountsDisplay {
 
     /**
      * Overview's account card and Accounts' Banks section with 2+ connections: one summary that expands to the
-     * per-bank rows. Null for 0 or 1 connection (those screens stay as they are). [connections] in the server's
-     * order; [syncing]: Accounts passes any bank (or pull to refresh) syncing, Overview always false.
+     * per-bank rows. Null for 0 or 1 connection (those screens stay as they are). [connections] in any order (sorted
+     * here with [sortConnections]); [syncing]: Accounts passes any bank (or pull to refresh) syncing, Overview always false.
      *
      * - [BanksSummary.status]: "k of n need(s) attention" when any bank needs re-auth, else "Connected".
      * - [BanksSummary.detail], first match wins: [syncing] → "syncing…"; then among Connected banks only (re-auth
@@ -85,7 +85,15 @@ object AccountsDisplay {
      * - [BanksSummary.pinned]: the re-auth banks in order, each with its Fix name; [BanksSummary.showFix] =
      *   [canManageBanks]; a member's [BanksSummary.ownerNoteCount] = pinned.size (picks "it" or "them").
      */
+    /**
+     * The banks in display order: the ones needing re-auth first, then the server's order (oldest link first). Web's
+     * `sortConnections` (data/connections.ts) is the same rule.
+     */
+    fun sortConnections(connections: List<Connection>): List<Connection> =
+        connections.sortedBy { if (it.status == ConnectionStatus.NeedsReauth) 0 else 1 }
+
     fun banksSummary(connections: List<Connection>, canManageBanks: Boolean, syncing: Boolean, now: Instant): BanksSummary? {
+        val connections = sortConnections(connections)
         val n = connections.size
         if (n < 2) return null
         val reauth = connections.filter { it.status == ConnectionStatus.NeedsReauth }
@@ -131,7 +139,7 @@ data class BanksSummary(
     val detail: String?,
     /** The header's name: "3 banks connected. Connected, synced 3 hours ago". */
     val accessibilityLabel: String,
-    /** Banks needing re-auth, in the order given (shown collapsed, each with its own Fix). */
+    /** Banks needing re-auth, in [AccountsDisplay.sortConnections] order (shown collapsed, each with its own Fix). */
     val pinned: List<PinnedBank>,
     /** Owners get Fix; members don't. */
     val showFix: Boolean,

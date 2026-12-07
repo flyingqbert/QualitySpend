@@ -39,6 +39,8 @@ import kotlinx.datetime.yearMonth
 import com.qualityspend.shared.display.DateFilter
 import com.qualityspend.shared.display.connectionTitle
 import kotlin.time.Instant
+import com.qualityspend.shared.display.AccountsDisplay
+import com.qualityspend.shared.display.BanksSummary
 
 /** Month header card (m-home "Spent in November"). */
 @Immutable
@@ -148,7 +150,12 @@ data class OverviewUiState(
     val savingGoal: Money = Money.ZERO,
     /** Not tied to the month on screen ("today"); null hides the card (still loading, or the load failed). */
     val retirement: RetirementCardModel? = null,
+    /** Every bank, re-auth first (`AccountsDisplay.sortConnections`). */
     val connections: List<SyncRowModel> = emptyList(),
+    /** 2+ banks: the account card is one summary (`AccountsDisplay.banksSummary`, never syncing here); null = today's rows. */
+    val banks: BanksSummary? = null,
+    /** The summary is open on Overview (this device, `BanksExpandedStore`). */
+    val banksExpanded: Boolean = false,
     val loading: Boolean = false,
     val error: String? = null,
     val staleError: String? = null,
@@ -191,6 +198,8 @@ sealed interface OverviewAction {
     data class TogglePeek(val group: OverviewPeek, val millis: Long) : OverviewAction
     /** The screen stopped (background, rotation, navigated on): mask everything. */
     data object MaskAll : OverviewAction
+    /** The connected banks summary's header: open or close it (remembered on this device). */
+    data object ToggleBanks : OverviewAction
 }
 
 /** Pure mapper: the `/v1/overview` payload → screen state. */
@@ -262,7 +271,8 @@ fun overviewUiState(
         savingSaved = saving.totalSaved,
         savingGoal = saving.totalGoal,
         retirement = retirementCard(retirement, today, hideBalances, peeking == OverviewPeek.Retirement),
-        connections = o.connections.map { c ->
+        banks = AccountsDisplay.banksSummary(o.connections, local.canManageBanks, syncing = false, now = now),
+        connections = AccountsDisplay.sortConnections(o.connections).map { c ->
             SyncRowModel(
                 id = c.id,
                 title = connectionTitle(c),

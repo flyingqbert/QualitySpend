@@ -36,6 +36,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.YearMonth
 import com.qualityspend.shared.model.Transaction
+import com.qualityspend.shared.prefs.BanksExpandedStore
+import com.qualityspend.shared.prefs.BanksScreen
+import com.qualityspend.shared.prefs.MemoryBanksExpandedStore
 
 /**
  * Overview (m-home): `/v1/overview` in one call: the month's spending (its link says how many need
@@ -61,6 +64,8 @@ class OverviewViewModel(
     private val session: SessionRepository,
     /** Hide balances (this device): the Retirement card's amounts. */
     prefs: HideBalancesStore,
+    /** Whether the connected banks summary (2+ banks) is open on Overview, on this device. */
+    private val banksStore: BanksExpandedStore = MemoryBanksExpandedStore(),
 ) : ViewModel() {
 
     /** Hide balances: the Retirement card's peek; cleared on stop and on a switch flip. */
@@ -73,7 +78,7 @@ class OverviewViewModel(
         month.flatMapLatest { overview.overview(it) },
         month,
         categories.categories,
-        local,
+        combine(local, banksStore.isExpanded(BanksScreen.Overview)) { l, open -> l.copy(banksExpanded = open) },
         combine(plaid.state, goals.goals, retirement.retirement, session.me, combine(peek.hideBalances, peek.peeking, ::Pair)) { p, g, r, me, hp ->
             Extras(p, g.value, r.value, me.value, hp.first, hp.second)
         },
@@ -161,6 +166,10 @@ class OverviewViewModel(
             OverviewAction.CloseRecent -> local.update { it.copy(recentOpen = false) }
             is OverviewAction.TogglePeek -> peek.toggle(action.group, action.millis)
             OverviewAction.MaskAll -> peek.maskAll()
+            OverviewAction.ToggleBanks -> {
+                val open = !state.value.banksExpanded
+                viewModelScope.launch { banksStore.setExpanded(BanksScreen.Overview, open) }
+            }
         }
     }
 

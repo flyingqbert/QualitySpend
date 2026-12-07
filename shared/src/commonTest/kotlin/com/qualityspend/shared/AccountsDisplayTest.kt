@@ -188,4 +188,17 @@ class AccountsDisplayTest {
         assertFalse(store.isExpanded(BanksScreen.Accounts).first())
         assertTrue(MemoryBanksExpandedStore(setOf(BanksScreen.Overview)).isExpanded(BanksScreen.Overview).first())
     }
+
+    @Test fun sortConnectionsPutsReauthFirstAndBanksSummarySortsItself() {
+        val now = kotlin.time.Instant.parse("2026-11-28T21:00:00Z")
+        fun c(id: String, reauth: Boolean) = Connection(id, id, if (reauth) ConnectionStatus.NeedsReauth else ConnectionStatus.Connected, now, false, emptyList())
+        val list = listOf(c("a", false), c("b", true), c("c", false), c("d", true))
+        assertEquals(listOf("b", "d", "a", "c"), AccountsDisplay.sortConnections(list).map { it.id })
+        // Unsorted in, same summary as sorted in.
+        assertEquals(
+            AccountsDisplay.banksSummary(AccountsDisplay.sortConnections(list), true, false, now),
+            AccountsDisplay.banksSummary(list, true, false, now),
+        )
+        assertEquals(listOf("d", "b"), AccountsDisplay.banksSummary(list.reversed(), true, false, now)!!.pinned.map { it.id })
+    }
 }

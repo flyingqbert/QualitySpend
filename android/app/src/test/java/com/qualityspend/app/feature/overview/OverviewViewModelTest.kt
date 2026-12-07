@@ -37,9 +37,10 @@ class OverviewViewModelTest : VmTest() {
         assertEquals(listOf("Groceries", "Dining out", "Shopping", "Kids & school"), s.topCategories.map { it.categoryName })
         assertTrue(s.topCategories[1].over)
         assertEquals("Over by \$39.40", s.topCategories[1].status)
-        assertEquals("BCU Visa Signature ••4417", s.connections[0].title)
-        assertEquals("synced 2 min ago", s.connections[0].detail)
-        assertEquals(ConnectionState.NeedsReauth, s.connections[1].state)
+        // Re-auth first (sortConnections), then the server's order.
+        assertEquals(ConnectionState.NeedsReauth, s.connections[0].state)
+        assertEquals("BCU Visa Signature ••4417", s.connections[1].title)
+        assertEquals("synced 2 min ago", s.connections[1].detail)
     }
 
     @Test fun `spent card link follows the month's review count`() = runVm {

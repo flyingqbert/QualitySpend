@@ -34,6 +34,8 @@
     <string name="overview_manage_connection">Manage %1$s connection</string>
     <string name="overview_fix">Fix</string>
     <string name="overview_fix_a11y">Fix connection for %1$s</string>
+    <string name="overview_manage_banks">Manage banks</string>
+    <string name="overview_manage_banks_a11y">Manage banks in Accounts</string>
     <string name="overview_reauth_title">%1$s needs re-auth</string>
     <string name="overview_reauth_body">Syncing is paused</string>
     <string name="overview_reauth_action">Fix connection</string>

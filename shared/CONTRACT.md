@@ -153,7 +153,9 @@ DTOs are in `shared.api` (`QualitySpendApi.bulkUpdate` / `restoreTransactions`).
   (fixed, linked, not in Overview, credit used, credit limit helper, Fix's name) must be edited in both places.
 - **Connected banks summary** (2+ connections; Overview's account card and Accounts' Banks section,
   design/connected-banks/plan.md): `AccountsDisplay.banksSummary(connections, canManageBanks, syncing, now): BanksSummary?`,
-  null for 0 or 1 connection (those screens stay as they are). `BanksSummary(title, tone: BanksTone { Connected, Attention },
+  null for 0 or 1 connection (those screens stay as they are); `connections` may come in any order: it sorts them with
+  `AccountsDisplay.sortConnections` (re-auth first, then the server's order; web's `sortConnections` is the same rule,
+  and clients use it for the per-bank rows too). `BanksSummary(title, tone: BanksTone { Connected, Attention },
   status, detail, accessibilityLabel, pinned: List<PinnedBank(id, title, fixLabel)>, showFix, ownerNoteCount)`; clients only
   render it. `title` = `banksTitle(n)` ("3 banks connected"); `status` = `banksAttention(k, n)` ("1 of 3 needs attention",
   "2 of 3 need attention") when any bank needs re-auth (tone `Attention`), else "Connected". "Needs attention" only ever
@@ -161,7 +163,7 @@ DTOs are in `shared.api` (`QualitySpendApi.bulkUpdate` / `restoreTransactions`).
   false); then among **Connected** banks only (re-auth banks ignored): any `historyPending` → "syncing history…"; any never
   synced → "not synced yet"; else the **oldest** `lastSyncedAt` → "synced 3 hours ago" (`Formatters.ago`); no Connected
   bank → null. `accessibilityLabel` = "title. status" plus ", detail" when there is one. `pinned` = the re-auth banks in
-  the given order (`connectionTitle`, `fixLabel`); `showFix` = `canManageBanks`; `ownerNoteCount` = 0 for an owner, else
+  that order (`connectionTitle`, `fixLabel`); `showFix` = `canManageBanks`; `ownerNoteCount` = 0 for an owner, else
   `pinned.size` (the client picks "it" / "them"). Exported (every field, with the input connections) to
   `web/test/golden/accounts.json` › `banksSummary`.
 - `POST /v1/transactions/bulk` (`BulkTransactionUpdate`): `ids` **or** `filter: TransactionFilterDto` (the list's filters as a

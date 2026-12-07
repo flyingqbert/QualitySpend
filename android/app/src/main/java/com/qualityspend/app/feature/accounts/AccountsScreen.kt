@@ -70,6 +70,11 @@ import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import org.koin.compose.viewmodel.koinViewModel
+import com.qualityspend.app.feature.common.BanksStatusLine
+import com.qualityspend.app.feature.common.OwnerFixesNote
+import com.qualityspend.app.feature.common.SyncRow
+import com.qualityspend.shared.display.BanksSummary
+import com.qualityspend.shared.display.BanksTone
 
 /** Stateful entry point: ViewModel, Plaid launcher, snackbar, dialogs. */
 @Composable
@@ -158,15 +163,20 @@ fun AccountsScreen(
                     }
                     else -> {
                         state.staleError?.let { InlineErrorBanner(it, onRetry = { onAction(AccountsAction.Retry) }) }
-                        state.connections.forEach { c ->
-                            ConnectionCard(
-                                model = c,
-                                syncing = state.syncingItemId == c.id || state.syncingAll,
-                                fixing = state.preparingLinkFor == LinkTarget.Fix(c.id),
-                                onSync = { onAction(AccountsAction.SyncNow(c.id)) },
-                                onFix = if (state.canManageBanks) ({ onAction(AccountsAction.FixConnection(c.id)) }) else null,
-                                ownerName = ownerName,
-                            )
+                        val banks = state.banks
+                        if (banks != null) {
+                            BanksCard(state, banks, onAction, ownerName)
+                        } else {
+                            state.connections.forEach { c ->
+                                ConnectionCard(
+                                    model = c,
+                                    syncing = state.syncingItemId == c.id || state.syncingAll,
+                                    fixing = state.preparingLinkFor == LinkTarget.Fix(c.id),
+                                    onSync = { onAction(AccountsAction.SyncNow(c.id)) },
+                                    onFix = if (state.canManageBanks) ({ onAction(AccountsAction.FixConnection(c.id)) }) else null,
+                                    ownerName = ownerName,
+                                )
+                            }
                         }
                         val editable = state.canEditAccountSettings
                         AccountsInQualitySpendCard(
@@ -202,62 +212,137 @@ private fun ConnectionCard(
     onFix: (() -> Unit)?,
     ownerName: String = "",
 ) {
+    QsCard { ConnectionCardContent(model, syncing, fixing, onSync, onFix, ownerName) }
+}
+
+/**
+ * Banks with 2+ connections: one card. Its header (the shared [BanksSummary]: bank tile, "3 banks connected", status
+ * line; no Sync now) opens in place to every bank's [ConnectionCardContent]; collapsed, the banks needing re-auth stay
+ * pinned under it, each with its own Fix (a member: none, and the owner-fixes note once).
+ */
+@Composable
+private fun BanksCard(state: AccountsUiState, banks: BanksSummary, onAction: (AccountsAction) -> Unit, ownerName: String) {
     val c = QsTheme.colors
-    val reauth = model.state == ConnectionState.NeedsReauth
-    QsCard {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-                if (reauth) {
+    QsListCard {
+        ExpandableNavigationRow(
+            title = banks.title,
+            expanded = state.banksExpanded,
+            onToggle = { onAction(AccountsAction.ToggleBanks) },
+            leading = {
+                if (banks.tone == BanksTone.Attention) {
                     IconTile(background = c.warningSoft, border = null) {
                         Icon(QsIcons.Warning, contentDescription = null, tint = c.warning, modifier = Modifier.size(22.dp))
                     }
                 } else {
                     IconTile { Icon(QsIcons.Accounts, contentDescription = null, tint = c.ink, modifier = Modifier.size(22.dp)) }
                 }
-                Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-                    Text(model.title, style = QsTheme.type.bodyStrong, color = c.ink)
-                    Text(model.subtitle, style = QsTheme.type.caption, color = c.muted)
-                    if (reauth) {
-                        ConnectionStatusText(ConnectionState.NeedsReauth, Modifier.padding(top = 2.dp))
-                        Text(model.detail, style = QsTheme.type.caption, color = c.muted, modifier = Modifier.padding(top = 2.dp))
-                    }
+            },
+            supporting = { BanksStatusLine(banks, compact = false, modifier = Modifier.padding(top = 2.dp)) },
+            accessibilityLabel = banks.accessibilityLabel,
+            liveRegion = true,
+        ) {
+            state.connections.forEach { model ->
+                QsDivider()
+                Column(Modifier.padding(16.dp)) {
+                    ConnectionCardContent(
+                        model,
+                        syncing = state.syncingItemId == model.id || state.syncingAll,
+                        fixing = state.preparingLinkFor == LinkTarget.Fix(model.id),
+                        onSync = { onAction(AccountsAction.SyncNow(model.id)) },
+                        onFix = if (banks.showFix) ({ onAction(AccountsAction.FixConnection(model.id)) }) else null,
+                        ownerName = ownerName,
+                    )
                 }
             }
-            if (reauth && onFix == null) {
-                Text(stringResource(R.string.family_owner_fixes, ownerName), style = QsTheme.type.caption, color = c.ink)
-            } else if (reauth && onFix != null) {
-                QsPrimaryButton(
-                    stringResource(R.string.accounts_fix_connection), onFix, Modifier.fillMaxWidth(), size = QsButtonSize.Medium, loading = fixing,
-                    accessibilityLabel = stringResource(R.string.accounts_fix_connection_for, model.title), loadingText = stringResource(R.string.accounts_opening_plaid),
+        }
+        if (!state.banksExpanded && banks.pinned.isNotEmpty()) {
+            banks.pinned.forEach { bank ->
+                QsDivider()
+                SyncRow(
+                    title = bank.title,
+                    state = ConnectionState.NeedsReauth,
+                    detail = null,
+                    fixing = state.preparingLinkFor == LinkTarget.Fix(bank.id),
+                    onFix = if (banks.showFix) ({ onAction(AccountsAction.FixConnection(bank.id)) }) else null,
+                    fixLabel = bank.fixLabel,
+                    onOpen = null,
+                    pinned = true,
+                    showSyncPaused = true,
                 )
-            } else {
-                // Large font: stack status and a full-width button instead of squeezing the status line.
-                val stacked = isLargeFontScale()
-                val status = @Composable { m: Modifier ->
-                    Column(
-                        m.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        ConnectionStatusText(ConnectionState.Connected)
-                        Text(if (syncing) stringResource(R.string.accounts_syncing_now) else model.detail, style = QsTheme.type.caption, color = c.muted)
-                    }
+            }
+            if (banks.ownerNoteCount > 0) {
+                QsDivider()
+                OwnerFixesNote(banks.ownerNoteCount, ownerName)
+            }
+        }
+    }
+}
+
+/** One bank's body: today's Accounts card without its card (on its own, or inside the banks summary). */
+@Composable
+private fun ConnectionCardContent(
+    model: ConnectionCardModel,
+    syncing: Boolean,
+    fixing: Boolean,
+    onSync: () -> Unit,
+    /** Null for a family member: the owner reconnects banks. */
+    onFix: (() -> Unit)?,
+    ownerName: String = "",
+) {
+    val c = QsTheme.colors
+    val reauth = model.state == ConnectionState.NeedsReauth
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+            if (reauth) {
+                IconTile(background = c.warningSoft, border = null) {
+                    Icon(QsIcons.Warning, contentDescription = null, tint = c.warning, modifier = Modifier.size(22.dp))
                 }
-                if (stacked) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        status(Modifier.fillMaxWidth())
-                        QsSecondaryButton(
-                            stringResource(R.string.accounts_sync_now), onSync, Modifier.fillMaxWidth(), icon = QsIcons.Sync, loading = syncing,
-                            accessibilityLabel = model.syncLabel, loadingText = stringResource(R.string.accounts_syncing),
-                        )
-                    }
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        status(Modifier.weight(1f))
-                        QsSecondaryButton(
-                            stringResource(R.string.accounts_sync_now), onSync, Modifier.widthIn(min = 124.dp), size = QsButtonSize.Small, icon = QsIcons.Sync,
-                            loading = syncing, accessibilityLabel = model.syncLabel, loadingText = stringResource(R.string.accounts_syncing),
-                        )
-                    }
+            } else {
+                IconTile { Icon(QsIcons.Accounts, contentDescription = null, tint = c.ink, modifier = Modifier.size(22.dp)) }
+            }
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                Text(model.title, style = QsTheme.type.bodyStrong, color = c.ink)
+                Text(model.subtitle, style = QsTheme.type.caption, color = c.muted)
+                if (reauth) {
+                    ConnectionStatusText(ConnectionState.NeedsReauth, Modifier.padding(top = 2.dp))
+                    Text(model.detail, style = QsTheme.type.caption, color = c.muted, modifier = Modifier.padding(top = 2.dp))
+                }
+            }
+        }
+        if (reauth && onFix == null) {
+            Text(stringResource(R.string.family_owner_fixes, ownerName), style = QsTheme.type.caption, color = c.ink)
+        } else if (reauth && onFix != null) {
+            QsPrimaryButton(
+                stringResource(R.string.accounts_fix_connection), onFix, Modifier.fillMaxWidth(), size = QsButtonSize.Medium, loading = fixing,
+                accessibilityLabel = stringResource(R.string.accounts_fix_connection_for, model.title), loadingText = stringResource(R.string.accounts_opening_plaid),
+            )
+        } else {
+            // Large font: stack status and a full-width button instead of squeezing the status line.
+            val stacked = isLargeFontScale()
+            val status = @Composable { m: Modifier ->
+                Column(
+                    m.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    ConnectionStatusText(ConnectionState.Connected)
+                    Text(if (syncing) stringResource(R.string.accounts_syncing_now) else model.detail, style = QsTheme.type.caption, color = c.muted)
+                }
+            }
+            if (stacked) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    status(Modifier.fillMaxWidth())
+                    QsSecondaryButton(
+                        stringResource(R.string.accounts_sync_now), onSync, Modifier.fillMaxWidth(), icon = QsIcons.Sync, loading = syncing,
+                        accessibilityLabel = model.syncLabel, loadingText = stringResource(R.string.accounts_syncing),
+                    )
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    status(Modifier.weight(1f))
+                    QsSecondaryButton(
+                        stringResource(R.string.accounts_sync_now), onSync, Modifier.widthIn(min = 124.dp), size = QsButtonSize.Small, icon = QsIcons.Sync,
+                        loading = syncing, accessibilityLabel = model.syncLabel, loadingText = stringResource(R.string.accounts_syncing),
+                    )
                 }
             }
         }
@@ -426,15 +511,30 @@ private fun DeviceRow(row: DeviceRowDisplay, indent: Dp, onSignOut: (() -> Unit)
 fun previewAccountsState(
     data: FakeQualitySpendData = FakeQualitySpendData(),
     devicesExpanded: Boolean? = null,
+    /** 2+ banks: the summary open. */
+    banksExpanded: Boolean = false,
+    /** A family member (Kelly; owner "Matt"): no Fix, the owner-fixes notes. */
+    member: Boolean = false,
+    /** Pull to refresh in progress (every bank syncing). */
+    syncingAll: Boolean = false,
+    /** The banks shown (default: [data]'s). */
+    connections: List<com.qualityspend.shared.model.Connection> = data.connections,
 ): AccountsUiState = accountsUiState(
-    connections = Loadable(data.connections),
+    connections = Loadable(connections),
     devices = Loadable(data.devices),
     rules = Loadable(data.rules),
     categories = Loadable(data.categories),
     hideBalances = false,
     now = data.now,
     local = AccountsUiState(devicesExpandedOverride = devicesExpanded),
-)
+).copy(
+    banksExpanded = banksExpanded,
+    syncingAll = syncingAll,
+    canManageBanks = !member,
+    canEditAccountSettings = !member,
+    isMember = member,
+    familyOwnerName = if (member) "Matt" else null,
+).withBanks(connections, data.now)
 
 @Preview(showBackground = true, widthDp = 390, heightDp = 844)
 @Composable

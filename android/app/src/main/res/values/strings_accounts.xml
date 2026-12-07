@@ -26,6 +26,8 @@
     <string name="accounts_syncing_now">Syncing now…</string>
     <string name="accounts_sync_now">Sync now</string>
     <string name="accounts_syncing">Syncing…</string>
+    <!-- A pinned re-auth row under the banks summary: "Needs re-auth · syncing paused". -->
+    <string name="accounts_syncing_paused">syncing paused</string>
     <string name="accounts_in_app">Accounts in QualitySpend</string>
     <string name="accounts_manage">Manage Plaid accounts</string>
     <string name="accounts_not_in_overview">%1$s · Not in Overview</string>

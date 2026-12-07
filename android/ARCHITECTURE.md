@@ -14,7 +14,7 @@ for the repository interfaces.
 | `navigation/` | `Routes.kt` (type-safe routes + the 4 tabs), `AppNavHost`, `AppRoot` (sign-in gate, Scaffold, tab bar, snackbar host), `AppShellViewModel` (review badge) |
 | `core/auth/` | `AuthManager` (Firebase + debug dev user; implements shared `AuthProvider`), `FirebaseAuthGateway`, `SessionController` (server session ↔ local sign-out) |
 | `core/plaid/` | `rememberPlaidLinkLauncher` (Plaid Link via Activity Result API), `PlaidLinkController` (link/fix flow shared by Overview and Accounts; its result is a `UiMessage`) |
-| `core/settings/`, `core/device/` | DataStore prefs (device id, dev user, server override), device name. Per-device prefs whose contract lives in shared `prefs/` (`BanksExpandedStore`, key "banks_expanded"; not wired into the app yet) get their DataStore backing in `AppPreferences` |
+| `core/settings/`, `core/device/` | DataStore prefs (device id, dev user, server override), device name. Per-device prefs whose contract lives in shared `prefs/` (`BanksExpandedStore`, key "banks_expanded": Overview and Accounts remember the connected banks summary open per screen) get their DataStore backing in `AppPreferences`, bound in `AppModule` |
 | `ui/designsystem/theme/` | `QsColors` (light/dark), `QsTypography`, `QsShapes`, `QsSpacing`, `QualitySpendTheme`, `QsTheme.*` accessors |
 | `ui/designsystem/icons/` | `QsIcons`: the wireframes' stroke icons as ImageVectors |
 | `ui/designsystem/components/` | Every reusable piece: buttons, cards, rows, chips, progress, inputs, sheets, states, tab bar, pull-to-refresh. Added for Retirement: `QsSlider` (labeled slider: value on the right, range labels under it, one TalkBack stop; save in `onValueChangeFinished`), `MonthGridPicker` / `MonthGridPickerSheet` (year stepper over a 4 × 3 month grid; tap picks, `isEnabled` dims months), `QsStepper` (− value +, 48dp buttons, each tap saves), `QsStepProgress` (a flow's pill segments, decorative). `BalanceAreaChart` (balance-over-time area chart: stacked `BalanceSeries`, `BalanceMarker` dots, drag-to-scrub index, `xTicksLarge` at 1.5×, `yLabelChars` keeps the plot still when Hide balances blanks the value labels) with `MarkerDot` / `ChartKeyItem` for its key: Retirement and the 529 projection. `MonthGridPicker` also takes a `hint` month (outlined, not selected) |
@@ -138,7 +138,12 @@ Rules:
   only for mixed content. Pick-one lists: `PickerList(options: List<PickerOption<T>>, onPick)` (any id
   type: a `YearMonth`, an account id); categories use `CategoryPickerList`, which adds "More
   categories…" / "+ New category". A "tap to choose" field is `QsSelectField`; a settings row that
-  expands in place is `ExpandableNavigationRow`.
+  expands in place is `ExpandableNavigationRow`. Its optional `leading` (a tile, a muted icon) and `supporting`
+  (e.g. a `ConnectionStatusText` with `label`) slots replace `icon` / `subtitle` when strings can't draw the header;
+  `accessibilityLabel` + `liveRegion` give it one spoken name that's announced when it changes.
+- Connected banks (2+ banks, `AccountsDisplay.banksSummary`): `feature/common/Banks.kt` has `SyncRow` (Overview's
+  bank row, also the pinned re-auth rows on both screens; at 1.5× a pinned Fix moves under the text), `BanksStatusLine`
+  and `OwnerFixesNote`; Accounts' per-bank body is `ConnectionCardContent` (today's card without its card).
 - Fonts are bundled in `res/font` (Space Grotesk 600, Inter 400/500/600; OFL, licenses in
   `assets/licenses/`). Amounts use tabular figures (`MoneyText`, `QsTheme.type.amount`).
 

@@ -62,6 +62,11 @@ import com.qualityspend.shared.model.Retirement
 import com.qualityspend.shared.display.SpentCardLink
 import com.qualityspend.shared.display.savingTotalText
 import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
+import com.qualityspend.app.feature.common.BanksStatusLine
+import com.qualityspend.app.feature.common.OwnerFixesNote
+import com.qualityspend.app.feature.common.SyncRow
+import com.qualityspend.app.ui.designsystem.components.ExpandableNavigationRow
+import com.qualityspend.app.ui.designsystem.components.NavigationRow
 
 @Composable
 internal fun SummaryCard(s: MonthSummaryModel, link: SpentCardLink?, onOpenLink: () -> Unit) {
@@ -311,38 +316,70 @@ internal fun RetirementCard(card: RetirementCardModel, onOpen: () -> Unit, onAdd
     }
 }
 
+/**
+ * The account card, last on Overview. 0 or 1 bank: today's rows. 2+ banks ([OverviewUiState.banks]): one
+ * summary header that expands in place to every bank's row; collapsed, the banks needing re-auth stay pinned under it
+ * (each with its Fix, or the owner-fixes note for a member); "Manage banks" (Accounts) always last.
+ */
 @Composable
-internal fun SyncCard(connections: List<SyncRowModel>, preparing: LinkTarget?, onOpenAccounts: () -> Unit, onFix: ((String) -> Unit)?) {
+internal fun SyncCard(
+    state: OverviewUiState,
+    onOpenAccounts: () -> Unit,
+    onFix: ((String) -> Unit)?,
+    onToggleBanks: () -> Unit = {},
+    ownerName: String = "",
+) {
     val c = QsTheme.colors
     val sectionLabel = stringResource(R.string.overview_sync_section)
-    QsListCard(connections, Modifier.semantics { contentDescription = sectionLabel }) { conn ->
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+    val row = @Composable { conn: SyncRowModel, pinned: Boolean ->
+        SyncRow(
+            title = conn.title,
+            state = conn.state,
+            detail = conn.detail,
+            fixing = state.linkPreparing == LinkTarget.Fix(conn.id),
+            onFix = onFix?.let { f -> { f(conn.id) } },
+            fixLabel = stringResource(R.string.overview_fix_a11y, conn.title),
+            onOpen = if (pinned) null else onOpenAccounts,
+            openLabel = stringResource(R.string.overview_manage_connection, conn.title),
+            pinned = pinned,
+        )
+    }
+    val banks = state.banks
+    if (banks == null) {
+        QsListCard(state.connections, Modifier.semantics { contentDescription = sectionLabel }) { row(it, false) }
+        return
+    }
+    QsListCard(Modifier.semantics { contentDescription = sectionLabel }) {
+        ExpandableNavigationRow(
+            title = banks.title,
+            expanded = state.banksExpanded,
+            onToggle = onToggleBanks,
+            leading = { Icon(QsIcons.Accounts, contentDescription = null, tint = c.muted, modifier = Modifier.size(22.dp)) },
+            supporting = { BanksStatusLine(banks, compact = true) },
+            accessibilityLabel = banks.accessibilityLabel,
         ) {
-            Icon(QsIcons.Accounts, contentDescription = null, tint = c.muted, modifier = Modifier.size(22.dp))
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-                Text(conn.title, style = QsTheme.type.bodyMedium, color = c.ink)
-                ConnectionStatusText(conn.state, detail = conn.detail, compact = true)
-            }
-            if (conn.state == ConnectionState.NeedsReauth && onFix != null) {
-                QsSecondaryButton(
-                    stringResource(R.string.overview_fix),
-                    onClick = { onFix(conn.id) },
-                    size = QsButtonSize.Small,
-                    loading = preparing == LinkTarget.Fix(conn.id),
-                    loadingText = stringResource(R.string.overview_opening_plaid),
-                    accessibilityLabel = stringResource(R.string.overview_fix_a11y, conn.title),
-                )
-            } else {
-                QsIconButton(
-                    QsIcons.ChevronRight,
-                    contentDescription = stringResource(R.string.overview_manage_connection, conn.title),
-                    onClick = onOpenAccounts,
-                    outlined = true,
-                )
+            state.connections.forEach { conn ->
+                QsDivider()
+                row(conn, false)
             }
         }
+        if (!state.banksExpanded && banks.pinned.isNotEmpty()) {
+            val pinnedIds = banks.pinned.map { it.id }.toSet()
+            state.connections.filter { it.id in pinnedIds }.forEach { conn ->
+                QsDivider()
+                row(conn, true)
+            }
+            if (banks.ownerNoteCount > 0) {
+                QsDivider()
+                OwnerFixesNote(banks.ownerNoteCount, ownerName)
+            }
+        }
+        QsDivider()
+        val manageLabel = stringResource(R.string.overview_manage_banks_a11y)
+        NavigationRow(
+            stringResource(R.string.overview_manage_banks),
+            onOpenAccounts,
+            modifier = Modifier.semantics { contentDescription = manageLabel },
+        )
     }
 }

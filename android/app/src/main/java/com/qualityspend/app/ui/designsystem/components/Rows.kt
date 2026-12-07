@@ -34,6 +34,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
@@ -181,6 +185,11 @@ fun NavigationRow(
  * [subtitle]: a muted caption under the title ("4 browsers · active now"). [contentPadding]: the row's own padding;
  * a nested header (a group inside another expansion) moves its start in so its title lines up with the rows above it.
  * At 1.5× font with a subtitle the chevron stays beside the title's first line while the text wraps.
+ *
+ * Slots for headers the string params can't draw (the connected banks summary): [leading] replaces [icon] (an
+ * [IconTile], a muted icon), [supporting] replaces [subtitle] (a [ConnectionStatusText]); [supporting] top-aligns at
+ * 1.5× exactly as [subtitle] does. [accessibilityLabel] replaces what TalkBack reads from the row's texts (one stop,
+ * still a button with Expanded/Collapsed); [liveRegion] announces that name politely when it changes ("syncing…").
  */
 @Composable
 fun ExpandableNavigationRow(
@@ -192,11 +201,18 @@ fun ExpandableNavigationRow(
     trailing: String? = null,
     subtitle: String? = null,
     contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 12.dp),
+    leading: (@Composable () -> Unit)? = null,
+    supporting: (@Composable () -> Unit)? = null,
+    accessibilityLabel: String? = null,
+    liveRegion: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = QsTheme.colors
     val state = stringResource(if (expanded) R.string.ds_expanded else R.string.ds_collapsed)
-    val topAligned = subtitle != null && isLargeFontScale()
+    val hasSupporting = subtitle != null || supporting != null
+    val topAligned = hasSupporting && isLargeFontScale()
+    // With an accessibilityLabel the texts are drawn only; the row's name is the label.
+    val parts = if (accessibilityLabel != null) Modifier.clearAndSetSemantics {} else Modifier
     // Centers the 18dp chevron on the title's first line when the row is top-aligned.
     val chevronTop = if (topAligned) with(LocalDensity.current) { ((QsTheme.type.bodyMedium.lineHeight.toDp() - 18.dp) / 2).coerceAtLeast(0.dp) } else 0.dp
     Column(modifier) {
@@ -205,18 +221,28 @@ fun ExpandableNavigationRow(
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .clickable(role = Role.Button, onClickLabel = stringResource(if (expanded) R.string.ds_collapse else R.string.ds_expand), onClick = onToggle)
-                .semantics(mergeDescendants = true) { stateDescription = state }
+                .semantics(mergeDescendants = true) {
+                    stateDescription = state
+                    if (accessibilityLabel != null) contentDescription = accessibilityLabel
+                    if (liveRegion) this.liveRegion = LiveRegionMode.Polite
+                }
                 .padding(contentPadding)
-                .padding(vertical = if (subtitle != null) 8.dp else 0.dp),
+                .padding(vertical = if (hasSupporting) 8.dp else 0.dp),
             verticalAlignment = if (topAligned) Alignment.Top else Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (icon != null) Icon(icon, contentDescription = null, tint = c.ink, modifier = Modifier.size(20.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = QsTheme.type.bodyMedium, color = c.ink)
-                if (subtitle != null) Text(subtitle, style = QsTheme.type.caption, color = c.muted)
+            when {
+                leading != null -> Box(parts) { leading() }
+                icon != null -> Icon(icon, contentDescription = null, tint = c.ink, modifier = Modifier.size(20.dp))
             }
-            if (trailing != null) Text(trailing, style = QsTheme.type.caption, color = c.muted)
+            Column(Modifier.weight(1f).then(parts)) {
+                Text(title, style = QsTheme.type.bodyMedium, color = c.ink)
+                when {
+                    supporting != null -> supporting()
+                    subtitle != null -> Text(subtitle, style = QsTheme.type.caption, color = c.muted)
+                }
+            }
+            if (trailing != null) Text(trailing, style = QsTheme.type.caption, color = c.muted, modifier = parts)
             Icon(
                 QsIcons.ChevronDown, contentDescription = null, tint = c.muted,
                 modifier = Modifier.padding(top = chevronTop).size(18.dp).rotate(if (expanded) 180f else 0f),

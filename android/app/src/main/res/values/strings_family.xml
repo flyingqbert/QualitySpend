@@ -76,6 +76,8 @@
     <string name="family_no_bank_title">No bank linked yet</string>
     <string name="family_no_bank_body">%1$s links banks for the family. Purchases show here once they do.</string>
     <string name="family_owner_fixes">%1$s can reconnect it in Accounts.</string>
+    <!-- Two or more banks need re-auth (connected banks summary, member). -->
+    <string name="family_owner_fixes_many">%1$s can reconnect them in Accounts.</string>
     <string name="family_owner_fallback">The family\'s owner</string>
     <string name="family_owner_manages_banks">%1$s manages the family\'s banks and account settings.</string>
 
