@@ -1,5 +1,9 @@
 package com.qualityspend.shared.display
 
+import com.qualityspend.shared.model.Connection
+import com.qualityspend.shared.model.ConnectionStatus
+import kotlin.time.Instant
+
 /**
  * The Accounts screen's sentences that carry a name, a count or a state (Android, web Accounts, and iOS when it lands):
  * the "Accounts in QualitySpend" summary, Sync now's and Manage's accessible names, the Manage Plaid accounts switches,
@@ -59,4 +63,78 @@ object AccountsDisplay {
     fun creditLimitHelp(bankLimit: String?): String =
         if (bankLimit != null) "Your bank reports $bankLimit. Enter a different limit to use yours instead."
         else "Your bank doesn't report a limit. Enter it to see how much credit is left."
+
+    /** The summary header's title: "2 banks connected", "3 banks connected". */
+    fun banksTitle(n: Int): String = "$n ${if (n == 1) "bank" else "banks"} connected"
+
+    /** The summary's status when [k] of [n] banks need re-auth: "1 of 3 needs attention", "2 of 3 need attention". */
+    fun banksAttention(k: Int, n: Int): String = "$k of $n ${if (k == 1) "needs" else "need"} attention"
+
+    /** The summary's status when no bank needs re-auth (the single bank's "Connected" label). */
+    const val BANKS_CONNECTED = "Connected"
+
+    /**
+     * Overview's account card and Accounts' Banks section with 2+ connections: one summary that expands to the
+     * per-bank rows. Null for 0 or 1 connection (those screens stay as they are). [connections] in the server's
+     * order; [syncing]: Accounts passes any bank (or pull to refresh) syncing, Overview always false.
+     *
+     * - [BanksSummary.status]: "k of n need(s) attention" when any bank needs re-auth, else "Connected".
+     * - [BanksSummary.detail], first match wins: [syncing] → "syncing…"; then among Connected banks only (re-auth
+     *   banks are ignored): any history pending → "syncing history…"; any never synced → "not synced yet"; else the
+     *   oldest sync → "synced 3 hours ago"; no Connected banks → null.
+     * - [BanksSummary.pinned]: the re-auth banks in order, each with its Fix name; [BanksSummary.showFix] =
+     *   [canManageBanks]; a member's [BanksSummary.ownerNoteCount] = pinned.size (picks "it" or "them").
+     */
+    fun banksSummary(connections: List<Connection>, canManageBanks: Boolean, syncing: Boolean, now: Instant): BanksSummary? {
+        val n = connections.size
+        if (n < 2) return null
+        val reauth = connections.filter { it.status == ConnectionStatus.NeedsReauth }
+        val connected = connections.filter { it.status != ConnectionStatus.NeedsReauth }
+        val k = reauth.size
+        val title = banksTitle(n)
+        val status = if (k > 0) banksAttention(k, n) else BANKS_CONNECTED
+        val detail = when {
+            syncing -> "syncing…"
+            connected.isEmpty() -> null
+            connected.any { it.historyPending } -> "syncing history…"
+            connected.any { it.lastSyncedAt == null } -> "not synced yet"
+            else -> "synced " + Formatters.ago(connected.minOf { it.lastSyncedAt!! }, now)
+        }
+        val pinned = reauth.map { c -> connectionTitle(c).let { PinnedBank(c.id, it, fixLabel(it)) } }
+        return BanksSummary(
+            title = title,
+            tone = if (k > 0) BanksTone.Attention else BanksTone.Connected,
+            status = status,
+            detail = detail,
+            accessibilityLabel = "$title. $status" + (detail?.let { ", $it" } ?: ""),
+            pinned = pinned,
+            showFix = canManageBanks,
+            ownerNoteCount = if (canManageBanks) 0 else pinned.size,
+        )
+    }
 }
+
+/** [BanksSummary.tone]: [Attention] when at least one bank needs re-auth (warning colors), else [Connected]. */
+enum class BanksTone { Connected, Attention }
+
+/** A re-auth bank shown under the collapsed summary: its [title] ([connectionTitle]) and Fix's accessible name. */
+data class PinnedBank(val id: String, val title: String, val fixLabel: String)
+
+/** Everything the connected banks summary says; see [AccountsDisplay.banksSummary]. */
+data class BanksSummary(
+    /** "3 banks connected". */
+    val title: String,
+    val tone: BanksTone,
+    /** "Connected" or "1 of 3 needs attention". */
+    val status: String,
+    /** "synced 3 hours ago", "syncing…", "syncing history…", "not synced yet", or null (every bank needs re-auth). */
+    val detail: String?,
+    /** The header's name: "3 banks connected. Connected, synced 3 hours ago". */
+    val accessibilityLabel: String,
+    /** Banks needing re-auth, in the order given (shown collapsed, each with its own Fix). */
+    val pinned: List<PinnedBank>,
+    /** Owners get Fix; members don't. */
+    val showFix: Boolean,
+    /** 0 for an owner; for a member, how many banks the owner-fixes note covers (1 = "it", more = "them"). */
+    val ownerNoteCount: Int,
+)

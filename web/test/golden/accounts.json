@@ -419,6 +419,1830 @@
       "fixLabel": "Fix connection for BCU Visa Signature ••4417"
     }
   ],
+  "banksSummary": {
+    "expandedPrefKey": "banks_expanded",
+    "screens": [
+      "overview",
+      "accounts"
+    ],
+    "titles": [
+      {
+        "n": 2,
+        "text": "2 banks connected"
+      },
+      {
+        "n": 3,
+        "text": "3 banks connected"
+      }
+    ],
+    "attention": [
+      {
+        "k": 1,
+        "n": 3,
+        "text": "1 of 3 needs attention"
+      },
+      {
+        "k": 2,
+        "n": 3,
+        "text": "2 of 3 need attention"
+      },
+      {
+        "k": 3,
+        "n": 3,
+        "text": "3 of 3 need attention"
+      }
+    ],
+    "cases": [
+      {
+        "name": "two fine",
+        "connections": [
+          {
+            "id": "item-bcu",
+            "institutionName": "Baxter Credit Union",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-28T20:58:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-bcu-4417",
+                "name": "BCU Visa Signature",
+                "mask": "4417",
+                "type": "credit",
+                "subtype": "credit card",
+                "shown": true,
+                "balanceCents": 41238,
+                "availableCents": 458762,
+                "creditLimitCents": 500000,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-sample",
+            "institutionName": "Sample bank",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-28T20:55:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-sample-0000",
+                "name": "Checking",
+                "mask": "0000",
+                "type": "depository",
+                "subtype": "checking",
+                "shown": true,
+                "balanceCents": 718407,
+                "availableCents": 713407,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 470000,
+                "spendableCents": 713407,
+                "freeToSpendCents": 243407,
+                "breakdown": [
+                  {
+                    "kind": "balance",
+                    "label": "Balance",
+                    "amountCents": 718407,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "pending",
+                    "label": "Pending",
+                    "amountCents": 5000,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Couch",
+                    "amountCents": 170000,
+                    "goalId": "goal-couch"
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Summer trip",
+                    "amountCents": 300000,
+                    "goalId": "goal-trip"
+                  }
+                ],
+                "plan529": null
+              }
+            ]
+          }
+        ],
+        "canManageBanks": true,
+        "syncing": false,
+        "summary": {
+          "title": "2 banks connected",
+          "tone": "connected",
+          "status": "Connected",
+          "detail": "synced 5 min ago",
+          "accessibilityLabel": "2 banks connected. Connected, synced 5 min ago",
+          "pinned": [],
+          "showFix": true,
+          "ownerNoteCount": 0
+        }
+      },
+      {
+        "name": "three fine",
+        "connections": [
+          {
+            "id": "item-bcu",
+            "institutionName": "Baxter Credit Union",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-28T20:58:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-bcu-4417",
+                "name": "BCU Visa Signature",
+                "mask": "4417",
+                "type": "credit",
+                "subtype": "credit card",
+                "shown": true,
+                "balanceCents": 41238,
+                "availableCents": 458762,
+                "creditLimitCents": 500000,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-sample",
+            "institutionName": "Sample bank",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-28T20:55:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-sample-0000",
+                "name": "Checking",
+                "mask": "0000",
+                "type": "depository",
+                "subtype": "checking",
+                "shown": true,
+                "balanceCents": 718407,
+                "availableCents": 713407,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 470000,
+                "spendableCents": 713407,
+                "freeToSpendCents": 243407,
+                "breakdown": [
+                  {
+                    "kind": "balance",
+                    "label": "Balance",
+                    "amountCents": 718407,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "pending",
+                    "label": "Pending",
+                    "amountCents": 5000,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Couch",
+                    "amountCents": 170000,
+                    "goalId": "goal-couch"
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Summer trip",
+                    "amountCents": 300000,
+                    "goalId": "goal-trip"
+                  }
+                ],
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-529",
+            "institutionName": "Minnesota College Savings Plan",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-28T19:00:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-529-5521",
+                "name": "Kids 529",
+                "mask": "5521",
+                "type": "investment",
+                "subtype": "529",
+                "shown": true,
+                "balanceCents": 3241000,
+                "availableCents": null,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": {
+                  "growthBp": 600,
+                  "monthlyContributionCents": 25000,
+                  "drawStartMonth": "2031-08",
+                  "drawYears": 4
+                }
+              },
+              {
+                "id": "acc-529-7710",
+                "name": "Sam 529",
+                "mask": "7710",
+                "type": "investment",
+                "subtype": "529",
+                "shown": true,
+                "balanceCents": 1288000,
+                "availableCents": null,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          }
+        ],
+        "canManageBanks": true,
+        "syncing": false,
+        "summary": {
+          "title": "3 banks connected",
+          "tone": "connected",
+          "status": "Connected",
+          "detail": "synced 2 hours ago",
+          "accessibilityLabel": "3 banks connected. Connected, synced 2 hours ago",
+          "pinned": [],
+          "showFix": true,
+          "ownerNoteCount": 0
+        }
+      },
+      {
+        "name": "oldest wins",
+        "connections": [
+          {
+            "id": "item-bcu",
+            "institutionName": "Baxter Credit Union",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-28T20:58:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-bcu-4417",
+                "name": "BCU Visa Signature",
+                "mask": "4417",
+                "type": "credit",
+                "subtype": "credit card",
+                "shown": true,
+                "balanceCents": 41238,
+                "availableCents": 458762,
+                "creditLimitCents": 500000,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-sample",
+            "institutionName": "Sample bank",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-28T18:00:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-sample-0000",
+                "name": "Checking",
+                "mask": "0000",
+                "type": "depository",
+                "subtype": "checking",
+                "shown": true,
+                "balanceCents": 718407,
+                "availableCents": 713407,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 470000,
+                "spendableCents": 713407,
+                "freeToSpendCents": 243407,
+                "breakdown": [
+                  {
+                    "kind": "balance",
+                    "label": "Balance",
+                    "amountCents": 718407,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "pending",
+                    "label": "Pending",
+                    "amountCents": 5000,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Couch",
+                    "amountCents": 170000,
+                    "goalId": "goal-couch"
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Summer trip",
+                    "amountCents": 300000,
+                    "goalId": "goal-trip"
+                  }
+                ],
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-529",
+            "institutionName": "Minnesota College Savings Plan",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-28T20:30:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-529-5521",
+                "name": "Kids 529",
+                "mask": "5521",
+                "type": "investment",
+                "subtype": "529",
+                "shown": true,
+                "balanceCents": 3241000,
+                "availableCents": null,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": {
+                  "growthBp": 600,
+                  "monthlyContributionCents": 25000,
+                  "drawStartMonth": "2031-08",
+                  "drawYears": 4
+                }
+              },
+              {
+                "id": "acc-529-7710",
+                "name": "Sam 529",
+                "mask": "7710",
+                "type": "investment",
+                "subtype": "529",
+                "shown": true,
+                "balanceCents": 1288000,
+                "availableCents": null,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          }
+        ],
+        "canManageBanks": true,
+        "syncing": false,
+        "summary": {
+          "title": "3 banks connected",
+          "tone": "connected",
+          "status": "Connected",
+          "detail": "synced 3 hours ago",
+          "accessibilityLabel": "3 banks connected. Connected, synced 3 hours ago",
+          "pinned": [],
+          "showFix": true,
+          "ownerNoteCount": 0
+        }
+      },
+      {
+        "name": "never synced next to fresh",
+        "connections": [
+          {
+            "id": "item-bcu",
+            "institutionName": "Baxter Credit Union",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-28T20:58:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-bcu-4417",
+                "name": "BCU Visa Signature",
+                "mask": "4417",
+                "type": "credit",
+                "subtype": "credit card",
+                "shown": true,
+                "balanceCents": 41238,
+                "availableCents": 458762,
+                "creditLimitCents": 500000,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-sample",
+            "institutionName": "Sample bank",
+            "status": "connected",
+            "lastSyncedAt": null,
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-sample-0000",
+                "name": "Checking",
+                "mask": "0000",
+                "type": "depository",
+                "subtype": "checking",
+                "shown": true,
+                "balanceCents": 718407,
+                "availableCents": 713407,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 470000,
+                "spendableCents": 713407,
+                "freeToSpendCents": 243407,
+                "breakdown": [
+                  {
+                    "kind": "balance",
+                    "label": "Balance",
+                    "amountCents": 718407,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "pending",
+                    "label": "Pending",
+                    "amountCents": 5000,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Couch",
+                    "amountCents": 170000,
+                    "goalId": "goal-couch"
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Summer trip",
+                    "amountCents": 300000,
+                    "goalId": "goal-trip"
+                  }
+                ],
+                "plan529": null
+              }
+            ]
+          }
+        ],
+        "canManageBanks": true,
+        "syncing": false,
+        "summary": {
+          "title": "2 banks connected",
+          "tone": "connected",
+          "status": "Connected",
+          "detail": "not synced yet",
+          "accessibilityLabel": "2 banks connected. Connected, not synced yet",
+          "pinned": [],
+          "showFix": true,
+          "ownerNoteCount": 0
+        }
+      },
+      {
+        "name": "not synced yet next to stale",
+        "connections": [
+          {
+            "id": "item-bcu",
+            "institutionName": "Baxter Credit Union",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-25T21:00:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-bcu-4417",
+                "name": "BCU Visa Signature",
+                "mask": "4417",
+                "type": "credit",
+                "subtype": "credit card",
+                "shown": true,
+                "balanceCents": 41238,
+                "availableCents": 458762,
+                "creditLimitCents": 500000,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-sample",
+            "institutionName": "Sample bank",
+            "status": "connected",
+            "lastSyncedAt": null,
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-sample-0000",
+                "name": "Checking",
+                "mask": "0000",
+                "type": "depository",
+                "subtype": "checking",
+                "shown": true,
+                "balanceCents": 718407,
+                "availableCents": 713407,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 470000,
+                "spendableCents": 713407,
+                "freeToSpendCents": 243407,
+                "breakdown": [
+                  {
+                    "kind": "balance",
+                    "label": "Balance",
+                    "amountCents": 718407,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "pending",
+                    "label": "Pending",
+                    "amountCents": 5000,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Couch",
+                    "amountCents": 170000,
+                    "goalId": "goal-couch"
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Summer trip",
+                    "amountCents": 300000,
+                    "goalId": "goal-trip"
+                  }
+                ],
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-529",
+            "institutionName": "Minnesota College Savings Plan",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-28T19:00:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-529-5521",
+                "name": "Kids 529",
+                "mask": "5521",
+                "type": "investment",
+                "subtype": "529",
+                "shown": true,
+                "balanceCents": 3241000,
+                "availableCents": null,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": {
+                  "growthBp": 600,
+                  "monthlyContributionCents": 25000,
+                  "drawStartMonth": "2031-08",
+                  "drawYears": 4
+                }
+              },
+              {
+                "id": "acc-529-7710",
+                "name": "Sam 529",
+                "mask": "7710",
+                "type": "investment",
+                "subtype": "529",
+                "shown": true,
+                "balanceCents": 1288000,
+                "availableCents": null,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          }
+        ],
+        "canManageBanks": true,
+        "syncing": false,
+        "summary": {
+          "title": "3 banks connected",
+          "tone": "connected",
+          "status": "Connected",
+          "detail": "not synced yet",
+          "accessibilityLabel": "3 banks connected. Connected, not synced yet",
+          "pinned": [],
+          "showFix": true,
+          "ownerNoteCount": 0
+        }
+      },
+      {
+        "name": "history pending",
+        "connections": [
+          {
+            "id": "item-bcu",
+            "institutionName": "Baxter Credit Union",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-28T20:58:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-bcu-4417",
+                "name": "BCU Visa Signature",
+                "mask": "4417",
+                "type": "credit",
+                "subtype": "credit card",
+                "shown": true,
+                "balanceCents": 41238,
+                "availableCents": 458762,
+                "creditLimitCents": 500000,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-sample",
+            "institutionName": "Sample bank",
+            "status": "connected",
+            "lastSyncedAt": null,
+            "historyPending": true,
+            "accounts": [
+              {
+                "id": "acc-sample-0000",
+                "name": "Checking",
+                "mask": "0000",
+                "type": "depository",
+                "subtype": "checking",
+                "shown": true,
+                "balanceCents": 718407,
+                "availableCents": 713407,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 470000,
+                "spendableCents": 713407,
+                "freeToSpendCents": 243407,
+                "breakdown": [
+                  {
+                    "kind": "balance",
+                    "label": "Balance",
+                    "amountCents": 718407,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "pending",
+                    "label": "Pending",
+                    "amountCents": 5000,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Couch",
+                    "amountCents": 170000,
+                    "goalId": "goal-couch"
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Summer trip",
+                    "amountCents": 300000,
+                    "goalId": "goal-trip"
+                  }
+                ],
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-529",
+            "institutionName": "Minnesota College Savings Plan",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-28T19:00:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-529-5521",
+                "name": "Kids 529",
+                "mask": "5521",
+                "type": "investment",
+                "subtype": "529",
+                "shown": true,
+                "balanceCents": 3241000,
+                "availableCents": null,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": {
+                  "growthBp": 600,
+                  "monthlyContributionCents": 25000,
+                  "drawStartMonth": "2031-08",
+                  "drawYears": 4
+                }
+              },
+              {
+                "id": "acc-529-7710",
+                "name": "Sam 529",
+                "mask": "7710",
+                "type": "investment",
+                "subtype": "529",
+                "shown": true,
+                "balanceCents": 1288000,
+                "availableCents": null,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          }
+        ],
+        "canManageBanks": true,
+        "syncing": false,
+        "summary": {
+          "title": "3 banks connected",
+          "tone": "connected",
+          "status": "Connected",
+          "detail": "syncing history…",
+          "accessibilityLabel": "3 banks connected. Connected, syncing history…",
+          "pinned": [],
+          "showFix": true,
+          "ownerNoteCount": 0
+        }
+      },
+      {
+        "name": "1 of 3 re-auth, owner",
+        "connections": [
+          {
+            "id": "item-bcu",
+            "institutionName": "Baxter Credit Union",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-28T20:58:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-bcu-4417",
+                "name": "BCU Visa Signature",
+                "mask": "4417",
+                "type": "credit",
+                "subtype": "credit card",
+                "shown": true,
+                "balanceCents": 41238,
+                "availableCents": 458762,
+                "creditLimitCents": 500000,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-sample",
+            "institutionName": "Sample bank",
+            "status": "needs_reauth",
+            "lastSyncedAt": "2026-11-25T21:00:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-sample-0000",
+                "name": "Checking",
+                "mask": "0000",
+                "type": "depository",
+                "subtype": "checking",
+                "shown": true,
+                "balanceCents": 718407,
+                "availableCents": 713407,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 470000,
+                "spendableCents": 713407,
+                "freeToSpendCents": 243407,
+                "breakdown": [
+                  {
+                    "kind": "balance",
+                    "label": "Balance",
+                    "amountCents": 718407,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "pending",
+                    "label": "Pending",
+                    "amountCents": 5000,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Couch",
+                    "amountCents": 170000,
+                    "goalId": "goal-couch"
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Summer trip",
+                    "amountCents": 300000,
+                    "goalId": "goal-trip"
+                  }
+                ],
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-529",
+            "institutionName": "Minnesota College Savings Plan",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-28T19:00:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-529-5521",
+                "name": "Kids 529",
+                "mask": "5521",
+                "type": "investment",
+                "subtype": "529",
+                "shown": true,
+                "balanceCents": 3241000,
+                "availableCents": null,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": {
+                  "growthBp": 600,
+                  "monthlyContributionCents": 25000,
+                  "drawStartMonth": "2031-08",
+                  "drawYears": 4
+                }
+              },
+              {
+                "id": "acc-529-7710",
+                "name": "Sam 529",
+                "mask": "7710",
+                "type": "investment",
+                "subtype": "529",
+                "shown": true,
+                "balanceCents": 1288000,
+                "availableCents": null,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          }
+        ],
+        "canManageBanks": true,
+        "syncing": false,
+        "summary": {
+          "title": "3 banks connected",
+          "tone": "attention",
+          "status": "1 of 3 needs attention",
+          "detail": "synced 2 hours ago",
+          "accessibilityLabel": "3 banks connected. 1 of 3 needs attention, synced 2 hours ago",
+          "pinned": [
+            {
+              "id": "item-sample",
+              "title": "Checking ••0000",
+              "fixLabel": "Fix connection for Checking ••0000"
+            }
+          ],
+          "showFix": true,
+          "ownerNoteCount": 0
+        }
+      },
+      {
+        "name": "1 of 3 re-auth, member",
+        "connections": [
+          {
+            "id": "item-bcu",
+            "institutionName": "Baxter Credit Union",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-28T20:58:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-bcu-4417",
+                "name": "BCU Visa Signature",
+                "mask": "4417",
+                "type": "credit",
+                "subtype": "credit card",
+                "shown": true,
+                "balanceCents": 41238,
+                "availableCents": 458762,
+                "creditLimitCents": 500000,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-sample",
+            "institutionName": "Sample bank",
+            "status": "needs_reauth",
+            "lastSyncedAt": "2026-11-25T21:00:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-sample-0000",
+                "name": "Checking",
+                "mask": "0000",
+                "type": "depository",
+                "subtype": "checking",
+                "shown": true,
+                "balanceCents": 718407,
+                "availableCents": 713407,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 470000,
+                "spendableCents": 713407,
+                "freeToSpendCents": 243407,
+                "breakdown": [
+                  {
+                    "kind": "balance",
+                    "label": "Balance",
+                    "amountCents": 718407,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "pending",
+                    "label": "Pending",
+                    "amountCents": 5000,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Couch",
+                    "amountCents": 170000,
+                    "goalId": "goal-couch"
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Summer trip",
+                    "amountCents": 300000,
+                    "goalId": "goal-trip"
+                  }
+                ],
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-529",
+            "institutionName": "Minnesota College Savings Plan",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-28T19:00:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-529-5521",
+                "name": "Kids 529",
+                "mask": "5521",
+                "type": "investment",
+                "subtype": "529",
+                "shown": true,
+                "balanceCents": 3241000,
+                "availableCents": null,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": {
+                  "growthBp": 600,
+                  "monthlyContributionCents": 25000,
+                  "drawStartMonth": "2031-08",
+                  "drawYears": 4
+                }
+              },
+              {
+                "id": "acc-529-7710",
+                "name": "Sam 529",
+                "mask": "7710",
+                "type": "investment",
+                "subtype": "529",
+                "shown": true,
+                "balanceCents": 1288000,
+                "availableCents": null,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          }
+        ],
+        "canManageBanks": false,
+        "syncing": false,
+        "summary": {
+          "title": "3 banks connected",
+          "tone": "attention",
+          "status": "1 of 3 needs attention",
+          "detail": "synced 2 hours ago",
+          "accessibilityLabel": "3 banks connected. 1 of 3 needs attention, synced 2 hours ago",
+          "pinned": [
+            {
+              "id": "item-sample",
+              "title": "Checking ••0000",
+              "fixLabel": "Fix connection for Checking ••0000"
+            }
+          ],
+          "showFix": false,
+          "ownerNoteCount": 1
+        }
+      },
+      {
+        "name": "2 of 3 re-auth, owner",
+        "connections": [
+          {
+            "id": "item-bcu",
+            "institutionName": "Baxter Credit Union",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-28T20:58:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-bcu-4417",
+                "name": "BCU Visa Signature",
+                "mask": "4417",
+                "type": "credit",
+                "subtype": "credit card",
+                "shown": true,
+                "balanceCents": 41238,
+                "availableCents": 458762,
+                "creditLimitCents": 500000,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-sample",
+            "institutionName": "Sample bank",
+            "status": "needs_reauth",
+            "lastSyncedAt": "2026-11-25T21:00:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-sample-0000",
+                "name": "Checking",
+                "mask": "0000",
+                "type": "depository",
+                "subtype": "checking",
+                "shown": true,
+                "balanceCents": 718407,
+                "availableCents": 713407,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 470000,
+                "spendableCents": 713407,
+                "freeToSpendCents": 243407,
+                "breakdown": [
+                  {
+                    "kind": "balance",
+                    "label": "Balance",
+                    "amountCents": 718407,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "pending",
+                    "label": "Pending",
+                    "amountCents": 5000,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Couch",
+                    "amountCents": 170000,
+                    "goalId": "goal-couch"
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Summer trip",
+                    "amountCents": 300000,
+                    "goalId": "goal-trip"
+                  }
+                ],
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-529",
+            "institutionName": "Minnesota College Savings Plan",
+            "status": "needs_reauth",
+            "lastSyncedAt": "2026-11-28T19:00:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-529-5521",
+                "name": "Kids 529",
+                "mask": "5521",
+                "type": "investment",
+                "subtype": "529",
+                "shown": true,
+                "balanceCents": 3241000,
+                "availableCents": null,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": {
+                  "growthBp": 600,
+                  "monthlyContributionCents": 25000,
+                  "drawStartMonth": "2031-08",
+                  "drawYears": 4
+                }
+              },
+              {
+                "id": "acc-529-7710",
+                "name": "Sam 529",
+                "mask": "7710",
+                "type": "investment",
+                "subtype": "529",
+                "shown": true,
+                "balanceCents": 1288000,
+                "availableCents": null,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          }
+        ],
+        "canManageBanks": true,
+        "syncing": false,
+        "summary": {
+          "title": "3 banks connected",
+          "tone": "attention",
+          "status": "2 of 3 need attention",
+          "detail": "synced 2 min ago",
+          "accessibilityLabel": "3 banks connected. 2 of 3 need attention, synced 2 min ago",
+          "pinned": [
+            {
+              "id": "item-sample",
+              "title": "Checking ••0000",
+              "fixLabel": "Fix connection for Checking ••0000"
+            },
+            {
+              "id": "item-529",
+              "title": "Minnesota College Savings Plan",
+              "fixLabel": "Fix connection for Minnesota College Savings Plan"
+            }
+          ],
+          "showFix": true,
+          "ownerNoteCount": 0
+        }
+      },
+      {
+        "name": "2 of 3 re-auth, member",
+        "connections": [
+          {
+            "id": "item-bcu",
+            "institutionName": "Baxter Credit Union",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-28T20:58:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-bcu-4417",
+                "name": "BCU Visa Signature",
+                "mask": "4417",
+                "type": "credit",
+                "subtype": "credit card",
+                "shown": true,
+                "balanceCents": 41238,
+                "availableCents": 458762,
+                "creditLimitCents": 500000,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-sample",
+            "institutionName": "Sample bank",
+            "status": "needs_reauth",
+            "lastSyncedAt": "2026-11-25T21:00:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-sample-0000",
+                "name": "Checking",
+                "mask": "0000",
+                "type": "depository",
+                "subtype": "checking",
+                "shown": true,
+                "balanceCents": 718407,
+                "availableCents": 713407,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 470000,
+                "spendableCents": 713407,
+                "freeToSpendCents": 243407,
+                "breakdown": [
+                  {
+                    "kind": "balance",
+                    "label": "Balance",
+                    "amountCents": 718407,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "pending",
+                    "label": "Pending",
+                    "amountCents": 5000,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Couch",
+                    "amountCents": 170000,
+                    "goalId": "goal-couch"
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Summer trip",
+                    "amountCents": 300000,
+                    "goalId": "goal-trip"
+                  }
+                ],
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-529",
+            "institutionName": "Minnesota College Savings Plan",
+            "status": "needs_reauth",
+            "lastSyncedAt": "2026-11-28T19:00:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-529-5521",
+                "name": "Kids 529",
+                "mask": "5521",
+                "type": "investment",
+                "subtype": "529",
+                "shown": true,
+                "balanceCents": 3241000,
+                "availableCents": null,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": {
+                  "growthBp": 600,
+                  "monthlyContributionCents": 25000,
+                  "drawStartMonth": "2031-08",
+                  "drawYears": 4
+                }
+              },
+              {
+                "id": "acc-529-7710",
+                "name": "Sam 529",
+                "mask": "7710",
+                "type": "investment",
+                "subtype": "529",
+                "shown": true,
+                "balanceCents": 1288000,
+                "availableCents": null,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          }
+        ],
+        "canManageBanks": false,
+        "syncing": false,
+        "summary": {
+          "title": "3 banks connected",
+          "tone": "attention",
+          "status": "2 of 3 need attention",
+          "detail": "synced 2 min ago",
+          "accessibilityLabel": "3 banks connected. 2 of 3 need attention, synced 2 min ago",
+          "pinned": [
+            {
+              "id": "item-sample",
+              "title": "Checking ••0000",
+              "fixLabel": "Fix connection for Checking ••0000"
+            },
+            {
+              "id": "item-529",
+              "title": "Minnesota College Savings Plan",
+              "fixLabel": "Fix connection for Minnesota College Savings Plan"
+            }
+          ],
+          "showFix": false,
+          "ownerNoteCount": 2
+        }
+      },
+      {
+        "name": "re-auth and syncing",
+        "connections": [
+          {
+            "id": "item-bcu",
+            "institutionName": "Baxter Credit Union",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-28T20:58:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-bcu-4417",
+                "name": "BCU Visa Signature",
+                "mask": "4417",
+                "type": "credit",
+                "subtype": "credit card",
+                "shown": true,
+                "balanceCents": 41238,
+                "availableCents": 458762,
+                "creditLimitCents": 500000,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-sample",
+            "institutionName": "Sample bank",
+            "status": "needs_reauth",
+            "lastSyncedAt": "2026-11-25T21:00:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-sample-0000",
+                "name": "Checking",
+                "mask": "0000",
+                "type": "depository",
+                "subtype": "checking",
+                "shown": true,
+                "balanceCents": 718407,
+                "availableCents": 713407,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 470000,
+                "spendableCents": 713407,
+                "freeToSpendCents": 243407,
+                "breakdown": [
+                  {
+                    "kind": "balance",
+                    "label": "Balance",
+                    "amountCents": 718407,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "pending",
+                    "label": "Pending",
+                    "amountCents": 5000,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Couch",
+                    "amountCents": 170000,
+                    "goalId": "goal-couch"
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Summer trip",
+                    "amountCents": 300000,
+                    "goalId": "goal-trip"
+                  }
+                ],
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-529",
+            "institutionName": "Minnesota College Savings Plan",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-28T19:00:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-529-5521",
+                "name": "Kids 529",
+                "mask": "5521",
+                "type": "investment",
+                "subtype": "529",
+                "shown": true,
+                "balanceCents": 3241000,
+                "availableCents": null,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": {
+                  "growthBp": 600,
+                  "monthlyContributionCents": 25000,
+                  "drawStartMonth": "2031-08",
+                  "drawYears": 4
+                }
+              },
+              {
+                "id": "acc-529-7710",
+                "name": "Sam 529",
+                "mask": "7710",
+                "type": "investment",
+                "subtype": "529",
+                "shown": true,
+                "balanceCents": 1288000,
+                "availableCents": null,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          }
+        ],
+        "canManageBanks": true,
+        "syncing": true,
+        "summary": {
+          "title": "3 banks connected",
+          "tone": "attention",
+          "status": "1 of 3 needs attention",
+          "detail": "syncing…",
+          "accessibilityLabel": "3 banks connected. 1 of 3 needs attention, syncing…",
+          "pinned": [
+            {
+              "id": "item-sample",
+              "title": "Checking ••0000",
+              "fixLabel": "Fix connection for Checking ••0000"
+            }
+          ],
+          "showFix": true,
+          "ownerNoteCount": 0
+        }
+      },
+      {
+        "name": "all re-auth",
+        "connections": [
+          {
+            "id": "item-bcu",
+            "institutionName": "Baxter Credit Union",
+            "status": "needs_reauth",
+            "lastSyncedAt": "2026-11-28T20:58:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-bcu-4417",
+                "name": "BCU Visa Signature",
+                "mask": "4417",
+                "type": "credit",
+                "subtype": "credit card",
+                "shown": true,
+                "balanceCents": 41238,
+                "availableCents": 458762,
+                "creditLimitCents": 500000,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-sample",
+            "institutionName": "Sample bank",
+            "status": "needs_reauth",
+            "lastSyncedAt": "2026-11-25T21:00:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-sample-0000",
+                "name": "Checking",
+                "mask": "0000",
+                "type": "depository",
+                "subtype": "checking",
+                "shown": true,
+                "balanceCents": 718407,
+                "availableCents": 713407,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 470000,
+                "spendableCents": 713407,
+                "freeToSpendCents": 243407,
+                "breakdown": [
+                  {
+                    "kind": "balance",
+                    "label": "Balance",
+                    "amountCents": 718407,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "pending",
+                    "label": "Pending",
+                    "amountCents": 5000,
+                    "goalId": null
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Couch",
+                    "amountCents": 170000,
+                    "goalId": "goal-couch"
+                  },
+                  {
+                    "kind": "goal",
+                    "label": "Summer trip",
+                    "amountCents": 300000,
+                    "goalId": "goal-trip"
+                  }
+                ],
+                "plan529": null
+              }
+            ]
+          },
+          {
+            "id": "item-529",
+            "institutionName": "Minnesota College Savings Plan",
+            "status": "needs_reauth",
+            "lastSyncedAt": "2026-11-28T19:00:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-529-5521",
+                "name": "Kids 529",
+                "mask": "5521",
+                "type": "investment",
+                "subtype": "529",
+                "shown": true,
+                "balanceCents": 3241000,
+                "availableCents": null,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": {
+                  "growthBp": 600,
+                  "monthlyContributionCents": 25000,
+                  "drawStartMonth": "2031-08",
+                  "drawYears": 4
+                }
+              },
+              {
+                "id": "acc-529-7710",
+                "name": "Sam 529",
+                "mask": "7710",
+                "type": "investment",
+                "subtype": "529",
+                "shown": true,
+                "balanceCents": 1288000,
+                "availableCents": null,
+                "creditLimitCents": null,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          }
+        ],
+        "canManageBanks": true,
+        "syncing": false,
+        "summary": {
+          "title": "3 banks connected",
+          "tone": "attention",
+          "status": "3 of 3 need attention",
+          "detail": null,
+          "accessibilityLabel": "3 banks connected. 3 of 3 need attention",
+          "pinned": [
+            {
+              "id": "item-bcu",
+              "title": "BCU Visa Signature ••4417",
+              "fixLabel": "Fix connection for BCU Visa Signature ••4417"
+            },
+            {
+              "id": "item-sample",
+              "title": "Checking ••0000",
+              "fixLabel": "Fix connection for Checking ••0000"
+            },
+            {
+              "id": "item-529",
+              "title": "Minnesota College Savings Plan",
+              "fixLabel": "Fix connection for Minnesota College Savings Plan"
+            }
+          ],
+          "showFix": true,
+          "ownerNoteCount": 0
+        }
+      },
+      {
+        "name": "one bank",
+        "connections": [
+          {
+            "id": "item-bcu",
+            "institutionName": "Baxter Credit Union",
+            "status": "connected",
+            "lastSyncedAt": "2026-11-28T20:58:00Z",
+            "historyPending": false,
+            "accounts": [
+              {
+                "id": "acc-bcu-4417",
+                "name": "BCU Visa Signature",
+                "mask": "4417",
+                "type": "credit",
+                "subtype": "credit card",
+                "shown": true,
+                "balanceCents": 41238,
+                "availableCents": 458762,
+                "creditLimitCents": 500000,
+                "manualCreditLimitCents": null,
+                "inOverview": true,
+                "balanceUpdatedAt": null,
+                "setAsideCents": 0,
+                "spendableCents": null,
+                "freeToSpendCents": null,
+                "breakdown": null,
+                "plan529": null
+              }
+            ]
+          }
+        ],
+        "canManageBanks": true,
+        "syncing": false,
+        "summary": null
+      }
+    ]
+  },
   "accounts": [
     {
       "account": {

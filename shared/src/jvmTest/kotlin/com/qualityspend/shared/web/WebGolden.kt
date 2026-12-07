@@ -28,6 +28,8 @@ import com.qualityspend.shared.api.RetirementSettingsDto
 import com.qualityspend.shared.display.BudgetStatus
 import com.qualityspend.shared.display.AccountGroup
 import com.qualityspend.shared.display.AccountsDisplay
+import com.qualityspend.shared.prefs.BanksExpandedStore
+import com.qualityspend.shared.prefs.BanksScreen
 import com.qualityspend.shared.display.group
 import com.qualityspend.shared.display.balanceDisplay
 import com.qualityspend.shared.display.connectionDetail
@@ -913,6 +915,57 @@ object WebGolden {
                     put("syncLabel", AccountsDisplay.syncLabel(title)); put("fixLabel", AccountsDisplay.fixLabel(title))
                 })
             }
+        })
+        // The connected banks summary (2+ connections): every field of AccountsDisplay.banksSummary for each case.
+        put("banksSummary", buildJsonObject {
+            put("expandedPrefKey", BanksExpandedStore.PREF_KEY)
+            put("screens", buildJsonArray { BanksScreen.entries.forEach { add(JsonPrimitive(it.id)) } })
+            put("titles", buildJsonArray { listOf(2, 3).forEach { n -> add(buildJsonObject { put("n", n); put("text", AccountsDisplay.banksTitle(n)) }) } })
+            put("attention", buildJsonArray {
+                listOf(1 to 3, 2 to 3, 3 to 3).forEach { (k, n) -> add(buildJsonObject { put("k", k); put("n", n); put("text", AccountsDisplay.banksAttention(k, n)) }) }
+            })
+            val bcu = data.bcu
+            val sample = data.sampleBank
+            val plans = data.plans529
+            val fine = sample.copy(status = ConnectionStatus.Connected, lastSyncedAt = now - 5.minutes)
+            val reauth = ConnectionStatus.NeedsReauth
+            data class BanksCase(val name: String, val connections: List<Connection>, val canManageBanks: Boolean = true, val syncing: Boolean = false)
+            val cases = listOf(
+                BanksCase("two fine", listOf(bcu, fine)),
+                BanksCase("three fine", listOf(bcu, fine, plans)),
+                BanksCase("oldest wins", listOf(bcu, fine.copy(lastSyncedAt = now - 3.hours), plans.copy(lastSyncedAt = now - 30.minutes))),
+                BanksCase("never synced next to fresh", listOf(bcu, fine.copy(lastSyncedAt = null))),
+                BanksCase("not synced yet next to stale", listOf(bcu.copy(lastSyncedAt = now - 3.days), fine.copy(lastSyncedAt = null), plans)),
+                BanksCase("history pending", listOf(bcu, fine.copy(lastSyncedAt = null, historyPending = true), plans)),
+                BanksCase("1 of 3 re-auth, owner", listOf(bcu, sample, plans)),
+                BanksCase("1 of 3 re-auth, member", listOf(bcu, sample, plans), canManageBanks = false),
+                BanksCase("2 of 3 re-auth, owner", listOf(bcu, sample, plans.copy(status = reauth))),
+                BanksCase("2 of 3 re-auth, member", listOf(bcu, sample, plans.copy(status = reauth)), canManageBanks = false),
+                BanksCase("re-auth and syncing", listOf(bcu, sample, plans), syncing = true),
+                BanksCase("all re-auth", listOf(bcu.copy(status = reauth), sample, plans.copy(status = reauth))),
+                BanksCase("one bank", listOf(bcu)),
+            )
+            put("cases", buildJsonArray {
+                cases.forEach { c ->
+                    val wires = c.connections.map { it.toWire().copy(accounts = it.accounts.map { a -> a.wire() }) }
+                    val s = AccountsDisplay.banksSummary(wires.map { it.toDomain() }, c.canManageBanks, c.syncing, now)
+                    add(buildJsonObject {
+                        put("name", c.name)
+                        put("connections", QualitySpendJson.encodeToJsonElement(wires))
+                        put("canManageBanks", c.canManageBanks); put("syncing", c.syncing)
+                        put("summary", s?.let { r ->
+                            buildJsonObject {
+                                put("title", r.title); put("tone", r.tone.name.lowercase()); put("status", r.status); put("detail", r.detail)
+                                put("accessibilityLabel", r.accessibilityLabel)
+                                put("pinned", buildJsonArray {
+                                    r.pinned.forEach { p -> add(buildJsonObject { put("id", p.id); put("title", p.title); put("fixLabel", p.fixLabel) }) }
+                                })
+                                put("showFix", r.showFix); put("ownerNoteCount", r.ownerNoteCount)
+                            }
+                        } ?: JsonNull)
+                    })
+                }
+            })
         })
         // Balance rows and the settings breakdown: the shapes Android words differently (cards, limits, set aside, below $0).
         put("accounts", buildJsonArray {

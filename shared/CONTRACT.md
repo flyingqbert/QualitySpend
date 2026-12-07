@@ -151,6 +151,19 @@ DTOs are in `shared.api` (`QualitySpendApi.bulkUpdate` / `restoreTransactions`).
   as sent and never recomputes them; the local fallback in `setAsideBreakdown` / `freeToSpend` (goal edits not yet
   refreshed, or no server lines) is Android/iOS only. **Intentional exception:** the lines Android shows from `strings_accounts.xml` / `common_sync_fix`
   (fixed, linked, not in Overview, credit used, credit limit helper, Fix's name) must be edited in both places.
+- **Connected banks summary** (2+ connections; Overview's account card and Accounts' Banks section,
+  design/connected-banks/plan.md): `AccountsDisplay.banksSummary(connections, canManageBanks, syncing, now): BanksSummary?`,
+  null for 0 or 1 connection (those screens stay as they are). `BanksSummary(title, tone: BanksTone { Connected, Attention },
+  status, detail, accessibilityLabel, pinned: List<PinnedBank(id, title, fixLabel)>, showFix, ownerNoteCount)`; clients only
+  render it. `title` = `banksTitle(n)` ("3 banks connected"); `status` = `banksAttention(k, n)` ("1 of 3 needs attention",
+  "2 of 3 need attention") when any bank needs re-auth (tone `Attention`), else "Connected". "Needs attention" only ever
+  means needs re-auth. `detail`, first match wins: `syncing` → "syncing…" (Accounts: any bank or Sync all; Overview passes
+  false); then among **Connected** banks only (re-auth banks ignored): any `historyPending` → "syncing history…"; any never
+  synced → "not synced yet"; else the **oldest** `lastSyncedAt` → "synced 3 hours ago" (`Formatters.ago`); no Connected
+  bank → null. `accessibilityLabel` = "title. status" plus ", detail" when there is one. `pinned` = the re-auth banks in
+  the given order (`connectionTitle`, `fixLabel`); `showFix` = `canManageBanks`; `ownerNoteCount` = 0 for an owner, else
+  `pinned.size` (the client picks "it" / "them"). Exported (every field, with the input connections) to
+  `web/test/golden/accounts.json` › `banksSummary`.
 - `POST /v1/transactions/bulk` (`BulkTransactionUpdate`): `ids` **or** `filter: TransactionFilterDto` (the list's filters as a
   body, resolved server-side over visible rows; 1,000 max, 400 `field = "filter"` above); changes `categoryId` (manual),
   `addLabelIds`, `removeLabelIds`, `markReviewed`/`reviewed` (`false` = back to Needs review), `excluded` (409
@@ -547,6 +560,17 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   banks: "Synced 3 new from BCU, but Checking failed: …", "Nothing new from BCU, but …", "BCU needs reconnecting" /
   "2 banks need reconnecting" when every bank needs re-auth; golden `overview.json` › `words.syncOutcomes`). The caller
   aggregates per bank (sync every bank not already `needs_reauth`; a `needs_reauth` answer counts as re-auth, not failure).
+
+## Preferences (`shared.prefs`)
+
+Per-device UI state whose contract is shared; each platform supplies only the storage.
+- `BanksExpandedStore`: whether the connected banks summary is open, per screen (`BanksScreen.Overview` "overview",
+  `BanksScreen.Accounts` "accounts"). `isExpanded(screen): Flow<Boolean>` (false when nothing is stored = collapsed),
+  `suspend setExpanded(screen, expanded)`. Stored as a string set of the open screens' ids under
+  `BanksExpandedStore.PREF_KEY` = "banks_expanded". The flag is the only truth: it isn't cleared when the bank count
+  drops to 1, so 2 → 1 → 2 comes back as it was. `MemoryBanksExpandedStore(initial)` for tests and previews. Android:
+  `AppPreferences` on DataStore; web: `expandedBanks.ts` on localStorage is a port (same key and ids); iOS later:
+  `UserDefaults`.
 
 ## Repositories (`shared.repo`)
 
