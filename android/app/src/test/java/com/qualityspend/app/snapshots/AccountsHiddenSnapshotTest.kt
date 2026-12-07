@@ -70,9 +70,26 @@ class AccountsHiddenSnapshotTest {
 
     /** The sheet's breakdown masked with its Eye; the credit limit editor isn't masked (Checking has none). */
     @Test fun accountSettingsHidden() {
-        val model = accountSettingsModel(AccountSettingsForm(FakeQualitySpendData.ACCOUNT_SAMPLE, ""), connections, goals, hideBalances = true)!!
+        val model = accountSettingsModel(AccountSettingsForm(FakeQualitySpendData.ACCOUNT_SAMPLE, ""), connections, goals, hideBalances = true, today = data.month)!!
         for (look in Look.entries) {
             paparazzi.snap("account_settings_hidden", look) { SheetFrame { AccountSettingsSheet(model, {}, asSheet = false) } }
         }
+    }
+
+    /**
+     * The 529 sheet masked (readout, y labels, summary; the contribution field stays real), then peeked (one Eye for the
+     * chart and summary), and a member's sheet masked (its monthly amount too).
+     */
+    @Test fun plan529Hidden() {
+        val d = FakeQualitySpendData(include529Example = true)
+        fun model(peeking: AccountsPeek?, editable: Boolean = true) = accountSettingsModel(
+            AccountSettingsForm(FakeQualitySpendData.ACCOUNT_KIDS_529, "", readOnly = !editable), d.connections, null, hideBalances = true,
+            peeking = peeking, today = d.month, editable = editable, ownerName = "Matt",
+        )!!
+        fun tall(look: Look) = Phone.copy(screenHeight = if (look == Look.LargeFont) 4000 else 2900)
+        val peek = AccountsPeek.Projection(FakeQualitySpendData.ACCOUNT_KIDS_529)
+        for (look in Look.entries) paparazzi.snap("plan529_hidden", look, tall(look)) { SheetFrame { AccountSettingsSheet(model(null), {}, asSheet = false) } }
+        for (look in Look.entries) paparazzi.snap("plan529_hidden_peek", look, tall(look)) { SheetFrame { AccountSettingsSheet(model(peek), {}, asSheet = false) } }
+        for (look in Look.entries) paparazzi.snap("plan529_hidden_member", look, tall(look)) { SheetFrame { AccountSettingsSheet(model(null, editable = false), {}, asSheet = false) } }
     }
 }

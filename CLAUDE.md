@@ -78,7 +78,8 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
   success `#1E6B45` **only** for Connected and Fully allocated, danger `#B3261E` **only** for
   actions that can't be undone (Delete account: `destructive = true` on `NavigationRow` / `QsPrimaryButton`),
   chart colors (`QsColors.series`, 6 + gray "Other", server-assigned `colorSlot`) **only** for the Budgets spending bar
-  and the squares tying rows to it, and for the Retirement chart, timeline and person squares (`QsColors.person(slot)`). 1px hairlines, radii 12/8/pill,
+  and the squares tying rows to it, and for the Retirement chart, timeline and person squares (`QsColors.person(slot)`).
+  The 529 projection chart uses accent only: accent `#2153C4` for its line and markers, accent-soft `#E6ECFA` for its area (one series; never `QsColors.series`). 1px hairlines, radii 12/8/pill,
   no gradients, no emoji, no heavy shadows. Light and dark themes (≥ 4.5:1 contrast).
 - Use the design system in `ui/designsystem/` (rows, chips, `BudgetProgressRow`, `OptionRow`, sheets, buttons
   with `loadingText`); don't hand-roll look-alikes. Status chips: Needs review = accent-soft + dot;

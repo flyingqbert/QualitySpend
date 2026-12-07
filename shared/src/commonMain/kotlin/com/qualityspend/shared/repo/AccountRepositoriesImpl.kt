@@ -1,6 +1,8 @@
 package com.qualityspend.shared.repo
 
 import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.Plan529
+import com.qualityspend.shared.model.toDto
 import com.qualityspend.shared.api.DevResetRequest
 import com.qualityspend.shared.api.AccountUpdate
 import com.qualityspend.shared.api.ExchangeRequest
@@ -100,8 +102,51 @@ internal class ConnectionsRepositoryImpl(
         coordinator.onClear { _connections.value = Loadable() }
     }
 
-    override suspend fun refresh(): ApiResult<List<Connection>> =
-        _connections.loadFrom(coordinator) { api.connections().map { l -> l.map { it.toDomain() } } }
+    /**
+     * Like `loadFrom`, but the commit goes through [planSaves]: a 529 plan with a save pending, or one that changed on
+     * screen after the fetch started, keeps what's on screen rather than the server's possibly older copy.
+     */
+    override suspend fun refresh(): ApiResult<List<Connection>> {
+        val generation = coordinator.generation
+        val since = planSaves.stamp()
+        _connections.startLoading()
+        val r = api.connections().map { l -> l.map { it.toDomain() } }
+        if (coordinator.generation != generation) return r
+        return when (r) {
+            is ApiResult.Ok -> planSaves.commit(since) { keep ->
+                if (coordinator.generation != generation) return@commit r
+                val onScreen = _connections.value.value.orEmpty().flatMap { it.accounts }.filter { it.id in keep }.associate { it.id to it.plan529 }
+                val merged = if (onScreen.isEmpty()) r.value else r.value.map { c ->
+                    c.copy(accounts = c.accounts.map { a -> if (a.id in onScreen) a.copy(plan529 = onScreen[a.id]) else a })
+                }
+                _connections.loaded(merged)
+                ApiResult.Ok(merged)
+            }
+            is ApiResult.Err -> r.also { _connections.failed(it.error) }
+        }
+    }
+
+    private val planSaves = LatestWinsSaves<Plan529?>()
+
+    // Only the account's plan changes; nothing counted moves, so no reload.
+    override suspend fun setPlan529(accountId: String, plan: Plan529?): ApiResult<Unit> {
+        val account = _connections.value.value?.flatMap { it.accounts }?.firstOrNull { it.id == accountId }
+            ?: return ApiResult.Err(AppError.NotFound())
+        // A sign-out (or joining a family) in between drops the cache: nothing from this save may write into the next one.
+        val generation = coordinator.generation
+        return planSaves.save(
+            key = accountId,
+            value = plan,
+            shown = account.plan529,
+            show = { p -> if (coordinator.generation == generation) setAccount(accountId) { it.copy(plan529 = p) } },
+            send = { p ->
+                api.updateAccount(accountId, if (p == null) AccountUpdate(clearPlan529 = true) else AccountUpdate(plan529 = p.toDto()))
+                    .map { it.toDomain() }
+            },
+            confirmedFrom = { it.plan529 },
+            onConfirmed = { a -> if (coordinator.generation == generation) setAccount(accountId) { a } },
+        )
+    }
 
     override suspend fun createLinkToken(fixItemId: String?, androidPackageName: String?): ApiResult<String> =
         api.linkToken(LinkTokenRequest(fixItemId, androidPackageName)).map { it.linkToken }

@@ -51,10 +51,16 @@ import com.qualityspend.app.ui.designsystem.components.OverByText
 /**
  * One account's settings, from tapping its row: Count in Overview & budgets and (cards and credit lines)
  * a typed-in credit limit. Show in QualitySpend lives in Manage Plaid accounts. Switches apply at once; the limit saves with
- * Save or the keyboard's Done. [asSheet] = false renders the inside inline for snapshots.
+ * Save or the keyboard's Done. 529 accounts start with their Projection ([ProjectionSection]); its draw start grid replaces
+ * the sheet while it's open. A family member's 529 sheet ([AccountSettingsModel.readOnly]) shows the projection only:
+ * no switches at all. [asSheet] = false renders the inside inline for snapshots.
  */
 @Composable
 fun AccountSettingsSheet(model: AccountSettingsModel, onAction: (AccountsAction) -> Unit, asSheet: Boolean = true) {
+    model.plan529?.section?.editor?.let { editor ->
+        DrawStartSheet(model.title, editor, onAction, asSheet)
+        return
+    }
     val close = { onAction(AccountsAction.CloseAccountSettings) }
     FeatureSheet(
         title = model.title,
@@ -65,9 +71,14 @@ fun AccountSettingsSheet(model: AccountSettingsModel, onAction: (AccountsAction)
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             val peekMillis = rememberPeekMillis()
+            model.plan529?.let { plan ->
+                ProjectionSection(plan, onAction, onTogglePeek = { onAction(AccountsAction.TogglePeek(AccountsPeek.Projection(model.accountId), peekMillis)) })
+            }
             model.breakdown?.let { b ->
                 SetAsideBreakdownCard(b, onTogglePeek = { onAction(AccountsAction.TogglePeek(AccountsPeek.Breakdown(model.accountId), peekMillis)) })
             }
+            // A member changes nothing here (projection.md §9.4): not even a disabled switch.
+            if (model.readOnly) return@Column
             QsListCard {
                 QsLabeledSwitch(
                     label = stringResource(R.string.accounts_count_in_overview),

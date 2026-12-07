@@ -172,7 +172,9 @@ fun AccountsScreen(
                         AccountsInQualitySpendCard(
                             state,
                             onManage = if (editable) ({ onAction(AccountsAction.OpenManageAccounts) }) else null,
-                            onOpenAccount = if (editable) ({ onAction(AccountsAction.OpenAccountSettings(it)) }) else null,
+                            // A member opens 529 rows only, to read their projection.
+                            onOpenAccount = if (editable || state.plan529AccountIds.isNotEmpty()) ({ onAction(AccountsAction.OpenAccountSettings(it)) }) else null,
+                            canOpen = { editable || it in state.plan529AccountIds },
                             onTogglePeek = { onAction(AccountsAction.TogglePeek(AccountsPeek.Row(it), peekMillis)) },
                             onToggleGroup = { onAction(AccountsAction.ToggleAccountGroup(it)) },
                         )

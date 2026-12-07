@@ -19,6 +19,7 @@ import com.qualityspend.shared.model.FamilyRole
 import com.qualityspend.shared.model.Label
 import com.qualityspend.shared.model.Me
 import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.Plan529
 import com.qualityspend.shared.model.Retirement
 import com.qualityspend.shared.model.RetirementPerson
 import com.qualityspend.shared.model.RetirementSettings
@@ -48,6 +49,11 @@ class FakeQualitySpendData(
     val includeReauthExample: Boolean = true,
     /** Adds "BCU Checking ••0921" to the BCU connection (one login, two accounts), for "Show in QualitySpend". */
     val includeBcuChecking: Boolean = false,
+    /**
+     * Adds a 529 connection (design/529-projection/projection.md §7.2): "Kids 529 ••5521" with a saved plan ($32,410,
+     * Aug 2031, 4 years, 6%, $250/mo) and "Sam 529 ••7710" without one.
+     */
+    val include529Example: Boolean = false,
 ) {
     val today: LocalDate = LocalDate(2026, 11, 28)
     /** 3:00 pm in Minneapolis. */
@@ -90,7 +96,19 @@ class FakeQualitySpendData(
         historyPending = false,
         accounts = listOf(Account(ACCOUNT_SAMPLE, "Checking", "0000", "depository", "checking", balance = Money(718_407), available = Money(713_407))),
     )
-    val connections: List<Connection> = if (includeReauthExample) listOf(bcu, sampleBank) else listOf(bcu)
+    val kids529Plan = Plan529(growthBp = 600, monthlyContributionCents = 25_000, drawStartMonth = YearMonth(2031, 8), drawYears = 4)
+    val kids529 = Account(ACCOUNT_KIDS_529, "Kids 529", "5521", "investment", "529", balance = Money(3_241_000), plan529 = kids529Plan)
+    val sam529 = Account(ACCOUNT_SAM_529, "Sam 529", "7710", "investment", "529", balance = Money(1_288_000))
+    val plans529 = Connection(
+        id = ITEM_529,
+        institutionName = "Minnesota College Savings Plan",
+        status = ConnectionStatus.Connected,
+        lastSyncedAt = now - 2.hours,
+        historyPending = false,
+        accounts = listOf(kids529, sam529),
+    )
+    val connections: List<Connection> =
+        (if (includeReauthExample) listOf(bcu, sampleBank) else listOf(bcu)) + (if (include529Example) listOf(plans529) else emptyList())
 
     // ---------- Transactions ----------
     private fun txn(
@@ -256,6 +274,9 @@ class FakeQualitySpendData(
         const val ITEM_SAMPLE = "item-sample"
         const val ACCOUNT_BCU = "acc-bcu-4417"
         const val ACCOUNT_SAMPLE = "acc-sample-0000"
+        const val ITEM_529 = "item-529"
+        const val ACCOUNT_KIDS_529 = "acc-529-5521"
+        const val ACCOUNT_SAM_529 = "acc-529-7710"
         const val ACCOUNT_BCU_CHECKING = "acc-bcu-checking-0921"
         const val GOAL_COUCH = "goal-couch"
         const val GOAL_TRIP = "goal-trip"

@@ -1,6 +1,7 @@
 package com.qualityspend.app.snapshots
 
 import androidx.compose.runtime.Composable
+import com.qualityspend.app.ui.designsystem.catalog.CatalogCharts
 import com.qualityspend.app.ui.designsystem.catalog.CatalogFamily
 import com.qualityspend.app.ui.designsystem.catalog.CatalogMonthPicker
 import com.qualityspend.app.ui.designsystem.catalog.CatalogMonthPickerSheet
@@ -25,4 +26,6 @@ class DesignSystemControlsSnapshotTest {
     @Test fun family() = allLooks("ds_family") { CatalogFamily() }
     /** Hide balances: the switch with an icon and PeekButton (Eye / EyeOff). */
     @Test fun privacy() = allLooks("ds_privacy") { CatalogPrivacy() }
+    /** BalanceAreaChart (one accent series, labels shown and hidden), its key, and the month grid's example hint. */
+    @Test fun charts() = allLooks("ds_charts") { CatalogCharts() }
 }

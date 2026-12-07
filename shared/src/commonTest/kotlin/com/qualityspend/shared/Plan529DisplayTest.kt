@@ -160,3 +160,34 @@ class Plan529InputTest {
         assertEquals("1,250.50", Plan529Input.contributionText(125_050))
     }
 }
+
+class Plan529SectionTest {
+    private val today = YearMonth(2026, 12)
+    private val saved = Plan529(600, 25_000, YearMonth(2031, 8), 4)
+
+    @Test fun `owner, member and not-a-529`() {
+        val owner = Plan529Display.section(true, saved, editable = true, ownerName = "Matt", today = today)!!
+        assertTrue(owner.showView); assertFalse(owner.showSetupButton); assertEquals("250", owner.contributionText)
+        val example = Plan529Display.section(true, null, editable = true, ownerName = "Matt", today = today)!!
+        assertTrue(example.showSetupButton); assertNull(example.chartPlan); assertNull(example.inputs)
+        val member = Plan529Display.section(true, saved, editable = false, ownerName = "Matt", today = today)!!
+        assertTrue(member.showMemberValues); assertNull(member.inputs); assertEquals("Only Matt can change this plan.", member.memberNote)
+        val memberNone = Plan529Display.section(true, null, editable = false, ownerName = "Matt", today = today)!!
+        assertFalse(memberNone.showView); assertEquals("No projection yet. Matt can set one up on this account.", memberNone.notSavedText)
+        assertNull(Plan529Display.section(false, saved, editable = true, ownerName = "Matt", today = today))
+    }
+
+    @Test fun `years limits, live edits and the editor`() {
+        val one = Plan529Display.section(true, saved.copy(drawYears = 1), true, null, today)!!
+        assertFalse(one.canFewerYears); assertTrue(one.canMoreYears)
+        val ten = Plan529Display.section(true, saved.copy(drawYears = 10), true, null, today)!!
+        assertTrue(ten.canFewerYears); assertFalse(ten.canMoreYears)
+        val live = Plan529Display.section(true, saved, true, null, today, com.qualityspend.shared.display.Plan529Edits(growthDragBp = 950, contributionText = "1,250.50"))!!
+        assertEquals(saved.copy(growthBp = 950, monthlyContributionCents = 125_050), live.chartPlan)
+        val failed = Plan529Display.section(true, saved, true, null, today, com.qualityspend.shared.display.Plan529Edits(contributionText = "400", contributionError = "x"))!!
+        assertEquals(saved, failed.chartPlan); assertEquals("400", failed.contributionText)
+        val editor = Plan529Display.section(true, null, true, null, today, com.qualityspend.shared.display.Plan529Edits(drawStartOpen = true))!!.editor!!
+        assertEquals(YearMonth(2036, 8), editor.hint); assertNull(editor.selected); assertEquals(YearMonth(2016, 12), editor.rangeStart); assertEquals(YearMonth(2066, 12), editor.rangeEnd)
+        assertNull(Plan529Display.section(true, saved, false, null, today, com.qualityspend.shared.display.Plan529Edits(drawStartOpen = true))!!.editor)
+    }
+}

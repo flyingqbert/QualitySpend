@@ -8091,6 +8091,610 @@
       "text": "-$45.1K"
     }
   ],
+  "sections": [
+    {
+      "id": "owner saved",
+      "isPlan529": true,
+      "plan": {
+        "growthBp": 600,
+        "monthlyContributionCents": 25000,
+        "drawStartMonth": "2031-08",
+        "drawYears": 4
+      },
+      "editable": true,
+      "ownerName": "Matt",
+      "today": "2026-12",
+      "edits": {
+        "growthDragBp": null,
+        "contributionText": null,
+        "contributionError": null,
+        "drawStartOpen": false
+      },
+      "section": {
+        "editable": true,
+        "saved": true,
+        "showView": true,
+        "chartPlan": {
+          "growthBp": 600,
+          "monthlyContributionCents": 25000,
+          "drawStartMonth": "2031-08",
+          "drawYears": 4
+        },
+        "notSavedText": null,
+        "showSetupButton": false,
+        "showMemberValues": false,
+        "memberNote": null,
+        "inputs": {
+          "drawStart": "Aug 2031",
+          "drawStartSpoken": "Draws start, August 2031",
+          "years": "4",
+          "yearsSpoken": "4 years",
+          "growth": "6%",
+          "growthSpoken": "6% a year growth",
+          "growthMin": "0%",
+          "growthMax": "12%",
+          "growthNote": "of 12%",
+          "contribution": "250"
+        },
+        "growthBp": 600,
+        "canFewerYears": true,
+        "canMoreYears": true,
+        "contributionText": "250",
+        "contributionError": null,
+        "editor": null
+      }
+    },
+    {
+      "id": "owner not saved",
+      "isPlan529": true,
+      "plan": null,
+      "editable": true,
+      "ownerName": "Matt",
+      "today": "2026-12",
+      "edits": {
+        "growthDragBp": null,
+        "contributionText": null,
+        "contributionError": null,
+        "drawStartOpen": false
+      },
+      "section": {
+        "editable": true,
+        "saved": false,
+        "showView": true,
+        "chartPlan": null,
+        "notSavedText": null,
+        "showSetupButton": true,
+        "showMemberValues": false,
+        "memberNote": null,
+        "inputs": null,
+        "growthBp": 600,
+        "canFewerYears": false,
+        "canMoreYears": false,
+        "contributionText": "",
+        "contributionError": null,
+        "editor": null
+      }
+    },
+    {
+      "id": "member saved",
+      "isPlan529": true,
+      "plan": {
+        "growthBp": 600,
+        "monthlyContributionCents": 25000,
+        "drawStartMonth": "2031-08",
+        "drawYears": 4
+      },
+      "editable": false,
+      "ownerName": "Matt",
+      "today": "2026-12",
+      "edits": {
+        "growthDragBp": null,
+        "contributionText": null,
+        "contributionError": null,
+        "drawStartOpen": false
+      },
+      "section": {
+        "editable": false,
+        "saved": true,
+        "showView": true,
+        "chartPlan": {
+          "growthBp": 600,
+          "monthlyContributionCents": 25000,
+          "drawStartMonth": "2031-08",
+          "drawYears": 4
+        },
+        "notSavedText": null,
+        "showSetupButton": false,
+        "showMemberValues": true,
+        "memberNote": "Only Matt can change this plan.",
+        "inputs": null,
+        "growthBp": 600,
+        "canFewerYears": true,
+        "canMoreYears": true,
+        "contributionText": "",
+        "contributionError": null,
+        "editor": null
+      }
+    },
+    {
+      "id": "member not saved",
+      "isPlan529": true,
+      "plan": null,
+      "editable": false,
+      "ownerName": "Matt",
+      "today": "2026-12",
+      "edits": {
+        "growthDragBp": null,
+        "contributionText": null,
+        "contributionError": null,
+        "drawStartOpen": false
+      },
+      "section": {
+        "editable": false,
+        "saved": false,
+        "showView": false,
+        "chartPlan": null,
+        "notSavedText": "No projection yet. Matt can set one up on this account.",
+        "showSetupButton": false,
+        "showMemberValues": false,
+        "memberNote": null,
+        "inputs": null,
+        "growthBp": 600,
+        "canFewerYears": false,
+        "canMoreYears": false,
+        "contributionText": "",
+        "contributionError": null,
+        "editor": null
+      }
+    },
+    {
+      "id": "member not saved, owner unknown",
+      "isPlan529": true,
+      "plan": null,
+      "editable": false,
+      "ownerName": null,
+      "today": "2026-12",
+      "edits": {
+        "growthDragBp": null,
+        "contributionText": null,
+        "contributionError": null,
+        "drawStartOpen": false
+      },
+      "section": {
+        "editable": false,
+        "saved": false,
+        "showView": false,
+        "chartPlan": null,
+        "notSavedText": "No projection yet. The family owner can set one up on this account.",
+        "showSetupButton": false,
+        "showMemberValues": false,
+        "memberNote": null,
+        "inputs": null,
+        "growthBp": 600,
+        "canFewerYears": false,
+        "canMoreYears": false,
+        "contributionText": "",
+        "contributionError": null,
+        "editor": null
+      }
+    },
+    {
+      "id": "not a 529",
+      "isPlan529": false,
+      "plan": {
+        "growthBp": 600,
+        "monthlyContributionCents": 25000,
+        "drawStartMonth": "2031-08",
+        "drawYears": 4
+      },
+      "editable": true,
+      "ownerName": "Matt",
+      "today": "2026-12",
+      "edits": {
+        "growthDragBp": null,
+        "contributionText": null,
+        "contributionError": null,
+        "drawStartOpen": false
+      },
+      "section": null
+    },
+    {
+      "id": "1 year",
+      "isPlan529": true,
+      "plan": {
+        "growthBp": 600,
+        "monthlyContributionCents": 25000,
+        "drawStartMonth": "2031-08",
+        "drawYears": 1
+      },
+      "editable": true,
+      "ownerName": "Matt",
+      "today": "2026-12",
+      "edits": {
+        "growthDragBp": null,
+        "contributionText": null,
+        "contributionError": null,
+        "drawStartOpen": false
+      },
+      "section": {
+        "editable": true,
+        "saved": true,
+        "showView": true,
+        "chartPlan": {
+          "growthBp": 600,
+          "monthlyContributionCents": 25000,
+          "drawStartMonth": "2031-08",
+          "drawYears": 1
+        },
+        "notSavedText": null,
+        "showSetupButton": false,
+        "showMemberValues": false,
+        "memberNote": null,
+        "inputs": {
+          "drawStart": "Aug 2031",
+          "drawStartSpoken": "Draws start, August 2031",
+          "years": "1",
+          "yearsSpoken": "1 year",
+          "growth": "6%",
+          "growthSpoken": "6% a year growth",
+          "growthMin": "0%",
+          "growthMax": "12%",
+          "growthNote": "of 12%",
+          "contribution": "250"
+        },
+        "growthBp": 600,
+        "canFewerYears": false,
+        "canMoreYears": true,
+        "contributionText": "250",
+        "contributionError": null,
+        "editor": null
+      }
+    },
+    {
+      "id": "10 years",
+      "isPlan529": true,
+      "plan": {
+        "growthBp": 600,
+        "monthlyContributionCents": 25000,
+        "drawStartMonth": "2031-08",
+        "drawYears": 10
+      },
+      "editable": true,
+      "ownerName": "Matt",
+      "today": "2026-12",
+      "edits": {
+        "growthDragBp": null,
+        "contributionText": null,
+        "contributionError": null,
+        "drawStartOpen": false
+      },
+      "section": {
+        "editable": true,
+        "saved": true,
+        "showView": true,
+        "chartPlan": {
+          "growthBp": 600,
+          "monthlyContributionCents": 25000,
+          "drawStartMonth": "2031-08",
+          "drawYears": 10
+        },
+        "notSavedText": null,
+        "showSetupButton": false,
+        "showMemberValues": false,
+        "memberNote": null,
+        "inputs": {
+          "drawStart": "Aug 2031",
+          "drawStartSpoken": "Draws start, August 2031",
+          "years": "10",
+          "yearsSpoken": "10 years",
+          "growth": "6%",
+          "growthSpoken": "6% a year growth",
+          "growthMin": "0%",
+          "growthMax": "12%",
+          "growthNote": "of 12%",
+          "contribution": "250"
+        },
+        "growthBp": 600,
+        "canFewerYears": true,
+        "canMoreYears": false,
+        "contributionText": "250",
+        "contributionError": null,
+        "editor": null
+      }
+    },
+    {
+      "id": "dragging and typing",
+      "isPlan529": true,
+      "plan": {
+        "growthBp": 600,
+        "monthlyContributionCents": 25000,
+        "drawStartMonth": "2031-08",
+        "drawYears": 4
+      },
+      "editable": true,
+      "ownerName": "Matt",
+      "today": "2026-12",
+      "edits": {
+        "growthDragBp": 950,
+        "contributionText": "1,250.50",
+        "contributionError": null,
+        "drawStartOpen": false
+      },
+      "section": {
+        "editable": true,
+        "saved": true,
+        "showView": true,
+        "chartPlan": {
+          "growthBp": 950,
+          "monthlyContributionCents": 125050,
+          "drawStartMonth": "2031-08",
+          "drawYears": 4
+        },
+        "notSavedText": null,
+        "showSetupButton": false,
+        "showMemberValues": false,
+        "memberNote": null,
+        "inputs": {
+          "drawStart": "Aug 2031",
+          "drawStartSpoken": "Draws start, August 2031",
+          "years": "4",
+          "yearsSpoken": "4 years",
+          "growth": "9.5%",
+          "growthSpoken": "9.5% a year growth",
+          "growthMin": "0%",
+          "growthMax": "12%",
+          "growthNote": "of 12%",
+          "contribution": "1,250.50"
+        },
+        "growthBp": 950,
+        "canFewerYears": true,
+        "canMoreYears": true,
+        "contributionText": "1,250.50",
+        "contributionError": null,
+        "editor": null
+      }
+    },
+    {
+      "id": "typed with an error",
+      "isPlan529": true,
+      "plan": {
+        "growthBp": 600,
+        "monthlyContributionCents": 25000,
+        "drawStartMonth": "2031-08",
+        "drawYears": 4
+      },
+      "editable": true,
+      "ownerName": "Matt",
+      "today": "2026-12",
+      "edits": {
+        "growthDragBp": null,
+        "contributionText": "400",
+        "contributionError": "Couldn't save.",
+        "drawStartOpen": false
+      },
+      "section": {
+        "editable": true,
+        "saved": true,
+        "showView": true,
+        "chartPlan": {
+          "growthBp": 600,
+          "monthlyContributionCents": 25000,
+          "drawStartMonth": "2031-08",
+          "drawYears": 4
+        },
+        "notSavedText": null,
+        "showSetupButton": false,
+        "showMemberValues": false,
+        "memberNote": null,
+        "inputs": {
+          "drawStart": "Aug 2031",
+          "drawStartSpoken": "Draws start, August 2031",
+          "years": "4",
+          "yearsSpoken": "4 years",
+          "growth": "6%",
+          "growthSpoken": "6% a year growth",
+          "growthMin": "0%",
+          "growthMax": "12%",
+          "growthNote": "of 12%",
+          "contribution": "250"
+        },
+        "growthBp": 600,
+        "canFewerYears": true,
+        "canMoreYears": true,
+        "contributionText": "400",
+        "contributionError": "Couldn't save.",
+        "editor": null
+      }
+    },
+    {
+      "id": "typed invalid",
+      "isPlan529": true,
+      "plan": {
+        "growthBp": 600,
+        "monthlyContributionCents": 25000,
+        "drawStartMonth": "2031-08",
+        "drawYears": 4
+      },
+      "editable": true,
+      "ownerName": "Matt",
+      "today": "2026-12",
+      "edits": {
+        "growthDragBp": null,
+        "contributionText": "12.345",
+        "contributionError": null,
+        "drawStartOpen": false
+      },
+      "section": {
+        "editable": true,
+        "saved": true,
+        "showView": true,
+        "chartPlan": {
+          "growthBp": 600,
+          "monthlyContributionCents": 25000,
+          "drawStartMonth": "2031-08",
+          "drawYears": 4
+        },
+        "notSavedText": null,
+        "showSetupButton": false,
+        "showMemberValues": false,
+        "memberNote": null,
+        "inputs": {
+          "drawStart": "Aug 2031",
+          "drawStartSpoken": "Draws start, August 2031",
+          "years": "4",
+          "yearsSpoken": "4 years",
+          "growth": "6%",
+          "growthSpoken": "6% a year growth",
+          "growthMin": "0%",
+          "growthMax": "12%",
+          "growthNote": "of 12%",
+          "contribution": "250"
+        },
+        "growthBp": 600,
+        "canFewerYears": true,
+        "canMoreYears": true,
+        "contributionText": "12.345",
+        "contributionError": null,
+        "editor": null
+      }
+    },
+    {
+      "id": "editor, saved",
+      "isPlan529": true,
+      "plan": {
+        "growthBp": 600,
+        "monthlyContributionCents": 25000,
+        "drawStartMonth": "2031-08",
+        "drawYears": 4
+      },
+      "editable": true,
+      "ownerName": "Matt",
+      "today": "2026-12",
+      "edits": {
+        "growthDragBp": null,
+        "contributionText": null,
+        "contributionError": null,
+        "drawStartOpen": true
+      },
+      "section": {
+        "editable": true,
+        "saved": true,
+        "showView": true,
+        "chartPlan": {
+          "growthBp": 600,
+          "monthlyContributionCents": 25000,
+          "drawStartMonth": "2031-08",
+          "drawYears": 4
+        },
+        "notSavedText": null,
+        "showSetupButton": false,
+        "showMemberValues": false,
+        "memberNote": null,
+        "inputs": {
+          "drawStart": "Aug 2031",
+          "drawStartSpoken": "Draws start, August 2031",
+          "years": "4",
+          "yearsSpoken": "4 years",
+          "growth": "6%",
+          "growthSpoken": "6% a year growth",
+          "growthMin": "0%",
+          "growthMax": "12%",
+          "growthNote": "of 12%",
+          "contribution": "250"
+        },
+        "growthBp": 600,
+        "canFewerYears": true,
+        "canMoreYears": true,
+        "contributionText": "250",
+        "contributionError": null,
+        "editor": {
+          "selected": "2031-08",
+          "initialYear": 2031,
+          "hint": null,
+          "rangeStart": "2016-12",
+          "rangeEnd": "2066-12"
+        }
+      }
+    },
+    {
+      "id": "editor, not saved",
+      "isPlan529": true,
+      "plan": null,
+      "editable": true,
+      "ownerName": "Matt",
+      "today": "2026-12",
+      "edits": {
+        "growthDragBp": null,
+        "contributionText": null,
+        "contributionError": null,
+        "drawStartOpen": true
+      },
+      "section": {
+        "editable": true,
+        "saved": false,
+        "showView": true,
+        "chartPlan": null,
+        "notSavedText": null,
+        "showSetupButton": true,
+        "showMemberValues": false,
+        "memberNote": null,
+        "inputs": null,
+        "growthBp": 600,
+        "canFewerYears": false,
+        "canMoreYears": false,
+        "contributionText": "",
+        "contributionError": null,
+        "editor": {
+          "selected": null,
+          "initialYear": 2036,
+          "hint": "2036-08",
+          "rangeStart": "2016-12",
+          "rangeEnd": "2066-12"
+        }
+      }
+    },
+    {
+      "id": "member never gets the editor",
+      "isPlan529": true,
+      "plan": {
+        "growthBp": 600,
+        "monthlyContributionCents": 25000,
+        "drawStartMonth": "2031-08",
+        "drawYears": 4
+      },
+      "editable": false,
+      "ownerName": "Matt",
+      "today": "2026-12",
+      "edits": {
+        "growthDragBp": null,
+        "contributionText": null,
+        "contributionError": null,
+        "drawStartOpen": true
+      },
+      "section": {
+        "editable": false,
+        "saved": true,
+        "showView": true,
+        "chartPlan": {
+          "growthBp": 600,
+          "monthlyContributionCents": 25000,
+          "drawStartMonth": "2031-08",
+          "drawYears": 4
+        },
+        "notSavedText": null,
+        "showSetupButton": false,
+        "showMemberValues": true,
+        "memberNote": "Only Matt can change this plan.",
+        "inputs": null,
+        "growthBp": 600,
+        "canFewerYears": true,
+        "canMoreYears": true,
+        "contributionText": "",
+        "contributionError": null,
+        "editor": null
+      }
+    }
+  ],
   "notes": {
     "notSavedMatt": "No projection yet. Matt can set one up on this account.",
     "notSavedUnknown": "No projection yet. The family owner can set one up on this account.",

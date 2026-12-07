@@ -453,6 +453,40 @@ fun CatalogPrivacy() = CatalogPage("Hide balances") {
     }
 }
 
+/**
+ * BalanceAreaChart (Retirement's stacked bands; the 529 projection's one accent series) with its key, shown and with
+ * Hide balances' blank value labels (`yLabelChars` keeps the plot where it was), and MonthGridPicker's example hint.
+ */
+@Composable
+fun CatalogCharts() = CatalogPage("Charts") {
+    val c = QsTheme.colors
+    val x = (0..8).map { it.toFloat() }
+    val tops = listOf(20f, 26f, 33f, 41f, 50f, 38f, 26f, 13f, 0f)
+    val series = listOf(com.qualityspend.app.ui.designsystem.components.BalanceSeries(tops, line = c.accent, fill = c.accentSoft))
+    val markers = listOf(
+        com.qualityspend.app.ui.designsystem.components.BalanceMarker(0f, 20f, c.accent, filled = false),
+        com.qualityspend.app.ui.designsystem.components.BalanceMarker(4f, 50f, c.accent, filled = true),
+    )
+    val xTicks = listOf(com.qualityspend.app.ui.designsystem.components.ChartTick(0f, "2026"), com.qualityspend.app.ui.designsystem.components.ChartTick(8f, "2034"))
+    for (hidden in listOf(false, true)) {
+        Caption(if (hidden) "Value labels hidden (same plot width)" else "One accent series with markers")
+        com.qualityspend.app.ui.designsystem.components.QsCard {
+            com.qualityspend.app.ui.designsystem.components.BalanceAreaChart(
+                x = x, series = series, yMax = 60f,
+                yTicks = listOf(0, 20, 40, 60).map { com.qualityspend.app.ui.designsystem.components.ChartTick(it.toFloat(), if (hidden) "" else "\$${it}K") },
+                xTicks = xTicks, xTicksLarge = xTicks, description = "Projected balance", scrub = null, onScrub = {},
+                markers = markers, yLabelChars = 5,
+            )
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                com.qualityspend.app.ui.designsystem.components.ChartKeyItem("Today") { com.qualityspend.app.ui.designsystem.components.MarkerDot(filled = false) }
+                com.qualityspend.app.ui.designsystem.components.ChartKeyItem("Draws start") { com.qualityspend.app.ui.designsystem.components.MarkerDot(filled = true) }
+            }
+        }
+    }
+    Caption("Month grid with an example hint (not selected)")
+    MonthGridPicker(selected = null, onPick = {}, initialYear = 2036, hint = YearMonth(2036, 8), hintLabel = "Example")
+}
+
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P1() = QualitySpendTheme { CatalogButtons() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P2() = QualitySpendTheme { CatalogChips() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P3() = QualitySpendTheme { CatalogRows() }
@@ -466,3 +500,4 @@ fun CatalogPrivacy() = CatalogPage("Hide balances") {
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P11() = QualitySpendTheme { CatalogStepper() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P12() = QualitySpendTheme { CatalogFamily() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P13() = QualitySpendTheme { CatalogPrivacy() }
+@Preview(widthDp = 390, heightDp = 844) @Composable private fun P14() = QualitySpendTheme { CatalogCharts() }

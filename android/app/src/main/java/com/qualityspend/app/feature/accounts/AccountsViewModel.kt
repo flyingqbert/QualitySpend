@@ -31,6 +31,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import com.qualityspend.shared.display.BulkSignOut
 import com.qualityspend.shared.display.bulkSignOutDone
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.yearMonth
+import com.qualityspend.shared.display.AccountGroup
+import com.qualityspend.shared.display.group
+import com.qualityspend.shared.model.Account
+import com.qualityspend.shared.model.Plan529
+import com.qualityspend.shared.model.Plan529Input
+import com.qualityspend.shared.model.Plan529Math
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -117,8 +125,17 @@ class AccountsViewModel(
                 deletesFamilyData = fam.value?.deleteAccountDeletesFamilyData == true,
                 memberOf = if (member) me?.familyOwnerName ?: fam.value?.owner?.displayName.orEmpty() else null,
             ),
-            accountSettingsForm = l.accountSettingsForm?.takeIf { caps.canEditAccountSettings },
-            accountSettings = l.accountSettingsForm?.takeIf { caps.canEditAccountSettings }?.let { accountSettingsModel(it, connections.connections.value.value.orEmpty(), m.goals, m.hide, m.peeking) },
+            accountSettingsForm = l.accountSettingsForm?.takeIf { caps.canEditAccountSettings || it.readOnly },
+            // A member only ever gets a 529 account's read-only sheet (the model is null for anything else).
+            accountSettings = l.accountSettingsForm?.takeIf { caps.canEditAccountSettings || it.readOnly }?.let {
+                accountSettingsModel(
+                    it, connections.connections.value.value.orEmpty(), m.goals, m.hide, m.peeking,
+                    // Read on every emission, so a month rolling over while the sheet is open moves the projection.
+                    today = clock.today().yearMonth,
+                    editable = caps.canEditAccountSettings,
+                    ownerName = me?.familyOwnerName ?: fam.value?.owner?.displayName,
+                )
+            },
             message = l.message ?: p.message,
         )
     }.stateIn(
@@ -176,7 +193,7 @@ class AccountsViewModel(
             AccountsAction.ConfirmSignOut -> confirmSignOut()
             AccountsAction.OpenManageAccounts -> if (capabilities.canEditAccountSettings) local.update { it.copy(manageAccountsOpen = true) }
             AccountsAction.CloseManageAccounts -> local.update { it.copy(manageAccountsOpen = false) }
-            is AccountsAction.SetAccountShown -> setAccountShown(action.accountId, action.shown)
+            is AccountsAction.SetAccountShown -> if (capabilities.canEditAccountSettings) setAccountShown(action.accountId, action.shown)
             AccountsAction.OpenDeleteAccount -> local.update { it.copy(deleteAccount = DeleteAccountForm()) }
             AccountsAction.CloseDeleteAccount -> local.update { if (it.deleteAccount?.deleting == true) it else it.copy(deleteAccount = null) }
             AccountsAction.ConfirmDeleteAccount -> confirmDeleteAccount()
@@ -185,25 +202,116 @@ class AccountsViewModel(
             is AccountsAction.EditDevReset -> local.update { if (it.devReset?.running == true) it else it.copy(devReset = action.form) }
             AccountsAction.ConfirmDevReset -> devReset()
             is AccountsAction.OpenAccountSettings -> {
-                if (!capabilities.canEditAccountSettings) return
                 val account = connections.connections.value.value.orEmpty().flatMap { it.accounts }.firstOrNull { it.id == action.accountId } ?: return
-                local.update { it.copy(accountSettingsForm = AccountSettingsForm(account.id, account.manualCreditLimit?.toPlainString().orEmpty())) }
+                val owner = capabilities.canEditAccountSettings
+                // Members open 529 rows only, read-only (projection.md §9.4).
+                if (!owner && account.group != AccountGroup.Plans529) return
+                local.update { it.copy(accountSettingsForm = AccountSettingsForm(account.id, account.manualCreditLimit?.toPlainString().orEmpty(), readOnly = !owner)) }
             }
             AccountsAction.CloseAccountSettings -> {
+                // Closing the sheet blurs the contribution field: a valid typed amount saves, an invalid one is dropped.
+                commitContribution(closing = true)
                 local.update { it.copy(accountSettingsForm = null) }
-                // A peeked breakdown hides again with its sheet, so reopening the sheet starts masked.
-                if (peek.peeking.value is AccountsPeek.Breakdown) peek.maskAll()
+                // A peeked breakdown or projection hides again with its sheet, so reopening the sheet starts masked.
+                if (peek.peeking.value is AccountsPeek.Breakdown || peek.peeking.value is AccountsPeek.Projection) peek.maskAll()
             }
-            is AccountsAction.SetAccountInOverview -> viewModelScope.launch {
+            is AccountsAction.SetAccountInOverview -> if (capabilities.canEditAccountSettings) viewModelScope.launch {
                 val r = connections.setAccountInOverview(action.accountId, action.inOverview)
                 if (r is ApiResult.Err) local.update { it.copy(message = UiMessage.error(r.error.message)) }
             }
-            is AccountsAction.EditCreditLimit -> local.update { it.copy(accountSettingsForm = it.accountSettingsForm?.copy(limitText = action.text, limitError = null)) }
-            AccountsAction.SaveCreditLimit -> saveCreditLimit()
-            AccountsAction.ClearCreditLimit -> saveCreditLimit(clear = true)
+            is AccountsAction.EditCreditLimit -> if (capabilities.canEditAccountSettings) {
+                local.update { it.copy(accountSettingsForm = it.accountSettingsForm?.copy(limitText = action.text, limitError = null)) }
+            }
+            AccountsAction.SaveCreditLimit -> if (capabilities.canEditAccountSettings) saveCreditLimit()
+            AccountsAction.ClearCreditLimit -> if (capabilities.canEditAccountSettings) saveCreditLimit(clear = true)
+            AccountsAction.TogglePlanTable -> local.update { it.copy(accountSettingsForm = it.accountSettingsForm?.let { f -> f.copy(showPlanTable = !f.showPlanTable) }) }
+            AccountsAction.OpenDrawStart -> editPlanForm { it.copy(drawStartOpen = true) }
+            AccountsAction.CloseDrawStart -> editPlanForm { it.copy(drawStartOpen = false) }
+            is AccountsAction.PickDrawStart -> pickDrawStart(action.month)
+            is AccountsAction.StepDrawYears -> {
+                val plan = planAccount()?.plan529 ?: return
+                val years = (plan.drawYears + action.delta).coerceIn(Plan529Math.DRAW_YEARS_MIN, Plan529Math.DRAW_YEARS_MAX)
+                if (years != plan.drawYears) savePlan(plan.copy(drawYears = years))
+            }
+            is AccountsAction.DragGrowth -> editPlanForm { it.copy(growthDragBp = action.bp.coerceIn(0, Plan529Math.GROWTH_MAX_BP)) }
+            AccountsAction.ReleaseGrowth -> {
+                val bp = local.value.accountSettingsForm?.growthDragBp ?: return
+                val plan = planAccount()?.plan529
+                if (plan != null && bp != plan.growthBp) savePlan(plan.copy(growthBp = bp))
+                editPlanForm { it.copy(growthDragBp = null) }
+            }
+            is AccountsAction.EditContribution -> editPlanForm { it.copy(contributionText = action.text, contributionError = null) }
+            AccountsAction.CommitContribution -> commitContribution()
             AccountsAction.MessageShown -> {
                 local.update { it.copy(message = null) }
                 plaid.messageShown()
+            }
+        }
+    }
+
+    // ---- 529 projection ----
+
+    /** The open sheet's account, if the owner has it open and it's a 529 (members never edit). */
+    private fun planAccount(): Account? {
+        val form = local.value.accountSettingsForm ?: return null
+        if (form.readOnly || !capabilities.canEditAccountSettings) return null
+        return connections.connections.value.value.orEmpty().flatMap { it.accounts }
+            .firstOrNull { it.id == form.accountId && it.group == AccountGroup.Plans529 }
+    }
+
+    private fun editPlanForm(f: (AccountSettingsForm) -> AccountSettingsForm) {
+        if (planAccount() == null) return
+        local.update { l -> l.copy(accountSettingsForm = l.accountSettingsForm?.let(f)) }
+    }
+
+    /** First setup saves the default plan with the picked month; later picks change only the month. Back to the sheet. */
+    private fun pickDrawStart(month: YearMonth) {
+        val account = planAccount() ?: return
+        val today = clock.today().yearMonth
+        if (month !in Plan529Math.drawStartRange(today)) return
+        editPlanForm { it.copy(drawStartOpen = false) }
+        val plan = account.plan529?.copy(drawStartMonth = month) ?: Plan529Math.defaultPlan(month)
+        if (plan != account.plan529) savePlan(plan)
+    }
+
+    /**
+     * Keyboard Done or blur: a valid amount that differs from the saved one saves; an invalid one shows its error (or,
+     * [closing] the sheet, is dropped).
+     */
+    private fun commitContribution(closing: Boolean = false) {
+        val form = local.value.accountSettingsForm ?: return
+        val text = form.contributionText ?: return
+        val plan = planAccount()?.plan529 ?: return
+        if (form.contributionError != null && !closing) return
+        val parsed = Plan529Input.parseContribution(text)
+        val cents = parsed.cents
+        when {
+            cents == null -> if (!closing) editPlanForm { it.copy(contributionError = parsed.error) }
+            cents == plan.monthlyContributionCents -> editPlanForm { it.copy(contributionText = null, contributionError = null) }
+            else -> {
+                // Back to showing the saved amount (the optimistic plan already holds the new one).
+                editPlanForm { it.copy(contributionText = null, contributionError = null) }
+                savePlan(plan.copy(monthlyContributionCents = cents), typed = text)
+            }
+        }
+    }
+
+    /**
+     * Optimistic, serialized, latest-wins in the repository. A failure that rolled back says why (`.message`); a typed
+     * amount that failed comes back into the field with the same words until it's edited.
+     */
+    private fun savePlan(plan: Plan529, typed: String? = null) {
+        val accountId = local.value.accountSettingsForm?.accountId ?: return
+        viewModelScope.launch {
+            val r = connections.setPlan529(accountId, plan)
+            if (r is ApiResult.Err) {
+                local.update { l ->
+                    val f = l.accountSettingsForm?.takeIf { it.accountId == accountId && typed != null && it.contributionText == null }
+                    l.copy(
+                        message = UiMessage.error(r.error.message),
+                        accountSettingsForm = f?.copy(contributionText = typed, contributionError = r.error.message) ?: l.accountSettingsForm,
+                    )
+                }
             }
         }
     }

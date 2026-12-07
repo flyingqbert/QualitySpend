@@ -45,6 +45,7 @@ import com.qualityspend.app.feature.common.asString
 import com.qualityspend.app.ui.designsystem.components.EmptyState
 import com.qualityspend.app.ui.designsystem.components.ErrorState
 import com.qualityspend.app.ui.designsystem.components.InlineErrorBanner
+import com.qualityspend.app.ui.designsystem.components.ChartKeyItem
 import com.qualityspend.app.ui.designsystem.components.MarkerDot
 import com.qualityspend.app.ui.designsystem.components.NavigationRow
 import com.qualityspend.app.ui.designsystem.components.PersonSwatch
@@ -177,9 +178,9 @@ private fun RetirementChartCard(item: Hideable<RetirementChartModel>, showTable:
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                chart.names.forEachIndexed { i, name -> KeyItem(name) { PersonSwatch(chart.slots[i]) } }
-                KeyItem(stringResource(R.string.retirement_chart_stops)) { MarkerDot(filled = false) }
-                KeyItem(stringResource(R.string.retirement_chart_draws)) { MarkerDot(filled = true) }
+                chart.names.forEachIndexed { i, name -> ChartKeyItem(name) { PersonSwatch(chart.slots[i]) } }
+                ChartKeyItem(stringResource(R.string.retirement_chart_stops)) { MarkerDot(filled = false) }
+                ChartKeyItem(stringResource(R.string.retirement_chart_draws)) { MarkerDot(filled = true) }
             }
             QsTextButton(
                 stringResource(if (showTable) R.string.retirement_chart_hide_table else R.string.retirement_chart_table),
@@ -189,14 +190,6 @@ private fun RetirementChartCard(item: Hideable<RetirementChartModel>, showTable:
             )
         }
         if (showTable) RetirementChartTable(chart.table, Modifier.padding(bottom = 8.dp))
-    }
-}
-
-@Composable
-private fun KeyItem(label: String, mark: @Composable () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        mark()
-        Text(label, style = QsTheme.type.caption, color = QsTheme.colors.muted)
     }
 }
 

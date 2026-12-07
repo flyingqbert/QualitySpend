@@ -484,3 +484,103 @@ export const plan529NotSavedMember = (ownerName: string | null) => `No projectio
 
 /** "Only Matt can change this plan." */
 export const plan529MemberNote = (ownerName: string | null) => `Only ${ownerName ?? "the family owner"} can change this plan.`;
+
+// ---------- The section (Plan529Display.section) ----------
+
+/** The section's unsaved, on-screen state: the slider being dragged, the amount as typed (null = saved), its error, the month grid open. */
+export interface Plan529Edits {
+  growthDragBp: number | null;
+  contributionText: string | null;
+  contributionError: string | null;
+  drawStartOpen: boolean;
+}
+
+export const NO_PLAN529_EDITS: Plan529Edits = { growthDragBp: null, contributionText: null, contributionError: null, drawStartOpen: false };
+
+/** The draw start grid: `selected` the saved month; before setup `hint` outlines the example month (not selected). */
+export interface Plan529Editor {
+  selected: string | null;
+  initialYear: number;
+  hint: string | null;
+  rangeStart: string;
+  rangeEnd: string;
+}
+
+/**
+ * Which parts of the Projection section show and the controls' values. `showView`: the chart card (or its message) and
+ * summary, from `chartPlan` (null = the example); false for a member before setup, who reads `notSavedText`.
+ */
+export interface Plan529Section {
+  editable: boolean;
+  saved: boolean;
+  showView: boolean;
+  chartPlan: Plan529Like | null;
+  notSavedText: string | null;
+  showSetupButton: boolean;
+  showMemberValues: boolean;
+  memberNote: string | null;
+  inputs: Plan529Inputs | null;
+  growthBp: number;
+  canFewerYears: boolean;
+  canMoreYears: boolean;
+  contributionText: string;
+  contributionError: string | null;
+  editor: Plan529Editor | null;
+}
+
+/**
+ * The section for an account (null unless `isPlan529`: its group is "529_plans"). `plan`: the saved one; `editable`: the
+ * family owner. Draw the chart with `plan529View(section.chartPlan, …)`, a member's rows with `plan529MemberValues(plan, …)`.
+ */
+export function plan529Section(
+  isPlan529: boolean,
+  plan: Plan529Like | null,
+  editable: boolean,
+  ownerName: string | null,
+  today: string,
+  edits: Plan529Edits = NO_PLAN529_EDITS,
+): Plan529Section | null {
+  if (!isPlan529) return null;
+  const base = {
+    notSavedText: null, showSetupButton: false, showMemberValues: false, memberNote: null, inputs: null,
+    growthBp: PLAN529.DEFAULT_GROWTH_BP, canFewerYears: false, canMoreYears: false, contributionText: "", contributionError: null, editor: null,
+  };
+  if (!editable && plan === null) {
+    return { ...base, editable: false, saved: false, showView: false, chartPlan: null, notSavedText: plan529NotSavedMember(ownerName) };
+  }
+  let chartPlan: Plan529Like | null = null;
+  if (plan !== null) {
+    // While an error shows, the chart shows the saved amount.
+    const typed = edits.contributionText !== null && edits.contributionError === null ? parseContribution(edits.contributionText).cents : null;
+    chartPlan = { ...plan, growthBp: edits.growthDragBp ?? plan.growthBp, monthlyContributionCents: typed ?? plan.monthlyContributionCents };
+  }
+  const inputs = editable && chartPlan !== null ? plan529Inputs(chartPlan) : null;
+  const example = exampleDrawStart(today);
+  const range = drawStartRange(today);
+  return {
+    editable,
+    saved: plan !== null,
+    showView: true,
+    chartPlan,
+    notSavedText: null,
+    showSetupButton: editable && plan === null,
+    showMemberValues: !editable,
+    memberNote: editable ? null : plan529MemberNote(ownerName),
+    inputs,
+    growthBp: chartPlan?.growthBp ?? PLAN529.DEFAULT_GROWTH_BP,
+    canFewerYears: chartPlan !== null && chartPlan.drawYears > PLAN529.DRAW_YEARS_MIN,
+    canMoreYears: chartPlan !== null && chartPlan.drawYears < PLAN529.DRAW_YEARS_MAX,
+    contributionText: edits.contributionText ?? inputs?.contribution ?? "",
+    contributionError: edits.contributionError,
+    editor:
+      editable && edits.drawStartOpen
+        ? {
+            selected: plan?.drawStartMonth ?? null,
+            initialYear: Number((plan?.drawStartMonth ?? example).slice(0, 4)),
+            hint: plan === null ? example : null,
+            rangeStart: range.start,
+            rangeEnd: range.end,
+          }
+        : null,
+  };
+}

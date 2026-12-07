@@ -208,7 +208,7 @@ class AccountsSnapshotTest {
     @Test fun setAsideSheet() {
         val data = FakeQualitySpendData()
         fun model(goals: List<com.qualityspend.shared.model.SavingsGoal>) = com.qualityspend.app.feature.accounts.accountSettingsModel(
-            com.qualityspend.app.feature.accounts.AccountSettingsForm(FakeQualitySpendData.ACCOUNT_SAMPLE, ""), data.connections, goals, hideBalances = false,
+            com.qualityspend.app.feature.accounts.AccountSettingsForm(FakeQualitySpendData.ACCOUNT_SAMPLE, ""), data.connections, goals, hideBalances = false, today = data.month,
         )!!
         for (look in Look.entries) {
             paparazzi.snap("account_settings_set_aside", look) {

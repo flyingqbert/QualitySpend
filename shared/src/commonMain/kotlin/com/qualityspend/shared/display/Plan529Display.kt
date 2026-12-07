@@ -205,6 +205,55 @@ object Plan529Display {
         )
     }
 
+    // ---------- The section ----------
+
+    /**
+     * Which parts of an account's Projection section show, and the controls' values (projection.md §2–§3). Null unless
+     * [isPlan529] (`Account.group == AccountGroup.Plans529`; a plan left on another kind of account is ignored).
+     * [plan]: the saved one; [editable]: the family owner; [edits]: what's being changed on screen and not saved yet.
+     * The chart and member rows come from [view] / [memberValues] with [Plan529Section.chartPlan] and the app's
+     * Hide balances visibility.
+     */
+    fun section(isPlan529: Boolean, plan: Plan529?, editable: Boolean, ownerName: String?, today: YearMonth, edits: Plan529Edits = Plan529Edits()): Plan529Section? {
+        if (!isPlan529) return null
+        if (!editable && plan == null) {
+            return Plan529Section(editable = false, saved = false, showView = false, chartPlan = null, notSavedText = notSavedMember(ownerName))
+        }
+        val chartPlan = plan?.let { p ->
+            p.copy(
+                growthBp = edits.growthDragBp ?: p.growthBp,
+                // While an error shows, the chart shows the saved amount.
+                monthlyContributionCents = edits.contributionText?.takeIf { edits.contributionError == null }
+                    ?.let { Plan529Input.parseContribution(it).cents } ?: p.monthlyContributionCents,
+            )
+        }
+        val inputs = if (editable) chartPlan?.let { inputs(it) } else null
+        val example = Plan529Math.exampleDrawStart(today)
+        val range = Plan529Math.drawStartRange(today)
+        return Plan529Section(
+            editable = editable,
+            saved = plan != null,
+            showView = true,
+            chartPlan = chartPlan,
+            showSetupButton = editable && plan == null,
+            showMemberValues = !editable,
+            memberNote = if (!editable) memberNote(ownerName) else null,
+            inputs = inputs,
+            growthBp = chartPlan?.growthBp ?: Plan529Math.DEFAULT_GROWTH_BP,
+            canFewerYears = chartPlan != null && chartPlan.drawYears > Plan529Math.DRAW_YEARS_MIN,
+            canMoreYears = chartPlan != null && chartPlan.drawYears < Plan529Math.DRAW_YEARS_MAX,
+            contributionText = edits.contributionText ?: inputs?.contribution.orEmpty(),
+            contributionError = edits.contributionError,
+            editor = if (editable && edits.drawStartOpen) Plan529Editor(
+                selected = plan?.drawStartMonth,
+                initialYear = (plan?.drawStartMonth ?: example).year,
+                hint = if (plan == null) example else null,
+                rangeStart = range.start,
+                rangeEnd = range.endInclusive,
+            ) else null,
+        )
+    }
+
     /** "No projection yet. Matt can set one up on this account." */
     fun notSavedMember(ownerName: String?): String = "No projection yet. ${ownerName ?: "The family owner"} can set one up on this account."
 
@@ -282,3 +331,39 @@ data class Plan529Inputs(
 )
 
 data class Plan529ValueRow(val label: String, val value: String, val spoken: String)
+
+/** The section's unsaved, on-screen state: the slider being dragged, the amount as typed (null = the saved one), its error, the month grid open. */
+data class Plan529Edits(
+    val growthDragBp: Int? = null,
+    val contributionText: String? = null,
+    val contributionError: String? = null,
+    val drawStartOpen: Boolean = false,
+)
+
+/**
+ * [Plan529Display.section]. [showView]: the chart card (or its no-balance / ended message) and summary, drawn from
+ * [chartPlan] (null = the example before setup); false for a member before setup, who reads [notSavedText].
+ */
+data class Plan529Section(
+    val editable: Boolean,
+    val saved: Boolean,
+    val showView: Boolean,
+    val chartPlan: Plan529?,
+    val notSavedText: String? = null,
+    val showSetupButton: Boolean = false,
+    val showMemberValues: Boolean = false,
+    val memberNote: String? = null,
+    /** The owner's controls (saved plans only), with the slider's live value and a valid typed amount applied. */
+    val inputs: Plan529Inputs? = null,
+    val growthBp: Int = Plan529Math.DEFAULT_GROWTH_BP,
+    val canFewerYears: Boolean = false,
+    val canMoreYears: Boolean = false,
+    /** The contribution field: what's typed, else the saved amount ("" for $0). */
+    val contributionText: String = "",
+    val contributionError: String? = null,
+    /** The draw start month grid, while it's open. */
+    val editor: Plan529Editor? = null,
+)
+
+/** The draw start grid: [selected] the saved month; before setup [hint] outlines the example month (not selected). */
+data class Plan529Editor(val selected: YearMonth?, val initialYear: Int, val hint: YearMonth?, val rangeStart: YearMonth, val rangeEnd: YearMonth)

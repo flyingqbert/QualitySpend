@@ -135,7 +135,7 @@ class AccountsHideBalancesTest : VmTest() {
             )
             assertNoAmounts(s)
             s.activeAccounts.forEach { assertSpoken(it.value.accessibilityLabel) }
-            val sheet = accountSettingsModel(AccountSettingsForm(checking, ""), connections, goals, hide)!!
+            val sheet = accountSettingsModel(AccountSettingsForm(checking, ""), connections, goals, hide, today = data.month)!!
             assertSpoken(sheet.breakdown!!.value.accessibilityText)
             assertNoAmounts(sheet.breakdown!!.value)
         }

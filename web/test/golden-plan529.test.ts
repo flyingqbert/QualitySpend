@@ -18,6 +18,7 @@ import {
   plan529NotSavedMember,
   plan529Phase,
   plan529Problem,
+  plan529Section,
   plan529View,
   projectPlan529,
   type Plan529TableRow,
@@ -162,6 +163,13 @@ describe("words", () => {
   it.each(golden.compact)("compact $cents", (c) => {
     expect(plan529Compact(c.cents)).toBe(c.text);
   });
+  it("sections: which parts show, limits and the draw start editor", () => {
+    expect(golden.sections.length).toBeGreaterThan(10);
+    for (const c of golden.sections) {
+      expect(plan529Section(c.isPlan529, c.plan, c.editable, c.ownerName, c.today, c.edits), c.id).toEqual(c.section);
+    }
+  });
+
   it("member notes", () => {
     expect(plan529NotSavedMember("Matt")).toBe(golden.notes.notSavedMatt);
     expect(plan529NotSavedMember(null)).toBe(golden.notes.notSavedUnknown);

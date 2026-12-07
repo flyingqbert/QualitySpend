@@ -3,7 +3,11 @@ package com.qualityspend.app.ui.designsystem.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -67,6 +71,11 @@ fun BalanceAreaChart(
     onScrub: (Int?) -> Unit,
     modifier: Modifier = Modifier,
     markers: List<BalanceMarker> = emptyList(),
+    /**
+     * Room for the value labels, in digits, kept even when they're blank (Hide balances masks them to ""), so masking
+     * or peeking never moves the plot. Null: as wide as the labels shown.
+     */
+    yLabelChars: Int? = null,
 ) {
     val c = QsTheme.colors
     val large = isLargeFontScale()
@@ -76,7 +85,8 @@ fun BalanceAreaChart(
     val yLabels = remember(yTicks, style, density) { yTicks.map { measurer.measure(it.label, style) } }
     val shownX = if (large) xTicksLarge else xTicks
     val xLabels = remember(shownX, style, density) { shownX.map { measurer.measure(it.label, style) } }
-    val left = with(density) { (yLabels.maxOfOrNull { it.size.width } ?: 0) + 6.dp.toPx() }
+    val reserved = remember(yLabelChars, style, density) { yLabelChars?.let { measurer.measure("0".repeat(it), style).size.width } ?: 0 }
+    val left = with(density) { maxOf(yLabels.maxOfOrNull { it.size.width } ?: 0, reserved) + 6.dp.toPx() }
     val right = with(density) { 6.dp.toPx() }
     val top = with(density) { 8.dp.toPx() }
     val bottom = with(density) { (xLabels.firstOrNull()?.size?.height ?: 0) + 6.dp.toPx() }
@@ -172,5 +182,14 @@ fun MarkerDot(filled: Boolean, modifier: Modifier = Modifier) {
             if (filled) drawCircle(c.ink, 4.dp.toPx())
             else drawCircle(c.ink, 3.5.dp.toPx(), style = Stroke(1.5.dp.toPx()))
         }
+    }
+}
+
+/** One entry of a chart's key: its [mark] (a [MarkerDot], a color square) and a muted caption. */
+@Composable
+fun ChartKeyItem(label: String, mark: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        mark()
+        Text(label, style = QsTheme.type.caption, color = QsTheme.colors.muted)
     }
 }

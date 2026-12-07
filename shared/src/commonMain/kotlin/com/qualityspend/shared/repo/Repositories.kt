@@ -101,6 +101,13 @@ interface ConnectionsRepository {
     /** A typed-in credit limit, or null to go back to what the bank reports. Optimistic. */
     suspend fun setCreditLimit(accountId: String, limit: Money?): ApiResult<Account>
     /**
+     * A 529 account's projection plan: every save sends the full plan (null clears it). Optimistic, serialized per
+     * account and latest-wins (design/529-projection/projection.md §7.2): edits made while one save is in flight replace
+     * the queued one; a failure rolls back to the last confirmed plan unless a newer save is pending. Returns Err only
+     * for a failure that was rolled back (show its `AppError.message`); a save replaced by a newer one returns Ok.
+     */
+    suspend fun setPlan529(accountId: String, plan: com.qualityspend.shared.model.Plan529?): ApiResult<Unit>
+    /**
      * DEBUG BUILDS + LOCAL BACKEND ONLY: deletes every transaction (optionally every rule and label) and
      * syncs each bank from the beginning. On success every transaction list and derived screen reloads.
      */

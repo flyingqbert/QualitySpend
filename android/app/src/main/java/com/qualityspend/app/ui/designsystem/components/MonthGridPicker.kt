@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.qualityspend.app.R
@@ -56,6 +57,9 @@ fun MonthGridPicker(
     modifier: Modifier = Modifier,
     initialYear: Int = selected?.year ?: error("MonthGridPicker needs selected or initialYear"),
     isEnabled: (YearMonth) -> Boolean = { true },
+    /** A suggestion, not a choice (the 529 example's draw start): an accent outline, read as "[hintLabel]". */
+    hint: YearMonth? = null,
+    hintLabel: String? = null,
 ) {
     var year by rememberSaveable(initialYear) { mutableIntStateOf(initialYear) }
     val c = QsTheme.colors
@@ -94,6 +98,8 @@ fun MonthGridPicker(
                             month = month,
                             selected = month == selected,
                             enabled = isEnabled(month),
+                            hinted = month == hint && month != selected,
+                            hintLabel = hintLabel,
                             onClick = { pickMonth(month, isEnabled, onPick) },
                             modifier = Modifier.weight(1f),
                         )
@@ -128,7 +134,15 @@ internal fun pickMonth(month: YearMonth, isEnabled: (YearMonth) -> Boolean, onPi
 }
 
 @Composable
-private fun MonthCell(month: YearMonth, selected: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) {
+private fun MonthCell(
+    month: YearMonth,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    hinted: Boolean = false,
+    hintLabel: String? = null,
+) {
     val c = QsTheme.colors
     val description = Formatters.monthTitle(month)
     Surface(
@@ -141,11 +155,12 @@ private fun MonthCell(month: YearMonth, selected: Boolean, enabled: Boolean, onC
             .semantics {
                 contentDescription = description
                 role = Role.RadioButton
+                if (hinted && hintLabel != null) stateDescription = hintLabel
             },
         shape = QsTheme.shapes.pill,
         color = if (selected) c.accentSoft else c.surface,
         contentColor = c.ink,
-        border = BorderStroke(1.dp, if (selected) c.accent else c.hairline),
+        border = BorderStroke(if (hinted) 2.dp else 1.dp, if (selected || hinted) c.accent else c.hairline),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Row(

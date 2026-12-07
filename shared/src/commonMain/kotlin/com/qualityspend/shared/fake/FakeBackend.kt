@@ -44,6 +44,11 @@ class FakeAppClock(private val instant: Instant, private val date: LocalDate) : 
  */
 class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
     var failNext: AppError? = null
+    /**
+     * While set, 529 plan saves wait for it before they "reach the server" (and take [failNext] then), so a test can make
+     * a second edit while the first is in flight.
+     */
+    var planSaveGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
     private var nextId = 1
 
     internal val txns = MutableStateFlow(data.transactions)

@@ -65,6 +65,8 @@ internal fun AccountsInQualitySpendCard(
     onTogglePeek: (String) -> Unit = {},
     /** Open or close an account group (by its key). */
     onToggleGroup: (String) -> Unit = {},
+    /** Which rows [onOpenAccount] opens (a family member: 529 rows only); the others get no chevron. */
+    canOpen: (String) -> Boolean = { true },
 ) {
     val c = QsTheme.colors
     QsCard(modifier) {
@@ -76,7 +78,7 @@ internal fun AccountsInQualitySpendCard(
             val groups = state.accountGroups
             val row = @Composable { a: Hideable<AccountBalanceDisplay> ->
                 val id = a.value.id
-                AccountBalanceRow(a, onClick = onOpenAccount?.let { open -> { open(id) } }, onTogglePeek = { onTogglePeek(id) })
+                AccountBalanceRow(a, onClick = onOpenAccount?.takeIf { canOpen(id) }?.let { open -> { open(id) } }, onTogglePeek = { onTogglePeek(id) })
             }
             if (groups != null) {
                 // Cards and loans, checking and savings, …: each heading opens or closes its rows in place. The rows keep

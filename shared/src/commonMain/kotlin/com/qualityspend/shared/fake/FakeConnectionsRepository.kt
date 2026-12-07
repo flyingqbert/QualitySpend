@@ -7,6 +7,8 @@ import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.Connection
 import com.qualityspend.shared.model.ConnectionStatus
 import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.Plan529
+import com.qualityspend.shared.repo.LatestWinsSaves
 import com.qualityspend.shared.model.SyncResult
 import com.qualityspend.shared.repo.ConnectionsRepository
 import com.qualityspend.shared.repo.DevResetOutcome
@@ -64,6 +66,28 @@ internal class FakeConnectionsRepository(private val b: FakeBackend) : Connectio
     override suspend fun setAccountShown(accountId: String, shown: Boolean) = editAccount(accountId) { it.copy(shown = shown) }
     override suspend fun setAccountInOverview(accountId: String, inOverview: Boolean) = editAccount(accountId) { it.copy(inOverview = inOverview) }
     override suspend fun setCreditLimit(accountId: String, limit: Money?) = editAccount(accountId) { it.copy(manualCreditLimit = limit) }
+
+    private val planSaves = LatestWinsSaves<Plan529?>()
+
+    /** Like the real repository: optimistic, serialized and latest-wins; [FakeBackend.planSaveGate] holds the "request". */
+    override suspend fun setPlan529(accountId: String, plan: Plan529?): ApiResult<Unit> {
+        val account = flow.value.value?.flatMap { it.accounts }?.firstOrNull { it.id == accountId } ?: return ApiResult.Err(AppError.NotFound())
+        return planSaves.save(
+            key = accountId,
+            value = plan,
+            shown = account.plan529,
+            show = { p -> flow.update { l -> l.copy(value = l.value?.map { c -> c.copy(accounts = c.accounts.map { if (it.id == accountId) it.copy(plan529 = p) else it }) }) } },
+            send = { p ->
+                b.planSaveGate?.await()
+                b.takeFailure()?.let { ApiResult.Err(it) } ?: run {
+                    b.connections.update { l -> l.map { c -> c.copy(accounts = c.accounts.map { if (it.id == accountId) it.copy(plan529 = p) else it }) } }
+                    ok(p)
+                }
+            },
+            confirmedFrom = { it },
+            onConfirmed = { publish() },
+        )
+    }
 
     private fun editAccount(accountId: String, f: (Account) -> Account): ApiResult<Account> {
         b.takeFailure()?.let { return ApiResult.Err(it) }

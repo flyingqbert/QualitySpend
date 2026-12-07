@@ -3,6 +3,8 @@ package com.qualityspend.shared.web
 import com.qualityspend.shared.display.AmountVisibility
 import com.qualityspend.shared.display.Plan529Chart
 import com.qualityspend.shared.display.Plan529Display
+import com.qualityspend.shared.display.Plan529Edits
+import com.qualityspend.shared.display.Plan529Section
 import com.qualityspend.shared.display.Plan529View
 import com.qualityspend.shared.display.RetirementAxis
 import com.qualityspend.shared.model.Money
@@ -134,12 +136,66 @@ object Plan529Golden {
                 add(buildJsonObject { put("cents", c); put("text", Plan529Display.compact(Money(c))) })
             }
         })
+        put("sections", buildJsonArray {
+            val saved = Plan529(600, 25_000, YearMonth(2031, 8), 4)
+            fun case(id: String, plan: Plan529?, editable: Boolean, owner: String? = "Matt", is529: Boolean = true, edits: Plan529Edits = Plan529Edits()) =
+                add(buildJsonObject {
+                    put("id", id)
+                    put("isPlan529", is529)
+                    put("plan", plan?.let(::planJson) ?: JsonNull)
+                    put("editable", editable)
+                    put("ownerName", owner)
+                    put("today", dec26.toString())
+                    put("edits", buildJsonObject {
+                        put("growthDragBp", edits.growthDragBp); put("contributionText", edits.contributionText)
+                        put("contributionError", edits.contributionError); put("drawStartOpen", edits.drawStartOpen)
+                    })
+                    put("section", Plan529Display.section(is529, plan, editable, owner, dec26, edits)?.let(::sectionJson) ?: JsonNull)
+                })
+            case("owner saved", saved, editable = true)
+            case("owner not saved", null, editable = true)
+            case("member saved", saved, editable = false)
+            case("member not saved", null, editable = false)
+            case("member not saved, owner unknown", null, editable = false, owner = null)
+            case("not a 529", saved, editable = true, is529 = false)
+            case("1 year", saved.copy(drawYears = 1), editable = true)
+            case("10 years", saved.copy(drawYears = 10), editable = true)
+            case("dragging and typing", saved, editable = true, edits = Plan529Edits(growthDragBp = 950, contributionText = "1,250.50"))
+            case("typed with an error", saved, editable = true, edits = Plan529Edits(contributionText = "400", contributionError = "Couldn't save."))
+            case("typed invalid", saved, editable = true, edits = Plan529Edits(contributionText = "12.345"))
+            case("editor, saved", saved, editable = true, edits = Plan529Edits(drawStartOpen = true))
+            case("editor, not saved", null, editable = true, edits = Plan529Edits(drawStartOpen = true))
+            case("member never gets the editor", saved, editable = false, edits = Plan529Edits(drawStartOpen = true))
+        })
         put("notes", buildJsonObject {
             put("notSavedMatt", Plan529Display.notSavedMember("Matt"))
             put("notSavedUnknown", Plan529Display.notSavedMember(null))
             put("memberNoteMatt", Plan529Display.memberNote("Matt"))
             put("memberNoteUnknown", Plan529Display.memberNote(null))
         })
+    }
+
+    private fun sectionJson(x: Plan529Section) = buildJsonObject {
+        put("editable", x.editable)
+        put("saved", x.saved)
+        put("showView", x.showView)
+        put("chartPlan", x.chartPlan?.let(::planJson) ?: JsonNull)
+        put("notSavedText", x.notSavedText)
+        put("showSetupButton", x.showSetupButton)
+        put("showMemberValues", x.showMemberValues)
+        put("memberNote", x.memberNote)
+        put("inputs", x.inputs?.let(::objectJson) ?: JsonNull)
+        put("growthBp", x.growthBp)
+        put("canFewerYears", x.canFewerYears)
+        put("canMoreYears", x.canMoreYears)
+        put("contributionText", x.contributionText)
+        put("contributionError", x.contributionError)
+        put("editor", x.editor?.let { e ->
+            buildJsonObject {
+                put("selected", e.selected?.toString()); put("initialYear", e.initialYear); put("hint", e.hint?.toString())
+                put("rangeStart", e.rangeStart.toString()); put("rangeEnd", e.rangeEnd.toString())
+            }
+        } ?: JsonNull)
     }
 
     private fun planJson(p: Plan529) = buildJsonObject {

@@ -538,6 +538,8 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   400 `invalid` with `field` and the `Plan529Math.problem` message otherwise (server today = the user's stored zone, ±1
   month slack). Stored in `account_529_plans` (V18; deleted with the account). Goldens `account-529.json`,
   `account-update-plan529.json`.
+  **Apps:** `ConnectionsRepository.setPlan529` (below). Fakes: `FakeQualitySpendData(include529Example = true)` adds
+  "Kids 529 ••5521" (plan saved: $32,410, Aug 2031, 4 years, 6%, $250/mo) and "Sam 529 ••7710" (none).
 - Adopted by web only so far (Android hasn't adopted these yet; iOS should use them):
   `RetirementDisplay.payMatchApplies(contributionText)` (the employer match fields are off while "Puts in" is 0%; blank
   is 0; an invalid percent leaves them on; golden `retirement.json` › `matchApplies`), and
@@ -578,6 +580,11 @@ interface ConnectionsRepository {
     suspend fun setAccountShown(accountId: String, shown: Boolean): ApiResult<Account>
     suspend fun setAccountInOverview(accountId: String, inOverview: Boolean): ApiResult<Account>  // off = Transactions only
     suspend fun setCreditLimit(accountId: String, limit: Money?): ApiResult<Account>  // typed-in limit; null clears
+    suspend fun setPlan529(accountId: String, plan: Plan529?): ApiResult<Unit>
+        // 529 projection (projection.md §7.2): every save sends the full plan (null → clearPlan529). Optimistic, one save in
+        // flight per account; edits made meanwhile replace the single queued save (latest wins, generation numbers). A
+        // failure rolls back to the last confirmed plan only if nothing newer is queued or in flight; Err only then
+        // (show `.message`). A refresh while a save is pending keeps the optimistic plan. Fake: FakeBackend.planSaveGate.
     suspend fun devResetAndResync(removeRules: Boolean, removeLabels: Boolean): ApiResult<DevResetOutcome>
         // DEBUG + LOCAL BACKEND ONLY (POST /v1/dev/reset): delete transactions (opt. rules, labels), re-sync from scratch.
         // Not optimistic: on success drops cached transactions, then reloads lists, review queue, budgets, overview

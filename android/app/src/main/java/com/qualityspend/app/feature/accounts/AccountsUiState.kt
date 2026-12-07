@@ -24,6 +24,9 @@ import com.qualityspend.shared.display.DeviceEntry
 import com.qualityspend.shared.display.DeviceListDisplay
 import com.qualityspend.shared.display.deviceList
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import com.qualityspend.shared.display.AccountGroup
+import com.qualityspend.shared.display.group
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import com.qualityspend.shared.display.connectionSourceText
@@ -145,11 +148,30 @@ data class AccountsUiState(
     val familyOwnerName: String? = null,
     /** People in the family, owner included (the Family row's count); null until loaded. */
     val familyPeople: Int? = null,
+    /** Shown accounts in the 529 group: a member can open these rows (read-only projection), and only these. */
+    val plan529AccountIds: Set<String> = emptySet(),
 )
 
-/** What's typed in the account settings sheet. */
+/** What's typed in the account settings sheet, and the 529 projection's screen-local bits. */
 @Immutable
-data class AccountSettingsForm(val accountId: String, val limitText: String, val limitError: String? = null, val savingLimit: Boolean = false)
+data class AccountSettingsForm(
+    val accountId: String,
+    val limitText: String,
+    val limitError: String? = null,
+    val savingLimit: Boolean = false,
+    /** A family member's view of a 529 account: the projection only, nothing to change. */
+    val readOnly: Boolean = false,
+    /** "Added each month" as typed; null = showing the saved amount. */
+    val contributionText: String? = null,
+    /** The field's error: a bad amount on Done / blur, or a failed save's `AppError.message` (until edited). */
+    val contributionError: String? = null,
+    /** The Growth slider while it's being dragged (basis points); the chart follows it, it saves on release. */
+    val growthDragBp: Int? = null,
+    /** The draw start month grid replaces the sheet. */
+    val drawStartOpen: Boolean = false,
+    /** The projection's "Table" is open. */
+    val showPlanTable: Boolean = false,
+)
 
 /** One account's settings sheet (tap a row in "Accounts in QualitySpend"). */
 @Immutable
@@ -174,6 +196,10 @@ data class AccountSettingsModel(
      * set aside. The credit limit field and its helper are an editor: always real.
      */
     val breakdown: Hideable<SetAsideBreakdown>? = null,
+    /** A family member's 529 sheet: no switches, no limit, the projection read-only. */
+    val readOnly: Boolean = false,
+    /** 529 accounts (`Account.group == Plans529`): the Projection section; null for every other account. */
+    val plan529: Plan529SectionModel? = null,
 ) {
     /** Save is offered only when the field differs from what's saved. */
     val limitChanged: Boolean get() = form.limitText.trim() != savedLimit.orEmpty()
@@ -183,6 +209,8 @@ data class AccountSettingsModel(
 sealed interface AccountsPeek {
     data class Row(val accountId: String) : AccountsPeek
     data class Breakdown(val accountId: String) : AccountsPeek
+    /** A 529 sheet's projection: the chart, its summary and table (and a member's monthly amount) share one Eye. */
+    data class Projection(val accountId: String) : AccountsPeek
 }
 
 fun accountSettingsModel(
@@ -192,8 +220,16 @@ fun accountSettingsModel(
     /** Hide balances: null = not read yet (masked). */
     hideBalances: Boolean?,
     peeking: AccountsPeek? = null,
+    /** This month on the device (`AppClock`): the projection starts here. */
+    today: YearMonth,
+    /** The owner (`canEditAccountSettings`); a member only ever gets a 529 account, read-only. */
+    editable: Boolean = true,
+    /** The family owner's name, for a member's "Only Matt can change this plan." */
+    ownerName: String? = null,
 ): AccountSettingsModel? {
     val account = connections.flatMap { it.accounts }.firstOrNull { it.id == form.accountId } ?: return null
+    val plan = plan529Section(account, form, today, editable, ownerName, hideBalances, peeking)
+    if (!editable && plan == null) return null
     return AccountSettingsModel(
         accountId = account.id,
         title = account.displayName,
@@ -207,6 +243,8 @@ fun accountSettingsModel(
         // Never missing while the row says "set aside": without goals, one line with the server's total.
         breakdown = Hideable.of(hideBalances, peeking == AccountsPeek.Breakdown(account.id)) { account.setAsideBreakdown(goals, it) }
             .let { h -> h.value?.let { Hideable(it, h.hidden, h.peekable) } },
+        readOnly = !editable,
+        plan529 = plan,
     )
 }
 
@@ -287,6 +325,22 @@ sealed interface AccountsAction {
     data class EditCreditLimit(val text: String) : AccountsAction
     data object SaveCreditLimit : AccountsAction
     data object ClearCreditLimit : AccountsAction
+    // ---- 529 projection (owner only, except the table) ----
+    /** "Draws start" row, "Pick when draws start" or "Pick a new start": the month grid replaces the sheet. */
+    data object OpenDrawStart : AccountsAction
+    /** Back from the month grid without picking. */
+    data object CloseDrawStart : AccountsAction
+    /** Tap a month: saves (first setup saves the default plan with it) and goes back to the sheet. */
+    data class PickDrawStart(val month: YearMonth) : AccountsAction
+    /** Years of draws − / +: each tap saves. */
+    data class StepDrawYears(val delta: Int) : AccountsAction
+    /** The Growth slider moving (the chart follows); [ReleaseGrowth] saves. */
+    data class DragGrowth(val bp: Int) : AccountsAction
+    data object ReleaseGrowth : AccountsAction
+    data class EditContribution(val text: String) : AccountsAction
+    /** Keyboard Done or the field losing focus: saves a valid, changed amount. */
+    data object CommitContribution : AccountsAction
+    data object TogglePlanTable : AccountsAction
 }
 
 fun Account.toRowModel(shownCount: Int): AccountRowModel {
@@ -383,6 +437,7 @@ fun accountsUiState(
         devicesLoading = devices.value == null && devices.error == null,
         devicesError = devices.error?.readMessage,
         expandedDeviceGroups = shownDeviceGroups(local.expandedDeviceGroups, deviceDisplay),
+        plan529AccountIds = active.map { it.first }.filter { it.group == AccountGroup.Plans529 }.mapTo(mutableSetOf()) { it.id },
     )
 }
 
