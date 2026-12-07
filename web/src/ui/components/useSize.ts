@@ -26,3 +26,22 @@ export function useSize(fallbackWidth: number) {
   }, [el, probe, fallbackWidth]);
   return { ref: setEl, probeRef: setProbe, width: size.width, rem: size.rem, large: size.rem >= 20 };
 }
+
+/**
+ * Large text (root font ≥ 20px, e.g. 150%), as Android's `isLargeFontScale()`: render the `probe` (a hidden 1rem box)
+ * anywhere inside the component; [large] follows text-size changes. False before the first measure and in tests.
+ */
+export function useLargeText() {
+  const [probe, setProbe] = useState<HTMLElement | null>(null);
+  const [large, setLarge] = useState(false);
+  useEffect(() => {
+    if (!probe) return;
+    const read = () => setLarge((probe.getBoundingClientRect().width || 16) >= 20);
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(read);
+    ro.observe(probe);
+    return () => ro.disconnect();
+  }, [probe]);
+  return { probeRef: setProbe, large };
+}

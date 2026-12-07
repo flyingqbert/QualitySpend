@@ -27,3 +27,12 @@
 .accent { color: var(--accent); }
 .accent .title { font-weight: 600; }
 .destructive { color: var(--danger); }
+.leading { flex: none; display: inline-flex; align-items: center; }
+.supporting { display: flex; margin-top: 2px; }
+/* Leading content + a supporting line keep one line of chevron on the right; the probe tracks the text size. */
+.withSupporting { position: relative; flex-wrap: nowrap; }
+.remProbe { position: absolute; width: 1rem; height: 1px; visibility: hidden; pointer-events: none; }
+/* Large text: the leading content and the chevron sit on the title's first line, not the middle of a tall block. */
+.topAligned { align-items: flex-start; }
+.topAligned .leading,
+.topAligned .end { min-height: calc(var(--t-body) * 1.4); }

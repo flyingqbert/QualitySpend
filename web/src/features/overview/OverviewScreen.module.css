@@ -100,10 +100,7 @@
   color: var(--warning);
 }
 
-/* ---- Account card (bank sync status) ---- */
-.syncRow { display: flex; align-items: center; gap: var(--s-3); min-height: 4rem; padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4); }
-.syncText { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
-.syncTitle { font-weight: 500; overflow-wrap: anywhere; }
+/* ---- Account card (bank sync status): rows are features/accounts/BanksParts ---- */
 
 /* ---- Skeleton ---- */
 .skeleton { animation: pulse 1.4s ease-in-out infinite; }

@@ -38,7 +38,7 @@ export { moveFocus } from "./components/rovingFocus";
 export { useReturnFocus } from "./components/returnFocus";
 export { useRovingList, focusRow, type RovingListOptions } from "./components/rovingList";
 export { useMediaQuery } from "./components/useMediaQuery";
-export { useSize } from "./components/useSize";
+export { useLargeText, useSize } from "./components/useSize";
 export { ReorderList, moved, dropIndex, type ReorderListProps } from "./components/ReorderList";
 export { BudgetProgressBar, BudgetProgressRow, CategorySwatch, type BudgetProgressBarProps, type BudgetProgressRowProps, type BudgetRowModel } from "./components/Progress";
 export { OverByText, ConnectionStatusText, type ConnectionState } from "./components/Status";

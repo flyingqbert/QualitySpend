@@ -55,9 +55,34 @@ describe("NavigationRow", () => {
         <NavigationRow title="Rules" trailing="3" onClick={onClick} />
       </>,
     );
-    expect(screen.getByRole("link", { name: "Manage categories" })).toHaveAttribute("href", "/categories/");
+    // A Next Link (client navigation); outside the app's config (`trailingSlash`) it drops the slash.
+    expect(screen.getByRole("link", { name: "Manage categories" })).toHaveAttribute("href", expect.stringMatching(/^\/categories\/?$/));
     await userEvent.click(screen.getByRole("button", { name: "Rules 3" }));
     expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it("expanded mode with leading and supporting slots: one name, aria-expanded and aria-controls", async () => {
+    const onClick = vi.fn();
+    const { rerender } = render(
+      <NavigationRow
+        title="3 banks connected"
+        leading={<span data-testid="tile" />}
+        supporting={<span>Connected · synced 2 min ago</span>}
+        accessibilityLabel="3 banks connected. Connected, synced 2 min ago"
+        expanded={false}
+        controls="list"
+        onClick={onClick}
+      />,
+    );
+    const row = screen.getByRole("button", { name: "3 banks connected. Connected, synced 2 min ago" });
+    expect(row).toHaveAttribute("aria-expanded", "false");
+    expect(row).toHaveAttribute("aria-controls", "list");
+    expect(row).toHaveTextContent("Connected · synced 2 min ago");
+    expect(screen.getByTestId("tile").parentElement).toHaveAttribute("aria-hidden", "true");
+    await userEvent.click(row);
+    expect(onClick).toHaveBeenCalledOnce();
+    rerender(<NavigationRow title="3 banks connected" supporting="x" expanded controls="list" onClick={onClick} />);
+    expect(screen.getByRole("button", { name: /3 banks connected/ })).toHaveAttribute("aria-expanded", "true");
   });
 });
 

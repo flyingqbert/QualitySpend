@@ -142,6 +142,17 @@ export {
   type SetAsideBreakdown,
   type BreakdownLineKind,
   type ConnectionCardLike,
+  sortConnections,
+  banksTitle,
+  banksAttention,
+  banksSummary,
+  BANKS_CONNECTED,
+  BANKS_EXPANDED_KEY,
+  BANKS_SCREENS,
+  type BanksScreen,
+  type BanksSummary,
+  type BanksTone,
+  type PinnedBank,
 } from "./accounts";
 export { HIDDEN_AMOUNTS, amountVisibility, togglePeek, maskText, maskSpoken, type AmountVisibility } from "./hiddenAmounts";
 export {

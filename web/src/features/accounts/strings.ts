@@ -20,6 +20,8 @@ export const ACCOUNTS = {
   fixConnection: "Fix connection",
   openingPlaid: "Opening Plaid…",
   syncingNow: "Syncing now…",
+  /** A pinned re-auth row under the banks summary: "Needs re-auth · syncing paused". */
+  syncingPaused: "syncing paused",
   syncNow: "Sync now",
   syncing: "Syncing…",
   inApp: "Accounts in QualitySpend",

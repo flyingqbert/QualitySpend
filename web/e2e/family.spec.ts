@@ -104,7 +104,8 @@ for (const mode of MODES) {
         connections: (list: Conn[]) => list.map((c, i) => (i === 0 ? c : { ...c, status: "needs_reauth" })),
       });
       await expect(page.getByText("Matt manages the family's banks and account settings.")).toBeVisible();
-      await expect(page.getByText("Matt can reconnect it in Accounts.")).toBeVisible();
+      // 2 banks, 1 to fix: the summary's note (the closed bodies keep theirs, hidden).
+      await expect(page.getByText("Matt can reconnect it in Accounts.").filter({ visible: true })).toBeVisible();
       await expect(page.getByRole("button", { name: "Manage Plaid accounts" })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Link another account" })).toHaveCount(0);
       await expect(page.getByRole("button", { name: /^Fix connection/ })).toHaveCount(0);

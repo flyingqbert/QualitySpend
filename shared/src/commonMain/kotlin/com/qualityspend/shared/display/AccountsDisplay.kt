@@ -87,7 +87,7 @@ object AccountsDisplay {
      */
     /**
      * The banks in display order: the ones needing re-auth first, then the server's order (oldest link first). Web's
-     * `sortConnections` (data/connections.ts) is the same rule.
+     * `sortConnections` (display/accounts.ts, golden-tested) is the same rule.
      */
     fun sortConnections(connections: List<Connection>): List<Connection> =
         connections.sortedBy { if (it.status == ConnectionStatus.NeedsReauth) 0 else 1 }

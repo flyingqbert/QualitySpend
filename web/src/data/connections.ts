@@ -27,10 +27,8 @@ export function invalidateAfterSync(qc: QueryClient) {
   return qc.invalidateQueries({ predicate: (q) => !["me", "devices", "retirement"].includes(String(q.queryKey[0])) });
 }
 
-/** The card that needs action first, then the server's order (oldest link first), as Android. */
-export function sortConnections(list: readonly Connection[]): Connection[] {
-  return [...list].sort((a, b) => Number(b.status === "needs_reauth") - Number(a.status === "needs_reauth"));
-}
+/** The card that needs action first, then the server's order (oldest link first): `:shared` `AccountsDisplay.sortConnections`. */
+export { sortConnections } from "@/display/accounts";
 
 export function useConnections() {
   const api = useApi();
@@ -63,6 +61,9 @@ function patchAccount(qc: QueryClient, id: string, f: (a: Account) => Account) {
   patchConnections(qc, (list) => list.map((c) => (c.accounts.some((a) => a.id === id) ? { ...c, accounts: c.accounts.map((a) => (a.id === id ? f(a) : a)) } : c)));
 }
 
+/** Every per-bank Sync now in flight (`useIsMutating`): the banks summary on Accounts says "syncing…". */
+export const SYNC_CONNECTION_KEY = ["connections", "sync"] as const;
+
 /**
  * Sync now for one bank (`POST /v1/connections/{id}/sync`). A `needs_reauth` answer flips its card to Fix at once;
  * then everything a sync can change refetches.
@@ -71,6 +72,7 @@ export function useSyncConnection() {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation<SyncTotals, AppError, string>({
+    mutationKey: SYNC_CONNECTION_KEY,
     mutationFn: (id) => unwrap(api.POST("/v1/connections/{id}/sync", { params: { path: { id } } })),
     onError: (error, id) => {
       if (error.kind === "needs_reauth") patchConnections(qc, (list) => list.map((c) => (c.id === id ? { ...c, status: "needs_reauth" } : c)));

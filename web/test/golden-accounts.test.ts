@@ -32,7 +32,14 @@ import {
   amountVisibility,
   setAsideBreakdown,
   togglePeek,
+  BANKS_EXPANDED_KEY,
+  BANKS_SCREENS,
+  banksAttention,
+  banksSummary,
+  banksTitle,
+  sortConnections,
 } from "@/display";
+import { sortConnections as dataSortConnections } from "@/data/connections";
 import golden from "./golden/accounts.json";
 import connections from "./fixtures/connections.json";
 import overview from "./fixtures/overview-2026-11.json";
@@ -146,5 +153,31 @@ describe("account groups", () => {
       ["checking_savings", ["chk", "sav"], "2 accounts"],
     ]);
     expect(accountGroups([a("chk", "depository", "checking")], (x) => x)).toBeNull();
+  });
+});
+
+describe("connected banks summary", () => {
+  const b = golden.banksSummary;
+  it("pref key and screen ids", () => {
+    expect(BANKS_EXPANDED_KEY).toBe(b.expandedPrefKey);
+    expect([...BANKS_SCREENS]).toEqual(b.screens);
+  });
+  it.each(b.titles)("banksTitle($n)", (c) => expect(banksTitle(c.n)).toBe(c.text));
+  it.each(b.attention)("banksAttention($k, $n)", (c) => expect(banksAttention(c.k, c.n)).toBe(c.text));
+  // Every field of every case, in the server's order and reversed (banksSummary sorts on its own).
+  it.each(b.cases)("$name", (c) => {
+    const conns = c.connections;
+    expect(banksSummary(conns, c.canManageBanks, c.syncing, golden.now)).toEqual(c.summary);
+    expect(banksSummary([...conns].reverse(), c.canManageBanks, c.syncing, golden.now)?.pinned.length).toBe(c.summary?.pinned.length);
+  });
+  it("sortConnections: re-auth first, then the server's order; the data layer uses the same rule", () => {
+    const list = [
+      { id: "a", status: "connected" },
+      { id: "b", status: "needs_reauth" },
+      { id: "c", status: "connected" },
+      { id: "d", status: "needs_reauth" },
+    ];
+    expect(sortConnections(list).map((c) => c.id)).toEqual(["b", "d", "a", "c"]);
+    expect(dataSortConnections).toBe(sortConnections);
   });
 });

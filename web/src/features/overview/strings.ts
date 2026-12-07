@@ -16,6 +16,9 @@ export const OVERVIEW = {
   retirementAddA11y: "Add a person to Retirement",
   syncSection: "Bank sync status",
   fix: "Fix",
+  /** The account card's footer with 2+ banks (opens Accounts). */
+  manageBanks: "Manage banks",
+  manageBanksA11y: "Manage banks in Accounts",
   reauthBody: "Syncing is paused",
   reauthAction: "Fix connection",
   linkTitle: "Link your bank",

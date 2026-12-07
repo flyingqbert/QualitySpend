@@ -79,7 +79,8 @@ export const FAMILY = {
   haveCode: "Have an invite code?",
   noBankTitle: "No bank linked yet",
   noBankBody: (owner: string) => `${owner} links banks for the family. Purchases show here once they do.`,
-  ownerFixes: (owner: string) => `${owner} can reconnect it in Accounts.`,
+  /** [n] banks need re-auth (default 1): "it", or "them" for 2+ (the connected banks summary). */
+  ownerFixes: (owner: string, n: number = 1) => `${owner} can reconnect ${n > 1 ? "them" : "it"} in Accounts.`,
   ownerFallback: "The family's owner",
   ownerManagesBanks: (owner: string) => `${owner} manages the family's banks and account settings.`,
 

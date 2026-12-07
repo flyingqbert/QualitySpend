@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import golden from "../test/golden/overview.json" with { type: "json" };
 import fixture from "../test/fixtures/overview-2026-11.json" with { type: "json" };
-import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, expectPageScreenshot, mockApi, MODES, signedIn, type Txn } from "./support";
+import accounts from "../test/golden/accounts.json" with { type: "json" };
+import { CHROME_ON_MAC, expectAxeClean, expectElementScreenshot, expectNoHorizontalOverflow, expectPageScreenshot, mockApi, MODES, signedIn, type Txn } from "./support";
 
 /**
  * Overview (P1 part d): light, dark and 150% text at 1280 and 390, axe-clean, no overflow, for the loaded month and
@@ -16,13 +17,23 @@ type Override = Parameters<typeof mockApi>[1] extends infer O ? (O extends { ove
 async function open(
   page: Page,
   path: string,
-  opts: { colorScheme?: "light" | "dark"; fontScale?: number; rows?: (rows: Txn[]) => Txn[]; override?: Override; ready?: (page: Page) => Promise<void> } = {},
+  opts: {
+    colorScheme?: "light" | "dark";
+    fontScale?: number;
+    rows?: (rows: Txn[]) => Txn[];
+    override?: Override;
+    ready?: (page: Page) => Promise<void>;
+    me?: "owner" | "member";
+    /** 2+ banks: the summary opened on this browser before (BanksExpandedStore). */
+    banksExpanded?: boolean;
+  } = {},
 ) {
-  const { colorScheme = "light", fontScale = 1, rows, override, ready } = opts;
+  const { colorScheme = "light", fontScale = 1, rows, override, ready, me, banksExpanded = false } = opts;
   await page.clock.setFixedTime(new Date("2026-11-28T21:00:00Z"));
   await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-  const sent = await mockApi(page, { rows, override });
+  const sent = await mockApi(page, { rows, override, me });
   await signedIn(page);
+  if (banksExpanded) await page.addInitScript(() => localStorage.setItem("banks_expanded", JSON.stringify(["overview"])));
   await page.goto(path);
   await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
   await (ready ? ready(page) : expect(page.getByRole("heading", { name: "Spent in November" })).toBeVisible());
@@ -43,7 +54,39 @@ for (const mode of MODES) {
       await expect(page.getByRole("link", { name: "6 transactions need review. Show them in Transactions" })).toBeVisible();
       await expect(page.getByRole("link", { name: golden.retirement[0]!.overview!.description })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Checking ••0000 needs re-auth" })).toBeVisible();
+      // 2 banks: the collapsed summary, the re-auth bank pinned with its Fix, Manage banks.
+      const card = page.getByRole("group", { name: "Bank sync status" });
+      await expect(card.getByRole("button", { name: "2 banks connected. 1 of 2 needs attention, synced 2 min ago" })).toHaveAttribute("aria-expanded", "false");
+      await expect(card.getByRole("button", { name: "Fix connection for Checking ••0000" })).toBeVisible();
+      await expect(card.getByRole("link", { name: "Manage banks in Accounts" })).toBeVisible();
       await expectPageScreenshot(page, `overview-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+      await expectNoHorizontalOverflow(page);
+    });
+
+    test("banks summary expanded: every bank's row, Manage banks last; matches the snapshot, axe-clean", async ({ page }, info) => {
+      await open(page, "/", { ...mode, banksExpanded: true });
+      const card = page.getByRole("group", { name: "Bank sync status" });
+      await expect(card.getByRole("button", { name: /^2 banks connected\./ })).toHaveAttribute("aria-expanded", "true");
+      await expect(card.getByRole("link", { name: "Manage BCU Visa Signature ••4417 connection" })).toBeVisible();
+      await expect(card.getByRole("link", { name: "Manage banks in Accounts" })).toBeVisible();
+      await expectElementScreenshot(page, card, `overview-banks-expanded-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+      await expectNoHorizontalOverflow(page);
+    });
+
+    test("banks summary, member with 2 of 3 to fix: no Fix, the plural note; matches the snapshot", async ({ page }, info) => {
+      const c = accounts.banksSummary.cases.find((x) => x.name === "2 of 3 re-auth, member")!;
+      await open(page, "/", {
+        ...mode,
+        me: "member",
+        override: (method, path) => (method === "GET" && path === "/v1/overview" ? { status: 200, body: { ...fixture, connections: c.connections } } : undefined),
+      });
+      const card = page.getByRole("group", { name: "Bank sync status" });
+      await expect(card.getByRole("button", { name: c.summary!.accessibilityLabel })).toHaveAttribute("aria-expanded", "false");
+      await expect(card.getByText("Matt can reconnect them in Accounts.")).toBeVisible();
+      await expect(card.getByRole("button", { name: /^Fix/ })).toHaveCount(0);
+      await expectElementScreenshot(page, card, `overview-banks-member-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
       await expectNoHorizontalOverflow(page);
     });
@@ -106,7 +149,7 @@ test.describe("overview", () => {
 
   test("cards follow Android's order; Retirement sits directly above the account card", async ({ page }) => {
     await open(page, "/");
-    const order = await page.locator("main section, main a[aria-label^='Retirement'], main ul[aria-label='Bank sync status']").evaluateAll((els) =>
+    const order = await page.locator("main section, main a[aria-label^='Retirement'], main [aria-label='Bank sync status']").evaluateAll((els) =>
       els.map((e) => e.getAttribute("aria-label") ?? e.querySelector("h2")?.textContent ?? ""),
     );
     const names = order.map((n) => (n.startsWith("Retirement") ? "Retirement" : n));

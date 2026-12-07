@@ -8,7 +8,6 @@ import { useOverview, useRetirement, useSyncAll, type Overview, type Retirement 
 import {
   budgetLineDisplay,
   budgetSummary,
-  connectionSyncDetail,
   connectionTitle,
   goalRowDisplay,
   monthTitle,
@@ -16,7 +15,6 @@ import {
   overviewBudgetBarState as budgetBarState,
   overviewFixA11y as fixA11y,
   overviewLoadErrorBody,
-  overviewManageConnection as manageConnection,
   overviewReauthTitle as reauthTitle,
   overviewSpentCardLink,
   overviewSpentIn as spentIn,
@@ -26,6 +24,7 @@ import {
   savingTotalText,
   topCategories,
 } from "@/display";
+import { AccountCard } from "./AccountCard";
 import { isPreparing, usePlaidLink } from "@/features/plaid/PlaidLinkProvider";
 import { ACCOUNTS } from "@/features/accounts/strings";
 import { FAMILY } from "@/features/family/strings";
@@ -37,12 +36,10 @@ import {
   Button,
   ButtonLink,
   Card,
-  ConnectionStatusText,
   EmptyState,
   LinkBankCard,
   ErrorState,
   Icon,
-  IconLink,
   InlineErrorBanner,
   MonthSwitcher,
   OverByText,
@@ -136,7 +133,13 @@ export function OverviewScreen() {
       saving: goals.length ? <SavingCard key="saving" goals={goals} total={savingTotalText(data.goalsSummary)} /> : null,
       retirement: retirement.data ? <RetirementCard key="retirement" plan={retirement.data} /> : null,
       account: (
-        <AccountCard key="account" connections={data.connections} now={overview.dataUpdatedAt ? new Date(overview.dataUpdatedAt) : new Date()} canFix={caps.canManageBanks} />
+        <AccountCard
+          key="account"
+          connections={data.connections}
+          now={overview.dataUpdatedAt ? new Date(overview.dataUpdatedAt) : new Date()}
+          canFix={caps.canManageBanks}
+          ownerName={me && caps.canLeaveFamily ? ownerName : null}
+        />
       ),
     };
     return (
@@ -385,40 +388,6 @@ function ReauthCard({ connection, canFix, ownerName }: { connection: Connection;
         <p className={styles.caption}>{FAMILY.ownerFixes(ownerName)}</p>
       ) : null}
     </Card>
-  );
-}
-
-function AccountCard({ connections, now, canFix }: { connections: readonly Connection[]; now: Date; canFix: boolean }) {
-  const plaid = usePlaidLink();
-  return (
-    <ul className={`${styles.listCard} ${styles.rows}`} aria-label={OVERVIEW.syncSection}>
-      {connections.map((c) => {
-        const name = connectionTitle(c);
-        const reauth = c.status === "needs_reauth";
-        return (
-          <li key={c.id} className={styles.syncRow}>
-            <Icon name="Accounts" size={22} className={styles.mutedIcon} />
-            <span className={styles.syncText}>
-              <span className={styles.syncTitle}>{name}</span>
-              <ConnectionStatusText state={reauth ? "needs_reauth" : "connected"} detail={reauth ? null : connectionSyncDetail(c, now)} compact />
-            </span>
-            {reauth && canFix ? (
-              <Button
-                size="small"
-                aria-label={fixA11y(name)}
-                onClick={() => plaid.fix(c.id)}
-                loading={isPreparing(plaid.preparing, { kind: "fix", itemId: c.id })}
-                loadingText={ACCOUNTS.openingPlaid}
-              >
-                {OVERVIEW.fix}
-              </Button>
-            ) : (
-              <IconLink href="/accounts/" icon="ChevronRight" outlined label={manageConnection(name)} />
-            )}
-          </li>
-        );
-      })}
-    </ul>
   );
 }
 

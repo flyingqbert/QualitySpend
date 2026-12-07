@@ -1,12 +1,14 @@
 import { ago } from "./dates";
 import { formatMoney } from "./money";
 import { accountDisplayName } from "./transactions";
+import { connectionTitle } from "./overview";
 import { HIDDEN_AMOUNTS, maskSpoken, maskText, type AmountVisibility } from "./hiddenAmounts";
 
 /**
  * Ports of `:shared`'s Accounts words: `typeLabel`, `balanceDisplay` (AccountDisplay.kt), `setAsideBreakdown`
  * (SetAsideDisplay.kt, from the server's `breakdown`), `connectionSourceText` / `connectionDetail` (Formatters.kt) and
- * `AccountsDisplay`. Free to spend and its breakdown come from the server (gap 6); these only word them. Tested word for
+ * `AccountsDisplay`, including the connected banks summary (`sortConnections`, `banksTitle`, `banksAttention`,
+ * `banksSummary`, `BANKS_EXPANDED_KEY`). Free to spend and its breakdown come from the server (gap 6); these only word them. Tested word for
  * word against test/golden/accounts.json.
  */
 
@@ -310,4 +312,98 @@ export function accountGroups<T>(items: readonly T[], account: (t: T) => { type:
     const list = by.get(g.key);
     return list ? [{ key: g.key, title: g.title, countText: accountsGroupCount(list.length), items: list }] : [];
   });
+}
+
+// ---------- Connected banks summary (design/connected-banks/plan.md) ----------
+
+/** `AccountsDisplay.sortConnections`: the banks needing re-auth first, then the server's order (a stable sort). */
+export function sortConnections<T extends { status: string }>(list: readonly T[]): T[] {
+  return [...list].sort((a, b) => Number(b.status === "needs_reauth") - Number(a.status === "needs_reauth"));
+}
+
+/** The summary header's title: "2 banks connected", "3 banks connected". */
+export const banksTitle = (n: number): string => `${n} ${n === 1 ? "bank" : "banks"} connected`;
+
+/** The summary's status when [k] of [n] banks need re-auth: "1 of 3 needs attention", "2 of 3 need attention". */
+export const banksAttention = (k: number, n: number): string => `${k} of ${n} ${k === 1 ? "needs" : "need"} attention`;
+
+/** The summary's status when no bank needs re-auth. */
+export const BANKS_CONNECTED = "Connected";
+
+/** `BanksExpandedStore.PREF_KEY`: a JSON array of the `BanksScreen` ids whose summary is open (none stored = collapsed). */
+export const BANKS_EXPANDED_KEY = "banks_expanded";
+/** `BanksScreen` ids. */
+export const BANKS_SCREENS = ["overview", "accounts"] as const;
+export type BanksScreen = (typeof BANKS_SCREENS)[number];
+
+export type BanksTone = "connected" | "attention";
+
+/** A re-auth bank shown under the collapsed summary, with its Fix's accessible name. */
+export interface PinnedBank {
+  id: string;
+  title: string;
+  fixLabel: string;
+}
+
+/** Port of `BanksSummary`: everything the connected banks summary says. */
+export interface BanksSummary {
+  /** "3 banks connected". */
+  title: string;
+  tone: BanksTone;
+  /** "Connected" or "1 of 3 needs attention". */
+  status: string;
+  /** "synced 3 hours ago", "syncing…", "syncing history…", "not synced yet", or null (every bank needs re-auth). */
+  detail: string | null;
+  /** The header's name: "3 banks connected. Connected, synced 3 hours ago". */
+  accessibilityLabel: string;
+  /** Banks needing re-auth, in `sortConnections` order. */
+  pinned: PinnedBank[];
+  /** Owners get Fix; members don't. */
+  showFix: boolean;
+  /** 0 for an owner; for a member, how many banks the owner-fixes note covers (1 = "it", more = "them"). */
+  ownerNoteCount: number;
+}
+
+/**
+ * Port of `AccountsDisplay.banksSummary`: null for 0 or 1 connection. [connections] in any order (sorted here).
+ * [syncing]: Accounts passes "any bank syncing", Overview always false. Detail, first match wins: syncing; then among
+ * Connected banks only: history pending, never synced, else the oldest sync; no Connected bank → null.
+ */
+export function banksSummary(
+  connections: readonly (ConnectionCardLike & { id: string })[],
+  canManageBanks: boolean,
+  syncing: boolean,
+  now: string | Date,
+): BanksSummary | null {
+  const list = sortConnections(connections);
+  const n = list.length;
+  if (n < 2) return null;
+  const reauth = list.filter((c) => c.status === "needs_reauth");
+  const connected = list.filter((c) => c.status !== "needs_reauth");
+  const k = reauth.length;
+  const title = banksTitle(n);
+  const status = k > 0 ? banksAttention(k, n) : BANKS_CONNECTED;
+  let detail: string | null;
+  if (syncing) detail = "syncing…";
+  else if (connected.length === 0) detail = null;
+  else if (connected.some((c) => c.historyPending)) detail = "syncing history…";
+  else if (connected.some((c) => c.lastSyncedAt === null)) detail = "not synced yet";
+  else {
+    const oldest = connected.reduce((a, c) => (new Date(c.lastSyncedAt!).getTime() < new Date(a).getTime() ? c.lastSyncedAt! : a), connected[0]!.lastSyncedAt!);
+    detail = `synced ${ago(oldest, now)}`;
+  }
+  const pinned = reauth.map((c) => {
+    const t = connectionTitle(c);
+    return { id: c.id, title: t, fixLabel: accountsFixLabel(t) };
+  });
+  return {
+    title,
+    tone: k > 0 ? "attention" : "connected",
+    status,
+    detail,
+    accessibilityLabel: `${title}. ${status}` + (detail !== null ? `, ${detail}` : ""),
+    pinned,
+    showFix: canManageBanks,
+    ownerNoteCount: canManageBanks ? 0 : pinned.length,
+  };
 }

@@ -5,6 +5,7 @@ import errors from "../test/golden/errors.json" with { type: "json" };
 import {
   CHROME_ON_MAC,
   expectAxeClean,
+  expectElementScreenshot,
   expectNoHorizontalOverflow,
   expectPageScreenshot,
   mockApi,
@@ -31,14 +32,19 @@ type MockOptions = NonNullable<Parameters<typeof mockApi>[1]>;
 
 async function open(
   page: Page,
-  opts: { colorScheme?: "light" | "dark"; fontScale?: number; plaid?: PlaidMode; path?: string } & Pick<MockOptions, "override" | "connections" | "delayMs" | "me"> = {},
+  opts: { colorScheme?: "light" | "dark"; fontScale?: number; plaid?: PlaidMode; path?: string; banksExpanded?: boolean } & Pick<
+    MockOptions,
+    "override" | "connections" | "delayMs" | "me"
+  > = {},
 ) {
-  const { colorScheme = "light", fontScale = 1, plaid = "success", path = "/accounts/", ...mock } = opts;
+  const { colorScheme = "light", fontScale = 1, plaid = "success", path = "/accounts/", banksExpanded = false, ...mock } = opts;
   await page.clock.setFixedTime(new Date("2026-11-28T21:00:00Z"));
   await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
   const sent = await mockApi(page, mock);
   const cdn = await mockPlaid(page, plaid);
   await signedIn(page);
+  // 2+ banks: the summary opened on this browser before (BanksExpandedStore), so each bank's card shows.
+  if (banksExpanded) await page.addInitScript(() => localStorage.setItem("banks_expanded", JSON.stringify(["accounts"])));
   await page.goto(path);
   if (path === "/accounts/") await expect(page.getByRole("heading", { level: 1, name: "Accounts" })).toBeVisible();
   if (fontScale !== 1) await page.addStyleTag({ content: `html { font-size: ${fontScale * 100}% !important; }` });
@@ -55,8 +61,9 @@ function errorWords(code: string | null): { message: string; readMessage: string
 const visa = golden.accounts.find((a) => a.account.id === "acc-bcu-4417")!;
 const checking = golden.accounts.find((a) => a.account.id === "acc-sample-0000")!;
 
+/** Banks loaded: the summary header (2+ banks) or the one bank's card. */
 async function loaded(page: Page) {
-  await expect(page.getByRole("heading", { level: 3, name: "BCU Visa Signature ••4417" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^\d banks connected\./ }).or(page.getByRole("heading", { level: 3, name: "BCU Visa Signature ••4417" })).first()).toBeVisible();
   await expect(page.getByText("This device · active now")).toBeVisible();
 }
 
@@ -65,10 +72,43 @@ for (const mode of MODES) {
     test("Accounts matches the snapshot, is axe-clean and doesn't overflow", async ({ page }, info) => {
       await open(page, mode);
       await loaded(page);
-      await expect(page.getByText("Last synced 2 min ago · updates arrive automatically")).toBeVisible();
+      // 2 banks, 1 needing re-auth, collapsed: the summary and the pinned row with its Fix.
+      await expect(page.getByRole("button", { name: "2 banks connected. 1 of 2 needs attention, synced 2 min ago" })).toBeVisible();
+      await expect(page.getByText("Needs re-auth · syncing paused")).toBeVisible();
       await expect(page.getByText(golden.words.active[2]!.summary)).toBeVisible();
       await expect(page.getByRole("button", { name: checking.accessibilityLabel })).toBeVisible();
       await expectPageScreenshot(page, `accounts-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+      await expectNoHorizontalOverflow(page);
+    });
+
+    test("banks summary expanded: every bank's card, re-auth first; matches the snapshot, axe-clean, no overflow", async ({ page }, info) => {
+      await open(page, { ...mode, banksExpanded: true });
+      const toggle = page.getByRole("button", { name: /^2 banks connected\./ });
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await expect(page.getByRole("button", { name: "Sync now: check BCU Visa Signature ••4417 for new transactions" })).toBeVisible();
+      await expect(page.getByText("Needs re-auth · syncing paused")).toHaveCount(0);
+      await expectElementScreenshot(page, page.getByRole("region", { name: "Banks" }), `accounts-banks-expanded-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+      await expectNoHorizontalOverflow(page);
+    });
+
+    test("banks summary, 3 banks all fine (collapsed): matches the snapshot and is axe-clean", async ({ page }, info) => {
+      const fine = golden.banksSummary.cases.find((c) => c.name === "three fine")!;
+      await open(page, { ...mode, connections: () => structuredClone(fine.connections) as Conn[] });
+      await expect(page.getByRole("button", { name: fine.summary!.accessibilityLabel })).toHaveAttribute("aria-expanded", "false");
+      await expect(page.getByRole("button", { name: /^Sync now/ })).toHaveCount(0);
+      await expectElementScreenshot(page, page.getByRole("region", { name: "Banks" }), `accounts-banks-fine-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+      await expectNoHorizontalOverflow(page);
+    });
+
+    test("banks summary, member with 2 of 3 to fix: no Fix, the plural note; matches the snapshot", async ({ page }, info) => {
+      const c = golden.banksSummary.cases.find((x) => x.name === "2 of 3 re-auth, member")!;
+      await open(page, { ...mode, me: "member", connections: () => structuredClone(c.connections) as Conn[] });
+      await expect(page.getByText("Matt can reconnect them in Accounts.")).toBeVisible();
+      await expect(page.getByRole("button", { name: /^Fix/ })).toHaveCount(0);
+      await expectElementScreenshot(page, page.getByRole("region", { name: "Banks" }), `accounts-banks-member-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
       await expectNoHorizontalOverflow(page);
     });
@@ -95,6 +135,8 @@ for (const mode of MODES) {
       await expect(page.getByRole("button", { name: "Hide balance for Checking ••0000" })).toBeVisible();
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await page.mouse.move(0, 0);
+      // The Eye can sit at the fold: whether its click scrolled moves the sticky sidebar, so shoot from the top.
+      await page.evaluate(() => window.scrollTo(0, 0));
       await expectPageScreenshot(page, `accounts-hidden-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
       await expectNoHorizontalOverflow(page);
@@ -352,7 +394,7 @@ test.describe("529 projection", () => {
 
 test.describe("connections", () => {
   test("re-auth comes first, warning only on it; Sync now says what came in", async ({ page }) => {
-    const { sent } = await open(page);
+    const { sent } = await open(page, { banksExpanded: true });
     await loaded(page);
     const titles = page.getByRole("article").getByRole("heading", { level: 3 });
     await expect(titles).toHaveText(["Checking ••0000", "BCU Visa Signature ••4417"]);
@@ -374,6 +416,7 @@ test.describe("connections", () => {
         if (reauth && method === "GET" && path === "/v1/connections") return { status: 200, body: fixture.map((c) => ({ ...c, status: "needs_reauth" })) };
         return undefined;
       },
+      banksExpanded: true,
     });
     await loaded(page);
     await page.getByRole("button", { name: "Sync now: check BCU Visa Signature ••4417 for new transactions" }).click();
@@ -404,7 +447,7 @@ test.describe("Plaid Link", () => {
   });
 
   test("Fix runs update mode, then reauth-complete", async ({ page }) => {
-    const { sent } = await open(page);
+    const { sent } = await open(page, { banksExpanded: true });
     await loaded(page);
     await page.getByRole("button", { name: "Fix connection for Checking ••0000" }).click();
     await expect(page.getByRole("status").filter({ hasText: golden.words.fixed })).toBeVisible();

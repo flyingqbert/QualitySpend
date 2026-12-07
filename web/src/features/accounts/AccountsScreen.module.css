@@ -29,6 +29,13 @@
   .connectionBody { grid-template-columns: auto minmax(0, 1fr) auto; }
   .connectionAction { grid-column: auto; align-self: center; min-width: 8rem; }
 }
+/* 2+ banks: the summary card (header, then the bodies or the pinned re-auth rows, hairlines between). */
+.banksCard { container-type: inline-size; }
+.banksHeader { padding-block: var(--s-3); }
+.bankBodies > * + * { border-top: 1px solid var(--hairline); }
+.bankBody { padding: var(--s-4); }
+.pinnedRows { list-style: none; margin: 0; padding: 0; }
+.pinnedRows > * + * { border-top: 1px solid var(--hairline); }
 .tile,
 .warningTile {
   display: inline-flex;

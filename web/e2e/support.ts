@@ -785,6 +785,16 @@ export async function expectPageScreenshot(page: Page, name: string, opts: { ful
   }
 }
 
+/** An element's screenshot without the phone's fixed tab bar drawn over a tall element's end. */
+export async function expectElementScreenshot(page: Page, element: Locator, name: string) {
+  const style = await page.addStyleTag({ content: "nav[data-tab-bar] { display: none !important; }" });
+  try {
+    await expect(element).toHaveScreenshot(name);
+  } finally {
+    await style.evaluate((el) => (el as Element).remove());
+  }
+}
+
 async function pinTabBarToPageEnd(page: Page) {
   await page.evaluate(() => {
     document.body.style.position = "relative";
