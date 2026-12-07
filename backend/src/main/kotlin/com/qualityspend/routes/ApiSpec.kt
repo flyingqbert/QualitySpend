@@ -132,6 +132,21 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
         request = serializer<SignOutOthersRequest>(), response = serializer<SignOutOthersResponse>(), requestOptional = true,
     ),
 
+    // ---------- Bank logos (public: no sign-in; Plaid's public brand assets, not user data)
+    Endpoint(
+        "GET", "/v1/institutions/{institutionId}/logo",
+        "A bank's logo (PNG, at most 64 KB and 512 px a side), as named by ConnectionDto.logoUrl. No sign-in. " +
+            "`v` is only a cache key: any value gets the current bytes",
+        query = listOf(Param("v", ParamType.String, description = "The logo version from ConnectionDto.logoUrl (a cache key).")),
+        status = 200, public = true, binary = "image/png", notModified = true,
+        pathSchemas = mapOf("institutionId" to mapOf("type" to "string", "pattern" to "^ins_[0-9]{1,12}$", "examples" to listOf("ins_109508"))),
+        responseHeaders = listOf(
+            "Cache-Control" to "public, max-age=31536000, immutable",
+            "ETag" to "The logo version, quoted; send it back as If-None-Match for a 304.",
+        ),
+        notFoundDescription = "No logo for this institution (unknown or malformed id, or Plaid has none); Cache-Control: public, max-age=300",
+    ),
+
     // ---------- Family (the signed-in person's family; data stays owned by the owner)
     Endpoint("GET", "/v1/family", "The caller's role, the owner, members and (owner only) pending invites", response = serializer<FamilyDto>()),
     Endpoint(

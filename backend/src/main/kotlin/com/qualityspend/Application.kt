@@ -11,6 +11,7 @@ import com.qualityspend.plaid.PlaidApi
 import com.qualityspend.plaid.WebhookVerifier
 import com.qualityspend.routes.apiRoutes
 import com.qualityspend.routes.webhookRoutes
+import com.qualityspend.routes.institutionRoutes
 import com.qualityspend.service.BudgetService
 import com.qualityspend.service.Categorizer
 import com.qualityspend.service.CategoryService
@@ -77,7 +78,10 @@ class Services(
     val internalAuth: com.qualityspend.cloud.InternalAuth? = null,
     /** ALLOWED_EMAILS: who may create an account (see [UserService]); empty means anyone. */
     allowedEmails: Set<String> = emptySet(),
+    /** How long a link or sync waits on Plaid for a bank's logo before giving up (tests shorten it). */
+    logoFetchTimeout: kotlin.time.Duration = kotlin.time.Duration.parse("3s"),
 ) {
+    val institutions = com.qualityspend.service.InstitutionService(db, plaid, clock, logoFetchTimeout)
     val categorizer = Categorizer()
     val users = UserService(db, allowedEmails, clock)
     val family = com.qualityspend.service.FamilyService(db, clock)
@@ -90,10 +94,10 @@ class Services(
     val savingsJob = savingsJobFactory(db, clock)
     val savings = SavingsService(db, savingsJob, clock)
     val retirement = RetirementService(db, clock)
-    val sync = SyncService(db, plaid, cipher, categorizer, savingsJob)
+    val sync = SyncService(db, plaid, cipher, categorizer, savingsJob, institutions = institutions)
     val savingsTicker = SavingsTicker(savingsJob)
     val scheduler = schedulerFactory(sync)
-    val connections = ConnectionService(db, plaid, cipher, scheduler, sync, plaidWebhookUrl, clock, plaidWebRedirectUris)
+    val connections = ConnectionService(db, plaid, cipher, scheduler, sync, plaidWebhookUrl, clock, plaidWebRedirectUris, institutions)
     val overview = OverviewService(db, budgets, transactions, connections, savings)
     val dev = DevService(db, sync)
     val accountDeletion = AccountDeletionService(db, plaid, cipher)
@@ -212,6 +216,7 @@ fun Application.module(services: Services) {
             call.respond(mapOf("status" to "ok"))
         }
         webhookRoutes(services)
+        institutionRoutes(services)
         if (services.internalAuth != null) internalRoutes(services)
         apiRoutes(services)
     }

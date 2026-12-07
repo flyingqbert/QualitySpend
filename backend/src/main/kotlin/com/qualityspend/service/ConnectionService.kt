@@ -45,6 +45,8 @@ class ConnectionService(
     private val clock: java.time.Clock = java.time.Clock.systemUTC(),
     /** PLAID_WEB_REDIRECT_URIS: the only redirect URIs a web link token can carry. */
     private val webRedirectUris: List<String> = emptyList(),
+    /** Bank logos: fetched right after linking (after the item commits), so the 201 usually carries the logo. */
+    private val institutions: InstitutionService? = null,
 ) {
     private val log = LoggerFactory.getLogger(ConnectionService::class.java)
 
@@ -55,12 +57,9 @@ class ConnectionService(
         ) { it.uuid("item_id") to it.accountDto() }
         val goals = goalsOf(userId, today = null)
         val byItem = accounts.map { (item, a) -> item to a.withFreeToSpend(goals) }.groupBy({ it.first }, { it.second })
-        query(
-            """SELECT id, institution_name, status, last_synced_at, history_ready FROM plaid_items
-               WHERE user_id = ? ORDER BY created_at""",
-            userId,
-        ) {
+        query(CONNECTIONS_SQL, userId) {
             val id = it.uuid("id")
+            val logoUrl = it.getString("logo_version")?.let { v -> InstitutionService.logoUrl(it.getString("institution_id"), v) }
             ConnectionDto(
                 id = id.toString(),
                 institutionName = it.getString("institution_name"),
@@ -68,6 +67,8 @@ class ConnectionService(
                 lastSyncedAt = it.instantOrNull("last_synced_at")?.toString(),
                 historyPending = !it.getBoolean("history_ready"),
                 accounts = byItem[id].orEmpty(),
+                logoUrl = logoUrl,
+                brandColor = if (logoUrl != null) it.getString("primary_color") else null,
             )
         }
     }
@@ -220,6 +221,8 @@ class ConnectionService(
         // The first sync often comes back empty while Plaid loads history; the
         // SYNC_UPDATES_AVAILABLE webhook (or "Sync now") brings it in.
         scheduler.schedule(itemId)
+        // After the item committed and outside any lock; bounded by its own timeout and never throws.
+        institutions?.ensure(institutionId)
         return list(userId).first { it.id == itemId.toString() }
     }
 
@@ -317,6 +320,16 @@ class ConnectionService(
         }
     }
 }
+
+/**
+ * The connections list. Joins only the logo's version and color (never `logo_png`); items with no institution id,
+ * no institutions row yet or no logo get null for both. Only Plaid-shaped ids (`ins_` + digits) get a logo URL.
+ */
+internal const val CONNECTIONS_SQL =
+    """SELECT i.id, i.institution_name, i.status, i.last_synced_at, i.history_ready, i.institution_id,
+              ins.logo_version, ins.primary_color
+       FROM plaid_items i LEFT JOIN institutions ins ON ins.institution_id = i.institution_id
+       WHERE i.user_id = ? ORDER BY i.created_at"""
 
 private const val MAX_INSTITUTION_NAME = 100
 private const val MAX_INPUT_ID = 64

@@ -588,6 +588,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/institutions/{institutionId}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A bank's logo (PNG, at most 64 KB and 512 px a side), as named by ConnectionDto.logoUrl. No sign-in. `v` is only a cache key: any value gets the current bytes */
+        get: operations["getInstitutionsByInstitutionIdLogo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/labels": {
         parameters: {
             query?: never;
@@ -1273,6 +1290,8 @@ export interface components {
             lastSyncedAt: string | null;
             historyPending: boolean;
             accounts: components["schemas"]["AccountDto"][];
+            logoUrl: string | null;
+            brandColor: string | null;
         };
         CreateCategoryRequest: {
             name: string;
@@ -3887,6 +3906,52 @@ export interface operations {
             404: components["responses"]["E404"];
             /** @description Conflict: goal_closed, already_paid, paycheck_removed, purchase_removed */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            426: components["responses"]["E426"];
+        };
+    };
+    getInstitutionsByInstitutionIdLogo: {
+        parameters: {
+            query?: {
+                /** @description The logo version from ConnectionDto.logoUrl (a cache key). */
+                v?: string;
+            };
+            header?: never;
+            path: {
+                institutionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description public, max-age=31536000, immutable */
+                    "Cache-Control"?: string;
+                    /** @description The logo version, quoted; send it back as If-None-Match for a 304. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                };
+            };
+            /** @description Not modified (If-None-Match matched the ETag) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No logo for this institution (unknown or malformed id, or Plaid has none); Cache-Control: public, max-age=300 */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

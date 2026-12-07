@@ -6,6 +6,7 @@ import com.qualityspend.crypto.AesGcmTokenCipher
 import com.qualityspend.db.Db
 import com.qualityspend.module
 import com.qualityspend.plaid.AccountsResponse
+import com.qualityspend.plaid.InstitutionResponse
 import com.qualityspend.plaid.JwkKey
 import com.qualityspend.plaid.LinkTokenCreate
 import com.qualityspend.plaid.LinkTokenCreated
@@ -63,8 +64,21 @@ class FakePlaid : PlaidApi {
     override suspend fun exchangePublicToken(publicToken: String) =
         PublicTokenExchanged(accessToken = "access-sandbox-$publicToken", itemId = "item-$publicToken")
 
+    /** The institution every linked item reports ("ins_bcu" isn't Plaid-shaped, so no logo is ever fetched for it). */
+    var institutionId: String? = "ins_bcu"
+
     override suspend fun getAccounts(accessToken: String) =
-        AccountsResponse(accounts, PlaidItemInfo(accessToken.removePrefix("access-sandbox-"), "ins_bcu"))
+        AccountsResponse(accounts, PlaidItemInfo(accessToken.removePrefix("access-sandbox-"), institutionId))
+
+    /** Every /institutions/get_by_id call, by institution id. */
+    val institutionCalls = mutableListOf<String>()
+    /** Answers /institutions/get_by_id; by default Plaid doesn't know the institution. */
+    var institution: suspend (String) -> InstitutionResponse = { throw PlaidException(400, "INVALID_INPUT", "INSTITUTION_NOT_FOUND", "unknown") }
+
+    override suspend fun getInstitution(institutionId: String): InstitutionResponse {
+        synchronized(institutionCalls) { institutionCalls += institutionId }
+        return institution(institutionId)
+    }
 
     /** The cursor each sync call sent (null = from the beginning). */
     val syncCursors = mutableListOf<String?>()
@@ -154,6 +168,7 @@ fun testServices(
     corsOrigins: List<String> = emptyList(),
     internalAuth: com.qualityspend.cloud.InternalAuth? = null,
     allowedEmails: Set<String> = emptySet(),
+    logoFetchTimeout: kotlin.time.Duration = kotlin.time.Duration.parse("3s"),
 ) = Services(
     db = TestDb.db,
     plaid = plaid,
@@ -170,6 +185,7 @@ fun testServices(
     savingsJobFactory = savingsJobFactory,
     internalAuth = internalAuth,
     allowedEmails = allowedEmails,
+    logoFetchTimeout = logoFetchTimeout,
 )
 
 /** Runs [block] against the real app with a fake Plaid. */
@@ -182,13 +198,14 @@ fun apiTest(
     corsOrigins: List<String> = emptyList(),
     internalAuth: com.qualityspend.cloud.InternalAuth? = null,
     allowedEmails: Set<String> = emptySet(),
+    logoFetchTimeout: kotlin.time.Duration = kotlin.time.Duration.parse("3s"),
     block: suspend ApplicationTestBuilder.(Services) -> Unit,
 ) {
     TestDb.reset()
     val services = testServices(
         plaid, clock = clock, savingsJobFactory = savingsJobFactory, minClientVersions = minClientVersions,
         plaidWebRedirectUris = plaidWebRedirectUris, corsOrigins = corsOrigins, internalAuth = internalAuth,
-        allowedEmails = allowedEmails,
+        allowedEmails = allowedEmails, logoFetchTimeout = logoFetchTimeout,
     )
     testApplication {
         application { module(services) }

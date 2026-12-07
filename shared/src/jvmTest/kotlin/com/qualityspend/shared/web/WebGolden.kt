@@ -188,7 +188,7 @@ object WebGolden {
         inOverview, balanceUpdatedAt = null, setAsideCents = setAside.cents, plan529 = plan529?.toDto(),
     )
 
-    private fun Connection.toWire() = ConnectionDto(id, institutionName, status.wire, lastSyncedAt?.toString(), historyPending, accounts.map { it.toWire() })
+    private fun Connection.toWire() = ConnectionDto(id, institutionName, status.wire, lastSyncedAt?.toString(), historyPending, accounts.map { it.toWire() }, logoUrl, brandColor)
 
     private fun Rule.toWire() = RuleDto(id, field.wire, op.wire, value, categoryId, labelIds, position, enabled)
 

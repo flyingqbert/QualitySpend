@@ -19,6 +19,8 @@ interface PlaidApi {
     /** `/item/webhook/update`: where Plaid sends this item's webhooks from now on (it's fixed at link time otherwise). */
     suspend fun updateItemWebhook(accessToken: String, webhook: String)
     suspend fun getWebhookVerificationKey(keyId: String): JwkKey
+    /** `/institutions/get_by_id` with optional metadata (logo, primary color). Client id/secret only, no access token. */
+    suspend fun getInstitution(institutionId: String): InstitutionResponse
 }
 
 /** An error response from Plaid, e.g. ITEM_LOGIN_REQUIRED. */
@@ -136,6 +138,18 @@ data class JwkKey(
     val x: String,
     val y: String,
     @SerialName("expired_at") val expiredAt: Long? = null,
+)
+
+@Serializable
+data class InstitutionResponse(val institution: PlaidInstitution)
+
+/** The parts of Plaid's institution QualitySpend uses. [logo] is a base64 PNG; both are optional metadata. */
+@Serializable
+data class PlaidInstitution(
+    @SerialName("institution_id") val institutionId: String,
+    val name: String? = null,
+    val logo: String? = null,
+    @SerialName("primary_color") val primaryColor: String? = null,
 )
 
 @Serializable

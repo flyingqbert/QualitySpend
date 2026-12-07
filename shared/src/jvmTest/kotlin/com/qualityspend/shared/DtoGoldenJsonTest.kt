@@ -224,6 +224,7 @@ class DtoGoldenJsonTest {
                             balanceCents = 250_000, availableCents = 245_000, setAsideCents = 125_000,
                         ).withFreeToSpend(listOf(goal)),
                     ),
+                    logoUrl = "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1", brandColor = "#0B5FA5",
                 ),
             ),
             goalsSummary = GoalsSummaryDto(goals = listOf(goal), count = 1, totalSavedCents = 125_000, totalGoalCents = 300_000),

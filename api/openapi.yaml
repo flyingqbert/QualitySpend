@@ -1456,6 +1456,53 @@ paths:
                 "$ref": "#/components/schemas/ErrorResponse"
         "426":
           "$ref": "#/components/responses/E426"
+  "/v1/institutions/{institutionId}/logo":
+    get:
+      operationId: getInstitutionsByInstitutionIdLogo
+      summary: "A bank's logo (PNG, at most 64 KB and 512 px a side), as named by ConnectionDto.logoUrl. No sign-in. `v` is only a cache key: any value gets the current bytes"
+      tags: [institutions]
+      security: []
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^ins_[0-9]{1,12}$"
+            examples: [ins_109508]
+        - name: v
+          in: query
+          required: false
+          description: The logo version from ConnectionDto.logoUrl (a cache key).
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            "image/png":
+              schema:
+                type: string
+                contentMediaType: image/png
+          headers:
+            Cache-Control:
+              description: "public, max-age=31536000, immutable"
+              schema:
+                type: string
+            ETag:
+              description: "The logo version, quoted; send it back as If-None-Match for a 304."
+              schema:
+                type: string
+        "304":
+          description: Not modified (If-None-Match matched the ETag)
+        "404":
+          description: "No logo for this institution (unknown or malformed id, or Plaid has none); Cache-Control: public, max-age=300"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        "426":
+          "$ref": "#/components/responses/E426"
   "/v1/labels":
     get:
       operationId: getLabels
@@ -3071,7 +3118,7 @@ components:
           type: boolean
     ConnectionDto:
       type: object
-      required: [id, institutionName, status, lastSyncedAt, historyPending, accounts]
+      required: [id, institutionName, status, lastSyncedAt, historyPending, accounts, logoUrl, brandColor]
       properties:
         id:
           type: string
@@ -3088,6 +3135,10 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/AccountDto"
+        logoUrl:
+          type: [string, "null"]
+        brandColor:
+          type: [string, "null"]
     CreateCategoryRequest:
       type: object
       required: [name]

@@ -2937,7 +2937,9 @@
             "breakdown": null,
             "plan529": null
           }
-        ]
+        ],
+        "logoUrl": null,
+        "brandColor": null
       },
       "title": "BCU Visa Signature ••4417",
       "syncDetail": "synced 2 min ago"
@@ -2969,7 +2971,9 @@
             "breakdown": null,
             "plan529": null
           }
-        ]
+        ],
+        "logoUrl": null,
+        "brandColor": null
       },
       "title": "Checking ••0000",
       "syncDetail": "syncing paused"
@@ -3001,7 +3005,9 @@
             "breakdown": null,
             "plan529": null
           }
-        ]
+        ],
+        "logoUrl": null,
+        "brandColor": null
       },
       "title": "BCU Visa Signature ••4417",
       "syncDetail": "syncing history…"
@@ -3033,7 +3039,9 @@
             "breakdown": null,
             "plan529": null
           }
-        ]
+        ],
+        "logoUrl": null,
+        "brandColor": null
       },
       "title": "BCU Visa Signature ••4417",
       "syncDetail": null
@@ -3084,7 +3092,9 @@
             "breakdown": null,
             "plan529": null
           }
-        ]
+        ],
+        "logoUrl": null,
+        "brandColor": null
       },
       "title": "Baxter Credit Union",
       "syncDetail": "synced 2 min ago"
@@ -3096,7 +3106,9 @@
         "status": "connected",
         "lastSyncedAt": "2026-11-28T20:58:00Z",
         "historyPending": false,
-        "accounts": []
+        "accounts": [],
+        "logoUrl": null,
+        "brandColor": null
       },
       "title": "Bank account",
       "syncDetail": "synced 2 min ago"
@@ -3128,7 +3140,9 @@
             "breakdown": null,
             "plan529": null
           }
-        ]
+        ],
+        "logoUrl": null,
+        "brandColor": null
       },
       "title": "BCU Visa Signature ••4417",
       "syncDetail": "synced 3 days ago"

@@ -218,7 +218,9 @@
           "breakdown": null,
           "plan529": null
         }
-      ]
+      ],
+      "logoUrl": null,
+      "brandColor": null
     },
     {
       "id": "item-sample",
@@ -271,7 +273,9 @@
           ],
           "plan529": null
         }
-      ]
+      ],
+      "logoUrl": null,
+      "brandColor": null
     }
   ],
   "goalsSummary": {

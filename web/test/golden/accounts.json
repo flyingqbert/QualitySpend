@@ -87,7 +87,9 @@
             "breakdown": null,
             "plan529": null
           }
-        ]
+        ],
+        "logoUrl": null,
+        "brandColor": null
       },
       "title": "BCU Visa Signature ••4417",
       "sourceText": "Baxter Credit Union · via Plaid",
@@ -147,7 +149,9 @@
             ],
             "plan529": null
           }
-        ]
+        ],
+        "logoUrl": null,
+        "brandColor": null
       },
       "title": "Checking ••0000",
       "sourceText": "Sample bank · via Plaid",
@@ -182,7 +186,9 @@
             "breakdown": null,
             "plan529": null
           }
-        ]
+        ],
+        "logoUrl": null,
+        "brandColor": null
       },
       "title": "BCU Visa Signature ••4417",
       "sourceText": "Baxter Credit Union · via Plaid",
@@ -217,7 +223,9 @@
             "breakdown": null,
             "plan529": null
           }
-        ]
+        ],
+        "logoUrl": null,
+        "brandColor": null
       },
       "title": "BCU Visa Signature ••4417",
       "sourceText": "Baxter Credit Union · via Plaid",
@@ -271,7 +279,9 @@
             "breakdown": null,
             "plan529": null
           }
-        ]
+        ],
+        "logoUrl": null,
+        "brandColor": null
       },
       "title": "Baxter Credit Union",
       "sourceText": "via Plaid · 2 accounts",
@@ -325,7 +335,9 @@
             "breakdown": null,
             "plan529": null
           }
-        ]
+        ],
+        "logoUrl": null,
+        "brandColor": null
       },
       "title": "BCU Visa Signature ••4417",
       "sourceText": "Bank · via Plaid · 2 accounts",
@@ -360,7 +372,9 @@
             "breakdown": null,
             "plan529": null
           }
-        ]
+        ],
+        "logoUrl": null,
+        "brandColor": null
       },
       "title": "BCU Visa Signature ••4417",
       "sourceText": "Bank · via Plaid",
@@ -375,7 +389,9 @@
         "status": "connected",
         "lastSyncedAt": "2026-11-28T20:58:00Z",
         "historyPending": false,
-        "accounts": []
+        "accounts": [],
+        "logoUrl": null,
+        "brandColor": null
       },
       "title": "Bank account",
       "sourceText": "Bank · via Plaid",
@@ -410,7 +426,9 @@
             "breakdown": null,
             "plan529": null
           }
-        ]
+        ],
+        "logoUrl": null,
+        "brandColor": null
       },
       "title": "BCU Visa Signature ••4417",
       "sourceText": "Baxter Credit Union · via Plaid",
@@ -482,7 +500,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-sample",
@@ -535,7 +555,9 @@
                 ],
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           }
         ],
         "canManageBanks": true,
@@ -580,7 +602,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-sample",
@@ -633,7 +657,9 @@
                 ],
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-529",
@@ -685,7 +711,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           }
         ],
         "canManageBanks": true,
@@ -730,7 +758,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-sample",
@@ -783,7 +813,9 @@
                 ],
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-529",
@@ -835,7 +867,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           }
         ],
         "canManageBanks": true,
@@ -880,7 +914,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-sample",
@@ -933,7 +969,9 @@
                 ],
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           }
         ],
         "canManageBanks": true,
@@ -978,7 +1016,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-sample",
@@ -1031,7 +1071,9 @@
                 ],
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-529",
@@ -1083,7 +1125,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           }
         ],
         "canManageBanks": true,
@@ -1128,7 +1172,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-sample",
@@ -1181,7 +1227,9 @@
                 ],
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-529",
@@ -1233,7 +1281,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           }
         ],
         "canManageBanks": true,
@@ -1278,7 +1328,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-sample",
@@ -1331,7 +1383,9 @@
                 ],
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-529",
@@ -1383,7 +1437,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           }
         ],
         "canManageBanks": true,
@@ -1434,7 +1490,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-sample",
@@ -1487,7 +1545,9 @@
                 ],
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-529",
@@ -1539,7 +1599,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           }
         ],
         "canManageBanks": false,
@@ -1590,7 +1652,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-sample",
@@ -1643,7 +1707,9 @@
                 ],
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-529",
@@ -1695,7 +1761,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           }
         ],
         "canManageBanks": true,
@@ -1751,7 +1819,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-sample",
@@ -1804,7 +1874,9 @@
                 ],
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-529",
@@ -1856,7 +1928,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           }
         ],
         "canManageBanks": false,
@@ -1912,7 +1986,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-sample",
@@ -1965,7 +2041,9 @@
                 ],
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-529",
@@ -2017,7 +2095,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           }
         ],
         "canManageBanks": true,
@@ -2068,7 +2148,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-sample",
@@ -2121,7 +2203,9 @@
                 ],
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           },
           {
             "id": "item-529",
@@ -2173,7 +2257,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           }
         ],
         "canManageBanks": true,
@@ -2234,7 +2320,9 @@
                 "breakdown": null,
                 "plan529": null
               }
-            ]
+            ],
+            "logoUrl": null,
+            "brandColor": null
           }
         ],
         "canManageBanks": true,

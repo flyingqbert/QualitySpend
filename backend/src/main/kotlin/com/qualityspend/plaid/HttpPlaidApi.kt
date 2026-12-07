@@ -47,6 +47,9 @@ class HttpPlaidApi(
     override suspend fun getWebhookVerificationKey(keyId: String): JwkKey =
         call<KeyIdBody, WebhookKeyResponse>("/webhook_verification_key/get", KeyIdBody(keyId)).key
 
+    override suspend fun getInstitution(institutionId: String): InstitutionResponse =
+        call("/institutions/get_by_id", InstitutionBody(institutionId))
+
     private suspend inline fun <reified Req : Any, reified Res> call(path: String, body: Req): Res {
         val response: HttpResponse = client.post(baseUrl + path) {
             contentType(ContentType.Application.Json)
@@ -73,6 +76,14 @@ class HttpPlaidApi(
         @SerialName("access_token") val accessToken: String,
         val cursor: String?,
         val count: Int,
+    )
+    @Serializable private data class InstitutionBody(
+        @SerialName("institution_id") val institutionId: String,
+        @SerialName("country_codes") val countryCodes: List<String> = listOf("US"),
+        val options: InstitutionOptions = InstitutionOptions(),
+    )
+    @Serializable private data class InstitutionOptions(
+        @SerialName("include_optional_metadata") val includeOptionalMetadata: Boolean = true,
     )
     @Serializable private class Ignored
 

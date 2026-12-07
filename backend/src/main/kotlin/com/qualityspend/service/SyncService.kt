@@ -38,6 +38,8 @@ class SyncService(
     /** Sets aside savings contributions after each sync (its own transactions, after this one commits). */
     private val savings: SavingsJob,
     private val recurring: RecurringTagger = RecurringTagger(),
+    /** Bank logos: checked after every sync, once its lock is released (this is also the backfill for old items). */
+    private val institutions: InstitutionService? = null,
 ) {
     private val log = LoggerFactory.getLogger(SyncService::class.java)
     /** The clock savings dates use (injected in tests). */
@@ -56,12 +58,22 @@ class SyncService(
     /** Whether the Plaid item still exists (a queued Cloud Task can outlive a removed bank). */
     suspend fun exists(itemId: UUID): Boolean = db.tx { one("SELECT 1 FROM plaid_items WHERE id = ?", itemId) { true } } ?: false
 
-    suspend fun sync(itemId: UUID): SyncResultDto = locks.computeIfAbsent(itemId) { Mutex() }.withLock {
-        repeat(MAX_STALE_RETRIES) {
-            syncOnce(itemId)?.let { return@withLock it }
-            log.info("Item {} was synced elsewhere meanwhile; fetching again from the new cursor", itemId)
+    suspend fun sync(itemId: UUID): SyncResultDto {
+        val result = locks.computeIfAbsent(itemId) { Mutex() }.withLock {
+            repeat(MAX_STALE_RETRIES) {
+                syncOnce(itemId)?.let { return@withLock it }
+                log.info("Item {} was synced elsewhere meanwhile; fetching again from the new cursor", itemId)
+            }
+            throw IllegalStateException("Sync of item $itemId kept racing another sync; gave up after $MAX_STALE_RETRIES tries")
         }
-        throw IllegalStateException("Sync of item $itemId kept racing another sync; gave up after $MAX_STALE_RETRIES tries")
+        // After the sync committed and its lock is released: the bank's logo, if missing or due (never throws).
+        institutions?.let { inst ->
+            val institutionId = runCatching {
+                db.tx { one("SELECT institution_id FROM plaid_items WHERE id = ?", itemId) { it.getString("institution_id") } }
+            }.getOrNull()
+            inst.ensure(institutionId)
+        }
+        return result
     }
 
     /** One fetch-and-apply pass; null when another sync committed first and the fetched pages were dropped. */

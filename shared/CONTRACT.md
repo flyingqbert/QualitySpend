@@ -302,7 +302,10 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   StartsWith, GreaterThan, LessThan*/, value, categoryId, labelIds, position, enabled)`;
   `RuleDraft(field, op, value, categoryId, labelIds, enabled)`; `rule.conditionText()` → `Merchant contains “Holiday”`.
 - `Connection(id, institutionName, status: ConnectionStatus /*Connected, NeedsReauth*/, lastSyncedAt, historyPending,
-  accounts: List<Account(id, name, mask, type, subtype, shown, balance, available, creditLimit, manualCreditLimit, inOverview)>)`;
+  accounts: List<Account(id, name, mask, type, subtype, shown, balance, available, creditLimit, manualCreditLimit, inOverview)>,
+  logoUrl: String? = null, brandColor: String? = null)`; `logoUrl` is the bank's logo relative to the API base, versioned
+  (`/v1/institutions/ins_…/logo?v=…`, public, no auth header; null = generic bank icon); `brandColor` is Plaid's raw
+  `#RRGGBB`, only with a `logoUrl` (no UI uses either yet: design/bank-logos/plan.md);
   `account.displayName` → `BCU Visa Signature ••4417`; `effectiveCreditLimit` = the typed-in limit, else the bank's.
   Balances are Plaid's cached ones, refreshed on every sync (null when the bank doesn't report them; credit `balance` =
   amount owed). Show them with `account.balanceDisplay()` (amount, "$4,587.62 available of $5,000.00" / "Over limit by …",

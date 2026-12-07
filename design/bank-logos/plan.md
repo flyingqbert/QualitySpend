@@ -310,3 +310,5 @@ same re-auth rule.
 3. **Overview's 6dp text shift:** the 28dp slot moves every Overview bank row's text 6dp right (also rows without a
    logo, so titles align). Alternative: 22dp logo tiles with an 16dp logo (no shift, but logos get small).
    **Recommend 28dp** as in the mockup.
+
+Decisions (Matt, 2026-12-07): accepted all three recommendations.

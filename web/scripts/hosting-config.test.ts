@@ -50,6 +50,26 @@ describe("hosting config", () => {
     for (const f of links[0]!.target.sha256_cert_fingerprints) expect(f).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
   });
 
+  it("bank logos get no Hosting Cache-Control, so the API's public immutable header reaches the CDN untouched", () => {
+    // No rule that sets Cache-Control may match /v1/institutions/{id}/logo: then there's no precedence question
+    // between Hosting's headers and Cloud Run's. Matching checked with minimatch 3, 5 and 11 (firebase-tools' globber):
+    // "**/!(logo)" matches every path except one ending in /logo (so not "/", hence its own rule);
+    // "/v1/!(institutions)" and "/v1/!(institutions)/**" match /v1/me and /v1/connections/x/sync, not the logo route.
+    const web = join(__dirname, "..");
+    for (const file of ["hosting/firebase.base.json", "firebase.json"]) {
+      const headers = JSON.parse(readFileSync(join(web, file), "utf8")).hosting.headers as { source: string; headers: { key: string; value: string }[] }[];
+      const cache = headers.filter((h) => h.headers.some((x) => x.key === "Cache-Control")).map((h) => [h.source, h.headers.find((x) => x.key === "Cache-Control")!.value]);
+      expect(cache).toEqual([
+        ["/", "no-cache"],
+        ["**/!(logo)", "no-cache"],
+        ["/_next/static/**", "public, max-age=31536000, immutable"],
+        ["/v1/!(institutions)", "no-store"],
+        ["/v1/!(institutions)/**", "no-store"],
+        ["/webhooks/**", "no-store"],
+      ]);
+    }
+  });
+
   it("firebase.json is hosting/firebase.base.json plus only the CSP", () => {
     const web = join(__dirname, "..");
     const base = JSON.parse(readFileSync(join(web, "hosting/firebase.base.json"), "utf8"));

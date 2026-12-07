@@ -98,7 +98,15 @@ Spending: the billing budget set up in D0 emails you as it fills.
 3. Open a Needs review purchase, tap a category, Mark reviewed: it advances to the next one.
 4. Rules: toggle a rule off and on.
 5. Sign out and back in.
-6. Once in a while, account deletion on a throwaway account: add its email to `ALLOWED_EMAILS`
+6. Bank logos stay CDN-cacheable: copy a `logoUrl` from a `/v1/connections` response (browser devtools, Network tab,
+   on Accounts; banks get one after their next sync), then, without signing in:
+   ```bash
+   curl -sI "https://qualityspend.web.app/v1/institutions/<ins_id>/logo?v=<version>"
+   ```
+   Expect `200`, `content-type: image/png` and `cache-control: public, max-age=31536000, immutable` (not `no-cache` /
+   `no-store`: no rule in `web/hosting/firebase.base.json` may set Cache-Control on that path). `curl -sI
+   .../v1/institutions/ins_0/logo` gives `404` with `cache-control: public, max-age=300`.
+7. Once in a while, account deletion on a throwaway account: add its email to `ALLOWED_EMAILS`
    (`ALLOWED_EMAILS="you@…,test@…" ./deploy/setup.sh`), sign up with it, Accounts → Delete account, confirm it can't
    sign back in to its old data. Don't link a real bank to it.
 

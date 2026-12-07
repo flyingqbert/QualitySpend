@@ -167,6 +167,10 @@ data class ConnectionDto(
     /** True until the first full history sync has arrived ("Syncing history…"). */
     val historyPending: Boolean,
     val accounts: List<AccountDto>,
+    /** The bank's logo, relative to the API base and versioned (`/v1/institutions/ins_1/logo?v=…`); null = no logo. */
+    val logoUrl: String? = null,
+    /** Plaid's `primary_color` (`#RRGGBB`), only sent with a [logoUrl]. */
+    val brandColor: String? = null,
 )
 
 @Serializable

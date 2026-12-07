@@ -140,7 +140,9 @@
           ],
           "plan529": null
         }
-      ]
+      ],
+      "logoUrl": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+      "brandColor": "#0B5FA5"
     }
   ],
   "goalsSummary": {

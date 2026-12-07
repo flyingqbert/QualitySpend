@@ -86,6 +86,8 @@ internal fun ConnectionDto.toDomain() = Connection(
     lastSyncedAt = lastSyncedAt?.let { Instant.parse(it) },
     historyPending = historyPending,
     accounts = accounts.map { it.toDomain() },
+    logoUrl = logoUrl,
+    brandColor = brandColor,
 )
 
 internal fun SyncResultDto.toDomain() = SyncResult(added, modified, removed)

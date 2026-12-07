@@ -217,6 +217,10 @@ data class Connection(
     /** True until the first full history sync arrives ("Syncing history…"). */
     val historyPending: Boolean,
     val accounts: List<Account>,
+    /** The bank's logo, relative to the API base (versioned); null = no logo (the generic bank icon). */
+    val logoUrl: String? = null,
+    /** Plaid's brand color (`#RRGGBB`); only ever set with [logoUrl]. */
+    val brandColor: String? = null,
 )
 
 data class SyncResult(val added: Int, val modified: Int, val removed: Int)

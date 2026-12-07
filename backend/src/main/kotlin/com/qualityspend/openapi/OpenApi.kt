@@ -26,6 +26,9 @@ import java.io.File
  * [conflicts]: the 409 error codes it can answer. [notFound]: answers 404 even without a path parameter.
  * [rateLimited]: answers 429 (`rate_limited`, with Retry-After) past its per-user rate.
  * [ownerOnly]: a family member gets 403 `owner_only`. [requestOptional]: the [request] body may be left out.
+ * [public]: no sign-in and no device headers (no security requirement; never 400/401). [binary]: the 200 body's
+ * media type when it isn't JSON (e.g. `image/png`). [notModified]: answers 304 to a matching If-None-Match.
+ * [responseHeaders]: headers the 200 carries, name to description.
  */
 class Endpoint(
     val method: String,
@@ -42,6 +45,14 @@ class Endpoint(
     val rateLimited: Boolean = false,
     val ownerOnly: Boolean = false,
     val requestOptional: Boolean = false,
+    val public: Boolean = false,
+    val binary: String? = null,
+    val notModified: Boolean = false,
+    val responseHeaders: List<Pair<String, String>> = emptyList(),
+    /** Path parameters that aren't uuids or months: name to their JSON schema. */
+    val pathSchemas: Map<String, Map<String, Any?>> = emptyMap(),
+    /** What a 404 means here when it isn't the usual "not found (also someone else's row)". */
+    val notFoundDescription: String? = null,
 ) {
     val key get() = "$method $path"
     val pathParams: List<String> get() = Regex("""\{(\w+)}""").findAll(path).map { it.groupValues[1] }.toList()
@@ -158,8 +169,9 @@ object OpenApi {
             "tags" to listOf(e.path.removePrefix("/v1/").substringBefore('/')),
         )
         if (e.localOnly) op["x-local-only"] = true
+        if (e.public) op["security"] = emptyList<Any?>()
         val params = mutableListOf<Any?>()
-        e.pathParams.forEach { p -> params += linkedMapOf("name" to p, "in" to "path", "required" to true, "schema" to pathParamSchema(p)) }
+        e.pathParams.forEach { p -> params += linkedMapOf("name" to p, "in" to "path", "required" to true, "schema" to (e.pathSchemas[p] ?: pathParamSchema(p))) }
         e.query.forEach { p ->
             params += linkedMapOf<String, Any?>("name" to p.name, "in" to "query", "required" to p.required).apply {
                 p.description?.let { put("description", it) }
@@ -167,24 +179,36 @@ object OpenApi {
                 put("schema", if (p.repeated) linkedMapOf("type" to "array", "items" to one) else one)
             }
         }
-        HEADERS.forEach { (name) -> params += ref(name.replace("-", ""), "parameters") }
+        if (!e.public) HEADERS.forEach { (name) -> params += ref(name.replace("-", ""), "parameters") }
         op["parameters"] = params
         e.request?.let { op["requestBody"] = linkedMapOf("required" to !e.requestOptional, "content" to json(schemas.schemaFor(it.descriptor))) }
 
         val responses = linkedMapOf<String, Any?>()
-        responses[e.status.toString()] = if (e.response == null) {
+        responses[e.status.toString()] = if (e.binary != null) {
+            linkedMapOf<String, Any?>(
+                "description" to "OK",
+                "content" to mapOf(e.binary to mapOf("schema" to linkedMapOf("type" to "string", "contentMediaType" to e.binary))),
+            ).apply {
+                if (e.responseHeaders.isNotEmpty()) {
+                    put("headers", e.responseHeaders.associate { (name, description) -> name to linkedMapOf("description" to description, "schema" to mapOf("type" to "string")) })
+                }
+            }
+        } else if (e.response == null) {
             mapOf("description" to "No content")
         } else {
             linkedMapOf("description" to if (e.status == 201) "Created" else "OK", "content" to json(schemas.schemaFor(e.response.descriptor)))
         }
-        val codes = sortedSetOf(400, 401, 426)
+        if (e.notModified) responses["304"] = mapOf("description" to "Not modified (If-None-Match matched the ETag)")
+        val codes = if (e.public) sortedSetOf(426) else sortedSetOf(400, 401, 426)
         if (e.pathParams.isNotEmpty() || e.notFound) codes += 404
         if (e.conflicts.isNotEmpty()) codes += 409
         if (e.plaid) codes += 502
         if (e.rateLimited) codes += 429
         if (e.ownerOnly) codes += 403
         for (code in codes) {
-            responses[code.toString()] = if (code == 409) {
+            responses[code.toString()] = if (code == 404 && e.notFoundDescription != null) {
+                linkedMapOf("description" to e.notFoundDescription, "content" to json(ref("ErrorResponse")))
+            } else if (code == 409) {
                 linkedMapOf("description" to "Conflict: ${e.conflicts.joinToString(", ")}", "content" to json(ref("ErrorResponse")))
             } else {
                 ref("E$code", "responses")
