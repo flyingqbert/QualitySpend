@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bank logos: color options</title>
+<!-- Low-fi. Logos are made-up placeholders (Plaid's real logos are 152px PNGs); brand colors are examples. -->
+<style>
+:root{--ground:#F6F6F3;--surface:#FFFFFF;--ink:#17181A;--muted:#55575C;--hairline:#DADBD6;--strong:#B9BAB4;--accent:#2153C4;--accent-soft:#E6ECFA;--warn:#A9480A;--warn-soft:#FBEBDD;--ok:#1E6B45}
+body{margin:24px;background:var(--ground);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+h1{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:22px;margin:0 0 4px}
+h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:16px;margin:0 0 4px}
+.intro{color:var(--muted);font-size:13px;margin:0 0 16px;max-width:760px}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,360px));gap:28px}
+.lab{font-size:12px;font-weight:600;color:var(--muted);margin:12px 0 6px}
+.ph{background:#E9E9E4;border-radius:18px;padding:10px}
+.card{background:var(--surface);border:1px solid var(--hairline);border-radius:12px;overflow:hidden;margin-bottom:8px}
+.r{display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:48px;box-sizing:border-box;border-top:1px solid var(--hairline)}
+.r:first-child{border-top:0}.in{padding-left:50px}
+.tx{flex:1;min-width:0}.t{font-size:13px;font-weight:600}.s{font-size:11px;margin-top:2px}
+.ok{color:var(--ok)}.ok:before{content:"✓ "}.wn{color:var(--warn)}.wn:before{content:"⚠ "}
+.ic{width:22px;height:22px;flex:none;border:1.5px solid var(--muted);border-radius:5px;box-sizing:border-box}
+.chev{color:var(--muted)}
+.foot{font-size:13px;font-weight:600}
+.btn{border:1px solid var(--strong);border-radius:999px;font-size:11px;font-weight:600;padding:6px 12px}
+.btn.p{background:var(--accent);color:#fff;border-color:transparent;display:block;text-align:center;margin-top:8px}
+/* logo tiles */
+.lg{flex:none;display:flex;align-items:center;justify-content:center;border-radius:8px;box-sizing:border-box}
+.lg.sm{width:28px;height:28px;border-radius:6px}.lg.md{width:36px;height:36px}
+.n{background:var(--surface);border:1px solid var(--hairline)}
+.mark{width:62%;height:62%;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font:700 9px/1 Inter,sans-serif}
+.md .mark{font-size:11px}
+.body{padding:12px;border-top:1px solid var(--hairline)}.body .top{display:flex;gap:10px}
+</style>
+</head>
+<body>
+<h1>Bank logos: two color options</h1>
+<p class="intro">Same Overview banks card (expanded) and Accounts bank card in each column. <b>A</b> shows Plaid's logo
+as it is, in a neutral white tile with a hairline border. <b>B</b> uses the same logo on a soft tile tinted from Plaid's
+<code>primary_color</code>, at about 12% opacity. With no logo, both fall back to today's ink icon. The logos here are
+made-up placeholders.</p>
+<div class="cols" id="cols"></div>
+<script>
+var banks=[{n:"BCU Visa Signature ••4417",c:"#0B5FA5",m:"B",d:"Connected · synced 2 min ago",ok:1},
+{n:"Checking ••0000",c:"#1F7A4D",m:"C",d:"Connected · synced 1 hour ago",ok:1},
+{n:"Minnesota College Savings Plan",c:null,m:"",d:"Connected · synced 2 hours ago",ok:1}];
+function tile(b,size,tint){
+  if(!b.c) return '<span class="ic" style="margin:'+(size=="md"?"7px":"3px")+'"></span>';
+  var bg=tint?'background:'+b.c+'1F;border:1px solid transparent':'';
+  return '<span class="lg '+size+(tint?'':' n')+'" style="'+bg+'"><span class="mark" style="background:'+b.c+'">'+b.m+'</span></span>';
+}
+function col(title,tint){
+  var ov='<div class="card"><div class="r"><span class="ic"></span><div class="tx"><div class="t">3 banks connected</div><div class="s ok">Connected · synced 2 hours ago</div></div><span class="chev">⌃</span></div>'+
+    banks.map(function(b){return '<div class="r in">'+tile(b,"sm",tint)+'<div class="tx"><div class="t">'+b.n+'</div><div class="s ok">'+b.d+'</div></div></div>'}).join("")+
+    '<div class="r"><div class="tx foot">Manage banks</div><span class="chev">›</span></div></div>';
+  var ac='<div class="card"><div class="body" style="border-top:0"><div class="top">'+tile(banks[0],"md",tint)+'<div class="tx"><div class="t">'+banks[0].n+'</div><div class="s" style="color:var(--muted)">Plaid · 1 account</div><div class="s ok">Connected · synced 2 min ago</div></div></div><span class="btn" style="display:block;text-align:center;margin-top:8px">⟳ Sync now</span></div>'+
+    '<div class="body"><div class="top">'+tile(banks[1],"md",tint)+'<div class="tx"><div class="t">'+banks[1].n+'</div><div class="s" style="color:var(--muted)">Plaid · 2 accounts</div><div class="s wn">Needs re-auth</div></div></div><span class="btn p">Fix connection</span></div></div>';
+  return '<div><h2>'+title+'</h2><p class="lab">Overview, expanded</p><div class="ph">'+ov+'</div><p class="lab">Accounts, expanded bank cards</p><div class="ph">'+ac+'</div></div>';
+}
+document.getElementById("cols").innerHTML=col("A. Full color, neutral tile",false)+col("B. Full color + brand tint",true);
+</script>
+</body>
+</html>
