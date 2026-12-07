@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account group headers: recommended answers</title>
+<!-- Low-fi, light theme, phone width, per plan.md rev 2. 1 CSS px = 1 dp. -->
+<style>
+:root{--ground:#F6F6F3;--surface:#FFFFFF;--ink:#17181A;--muted:#55575C;--hairline:#DADBD6;--strong:#B9BAB4}
+body{margin:24px;background:var(--ground);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+h1{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:22px;margin:0 0 4px}
+.intro{color:var(--muted);font-size:13px;margin:0 0 16px;max-width:780px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,360px));gap:22px;align-items:start}
+.lab{font-size:13px;font-weight:600;margin:0 0 2px}.why{font-size:11px;color:var(--muted);margin:0 0 6px;min-height:30px}
+.ph{background:var(--ground);border:1px solid #E2E2DD;border-radius:18px;padding:10px}
+.card{background:var(--surface);border:1px solid var(--hairline);border-radius:12px;padding:0 16px;overflow:hidden}
+.top{padding:14px 0 12px}
+.top b{font-weight:600;display:block;font-size:15px}.top span{font-size:13px;color:var(--muted)}
+.hd{display:flex;align-items:flex-end;justify-content:space-between;box-sizing:border-box;border-top:1px solid var(--hairline);padding:16px 0 6px;min-height:52px}
+.hd .t{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:14px;line-height:20px}
+.hd .c{color:var(--muted);font-size:12px}.hd .ch{color:var(--muted);margin-left:10px;font-size:13px}
+.acc{display:flex;justify-content:space-between;align-items:flex-start;padding:12px 0;border-top:1px solid var(--hairline);font-size:15px}
+.hd + .acc{border-top:0}
+.acc .n{font-weight:500}.acc .s{font-size:12px;color:var(--muted);margin-top:3px}.acc .a{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.end{border-top:1px solid var(--hairline)}
+.btn{border:1px solid var(--strong);border-radius:999px;text-align:center;font-size:14px;font-weight:600;padding:11px;margin:12px 0 14px}
+/* 48dp alternative */
+.h48 .hd{padding-top:12px;min-height:48px}
+/* 150% */
+.big .top b{font-size:22.5px}.big .top span{font-size:19.5px}
+.big .hd{display:block;padding:16px 0 8px}.big .hd .t{font-size:21px;line-height:28px}
+.big .hd .row{display:flex;justify-content:space-between;align-items:flex-start}
+.big .hd .c{font-size:18px;display:block;margin-top:2px}.big .hd .ch{font-size:19px}
+.big .acc{font-size:22.5px;display:block}.big .acc .s{font-size:18px}.big .acc .a{display:block;margin-top:4px}
+/* fallback */
+.fb .top b{font-family:"Space Grotesk",Inter,sans-serif;font-size:17px}.fb .hd .t{font-size:15px}
+</style>
+</head>
+<body>
+<h1>Account group headers: recommended answers</h1>
+<p class="intro">These show plan.md rev 2 with the three recommended answers: <b>(1)</b> 52dp headers, with 16dp above the
+title; <b>(2)</b> at 150% text, the count moves under the title; <b>(3)</b> headers at 14, below the 15 card title. For
+comparison, the 48dp alternative and the fallback (headers at 15, card title raised to 17) are shown too. Account rows are
+the existing ones.</p>
+<div class="g" id="g"></div>
+<script>
+var groups=[["Cards and loans","2 accounts",[["Auto loan ••2210","Auto loan","$8,940.00"],["BCU Visa Signature ••4417","Credit card · $4,587.62 available","$412.38"]]],
+["Checking and savings","2 accounts",[["Checking ••0000","Checking · $4,700.00 set aside","$7,184.07"],["Savings ••1234","Savings","$2,434.33"]]],
+["529 plans","1 account",null]];
+function accs(l){return l.map(function(a){return '<div class="acc"><div><div class="n">'+a[0]+'</div><div class="s">'+a[1]+'</div></div><div class="a">'+a[2]+' ›</div></div>'}).join("")}
+function hd(g,big){var ch='<span class="ch">'+(g[2]?"⌃":"⌄")+'</span>';
+  return big?'<div class="hd"><div class="row"><span class="t">'+g[0]+'</span>'+ch+'</div><span class="c">'+g[1]+'</span></div>'
+            :'<div class="hd"><span class="t">'+g[0]+'</span><span><span class="c">'+g[1]+'</span>'+ch+'</span></div>'}
+function card(cls,big,only){var gs=only?groups.slice(0,only):groups;return '<div class="ph '+cls+'"><div class="card"><div class="top"><b>Accounts in QualitySpend</b><span>5 of 5 accounts active</span></div>'+
+  gs.map(function(g){return hd(g,big)+(g[2]?accs(g[2]):"")}).join("")+'<div class="end"></div><div class="btn">Manage Plaid accounts</div></div></div>'}
+var o=[
+ ["Recommended: 52dp, headers at 14","Space Grotesk 600 at 14 with 16dp above and no line under the header. The card title stays Inter 600 at 15, one step above.",card("")],
+ ["Recommended at 150% text","The count drops under the title, and the chevron sits on the title's first line. Headers are 21, below the 22.5 card title.",card("big",true,2)],
+ ["Alternative to (1): 48dp","12dp above the title instead of 16. Tighter, and the groups separate less.",card("h48")],
+ ["Fallback for (3): headers 15, card title 17","Only if the 14 headers look too close to the account names in the snapshots.",card("fb")]
+];
+document.getElementById("g").innerHTML=o.map(function(x){return '<div><p class="lab">'+x[0]+'</p><p class="why">'+x[1]+'</p>'+x[2]+'</div>'}).join("");
+</script>
+</body>
+</html>
