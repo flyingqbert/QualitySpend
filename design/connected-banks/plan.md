@@ -83,9 +83,13 @@ Top to bottom, inside the existing `QsListCard` (section `contentDescription` "B
 2. **Collapsed + any re-auth**: one row per `summary.pinned` bank, today's SyncCard row (Fix `QsSecondaryButton`
    Small with `loadingText` "Opening Plaid…"; a member gets no button). Member: one caption below them
    (`summary.ownerNoteCount` picks singular or plural).
-3. **Expanded**: today's SyncCard rows for every bank (pinned rows not repeated).
+3. **Expanded** (rev 3): every bank (pinned rows not repeated) as a plain, non-interactive status row: icon, name,
+   status line, read as one item; no chevron and no Fix (the top `ReauthCard` and Accounts have it). Rows are
+   indented so each icon sits under the header's title (16 + 22 + 12 = 50dp start); at 1.5× they top-align like the header.
 4. **Footer**: `NavigationRow("Manage banks", icon = null, showChevron = true)` → Accounts, always shown. A sibling of
-   the header, never inside it (no nested targets). **[R1-2]**
+   the header, never inside it (no nested targets). **[R1-2]** Rev 3: it opens Accounts with its Banks summary
+   expanded (`BanksExpandedStore` `BanksScreen.Accounts` = true before navigating: Android `OverviewAction.ManageBanks`,
+   web `AccountCard`'s link `onClick`).
 
 **Top `ReauthCard`s vs pinned rows, settled [R1-1]:** both stay. The top card is the urgent call to action (first on
 the screen, primary "Fix connection"); the pinned row is where that bank lives in the bank list. To avoid saying the

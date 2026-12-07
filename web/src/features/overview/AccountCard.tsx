@@ -10,7 +10,7 @@ import {
   sortConnections,
 } from "@/display";
 import { BanksStatusLine, OwnerFixesNote, SyncRow } from "@/features/accounts/BanksParts";
-import { useBanksExpanded } from "@/features/accounts/expandedBanks";
+import { banksExpandedStore, useBanksExpanded } from "@/features/accounts/expandedBanks";
 import { isPreparing, usePlaidLink } from "@/features/plaid/PlaidLinkProvider";
 import { Icon, NavigationRow } from "@/ui";
 import { OVERVIEW } from "./strings";
@@ -20,8 +20,8 @@ type Connection = Overview["connections"][number];
 
 /**
  * The account card, last on Overview. 0 or 1 bank: today's rows. 2+ banks: one summary header (`banksSummary`) that
- * opens in place to every bank's row (remembered per browser); collapsed, the banks needing re-auth stay pinned under
- * it (each with its Fix, or a member's owner-fixes note); "Manage banks" (Accounts) always last. Sync every bank is the
+ * opens in place to every bank as a plain, indented status row (remembered per browser); collapsed, the banks needing re-auth stay pinned under
+ * it (each with its Fix, or a member's owner-fixes note); "Manage banks" (Accounts, its Banks summary opened) always last. Sync every bank is the
  * page header's Sync now, so the card's words never say "syncing…".
  */
 export function AccountCard({ connections, now, canFix, ownerName }: { connections: readonly Connection[]; now: Date; canFix: boolean; ownerName: string | null }) {
@@ -68,7 +68,18 @@ export function AccountCard({ connections, now, canFix, ownerName }: { connectio
         onClick={toggle}
       />
       <ul id={listId} hidden={!expanded} className={styles.rows} aria-label={summary.title}>
-        {sorted.map((c) => row(c, false))}
+        {sorted.map((c) => (
+          // Plain status rows: no Fix (the pinned rows and the top card have it), no chevron ("Manage banks" is below).
+          <SyncRow
+            key={c.id}
+            title={connectionTitle(c)}
+            reauth={c.status === "needs_reauth"}
+            detail={c.status === "needs_reauth" ? null : connectionSyncDetail(c, now)}
+            fixing={false}
+            fixLabel=""
+            indented
+          />
+        ))}
       </ul>
       {!expanded && summary.pinned.length > 0 ? (
         <ul className={styles.rows} aria-label={summary.status}>
@@ -76,7 +87,13 @@ export function AccountCard({ connections, now, canFix, ownerName }: { connectio
         </ul>
       ) : null}
       {!expanded && summary.ownerNoteCount > 0 && ownerName ? <OwnerFixesNote count={summary.ownerNoteCount} ownerName={ownerName} /> : null}
-      <NavigationRow title={OVERVIEW.manageBanks} href="/accounts/" accessibilityLabel={OVERVIEW.manageBanksA11y} />
+      {/* Opens Accounts with its Banks summary expanded: written before the navigation so Accounts reads it open. */}
+      <NavigationRow
+        title={OVERVIEW.manageBanks}
+        href="/accounts/"
+        accessibilityLabel={OVERVIEW.manageBanksA11y}
+        onClick={() => banksExpandedStore.setExpanded("accounts", true)}
+      />
     </div>
   );
 }

@@ -318,8 +318,8 @@ internal fun RetirementCard(card: RetirementCardModel, onOpen: () -> Unit, onAdd
 
 /**
  * The account card, last on Overview. 0 or 1 bank: today's rows. 2+ banks ([OverviewUiState.banks]): one
- * summary header that expands in place to every bank's row; collapsed, the banks needing re-auth stay pinned under it
- * (each with its Fix, or the owner-fixes note for a member); "Manage banks" (Accounts) always last.
+ * summary header that expands in place to every bank as a plain, indented status row; collapsed, the banks needing re-auth stay pinned under it
+ * (each with its Fix, or the owner-fixes note for a member); "Manage banks" (Accounts, its Banks summary opened) always last.
  */
 @Composable
 internal fun SyncCard(
@@ -328,6 +328,8 @@ internal fun SyncCard(
     onFix: ((String) -> Unit)?,
     onToggleBanks: () -> Unit = {},
     ownerName: String = "",
+    /** "Manage banks" (2+ banks): Accounts with its Banks summary opened. */
+    onManageBanks: () -> Unit = onOpenAccounts,
 ) {
     val c = QsTheme.colors
     val sectionLabel = stringResource(R.string.overview_sync_section)
@@ -358,9 +360,19 @@ internal fun SyncCard(
             supporting = { BanksStatusLine(banks, compact = true) },
             accessibilityLabel = banks.accessibilityLabel,
         ) {
+            // Plain status rows: no Fix (the pinned rows and the top card have it), no chevron ("Manage banks" is below).
             state.connections.forEach { conn ->
                 QsDivider()
-                row(conn, false)
+                SyncRow(
+                    title = conn.title,
+                    state = conn.state,
+                    detail = conn.detail,
+                    fixing = false,
+                    onFix = null,
+                    fixLabel = "",
+                    onOpen = null,
+                    indented = true,
+                )
             }
         }
         if (!state.banksExpanded && banks.pinned.isNotEmpty()) {
@@ -378,7 +390,7 @@ internal fun SyncCard(
         val manageLabel = stringResource(R.string.overview_manage_banks_a11y)
         NavigationRow(
             stringResource(R.string.overview_manage_banks),
-            onOpenAccounts,
+            onManageBanks,
             modifier = Modifier.semantics { contentDescription = manageLabel },
         )
     }

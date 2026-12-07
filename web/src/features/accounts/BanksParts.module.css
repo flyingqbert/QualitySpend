@@ -3,11 +3,21 @@
 .syncText { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .syncTitle { font-weight: 500; overflow-wrap: anywhere; }
 .mutedIcon { flex: none; color: var(--muted); }
+/* Overview's expanded summary rows: the icon under the header's title (header inset + its 22px icon + the gap). */
+.indented { position: relative; padding-inline-start: calc(var(--s-4) + 22px + var(--s-3)); }
+/* Large text: top-aligned like the header, the icon centered on the title's first line. */
+.topAligned { align-items: flex-start; }
+.topAligned > .mutedIcon { margin-top: max(0px, calc((var(--t-body) * 1.4 - 22px) / 2)); }
 .fixSlot { flex: none; display: inline-flex; }
 .pinned { position: relative; }
 .remProbe { position: absolute; width: 1rem; height: 1px; visibility: hidden; pointer-events: none; }
 /* Large text: a pinned row's Fix moves under the text, start-aligned with it (the icon's 22px + the gap). */
 .stacked { flex-wrap: wrap; row-gap: var(--s-1); }
-.stacked .fixSlot { flex: 1 0 100%; padding-inline-start: calc(22px + var(--s-3)); }
+.stacked /* Overview's expanded summary rows: the icon under the header's title (header inset + its 22px icon + the gap). */
+.indented { position: relative; padding-inline-start: calc(var(--s-4) + 22px + var(--s-3)); }
+/* Large text: top-aligned like the header, the icon centered on the title's first line. */
+.topAligned { align-items: flex-start; }
+.topAligned > .mutedIcon { margin-top: max(0px, calc((var(--t-body) * 1.4 - 22px) / 2)); }
+.fixSlot { flex: 1 0 100%; padding-inline-start: calc(22px + var(--s-3)); }
 /* A member's note under the pinned rows: "Matt can reconnect them in Accounts." */
 .note { margin: 0; padding: var(--s-3) var(--s-4); font-size: var(--t-caption); line-height: 1.4; color: var(--ink); }

@@ -97,10 +97,24 @@ describe("Overview › account card", () => {
       expect.stringContaining("Minnesota College Savings Plan"),
     ]);
     expect(screen.queryByRole("list", { name: c.summary!.status })).toBeNull();
-    expect(screen.getAllByRole("button", { name: c.summary!.pinned[0]!.fixLabel })).toHaveLength(1);
+    // Plain status rows: no Fix, no chevron link, the name and status read together.
+    const list = document.getElementById("banks-list-overview")!;
+    expect(within(list).queryByRole("button")).toBeNull();
+    expect(within(list).queryByRole("link")).toBeNull();
+    expect(rows[0]).toHaveTextContent(/Checking ••0000.*Needs re-auth/);
     expect(screen.getByRole("link", { name: "Manage banks in Accounts" })).toBeVisible();
     expect(banksExpandedStore.isExpanded("overview")).toBe(true);
     expect(banksExpandedStore.isExpanded("accounts")).toBe(false);
+  });
+
+  it("Manage banks opens Accounts with its Banks summary expanded", async () => {
+    setup(caseNamed("1 of 3 re-auth, owner").connections);
+    const link = screen.getByRole("link", { name: "Manage banks in Accounts" });
+    link.addEventListener("click", (e) => e.preventDefault());
+    expect(banksExpandedStore.isExpanded("accounts")).toBe(false);
+    await userEvent.setup().click(link);
+    expect(banksExpandedStore.isExpanded("accounts")).toBe(true);
+    expect(banksExpandedStore.isExpanded("overview")).toBe(false);
   });
 
   it("2 → 1 → 2 banks: the single row, then the summary as it was", async () => {

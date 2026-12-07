@@ -200,6 +200,8 @@ sealed interface OverviewAction {
     data object MaskAll : OverviewAction
     /** The connected banks summary's header: open or close it (remembered on this device). */
     data object ToggleBanks : OverviewAction
+    /** The summary's "Manage banks": open Accounts' Banks summary (the screen then navigates there). */
+    data object ManageBanks : OverviewAction
 }
 
 /** Pure mapper: the `/v1/overview` payload → screen state. */

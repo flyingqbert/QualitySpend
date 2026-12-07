@@ -170,6 +170,7 @@ class OverviewViewModel(
                 val open = !state.value.banksExpanded
                 viewModelScope.launch { banksStore.setExpanded(BanksScreen.Overview, open) }
             }
+            OverviewAction.ManageBanks -> viewModelScope.launch { banksStore.setExpanded(BanksScreen.Accounts, true) }
         }
     }
 

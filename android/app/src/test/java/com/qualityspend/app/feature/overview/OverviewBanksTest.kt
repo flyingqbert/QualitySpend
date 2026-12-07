@@ -52,6 +52,16 @@ class OverviewBanksTest : VmTest() {
         assertEquals(emptySet(), store.value.value)
     }
 
+    @Test fun `Manage banks opens Accounts' summary, Overview's stays as it was`() = runVm {
+        val vm = started(FakeBackend())
+        vm.onAction(OverviewAction.ManageBanks)
+        assertFalse(vm.state.value.banksExpanded)
+        assertEquals(setOf(BanksScreen.Accounts), store.value.value)
+        // Already open: stays open (never a toggle).
+        vm.onAction(OverviewAction.ManageBanks)
+        assertEquals(setOf(BanksScreen.Accounts), store.value.value)
+    }
+
     @Test fun `1 to 2 banks swaps to the summary in the stored state, 2 to 1 back with the flag kept`() = runVm {
         store.value.value = setOf(BanksScreen.Overview)
         val data = FakeQualitySpendData(includeReauthExample = false)

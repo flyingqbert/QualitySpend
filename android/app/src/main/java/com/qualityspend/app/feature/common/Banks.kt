@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -35,6 +36,8 @@ import com.qualityspend.shared.display.BanksTone
  *
  * [pinned]: a row under the summary: at 1.5× its Fix moves under the text, start-aligned (today's rows keep their
  * layout). [showSyncPaused]: Accounts' pinned rows say "Needs re-auth · syncing paused".
+ * [indented]: Overview's expanded summary rows: plain status rows (no [onFix], no [onOpen]) whose icon lines up under
+ * the summary header's title.
  */
 @Composable
 fun SyncRow(
@@ -48,6 +51,7 @@ fun SyncRow(
     openLabel: String = "",
     pinned: Boolean = false,
     showSyncPaused: Boolean = false,
+    indented: Boolean = false,
 ) {
     val c = QsTheme.colors
     val reauth = state == ConnectionState.NeedsReauth
@@ -68,7 +72,10 @@ fun SyncRow(
             accessibilityLabel = fixLabel,
         )
     }
-    val icon = @Composable { Icon(QsIcons.Accounts, contentDescription = null, tint = c.muted, modifier = Modifier.size(22.dp)) }
+    // Indented rows at 1.5× top-align like the summary header: the icon centered on the title's first line.
+    val topAligned = indented && isLargeFontScale()
+    val iconTop = if (topAligned) with(LocalDensity.current) { ((QsTheme.type.bodyMedium.lineHeight.toDp() - 22.dp) / 2).coerceAtLeast(0.dp) } else 0.dp
+    val icon = @Composable { Icon(QsIcons.Accounts, contentDescription = null, tint = c.muted, modifier = Modifier.padding(top = iconTop).size(22.dp)) }
     if (pinned && reauth && onFix != null && isLargeFontScale()) {
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -81,8 +88,9 @@ fun SyncRow(
         return
     }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        // Indented: the header's 16dp inset + its 22dp icon + the 12dp gap.
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = if (indented) 50.dp else 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = if (topAligned) Alignment.Top else Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         icon()

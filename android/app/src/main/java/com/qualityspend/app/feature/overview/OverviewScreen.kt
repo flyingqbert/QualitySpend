@@ -173,6 +173,10 @@ fun OverviewScreen(
                                 onFix = if (state.canManageBanks) ({ onAction(OverviewAction.FixConnection(it)) }) else null,
                                 onToggleBanks = { onAction(OverviewAction.ToggleBanks) },
                                 ownerName = ownerName,
+                                onManageBanks = {
+                                    onAction(OverviewAction.ManageBanks)
+                                    onOpenAccounts()
+                                },
                             )
                         }
                     }

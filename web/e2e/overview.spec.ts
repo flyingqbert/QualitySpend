@@ -64,11 +64,14 @@ for (const mode of MODES) {
       await expectNoHorizontalOverflow(page);
     });
 
-    test("banks summary expanded: every bank's row, Manage banks last; matches the snapshot, axe-clean", async ({ page }, info) => {
+    test("banks summary expanded: every bank as a plain status row, Manage banks last; matches the snapshot, axe-clean", async ({ page }, info) => {
       await open(page, "/", { ...mode, banksExpanded: true });
       const card = page.getByRole("group", { name: "Bank sync status" });
       await expect(card.getByRole("button", { name: /^2 banks connected\./ })).toHaveAttribute("aria-expanded", "true");
-      await expect(card.getByRole("link", { name: "Manage BCU Visa Signature ••4417 connection" })).toBeVisible();
+      const list = page.locator("#banks-list-overview");
+      await expect(list.getByRole("listitem")).toHaveCount(2);
+      await expect(list.getByRole("link")).toHaveCount(0);
+      await expect(list.getByRole("button")).toHaveCount(0);
       await expect(card.getByRole("link", { name: "Manage banks in Accounts" })).toBeVisible();
       await expectElementScreenshot(page, card, `overview-banks-expanded-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
@@ -145,6 +148,13 @@ test.describe("overview", () => {
     await open(page, "/", { rows: allReviewed });
     await page.getByRole("link", { name: "Recent transactions" }).click();
     await expect(page).toHaveURL(/\/transactions\/$/);
+  });
+
+  test("Manage banks opens Accounts with its Banks summary expanded", async ({ page }) => {
+    await open(page, "/");
+    await page.getByRole("link", { name: "Manage banks in Accounts" }).click();
+    await expect(page).toHaveURL(/\/accounts\/$/);
+    await expect(page.getByRole("button", { name: /^2 banks connected\./ })).toHaveAttribute("aria-expanded", "true");
   });
 
   test("cards follow Android's order; Retirement sits directly above the account card", async ({ page }) => {
