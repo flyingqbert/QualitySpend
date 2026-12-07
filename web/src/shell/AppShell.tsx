@@ -5,11 +5,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { fromCode } from "@/api/errors";
 import { rememberReturnTo } from "@/auth/returnTo";
+import { DEFAULT_API_BASE } from "@/config";
 import { useSession } from "@/auth/SessionProvider";
 import { useMe } from "@/data/account";
 import { useReviewCount } from "@/data/transactions";
 import { reviewQueueCount } from "@/display";
-import { Button, Card, Icon, Kbd, SkeletonList } from "@/ui";
+import { BankLogoBase, Button, Card, Icon, Kbd, SkeletonList } from "@/ui";
 import { chordText, HELP_SHORTCUT, PALETTE_SHORTCUT } from "@/ui/keys";
 import { useShortcuts } from "@/ui/shortcuts";
 import { CommandsProvider, useCommands } from "./commands";
@@ -23,7 +24,7 @@ import styles from "./AppShell.module.css";
  * link, one `main`, and the 426 / new-version banners. Signed out → Sign in.
  */
 export function AppShell({ children }: { children: ReactNode }) {
-  const { status, ended, upgradeRequired } = useSession();
+  const { status, ended, upgradeRequired, session } = useSession();
   const router = useRouter();
   const newVersion = useNewVersion();
 
@@ -57,7 +58,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           ) : null}
           <main id="main" tabIndex={-1} className={styles.main} inert={upgradeRequired || undefined}>
-            {status === "signedIn" ? children : <SkeletonList rows={4} />}
+            {/* Bank logo URLs are relative to the session's API (same origin in production: CSP img-src 'self'). */}
+            {status === "signedIn" ? (
+              <BankLogoBase.Provider value={session?.apiBase ?? DEFAULT_API_BASE}>{children}</BankLogoBase.Provider>
+            ) : (
+              <SkeletonList rows={4} />
+            )}
           </main>
         </div>
         <PhoneTabs />

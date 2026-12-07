@@ -170,7 +170,7 @@ DTOs are in `shared.api` (`QualitySpendApi.bulkUpdate` / `restoreTransactions`).
   the tile color is worked out. Null when `logoUrl` is null (the generic bank icon); else `BankLogoModel(url, tileArgb:
   Long /*0xAARRGGBB*/, hairline)` (`tileHex` = `#RRGGBB`): `brandColor` at 12% over white, each channel
   `round(255 + 0.12 × (c − 255))`, opaque and the same in light and dark; no or malformed (`^#[0-9A-Fa-f]{6}$`) brand
-  color → `#FFFFFF` with `hairline = true`. `PinnedBank.logo` carries it. Clients fetch `url` (relative to the API base)
+  color → `#FFFFFF` with `hairline = true`; a near-white plate (every channel ≥ `0xF8`) also gets `hairline = true`. `PinnedBank.logo` carries it. Clients fetch `url` (relative to the API base)
   with **no** auth header; a failed load silently shows the generic icon (never an error message). Exported as
   `bankLogo` (`url`, `tile`, `hairline`, or null) on every case of `web/test/golden/accounts.json` › `connections` and
   `overview.json` › `connections`, plus edge colors in `accounts.json` › `bankLogos`; web's port derives nothing else.

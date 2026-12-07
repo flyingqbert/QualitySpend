@@ -507,7 +507,7 @@
       "bankLogo": {
         "url": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
         "tile": "#FFFFFF",
-        "hairline": false
+        "hairline": true
       }
     },
     {
@@ -534,6 +534,24 @@
       "bankLogo": {
         "url": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
         "tile": "#FFFEFE",
+        "hairline": true
+      }
+    },
+    {
+      "logoUrl": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+      "brandColor": "#C1C1C1",
+      "bankLogo": {
+        "url": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+        "tile": "#F8F8F8",
+        "hairline": true
+      }
+    },
+    {
+      "logoUrl": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+      "brandColor": "#C0C1C1",
+      "bankLogo": {
+        "url": "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1",
+        "tile": "#F7F8F8",
         "hairline": false
       }
     },

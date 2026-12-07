@@ -23,6 +23,7 @@ export { ConfirmDialog, type ConfirmDialogProps } from "./components/ConfirmDial
 export { Toast, ToastProvider, useToast, useToastClearance, isToastTarget, TOAST_MARKER_SELECTOR, type ToastOptions, type ToastProps } from "./components/Toast";
 export { LinkBankCard, type LinkBankCardProps } from "./components/LinkBankCard";
 export { InfoNote } from "./components/InfoNote";
+export { BankLogoTile, BankLogoBase } from "./components/BankLogoTile";
 export { CaughtUpState, EmptyState, ErrorState, InlineErrorBanner, type EmptyStateProps, type ErrorStateProps, type InlineErrorBannerProps } from "./components/States";
 export { SkeletonBlock, SkeletonList, type SkeletonBlockProps } from "./components/Skeleton";
 export { Kbd } from "./components/Kbd";

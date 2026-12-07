@@ -75,7 +75,7 @@ object AccountsDisplay {
      * the server has no logo ([Connection.logoUrl] null: the generic bank icon), else the logo's URL (relative to the
      * API base, versioned) on an opaque plate of [Connection.brandColor] at 12% over white, the same in light and dark
      * themes. Each channel is `round(255 + 0.12 × (c − 255))`. No (or malformed) brand color: a white plate with a
-     * hairline. Web's `bankLogo` (display/accounts.ts, golden-tested) is the same rule.
+     * hairline; a near-white plate (every channel ≥ 0xF8) gets the hairline too. Web's `bankLogo` (display/accounts.ts, golden-tested) is the same rule.
      */
     fun bankLogo(c: Connection): BankLogoModel? {
         val url = c.logoUrl ?: return null
@@ -86,10 +86,16 @@ object AccountsDisplay {
             // 255 − 0.12·d rounded; 12·d/100 is never exactly x.5, so integer half-up rounding is exact.
             return (255 - (12 * d + 50) / 100) shl shift
         }
-        return BankLogoModel(url, tileArgb = 0xFF000000 or tint(16) or tint(8) or tint(0), hairline = false)
+        val tile = tint(16) or tint(8) or tint(0)
+        // A near-white plate (every channel ≥ 0xF8) would vanish on a white surface: it gets the hairline too.
+        val nearWhite = listOf(16, 8, 0).all { ((tile shr it) and 0xFF) >= NEAR_WHITE }
+        return BankLogoModel(url, tileArgb = 0xFF000000 or tile, hairline = nearWhite)
     }
 
     private val BRAND_COLOR = Regex("^#[0-9A-Fa-f]{6}$")
+
+    /** A plate channel at or above this is near-white (see [bankLogo]). */
+    private const val NEAR_WHITE = 0xF8L
 
     /** The summary's status when no bank needs re-auth (the single bank's "Connected" label). */
     const val BANKS_CONNECTED = "Connected"

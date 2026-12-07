@@ -216,11 +216,20 @@ class AccountsDisplayTest {
         assertEquals("#E2ECF4", logo("#0b5fa5")!!.tileHex)
         assertEquals("#E0E0E0", logo("#000000")!!.tileHex)
         assertEquals("#FFFFFF", logo("#FFFFFF")!!.tileHex)
-        assertFalse(logo("#FFFFFF")!!.hairline)
         // 254.52 → 255, 254.4 → 254, 253.8 → 254 (no exact halves exist: 0.12 × d is never x.5).
         assertEquals("#FFFEFE", logo("#FBFAF9")!!.tileHex)
         // 252.48 → 252, 239.76 → 240.
         assertEquals("#FCF0FF", logo("#EA80FF")!!.tileHex)
+    }
+
+    @Test fun `a near-white plate (every channel at least F8) gets the hairline, anything darker doesn't`() {
+        assertTrue(logo("#FFFFFF")!!.hairline)
+        assertTrue(logo("#FBFAF9")!!.hairline)
+        assertEquals(BankLogoModel("/v1/institutions/ins_1/logo?v=abc", 0xFFF8F8F8, hairline = true), logo("#C1C1C1"))
+        // One channel at F7 is enough to show the plate's edge without it.
+        assertEquals(BankLogoModel("/v1/institutions/ins_1/logo?v=abc", 0xFFF7F8F8, hairline = false), logo("#C0C1C1"))
+        assertFalse(logo("#0B5FA5")!!.hairline)
+        assertFalse(logo("#EA80FF")!!.hairline)
     }
 
     @Test fun `no or malformed brand color gives a white plate with a hairline`() {

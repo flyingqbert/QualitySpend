@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import golden from "../test/golden/overview.json" with { type: "json" };
 import fixture from "../test/fixtures/overview-2026-11.json" with { type: "json" };
 import accounts from "../test/golden/accounts.json" with { type: "json" };
-import { CHROME_ON_MAC, expectAxeClean, expectElementScreenshot, expectNoHorizontalOverflow, expectPageScreenshot, mockApi, MODES, signedIn, type Txn } from "./support";
+import { CHROME_ON_MAC, expectAxeClean, expectElementScreenshot, expectNoHorizontalOverflow, expectPageScreenshot, logoBanks, mockApi, MODES, signedIn, type Txn } from "./support";
 
 /**
  * Overview (P1 part d): light, dark and 150% text at 1280 and 390, axe-clean, no overflow, for the loaded month and
@@ -94,6 +94,35 @@ for (const mode of MODES) {
       await expectNoHorizontalOverflow(page);
     });
 
+    test("bank logos, expanded: a brand plate, a re-auth row's logo, a white plate with a hairline, no logo (the icon in the same slot)", async ({ page }, info) => {
+      const conns = logoBanks(accounts.banksSummary.cases, null);
+      await open(page, "/", {
+        ...mode,
+        banksExpanded: true,
+        override: (method, path) => (method === "GET" && path === "/v1/overview" ? { status: 200, body: { ...fixture, connections: conns } } : undefined),
+      });
+      const list = page.locator("#banks-list-overview");
+      await expect(list.locator('[data-bank-logo="loaded"]')).toHaveCount(3);
+      await expect(list.locator('[data-bank-logo="none"]')).toHaveCount(1);
+      await expect(list.locator("img")).toHaveCount(3);
+      for (const img of await list.locator("img").all()) await expect(img).toHaveAttribute("alt", "");
+      await expectElementScreenshot(page, page.getByRole("group", { name: "Bank sync status" }), `overview-banks-logos-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+      await expectNoHorizontalOverflow(page);
+    });
+
+    test("bank logo, one bank on a pale brand plate: matches the snapshot", async ({ page }, info) => {
+      const one = { ...accounts.banksSummary.cases.find((c) => c.name === "one bank")!.connections[0]!, brandColor: "#FBFAF9" };
+      await open(page, "/", {
+        ...mode,
+        override: (method, path) => (method === "GET" && path === "/v1/overview" ? { status: 200, body: { ...fixture, connections: [one] } } : undefined),
+      });
+      const card = page.getByRole("list", { name: "Bank sync status" });
+      await expect(card.locator('[data-bank-logo="loaded"]')).toHaveCount(1);
+      await expectElementScreenshot(page, card, `overview-bank-logo-pale-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+    });
+
     test("loading matches the snapshot and is axe-clean", async ({ page }, info) => {
       await open(page, "/", {
         ...mode,
@@ -148,6 +177,19 @@ test.describe("overview", () => {
     await open(page, "/", { rows: allReviewed });
     await page.getByRole("link", { name: "Recent transactions" }).click();
     await expect(page).toHaveURL(/\/transactions\/$/);
+  });
+
+  test("a logo that fails to load falls back to the bank icon silently: no error, no retry, the row unchanged", async ({ page }) => {
+    await open(page, "/", {
+      banksExpanded: true,
+      override: (method, path) => (path.endsWith("/logo") ? { status: 404 } : undefined),
+    });
+    const list = page.locator("#banks-list-overview");
+    await expect(list.locator('[data-bank-logo="failed"]')).toHaveCount(2);
+    await expect(list.locator("img")).toHaveCount(0);
+    await expect(list.locator('[data-bank-logo="failed"] svg')).toHaveCount(2);
+    await expect(page.getByRole("region", { name: "Notifications" })).toHaveText("");
+    await expect(page.getByText("Something went wrong")).toHaveCount(0);
   });
 
   test("Manage banks opens Accounts with its Banks summary expanded", async ({ page }) => {

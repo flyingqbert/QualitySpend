@@ -10,6 +10,7 @@ import meMember from "../../../test/fixtures/me-member.json";
 import golden from "../../../test/golden/accounts.json";
 import errors from "../../../test/golden/errors.json";
 import type { Api, ApiPaths } from "@/api/client";
+import { DEFAULT_API_BASE } from "@/config";
 import type { Connection } from "@/data/connections";
 import { PlaidLinkProvider } from "@/features/plaid/PlaidLinkProvider";
 import { ToastProvider } from "@/ui";
@@ -107,6 +108,23 @@ describe("Accounts › banks summary", () => {
     expect(within(pinned).getByText("Needs re-auth · syncing paused")).toBeVisible();
     expect(within(pinned).getByRole("button", { name: reauthOne.summary!.pinned[0]!.fixLabel })).toHaveTextContent("Fix");
     expect(screen.queryByRole("button", { name: /^Sync now/ })).toBeNull();
+  });
+
+  it("logos: the pinned re-auth row shows its bank's logo; opened, the re-auth body keeps the warning tile, the others their logo or today's tile", async () => {
+    setup(server(reauthOne.connections));
+    await header();
+    const pinned = screen.getByRole("list", { name: reauthOne.summary!.status });
+    const sample = reauthOne.connections.find((c) => c.id === "item-sample")!;
+    expect([...pinned.querySelectorAll("img")].map((i) => i.getAttribute("src"))).toEqual([`${DEFAULT_API_BASE}${sample.logoUrl}`]);
+    await userEvent.setup().click(await header());
+    const bodies = [...document.querySelectorAll("#banks-list-accounts article")];
+    const imgs = bodies.map((b) => b.querySelector("img")?.getAttribute("src") ?? null);
+    const bcu = reauthOne.connections.find((c) => c.id === "item-bcu")!;
+    // Checking (re-auth): the warning tile; BCU: its logo; the 529 plan: no logo.
+    expect(imgs).toEqual([null, `${DEFAULT_API_BASE}${bcu.logoUrl}`, null]);
+    expect(bodies[0]!.querySelector("[data-bank-logo]")).toBeNull();
+    expect(bodies[2]!.querySelector("[data-bank-logo]")).toHaveAttribute("data-bank-logo", "none");
+    for (const img of document.querySelectorAll("#banks-list-accounts img")) expect(img).toHaveAttribute("alt", "");
   });
 
   it("opens in place to every bank's card (re-auth first) and remembers it for Accounts only", async () => {

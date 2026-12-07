@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import createClient from "openapi-fetch";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import golden from "../../../test/golden/accounts.json";
 import errors from "../../../test/golden/errors.json";
 import type { Api, ApiPaths } from "@/api/client";
+import { DEFAULT_API_BASE } from "@/config";
 import type { Overview } from "@/data/overview";
 import { banksExpandedStore } from "@/features/accounts/expandedBanks";
 import { PlaidLinkProvider } from "@/features/plaid/PlaidLinkProvider";
@@ -82,6 +83,22 @@ describe("Overview › account card", () => {
     expect(within(pinned).getByRole("button", { name: c.summary!.pinned[0]!.fixLabel })).toHaveTextContent("Fix");
     expect(within(pinned).queryByRole("link")).toBeNull();
     expect(screen.getByRole("link", { name: "Manage banks in Accounts" })).toHaveAttribute("href", expect.stringMatching(/^\/accounts\/?$/));
+  });
+
+  it("logos: the single row, the pinned re-auth row and every expanded row; a bank without one keeps the icon in the same slot", async () => {
+    const one = caseNamed("one bank");
+    setup(one.connections);
+    const src = (el: ParentNode) => [...el.querySelectorAll("[data-bank-logo]")].map((s) => s.querySelector("img")?.getAttribute("src") ?? null);
+    expect(src(screen.getByRole("list", { name: "Bank sync status" }))).toEqual([`${DEFAULT_API_BASE}${one.connections[0]!.logoUrl}`]);
+    cleanup();
+    const c = caseNamed("1 of 3 re-auth, owner");
+    setup(c.connections);
+    const sample = c.connections.find((x) => x.id === "item-sample")!;
+    expect(src(screen.getByRole("list", { name: c.summary!.status }))).toEqual([`${DEFAULT_API_BASE}${sample.logoUrl}`]);
+    await userEvent.setup().click(screen.getByRole("button", { name: c.summary!.accessibilityLabel }));
+    const sorted = [...c.connections].sort((a, b) => Number(b.status === "needs_reauth") - Number(a.status === "needs_reauth"));
+    expect(src(document.getElementById("banks-list-overview")!)).toEqual(sorted.map((x) => (x.logoUrl ? `${DEFAULT_API_BASE}${x.logoUrl}` : null)));
+    expect(src(document.getElementById("banks-list-overview")!)).toContain(null);
   });
 
   it("opens in place to every bank's row (re-auth first, no pinned repeat), remembered for Overview only", async () => {

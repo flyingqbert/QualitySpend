@@ -13,6 +13,7 @@ import {
   accountsManageLabel,
   accountsSyncLabel,
   balanceDisplay,
+  bankLogo,
   banksSummary,
   connectionDetail,
   connectionSourceText,
@@ -23,6 +24,7 @@ import {
 } from "@/display";
 import { isPreparing, usePlaidLink } from "@/features/plaid/PlaidLinkProvider";
 import {
+  BankLogoTile,
   BudgetProgressBar,
   Button,
   Card,
@@ -252,6 +254,7 @@ function BanksCard({ list, summary, now, ownerName }: { list: readonly Connectio
               fixLabel={b.fixLabel}
               pinned
               showSyncPaused
+              logo={b.logo}
             />
           ))}
         </ul>
@@ -298,9 +301,22 @@ function ConnectionCardContent({
     });
   const body = (
     <div className={styles.connectionBody}>
-      <span className={reauth ? styles.warningTile : styles.tile} aria-hidden="true">
-        <Icon name={reauth ? "Warning" : "Accounts"} size={22} />
-      </span>
+      {reauth ? (
+        // Re-auth keeps the warning tile (the approved signal on this card), never the logo.
+        <span className={styles.warningTile} aria-hidden="true">
+          <Icon name="Warning" size={22} />
+        </span>
+      ) : (
+        <BankLogoTile
+          logo={bankLogo(c)}
+          size="card"
+          fallback={
+            <span className={styles.tile}>
+              <Icon name="Accounts" size={22} />
+            </span>
+          }
+        />
+      )}
       <div className={styles.connectionText}>
         <h3 id={id} className={styles.connectionTitle}>
           {title}

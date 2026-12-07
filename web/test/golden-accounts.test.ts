@@ -23,6 +23,7 @@ import {
   accountsShowLabel,
   accountsSyncLabel,
   balanceDisplay,
+  bankLogo,
   canSetCreditLimit,
   connectionDetail,
   connectionSourceText,
@@ -51,6 +52,7 @@ describe("connection cards", () => {
     expect(connectionDetail(c.connection, golden.now)).toBe(c.detail);
     expect(accountsSyncLabel(c.title)).toBe(c.syncLabel);
     expect(accountsFixLabel(c.title)).toBe(c.fixLabel);
+    expect(bankLogo(c.connection)).toEqual(c.bankLogo);
   });
   it("Overview's fixture has the same accounts (one source for set aside and Free to spend)", () => {
     expect(overview.connections).toEqual(connections);
@@ -156,6 +158,17 @@ describe("account groups", () => {
   });
 });
 
+describe("bank logos", () => {
+  // Every field (url, tile, hairline) for edge brand colors: none, black, white, lowercase, near-white, odd rounding, malformed, no logo.
+  it.each(golden.bankLogos)("$logoUrl / $brandColor", (c) => expect(bankLogo(c)).toEqual(c.bankLogo));
+  it("covers no logo, a hairline plate and a tinted plate", () => {
+    expect(golden.bankLogos.some((c) => c.bankLogo === null)).toBe(true);
+    expect(golden.bankLogos.some((c) => c.bankLogo?.hairline)).toBe(true);
+    expect(golden.bankLogos.some((c) => c.bankLogo && !c.bankLogo.hairline)).toBe(true);
+  });
+  it("an old payload without the logo fields: no logo", () => expect(bankLogo({})).toBeNull());
+});
+
 describe("connected banks summary", () => {
   const b = golden.banksSummary;
   it("pref key and screen ids", () => {
@@ -167,8 +180,17 @@ describe("connected banks summary", () => {
   // Every field of every case, in the server's order and reversed (banksSummary sorts on its own).
   it.each(b.cases)("$name", (c) => {
     const conns = c.connections;
-    expect(banksSummary(conns, c.canManageBanks, c.syncing, golden.now)).toEqual(c.summary);
+    const s = banksSummary(conns, c.canManageBanks, c.syncing, golden.now);
+    // The golden's pinned entries leave the logo out: it's `bankLogo` of that bank (tested above).
+    expect(s && { ...s, pinned: s.pinned.map((p) => ({ id: p.id, title: p.title, fixLabel: p.fixLabel })) }).toEqual(c.summary);
+    for (const p of s?.pinned ?? []) expect(p.logo).toEqual(bankLogo(conns.find((x) => x.id === p.id)!));
     expect(banksSummary([...conns].reverse(), c.canManageBanks, c.syncing, golden.now)?.pinned.length).toBe(c.summary?.pinned.length);
+  });
+  it("pinned rows carry their bank's logo (and none for a bank without one)", () => {
+    const all = b.cases.find((x) => x.name === "all re-auth")!;
+    const logos = banksSummary(all.connections, true, false, golden.now)!.pinned.map((p) => p.logo?.url ?? null);
+    expect(logos).toEqual(all.connections.map((c) => c.logoUrl));
+    expect(logos).toContain(null);
   });
   it("sortConnections: re-auth first, then the server's order; the data layer uses the same rule", () => {
     const list = [

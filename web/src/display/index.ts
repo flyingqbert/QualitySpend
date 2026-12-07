@@ -153,6 +153,9 @@ export {
   type BanksSummary,
   type BanksTone,
   type PinnedBank,
+  bankLogo,
+  type BankLogo,
+  type BankLogoLike,
 } from "./accounts";
 export { HIDDEN_AMOUNTS, amountVisibility, togglePeek, maskText, maskSpoken, type AmountVisibility } from "./hiddenAmounts";
 export {

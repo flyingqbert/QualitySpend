@@ -2,6 +2,7 @@
 
 import type { Overview } from "@/data/overview";
 import {
+  bankLogo,
   banksSummary,
   connectionSyncDetail,
   connectionTitle,
@@ -43,6 +44,7 @@ export function AccountCard({ connections, now, canFix, ownerName }: { connectio
         openHref={pinned ? undefined : "/accounts/"}
         openLabel={manageConnection(name)}
         pinned={pinned}
+        logo={bankLogo(c)}
       />
     );
   };
@@ -78,6 +80,7 @@ export function AccountCard({ connections, now, canFix, ownerName }: { connectio
             fixing={false}
             fixLabel=""
             indented
+            logo={bankLogo(c)}
           />
         ))}
       </ul>

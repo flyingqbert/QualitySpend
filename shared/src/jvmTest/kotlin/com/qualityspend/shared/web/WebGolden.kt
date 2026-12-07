@@ -922,7 +922,7 @@ object WebGolden {
         // AccountsDisplay.bankLogo's tile color (12% brand over white) for edge colors; web's port must match exactly.
         put("bankLogos", buildJsonArray {
             val base = data.bcu.copy(id = "item-logo", logoUrl = "/v1/institutions/ins_123456/logo?v=9f2c41aa07b3e8d1")
-            listOf(null, "#000000", "#FFFFFF", "#0B5FA5", "#0b5fa5", "#FBFAF9", "#EA80FF", "#808080", "0B5FA5", "#0B5FA", "#GGGGGG").forEach { color ->
+            listOf(null, "#000000", "#FFFFFF", "#0B5FA5", "#0b5fa5", "#FBFAF9", "#C1C1C1", "#C0C1C1", "#EA80FF", "#808080", "0B5FA5", "#0B5FA", "#GGGGGG").forEach { color ->
                 add(buildJsonObject {
                     put("logoUrl", base.logoUrl); put("brandColor", color)
                     put("bankLogo", bankLogoJson(AccountsDisplay.bankLogo(base.copy(brandColor = color))))

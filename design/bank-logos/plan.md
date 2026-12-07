@@ -136,7 +136,7 @@ read the bank name and status. No error copy (§3.1).
   transparent. A 12% tint over the dark surface would make those vanish. An opaque light plate keeps every logo
   legible in dark mode and reads like an app icon. In dark mode it's a light square on a dark row; it's small (28/40dp)
   and the rest of the row is unchanged. In light theme a very pale brand color gives a near-white plate on the white
-  surface; that's fine (the logo carries it). No-brand-color plates get the hairline border so the tile edge shows.
+  surface; that's fine (the logo carries it). No-brand-color and near-white plates (every channel ≥ `0xF8`) get the hairline border so the tile edge shows.
 - **Contrast:** the tile and logo are decorative, non-text, non-state (WCAG 1.4.11 doesn't apply); all text keeps
   today's colors and ≥ 4.5:1. No text is ever drawn on the tile.
 - **Server sanitizes `primary_color`:** must match `^#[0-9A-Fa-f]{6}$`, else stored as null.

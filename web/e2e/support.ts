@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import type { components } from "../src/api/schema";
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -235,6 +237,18 @@ export async function mockApi(
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
     const url = new URL(req.url());
     const path = url.pathname;
+    // Bank logos: the public, unauthenticated PNG endpoint (placeholder monograms, never a real bank's mark). Kept out
+    // of `sent`, like the browser's other image loads; an override can still fail or hang one.
+    const logo = /^\/v1\/institutions\/(ins_[0-9]{1,12})\/logo$/.exec(path);
+    if (logo && req.method() === "GET") {
+      const forcedLogo = options.override?.("GET", path, url.searchParams);
+      if (forcedLogo === "hang") return;
+      if (forcedLogo) return route.fulfill({ status: forcedLogo.status, headers: CORS, body: "" });
+      const file = join(__dirname, "..", "test", "fixtures", "logos", `${logo[1]}.png`);
+      return existsSync(file)
+        ? route.fulfill({ status: 200, headers: { ...CORS, "content-type": "image/png", "cache-control": "public, max-age=31536000, immutable" }, body: readFileSync(file) })
+        : route.fulfill({ status: 404, headers: { ...CORS, "cache-control": "public, max-age=300" }, body: "" });
+    }
     const body = req.postData() ? JSON.parse(req.postData()!) : undefined;
     sent.push({ method: req.method(), path, query: url.searchParams, body });
     const json = (status: number, b?: unknown) =>
@@ -776,6 +790,7 @@ export async function identityLog(page: Page): Promise<string[]> {
  * really is.
  */
 export async function expectPageScreenshot(page: Page, name: string, opts: { fullPage?: boolean } = {}) {
+  await bankLogosSettled(page);
   const fullPage = opts.fullPage ?? true;
   if (fullPage) await pinTabBarToPageEnd(page);
   try {
@@ -787,12 +802,37 @@ export async function expectPageScreenshot(page: Page, name: string, opts: { ful
 
 /** An element's screenshot without the phone's fixed tab bar drawn over a tall element's end. */
 export async function expectElementScreenshot(page: Page, element: Locator, name: string) {
+  await bankLogosSettled(page);
   const style = await page.addStyleTag({ content: "nav[data-tab-bar] { display: none !important; }" });
   try {
     await expect(element).toHaveScreenshot(name);
   } finally {
     await style.evaluate((el) => (el as Element).remove());
   }
+}
+
+/**
+ * Banks for the logo screenshots (design/bank-logos/plan.md §11): the "1 of 3 re-auth" case (Checking needs re-auth:
+ * its Accounts card keeps the warning tile; BCU: logo on its blue plate; the 529 plan: no logo) plus Sample bank's
+ * logo, connected, as a second bank with [extraColor] (a pale `#FBFAF9`, or null: a white plate with a hairline).
+ */
+export function logoBanks(cases: readonly { name: string; connections: unknown[] }[], extraColor: string | null): Conn[] {
+  const base = structuredClone(cases.find((c) => c.name === "1 of 3 re-auth, owner")!.connections) as Conn[];
+  const sample = base.find((c) => c.id === "item-sample")!;
+  const extra: Conn = {
+    ...structuredClone(sample),
+    id: "item-savings",
+    status: "connected",
+    institutionName: "Sample savings bank",
+    brandColor: extraColor,
+    accounts: sample.accounts.map((a) => ({ ...a, id: "acc-savings-2231", name: "Savings", mask: "2231", subtype: "savings" })),
+  };
+  return [base[0]!, base[1]!, extra, base[2]!];
+}
+
+/** Every bank logo tile has loaded or fallen back (BankLogoTile's `data-bank-logo`), so captures never catch one mid-load. */
+export async function bankLogosSettled(page: Page) {
+  await page.waitForFunction(() => document.querySelectorAll('[data-bank-logo="loading"]').length === 0);
 }
 
 async function pinTabBarToPageEnd(page: Page) {

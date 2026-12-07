@@ -1,9 +1,9 @@
 "use client";
 
-import type { BanksSummary } from "@/display";
+import type { BankLogo, BanksSummary } from "@/display";
 import { FAMILY } from "@/features/family/strings";
 import { OVERVIEW } from "@/features/overview/strings";
-import { Button, ConnectionStatusText, Icon, IconLink, useLargeText } from "@/ui";
+import { BankLogoTile, Button, ConnectionStatusText, Icon, IconLink, useLargeText } from "@/ui";
 import { ACCOUNTS } from "./strings";
 import styles from "./BanksParts.module.css";
 
@@ -13,11 +13,12 @@ import styles from "./BanksParts.module.css";
  */
 
 /**
- * One bank as a row (`SyncRow`): muted bank icon, title and compact status, then Fix (re-auth with [onFix]) or the
+ * One bank as a row (`SyncRow`): bank logo (or the muted bank icon), title and compact status, then Fix (re-auth with [onFix]) or the
  * chevron link ([openHref]). A member's re-auth row passes no [onFix]. [pinned]: a row under the summary (at large text
  * its Fix moves under the text). [showSyncPaused]: Accounts' pinned rows say "Needs re-auth · syncing paused".
  * [indented]: Overview's expanded summary rows: plain status rows (pass no [onFix] / [openHref]) whose icon lines up
- * under the summary header's title.
+ * under the summary header's title. [logo]: the bank's logo tile (`bankLogo`) in the 28px leading slot, also on re-auth
+ * rows (the ⚠ status text carries the state); none or not loaded: the muted bank icon centered in that slot.
  */
 export function SyncRow({
   title,
@@ -31,6 +32,7 @@ export function SyncRow({
   pinned = false,
   showSyncPaused = false,
   indented = false,
+  logo = null,
 }: {
   title: string;
   reauth: boolean;
@@ -43,6 +45,7 @@ export function SyncRow({
   pinned?: boolean;
   showSyncPaused?: boolean;
   indented?: boolean;
+  logo?: BankLogo | null;
 }) {
   const shownDetail = reauth && showSyncPaused ? ACCOUNTS.syncingPaused : detail;
   // Large text: a pinned row's Fix moves under the text, start-aligned (today's rows keep their layout).
@@ -56,7 +59,9 @@ export function SyncRow({
   return (
     <li className={[styles.syncRow, pinned ? styles.pinned : null, pinned && large ? styles.stacked : null, indented ? styles.indented : null, indented && large ? styles.topAligned : null].filter(Boolean).join(" ")}>
       {pinned || indented ? <span ref={probeRef} className={styles.remProbe} aria-hidden="true" /> : null}
-      <Icon name="Accounts" size={22} className={styles.mutedIcon} />
+      <span className={styles.slot}>
+        <BankLogoTile logo={logo} size="row" fallback={<Icon name="Accounts" size={22} className={styles.mutedIcon} />} />
+      </span>
       <span className={styles.syncText}>
         <span className={styles.syncTitle}>{title}</span>
         <ConnectionStatusText state={reauth ? "needs_reauth" : "connected"} detail={shownDetail} compact />

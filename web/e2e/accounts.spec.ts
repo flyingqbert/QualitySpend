@@ -8,6 +8,7 @@ import {
   expectElementScreenshot,
   expectNoHorizontalOverflow,
   expectPageScreenshot,
+  logoBanks,
   mockApi,
   mockPlaid,
   MODES,
@@ -89,6 +90,19 @@ for (const mode of MODES) {
       await expect(page.getByRole("button", { name: "Sync now: check BCU Visa Signature ••4417 for new transactions" })).toBeVisible();
       await expect(page.getByText("Needs re-auth · syncing paused")).toHaveCount(0);
       await expectElementScreenshot(page, page.getByRole("region", { name: "Banks" }), `accounts-banks-expanded-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+      await expectNoHorizontalOverflow(page);
+    });
+
+    test("bank logos, expanded: re-auth keeps the warning tile, a brand plate, a pale plate, no logo (today's tile)", async ({ page }, info) => {
+      await open(page, { ...mode, banksExpanded: true, connections: () => logoBanks(golden.banksSummary.cases, "#FBFAF9") });
+      const bodies = page.locator("#banks-list-accounts article");
+      await expect(bodies).toHaveCount(4);
+      await expect(bodies.nth(0).locator("[data-bank-logo]")).toHaveCount(0);
+      await expect(bodies.nth(0).locator("img")).toHaveCount(0);
+      await expect(page.locator('#banks-list-accounts [data-bank-logo="loaded"]')).toHaveCount(2);
+      await expect(page.locator('#banks-list-accounts [data-bank-logo="none"]')).toHaveCount(1);
+      await expectElementScreenshot(page, page.getByRole("region", { name: "Banks" }), `accounts-banks-logos-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
       await expectNoHorizontalOverflow(page);
     });

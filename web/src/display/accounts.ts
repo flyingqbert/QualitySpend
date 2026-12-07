@@ -8,7 +8,7 @@ import { HIDDEN_AMOUNTS, maskSpoken, maskText, type AmountVisibility } from "./h
  * Ports of `:shared`'s Accounts words: `typeLabel`, `balanceDisplay` (AccountDisplay.kt), `setAsideBreakdown`
  * (SetAsideDisplay.kt, from the server's `breakdown`), `connectionSourceText` / `connectionDetail` (Formatters.kt) and
  * `AccountsDisplay`, including the connected banks summary (`sortConnections`, `banksTitle`, `banksAttention`,
- * `banksSummary`, `BANKS_EXPANDED_KEY`). Free to spend and its breakdown come from the server (gap 6); these only word them. Tested word for
+ * `banksSummary`, `BANKS_EXPANDED_KEY`) and `bankLogo`. Free to spend and its breakdown come from the server (gap 6); these only word them. Tested word for
  * word against test/golden/accounts.json.
  */
 
@@ -338,11 +338,47 @@ export type BanksScreen = (typeof BANKS_SCREENS)[number];
 
 export type BanksTone = "connected" | "attention";
 
-/** A re-auth bank shown under the collapsed summary, with its Fix's accessible name. */
+/** A re-auth bank shown under the collapsed summary, with its Fix's accessible name and its logo. */
 export interface PinnedBank {
   id: string;
   title: string;
   fixLabel: string;
+  logo: BankLogo | null;
+}
+
+// ---------- Bank logos (design/bank-logos/plan.md §2.2, §7) ----------
+
+/** Port of `BankLogoModel`: [url] relative to the API base (versioned), [tile] the opaque plate (`#RRGGBB`), [hairline] = no brand color. */
+export interface BankLogo {
+  url: string;
+  tile: string;
+  hairline: boolean;
+}
+
+/** The wire `ConnectionDto` logo fields. */
+export interface BankLogoLike {
+  logoUrl?: string | null;
+  brandColor?: string | null;
+}
+
+const BRAND_COLOR = /^#[0-9A-Fa-f]{6}$/;
+
+/**
+ * Port of `AccountsDisplay.bankLogo`, the one tint rule: null without a logo (the generic bank icon); else the logo on
+ * a plate of the brand color at 12% over white, the same in light and dark (each channel `round(255 + 0.12 × (c − 255))`).
+ * No (or malformed) brand color: a white plate with a hairline; a near-white plate (every channel ≥ 0xF8) gets one too.
+ */
+export function bankLogo(c: BankLogoLike): BankLogo | null {
+  const url = c.logoUrl ?? null;
+  if (url === null) return null;
+  const color = c.brandColor ?? null;
+  if (color === null || !BRAND_COLOR.test(color)) return { url, tile: "#FFFFFF", hairline: true };
+  const rgb = parseInt(color.slice(1), 16);
+  // 255 − 0.12·d rounded; 12·d/100 is never exactly x.5, so integer half-up rounding is exact (as in :shared).
+  const tint = (shift: number) => 255 - Math.floor((12 * (255 - ((rgb >> shift) & 0xff)) + 50) / 100);
+  const channels = [16, 8, 0].map(tint);
+  // A near-white plate (every channel ≥ 0xF8) would vanish on a white surface: it gets the hairline too.
+  return { url, tile: "#" + channels.map((c) => c.toString(16).toUpperCase().padStart(2, "0")).join(""), hairline: channels.every((c) => c >= 0xf8) };
 }
 
 /** Port of `BanksSummary`: everything the connected banks summary says. */
@@ -370,7 +406,7 @@ export interface BanksSummary {
  * Connected banks only: history pending, never synced, else the oldest sync; no Connected bank → null.
  */
 export function banksSummary(
-  connections: readonly (ConnectionCardLike & { id: string })[],
+  connections: readonly (ConnectionCardLike & BankLogoLike & { id: string })[],
   canManageBanks: boolean,
   syncing: boolean,
   now: string | Date,
@@ -394,7 +430,7 @@ export function banksSummary(
   }
   const pinned = reauth.map((c) => {
     const t = connectionTitle(c);
-    return { id: c.id, title: t, fixLabel: accountsFixLabel(t) };
+    return { id: c.id, title: t, fixLabel: accountsFixLabel(t), logo: bankLogo(c) };
   });
   return {
     title,

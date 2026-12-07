@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  bankLogo,
   budgetLineDisplay,
   budgetSummary,
   connectionSyncDetail,
@@ -99,6 +100,7 @@ describe("account card", () => {
   it.each(golden.connections)("$connection.id", (c) => {
     expect(connectionTitle(c.connection)).toBe(c.title);
     expect(connectionSyncDetail(c.connection, golden.now)).toBe(c.syncDetail);
+    expect(bankLogo(c.connection)).toEqual(c.bankLogo);
   });
 });
 

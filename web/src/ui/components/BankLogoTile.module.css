@@ -1,0 +1,13 @@
+/* A bank's logo tile (BankLogoTile.tsx): a fixed footprint, the fallback or the plate centered in it. */
+.slot { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.row { width: 28px; height: 28px; }
+/* Accounts' bank cards: the footprint of today's tile there (2.5rem), so the card's titles line up with the header's. */
+.card { width: 2.5rem; height: 2.5rem; }
+.tile { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.row .tile { border-radius: 6px; }
+.card .tile { border-radius: var(--r-control); }
+.hairline { border: 1px solid var(--hairline); }
+/* Loading: laid out (so the image loads) but not shown; the fallback shows until it's ready. No fade. */
+.pending { visibility: hidden; }
+.img { display: block; object-fit: contain; }
+.card .img { width: 70%; height: 70%; }
