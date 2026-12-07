@@ -529,6 +529,15 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   `Plan529Display.view(plan?, balance?, today, visibility)` (null plan = the example) → Ended / NoBalance / Projection with
   readout, chart (ticks, markers, scrub readouts, description), summary, table; `inputs`, `memberValues`. Web port
   `web/src/display/plan529.ts`, golden `web/test/golden/plan529.json` (`Plan529Golden.kt`).
+  **Wire:** `AccountDto.plan529: Plan529Dto?` (`growthBp`, `monthlyContributionCents`, `drawStartMonth` "YYYY-MM",
+  `drawYears`; null = not set up) on every account in `GET /v1/connections`, Overview's connections and the PATCH answer,
+  so family members read the owner's plans there; `AccountDto.toDomain()` → `Account.plan529` (a malformed month maps to
+  null). `PATCH /v1/accounts/{id}`: `plan529` (always the full object) sets it, omitted = unchanged, `clearPlan529: true`
+  clears (both = 400 `invalid`, field `plan529`). Owner-only (members get 403 `owner_only` for every field), 404 for
+  other people's accounts, 400 `not_529` ("Only 529 plans have a projection.") unless `Account.group` is 529 plans,
+  400 `invalid` with `field` and the `Plan529Math.problem` message otherwise (server today = the user's stored zone, ±1
+  month slack). Stored in `account_529_plans` (V18; deleted with the account). Goldens `account-529.json`,
+  `account-update-plan529.json`.
 - Adopted by web only so far (Android hasn't adopted these yet; iOS should use them):
   `RetirementDisplay.payMatchApplies(contributionText)` (the employer match fields are off while "Puts in" is 0%; blank
   is 0; an invalid percent leaves them on; golden `retirement.json` › `matchApplies`), and

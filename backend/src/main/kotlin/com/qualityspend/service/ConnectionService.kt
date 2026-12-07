@@ -21,6 +21,12 @@ import com.qualityspend.shared.api.LinkTokenResponse
 import com.qualityspend.shared.api.SyncResultDto
 import com.qualityspend.shared.model.withFreeToSpend
 import com.qualityspend.toUuidOr400
+import com.qualityspend.db.Tx
+import com.qualityspend.shared.display.AccountGroup
+import com.qualityspend.shared.display.group
+import com.qualityspend.shared.model.Account
+import com.qualityspend.shared.model.Plan529Math
+import kotlinx.datetime.YearMonth
 import kotlinx.serialization.json.JsonPrimitive
 import org.slf4j.LoggerFactory
 import java.util.UUID
@@ -44,7 +50,7 @@ class ConnectionService(
 
     suspend fun list(userId: UUID): List<ConnectionDto> = db.tx {
         val accounts = query(
-            "SELECT item_id, $ACCOUNT_COLUMNS FROM accounts WHERE user_id = ? ORDER BY name",
+            "SELECT item_id, $ACCOUNT_COLUMNS FROM $ACCOUNTS_FROM WHERE user_id = ? ORDER BY name",
             userId,
         ) { it.uuid("item_id") to it.accountDto() }
         val goals = goalsOf(userId, today = null)
@@ -75,6 +81,7 @@ class ConnectionService(
     suspend fun updateAccount(userId: UUID, accountId: UUID, u: AccountUpdate): AccountDto = db.tx {
         requireOwned(Owned.ACCOUNT, accountId, userId)
         u.creditLimitCents?.let { if (it <= 0) throw badRequest("Credit limit must be more than \$0", field = "creditLimitCents") }
+        if (u.plan529 != null || u.clearPlan529) checkPlan529(userId, accountId, u)
         val wasShown = one("SELECT shown FROM accounts WHERE id = ?", accountId) { it.getBoolean("shown") }!!
         u.shown?.let { update("UPDATE accounts SET shown = ? WHERE id = ?", it, accountId) }
         if (u.shown == true && !wasShown) {
@@ -87,7 +94,40 @@ class ConnectionService(
             u.clearCreditLimit -> update("UPDATE accounts SET credit_limit_manual = NULL WHERE id = ?", accountId)
             u.creditLimitCents != null -> update("UPDATE accounts SET credit_limit_manual = ? WHERE id = ?", u.creditLimitCents, accountId)
         }
-        one("SELECT $ACCOUNT_COLUMNS FROM accounts WHERE id = ?", accountId) { it.accountDto() }!!.withFreeToSpend(goalsOf(userId, today = null))
+        when {
+            u.clearPlan529 -> update("DELETE FROM account_529_plans WHERE account_id = ?", accountId)
+            u.plan529 != null -> {
+                val p = u.plan529!!
+                update(
+                    """INSERT INTO account_529_plans (account_id, growth_bp, monthly_contribution_cents, draw_start_month, draw_years)
+                       VALUES (?, ?, ?, ?, ?)
+                       ON CONFLICT (account_id) DO UPDATE SET
+                           growth_bp = EXCLUDED.growth_bp,
+                           monthly_contribution_cents = EXCLUDED.monthly_contribution_cents,
+                           draw_start_month = EXCLUDED.draw_start_month,
+                           draw_years = EXCLUDED.draw_years,
+                           updated_at = now()""",
+                    accountId, p.growthBp, p.monthlyContributionCents, p.drawStartMonth, p.drawYears,
+                )
+            }
+        }
+        one("SELECT $ACCOUNT_COLUMNS FROM $ACCOUNTS_FROM WHERE id = ?", accountId) { it.accountDto() }!!.withFreeToSpend(goalsOf(userId, today = null))
+    }
+
+    /**
+     * Before any change is made: a plan only with no clear, only on a 529 account, and within [Plan529Math]'s limits
+     * (the shared raw check, with [Plan529Math.SERVER_SLACK_MONTHS] for a device across a month boundary from us).
+     */
+    private fun Tx.checkPlan529(userId: UUID, accountId: UUID, u: AccountUpdate) {
+        if (u.plan529 != null && u.clearPlan529) throw badRequest(PLAN_529_BOTH, code = "invalid", field = "plan529")
+        val (type, subtype) = one("SELECT type, subtype FROM accounts WHERE id = ?", accountId) { it.getString("type") to it.getString("subtype") }!!
+        if (Account(accountId.toString(), "", null, type, subtype).group != AccountGroup.Plans529) {
+            throw badRequest(NOT_529, code = "not_529")
+        }
+        val p = u.plan529 ?: return
+        val today = userToday(userId, clock).let { YearMonth(it.year, it.monthValue) }
+        Plan529Math.problem(p.growthBp, p.monthlyContributionCents, p.drawStartMonth, p.drawYears, today, Plan529Math.SERVER_SLACK_MONTHS)
+            ?.let { throw badRequest(it.message, code = "invalid", field = it.field) }
     }
 
     /** A short-lived token the app uses to open Plaid Link — or, with an itemId, to fix a connection (update mode). */
@@ -281,3 +321,6 @@ class ConnectionService(
 private const val MAX_INSTITUTION_NAME = 100
 private const val MAX_INPUT_ID = 64
 private val LINK_PLATFORMS = listOf("android", "ios", "web")
+/** PATCH /v1/accounts/{id}'s 529 plan answers that aren't [Plan529Math.problem]'s (projection.md §7.3). */
+private const val NOT_529 = "Only 529 plans have a projection."
+private const val PLAN_529_BOTH = "Send a plan or clearPlan529, not both."

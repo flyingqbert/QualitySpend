@@ -183,7 +183,7 @@ object WebGolden {
 
     private fun Account.toWire() = AccountDto(
         id, name, mask, type, subtype, shown, balance?.cents, available?.cents, creditLimit?.cents, manualCreditLimit?.cents,
-        inOverview, balanceUpdatedAt = null, setAsideCents = setAside.cents,
+        inOverview, balanceUpdatedAt = null, setAsideCents = setAside.cents, plan529 = plan529?.toDto(),
     )
 
     private fun Connection.toWire() = ConnectionDto(id, institutionName, status.wire, lastSyncedAt?.toString(), historyPending, accounts.map { it.toWire() })

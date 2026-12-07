@@ -17,7 +17,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Show / count in Overview / typed-in credit limit */
+        /** Show / count in Overview / typed-in credit limit / 529 plan */
         patch: operations["patchAccountsById"];
         trace?: never;
     };
@@ -1035,6 +1035,7 @@ export interface components {
              */
             freeToSpendCents: number | null;
             breakdown: components["schemas"]["BreakdownLineDto"][] | null;
+            plan529: components["schemas"]["Plan529Dto"] | null;
         };
         AccountUpdate: {
             shown?: boolean | null;
@@ -1045,6 +1046,8 @@ export interface components {
              */
             creditLimitCents?: number | null;
             clearCreditLimit?: boolean;
+            plan529?: components["schemas"]["Plan529Dto"] | null;
+            clearPlan529?: boolean;
         };
         AddEntryRequest: {
             /** @enum {string} */
@@ -1591,6 +1594,21 @@ export interface components {
             lastOn: string | null;
             /** Format: int32 */
             cadenceDays: number | null;
+        };
+        Plan529Dto: {
+            /**
+             * Format: int32
+             * @description Basis points (1/100 of a percent).
+             */
+            growthBp: number;
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            monthlyContributionCents: number;
+            drawStartMonth: string;
+            /** Format: int32 */
+            drawYears: number;
         };
         ReorderRequest: {
             ids: string[];

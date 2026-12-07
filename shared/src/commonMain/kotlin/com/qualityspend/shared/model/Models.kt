@@ -183,6 +183,8 @@ data class Account(
     val setAside: Money = Money.ZERO,
     /** The server's Free to spend (null from an older server or the fakes); see `spendable` / `freeToSpend`. */
     val freeToSpendFigures: FreeToSpendFigures? = null,
+    /** 529 accounts: the saved projection inputs; null until set up. */
+    val plan529: Plan529? = null,
 ) {
     /** [freeToSpendFigures] while this account still has the numbers they were worked out from. */
     internal val serverFreeToSpend: FreeToSpendFigures?

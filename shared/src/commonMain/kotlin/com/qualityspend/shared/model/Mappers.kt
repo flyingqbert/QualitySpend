@@ -10,6 +10,7 @@ import com.qualityspend.shared.api.ConnectionDto
 import com.qualityspend.shared.api.LabelDto
 import com.qualityspend.shared.api.MeResponse
 import com.qualityspend.shared.api.OverviewDto
+import com.qualityspend.shared.api.Plan529Dto
 import com.qualityspend.shared.api.RuleDto
 import com.qualityspend.shared.api.RuleRequest
 import com.qualityspend.shared.api.RuleWithResult
@@ -70,7 +71,14 @@ internal fun AccountDto.toDomain() = Account(
     manualCreditLimit = manualCreditLimitCents?.let(::Money),
     inOverview = inOverview,
     setAside = Money(setAsideCents),
+    plan529 = plan529?.toDomain(),
 ).let { a -> a.copy(freeToSpendFigures = freeToSpendFigures(a)) }
+
+/** Null when the month isn't "YYYY-MM" (the server never sends one; nothing to project from). */
+internal fun Plan529Dto.toDomain(): Plan529? =
+    Plan529Math.parseMonth(drawStartMonth)?.let { Plan529(growthBp, monthlyContributionCents, it, drawYears) }
+
+internal fun Plan529.toDto() = Plan529Dto(growthBp, monthlyContributionCents, drawStartMonth.toString(), drawYears)
 internal fun ConnectionDto.toDomain() = Connection(
     id = id,
     institutionName = institutionName,

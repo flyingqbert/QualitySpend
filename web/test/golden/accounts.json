@@ -84,7 +84,8 @@
             "setAsideCents": 0,
             "spendableCents": null,
             "freeToSpendCents": null,
-            "breakdown": null
+            "breakdown": null,
+            "plan529": null
           }
         ]
       },
@@ -143,7 +144,8 @@
                 "amountCents": 300000,
                 "goalId": "goal-trip"
               }
-            ]
+            ],
+            "plan529": null
           }
         ]
       },
@@ -177,7 +179,8 @@
             "setAsideCents": 0,
             "spendableCents": null,
             "freeToSpendCents": null,
-            "breakdown": null
+            "breakdown": null,
+            "plan529": null
           }
         ]
       },
@@ -211,7 +214,8 @@
             "setAsideCents": 0,
             "spendableCents": null,
             "freeToSpendCents": null,
-            "breakdown": null
+            "breakdown": null,
+            "plan529": null
           }
         ]
       },
@@ -245,7 +249,8 @@
             "setAsideCents": 0,
             "spendableCents": null,
             "freeToSpendCents": null,
-            "breakdown": null
+            "breakdown": null,
+            "plan529": null
           },
           {
             "id": "acc-two",
@@ -263,7 +268,8 @@
             "setAsideCents": 0,
             "spendableCents": 325019,
             "freeToSpendCents": 325019,
-            "breakdown": null
+            "breakdown": null,
+            "plan529": null
           }
         ]
       },
@@ -297,7 +303,8 @@
             "setAsideCents": 0,
             "spendableCents": null,
             "freeToSpendCents": null,
-            "breakdown": null
+            "breakdown": null,
+            "plan529": null
           },
           {
             "id": "acc-two",
@@ -315,7 +322,8 @@
             "setAsideCents": 0,
             "spendableCents": 325019,
             "freeToSpendCents": 325019,
-            "breakdown": null
+            "breakdown": null,
+            "plan529": null
           }
         ]
       },
@@ -349,7 +357,8 @@
             "setAsideCents": 0,
             "spendableCents": null,
             "freeToSpendCents": null,
-            "breakdown": null
+            "breakdown": null,
+            "plan529": null
           }
         ]
       },
@@ -398,7 +407,8 @@
             "setAsideCents": 0,
             "spendableCents": null,
             "freeToSpendCents": null,
-            "breakdown": null
+            "breakdown": null,
+            "plan529": null
           }
         ]
       },
@@ -427,7 +437,8 @@
         "setAsideCents": 0,
         "spendableCents": null,
         "freeToSpendCents": null,
-        "breakdown": null
+        "breakdown": null,
+        "plan529": null
       },
       "title": "BCU Visa Signature ••4417",
       "typeLabel": "Credit card",
@@ -473,7 +484,8 @@
         "setAsideCents": 0,
         "spendableCents": null,
         "freeToSpendCents": null,
-        "breakdown": null
+        "breakdown": null,
+        "plan529": null
       },
       "title": "BCU Visa Signature ••4417",
       "typeLabel": "Credit card",
@@ -519,7 +531,8 @@
         "setAsideCents": 0,
         "spendableCents": null,
         "freeToSpendCents": null,
-        "breakdown": null
+        "breakdown": null,
+        "plan529": null
       },
       "title": "BCU Visa Signature ••4417",
       "typeLabel": "Credit card",
@@ -565,7 +578,8 @@
         "setAsideCents": 0,
         "spendableCents": null,
         "freeToSpendCents": null,
-        "breakdown": null
+        "breakdown": null,
+        "plan529": null
       },
       "title": "BCU Visa Signature ••4417",
       "typeLabel": "Credit card",
@@ -611,7 +625,8 @@
         "setAsideCents": 0,
         "spendableCents": null,
         "freeToSpendCents": null,
-        "breakdown": null
+        "breakdown": null,
+        "plan529": null
       },
       "title": "BCU Visa Signature ••4417",
       "typeLabel": "Credit card",
@@ -657,7 +672,8 @@
         "setAsideCents": 0,
         "spendableCents": null,
         "freeToSpendCents": null,
-        "breakdown": null
+        "breakdown": null,
+        "plan529": null
       },
       "title": "BCU Visa Signature ••4417",
       "typeLabel": "Credit card",
@@ -703,7 +719,8 @@
         "setAsideCents": 0,
         "spendableCents": null,
         "freeToSpendCents": null,
-        "breakdown": null
+        "breakdown": null,
+        "plan529": null
       },
       "title": "BCU Visa Signature ••4417",
       "typeLabel": "Credit card",
@@ -774,7 +791,8 @@
             "amountCents": 300000,
             "goalId": "goal-trip"
           }
-        ]
+        ],
+        "plan529": null
       },
       "title": "Checking ••0000",
       "typeLabel": "Checking",
@@ -876,7 +894,8 @@
         "setAsideCents": 0,
         "spendableCents": 713407,
         "freeToSpendCents": 713407,
-        "breakdown": null
+        "breakdown": null,
+        "plan529": null
       },
       "title": "Checking ••0000",
       "typeLabel": "Checking",
@@ -922,7 +941,8 @@
         "setAsideCents": 0,
         "spendableCents": 718407,
         "freeToSpendCents": 718407,
-        "breakdown": null
+        "breakdown": null,
+        "plan529": null
       },
       "title": "Checking ••0000",
       "typeLabel": "Checking",
@@ -987,7 +1007,8 @@
             "amountCents": 400000,
             "goalId": "goal-big"
           }
-        ]
+        ],
+        "plan529": null
       },
       "title": "Checking ••0000",
       "typeLabel": "Checking",
@@ -1098,7 +1119,8 @@
             "amountCents": 50000,
             "goalId": "goal-rainy"
           }
-        ]
+        ],
+        "plan529": null
       },
       "title": "Savings ••1234",
       "typeLabel": "Savings",
@@ -1203,7 +1225,8 @@
             "amountCents": 10000,
             "goalId": "goal-avail"
           }
-        ]
+        ],
+        "plan529": null
       },
       "title": "Checking ••5555",
       "typeLabel": "Checking",
@@ -1292,7 +1315,8 @@
             "amountCents": 25000,
             "goalId": "goal-paused"
           }
-        ]
+        ],
+        "plan529": null
       },
       "title": "Checking ••7777",
       "typeLabel": "Checking",
@@ -1364,7 +1388,8 @@
         "setAsideCents": 0,
         "spendableCents": null,
         "freeToSpendCents": null,
-        "breakdown": null
+        "breakdown": null,
+        "plan529": null
       },
       "title": "Line of credit ••8080",
       "typeLabel": "Line of credit loan",
@@ -1410,7 +1435,8 @@
         "setAsideCents": 0,
         "spendableCents": null,
         "freeToSpendCents": null,
-        "breakdown": null
+        "breakdown": null,
+        "plan529": null
       },
       "title": "Student loan ••9090",
       "typeLabel": "Student loan",
@@ -1456,7 +1482,8 @@
         "setAsideCents": 0,
         "spendableCents": null,
         "freeToSpendCents": null,
-        "breakdown": null
+        "breakdown": null,
+        "plan529": null
       },
       "title": "Home",
       "typeLabel": "Mortgage",
@@ -1502,7 +1529,8 @@
         "setAsideCents": 0,
         "spendableCents": 40000,
         "freeToSpendCents": 40000,
-        "breakdown": null
+        "breakdown": null,
+        "plan529": null
       },
       "title": "Health savings ••3131",
       "typeLabel": "HSA",

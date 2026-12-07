@@ -1,0 +1,13 @@
+{
+  "shown": null,
+  "inOverview": null,
+  "creditLimitCents": null,
+  "clearCreditLimit": false,
+  "plan529": {
+    "growthBp": 600,
+    "monthlyContributionCents": 0,
+    "drawStartMonth": "2036-08",
+    "drawYears": 4
+  },
+  "clearPlan529": false
+}

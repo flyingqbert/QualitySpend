@@ -1,0 +1,24 @@
+{
+  "id": "acc-529",
+  "name": "Kids 529",
+  "mask": "5521",
+  "type": "investment",
+  "subtype": "529",
+  "shown": true,
+  "balanceCents": 3241000,
+  "availableCents": null,
+  "creditLimitCents": null,
+  "manualCreditLimitCents": null,
+  "inOverview": true,
+  "balanceUpdatedAt": null,
+  "setAsideCents": 0,
+  "spendableCents": null,
+  "freeToSpendCents": null,
+  "breakdown": null,
+  "plan529": {
+    "growthBp": 600,
+    "monthlyContributionCents": 25000,
+    "drawStartMonth": "2031-08",
+    "drawYears": 4
+  }
+}

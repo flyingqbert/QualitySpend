@@ -1,5 +1,8 @@
 package com.qualityspend.shared
 
+import com.qualityspend.shared.api.AccountDto
+import com.qualityspend.shared.api.Plan529Dto
+import com.qualityspend.shared.api.QualitySpendJson
 import com.qualityspend.shared.fake.FakeAppClock
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.Plan529
@@ -7,6 +10,8 @@ import com.qualityspend.shared.model.Plan529Math
 import com.qualityspend.shared.model.Plan529Phase
 import com.qualityspend.shared.model.Plan529Problem
 import com.qualityspend.shared.model.Plan529Projection
+import com.qualityspend.shared.model.toDomain
+import com.qualityspend.shared.model.toDto
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlin.math.pow
@@ -196,5 +201,18 @@ class Plan529MathTest {
             Plan529Problem("drawStartMonth", "Draw start must be a month like 2031-08."),
             Plan529Math.problem(600, 0, "2066-13", 4, dec26),
         )
+    }
+
+    /** The wire DTO maps to the model and back; an account without one has no plan. */
+    @Test fun `plan529 maps from the account DTO and back`() {
+        val dto = Plan529Dto(600, 25_000, "2031-08", 4)
+        val account = QualitySpendJson.decodeFromString(
+            AccountDto.serializer(),
+            """{"id":"a","name":"Kids 529","mask":"5521","type":"investment","subtype":"529","plan529":{"growthBp":600,"monthlyContributionCents":25000,"drawStartMonth":"2031-08","drawYears":4}}""",
+        ).toDomain()
+        assertEquals(plan(YearMonth(2031, 8), contribution = 25_000), account.plan529)
+        assertEquals(dto, account.plan529!!.toDto())
+        assertNull(AccountDto("b", "Visa", null, "credit", "credit card").toDomain().plan529)
+        assertNull(dto.copy(drawStartMonth = "2031-8").toDomain())
     }
 }

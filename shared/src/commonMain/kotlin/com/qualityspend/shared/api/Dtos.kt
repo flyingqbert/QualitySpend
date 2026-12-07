@@ -116,6 +116,21 @@ data class AccountDto(
      * add up to [freeToSpendCents]). Null when nothing is set aside here.
      */
     val breakdown: List<BreakdownLineDto>? = null,
+    /** 529 accounts only: the saved projection inputs; null until the owner sets one up (or from an older server). */
+    val plan529: Plan529Dto? = null,
+)
+
+/**
+ * A 529 account's projection inputs (design/529-projection/projection.md §7). [growthBp]: 0–1200 in steps of 50;
+ * [monthlyContributionCents]: 0–10,000,000 (added each month before the draw start); [drawStartMonth]: "YYYY-MM", the
+ * first yearly draw; [drawYears]: 1–10. Checked by `Plan529Math.problem`; the projection itself is worked out on device.
+ */
+@Serializable
+data class Plan529Dto(
+    val growthBp: Int,
+    val monthlyContributionCents: Long,
+    val drawStartMonth: String,
+    val drawYears: Int,
 )
 
 /**
@@ -136,6 +151,10 @@ data class AccountUpdate(
     val creditLimitCents: Long? = null,
     /** Removes the typed-in limit (back to whatever the bank reports). */
     val clearCreditLimit: Boolean = false,
+    /** 529 accounts only: saves the whole plan (every field; omitted = unchanged). */
+    val plan529: Plan529Dto? = null,
+    /** Removes the 529 plan. Sending it with [plan529] is a 400. */
+    val clearPlan529: Boolean = false,
 )
 
 @Serializable

@@ -99,7 +99,8 @@
           "setAsideCents": 0,
           "spendableCents": null,
           "freeToSpendCents": null,
-          "breakdown": null
+          "breakdown": null,
+          "plan529": null
         },
         {
           "id": "acc-sav",
@@ -136,7 +137,8 @@
               "amountCents": 125000,
               "goalId": "goal-1"
             }
-          ]
+          ],
+          "plan529": null
         }
       ]
     }

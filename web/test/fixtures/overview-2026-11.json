@@ -215,7 +215,8 @@
           "setAsideCents": 0,
           "spendableCents": null,
           "freeToSpendCents": null,
-          "breakdown": null
+          "breakdown": null,
+          "plan529": null
         }
       ]
     },
@@ -267,7 +268,8 @@
               "amountCents": 300000,
               "goalId": "goal-trip"
             }
-          ]
+          ],
+          "plan529": null
         }
       ]
     }

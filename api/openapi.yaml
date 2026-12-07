@@ -13,7 +13,7 @@ paths:
   "/v1/accounts/{id}":
     patch:
       operationId: patchAccountsById
-      summary: Show / count in Overview / typed-in credit limit
+      summary: Show / count in Overview / typed-in credit limit / 529 plan
       tags: [accounts]
       parameters:
         - name: id
@@ -2704,7 +2704,7 @@ components:
   schemas:
     AccountDto:
       type: object
-      required: [id, name, mask, type, subtype, shown, balanceCents, availableCents, creditLimitCents, manualCreditLimitCents, inOverview, balanceUpdatedAt, setAsideCents, spendableCents, freeToSpendCents, breakdown]
+      required: [id, name, mask, type, subtype, shown, balanceCents, availableCents, creditLimitCents, manualCreditLimitCents, inOverview, balanceUpdatedAt, setAsideCents, spendableCents, freeToSpendCents, breakdown, plan529]
       properties:
         id:
           type: string
@@ -2754,6 +2754,10 @@ components:
           type: [array, "null"]
           items:
             "$ref": "#/components/schemas/BreakdownLineDto"
+        plan529:
+          oneOf:
+            - "$ref": "#/components/schemas/Plan529Dto"
+            - type: "null"
     AccountUpdate:
       type: object
       properties:
@@ -2766,6 +2770,12 @@ components:
           format: int64
           description: Integer cents.
         clearCreditLimit:
+          type: boolean
+        plan529:
+          oneOf:
+            - "$ref": "#/components/schemas/Plan529Dto"
+            - type: "null"
+        clearPlan529:
           type: boolean
     AddEntryRequest:
       type: object
@@ -3593,6 +3603,23 @@ components:
           type: [string, "null"]
         cadenceDays:
           type: [integer, "null"]
+          format: int32
+    Plan529Dto:
+      type: object
+      required: [growthBp, monthlyContributionCents, drawStartMonth, drawYears]
+      properties:
+        growthBp:
+          type: integer
+          format: int32
+          description: Basis points (1/100 of a percent).
+        monthlyContributionCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        drawStartMonth:
+          type: string
+        drawYears:
+          type: integer
           format: int32
     ReorderRequest:
       type: object

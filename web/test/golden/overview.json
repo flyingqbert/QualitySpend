@@ -2934,7 +2934,8 @@
             "setAsideCents": 0,
             "spendableCents": null,
             "freeToSpendCents": null,
-            "breakdown": null
+            "breakdown": null,
+            "plan529": null
           }
         ]
       },
@@ -2965,7 +2966,8 @@
             "setAsideCents": 0,
             "spendableCents": null,
             "freeToSpendCents": null,
-            "breakdown": null
+            "breakdown": null,
+            "plan529": null
           }
         ]
       },
@@ -2996,7 +2998,8 @@
             "setAsideCents": 0,
             "spendableCents": null,
             "freeToSpendCents": null,
-            "breakdown": null
+            "breakdown": null,
+            "plan529": null
           }
         ]
       },
@@ -3027,7 +3030,8 @@
             "setAsideCents": 0,
             "spendableCents": null,
             "freeToSpendCents": null,
-            "breakdown": null
+            "breakdown": null,
+            "plan529": null
           }
         ]
       },
@@ -3058,7 +3062,8 @@
             "setAsideCents": 0,
             "spendableCents": null,
             "freeToSpendCents": null,
-            "breakdown": null
+            "breakdown": null,
+            "plan529": null
           },
           {
             "id": "acc-two",
@@ -3076,7 +3081,8 @@
             "setAsideCents": 0,
             "spendableCents": null,
             "freeToSpendCents": null,
-            "breakdown": null
+            "breakdown": null,
+            "plan529": null
           }
         ]
       },
@@ -3119,7 +3125,8 @@
             "setAsideCents": 0,
             "spendableCents": null,
             "freeToSpendCents": null,
-            "breakdown": null
+            "breakdown": null,
+            "plan529": null
           }
         ]
       },

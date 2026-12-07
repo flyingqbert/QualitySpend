@@ -1,6 +1,8 @@
 package com.qualityspend.shared
 
 import com.qualityspend.shared.api.AccountDto
+import com.qualityspend.shared.api.AccountUpdate
+import com.qualityspend.shared.api.Plan529Dto
 import com.qualityspend.shared.api.AutoIncreaseDto
 import com.qualityspend.shared.api.BudgetLineDto
 import com.qualityspend.shared.api.BudgetMonthDto
@@ -77,6 +79,11 @@ class DtoGoldenJsonTest {
     @Test fun restoreResponse() = golden("restore-response", RestoreTransactionsResponse(restored = 1, skipped = 2, items = listOf(transaction)))
     @Test fun linkTokenRequest() = golden("link-token-request", LinkTokenRequest(platform = "web"))
     @Test fun error() = golden("error", ErrorResponse("bad_request", "Goal must be more than $0", field = "goalCents"))
+    @Test fun account529() = golden(
+        "account-529",
+        AccountDto("acc-529", "Kids 529", "5521", "investment", "529", balanceCents = 3_241_000, plan529 = Plan529Dto(600, 25_000, "2031-08", 4)),
+    )
+    @Test fun accountUpdatePlan529() = golden("account-update-plan529", AccountUpdate(plan529 = Plan529Dto(600, 0, "2036-08", 4)))
 
     private inline fun <reified T> golden(name: String, value: T) = golden(name, value, serializer<T>())
 
