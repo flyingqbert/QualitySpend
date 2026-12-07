@@ -28,6 +28,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -37,6 +41,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -190,6 +195,11 @@ fun NavigationRow(
  * [IconTile], a muted icon), [supporting] replaces [subtitle] (a [ConnectionStatusText]); [supporting] top-aligns at
  * 1.5× exactly as [subtitle] does. [accessibilityLabel] replaces what TalkBack reads from the row's texts (one stop,
  * still a button with Expanded/Collapsed); [liveRegion] announces that name politely when it changes ("syncing…").
+ *
+ * [groupHeading]: a group heading inside a card (Accounts › "Cards and loans"), not a card title. The title is drawn in
+ * `groupTitle` (Space Grotesk 600, 14: below the card title), the row is a TalkBack heading, 52dp tall with 16dp
+ * above the title, and at 1.5× the [trailing] count moves under the (wrapping) title with the chevron on line 1.
+ * Callers draw no hairline between the header and its first row.
  */
 @Composable
 fun ExpandableNavigationRow(
@@ -205,29 +215,40 @@ fun ExpandableNavigationRow(
     supporting: (@Composable () -> Unit)? = null,
     accessibilityLabel: String? = null,
     liveRegion: Boolean = false,
+    groupHeading: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = QsTheme.colors
     val state = stringResource(if (expanded) R.string.ds_expanded else R.string.ds_collapsed)
     val hasSupporting = subtitle != null || supporting != null
-    val topAligned = hasSupporting && isLargeFontScale()
+    val largeFont = isLargeFontScale()
+    // Group headings at 1.5×: the count goes under the title so the title keeps the width.
+    val stackTrailing = groupHeading && largeFont && trailing != null
+    val topAligned = largeFont && (hasSupporting || stackTrailing)
+    val titleStyle = if (groupHeading) QsTheme.type.groupTitle else QsTheme.type.bodyMedium
+    // A group heading whose title wraps (narrow card) gets bottom padding too, so it never touches the line below.
+    var titleWraps by remember { mutableStateOf(false) }
     // With an accessibilityLabel the texts are drawn only; the row's name is the label.
     val parts = if (accessibilityLabel != null) Modifier.clearAndSetSemantics {} else Modifier
     // Centers the 18dp chevron on the title's first line when the row is top-aligned.
-    val chevronTop = if (topAligned) with(LocalDensity.current) { ((QsTheme.type.bodyMedium.lineHeight.toDp() - 18.dp) / 2).coerceAtLeast(0.dp) } else 0.dp
+    val chevronTop = if (topAligned) with(LocalDensity.current) { ((titleStyle.lineHeight.toDp() - 18.dp) / 2).coerceAtLeast(0.dp) } else 0.dp
     Column(modifier) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp)
+                .heightIn(min = if (groupHeading) 52.dp else 48.dp)
                 .clickable(role = Role.Button, onClickLabel = stringResource(if (expanded) R.string.ds_collapse else R.string.ds_expand), onClick = onToggle)
                 .semantics(mergeDescendants = true) {
                     stateDescription = state
+                    if (groupHeading) heading()
                     if (accessibilityLabel != null) contentDescription = accessibilityLabel
                     if (liveRegion) this.liveRegion = LiveRegionMode.Polite
                 }
                 .padding(contentPadding)
-                .padding(vertical = if (hasSupporting) 8.dp else 0.dp),
+                .then(
+                    if (groupHeading) Modifier.padding(top = 16.dp, bottom = if (stackTrailing || titleWraps) 8.dp else 0.dp)
+                    else Modifier.padding(vertical = if (hasSupporting) 8.dp else 0.dp),
+                ),
             verticalAlignment = if (topAligned) Alignment.Top else Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -236,13 +257,17 @@ fun ExpandableNavigationRow(
                 icon != null -> Icon(icon, contentDescription = null, tint = c.ink, modifier = Modifier.size(20.dp))
             }
             Column(Modifier.weight(1f).then(parts)) {
-                Text(title, style = QsTheme.type.bodyMedium, color = c.ink)
+                Text(
+                    title, style = titleStyle, color = c.ink,
+                    onTextLayout = { if (groupHeading) titleWraps = it.lineCount > 1 },
+                )
                 when {
                     supporting != null -> supporting()
                     subtitle != null -> Text(subtitle, style = QsTheme.type.caption, color = c.muted)
                 }
+                if (stackTrailing) Text(trailing!!, style = QsTheme.type.caption, color = c.muted, maxLines = 1)
             }
-            if (trailing != null) Text(trailing, style = QsTheme.type.caption, color = c.muted, modifier = parts)
+            if (trailing != null && !stackTrailing) Text(trailing, style = QsTheme.type.caption, color = c.muted, modifier = parts)
             Icon(
                 QsIcons.ChevronDown, contentDescription = null, tint = c.muted,
                 modifier = Modifier.padding(top = chevronTop).size(18.dp).rotate(if (expanded) 180f else 0f),

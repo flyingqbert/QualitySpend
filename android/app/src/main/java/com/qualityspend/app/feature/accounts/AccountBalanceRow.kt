@@ -92,9 +92,11 @@ internal fun AccountsInQualitySpendCard(
                             onToggle = { onToggleGroup(g.key) },
                             trailing = g.countText,
                             contentPadding = PaddingValues(start = 0.dp, end = 4.dp),
+                            groupHeading = true,
                         ) {
-                            g.rows.forEach { a ->
-                                QsDivider()
+                            // A line above each header and between rows; none between a header and its first row.
+                            g.rows.forEachIndexed { i, a ->
+                                if (i > 0) QsDivider()
                                 row(a)
                             }
                         }

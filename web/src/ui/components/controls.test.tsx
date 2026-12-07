@@ -84,6 +84,15 @@ describe("NavigationRow", () => {
     rerender(<NavigationRow title="3 banks connected" supporting="x" expanded controls="list" onClick={onClick} />);
     expect(screen.getByRole("button", { name: /3 banks connected/ })).toHaveAttribute("aria-expanded", "true");
   });
+
+  it("heading: a group heading wraps the expanding button in hN; ignored without expanded", () => {
+    const { rerender } = render(<NavigationRow title="Cards and loans" trailing="2 accounts" expanded heading={3} controls="g" onClick={() => {}} />);
+    const button = screen.getByRole("button", { name: "Cards and loans 2 accounts" });
+    expect(screen.getByRole("heading", { level: 3, name: "Cards and loans 2 accounts" })).toContainElement(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    rerender(<NavigationRow title="Rules" trailing="3" onClick={() => {}} />);
+    expect(screen.queryByRole("heading")).toBeNull();
+  });
 });
 
 function Picker({ onPick = () => {} }: { onPick?: (c: string) => void }) {

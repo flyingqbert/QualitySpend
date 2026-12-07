@@ -36,3 +36,11 @@
 .topAligned { align-items: flex-start; }
 .topAligned .leading,
 .topAligned .end { min-height: calc(var(--t-body) * 1.4); }
+/* Group heading inside a card (heading prop): Space Grotesk 600 at 14, 16px above, no line under it (the caller's job). */
+.headingWrap { margin: 0; font: inherit; }
+.groupHeading { position: relative; flex-wrap: nowrap; min-height: var(--group-row-min-h); padding-block: var(--s-4) 0; }
+.groupHeading .title { font-family: var(--font-heading); font-size: var(--t-group); font-weight: 600; line-height: var(--lh-group); }
+/* A count stacked under the title (large text) or a title that wraps: 8px below, so it never touches the next line. */
+.groupHeading.padEnd { padding-block-end: var(--s-2); }
+/* Large text: the count sits under the title, the chevron on the title's first line. */
+.groupHeading.topAligned .end { min-height: calc(var(--t-group) * var(--lh-group)); }

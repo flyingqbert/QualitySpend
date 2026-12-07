@@ -204,6 +204,25 @@ fun CatalogExpandableSlots() {
     }
 }
 
+/**
+ * [ExpandableNavigationRow] with `groupHeading = true`: group headings inside a card (Accounts › "Cards and loans"),
+ * never the card's title. A hairline above each header and between rows, none between a header and its first row.
+ */
+@Composable
+fun CatalogGroupHeadings(modifier: Modifier = Modifier) {
+    QsListCard(modifier) {
+        ExpandableNavigationRow("Cards and loans", expanded = true, onToggle = {}, trailing = "2 accounts", groupHeading = true) {
+            NavigationRow("Auto loan ••2210", {}, trailing = "$8,940.00")
+            QsDivider()
+            NavigationRow("BCU Visa Signature ••4417", {}, trailing = "$412.38")
+        }
+        QsDivider()
+        ExpandableNavigationRow("Checking and savings", expanded = false, onToggle = {}, trailing = "2 accounts", groupHeading = true) {}
+        QsDivider()
+        ExpandableNavigationRow("Brokerage and retirement accounts", expanded = false, onToggle = {}, trailing = "1 account", groupHeading = true) {}
+    }
+}
+
 @Composable
 fun CatalogRows() = CatalogPage("Rows") {
     Caption("Yesterday · Fri, Nov 27")
@@ -237,6 +256,8 @@ fun CatalogRows() = CatalogPage("Rows") {
     }
     Caption("Expandable row with leading + supporting slots (connected banks summary)")
     CatalogExpandableSlots()
+    Caption("Group headings inside a card (groupHeading; not a card title)")
+    CatalogGroupHeadings()
     Caption("Picker")
     PickerList(
         listOf(PickerOption("dining", "Dining out", suggested = true), PickerOption("groceries", "Groceries", selected = true), PickerOption("gas", "Gas")),

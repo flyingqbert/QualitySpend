@@ -9,6 +9,7 @@ import com.qualityspend.app.ui.designsystem.catalog.CatalogRows
 import com.qualityspend.app.ui.designsystem.catalog.CatalogSheet
 import com.qualityspend.app.ui.designsystem.catalog.CatalogStates
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.dp
 import org.junit.Rule
 import org.junit.Test
@@ -38,6 +39,17 @@ class DesignSystemSnapshotTest {
         for (look in Look.entries) paparazzi.snap("ds_expandable_slots", look) {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
                 com.qualityspend.app.ui.designsystem.catalog.CatalogExpandableSlots()
+            }
+        }
+    }
+
+    /** Group headings (groupHeading): one open, one collapsed, and a long title that wraps at 1.5× in a 280dp card. */
+    @Test fun expandableGroupHeading() {
+        for (look in Look.entries) paparazzi.snap("ds_expandable_group_heading", look) {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
+                com.qualityspend.app.ui.designsystem.catalog.CatalogGroupHeadings(
+                    androidx.compose.ui.Modifier.width(280.dp),
+                )
             }
         }
     }

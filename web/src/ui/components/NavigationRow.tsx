@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { MouseEventHandler, ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEventHandler, type ReactNode } from "react";
 import { Icon, type IconName } from "../icons/Icon";
 import { Kbd } from "./Kbd";
 import { useLargeText } from "./useSize";
@@ -35,7 +35,7 @@ interface NavigationRowBase {
 
 export type NavigationRowProps = NavigationRowBase &
   (
-    | { href: string; onClick?: MouseEventHandler<HTMLAnchorElement>; expanded?: undefined; controls?: undefined }
+    | { href: string; onClick?: MouseEventHandler<HTMLAnchorElement>; expanded?: undefined; controls?: undefined; heading?: undefined }
     | {
         href?: undefined;
         onClick: MouseEventHandler<HTMLButtonElement>;
@@ -46,6 +46,12 @@ export type NavigationRowProps = NavigationRowBase &
          */
         expanded?: boolean;
         controls?: string;
+        /**
+         * With [expanded]: a group heading inside a card (Accounts' "Cards and loans"), never the card's title. Wraps the
+         * button in `<hN>` (WAI-ARIA accordion), draws the title in Space Grotesk 600 at 14 with space above, and at
+         * large text moves [trailing] under the title. Twin of ExpandableNavigationRow(groupHeading = true).
+         */
+        heading?: 2 | 3 | 4 | 5 | 6;
       }
   );
 
@@ -58,14 +64,28 @@ export function NavigationRow(props: NavigationRowProps) {
   const { title, subtitle, icon, leading, supporting, trailing, showChevron = true, accent, destructive, shortcut, className, accessibilityLabel, expanded } = props;
   const trailingIcon = expanded === undefined ? (props.trailingIcon ?? "ChevronRight") : expanded ? "ChevronUp" : "ChevronDown";
   const tone = destructive ? styles.destructive : accent ? styles.accent : undefined;
+  // A group heading only when it expands (an accordion header); otherwise the prop is ignored.
+  const heading = expanded !== undefined ? props.heading : undefined;
   // Large text with a supporting line: the leading content and the chevron sit on the title's first line.
+  // A group heading at large text: its trailing count moves under the title, the chevron stays on line 1.
   const { probeRef, large } = useLargeText();
-  const classes = [styles.row, tone, supporting ? styles.withSupporting : null, supporting && large ? styles.topAligned : null, className]
+  const probe = Boolean(supporting) || heading !== undefined;
+  const stackTrailing = heading !== undefined && large && Boolean(trailing);
+  const { titleRef, wraps } = useTitleWraps(heading !== undefined);
+  const classes = [
+    styles.row,
+    tone,
+    supporting ? styles.withSupporting : null,
+    heading !== undefined ? styles.groupHeading : null,
+    (supporting || stackTrailing) && large ? styles.topAligned : null,
+    stackTrailing || wraps ? styles.padEnd : null,
+    className,
+  ]
     .filter(Boolean)
     .join(" ");
   const content = (
     <>
-      {supporting ? <span ref={probeRef} className={styles.remProbe} aria-hidden="true" /> : null}
+      {probe ? <span ref={probeRef} className={styles.remProbe} aria-hidden="true" /> : null}
       {leading ? (
         <span className={styles.leading} aria-hidden="true">
           {leading}
@@ -74,12 +94,15 @@ export function NavigationRow(props: NavigationRowProps) {
         <Icon name={icon} size={20} className={styles.icon} />
       ) : null}
       <span className={styles.text}>
-        <span className={styles.title}>{title}</span>
+        <span ref={titleRef} className={styles.title}>
+          {title}
+        </span>
         {supporting ? <span className={styles.supporting}>{supporting}</span> : subtitle ? <span className={styles.subtitle}>{subtitle}</span> : null}
+        {stackTrailing ? <span className={styles.trailing}>{trailing}</span> : null}
       </span>
-      {trailing || showChevron || shortcut ? (
+      {(trailing && !stackTrailing) || showChevron || shortcut ? (
         <span className={styles.end}>
-          {trailing ? <span className={styles.trailing}>{trailing}</span> : null}
+          {trailing && !stackTrailing ? <span className={styles.trailing}>{trailing}</span> : null}
           {shortcut ? <Kbd>{shortcut}</Kbd> : null}
           {showChevron ? <Icon name={trailingIcon} size={18} className={styles.chevron} /> : null}
         </span>
@@ -93,9 +116,32 @@ export function NavigationRow(props: NavigationRowProps) {
       </Link>
     );
   }
-  return (
+  const button = (
     <button type="button" onClick={props.onClick} className={classes} aria-label={accessibilityLabel} aria-expanded={expanded} aria-controls={props.controls}>
       {content}
     </button>
   );
+  if (heading === undefined) return button;
+  const H = `h${heading}` as const;
+  return <H className={styles.headingWrap}>{button}</H>;
+}
+
+/** A group heading's title that wraps (a narrow card) gets bottom padding, as Android's groupHeading does. */
+function useTitleWraps(enabled: boolean) {
+  const titleRef = useRef<HTMLSpanElement>(null);
+  const [wraps, setWraps] = useState(false);
+  useEffect(() => {
+    const el = titleRef.current;
+    if (!enabled || !el) return;
+    const read = () => {
+      const line = parseFloat(getComputedStyle(el).lineHeight);
+      setWraps(line > 0 && el.getBoundingClientRect().height > line * 1.5);
+    };
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [enabled]);
+  return { titleRef, wraps };
 }

@@ -78,6 +78,8 @@ for (const mode of MODES) {
       await expect(page.getByText("Needs re-auth · syncing paused")).toBeVisible();
       await expect(page.getByText(golden.words.active[2]!.summary)).toBeVisible();
       await expect(page.getByRole("button", { name: checking.accessibilityLabel })).toBeVisible();
+      // Account group headers are h3s inside "Accounts in QualitySpend" (h2).
+      await expect(page.getByRole("heading", { level: 3, name: /Cards and loans/ })).toBeVisible();
       await expectPageScreenshot(page, `accounts-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
       await expectNoHorizontalOverflow(page);

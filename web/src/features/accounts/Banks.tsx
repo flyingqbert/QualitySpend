@@ -47,6 +47,7 @@ import { useAmountPeek, useHideBalances } from "@/shell/hideBalances";
 import { AccountSettingsSheet, ManageAccountsSheet } from "./AccountSheets";
 import { isPlan529 } from "./Plan529Section";
 import { BanksStatusLine, OwnerFixesNote, SyncRow } from "./BanksParts";
+import { useLargeText } from "@/ui/components/useSize";
 import { useCollapsedGroups } from "./collapsedGroups";
 import { useBanksExpanded } from "./expandedBanks";
 import { Section } from "./Section";
@@ -146,7 +147,7 @@ export function Banks() {
                   const listId = `account-group-${g.key}`;
                   return (
                     <div key={g.key} className={styles.group}>
-                      <NavigationRow title={g.title} trailing={g.countText} expanded={open} controls={listId} onClick={() => toggleGroup(g.key)} className={styles.groupHeader} />
+                      <NavigationRow title={g.title} trailing={g.countText} expanded={open} controls={listId} heading={3} onClick={() => toggleGroup(g.key)} className={styles.groupHeader} />
                       <ul id={listId} hidden={!open} aria-label={g.title} className={`${styles.balanceList} ${styles.groupList}`}>
                         {g.items.map(row)}
                       </ul>
@@ -383,10 +384,13 @@ function BalanceRow({ model: m, onOpen, peek }: { model: AccountBalanceDisplay; 
     </>
   ) : null;
   const warn = m.overLimit || m.freeOver;
+  // Large text: the name goes above the amount (whole, wrapping) instead of being cut short, as on Android.
+  const { probeRef, large } = useLargeText();
   const detail = m.detailText === null ? null : warn ? <OverByText strong={false}>{m.detailText}</OverByText> : <span className={`${styles.detail} num`}>{m.detailText}</span>;
   const main = (
         <span className={styles.balanceMain}>
-          <span className={styles.balanceTop}>
+          <span ref={probeRef} className={styles.remProbe} aria-hidden="true" />
+          <span className={`${styles.balanceTop} ${large ? styles.balanceTopStacked : ""}`}>
             <span className={styles.balanceTitle} title={m.title}>
               {m.title}
             </span>

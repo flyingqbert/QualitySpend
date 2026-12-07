@@ -118,6 +118,8 @@ describe("account groups", () => {
     expect(cards).toHaveTextContent("1 account");
     expect(cards.compareDocumentPosition(bank) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(screen.getByRole("list", { name: "Cards and loans" })).getByRole("button", { name: visa.accessibilityLabel })).toBeVisible();
+    // Each group header is an h3 under the card's h2 (accordion: heading > button).
+    expect(screen.getByRole("heading", { level: 3, name: /Cards and loans/ })).toContainElement(cards);
   });
 
   it("a tap closes a group in place and this browser remembers it", async () => {

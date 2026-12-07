@@ -243,3 +243,5 @@ None.
 2. **At 1.5× the count moves under the title.** *Recommend: yes*; the title is what's being scanned.
 3. **14 instead of option C's 15** so the header stays below the 15sp card title. *Recommend: 14*; if the §9 crop
    shows it too close to the account names, go to 15 and promote the Android card title to `cardTitle` (17).
+
+**Decisions (Matt, 2026-12-07): accepted all three recommendations.**

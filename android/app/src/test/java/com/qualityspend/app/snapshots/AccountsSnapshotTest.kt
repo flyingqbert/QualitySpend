@@ -187,6 +187,22 @@ class AccountsSnapshotTest {
         }
     }
 
+    /** Every account in one group (two cards): no headings, the flat list as before. */
+    @Test fun singleGroup() {
+        val data = FakeQualitySpendData()
+        val card2 = data.bcuVisa.copy(id = "acc-travel", name = "Travel Visa", mask = "7710", balance = Money(12_000))
+        val state = accountsUiState(
+            Loadable(listOf(data.bcu.copy(accounts = listOf(data.bcuVisa, card2)))), Loadable(data.devices), Loadable(data.rules),
+            Loadable(data.categories), data.now, hideBalances = false,
+        )
+        check(state.accountGroups == null)
+        for (look in listOf(Look.Light, Look.LargeFont)) {
+            paparazzi.snap("accounts_single_group", look) {
+                AccountsInQualitySpendCard(state, onManage = {}, modifier = Modifier.padding(16.dp), onOpenAccount = {})
+            }
+        }
+    }
+
     /** A row with goals that isn't counted in Overview: "Checking · Not in Overview" on its own line. */
     @Test fun setAsideNotInOverview() {
         val data = FakeQualitySpendData()
