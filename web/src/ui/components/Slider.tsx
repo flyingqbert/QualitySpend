@@ -17,6 +17,9 @@ export interface SliderProps {
   accessibleValue: string;
   /** Every move (dragging, each arrow key). */
   onValueChange: (value: number) => void;
+  /** Under the track at each end ("0%", "12%"); they drop with large text (the value says it), as Android. */
+  startLabel?: string;
+  endLabel?: string;
   /** The value let go (pointer up, or a key press): Android's `onValueChangeFinished`. */
   onCommit: (value: number) => void;
 }
@@ -25,7 +28,7 @@ export interface SliderProps {
  * Twin of QsSlider: label and value on one row, a 4px hairline track with the accent fill and a 20px thumb, on a 48px
  * tall native range input (keyboard: arrows, Page Up/Down, Home/End). No gradients: the fill is its own bar.
  */
-export function Slider({ label, value, min, max, step, valueText, valueNote, accessibleValue, onValueChange, onCommit }: SliderProps) {
+export function Slider({ label, value, min, max, step, valueText, valueNote, accessibleValue, startLabel, endLabel, onValueChange, onCommit }: SliderProps) {
   const id = useId();
   const ref = useRef<HTMLInputElement>(null);
   const commit = useRef(onCommit);
@@ -40,7 +43,7 @@ export function Slider({ label, value, min, max, step, valueText, valueNote, acc
   }, []);
   const fill = max > min ? ((value - min) / (max - min)) * 100 : 0;
   return (
-    <div className={styles.slider}>
+    <div className={[styles.slider, startLabel || endLabel ? styles.withEnds : null].filter(Boolean).join(" ")}>
       <div className={styles.head}>
         <label htmlFor={id} className={styles.label}>
           {label}
@@ -67,6 +70,12 @@ export function Slider({ label, value, min, max, step, valueText, valueNote, acc
           onChange={(e) => onValueChange(Number(e.target.value))}
         />
       </div>
+      {startLabel || endLabel ? (
+        <div className={styles.ends} aria-hidden="true">
+          <span>{startLabel}</span>
+          <span>{endLabel}</span>
+        </div>
+      ) : null}
     </div>
   );
 }

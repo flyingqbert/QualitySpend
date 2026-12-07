@@ -18,6 +18,9 @@ export interface MonthGridPickerProps {
   initialYear?: number;
   /** Months that can be picked; the rest are dimmed and disabled. */
   isEnabled?: (month: string) => boolean;
+  /** A suggestion, not a choice (the 529 example's draw start): an accent outline, read as "August 2036, [hintLabel]". */
+  hint?: string | null;
+  hintLabel?: string;
 }
 
 /**
@@ -25,7 +28,7 @@ export interface MonthGridPickerProps {
  * button). A year arrow jumps to the nearest year with a pickable month, and is off when there's none that way. The
  * selected month has an accent-soft fill, accent border, a check and bold text; it's read as "November 2026, selected".
  */
-export function MonthGridPicker({ selected, onPick, initialYear, isEnabled = () => true }: MonthGridPickerProps) {
+export function MonthGridPicker({ selected, onPick, initialYear, isEnabled = () => true, hint = null, hintLabel }: MonthGridPickerProps) {
   const [year, setYear] = useState(initialYear ?? Number((selected ?? "").slice(0, 4)));
   const hasEnabled = (y: number) => Array.from({ length: 12 }, (_, i) => ym(y, i + 1)).some(isEnabled);
   const nearest = (dir: -1 | 1): number | null => {
@@ -48,14 +51,16 @@ export function MonthGridPicker({ selected, onPick, initialYear, isEnabled = () 
           const m = ym(year, i + 1);
           const on = m === selected;
           const enabled = isEnabled(m);
+          const hinted = m === hint && !on;
           return (
             <li key={m}>
               <button
                 type="button"
-                className={`${styles.month} ${on ? styles.selected : ""}`}
+                className={`${styles.month} ${on ? styles.selected : ""} ${hinted ? styles.hinted : ""}`}
                 disabled={!enabled}
                 aria-pressed={on}
-                aria-label={monthTitle(m)}
+                aria-label={hinted && hintLabel ? `${monthTitle(m)}, ${hintLabel}` : monthTitle(m)}
+                data-hint={hinted ? "" : undefined}
                 onClick={() => onPick(m)}
               >
                 {on ? <Icon name="Check" size={14} /> : null}

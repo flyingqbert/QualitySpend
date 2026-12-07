@@ -39,6 +39,7 @@ import {
 import { FAMILY } from "@/features/family/strings";
 import { useAmountPeek, useHideBalances } from "@/shell/hideBalances";
 import { AccountSettingsSheet, ManageAccountsSheet } from "./AccountSheets";
+import { isPlan529 } from "./Plan529Section";
 import { useCollapsedGroups } from "./collapsedGroups";
 import { Section } from "./Section";
 import { ACCOUNTS } from "./strings";
@@ -63,7 +64,8 @@ export function Banks() {
   // Owner-only parts follow `/me` (all off while it loads); a member is told who does them.
   const { capabilities: caps, me } = useCapabilities();
   const member = me !== undefined && caps.canLeaveFamily;
-  const owner = familyOwnerName(me, useFamily().data) ?? FAMILY.ownerFallback;
+  const ownerName = familyOwnerName(me, useFamily().data);
+  const owner = ownerName ?? FAMILY.ownerFallback;
   // Hide balances: rows and the settings breakdown are peek groups of this screen (one at a time).
   const [hideBalances] = useHideBalances();
   const peek = useAmountPeek<string>(hideBalances);
@@ -106,7 +108,8 @@ export function Banks() {
         <BalanceRow
           key={a.id}
           model={balanceDisplay(a, peek.visibility(group))}
-          onOpen={caps.canEditAccountSettings ? () => setSettingsFor(a.id) : undefined}
+          // A family member opens only 529 rows (their projection, read-only).
+          onOpen={caps.canEditAccountSettings || (member && isPlan529(a)) ? () => setSettingsFor(a.id) : undefined}
           peek={peek.masked ? { peeking: peek.peeking === group, onToggle: () => peek.toggle(group) } : undefined}
         />
       );
@@ -158,6 +161,15 @@ export function Banks() {
             <ManageAccountsSheet open={manageOpen} onOpenChange={setManageOpen} connections={list} />
             <AccountSettingsSheet account={findAccount(list, settingsFor)} onClose={() => setSettingsFor(null)} shownCount={shown} peek={peek} />
           </>
+        ) : member ? (
+          <AccountSettingsSheet
+            account={memberAccount(list, settingsFor)}
+            onClose={() => setSettingsFor(null)}
+            shownCount={shown}
+            peek={peek}
+            editable={false}
+            ownerName={ownerName}
+          />
         ) : null}
       </>
     );
@@ -170,6 +182,12 @@ const rowGroup = (accountId: string) => `account:${accountId}`;
 
 const findAccount = (list: readonly Connection[], id: string | null): Account | null =>
   id === null ? null : (list.flatMap((c) => c.accounts).find((a) => a.id === id) ?? null);
+
+/** A member's open account: only ever a 529. */
+const memberAccount = (list: readonly Connection[], id: string | null): Account | null => {
+  const a = findAccount(list, id);
+  return a && isPlan529(a) ? a : null;
+};
 
 /** One linked bank: what it is, whether it syncs, and its one action (Sync now, or Fix when it needs re-auth). */
 /** [ownerName]: a family member's owner (who reconnects it); null while `/me` loads (nothing owner-only shows). */

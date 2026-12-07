@@ -31,7 +31,7 @@ type MockOptions = NonNullable<Parameters<typeof mockApi>[1]>;
 
 async function open(
   page: Page,
-  opts: { colorScheme?: "light" | "dark"; fontScale?: number; plaid?: PlaidMode; path?: string } & Pick<MockOptions, "override" | "connections" | "delayMs"> = {},
+  opts: { colorScheme?: "light" | "dark"; fontScale?: number; plaid?: PlaidMode; path?: string } & Pick<MockOptions, "override" | "connections" | "delayMs" | "me"> = {},
 ) {
   const { colorScheme = "light", fontScale = 1, plaid = "success", path = "/accounts/", ...mock } = opts;
   await page.clock.setFixedTime(new Date("2026-11-28T21:00:00Z"));
@@ -214,8 +214,141 @@ for (const mode of MODES) {
       await expectAxeClean(page);
       await expectNoHorizontalOverflow(page);
     });
+
+    test("529 projection (owner, saved): the panel matches the snapshot, is axe-clean and doesn't overflow", async ({ page }, info) => {
+      await open(page, { ...mode, connections: with529(SAVED_529) });
+      const panel = await open529(page);
+      await expect(panel.getByRole("button", { name: "Draws start, August 2031" })).toBeVisible();
+      await expect(panel.getByRole("slider", { name: "Growth" })).toHaveValue("600");
+      await expect(panel).toHaveScreenshot(`accounts-529-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+      await expectPanelFits(panel);
+    });
+
+    test("529 projection (owner, before setup): the example matches the snapshot and is axe-clean", async ({ page }, info) => {
+      await open(page, { ...mode, connections: with529(null) });
+      const panel = await open529(page);
+      await expect(panel.getByText(/^Example: peaks at/)).toBeVisible();
+      await expect(panel.getByRole("button", { name: "Pick when draws start" })).toBeVisible();
+      await expect(panel).toHaveScreenshot(`accounts-529-example-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+      await expectPanelFits(panel);
+    });
+
+    test("529 draw start: the month grid in the panel matches the snapshot and is axe-clean", async ({ page }, info) => {
+      await open(page, { ...mode, connections: with529(null) });
+      const panel = await open529(page);
+      await panel.getByRole("button", { name: "Pick when draws start" }).click();
+      const grid = page.getByRole("dialog", { name: "Draws start" });
+      await expect(grid.getByRole("button", { name: "August 2036, Example" })).toBeFocused();
+      await expect(grid).toHaveScreenshot(`accounts-529-draw-start-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+    });
+
+    test("529 projection (member): read-only with no switch, matches the snapshot and is axe-clean", async ({ page }, info) => {
+      await open(page, { ...mode, me: "member", connections: with529(SAVED_529) });
+      const panel = await open529(page);
+      await expect(panel.getByText("Only Matt can change this plan.")).toBeVisible();
+      await expect(panel.getByRole("switch")).toHaveCount(0);
+      await expect(panel).toHaveScreenshot(`accounts-529-member-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+      await expectPanelFits(panel);
+    });
+
+    test("529 projection with Hide balances and the table open: masked, one Eye, matches the snapshot", async ({ page }, info) => {
+      await page.addInitScript(() => localStorage.setItem("hide_balances", "true"));
+      await open(page, { ...mode, connections: with529(SAVED_529) });
+      const panel = await open529(page);
+      await expect(panel.getByText("Peaks at $•••• in Aug 2031")).toBeVisible();
+      await expect(panel.getByRole("button", { name: "Show amounts" })).toHaveCount(1);
+      await panel.getByRole("button", { name: "Show as table" }).click();
+      await expect(panel.getByRole("table")).toBeVisible();
+      await page.mouse.move(0, 0);
+      await expect(panel).toHaveScreenshot(`accounts-529-hidden-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+      await expectPanelFits(panel);
+    });
   });
 }
+
+const SAVED_529 = { growthBp: 600, monthlyContributionCents: 25_000, drawStartMonth: "2031-08", drawYears: 4 };
+
+/** The fixture plus "Kids 529 ••5521" ($32,410) on the second bank, with [plan] (null: not set up yet). */
+const with529 = (plan: Conn["accounts"][number]["plan529"]) => (list: Conn[]) => {
+  const base = list[1]!.accounts[0]!;
+  list[1]!.accounts.push({
+    ...base,
+    id: "acc-529",
+    name: "Kids 529",
+    mask: "5521",
+    type: "investment",
+    subtype: "529",
+    balanceCents: 3_241_000,
+    availableCents: null,
+    setAsideCents: 0,
+    spendableCents: null,
+    freeToSpendCents: null,
+    breakdown: [],
+    plan529: plan,
+  });
+  return list;
+};
+
+async function open529(page: Page) {
+  await page.getByRole("button", { name: /^Kids 529 ••5521/ }).click();
+  const panel = page.getByRole("dialog", { name: "Kids 529 ••5521" });
+  await expect(panel.getByRole("heading", { name: "Projection" })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  return panel;
+}
+
+/** Nothing in the panel is wider than the panel. */
+async function expectPanelFits(panel: ReturnType<Page["getByRole"]>) {
+  const over = await panel.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    return [...el.querySelectorAll("*")].filter((c) => {
+      const r = c.getBoundingClientRect();
+      return r.width > 0 && (r.right > box.right + 1 || r.left < box.left - 1);
+    }).length;
+  });
+  expect(over).toBe(0);
+}
+
+test.describe("529 projection", () => {
+  test("controls save the full plan; Enter and blur save the monthly amount; a failure rolls back and says why", async ({ page }) => {
+    let fail = false;
+    const { sent } = await open(page, {
+      connections: with529(SAVED_529),
+      override: (method, path) => (fail && method === "PATCH" && path === "/v1/accounts/acc-529" ? { status: 500, body: { code: "internal", message: "boom", field: null } } : undefined),
+    });
+    const panel = await open529(page);
+    const patches = () => sent.filter((r) => r.method === "PATCH").map((r) => r.body);
+    await panel.getByRole("button", { name: "Increase Years of draws" }).click();
+    await expect.poll(patches).toEqual([{ plan529: { ...SAVED_529, drawYears: 5 } }]);
+    const growth = panel.getByRole("slider", { name: "Growth" });
+    await growth.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => patches().at(-1)).toEqual({ plan529: { ...SAVED_529, drawYears: 5, growthBp: 650 } });
+    const field = panel.getByRole("textbox", { name: "Added each month, dollars" });
+    await field.fill("300");
+    await field.press("Enter");
+    await expect.poll(() => patches().at(-1)).toEqual({ plan529: { ...SAVED_529, drawYears: 5, growthBp: 650, monthlyContributionCents: 30_000 } });
+    await field.fill("");
+    await panel.getByRole("heading", { name: "Projection" }).click();
+    await expect.poll(() => patches().at(-1)).toEqual({ plan529: { ...SAVED_529, drawYears: 5, growthBp: 650, monthlyContributionCents: 0 } });
+
+    fail = true;
+    await panel.getByRole("button", { name: "Increase Years of draws" }).click();
+    await expect(page.getByRole("status").filter({ hasText: errorWords("internal").message })).toBeVisible();
+    await expect(panel.getByRole("group", { name: "Years of draws" })).toContainText("5");
+  });
+
+  test("a member opens only 529 rows", async ({ page }) => {
+    await open(page, { me: "member", connections: with529(SAVED_529) });
+    await expect(page.getByRole("button", { name: checking.accessibilityLabel })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Kids 529 ••5521/ })).toBeVisible();
+  });
+});
 
 test.describe("connections", () => {
   test("re-auth comes first, warning only on it; Sync now says what came in", async ({ page }) => {

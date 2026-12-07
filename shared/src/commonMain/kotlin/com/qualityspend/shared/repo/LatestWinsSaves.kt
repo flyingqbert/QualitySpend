@@ -7,6 +7,8 @@ import kotlinx.coroutines.sync.withLock
 /**
  * Serialized, latest-wins saves of one value per key (a 529 plan per account; design/529-projection/projection.md §7.2).
  *
+ * Web twin: web/src/data/latestWins.ts — change both.
+ *
  * - Optimistic: [save] shows the new value at once.
  * - One save in flight per key; an edit made while one is in flight replaces the single queued save (only the newest is
  *   sent next). Each edit gets a generation number.

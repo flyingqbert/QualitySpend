@@ -4,6 +4,11 @@
  */
 export const ACCOUNTS = {
   manageCategories: "Manage categories",
+  /** 529 projection: the chart's name, its key's list name, the table's caption and the month grid's hint. */
+  projectionChart: "Projected balance",
+  chartKey: "Key",
+  projectionTable: "Projected balance by year",
+  exampleMonth: "Example",
   hideBalances: "Hide balances",
   hideBalancesDesc: "Bank balances and retirement amounts stay hidden on this device until you tap the eye.",
   /** An account row's Eye (masked / peeking). */

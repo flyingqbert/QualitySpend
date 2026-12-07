@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { PLAN529_WORDS } from "@/display";
 import { useUpdateAccount, type Account, type AccountUpdate, type Connection } from "@/data/connections";
 import {
   ACCOUNTS_LIMIT_INVALID,
@@ -18,6 +19,7 @@ import {
 } from "@/display";
 import type { AmountPeek } from "@/shell/hideBalances";
 import { Button, Card, LabeledSwitch, ListCard, MoneyField, OverByText, PeekButton, Sheet, useToast } from "@/ui";
+import { DrawStartEditor, isPlan529, Plan529Projection } from "./Plan529Section";
 import { ACCOUNTS } from "./strings";
 import styles from "./AccountsScreen.module.css";
 
@@ -29,39 +31,83 @@ function useAccountSwitch() {
 }
 
 /**
- * One account's settings, from its row (Android `AccountSettingsSheet`, a right-side panel from 640px): what's set
- * aside and Free to spend, Show in QualitySpend, Count in Overview & budgets, and (cards and credit lines) a typed-in
- * credit limit. Switches apply at once (no Done: the header's Close shuts it); the limit saves with Save limit or Enter.
+ * One account's settings, from its row (Android `AccountSettingsSheet`, a right-side panel from 640px): a 529's
+ * Projection, what's set aside and Free to spend, Show in QualitySpend, Count in Overview & budgets, and (cards and
+ * credit lines) a typed-in credit limit. Switches apply at once (no Done: the header's Close shuts it); the limit saves
+ * with Save limit or Enter. A 529's draw start opens its month grid in place (Close goes back). [editable] false: a
+ * family member's read-only 529 (projection and breakdown only, no switches at all).
  */
 export function AccountSettingsSheet({
   account,
   onClose,
   shownCount,
   peek,
+  editable = true,
+  ownerName = null,
 }: {
   account: Account | null;
   onClose: () => void;
   shownCount: number;
-  /** Hide balances: the Accounts screen's peek (one group at a time across rows and this breakdown). */
+  /** Hide balances: the Accounts screen's peek (one group at a time across rows and this panel). */
   peek: AmountPeek<string>;
+  editable?: boolean;
+  /** A member's family owner ("Only Matt can change this plan."). */
+  ownerName?: string | null;
 }) {
+  // The month grid is open for this account (and, back from it, focus returns to what opened it).
+  const [drawStart, setDrawStart] = useState<{ id: string; open: boolean } | null>(null);
+  const editing = account !== null && editable && isPlan529(account) && drawStart?.id === account.id && drawStart.open;
+  const back = account !== null && drawStart?.id === account.id && !drawStart.open;
   return (
     <Sheet
       open={account !== null}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (open) return;
+        if (editing) setDrawStart({ id: account.id, open: false });
+        else {
+          setDrawStart(null);
+          onClose();
+        }
       }}
-      title={account ? accountDisplayName(account) : ""}
-      subtitle={account ? typeLabel(account) : undefined}
+      title={editing ? PLAN529_WORDS.EDITOR_TITLE : account ? accountDisplayName(account) : ""}
+      subtitle={editing ? accountDisplayName(account) : account ? typeLabel(account) : undefined}
       variant="panel"
     >
-      {account ? <AccountSettings account={account} shownCount={shownCount} peek={peek} /> : null}
+      {account === null ? null : editing ? (
+        <DrawStartEditor account={account} onDone={() => setDrawStart({ id: account.id, open: false })} />
+      ) : (
+        <AccountSettings
+          account={account}
+          shownCount={shownCount}
+          peek={peek}
+          editable={editable}
+          ownerName={ownerName}
+          onOpenDrawStart={() => setDrawStart({ id: account.id, open: true })}
+          focusDrawStart={back}
+        />
+      )}
     </Sheet>
   );
 }
 
 /** The panel's inside (also drawn inline by tests). */
-export function AccountSettings({ account: a, shownCount, peek }: { account: Account; shownCount: number; peek: AmountPeek<string> }) {
+export function AccountSettings({
+  account: a,
+  shownCount,
+  peek,
+  editable = true,
+  ownerName = null,
+  onOpenDrawStart = () => undefined,
+  focusDrawStart = false,
+}: {
+  account: Account;
+  shownCount: number;
+  peek: AmountPeek<string>;
+  editable?: boolean;
+  ownerName?: string | null;
+  onOpenDrawStart?: () => void;
+  focusDrawStart?: boolean;
+}) {
   const setSwitch = useAccountSwitch();
   const group = breakdownGroup(a.id);
   // Masked unless the pref is off or this breakdown peeks: the real lines are never worded while hidden.
@@ -69,31 +115,37 @@ export function AccountSettings({ account: a, shownCount, peek }: { account: Acc
   const locked = a.shown && shownCount <= 1;
   return (
     <div className={styles.settings}>
+      {isPlan529(a) ? (
+        <Plan529Projection key={a.id} account={a} editable={editable} ownerName={ownerName} peek={peek} onOpenDrawStart={onOpenDrawStart} focusDrawStart={focusDrawStart} />
+      ) : null}
       {breakdown ? (
         <BreakdownCard breakdown={breakdown} peek={peek.masked ? { peeking: peek.peeking === group, onToggle: () => peek.toggle(group) } : undefined} />
       ) : null}
-      <ListCard>
-        <div className={styles.switchRow}>
-          <LabeledSwitch
-            label={ACCOUNTS.showInApp}
-            description={ACCOUNTS.manageNote}
-            checked={a.shown}
-            onCheckedChange={(shown) => setSwitch(a.id, { shown })}
-            disabled={locked}
-            note={locked ? ACCOUNTS.keepOneShown : undefined}
-          />
-        </div>
-        <div className={styles.switchRow}>
-          <LabeledSwitch
-            label={ACCOUNTS.countInOverview}
-            description={ACCOUNTS.countInOverviewDesc}
-            checked={a.shown && a.inOverview}
-            onCheckedChange={(inOverview) => setSwitch(a.id, { inOverview })}
-            disabled={!a.shown}
-          />
-        </div>
-      </ListCard>
-      {canSetCreditLimit(a) ? <CreditLimit key={a.id} account={a} /> : null}
+      {/* A family member never changes these: no switches, not even disabled ones. */}
+      {editable ? (
+        <ListCard>
+          <div className={styles.switchRow}>
+            <LabeledSwitch
+              label={ACCOUNTS.showInApp}
+              description={ACCOUNTS.manageNote}
+              checked={a.shown}
+              onCheckedChange={(shown) => setSwitch(a.id, { shown })}
+              disabled={locked}
+              note={locked ? ACCOUNTS.keepOneShown : undefined}
+            />
+          </div>
+          <div className={styles.switchRow}>
+            <LabeledSwitch
+              label={ACCOUNTS.countInOverview}
+              description={ACCOUNTS.countInOverviewDesc}
+              checked={a.shown && a.inOverview}
+              onCheckedChange={(inOverview) => setSwitch(a.id, { inOverview })}
+              disabled={!a.shown}
+            />
+          </div>
+        </ListCard>
+      ) : null}
+      {editable && canSetCreditLimit(a) ? <CreditLimit key={a.id} account={a} /> : null}
     </div>
   );
 }

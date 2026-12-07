@@ -20,6 +20,8 @@
 .month:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 4%, var(--surface)); }
 .month:disabled { opacity: 0.45; cursor: not-allowed; }
 .selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+/* A suggestion (the 529 example's month): 2px accent outline, not selected. */
+.hinted { border: 2px solid var(--accent); }
 .selected:hover:not(:disabled) { background: var(--accent-soft); }
 
 .switcher { display: inline-flex; align-items: center; gap: var(--s-2); }

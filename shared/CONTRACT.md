@@ -585,6 +585,7 @@ interface ConnectionsRepository {
         // flight per account; edits made meanwhile replace the single queued save (latest wins, generation numbers). A
         // failure rolls back to the last confirmed plan only if nothing newer is queued or in flight; Err only then
         // (show `.message`). A refresh while a save is pending keeps the optimistic plan. Fake: FakeBackend.planSaveGate.
+        // LatestWinsSaves web twin: web/src/data/latestWins.ts (`useSavePlan529`) — change both.
     suspend fun devResetAndResync(removeRules: Boolean, removeLabels: Boolean): ApiResult<DevResetOutcome>
         // DEBUG + LOCAL BACKEND ONLY (POST /v1/dev/reset): delete transactions (opt. rules, labels), re-sync from scratch.
         // Not optimistic: on success drops cached transactions, then reloads lists, review queue, budgets, overview

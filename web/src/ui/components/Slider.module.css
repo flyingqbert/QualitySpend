@@ -43,3 +43,9 @@
 .input:focus-visible { outline: none; }
 .input:focus-visible::-webkit-slider-thumb { outline: var(--focus-ring); outline-offset: 2px; }
 .input:focus-visible::-moz-range-thumb { outline: var(--focus-ring); outline-offset: 2px; }
+/* End labels sit just under the track; with large text (a narrow slider in rem) they drop: the value says it. */
+.withEnds { container-type: inline-size; }
+.ends { display: flex; justify-content: space-between; margin-top: -10px; padding: 0 2px; font-size: var(--t-caption); color: var(--muted); font-variant-numeric: tabular-nums; }
+@container (max-width: 19rem) {
+  .ends { display: none; }
+}

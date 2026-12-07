@@ -1,0 +1,54 @@
+/* 529 "Projection" in account settings (design/529-projection/projection.md §2). Accent only: line, markers, area. */
+.section { display: flex; flex-direction: column; gap: var(--s-3); }
+.heading { font-family: var(--font-body); font-size: var(--t-label); font-weight: 600; color: var(--muted); margin: 0; }
+.body { margin: 0; font-size: var(--t-body); line-height: 1.45; color: var(--ink); }
+.muted { margin: 0; font-size: var(--t-body); line-height: 1.45; color: var(--muted); }
+.caption { margin: 0; font-size: var(--t-caption); line-height: 1.4; color: var(--muted); }
+
+/* ---- Chart card ---- */
+.chartCard { display: flex; flex-direction: column; gap: var(--s-1); container-type: inline-size; }
+.readoutLine { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.readout { margin: 0; font-size: var(--t-caption); font-weight: 500; color: var(--ink); min-height: 1.4em; }
+/* The Eye trails the readout, pulled into the card's padding so the card grows less than its 48px. */
+.readoutEye { flex: none; align-self: flex-start; margin-block: calc(-1 * var(--s-2)); margin-inline-end: calc(-1 * var(--s-2)); }
+.chartFoot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); }
+.key { display: flex; flex-wrap: wrap; flex: 1 1 auto; gap: var(--s-1) var(--s-3); margin: 0; padding: 0; list-style: none; font-size: var(--t-caption); color: var(--muted); }
+.key li { display: inline-flex; align-items: center; gap: 6px; }
+.keyHollow { fill: var(--surface); stroke: var(--accent); stroke-width: 1.5; }
+.keyFilled { fill: var(--accent); }
+/* Text buttons (Table, Pick a new start): 44px tall with a mouse, 48px on touch. */
+.textAction.textAction { min-height: max(2.75rem, var(--control-h)); }
+.chartFoot > .textAction { margin-inline-start: auto; margin-inline-end: calc(-1 * var(--s-2)); }
+.ended { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-1); }
+.ended > .textAction { margin-inline-start: calc(-1 * var(--s-2)); }
+
+/* ---- Table: full cents; compact ("$21.9K") when the card is narrow in rem (large text) ---- */
+.tableBox { container-type: inline-size; }
+.table { width: 100%; border-collapse: collapse; font-size: var(--t-caption); font-variant-numeric: tabular-nums; margin-top: var(--s-1); }
+.table th, .table td { padding: 6px var(--s-1); text-align: end; border-top: 1px solid var(--hairline); white-space: nowrap; }
+.table thead th { border-top: 0; color: var(--muted); font-weight: 600; white-space: normal; }
+.table tbody th { font-weight: 400; color: var(--ink); }
+.table .cellStart { text-align: start; padding-inline-start: 0; }
+.table tr > :last-child { padding-inline-end: 0; }
+.compact { display: none; }
+@container (max-width: 21rem) {
+  .full { display: none; }
+  .compact { display: inline; }
+}
+
+/* ---- Summary ---- */
+.summary { display: flex; flex-direction: column; gap: 2px; }
+.headline { font-size: var(--t-body); font-weight: 600; color: var(--ink); }
+
+/* ---- Owner's inputs ---- */
+.drawStart { padding-inline-end: var(--s-3); }
+/* Label beside the stepper; with large text the stepper wraps under it. */
+.stepperRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); padding: var(--s-1) var(--s-3) var(--s-1) var(--s-4); min-height: var(--row-min-h); }
+.rowLabel { flex: 1 1 10rem; font-size: var(--t-body); font-weight: 500; color: var(--ink); }
+.inputRow { padding: var(--s-2) var(--s-4) var(--s-3); }
+
+/* ---- Member's read-only values ---- */
+.valueRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); min-height: var(--row-min-h); padding: var(--s-2) var(--s-4); }
+.valueLabel { flex: 1 1 auto; font-size: var(--t-body); font-weight: 500; color: var(--ink); }
+.value { font-size: var(--t-body); color: var(--muted); text-align: end; }
+.valueEye { flex: none; margin-block: calc(-1 * var(--s-2)); margin-inline-end: calc(-1 * var(--s-2)); }

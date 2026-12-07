@@ -1,11 +1,13 @@
 "use client";
 
+import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { call, unwrap, type Api } from "@/api/client";
 import type { AppError } from "@/api/errors";
 import type { components } from "@/api/schema";
 import { useApi } from "@/auth/SessionProvider";
 import { setupKeys } from "./transactions";
+import { LatestWinsSaves } from "./latestWins";
 import { WriteQueue } from "./writeQueue";
 import type { SyncTotals } from "./overview";
 
@@ -13,6 +15,7 @@ export type Connection = components["schemas"]["ConnectionDto"];
 export type Account = components["schemas"]["AccountDto"];
 export type AccountUpdate = components["schemas"]["AccountUpdate"];
 export type LinkedAccount = components["schemas"]["LinkedAccountDto"];
+export type Plan529 = components["schemas"]["Plan529Dto"];
 
 /**
  * Linked banks and their accounts (shared `ConnectionsRepository`): `GET /v1/connections`, Sync now per bank, the
@@ -31,10 +34,25 @@ export function sortConnections(list: readonly Connection[]): Connection[] {
 
 export function useConnections() {
   const api = useApi();
+  const qc = useQueryClient();
   return useQuery({
     queryKey: setupKeys.connections,
-    queryFn: ({ signal }) => unwrap(api.GET("/v1/connections", { signal })),
+    queryFn: async ({ signal }) => {
+      const since = plan529Saves.stamp();
+      const list = await unwrap(api.GET("/v1/connections", { signal }));
+      return keepNewerPlans(list, qc.getQueryData<Connection[]>(setupKeys.connections), plan529Saves.kept(since));
+    },
   });
+}
+
+/** A refresh never overwrites a 529 plan saved (or rolled back) after it started: those accounts keep what's on screen. */
+export function keepNewerPlans(list: Connection[], onScreen: readonly Connection[] | undefined, keep: ReadonlySet<string>): Connection[] {
+  if (keep.size === 0 || !onScreen) return list;
+  const shown = new Map(onScreen.flatMap((c) => c.accounts).map((a) => [a.id, a.plan529] as const));
+  return list.map((c) => ({
+    ...c,
+    accounts: c.accounts.map((a) => (keep.has(a.id) && shown.has(a.id) ? { ...a, plan529: shown.get(a.id) ?? null } : a)),
+  }));
 }
 
 function patchConnections(qc: QueryClient, f: (list: Connection[]) => Connection[]) {
@@ -89,7 +107,8 @@ export function useUpdateAccount() {
       else void qc.invalidateQueries({ queryKey: setupKeys.connections });
     },
     onSuccess: (account, { id }, ctx) => {
-      if (latestWrite.get(id) === ctx.seq) patchAccount(qc, id, () => account);
+      // A 529 plan saved meanwhile stays as shown (its own save settles it).
+      if (latestWrite.get(id) === ctx.seq) patchAccount(qc, id, (a) => (plan529Saves.pending(id) ? { ...account, plan529: a.plan529 } : account));
     },
     onSettled: (_a, _e, { update }) => {
       if (update.shown != null || update.inOverview != null) {
@@ -99,6 +118,43 @@ export function useUpdateAccount() {
     },
   });
 }
+
+const plan529Saves = new LatestWinsSaves<Plan529 | null>();
+
+/**
+ * A 529 account's projection plan (`PATCH /v1/accounts/{id}` with the full `plan529`, or `clearPlan529`; shared
+ * `ConnectionsRepository.setPlan529`, projection.md §7.2): shown at once, one save in flight per account and only the
+ * newest queued one sent next, a failure rolls back to the last confirmed plan (unless a newer save is pending), and a
+ * refresh never overwrites a newer save. Resolves to the error when this save failed and was rolled back (say it with
+ * `.message`), else null. Pass a function to change the plan on screen at the moment of the save (a step, a slider
+ * release): two quick edits then build on each other. Nothing is sent when the plan wouldn't change.
+ */
+export function useSavePlan529() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useCallback(
+    (id: string, change: Plan529 | null | ((shown: Plan529 | null) => Plan529 | null)): Promise<AppError | null> => {
+      const shown = qc.getQueryData<Connection[]>(setupKeys.connections)?.flatMap((c) => c.accounts).find((a) => a.id === id)?.plan529 ?? null;
+      // A change is applied to what's on screen now (saves still on their way included), never to an older render's copy.
+      const plan = typeof change === "function" ? change(shown) : change;
+      if (plan === shown || (plan !== null && shown !== null && samePlan(plan, shown))) return Promise.resolve(null);
+      const show = (p: Plan529 | null) => patchAccount(qc, id, (a) => ({ ...a, plan529: p }));
+      return plan529Saves.save<Account, AppError>({
+        key: id,
+        value: plan,
+        shown,
+        show,
+        send: (p) => accountWrites.run(id, () => unwrap(api.PATCH("/v1/accounts/{id}", { params: { path: { id } }, body: p === null ? { clearPlan529: true } : { plan529: p } }))),
+        confirmedFrom: (a) => a.plan529,
+        onConfirmed: (a) => show(a.plan529),
+      });
+    },
+    [api, qc],
+  );
+}
+
+const samePlan = (a: Plan529, b: Plan529) =>
+  a.growthBp === b.growthBp && a.monthlyContributionCents === b.monthlyContributionCents && a.drawStartMonth === b.drawStartMonth && a.drawYears === b.drawYears;
 
 /** What the server will say after [update], so the switch moves at once. */
 export function applyUpdate(a: Account, u: AccountUpdate): Account {
