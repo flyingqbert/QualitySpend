@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -128,7 +129,8 @@ fun BudgetsScreen(
     bills: BillsUiState = BillsUiState(),
     onBillsAction: (BillsAction) -> Unit = {},
 ) {
-    Column(modifier.fillMaxSize()) {
+    // imePadding: the scroll area ends above the keyboard, so a focused field (Bills' "Balance before") scrolls into view.
+    Column(modifier.fillMaxSize().imePadding()) {
         QsTopBar(stringResource(R.string.budgets_title)) {
             // Edit budgets is about the month's categories: only on Spending.
             if (state.view == BudgetsView.Spending) QsTextButton(stringResource(R.string.budgets_edit), onEditBudgets)
