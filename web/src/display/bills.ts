@@ -1,5 +1,6 @@
 import { monthShort } from "./dates";
-import { formatMoney } from "./money";
+import { formatMoney, parseMoney } from "./money";
+import { GOAL_MAX_CENTS, plainShort } from "./goals";
 import { formatSigned } from "./accounts";
 
 /**
@@ -108,4 +109,48 @@ export function billBarHeights(points: readonly Pick<BillPointLike, "amountCents
 /** The month letter under a bar ("D", "J", …). */
 export function billMonthLetter(month: string): string {
   return monthShort(month).charAt(0);
+}
+
+/** What the bill sheet's amount field starts with: the card's amount ("835.19", "1700"), blank without one or once posted. */
+export function billAmountDraft(c: Pick<BillCardLike, "amountCents" | "source">): string {
+  if (c.amountCents === null || c.source === "label") return "";
+  return plainShort(c.amountCents);
+}
+
+/** The typed amount as cents ($0 allowed: nothing held back this month), or null for "Enter an amount, like 835.19" (Android `saveAmount`). */
+export function billAmountCents(text: string): number | null {
+  const c = parseMoney(text);
+  return c !== null && c >= 0 && c <= GOAL_MAX_CENTS ? c : null;
+}
+
+/**
+ * The amount field shows (Android `BillSheetState.editable`): withholding, or a bill being paid until its labeled
+ * transaction posts, never in a locked past month. Remove amount only for a bill amount typed in this month.
+ */
+export function billEditing(c: Pick<BillCardLike, "source">, locked: boolean): { editable: boolean; removable: boolean } {
+  const editable = !locked && c.source !== "label";
+  return { editable, removable: editable && c.source === "manual" };
+}
+
+interface BillMonthCards<C extends BillCardLike & { typeId: string; kind: string }> extends BillMonthLike {
+  cards: C[];
+}
+
+/**
+ * The month as it will be once [typeId]'s amount is [cents] (null: removed), for showing a save before the server
+ * answers: the card, its section's total and Left move by the difference. The server's month replaces it.
+ */
+export function billMonthWithAmount<C extends BillCardLike & { typeId: string; kind: string }, M extends BillMonthCards<C>>(m: M, typeId: string, cents: number | null): M {
+  const card = m.cards.find((c) => c.typeId === typeId);
+  if (!card) return m;
+  const diff = (cents ?? 0) - (card.amountCents ?? 0);
+  const bill = card.kind === "bill";
+  const source: BillCardLike["source"] = cents === null ? null : bill ? "manual" : "entry";
+  return {
+    ...m,
+    cards: m.cards.map((c) => (c.typeId === typeId ? { ...c, amountCents: cents, source, paid: false } : c)),
+    billsTotalCents: bill && m.billsTotalCents !== null ? m.billsTotalCents + diff : m.billsTotalCents,
+    withholdingTotalCents: !bill && m.withholdingTotalCents !== null ? m.withholdingTotalCents + diff : m.withholdingTotalCents,
+    leftCents: m.leftCents === null ? null : m.leftCents - diff,
+  };
 }

@@ -369,6 +369,20 @@ export async function mockApi(
       if (u.clearLabel) Object.assign(card, { labelId: null, labelName: null });
       return json(200, card);
     }
+    const billAmount = /^\/v1\/bills\/2026-11\/types\/([^/]+)$/.exec(path);
+    if (billAmount && (req.method() === "PUT" || req.method() === "DELETE")) {
+      const delay = options.delayMs?.(req.method(), path, body) ?? 0;
+      if (delay > 0) await new Promise((r) => setTimeout(r, delay));
+      const card = bills.cards.find((c) => c.typeId === billAmount[1])!;
+      const cents = req.method() === "PUT" ? (body as { amountCents: number }).amountCents : null;
+      const diff = (cents ?? 0) - (card.amountCents ?? 0);
+      const bill = card.kind === "bill";
+      Object.assign(card, { amountCents: cents, source: cents === null ? null : bill ? "manual" : "entry", paid: false });
+      if (bill) bills.billsTotalCents = (bills.billsTotalCents ?? 0) + diff;
+      else bills.withholdingTotalCents = (bills.withholdingTotalCents ?? 0) + diff;
+      if (bills.leftCents !== null) bills.leftCents -= diff;
+      return json(200, bills);
+    }
     if (get && path === "/v1/labels") return json(200, labels);
     if (get && path === "/v1/connections") return json(200, conns);
     if (req.method() === "POST" && path === "/v1/plaid/link-token") {

@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { call, unwrap, type ApiResult } from "@/api/client";
 import type { components } from "@/api/schema";
 import { useApi } from "@/auth/SessionProvider";
+import { billMonthWithAmount } from "@/display";
 
 export type BillMonth = components["schemas"]["BillMonthDto"];
 export type BillCard = BillMonth["cards"][number];
@@ -73,6 +74,32 @@ export function useSetBillLabel() {
         if (old && isMonth(data)) qc.setQueryData<BillMonth>(key, patchLabel(data, typeId, old.labelId, old.labelName));
       }
     }
+    void qc.invalidateQueries({ queryKey: billKeys.all });
+    return r;
+  };
+}
+
+/**
+ * Sets one card's amount for [month] (`PUT /v1/bills/{month}/types/{id}`; shared `setAmount`), or with null removes
+ * the bill amount typed in for it (`DELETE`; shared `removeAmount`). The card, its total and Left show the new amount
+ * at once and go back if the server says no (the caller shows `.message`); then the server's month replaces it, and
+ * every bills query refetches, since later months carry withholding and the chart has this month.
+ */
+export function useSetBillAmount() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return async (typeId: string, month: string, cents: number | null): Promise<ApiResult<BillMonth>> => {
+    const key = billKeys.month(month);
+    await qc.cancelQueries({ queryKey: billKeys.all });
+    const before = qc.getQueryData<BillMonth>(key);
+    if (before) qc.setQueryData<BillMonth>(key, billMonthWithAmount(before, typeId, cents));
+    const params = { params: { path: { month, id: typeId } } };
+    const r =
+      cents === null
+        ? await call(api.DELETE("/v1/bills/{month}/types/{id}", params))
+        : await call(api.PUT("/v1/bills/{month}/types/{id}", { ...params, body: { amountCents: cents } }));
+    if (r.ok) qc.setQueryData<BillMonth>(key, r.value);
+    else if (before) qc.setQueryData<BillMonth>(key, before);
     void qc.invalidateQueries({ queryKey: billKeys.all });
     return r;
   };

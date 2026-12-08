@@ -98,6 +98,17 @@ export const BILLS = {
   postedNoLabel: "The transaction has posted, so this card shows its amount. It can't be changed here.",
   loadingHistory: "Loading history",
   monthMath: "This month's math",
-  /** Typing amounts isn't on the web yet (PLAN §10 P3). */
-  appNote: "Amounts are entered in the app for now.",
+  amountFor: (month: string) => `Amount for ${month}`,
+  amountHelp: "Next month starts from this amount until you change it.",
+  amountError: "Enter an amount, like 835.19",
+  save: "Save",
+  saving: "Saving…",
+  removeAmount: "Remove amount",
+  removing: "Removing…",
+  payingHelp: (label: string) => `Enter what you're paying. When the ${label} transaction posts, the card switches to its amount.`,
+  payingHelpNoLabel: "Enter what you're paying. Pick a label below so the posted transaction replaces it.",
+  unlock: (month: string) => `Unlock ${month}`,
+  lock: (month: string) => `Lock ${month}`,
+  /** Typing the balance isn't on the web yet (PLAN §10 P3). */
+  appNote: "Balance before is entered in the app for now.",
 } as const;

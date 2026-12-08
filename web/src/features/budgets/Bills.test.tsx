@@ -3,7 +3,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import createClient from "openapi-fetch";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import bills from "../../../test/fixtures/bills-2026-11.json";
 import labels from "../../../test/fixtures/labels.json";
 import golden from "../../../test/golden/bills.json";
@@ -27,7 +27,9 @@ const chart = (typeId: string) => golden.charts.find((c) => c.typeId === typeId)
 type Reply = { status: number; body?: unknown };
 type Script = (method: string, path: string, body: unknown) => Reply | Promise<Reply> | undefined;
 
-function setup(script: Script = () => undefined) {
+function setup(script: Script = () => undefined, today = "2026-11-28T12:00:00") {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(today));
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   const requests: { method: string; path: string; query: URLSearchParams; body: unknown }[] = [];
   holder.api = createClient<ApiPaths>({
@@ -65,6 +67,11 @@ function setup(script: Script = () => undefined) {
   return { qc, requests };
 }
 
+afterEach(() => vi.useRealTimers());
+
+const card = (qc: QueryClient, typeId: string) => qc.getQueryData<BillMonth>(billKeys.month("2026-11"))!.cards.find((c) => c.typeId === typeId)!;
+const accessible = (typeId: string) => NOV.cards.find((c) => c.typeId === typeId)!.accessibilityText;
+
 describe("Bills", () => {
   it("November's cards, totals and math are the golden ones, as the server sent them", async () => {
     setup();
@@ -76,8 +83,10 @@ describe("Bills", () => {
     expect(within(withholding).getAllByRole("button")).toHaveLength(NOV.withholdingIds.length);
     const math = screen.getByRole("region", { name: "This month's math" });
     expect(within(math).getAllByRole("definition").map((d) => d.textContent)).toEqual([NOV.balanceBeforeText, NOV.billsTotalText, NOV.withholdingTotalText, NOV.leftText]);
-    // Typing amounts isn't on the web yet: one plain line says where.
-    expect(screen.getByText("Amounts are entered in the app for now.")).toBeInTheDocument();
+    // Typing the balance isn't on the web yet: one plain line says where.
+    expect(screen.getByText("Balance before is entered in the app for now.")).toBeInTheDocument();
+    // This month has no lock.
+    expect(screen.queryByRole("button", { name: /^(Unlock|Lock) / })).toBeNull();
   });
 
   it("Left below $0 carries a warning icon; a card with no amount shows a dash", async () => {
@@ -146,5 +155,87 @@ describe("Bills", () => {
     await user.click(screen.getByRole("button", { name: NOV.cards.find((c) => c.typeId === "bill-min")!.accessibilityText }));
     const min = await screen.findByRole("dialog", { name: "Account Min Balance" });
     expect(within(min).queryByRole("button", { name: /^Label/ })).toBeNull();
+  });
+
+  it("a bill's amount before it posts: checked, shown at once, back if the server says no, closed once saved", async () => {
+    const replies: ((r: Reply) => void)[] = [];
+    // The server's month: what a refetch after a save gets.
+    let current: unknown = bills;
+    const { qc, requests } = setup((method, path) =>
+      method === "PUT" || method === "DELETE"
+        ? new Promise<Reply>((res) => replies.push(res))
+        : method === "GET" && path === "/v1/bills/2026-11"
+          ? { status: 200, body: current }
+          : undefined,
+    );
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: accessible("bill-gas") }));
+    const dialog = await screen.findByRole("dialog", { name: "Gas" });
+    const field = within(dialog).getByRole("textbox", { name: "Amount for November 2026" });
+    expect(field).toHaveValue("38.50");
+    expect(within(dialog).getByText("Enter what you're paying. When the Bill: Gas transaction posts, the card switches to its amount.")).toBeInTheDocument();
+    // Only an amount typed in this month can be removed.
+    expect(within(dialog).queryByRole("button", { name: "Remove amount" })).toBeNull();
+
+    await user.clear(field);
+    await user.type(field, "abc{Enter}");
+    expect(within(dialog).getByText("Enter an amount, like 835.19")).toBeInTheDocument();
+    expect(requests.some((r) => r.method === "PUT")).toBe(false);
+
+    await user.clear(field);
+    await user.type(field, "41.20{Enter}");
+    await waitFor(() => expect(card(qc, "bill-gas")).toMatchObject({ amountCents: 4120, source: "manual" }));
+    expect(screen.getByRole("region", { name: "Bills $2,618.30", hidden: true })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Saving…" })).toBeInTheDocument();
+    expect(requests.find((r) => r.method === "PUT")).toMatchObject({ path: "/v1/bills/2026-11/types/bill-gas", body: { amountCents: 4120 } });
+    await act(async () => replies.shift()!({ status: 500, body: { code: "internal", message: "boom", field: null } }));
+    expect(await screen.findByText("Something went wrong. Try again.")).toBeInTheDocument();
+    expect(card(qc, "bill-gas")).toMatchObject({ amountCents: 3850, source: "entry" });
+    expect(screen.getByRole("dialog", { name: "Gas" })).toBeInTheDocument();
+    expect(field).toHaveValue("41.20");
+
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    const saved = { ...bills, cards: bills.cards.map((c) => (c.typeId === "bill-gas" ? { ...c, amountCents: 4120, source: "manual" } : c)), billsTotalCents: 261830 };
+    current = saved;
+    await act(async () => replies.shift()!({ status: 200, body: saved }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Gas" })).toBeNull());
+    expect(card(qc, "bill-gas").source).toBe("manual");
+
+    // Typed this month: it can be removed, and the card shows "—" again.
+    await user.click(screen.getByRole("button", { name: /^Gas, Not posted yet, \$41\.20/ }));
+    const again = await screen.findByRole("dialog", { name: "Gas" });
+    await user.click(within(again).getByRole("button", { name: "Remove amount" }));
+    await waitFor(() => expect(card(qc, "bill-gas").amountCents).toBeNull());
+    expect(requests.find((r) => r.method === "DELETE")).toMatchObject({ path: "/v1/bills/2026-11/types/bill-gas" });
+    current = { ...bills, cards: bills.cards.map((c) => (c.typeId === "bill-gas" ? { ...c, amountCents: null, source: null } : c)) };
+    await act(async () => replies.shift()!({ status: 200, body: current }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Gas" })).toBeNull());
+  });
+
+  it("a posted bill's amount can't be typed over; withholding's can, and carries to next month", async () => {
+    setup();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: accessible("bill-electric") }));
+    const electric = await screen.findByRole("dialog", { name: "Electric" });
+    expect(within(electric).queryByRole("textbox")).toBeNull();
+    expect(within(electric).getByText(/transaction has posted, so this card shows its amount/)).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: accessible("bill-min") }));
+    const min = await screen.findByRole("dialog", { name: "Account Min Balance" });
+    expect(within(min).getByRole("textbox", { name: "Amount for November 2026" })).toHaveValue("200");
+    expect(within(min).getByText("Next month starts from this amount until you change it.")).toBeInTheDocument();
+  });
+
+  it("a past month is locked until its lock is opened", async () => {
+    setup(undefined, "2026-12-08T12:00:00");
+    const user = userEvent.setup();
+    const unlock = await screen.findByRole("button", { name: "Unlock November 2026" });
+    await user.click(screen.getByRole("button", { name: accessible("bill-gas") }));
+    expect(within(await screen.findByRole("dialog", { name: "Gas" })).queryByRole("textbox")).toBeNull();
+    await user.keyboard("{Escape}");
+    await user.click(unlock);
+    expect(screen.getByRole("button", { name: "Lock November 2026" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: accessible("bill-gas") }));
+    expect(within(await screen.findByRole("dialog", { name: "Gas" })).getByRole("textbox", { name: "Amount for November 2026" })).toBeInTheDocument();
   });
 });

@@ -1,12 +1,16 @@
 "use client";
 
 import { useId, useState, type CSSProperties } from "react";
-import { useBillHistory, useBills, useSetBillLabel, type BillCard } from "@/data/bills";
+import { useBillHistory, useBills, useSetBillAmount, useSetBillLabel, type BillCard } from "@/data/bills";
+import { localToday } from "@/data/today";
 import { useLabels } from "@/data/transactions";
 import {
   billAccessibilityText,
+  billAmountCents,
+  billAmountDraft,
   billAmountText,
   billBarHeights,
+  billEditing,
   billMonthLetter,
   billPayeeChanges,
   billPointCaption,
@@ -14,8 +18,9 @@ import {
   billStats,
   billSubtitle,
   billTotals,
+  monthTitle,
 } from "@/display";
-import { CaptionStepper, Card, EmptyState, ErrorState, Icon, InlineErrorBanner, ListCard, moveFocus, NavigationRow, OptionGroup, OptionRow, Sheet, SkeletonList, useToast } from "@/ui";
+import { Button, CaptionStepper, Card, EmptyState, ErrorState, Icon, InlineErrorBanner, ListCard, MoneyField, moveFocus, NavigationRow, OptionGroup, OptionRow, Sheet, SkeletonList, useToast } from "@/ui";
 import { BILLS } from "./strings";
 import styles from "./Bills.module.css";
 
@@ -23,11 +28,15 @@ import styles from "./Bills.module.css";
  * Budgets › Bills (`?view=bills`; Android `BillsContent`): the month's bill cards in their fixed places, then
  * withholding, each section with the server's total, and the month's math (Balance before − Bills − Withholding = Left)
  * when the month has a balance. A card opens its 12-month chart with the server's average / high / low, and (for a
- * bill) the label whose posted transactions fill it in. Typing amounts and the balance stay on Android for now.
+ * bill) the label whose posted transactions fill it in, and the month's amount: withholding, or a bill being paid
+ * until its labeled transaction posts. A past month is locked until its lock is tapped open (for this visit), as on
+ * Android. Typing the balance stays on Android for now.
  */
 export function Bills({ month }: { month: string }) {
   const bills = useBills(month);
   const [open, setOpen] = useState<string | null>(null);
+  // Past months unlocked by hand; they lock again next time Bills opens.
+  const [unlocked, setUnlocked] = useState<ReadonlySet<string>>(new Set());
   const data = bills.data;
   if (!data) {
     return bills.error ? (
@@ -40,6 +49,14 @@ export function Bills({ month }: { month: string }) {
   const withholding = data.cards.filter((c) => c.kind === "withholding");
   const totals = billTotals(data);
   const openCard = data.cards.find((c) => c.typeId === open) ?? null;
+  const past = data.month < localToday().slice(0, 7);
+  const locked = past && !unlocked.has(data.month);
+  const toggleLock = () =>
+    setUnlocked((u) => {
+      const next = new Set(u);
+      if (!next.delete(data.month)) next.add(data.month);
+      return next;
+    });
   return (
     <div className={styles.bills} aria-busy={bills.isPlaceholderData || undefined}>
       {bills.error ? <InlineErrorBanner message={bills.error.readMessage} onRetry={() => void bills.refetch()} /> : null}
@@ -49,6 +66,12 @@ export function Bills({ month }: { month: string }) {
       ) : (
         <>
           {billCards.length ? <CardSection title={BILLS.section} total={totals.billsTotalText} cards={billCards} onOpen={setOpen} /> : null}
+          {/* A past month's lock sits above Withholding, as on Android. */}
+          {past ? (
+            <Button variant="secondary" fullWidth icon={locked ? "Lock" : "Unlock"} onClick={toggleLock}>
+              {locked ? BILLS.unlock(monthTitle(data.month)) : BILLS.lock(monthTitle(data.month))}
+            </Button>
+          ) : null}
           {withholding.length ? <CardSection title={BILLS.withholding} total={totals.withholdingTotalText} cards={withholding} onOpen={setOpen} /> : null}
           {totals.balanceBeforeText !== null && totals.leftText !== null ? (
             <Card as="section" aria-label={BILLS.monthMath} className={styles.math}>
@@ -78,7 +101,7 @@ export function Bills({ month }: { month: string }) {
           ) : null}
         </>
       )}
-      {openCard ? <BillSheet key={`${month}:${openCard.typeId}`} card={openCard} month={data.month} onClose={() => setOpen(null)} /> : null}
+      {openCard ? <BillSheet key={`${month}:${openCard.typeId}`} card={openCard} month={data.month} locked={locked} onClose={() => setOpen(null)} /> : null}
     </div>
   );
 }
@@ -114,8 +137,28 @@ function CardSection({ title, total, cards, onOpen }: { title: string; total: st
 }
 
 /** A card's last 12 months: bars (dashed: no amount that month), the chosen month's caption, average / high / low, its label. */
-function BillSheet({ card, month, onClose }: { card: BillCard; month: string; onClose: () => void }) {
+function BillSheet({ card, month, locked, onClose }: { card: BillCard; month: string; locked: boolean; onClose: () => void }) {
   const history = useBillHistory(card.typeId, month);
+  const setAmount = useSetBillAmount();
+  const toast = useToast();
+  const { editable, removable } = billEditing(card, locked);
+  const [amountText, setAmountText] = useState(() => billAmountDraft(card));
+  const [amountError, setAmountError] = useState(false);
+  const [busy, setBusy] = useState<"saving" | "removing" | null>(null);
+  // Saves (or with null removes) this month's amount; the card shows it at once, and the sheet closes once it's saved.
+  const write = async (cents: number | null) => {
+    if (busy) return;
+    setBusy(cents === null ? "removing" : "saving");
+    const r = await setAmount(card.typeId, month, cents);
+    if (r.ok) return onClose();
+    setBusy(null);
+    toast.show({ message: r.error.message });
+  };
+  const save = () => {
+    const cents = billAmountCents(amountText);
+    if (cents === null) setAmountError(true);
+    else void write(cents);
+  };
   const [selected, setSelected] = useState<number | null>(null);
   const [picking, setPicking] = useState(false);
   const withholding = card.kind === "withholding";
@@ -129,6 +172,39 @@ function BillSheet({ card, month, onClose }: { card: BillCard; month: string; on
   return (
     <Sheet open onOpenChange={(o) => (o ? undefined : onClose())} title={card.name} subtitle={subtitle}>
       <div className={styles.sheet}>
+        {editable ? (
+          // Withholding: set by hand, and the next month starts from it. A bill: what's being paid, until its labeled
+          // transaction posts and replaces it.
+          <form
+            className={styles.amountForm}
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              save();
+            }}
+          >
+            <MoneyField
+              label={BILLS.amountFor(monthTitle(month))}
+              value={amountText}
+              onValueChange={(t) => {
+                setAmountText(t);
+                setAmountError(false);
+              }}
+              error={amountError ? BILLS.amountError : undefined}
+              // Nothing typed for this month yet: the amount is what the sheet is for.
+              autoFocus={amountText === ""}
+            />
+            <Button type="submit" variant="primary" fullWidth loading={busy === "saving"} loadingText={BILLS.saving}>
+              {BILLS.save}
+            </Button>
+            {removable ? (
+              <Button variant="secondary" fullWidth disabled={busy === "saving"} loading={busy === "removing"} loadingText={BILLS.removing} onClick={() => void write(null)}>
+                {BILLS.removeAmount}
+              </Button>
+            ) : null}
+            <p className={styles.small}>{withholding ? BILLS.amountHelp : card.labelName ? BILLS.payingHelp(card.labelName) : BILLS.payingHelpNoLabel}</p>
+          </form>
+        ) : null}
         {card.source === "label" ? (
           <p className={styles.posted}>
             <Icon name="CheckCircle" size={16} />
@@ -215,7 +291,7 @@ function BillSheet({ card, month, onClose }: { card: BillCard; month: string; on
             ) : null}
           </>
         )}
-        {/* Bills fill in from their label's transactions; withholding is set by hand (on Android for now). */}
+        {/* Bills fill in from their label's transactions; withholding is set by hand above. */}
         {withholding ? null : (
           <>
             <ListCard>

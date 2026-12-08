@@ -137,7 +137,7 @@ for (const mode of MODES) {
     test("Bills, November", async ({ page }, info) => {
       await open(page, "/budgets/?view=bills", { ...mode, ready: billsReady });
       await expect(page.getByRole("region", { name: "This month's math" })).toContainText(BILLS_NOV.leftText!);
-      await expect(page.getByText("Amounts are entered in the app for now.")).toBeVisible();
+      await expect(page.getByText("Balance before is entered in the app for now.")).toBeVisible();
       await check(page, `bills-${info.project.name}-${mode.name}.png`);
     });
 
@@ -161,6 +161,15 @@ for (const mode of MODES) {
       const bars = dialog.getByRole("group", { name: "Phone, last 12 months" }).getByRole("button");
       await expect(bars.nth(10)).toHaveAttribute("aria-pressed", "true");
       await expect(dialog.getByRole("button", { name: "Next month" })).toBeEnabled();
+    });
+
+    test("Bills: a bill's amount before it posts", async ({ page }, info) => {
+      await open(page, "/budgets/?view=bills", { ...mode, ready: billsReady });
+      await page.getByRole("button", { name: billCard("bill-gas").accessibilityText }).click();
+      const dialog = page.getByRole("dialog", { name: "Gas" });
+      await expect(dialog.getByRole("textbox", { name: "Amount for November 2026" })).toHaveValue("38.50");
+      await expect(dialog.getByRole("group", { name: "Gas, last 12 months" }).getByRole("button")).toHaveCount(12);
+      await check(page, `bills-amount-${info.project.name}-${mode.name}.png`, false);
     });
 
     test("Bills: Left below $0, a card with no amount", async ({ page }, info) => {
@@ -298,6 +307,43 @@ test.describe("budgets", () => {
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: billCard("bill-min").accessibilityText }).click();
     await expect(page.getByRole("dialog", { name: "Account Min Balance" }).getByRole("button", { name: /^Label/ })).toHaveCount(0);
+  });
+
+  test("Bills: a bill's amount is saved from its sheet at once, and goes back if the server says no", async ({ page }) => {
+    let fail = true;
+    const sent = await open(page, "/budgets/?view=bills", {
+      ready: billsReady,
+      override: (method) => (method === "PUT" && fail ? { status: 500, body: { code: "internal", message: "Boom", field: null } } : undefined),
+    });
+    const gas = billCard("bill-gas");
+    await page.getByRole("button", { name: gas.accessibilityText }).click();
+    const dialog = page.getByRole("dialog", { name: "Gas" });
+    const field = dialog.getByRole("textbox", { name: "Amount for November 2026" });
+    await field.fill("abc");
+    await field.press("Enter");
+    await expect(dialog.getByText("Enter an amount, like 835.19")).toBeVisible();
+    await field.fill("41.20");
+    await field.press("Enter");
+    await expect(page.getByText("Something went wrong. Try again.")).toBeVisible();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: gas.accessibilityText })).toBeVisible();
+    fail = false;
+    await page.getByRole("button", { name: gas.accessibilityText }).click();
+    await field.fill("41.20");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Gas, Not posted yet, $41.20" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Bills $2,618.30" })).toBeVisible();
+    expect(sent.filter((s) => s.method === "PUT").at(-1)).toMatchObject({ path: "/v1/bills/2026-11/types/bill-gas", body: { amountCents: 4120 } });
+    // Typed this month: it can be removed.
+    await page.getByRole("button", { name: "Gas, Not posted yet, $41.20" }).click();
+    await dialog.getByRole("button", { name: "Remove amount" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Gas, .*no amount this month$/ })).toBeVisible();
+    // A posted bill has no field.
+    await page.getByRole("button", { name: billCard("bill-electric").accessibilityText }).click();
+    await expect(page.getByRole("dialog", { name: "Electric" }).getByRole("textbox")).toHaveCount(0);
   });
 
   test("About the colors opens and closes", async ({ page }) => {
