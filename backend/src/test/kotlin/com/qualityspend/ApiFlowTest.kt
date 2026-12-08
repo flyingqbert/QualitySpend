@@ -190,7 +190,7 @@ class ApiFlowTest {
 
     @Test fun `rules beat Plaid, and manual choices survive pending to posted`() {
         val plaid = FakePlaid()
-        apiTest(plaid) { _ ->
+        apiTest(plaid) { s ->
             val matt = clientFor("matt")
             val kids: LabelDto = matt.post("/v1/labels") { setBody(buildJsonObject { put("name", "Kids") }) }.body()
             val kidsSchool = matt.categoryId("Kids & school")
@@ -241,6 +241,13 @@ class ApiFlowTest {
             assertEquals("manual", posted.categorySource)
             assertFalse(posted.needsReview)
             assertEquals("team lunch", posted.note)
+            // The posted row keeps the pending amount it replaced (V20 breadcrumb); a never-pending row has none.
+            val pendingAmounts = s.db.tx {
+                query("SELECT merchant, pending_amount_cents FROM transactions WHERE merchant IN ('Chipotle', 'Wayzata Public Schools')") {
+                    it.getString("merchant") to it.getObject("pending_amount_cents")
+                }.toMap()
+            }
+            assertEquals(mapOf("Chipotle" to 2385L, "Wayzata Public Schools" to null), pendingAmounts)
         }
     }
 

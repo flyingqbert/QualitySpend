@@ -232,12 +232,14 @@ class SyncService(
         val newId = one(
             """INSERT INTO transactions (user_id, account_id, plaid_txn_id, pending_txn_id, date, merchant, amount_cents,
                    pending, plaid_category_primary, plaid_category_detailed, category_id, category_source, rule_id,
-                   excluded, needs_review, reviewed_at, note, recurring_tagged)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? THEN NULL ELSE now() END, ?, ?)
+                   excluded, needs_review, reviewed_at, note, recurring_tagged, pending_amount_cents)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? THEN NULL ELSE now() END, ?, ?, ?)
                RETURNING id""",
             ctx.userId, account.id, t.transactionId, t.pendingTransactionId, LocalDate.parse(t.date), merchant, amount,
             t.pending, pfc?.primary, pfc?.detailed, categoryId, source.wire, ruleId,
             prior?.excluded ?: excluded, needsReview, needsReview, prior?.note, prior?.recurringTagged ?: false,
+            // Breadcrumb (V20): the pending amount this posted row replaced, to compare how a bank reports the two.
+            prior?.amount,
         ) { it.uuid("id") }!!
 
         if (prior != null) {
