@@ -5,6 +5,8 @@
   border: 1px solid var(--hairline);
   border-radius: var(--r-card);
   overflow: hidden;
+  /* In a Sheet's flex-column body, overflow: hidden would let the group shrink and clip its rows instead of the body scrolling. */
+  flex-shrink: 0;
 }
 .group > * + * { border-top: 1px solid var(--hairline); }
 .row {

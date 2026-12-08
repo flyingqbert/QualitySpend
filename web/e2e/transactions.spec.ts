@@ -236,6 +236,19 @@ test.describe("transactions behavior", () => {
     await expect(page.getByRole("button", { name: /matching/ })).toHaveCount(0);
   });
 
+  test("More categories: a list taller than the sheet scrolls to its last row", async ({ page }) => {
+    await page.setViewportSize({ width: page.viewportSize()!.width, height: 420 });
+    await open(page, "/transactions/?tx=txn-amazon");
+    await page.getByRole("button", { name: "More categories…" }).click();
+    const sheet = page.getByRole("dialog", { name: "All categories" });
+    const last = sheet.getByRole("radio", { name: "Uncategorized" });
+    // The rows overflow the sheet's body (not clipped by a shrunken group), so a wheel scroll reaches the last one.
+    // (scrollIntoView would scroll a clipped group directly, which a pointer can't.)
+    await sheet.getByRole("radio", { name: "Dining out" }).hover();
+    await page.mouse.wheel(0, 2000);
+    await expect(last).toBeInViewport({ ratio: 1 });
+  });
+
   test("categorize from the detail: one click saves (manual), the toast offers Undo", async ({ page }) => {
     const sent = await open(page, "/transactions/?tx=txn-amazon");
     const details = page.getByRole("complementary", { name: "Transaction details" }).or(page.getByRole("dialog", { name: "Amazon" }));
