@@ -1,6 +1,7 @@
 package com.qualityspend.shared.fake
 
 import com.qualityspend.shared.repo.AppClock
+import com.qualityspend.shared.repo.BillsRepository
 import com.qualityspend.shared.repo.BudgetsRepository
 import com.qualityspend.shared.repo.CategoriesRepository
 import com.qualityspend.shared.repo.ConnectionsRepository
@@ -26,6 +27,7 @@ fun fakeSharedModule(backend: FakeBackend = FakeBackend()): Module = module {
     single<LabelsRepository> { backend.labelsRepo }
     single<RulesRepository> { backend.rulesRepo }
     single<BudgetsRepository> { backend.budgets }
+    single<BillsRepository> { FakeBillsRepository { backend.takeFailure() } }
     single<OverviewRepository> { backend.overview }
     single<GoalsRepository> { backend.goals }
     single<RetirementRepository> { backend.retirement }

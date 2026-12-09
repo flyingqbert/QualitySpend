@@ -1,5 +1,7 @@
 package com.qualityspend.app.feature.budgets
 
+import com.qualityspend.shared.display.budgetEditRows
+
 import com.qualityspend.shared.display.TypedBudget
 import com.qualityspend.shared.display.typedBudgetTotals
 import androidx.compose.foundation.layout.Arrangement
@@ -71,8 +73,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
 
-@Immutable
-data class BudgetEditRow(val id: String, val name: String, val amountText: String, val rollover: Boolean, val error: Boolean = false)
+typealias BudgetEditRow = com.qualityspend.shared.display.BudgetEditRow
 
 @Immutable
 data class BudgetEditUiState(
@@ -100,10 +101,6 @@ sealed interface BudgetEditAction {
     data object Retry : BudgetEditAction
     data object MessageShown : BudgetEditAction
 }
-
-fun budgetEditRows(categories: List<Category>): List<BudgetEditRow> =
-    categories.filterNot { it.archived }.sortedBy { it.position }
-        .map { BudgetEditRow(it.id, it.name, it.monthlyBudget?.toPlainString().orEmpty(), it.rollover) }
 
 /** Edit budgets (m-budget-edit): every category's monthly amount and rollover on one screen, saved together. */
 class BudgetEditViewModel(
@@ -148,7 +145,7 @@ class BudgetEditViewModel(
         val s = _state.value
         if (s.saving) return
         // Empty = No budget (track only); anything else must parse.
-        val checked = s.rows.map { r -> r.copy(error = r.amountText.isNotBlank() && Money.parse(r.amountText)?.takeIf { !it.isNegative } == null) }
+        val checked = s.rows.map { r -> r.copy(error = r.amountInvalid) }
         if (checked.any { it.error }) {
             _state.update { it.copy(rows = checked, message = UiMessage(UiText.res(R.string.budget_edit_invalid))) }
             return
@@ -158,9 +155,8 @@ class BudgetEditViewModel(
         viewModelScope.launch {
             for (row in checked) {
                 val c = original[row.id] ?: continue
-                val budget = if (row.amountText.isBlank()) null else Money.parse(row.amountText)
-                if (budget != c.monthlyBudget) {
-                    val r = categories.setBudget(c.id, budget)
+                if (row.budgetDiffers(c)) {
+                    val r = categories.setBudget(c.id, row.budget)
                     if (r is ApiResult.Err) return@launch fail(r.error.message)
                 }
                 if (row.rollover != c.rollover) {

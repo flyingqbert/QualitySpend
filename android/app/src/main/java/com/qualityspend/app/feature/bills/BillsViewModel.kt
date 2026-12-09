@@ -1,5 +1,10 @@
 package com.qualityspend.app.feature.bills
 
+import com.qualityspend.shared.display.BalanceInput
+import com.qualityspend.shared.display.balanceInput
+import com.qualityspend.shared.display.billAmountInput
+import com.qualityspend.shared.display.model
+
 import com.qualityspend.shared.model.GoalMath
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.display.subtitle
@@ -36,18 +41,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.YearMonth
 
-/** One bill card, ready to draw. [amount] "$169.02", "$0.00" or "—"; [quiet]: $0 or nothing (muted). */
-@Immutable
-data class BillCardModel(
-    val typeId: String,
-    val name: String,
-    val amount: String,
-    val quiet: Boolean,
-    /** "AT&T" (null when it's just the card's own name). */
-    val payee: String?,
-    val paid: Boolean,
-    val accessibilityText: String,
-)
+typealias BillCardModel = com.qualityspend.shared.display.BillCardModel
 
 /** The bar chart sheet for one card. */
 @Immutable
@@ -152,11 +146,6 @@ private data class BillsLocal(
     val unlocked: Set<YearMonth> = emptySet(),
 )
 
-fun BillCard.model() = BillCardModel(
-    typeId, name, amountText, quiet = amount == null || amount!!.cents == 0L,
-    payee = subtitle, paid = paid && amount != null && kind == com.qualityspend.shared.model.BillKind.Bill, accessibilityText = accessibilityText,
-)
-
 /** Pure mapper: one month of Bills, the open sheet, the label picker. */
 fun billsUiState(
     source: Loadable<BillMonth>,
@@ -256,7 +245,7 @@ class BillsViewModel(
         val m = month.value ?: return
         val s = state.value.sheet?.takeIf { it.editable } ?: return
         // $0 is allowed (nothing held back this month); negative or too large isn't.
-        val amount = Money.parse(s.amountText)?.takeIf { it.cents == 0L || GoalMath.isValidAmount(it) }
+        val amount = billAmountInput(s.amountText)
         if (amount == null) {
             local.update { l -> l.copy(sheet = l.sheet?.copy(amountError = true)) }
             return
@@ -287,15 +276,10 @@ class BillsViewModel(
     private fun saveBalance() {
         val m = month.value ?: return
         val draft = local.value.balanceDraft ?: return
-        val saved = bills.month(m).value.value?.balanceBefore
-        val amount = if (draft.isBlank()) null else Money.parse(draft)
-        if (draft.isNotBlank() && (amount == null || !GoalMath.isValidAmount(amount.abs))) {
-            local.update { it.copy(balanceError = true) }
-            return
-        }
-        if (amount == saved) {
-            local.update { it.copy(balanceDraft = null) }
-            return
+        val amount = when (val input = bills.month(m).value.value.balanceInput(draft)) {
+            BalanceInput.Invalid -> return local.update { it.copy(balanceError = true) }
+            BalanceInput.Unchanged -> return local.update { it.copy(balanceDraft = null) }
+            is BalanceInput.Save -> input.amount
         }
         viewModelScope.launch {
             when (val r = bills.setBalanceBefore(m, amount)) {

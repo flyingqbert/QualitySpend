@@ -1,9 +1,5 @@
 package com.qualityspend.app.feature.budgets
 
-import com.qualityspend.shared.display.categoriesSpentText
-import com.qualityspend.shared.display.spendingSegments
-import com.qualityspend.shared.display.linesBySpent
-import com.qualityspend.shared.display.SpendSegment
 import androidx.lifecycle.SavedStateHandle
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -12,11 +8,8 @@ import com.qualityspend.app.feature.common.UiMessage
 import com.qualityspend.app.feature.common.syncMessage
 import com.qualityspend.app.ui.designsystem.components.BudgetRowModel
 import com.qualityspend.shared.core.Loadable
-import com.qualityspend.shared.display.BudgetStatus
 import com.qualityspend.shared.display.Formatters
-import com.qualityspend.shared.display.display
-import com.qualityspend.shared.display.summary
-import com.qualityspend.shared.display.uncategorizedCaption
+import com.qualityspend.shared.display.budgetsContent
 import com.qualityspend.shared.model.BudgetMonth
 import com.qualityspend.shared.model.Overview
 import com.qualityspend.shared.repo.AppClock
@@ -38,22 +31,9 @@ import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minusMonth
 import kotlinx.datetime.plusMonth
 
-@Immutable
-data class TrackOnlyRow(val categoryId: String, val name: String, val spent: String, val swatchSlot: Int? = null)
-
-/** One row under the spending bar, in bar order (most spent first): a budgeted row or a no-budget one. */
-@Immutable
-data class BudgetsLine(
-    val categoryId: String,
-    /** Its piece of the bar: the category id, or [SpendSegment.OTHER] for the gray piece. */
-    val segmentKey: String,
-    val budget: BudgetRowModel? = null,
-    val trackOnly: TrackOnlyRow? = null,
-)
-
-/** One piece of the spending bar. [weight] is its share (0..1). */
-@Immutable
-data class SpendSegmentModel(val key: String, val colorSlot: Int?, val weight: Float, val text: String)
+typealias TrackOnlyRow = com.qualityspend.shared.display.TrackOnlyRow
+typealias BudgetsLine = com.qualityspend.shared.display.BudgetsLine
+typealias SpendSegmentModel = com.qualityspend.shared.display.SpendSegmentModel
 
 @Immutable
 data class BudgetsUiState(
@@ -117,27 +97,16 @@ fun budgetsUiState(
         staleError = if (b != null) source.error?.readMessage else null,
     )
     b ?: return base
-    val s = b.summary(today)
-    val rows = b.budgetedLines.map { line ->
-        val d = line.display()
-        BudgetRowModel(
-            d.name, d.spentText, d.ofText.orEmpty(), d.statusText, d.status == BudgetStatus.Over, d.progress, d.percent ?: 0, d.rollover,
-            categoryId = line.categoryId, swatch = true, swatchSlot = line.colorSlot,
-        )
-    }
-    val trackOnly = b.lines.filter { it.budget == null }.map { TrackOnlyRow(it.categoryId, it.categoryName, it.spent.format(), it.colorSlot) }
+    val c = b.budgetsContent(today, uncategorizedCount)
     return base.copy(
-        summaryLine = s.line,
-        uncategorizedAmount = b.uncategorized.takeIf { !it.isZero }?.format(),
-        uncategorizedCaption = uncategorizedCaption(uncategorizedCount ?: 0),
-        rows = rows,
-        trackOnly = trackOnly,
-        lines = b.linesBySpent().map { line ->
-            val key = if (line.colorSlot != null) line.categoryId else SpendSegment.OTHER
-            BudgetsLine(line.categoryId, key, budget = rows.firstOrNull { it.categoryId == line.categoryId }, trackOnly = trackOnly.firstOrNull { it.categoryId == line.categoryId })
-        },
-        segments = b.spendingSegments().map { SpendSegmentModel(it.key, it.colorSlot, it.share, it.text) },
-        spentText = b.categoriesSpentText(),
+        summaryLine = c.summaryLine,
+        uncategorizedAmount = c.uncategorizedAmount,
+        uncategorizedCaption = c.uncategorizedCaption,
+        rows = c.rows,
+        trackOnly = c.trackOnly,
+        lines = c.lines,
+        segments = c.segments,
+        spentText = c.spentText,
     )
 }
 
