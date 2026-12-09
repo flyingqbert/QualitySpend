@@ -1,5 +1,7 @@
 package com.qualityspend.app.feature.rules
 
+import com.qualityspend.shared.display.ruleRows
+
 import com.qualityspend.app.ui.designsystem.components.PickerOption
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -37,18 +39,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.qualityspend.shared.display.categoryOptions
 
-@Immutable
-data class RuleRowModel(
-    val id: String,
-    val number: Int,
-    /** `Merchant contains “Holiday”` (shared `Rule.conditionText()`). */
-    val condition: String,
-    val categoryName: String?,
-    val labels: List<String>,
-    val enabled: Boolean,
-    val canMoveUp: Boolean,
-    val canMoveDown: Boolean,
-)
+typealias RuleRowModel = com.qualityspend.shared.display.RuleRowModel
 
 /** The add/edit rule sheet. */
 @Immutable
@@ -133,22 +124,8 @@ fun rulesUiState(
     editor: RuleEditor? = null,
 ): RulesUiState {
     val list = rules.value
-    val names = categories.associate { it.id to it.name }
-    val labelNames = labels.associate { it.id to it.name }
-    val sorted = list.orEmpty().sortedBy { it.position }
     return local.copy(
-        rules = sorted.mapIndexed { i, r ->
-            RuleRowModel(
-                id = r.id,
-                number = i + 1,
-                condition = r.conditionText(accounts),
-                categoryName = r.categoryId?.let { names[it] },
-                labels = r.labelIds.mapNotNull { labelNames[it] },
-                enabled = r.enabled,
-                canMoveUp = i > 0,
-                canMoveDown = i < sorted.lastIndex,
-            )
-        },
+        rules = ruleRows(list.orEmpty(), categories, labels, accounts),
         loading = list == null && rules.error == null,
         error = if (list == null) rules.error?.readMessage else null,
         staleError = if (list != null) rules.error?.readMessage else null,

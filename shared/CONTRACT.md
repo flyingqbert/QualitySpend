@@ -430,6 +430,14 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
 - Overview (Android and iOS): `display/OverviewRows` (`BudgetMonth.monthSummary` → `MonthSummaryModel`,
   `BudgetLine.toOverviewRow` → `BudgetRowModel`, `syncRows` (re-auth first) → `SyncRowModel`, `recentDayRows` for the
   Recent sheet). Android's `OverviewUiState` keeps typealiases to these.
+- Manage categories (iOS; Android keeps its own list): `display/CategoriesRows` (`manageCategoryRows(all)` → active in the
+  person's order with `canMoveUp/Down`, archived by name; `Category.budgetCaption` "$900 a month · Rolls over";
+  `movedIds(ids, id, delta)` for the up/down arrows, null at an end; `activeNameClash` for "Use Groceries";
+  `budgetInputText` / `budgetChangedTo(budget)` so Swift never touches `Money`).
+- Rules (Android and iOS): `display/RulesRows` (`ruleRows(rules, categories, labels, accounts)` → `RuleRowModel` numbered
+  from 1, condition text, category and label names, `canMoveUp/Down`; iOS also takes `ruleSavedMessage(updated)` and
+  `rulesRanMessage(updated)`).
+  Android's `RulesViewModel` keeps a typealias to `RuleRowModel`.
 - `BudgetLine.display(): BudgetLineDisplay(spentText "$389.40", ofText "of $350", statusText "Over by $39.40" |
   "$157.82 left" | "No budget", status: BudgetStatus /*Under, Over, NoBudget*/, progress: Float 0..1 (capped),
   percent: Int (uncapped, 111), accessibilityText "Dining out, $389.40 of $350, over by $39.40, 111% of budget")`.
