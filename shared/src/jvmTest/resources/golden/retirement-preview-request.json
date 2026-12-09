@@ -17,7 +17,9 @@
       "balanceCents": null,
       "stopWorkMonth": "2028-03",
       "withdrawalAge": null,
-      "retirementYears": null
+      "retirementYears": null,
+      "contributionKind": null,
+      "contributionMonthlyCents": null
     },
     {
       "id": null,
@@ -31,7 +33,9 @@
       "balanceCents": 10000000,
       "stopWorkMonth": "2029-06",
       "withdrawalAge": 67,
-      "retirementYears": 25
+      "retirementYears": 25,
+      "contributionKind": null,
+      "contributionMonthlyCents": null
     }
   ]
 }

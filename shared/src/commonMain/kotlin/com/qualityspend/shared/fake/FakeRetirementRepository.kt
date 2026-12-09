@@ -43,6 +43,7 @@ internal class FakeRetirementRepository(private val b: FakeBackend) : Retirement
         val p = RetirementPerson(
             b.newId("person"), position, draft.name.trim(), draft.birthMonth, draft.salary, draft.contributionBp, draft.matchBp,
             draft.matchUpToBp, draft.pensionBp, draft.balance, b.data.now, draft.stopWorkMonth, draft.withdrawalAge, draft.retirementYears,
+            draft.contributionKind, draft.contributionMonthly,
         )
         put { r -> r.copy(people = (r.people + p).sortedBy { it.position }) }
         return ok(p)

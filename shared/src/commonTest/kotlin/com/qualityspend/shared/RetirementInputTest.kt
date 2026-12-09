@@ -3,6 +3,7 @@ package com.qualityspend.shared
 import com.qualityspend.shared.display.AmountVisibility
 import com.qualityspend.shared.display.RetirementDisplay
 import com.qualityspend.shared.fake.FakeQualitySpendData
+import com.qualityspend.shared.model.ContributionKind
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.RetirementInput
 import com.qualityspend.shared.model.RetirementMath
@@ -173,6 +174,46 @@ class RetirementInputTest {
     }
 
     @Test fun `match applies once something goes in`() {
-        assertEquals(listOf(false, false, false, true, true), listOf("", "0", "0.0", "abc", "3").map(RetirementDisplay::payMatchApplies))
+        val form = RetirementPayForm()
+        assertEquals(
+            listOf(false, false, false, true, true),
+            listOf("", "0", "0.0", "abc", "3").map { RetirementDisplay.payMatchApplies(form.copy(contributionText = it)) },
+        )
+        val amount = form.copy(contributionKind = ContributionKind.Amount, contributionText = "3")
+        assertEquals(
+            listOf(false, false, true, true),
+            listOf("", "0", "abc", "250").map { RetirementDisplay.payMatchApplies(amount.copy(contributionAmountText = it)) },
+        )
+    }
+
+    @Test fun `puts in as a monthly amount`() {
+        assertEquals(Money(41_250), RetirementInput.parseMonthly("$412.50"))
+        assertEquals(Money.ZERO, RetirementInput.parseMonthly(" "))
+        assertNull(RetirementInput.parseMonthly("-5"))
+        assertNull(RetirementInput.parseMonthly("10000000.01")) // over $10M a month
+        val amount = kelly.toDraft().copy(contributionKind = ContributionKind.Amount, contributionMonthly = Money(50_000))
+        assertEquals("\$102,948 · \$500 a month, employer 75% up to 4%", RetirementDisplay.payText(amount, AmountVisibility.Shown))
+        assertEquals("\$•••• · \$•••• a month, employer 75% up to 4%", RetirementDisplay.payText(amount, AmountVisibility.Hidden))
+        assertEquals("hidden, hidden a month, employer 75% up to 4%", RetirementDisplay.paySpoken(amount, AmountVisibility.Hidden))
+        assertEquals("\$102,948 · no contributions", RetirementDisplay.payText(amount.copy(contributionMonthly = Money.ZERO, pensionBp = 0), AmountVisibility.Shown))
+
+        // The form opens on the saved kind; switching keeps both texts and only the shown one is checked and saved.
+        val form = RetirementPayForm.from(amount)
+        assertEquals(ContributionKind.Amount, form.contributionKind)
+        assertEquals("500", form.contributionAmountText)
+        assertEquals("4", form.contributionText)
+        // $6,000 in, match on up to 4% of $102,948 ($4,117.92) at 75%.
+        assertEquals("\$9,088 a year goes in: \$6,000 contribution + \$3,088 match.", RetirementDisplay.paySummary(form))
+        assertEquals("\$4,200 a year goes in: \$2,400 contribution + \$1,800 match.", RetirementDisplay.paySummary(form.copy(contributionAmountText = "200")))
+        val (bad, none) = form.copy(contributionAmountText = "lots").validate()
+        assertNull(none)
+        assertEquals(RetirementInput.MONTHLY_PROBLEM, bad.contributionError)
+        // A wrong percent while the amount is shown doesn't block, and the saved percent stays.
+        val saved = form.copy(contributionText = "abc", contributionAmountText = "250").values()!!.applyTo(amount)
+        assertEquals(amount.copy(contributionMonthly = Money(25_000)), saved)
+        // Back to percent: the amount is kept.
+        val back = form.copy(contributionKind = ContributionKind.Percent).values()!!.applyTo(amount)
+        assertEquals(kelly.toDraft().copy(contributionMonthly = Money(50_000)), back)
+        assertNull(RetirementMath.problem(form.copy(contributionAmountText = "10,000,000").values()!!.applyTo(amount), today))
     }
 }

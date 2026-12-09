@@ -207,6 +207,9 @@ on-device math that the server's own rules share (`GoalMath`, `RetirementMath`) 
 computed with the shared `RetirementMath` as of the user's month. `Retirement.household()` / `chart()` return the server's
 values while they match the answers on screen and fall back to the same math on the device for an optimistic edit not
 yet refreshed, a returns-slider preview or the editors' and wizard's previews. The web app reads `projection` directly.
+"Puts in" is `contributionKind`: `percent` (`contributionBp` of salary) or `amount` (`contributionMonthlyCents` each
+month, × 12 a year; the match covers it up to `matchUpToBp` of salary). Monthly, not per paycheck: the calculator has
+no pay schedule. Both values are stored, so switching back restores the other; omitted on create = `percent`.
 
 **Goals (W0.5 gap 3)**: every goal DTO carries `derived` (`GoalDerivedDto`), filled by the server's single goal read
 (`goalViews`) with `SavingsGoalDto.withDerived(today, accountCanHold)` in `model/DerivedValuesMapping.kt`, i.e. the same

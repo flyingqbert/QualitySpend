@@ -925,7 +925,9 @@
             "balanceUpdatedAt": "2026-11-03T18:00:00Z",
             "stopWorkMonth": "2035-09",
             "withdrawalAge": 60,
-            "retirementYears": 40
+            "retirementYears": 40,
+            "contributionKind": "percent",
+            "contributionMonthlyCents": 0
           },
           {
             "id": "person-kelly",
@@ -941,7 +943,9 @@
             "balanceUpdatedAt": "2026-11-03T18:00:00Z",
             "stopWorkMonth": "2037-07",
             "withdrawalAge": 60,
-            "retirementYears": 40
+            "retirementYears": 40,
+            "contributionKind": "percent",
+            "contributionMonthlyCents": 0
           }
         ],
         "projection": {
@@ -1852,7 +1856,9 @@
             "balanceUpdatedAt": "2026-11-03T18:00:00Z",
             "stopWorkMonth": "2035-09",
             "withdrawalAge": 60,
-            "retirementYears": 40
+            "retirementYears": 40,
+            "contributionKind": "percent",
+            "contributionMonthlyCents": 0
           }
         ],
         "projection": {

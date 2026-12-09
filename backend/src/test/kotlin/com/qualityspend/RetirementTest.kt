@@ -161,6 +161,9 @@ class RetirementTest {
             matt.copy(withdrawalAge = 0),
             matt.copy(retirementYears = 0),
             matt.copy(retirementYears = 81),
+            matt.copy(contributionKind = "dollars"),
+            matt.copy(contributionKind = "amount", contributionMonthlyCents = -1),
+            matt.copy(contributionKind = "amount", contributionMonthlyCents = 1_000_000_001),
         )) {
             assertEquals(HttpStatusCode.BadRequest, c.post("/v1/retirement/people") { setBody(bad) }.status, bad.toString())
         }
@@ -177,6 +180,36 @@ class RetirementTest {
             HttpStatusCode.OK,
             c.patch("/v1/retirement/people/${m.id}") { setBody(UpdateRetirementPersonRequest(stopWorkMonth = "2020-01")) }.status,
         )
+    }
+
+    @Test fun `puts in can be a monthly amount, and switching back keeps the percent`() = services { _ ->
+        val c = clientFor("matt")
+        val k = c.add(kelly)
+        assertEquals("percent", k.contributionKind)
+        assertEquals(0, k.contributionMonthlyCents)
+
+        // $343.16 a month is 12 × Kelly's 4% of $102,948 a year: the same plan as the percent.
+        val percentPlan = c.retirement().projection!!
+        val amount: RetirementPersonDto = c.patch("/v1/retirement/people/${k.id}") {
+            setBody(UpdateRetirementPersonRequest(contributionKind = "amount", contributionMonthlyCents = 34_316))
+        }.body()
+        assertEquals("amount", amount.contributionKind)
+        assertEquals(34_316, amount.contributionMonthlyCents)
+        assertEquals(400, amount.contributionBp) // kept
+        val amountPlan = c.retirement().projection!!
+        // The match covers the amount up to 4% of salary: $4,117.92 a year in, $3,088.44 match.
+        assertEquals(411_792 + 308_844, amountPlan.people.single().yearlyContributionCents)
+        assertTrue(amountPlan.spendDownMonthly.beforeTaxCents in percentPlan.spendDownMonthly.beforeTaxCents - 5..percentPlan.spendDownMonthly.beforeTaxCents + 5)
+
+        // Above the cap only 4% of salary is matched.
+        c.patch("/v1/retirement/people/${k.id}") { setBody(UpdateRetirementPersonRequest(contributionMonthlyCents = 100_000)) }
+        assertEquals(1_200_000 + 308_844, c.retirement().projection!!.people.single().yearlyContributionCents)
+
+        // Back to percent: the 4% is still there, and the amount is kept for next time.
+        val back: RetirementPersonDto = c.patch("/v1/retirement/people/${k.id}") { setBody(UpdateRetirementPersonRequest(contributionKind = "percent")) }.body()
+        assertEquals(400, back.contributionBp)
+        assertEquals(100_000, back.contributionMonthlyCents)
+        assertEquals(percentPlan, c.retirement().projection)
     }
 
     @Test fun `other people's rows are 404`() = services { _ ->

@@ -1,5 +1,6 @@
 package com.qualityspend.shared.display
 
+import com.qualityspend.shared.model.ContributionKind
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.Retirement
 import com.qualityspend.shared.model.RetirementChart
@@ -142,31 +143,38 @@ object RetirementDisplay {
      * only; the wizard's review is an editor and stays Shown): "$•••• · 4%, …".
      */
     fun payText(d: RetirementPersonDraft, visibility: AmountVisibility): String =
-        "${visibility.text { dollars(d.salary) }} · ${contributionsText(d)}"
+        "${visibility.text { dollars(d.salary) }} · ${contributionsText(d) { visibility.text(it) }}"
 
     /** What screen readers say for [payText]: "$102,948, 4%, employer 75% up to 4%" (Hidden: "hidden, 4%, …"). */
     fun paySpoken(d: RetirementPersonDraft, visibility: AmountVisibility): String =
-        "${visibility.spoken { dollars(d.salary) }}, ${contributionsText(d)}"
+        "${visibility.spoken { dollars(d.salary) }}, ${contributionsText(d) { visibility.spoken(it) }}"
 
     /** What screen readers say for [balanceText]: the balance, or "hidden". */
     fun balanceSpoken(p: RetirementPerson, visibility: AmountVisibility): String = visibility.spoken { p.balance.format() }
 
-    private fun contributionsText(d: RetirementPersonDraft): String {
+    /** "4%" / "$500 a month" ([money] masks the amount when hidden), then the match and pension. */
+    private fun contributionsText(d: RetirementPersonDraft, money: (() -> String) -> String): String {
+        val putsIn = when (d.contributionKind) {
+            ContributionKind.Percent -> d.contributionBp.takeIf { it > 0 }?.let { percent(it) }
+            ContributionKind.Amount -> d.contributionMonthly.takeIf { it.cents > 0 }?.let { m -> "${money { m.formatShort() }} a month" }
+        }
         return when {
-            d.contributionBp == 0 && d.pensionBp == 0 -> "no contributions"
-            d.contributionBp == 0 -> "pension ${percent(d.pensionBp)}"
-            else -> "${percent(d.contributionBp)}, employer ${percent(d.matchBp)} up to ${percent(d.matchUpToBp)}" +
+            putsIn == null && d.pensionBp == 0 -> "no contributions"
+            putsIn == null -> "pension ${percent(d.pensionBp)}"
+            else -> "$putsIn, employer ${percent(d.matchBp)} up to ${percent(d.matchUpToBp)}" +
                 if (d.pensionBp > 0) ", pension ${percent(d.pensionBp)}" else ""
         }
     }
 
     /**
-     * Whether the employer match fields take input: not while "Puts in" is 0% (blank counts as 0), since a match of
-     * nothing adds nothing. While the contribution isn't a valid percent yet ("abc") they stay on. (Web uses it; Android
+     * Whether the employer match fields take input: not while "Puts in" is 0% or $0 (blank counts as 0), since a match
+     * of nothing adds nothing. While the contribution isn't valid yet ("abc") they stay on. (Web uses it; Android
      * hasn't adopted it yet.)
      */
-    fun payMatchApplies(contributionText: String): Boolean =
-        RetirementInput.parsePercent(contributionText, RetirementMath.PERCENT_MAX_BP) != 0
+    fun payMatchApplies(form: RetirementPayForm): Boolean = when (form.contributionKind) {
+        ContributionKind.Percent -> RetirementInput.parsePercent(form.contributionText, RetirementMath.PERCENT_MAX_BP) != 0
+        ContributionKind.Amount -> RetirementInput.parseMonthly(form.contributionAmountText) != Money.ZERO
+    }
 
     /** The live sum under the pay fields: "$7,206 a year goes in: $4,118 contribution + $3,088 match."; null while a field is wrong. */
     fun paySummary(form: RetirementPayForm): String? {

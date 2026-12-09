@@ -22,6 +22,20 @@ data class RetirementSettings(
     val taxRateBp: Int = RetirementMath.DEFAULT_TAX_BP,
 )
 
+/**
+ * How a person's own contribution is typed: a share of salary, or a fixed amount each month. Monthly, not per paycheck:
+ * the calculator only knows the yearly salary (no pay schedule), and a month is exact (× 12) without asking how often
+ * someone is paid.
+ */
+enum class ContributionKind(val wire: String) {
+    Percent("percent"),
+    Amount("amount");
+
+    companion object {
+        fun parse(s: String) = entries.firstOrNull { it.wire == s } ?: Percent
+    }
+}
+
 /** One person (at most [RetirementMath.MAX_PEOPLE]). Everything is typed in by hand. */
 data class RetirementPerson(
     val id: String,
@@ -31,7 +45,7 @@ data class RetirementPerson(
     val birthMonth: YearMonth,
     /** Yearly. */
     val salary: Money,
-    /** What the person puts in, of salary. */
+    /** What the person puts in, of salary (with [ContributionKind.Percent]; kept while [contributionKind] is Amount). */
     val contributionBp: Int,
     /** What the employer adds, of what the person puts in (10000 = dollar for dollar)... */
     val matchBp: Int,
@@ -47,6 +61,10 @@ data class RetirementPerson(
     val withdrawalAge: Int,
     /** How many years the money must last. */
     val retirementYears: Int,
+    /** Whether the person puts in [contributionBp] of salary or [contributionMonthly] each month. */
+    val contributionKind: ContributionKind = ContributionKind.Percent,
+    /** What the person puts in each month (with [ContributionKind.Amount]; kept while [contributionKind] is Percent). */
+    val contributionMonthly: Money = Money.ZERO,
 )
 
 /** Every answer about a person, for create and edit (the wizard and person settings). */
@@ -62,16 +80,19 @@ data class RetirementPersonDraft(
     val stopWorkMonth: YearMonth,
     val withdrawalAge: Int = RetirementMath.DEFAULT_WITHDRAWAL_AGE,
     val retirementYears: Int = RetirementMath.DEFAULT_RETIREMENT_YEARS,
+    val contributionKind: ContributionKind = ContributionKind.Percent,
+    val contributionMonthly: Money = Money.ZERO,
 )
 
 fun RetirementPerson.toDraft() = RetirementPersonDraft(
     name, birthMonth, salary, contributionBp, matchBp, matchUpToBp, pensionBp, balance, stopWorkMonth, withdrawalAge, retirementYears,
+    contributionKind, contributionMonthly,
 )
 
 /** This draft as a person not saved yet (the Add person wizard's projection): no id, balance dated [balanceUpdatedAt]. */
 fun RetirementPersonDraft.asPerson(position: Int = 0, balanceUpdatedAt: Instant = Instant.DISTANT_PAST) = RetirementPerson(
     "", position, name.trim(), birthMonth, salary, contributionBp, matchBp, matchUpToBp, pensionBp, balance, balanceUpdatedAt,
-    stopWorkMonth, withdrawalAge, retirementYears,
+    stopWorkMonth, withdrawalAge, retirementYears, contributionKind, contributionMonthly,
 )
 
 /** [draft] applied to this person (the repositories' optimistic copy). A new balance is stamped [now]. */
@@ -88,6 +109,8 @@ fun RetirementPerson.edited(draft: RetirementPersonDraft, now: Instant) = copy(
     stopWorkMonth = draft.stopWorkMonth,
     withdrawalAge = draft.withdrawalAge,
     retirementYears = draft.retirementYears,
+    contributionKind = draft.contributionKind,
+    contributionMonthly = draft.contributionMonthly,
 )
 
 data class Retirement(
@@ -236,6 +259,8 @@ object RetirementMath {
     const val MATCH_MAX_BP = 20_000
     /** $1B: salary and balance. */
     const val MAX_CENTS = 100_000_000_000L
+    /** $10M a month: a fixed contribution. */
+    const val MAX_MONTHLY_CENTS = 1_000_000_000L
     val MIN_BIRTH_MONTH = YearMonth(1900, 1)
 
     /** Excel FV(rate, nper, -pmt, -pv): end of period, fractional years allowed (as in the sheet). */
@@ -268,25 +293,40 @@ object RetirementMath {
 
     private fun ceilDiv(a: Int, b: Int): Int = -(-a).floorDiv(b)
 
-    /** Employer match is capped at what the person puts in: salary × min(contribution, matchUpTo) × match. */
-    fun yearlyContribution(p: RetirementPerson): RetirementContribution {
-        val r = rawContribution(p.salary, p.contributionBp, p.matchBp, p.matchUpToBp, p.pensionBp)
-        return RetirementContribution(r[0].money, r[1].money, r[2].money, (r[0] + r[1] + r[2]).money)
-    }
+    /**
+     * Employer match is capped at what the person puts in: salary × min(contribution, matchUpTo) × match. A monthly
+     * amount puts in 12 × that a year, and the match covers it up to matchUpTo of salary.
+     */
+    fun yearlyContribution(p: RetirementPerson): RetirementContribution =
+        yearlyContribution(p.salary, p.contributionKind, p.contributionBp, p.contributionMonthly, p.matchBp, p.matchUpToBp, p.pensionBp)
 
     /** The same for typed answers not saved yet (the pay editor's and the wizard's live sum). */
-    fun yearlyContribution(salary: Money, contributionBp: Int, matchBp: Int, matchUpToBp: Int, pensionBp: Int): RetirementContribution {
-        val r = rawContribution(salary, contributionBp, matchBp, matchUpToBp, pensionBp)
+    fun yearlyContribution(
+        salary: Money, kind: ContributionKind, contributionBp: Int, monthly: Money, matchBp: Int, matchUpToBp: Int, pensionBp: Int,
+    ): RetirementContribution {
+        val r = rawContribution(salary, kind, contributionBp, monthly, matchBp, matchUpToBp, pensionBp)
         return RetirementContribution(r[0].money, r[1].money, r[2].money, (r[0] + r[1] + r[2]).money)
     }
 
-    private fun rawContribution(salary: Money, contributionBp: Int, matchBp: Int, matchUpToBp: Int, pensionBp: Int): DoubleArray {
+    private fun rawContribution(p: RetirementPerson): DoubleArray =
+        rawContribution(p.salary, p.contributionKind, p.contributionBp, p.contributionMonthly, p.matchBp, p.matchUpToBp, p.pensionBp)
+
+    private fun rawContribution(
+        salary: Money, kind: ContributionKind, contributionBp: Int, monthly: Money, matchBp: Int, matchUpToBp: Int, pensionBp: Int,
+    ): DoubleArray {
         val s = salary.cents.toDouble()
-        return doubleArrayOf(
-            s * contributionBp.rate,
-            s * min(contributionBp, matchUpToBp).rate * matchBp.rate,
-            s * pensionBp.rate,
-        )
+        return when (kind) {
+            // Kept exactly as the sheet computes it (to the cent).
+            ContributionKind.Percent -> doubleArrayOf(
+                s * contributionBp.rate,
+                s * min(contributionBp, matchUpToBp).rate * matchBp.rate,
+                s * pensionBp.rate,
+            )
+            ContributionKind.Amount -> {
+                val you = monthly.cents * 12.0
+                doubleArrayOf(you, min(you, s * matchUpToBp.rate) * matchBp.rate, s * pensionBp.rate)
+            }
+        }
     }
 
     fun project(p: RetirementPerson, settings: RetirementSettings, today: YearMonth): RetirementProjection =
@@ -355,6 +395,7 @@ object RetirementMath {
         d.balance.cents !in 0..MAX_CENTS -> "Check the balance."
         d.contributionBp !in 0..PERCENT_MAX_BP || d.matchUpToBp !in 0..PERCENT_MAX_BP || d.pensionBp !in 0..PERCENT_MAX_BP ||
             d.matchBp !in 0..MATCH_MAX_BP -> "Check the contribution percentages."
+        d.contributionMonthly.cents !in 0..MAX_MONTHLY_CENTS -> "Check the monthly contribution."
         d.stopWorkMonth < d.birthMonth || d.stopWorkMonth > turns(d.birthMonth, WITHDRAWAL_AGE_MAX) -> "Check the stop date."
         d.withdrawalAge !in WITHDRAWAL_AGE_MIN..WITHDRAWAL_AGE_MAX -> "Withdrawals can start at ages $WITHDRAWAL_AGE_MIN to $WITHDRAWAL_AGE_MAX."
         d.retirementYears !in 1..RETIREMENT_YEARS_MAX -> "The money can last 1 to $RETIREMENT_YEARS_MAX years."
@@ -422,7 +463,7 @@ object RetirementMath {
         val turns = turns(p.birthMonth, p.withdrawalAge)
         val withdrawal = maxOf(turns, stopped)
         val yearsWaiting = max(0.0, yearsBetween(stopped, turns))
-        val c = rawContribution(p.salary, p.contributionBp, p.matchBp, p.matchUpToBp, p.pensionBp).sum()
+        val c = rawContribution(p).sum()
         val balance = p.balance.cents.toDouble()
         val atStop = fv(before, yearsWorking, 0.0, balance) + fv(before, yearsWorking, c, 0.0)
         val atWithdrawal = fv(before, yearsWaiting, 0.0, atStop)

@@ -78,6 +78,8 @@ object RetirementWizard {
             birthMonth = birth,
             salary = pay?.salary ?: Money.ZERO,
             contributionBp = pay?.contributionBp ?: 0,
+            contributionKind = a.pay.contributionKind,
+            contributionMonthly = pay?.contributionMonthly ?: Money.ZERO,
             matchBp = pay?.matchBp ?: 0,
             matchUpToBp = pay?.matchUpToBp ?: 0,
             pensionBp = pay?.pensionBp ?: 0,

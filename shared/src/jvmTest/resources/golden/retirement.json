@@ -19,7 +19,9 @@
       "balanceUpdatedAt": "2026-11-03T16:00:00Z",
       "stopWorkMonth": "2027-03",
       "withdrawalAge": 67,
-      "retirementYears": 3
+      "retirementYears": 3,
+      "contributionKind": "percent",
+      "contributionMonthlyCents": 0
     }
   ],
   "projection": {

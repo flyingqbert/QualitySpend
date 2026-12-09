@@ -904,7 +904,9 @@ data class UpdateRetirementSettingsRequest(
 
 /**
  * One person. Months are "YYYY-MM"; rates are basis points of salary ([matchBp]: of what the person puts in, on
- * contributions up to [matchUpToBp] of salary). [balanceUpdatedAt] is an ISO instant.
+ * contributions up to [matchUpToBp] of salary). [balanceUpdatedAt] is an ISO instant. [contributionKind] is "percent"
+ * (puts in [contributionBp] of salary) or "amount" (puts in [contributionMonthlyCents] each month); the other value is
+ * kept, so switching back restores it.
  */
 @Serializable
 data class RetirementPersonDto(
@@ -923,6 +925,8 @@ data class RetirementPersonDto(
     val stopWorkMonth: String,
     val withdrawalAge: Int,
     val retirementYears: Int,
+    val contributionKind: String = "percent",
+    val contributionMonthlyCents: Long = 0,
 )
 
 /** POST /v1/retirement/people. A third person is a 400 ("Two people max"). */
@@ -939,6 +943,9 @@ data class CreateRetirementPersonRequest(
     val stopWorkMonth: String,
     val withdrawalAge: Int,
     val retirementYears: Int,
+    /** "percent" | "amount". */
+    val contributionKind: String = "percent",
+    val contributionMonthlyCents: Long = 0,
 )
 
 /**
@@ -967,6 +974,9 @@ data class RetirementPreviewPersonDto(
     val stopWorkMonth: String? = null,
     val withdrawalAge: Int? = null,
     val retirementYears: Int? = null,
+    /** "percent" | "amount". */
+    val contributionKind: String? = null,
+    val contributionMonthlyCents: Long? = null,
 )
 
 /** PATCH /v1/retirement/people/{id}: only the fields that change. Sending [balanceCents] (even unchanged) stamps balanceUpdatedAt. */
@@ -983,6 +993,9 @@ data class UpdateRetirementPersonRequest(
     val stopWorkMonth: String? = null,
     val withdrawalAge: Int? = null,
     val retirementYears: Int? = null,
+    /** "percent" | "amount". */
+    val contributionKind: String? = null,
+    val contributionMonthlyCents: Long? = null,
 )
 
 // ---------- Family ----------

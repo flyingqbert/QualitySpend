@@ -3,6 +3,7 @@ package com.qualityspend.shared
 import com.qualityspend.shared.display.AmountVisibility
 import com.qualityspend.shared.display.RetirementDisplay
 import com.qualityspend.shared.fake.FakeQualitySpendData
+import com.qualityspend.shared.model.ContributionKind
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.RetirementMath
 import com.qualityspend.shared.model.RetirementPhase
@@ -83,6 +84,29 @@ class RetirementMathTest {
         assertEquals(Money.dollars(2_000), y.match) // not 6%: only 2% goes in
         assertEquals(Money.dollars(1_000), y.pension)
         assertEquals(Money.dollars(5_000), y.total)
+    }
+
+    @Test fun `a monthly amount puts in 12 times it, matched up to the cap's share of salary`() {
+        val p = kelly.copy(
+            salary = Money.dollars(100_000), contributionKind = ContributionKind.Amount, contributionMonthly = Money.dollars(250),
+            contributionBp = 9_000, matchBp = 5_000, matchUpToBp = 600, pensionBp = 100,
+        )
+        val y = RetirementMath.yearlyContribution(p)
+        assertEquals(Money.dollars(3_000), y.you) // the kept 90% doesn't count
+        assertEquals(Money.dollars(1_500), y.match)
+        assertEquals(Money.dollars(1_000), y.pension)
+        // Over the cap: $12,000 in, match on 6% of $100,000 only.
+        val over = RetirementMath.yearlyContribution(p.copy(contributionMonthly = Money.dollars(1_000)))
+        assertEquals(Money.dollars(12_000), over.you)
+        assertEquals(Money.dollars(3_000), over.match)
+        // The same yearly amount as a percent projects the same plan (to a cent of float noise).
+        val asAmount = kelly.copy(contributionKind = ContributionKind.Amount, contributionMonthly = Money(34_316))
+        val a = RetirementMath.project(asAmount, rates(700, 500), today)
+        val b = RetirementMath.project(kelly, rates(700, 500), today)
+        assertEquals(b.yearlyContribution, a.yearlyContribution)
+        assertTrue(kotlin.math.abs(a.atWithdrawal.cents - b.atWithdrawal.cents) <= 1)
+        // Checked like the server: $10M a month at most.
+        assertEquals("Check the monthly contribution.", RetirementMath.problem(asAmount.copy(contributionMonthly = Money(1_000_000_001)).toDraft(), today))
     }
 
     @Test fun `0 percent returns, nothing grows and spend it down is an even split`() {
@@ -251,7 +275,7 @@ class RetirementMathTest {
         assertEquals(63, RetirementMath.earliestWithdrawalAge(YearMonth(1981, 7), YearMonth(2043, 8)))
         assertEquals(62, RetirementMath.earliestWithdrawalAge(YearMonth(1981, 7), YearMonth(2043, 1)))
         // Typed answers: Kelly's $102,948 at 4% with a 75% match up to 4% is $7,206 a year.
-        val c = RetirementMath.yearlyContribution(Money.dollars(102_948), 400, 7_500, 400, 0)
+        val c = RetirementMath.yearlyContribution(Money.dollars(102_948), ContributionKind.Percent, 400, Money.ZERO, 7_500, 400, 0)
         assertEquals(RetirementMath.yearlyContribution(kelly), c)
         assertEquals("\$7,206", RetirementDisplay.dollars(c.total))
     }

@@ -3236,6 +3236,12 @@ components:
         retirementYears:
           type: integer
           format: int32
+        contributionKind:
+          type: string
+        contributionMonthlyCents:
+          type: integer
+          format: int64
+          description: Integer cents.
     CreatedInviteDto:
       type: object
       required: [id, email, code, joinUrl, expiresAt]
@@ -3780,7 +3786,7 @@ components:
           description: Integer cents.
     RetirementPersonDto:
       type: object
-      required: [id, position, name, birthMonth, salaryCents, contributionBp, matchBp, matchUpToBp, pensionBp, balanceCents, balanceUpdatedAt, stopWorkMonth, withdrawalAge, retirementYears]
+      required: [id, position, name, birthMonth, salaryCents, contributionBp, matchBp, matchUpToBp, pensionBp, balanceCents, balanceUpdatedAt, stopWorkMonth, withdrawalAge, retirementYears, contributionKind, contributionMonthlyCents]
       properties:
         id:
           type: string
@@ -3825,6 +3831,12 @@ components:
         retirementYears:
           type: integer
           format: int32
+        contributionKind:
+          type: string
+        contributionMonthlyCents:
+          type: integer
+          format: int64
+          description: Integer cents.
     RetirementPersonProjectionDto:
       type: object
       required: [personId, yearsWorking, yearsWaiting, retirementYears, stopMonth, withdrawalMonth, endMonth, stopAge, withdrawalStartAge, endAge, yearlyContributionCents, atStopWorkCents, atWithdrawalCents, parts, spendDownYearlyCents, keepPrincipalYearlyCents, withdrawalStartYear]
@@ -3931,6 +3943,12 @@ components:
         retirementYears:
           type: [integer, "null"]
           format: int32
+        contributionKind:
+          type: [string, "null"]
+        contributionMonthlyCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
     RetirementPreviewRequest:
       type: object
       properties:
@@ -4418,6 +4436,12 @@ components:
         retirementYears:
           type: [integer, "null"]
           format: int32
+        contributionKind:
+          type: [string, "null"]
+        contributionMonthlyCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
     UpdateRetirementSettingsRequest:
       type: object
       properties:

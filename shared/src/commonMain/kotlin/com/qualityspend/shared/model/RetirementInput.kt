@@ -13,6 +13,7 @@ object RetirementInput {
     const val MAX_AGE_YEARS = 100
 
     const val AMOUNT_PROBLEM = "Enter an amount."
+    const val MONTHLY_PROBLEM = "Enter an amount up to $10,000,000 a month."
     const val BIRTH_PROBLEM = "Pick the birth month."
 
     /** How long the money lasts: the quick picks (the years editor and the wizard), plus a stepper for any number. */
@@ -34,6 +35,10 @@ object RetirementInput {
     /** A typed amount (salary, balance): "$1,050,000.25" → cents, within 0..$1B; null when it isn't one (or is blank). */
     fun parseAmount(text: String): Money? =
         text.takeIf { it.isNotBlank() }?.let(Money::parse)?.takeIf { it.cents in 0..RetirementMath.MAX_CENTS }
+
+    /** A typed monthly contribution ("500", "$412.50") within 0..$10M; blank is $0 (like the optional percent fields). */
+    fun parseMonthly(text: String): Money? =
+        if (text.isBlank()) Money.ZERO else Money.parse(text)?.takeIf { it.cents in 0..RetirementMath.MAX_MONTHLY_CENTS }
 
     /**
      * A typed percent in basis points ("4" → 400, "2.5" → 250, "7%" → 700) within 0..[maxBp]; null when it isn't one.
@@ -96,7 +101,11 @@ object RetirementInput {
     }
 }
 
-/** Pay and contributions as typed, with an error sentence per field once [validate] ran. */
+/**
+ * Pay and contributions as typed, with an error sentence per field once [validate] ran. "Puts in" is either a percent
+ * of pay ([contributionText]) or a monthly amount ([contributionAmountText]), per [contributionKind]; the other one
+ * keeps what it had, so switching back and forth loses nothing. [contributionError] is the shown one's.
+ */
 data class RetirementPayForm(
     val salaryText: String = "",
     val contributionText: String = "",
@@ -108,11 +117,17 @@ data class RetirementPayForm(
     val matchError: String? = null,
     val matchUpToError: String? = null,
     val pensionError: String? = null,
+    val contributionKind: ContributionKind = ContributionKind.Percent,
+    val contributionAmountText: String = "",
 ) {
     /** The typed values, or null while one of them isn't valid. */
     fun values(): RetirementPay? = RetirementPay(
         RetirementInput.parseAmount(salaryText) ?: return null,
-        RetirementInput.parsePercent(contributionText, RetirementMath.PERCENT_MAX_BP) ?: return null,
+        contributionKind,
+        RetirementInput.parsePercent(contributionText, RetirementMath.PERCENT_MAX_BP)
+            ?: if (contributionKind == ContributionKind.Percent) return null else 0,
+        RetirementInput.parseMonthly(contributionAmountText)
+            ?: if (contributionKind == ContributionKind.Amount) return null else Money.ZERO,
         RetirementInput.parsePercent(matchText, RetirementMath.MATCH_MAX_BP) ?: return null,
         RetirementInput.parsePercent(matchUpToText, RetirementMath.PERCENT_MAX_BP) ?: return null,
         RetirementInput.parsePercent(pensionText, RetirementMath.PERCENT_MAX_BP) ?: return null,
@@ -123,7 +138,10 @@ data class RetirementPayForm(
         fun pct(text: String, max: Int) = if (RetirementInput.parsePercent(text, max) == null) RetirementInput.percentProblem(max) else null
         val checked = copy(
             salaryError = if (RetirementInput.parseAmount(salaryText) == null) RetirementInput.AMOUNT_PROBLEM else null,
-            contributionError = pct(contributionText, RetirementMath.PERCENT_MAX_BP),
+            contributionError = when (contributionKind) {
+                ContributionKind.Percent -> pct(contributionText, RetirementMath.PERCENT_MAX_BP)
+                ContributionKind.Amount -> if (RetirementInput.parseMonthly(contributionAmountText) == null) RetirementInput.MONTHLY_PROBLEM else null
+            },
             matchError = pct(matchText, RetirementMath.MATCH_MAX_BP),
             matchUpToError = pct(matchUpToText, RetirementMath.PERCENT_MAX_BP),
             pensionError = pct(pensionText, RetirementMath.PERCENT_MAX_BP),
@@ -135,6 +153,8 @@ data class RetirementPayForm(
         fun from(d: RetirementPersonDraft) = RetirementPayForm(
             salaryText = RetirementInput.amountText(d.salary),
             contributionText = RetirementInput.percentText(d.contributionBp),
+            contributionKind = d.contributionKind,
+            contributionAmountText = RetirementInput.amountText(d.contributionMonthly),
             matchText = RetirementInput.percentText(d.matchBp),
             matchUpToText = RetirementInput.percentText(d.matchUpToBp),
             pensionText = RetirementInput.percentText(d.pensionBp),
@@ -142,8 +162,28 @@ data class RetirementPayForm(
     }
 }
 
-data class RetirementPay(val salary: Money, val contributionBp: Int, val matchBp: Int, val matchUpToBp: Int, val pensionBp: Int) {
-    fun applyTo(d: RetirementPersonDraft) =
-        d.copy(salary = salary, contributionBp = contributionBp, matchBp = matchBp, matchUpToBp = matchUpToBp, pensionBp = pensionBp)
-    val contribution: RetirementContribution get() = RetirementMath.yearlyContribution(salary, contributionBp, matchBp, matchUpToBp, pensionBp)
+/**
+ * Valid pay answers. Only the [contributionKind] value is used; the other one is what was typed in its field (0 when
+ * that isn't valid), and [applyTo] leaves the draft's own there.
+ */
+data class RetirementPay(
+    val salary: Money,
+    val contributionKind: ContributionKind,
+    val contributionBp: Int,
+    val contributionMonthly: Money,
+    val matchBp: Int,
+    val matchUpToBp: Int,
+    val pensionBp: Int,
+) {
+    fun applyTo(d: RetirementPersonDraft) = d.copy(
+        salary = salary,
+        contributionKind = contributionKind,
+        contributionBp = if (contributionKind == ContributionKind.Percent) contributionBp else d.contributionBp,
+        contributionMonthly = if (contributionKind == ContributionKind.Amount) contributionMonthly else d.contributionMonthly,
+        matchBp = matchBp,
+        matchUpToBp = matchUpToBp,
+        pensionBp = pensionBp,
+    )
+    val contribution: RetirementContribution
+        get() = RetirementMath.yearlyContribution(salary, contributionKind, contributionBp, contributionMonthly, matchBp, matchUpToBp, pensionBp)
 }

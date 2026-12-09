@@ -1369,6 +1369,12 @@ export interface components {
             withdrawalAge: number;
             /** Format: int32 */
             retirementYears: number;
+            contributionKind?: string;
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            contributionMonthlyCents?: number;
         };
         CreatedInviteDto: {
             id: string;
@@ -1724,6 +1730,12 @@ export interface components {
             withdrawalAge: number;
             /** Format: int32 */
             retirementYears: number;
+            contributionKind: string;
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            contributionMonthlyCents: number;
         };
         RetirementPersonProjectionDto: {
             personId: string;
@@ -1817,6 +1829,12 @@ export interface components {
             withdrawalAge?: number | null;
             /** Format: int32 */
             retirementYears?: number | null;
+            contributionKind?: string | null;
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            contributionMonthlyCents?: number | null;
         };
         RetirementPreviewRequest: {
             settings?: components["schemas"]["UpdateRetirementSettingsRequest"] | null;
@@ -2122,6 +2140,12 @@ export interface components {
             withdrawalAge?: number | null;
             /** Format: int32 */
             retirementYears?: number | null;
+            contributionKind?: string | null;
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            contributionMonthlyCents?: number | null;
         };
         UpdateRetirementSettingsRequest: {
             /**
