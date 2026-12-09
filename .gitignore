@@ -21,3 +21,5 @@ DerivedData/
 # Node (web/)
 node_modules/
 .next/
+.env.*
+!.env.example
