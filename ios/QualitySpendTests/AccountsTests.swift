@@ -136,3 +136,57 @@ final class AccountsTests: XCTestCase {
         XCTAssertGreaterThan(m.state.categoriesCount ?? 0, 0)
     }
 }
+
+/// I5: Plaid Link (link token → Link → exchange / re-auth complete) with the stub opener against FakeBackend.
+@MainActor
+final class PlaidLinkTests: XCTestCase {
+    private var app: AppContainer!
+    private var stub: StubPlaidLinkOpener!
+
+    override func setUp() async throws {
+        app = AppContainer.fake()
+        stub = StubPlaidLinkOpener()
+        app.plaid.opener = stub
+    }
+
+    private func connections() -> [Connection] { (app.repos.connections.connections.value.value as? [Connection]) ?? [] }
+
+    func testLinkingABankExchangesThePublicTokenAndSaysSo() async throws {
+        _ = try await app.repos.connections.refresh()
+        let before = connections().count
+        app.plaid.link()
+        XCTAssertEqual(app.plaid.preparing, .newAccount)
+        try await waitUntil { self.app.toasts.message?.hasPrefix("Linked First Platypus Bank.") == true }
+        XCTAssertNil(app.plaid.preparing)
+        XCTAssertEqual(stub.openedTokens.count, 1)
+        try await waitUntil { self.connections().count == before + 1 }
+    }
+
+    func testFixingAConnectionCompletesReauth() async throws {
+        _ = try await app.repos.connections.refresh()
+        let reauth = try XCTUnwrap(connections().first { $0.status == .needsReauth })
+        app.plaid.fix(reauth.id)
+        XCTAssertEqual(app.plaid.preparing, .fix(reauth.id))
+        try await waitUntil { self.app.toasts.message == "Connection fixed. Syncing resumes on every device." }
+        try await waitUntil { self.connections().first { $0.id == reauth.id }?.status == .connected }
+    }
+
+    func testClosingLinkSaysNothingAndAFailureSaysWhy() async throws {
+        stub.outcome = .exited(nil)
+        app.plaid.link()
+        try await waitUntil { self.stub.openedTokens.count == 1 }
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertNil(app.toasts.message)
+        stub.outcome = .exited("The bank is down. Try again later.")
+        app.plaid.link()
+        try await waitUntil { self.app.toasts.message == "The bank is down. Try again later." }
+    }
+
+    func testOverviewFixOpensPlaid() async throws {
+        let m = OverviewModel(app: app)
+        _ = try await app.repos.connections.refresh()
+        let reauth = try XCTUnwrap(connections().first { $0.status == .needsReauth })
+        m.fix(reauth.id)
+        try await waitUntil { self.stub.openedTokens.count == 1 }
+    }
+}

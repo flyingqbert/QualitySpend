@@ -14,6 +14,8 @@ final class AppContainer {
     private(set) var shell: AppShellModel
     /// The server this run talks to (Debug can override it on the dev sign-in sheet).
     private(set) var baseUrl: String
+    /// Plaid Link (link a bank, Fix connection), shared by Overview and Accounts.
+    private(set) var plaid: PlaidLinkController!
 
     private init(prefs: AppPreferences, auth: AuthManager, baseUrl: String, fake: FakeBackend?) {
         self.prefs = prefs
@@ -29,6 +31,10 @@ final class AppContainer {
         self.session = SessionController(auth: auth, session: repos.session)
         self.shell = AppShellModel(transactions: repos.transactions, connections: repos.connections)
         session.start()
+        plaid = PlaidLinkController(
+            connections: { [unowned self] in self.repos.connections }, toasts: toasts,
+            opener: fake == nil ? LinkKitOpener() : StubPlaidLinkOpener()
+        )
     }
 
     /// The real app: Firebase when configured, the build's server (or the Debug override).

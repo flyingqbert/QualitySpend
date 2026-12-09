@@ -67,6 +67,8 @@ struct AccountsUiState {
     var syncRows: [SyncRowModel] = []
     var syncingAll = false
     var syncingItemId: String?
+    /// Plaid Link getting ready (set by the screen from the app's controller).
+    var preparingLink: LinkTarget?
     var rulesCount: Int?
     var categoriesCount: Int?
     var devices: DeviceListDisplay?
@@ -106,6 +108,7 @@ final class AccountsModel {
     private let toasts: ToastCenter
     private let prefs: AppPreferences
     private let session: SessionController
+    private let plaid: PlaidLinkController
     private var peeking: AccountsPeek?
     private var peekTimer: Task<Void, Never>?
     private var collapsedGroups: Set<String>
@@ -115,6 +118,7 @@ final class AccountsModel {
         toasts = app.toasts
         prefs = app.prefs
         session = app.session
+        plaid = app.plaid
         collapsedGroups = app.prefs.collapsedAccountGroups
         local.banksExpanded = app.prefs.banksExpanded(BanksScreen.accounts.id)
         local.hideBalances = app.prefs.hideBalances
@@ -261,8 +265,8 @@ final class AccountsModel {
         }
     }
 
-    func link() { toasts.show(OverviewModel.plaidLater) }
-    func fix(_ id: String) { toasts.show(OverviewModel.plaidLater) }
+    func link() { plaid.link() }
+    func fix(_ id: String) { plaid.fix(id) }
 
     func toggleBanks() {
         let open = !local.banksExpanded

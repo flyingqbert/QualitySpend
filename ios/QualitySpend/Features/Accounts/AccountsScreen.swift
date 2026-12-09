@@ -61,9 +61,17 @@ struct AccountsScreen: View {
     @Bindable var model: AccountsModel
     @State private var destination: AccountsDestination?
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(AppContainer.self) private var app
+
+    /// The model's state plus which Plaid Link is getting ready (the app's controller).
+    private var screenState: AccountsUiState {
+        var s = model.state
+        s.preparingLink = app.plaid.preparing
+        return s
+    }
 
     var body: some View {
-        let s = model.state
+        let s = screenState
         AccountsContent(state: s, actions: AccountsActions(model, navigate: { destination = $0 }))
             .navigationDestination(item: $destination) { d in
                 switch d {
@@ -160,7 +168,7 @@ struct AccountsContent: View {
                     Text("Link your bank").qsStyle(QsType.cardTitle).foregroundStyle(QsColors.ink)
                     Text("QualitySpend reads purchases through Plaid. Linked once for your whole account: your other devices see it automatically.")
                         .qsStyle(QsType.small).foregroundStyle(QsColors.muted)
-                    QsPrimaryButton(text: "Link a bank", icon: .bank, action: actions.link)
+                    QsPrimaryButton(text: "Link a bank", icon: .bank, loading: state.preparingLink == .newAccount, loadingText: "Opening Plaid…", action: actions.link)
                 }
             } else {
                 EmptyState(title: "No bank linked yet", message: "\(state.ownerName) links banks for the family. Purchases show here once they do.", icon: .bank)
@@ -183,7 +191,7 @@ struct AccountsContent: View {
 
     private var linkAnother: some View {
         VStack(alignment: .leading, spacing: QsSpacing.s) {
-            QsSecondaryButton(text: "Link another account", icon: .plus, action: actions.link)
+            QsSecondaryButton(text: "Link another account", icon: .plus, loading: state.preparingLink == .newAccount, loadingText: "Opening Plaid…", action: actions.link)
             HelperText(text: "Linked once for your whole account — your other devices see it automatically.")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -210,7 +218,7 @@ private struct BanksCard: View {
                 let pinned = Set(banks.pinned.map(\.id))
                 ForEach(state.syncRows.filter { pinned.contains($0.id) }, id: \.id) { row in
                     QsDivider()
-                    SyncRow(row: row, onFix: banks.showFix ? { actions.fix(row.id) } : nil, pinned: true)
+                    SyncRow(row: row, fixing: state.preparingLink == .fix(row.id), onFix: banks.showFix ? { actions.fix(row.id) } : nil, pinned: true)
                 }
                 if banks.ownerNoteCount > 0 {
                     QsDivider()
@@ -252,7 +260,7 @@ struct ConnectionCardContent: View {
             if card.needsReauth {
                 ConnectionStatusText(state: .needsReauth, detail: card.detail)
                 if state.canManageBanks {
-                    QsPrimaryButton(text: "Fix connection", size: .medium, accessibilityLabel: "Fix connection for \(card.name)") { actions.fix(card.id) }
+                    QsPrimaryButton(text: "Fix connection", size: .medium, loading: state.preparingLink == .fix(card.id), loadingText: "Opening Plaid…", accessibilityLabel: "Fix connection for \(card.name)") { actions.fix(card.id) }
                 } else {
                     Text("\(state.ownerName) can reconnect it in Accounts.").qsStyle(QsType.caption).foregroundStyle(QsColors.ink)
                 }

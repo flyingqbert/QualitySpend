@@ -24,10 +24,11 @@ struct OverviewRoute: View {
 /// m-home.
 struct OverviewScreen: View {
     @Bindable var model: OverviewModel
+    @Environment(AppContainer.self) private var app
     @State private var openTransaction: String?
 
     var body: some View {
-        OverviewContent(state: model.state, actions: .init(model))
+        OverviewContent(state: { var s = model.state; s.preparingLink = app.plaid.preparing; return s }(), actions: .init(model))
             .sheet(isPresented: Binding(get: { model.state.monthPickerOpen }, set: { if !$0 { model.closeMonthPicker() } })) {
                 MonthPickerSheet(state: model.state, onPick: model.pickMonth, onClose: model.closeMonthPicker)
             }
@@ -108,7 +109,7 @@ struct OverviewContent: View {
             if let stale = state.staleError { InlineErrorBanner(message: stale, onRetry: actions.retry) }
             // A paused connection is the most urgent thing here: first, with the fix one tap away.
             ForEach(state.reauth, id: \.id) { conn in
-                ReauthCard(row: conn, ownerName: state.ownerName, onFix: state.canManageBanks ? { actions.fix(conn.id) } : nil)
+                ReauthCard(row: conn, ownerName: state.ownerName, onFix: state.canManageBanks ? { actions.fix(conn.id) } : nil, fixing: state.preparingLink == .fix(conn.id))
             }
             if let summary = state.summary {
                 SummaryCard(summary: summary, link: state.spentLink, onOpenLink: actions.openSpentLink)
@@ -209,6 +210,7 @@ struct ReauthCard: View {
     let row: SyncRowModel
     let ownerName: String
     let onFix: (() -> Void)?
+    var fixing = false
 
     var body: some View {
         QsCard(spacing: QsSpacing.m) {
@@ -225,7 +227,7 @@ struct ReauthCard: View {
             }
             .accessibilityElement(children: .combine)
             if let onFix {
-                QsPrimaryButton(text: "Fix connection", loadingText: "Opening Plaid…", accessibilityLabel: OverviewDisplay.shared.fixA11y(connectionName: row.title), action: onFix)
+                QsPrimaryButton(text: "Fix connection", loading: fixing, loadingText: "Opening Plaid…", accessibilityLabel: OverviewDisplay.shared.fixA11y(connectionName: row.title), action: onFix)
             } else {
                 Text("\(ownerName) can reconnect it in Accounts.").qsStyle(QsType.caption).foregroundStyle(QsColors.ink)
             }
@@ -285,7 +287,7 @@ struct SyncCard: View {
                     let pinned = Set(banks.pinned.map(\.id))
                     ForEach(state.connections.filter { pinned.contains($0.id) }, id: \.id) { conn in
                         QsDivider()
-                        SyncRow(row: conn, onFix: state.canManageBanks ? { actions.fix(conn.id) } : nil, pinned: true)
+                        SyncRow(row: conn, fixing: state.preparingLink == .fix(conn.id), onFix: state.canManageBanks ? { actions.fix(conn.id) } : nil, pinned: true)
                     }
                     if banks.ownerNoteCount > 0 {
                         QsDivider()
@@ -300,7 +302,7 @@ struct SyncCard: View {
                     .accessibilityLabel("Manage banks in Accounts")
             } else {
                 ForEach(Array(state.connections.enumerated()), id: \.element.id) { i, conn in
-                    SyncRow(row: conn, onFix: state.canManageBanks ? { actions.fix(conn.id) } : nil, onOpen: actions.openAccounts)
+                    SyncRow(row: conn, fixing: state.preparingLink == .fix(conn.id), onFix: state.canManageBanks ? { actions.fix(conn.id) } : nil, onOpen: actions.openAccounts)
                     if i < state.connections.count - 1 { QsDivider() }
                 }
             }

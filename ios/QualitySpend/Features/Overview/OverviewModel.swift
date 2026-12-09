@@ -37,6 +37,8 @@ struct OverviewUiState {
     var canJoinFamily = false
     var isMember = false
     var ownerName = "The family's owner"
+    /// Plaid Link getting ready for this bank (its Fix says "Opening Plaid…"); set by the screen from the app's controller.
+    var preparingLink: LinkTarget?
 
     var noConnections: Bool { summary != nil && connections.isEmpty }
     var reauth: [SyncRowModel] { connections.filter { $0.state == .needsReauth } }
@@ -86,6 +88,7 @@ final class OverviewModel {
     private let toasts: ToastCenter
     private let prefs: AppPreferences
     private let router: AppRouter
+    private let plaid: PlaidLinkController
     private var month: Kotlinx_datetimeYearMonth
     private var source: Loadable<Overview>
     private var me: Me?
@@ -99,6 +102,7 @@ final class OverviewModel {
         toasts = app.toasts
         prefs = app.prefs
         router = app.router
+        plaid = app.plaid
         let m = app.repos.clock.currentMonth()
         month = m
         source = app.repos.overview.overview(month: m).value
@@ -196,9 +200,8 @@ final class OverviewModel {
     }
 
     /// Plaid Link arrives on iPhone with Accounts (I5).
-    func linkBank() { toasts.show(Self.plaidLater) }
-    func fix(_ id: String) { toasts.show(Self.plaidLater) }
-    static let plaidLater = "Linking and fixing banks comes to iPhone soon. Use the Android app or the website for now."
+    func linkBank() { plaid.link() }
+    func fix(_ id: String) { plaid.fix(id) }
 
     func openRecent() {
         let pager = recentPager ?? repos.transactions.pager(filter: TransactionFilter(month: nil, from: nil, to: nil, categoryId: nil, accountId: nil, labelId: nil, needsReview: nil, pending: nil, search: nil, overviewOnly: true, pageSize: 50))
