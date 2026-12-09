@@ -42,42 +42,14 @@ import com.qualityspend.shared.display.AccountsDisplay
 import com.qualityspend.shared.display.BankLogoModel
 import com.qualityspend.shared.display.BanksSummary
 import com.qualityspend.shared.display.toRowModel
+import com.qualityspend.shared.display.monthSummary
+import com.qualityspend.shared.display.syncRows
+import com.qualityspend.shared.display.toOverviewRow
 
-/** Month header card (m-home "Spent in November"). */
-@Immutable
-data class MonthSummaryModel(
-    /** "November" */
-    val monthName: String,
-    /** "2 days left", null for past months. */
-    val daysLeft: String?,
-    /** "$2,219.36" */
-    val totalSpent: String,
-    /** "total, incl. $34.99 uncategorized" */
-    val totalCaption: String,
-    /** "$2,184.37" */
-    val budgetSpent: String,
-    /** "of $2,800 · 78%" */
-    val budgetOf: String,
-    /** "$615.63 left" / "Over by $12.00" */
-    val left: String,
-    val over: Boolean,
-    val progress: Float,
-    val percent: Int,
-    /** False when no category has a budget: the card shows only the total spent (no bar or budget line). */
-    val hasBudget: Boolean = true,
-)
+/** Month header card (m-home "Spent in November"); shared with iOS. */
+typealias MonthSummaryModel = com.qualityspend.shared.display.MonthSummaryModel
 
-@Immutable
-data class SyncRowModel(
-    val id: String,
-    /** "BCU Visa Signature ••4417" */
-    val title: String,
-    val state: ConnectionState,
-    /** "synced 2 min ago" (Connected), null for Needs re-auth. */
-    val detail: String?,
-    /** The bank's logo tile (null: the generic bank icon). */
-    val logo: BankLogoModel? = null,
-)
+typealias SyncRowModel = com.qualityspend.shared.display.SyncRowModel
 
 /** The Retirement card, just above the account card. */
 @Immutable
@@ -104,8 +76,7 @@ fun retirementCard(r: Retirement?, today: LocalDate, hideBalances: Boolean?, pee
 enum class OverviewPeek { Retirement }
 
 /** One day in the "Recent transactions" sheet. */
-@Immutable
-data class RecentDayModel(val header: String, val rows: List<TransactionRowModel>)
+typealias RecentDayModel = com.qualityspend.shared.display.TransactionDayRows
 
 /** The "Recent transactions" sheet (last [com.qualityspend.shared.display.RECENT_DAYS] days); null = closed. */
 @Immutable
@@ -235,38 +206,11 @@ fun overviewUiState(
         staleError = if (o != null) source.error?.readMessage else null,
     )
     o ?: return base
-    val s = o.budget.summary(today)
     val saving = o.savingSummary(goals)
     return base.copy(
-        summary = MonthSummaryModel(
-            monthName = Formatters.monthName(month.month),
-            daysLeft = s.daysLeftText,
-            totalSpent = s.totalSpentText,
-            totalCaption = s.totalCaption,
-            budgetSpent = s.spentText,
-            budgetOf = s.ofText,
-            left = s.leftText,
-            over = s.over,
-            progress = s.progress,
-            percent = s.percent,
-            hasBudget = o.budget.hasBudgets,
-        ),
+        summary = o.budget.monthSummary(month, today),
         spentLink = OverviewDisplay.spentCardLink(o.needsReviewCount, isCurrentMonth = month == today.yearMonth),
-        topCategories = o.budget.topCategories(4).map { line ->
-            val d = line.display()
-            BudgetRowModel(
-                categoryName = d.name,
-                spent = d.spentText,
-                ofBudget = d.ofText.orEmpty(),
-                status = d.statusText,
-                over = d.status == BudgetStatus.Over,
-                progress = d.progress,
-                percent = d.percent ?: 0,
-                rollsOver = d.rollover,
-                categoryId = line.categoryId,
-                hasBudget = line.budget != null,
-            )
-        },
+        topCategories = o.budget.topCategories(4).map { it.toOverviewRow() },
         // Goals aren't tied to a month: the card is about now, so only on the current month.
         goals = if (month != today.yearMonth) emptyList() else saving.goals.let { list ->
             val accounts = o.connections.flatMap { it.accounts }
@@ -277,15 +221,6 @@ fun overviewUiState(
         savingGoal = saving.totalGoal,
         retirement = retirementCard(retirement, today, hideBalances, peeking == OverviewPeek.Retirement),
         banks = AccountsDisplay.banksSummary(o.connections, local.canManageBanks, syncing = false, now = now),
-        connections = AccountsDisplay.sortConnections(o.connections).map { c ->
-            SyncRowModel(
-                id = c.id,
-                title = connectionTitle(c),
-                state = if (c.status == ConnectionStatus.NeedsReauth) ConnectionState.NeedsReauth else ConnectionState.Connected,
-                // Shared text ("synced 2 min ago"); the status chip already says "Connected".
-                detail = if (c.status == ConnectionStatus.NeedsReauth) null else connectionSyncDetail(c, now),
-                logo = AccountsDisplay.bankLogo(c),
-            )
-        },
+        connections = syncRows(o.connections, now),
     )
 }

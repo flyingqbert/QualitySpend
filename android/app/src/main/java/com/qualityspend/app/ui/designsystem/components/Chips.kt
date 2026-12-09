@@ -156,7 +156,7 @@ fun RollsOverChip(modifier: Modifier = Modifier) {
 }
 
 /** Connection status kinds shown on Accounts / Overview. */
-enum class ConnectionState { Connected, NeedsReauth }
+typealias ConnectionState = com.qualityspend.shared.display.ConnectionState
 
 /**
  * Inline status line: icon + words in success ("Connected") or warning ("Needs re-auth") color.

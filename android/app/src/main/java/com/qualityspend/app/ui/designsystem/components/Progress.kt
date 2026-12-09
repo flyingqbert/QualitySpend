@@ -100,40 +100,8 @@ fun BudgetProgressBar(
     }
 }
 
-/** Already-formatted text for one budget line (from the shared `BudgetLine.display()`). */
-@Immutable
-data class BudgetRowModel(
-    val categoryName: String,
-    /** "$389.40" */
-    val spent: String,
-    /** "of $350" */
-    val ofBudget: String,
-    /** "$157.82 left" or "Over by $39.40" */
-    val status: String,
-    val over: Boolean,
-    /** 0..1, capped. */
-    val progress: Float,
-    /** Uncapped percent, e.g. 111. */
-    val percent: Int,
-    val rollsOver: Boolean = false,
-    /** Set where the row opens that category's transactions (Budgets, Overview). */
-    val categoryId: String? = null,
-    /** False for a category with no budget: the row shows only the name and amount spent (no bar). */
-    val hasBudget: Boolean = true,
-    /** Savings goal reached: the status shows with a check, in accent (never color alone). */
-    val done: Boolean = false,
-    /** Replaces the budget wording TalkBack reads for the row (savings goals: "Couch, $1,700 of $5,000 saved, 34%, …"). */
-    val accessibilityText: String? = null,
-    /** Replaces the bar's TalkBack name and state ("Couch goal", "34% saved"). */
-    val barLabel: String? = null,
-    val barState: String? = null,
-    /** A savings goal paused by the person: "Paused" with a pause icon, the bar muted. */
-    val paused: Boolean = false,
-    /** Shows a square in its chart color before the name (Budgets, under the spending bar). */
-    val swatch: Boolean = false,
-    /** The category's chart color slot ([QsColors.category]); null with [swatch] is the gray "Other". */
-    val swatchSlot: Int? = null,
-)
+/** Already-formatted text for one budget line (shared, so iOS builds the same rows). */
+typealias BudgetRowModel = com.qualityspend.shared.display.BudgetRowModel
 
 /** The small square tying a row to its piece of the spending bar (decorative: the row names the category). */
 @Composable

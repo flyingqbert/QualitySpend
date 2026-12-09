@@ -427,6 +427,9 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   `categoryUsage`), `display/TransactionFilters` (`TxnView`, `TxnFilters.toFilter()`, `narrowed`) and
   `display/SplitText` (amount text ↔ cents, `balance`, `autoAmount` for the auto line, `line` → `Split`).
   `Formatters.money(cents)` is for Swift, where `Money` is a bare Int64.
+- Overview (Android and iOS): `display/OverviewRows` (`BudgetMonth.monthSummary` → `MonthSummaryModel`,
+  `BudgetLine.toOverviewRow` → `BudgetRowModel`, `syncRows` (re-auth first) → `SyncRowModel`, `recentDayRows` for the
+  Recent sheet). Android's `OverviewUiState` keeps typealiases to these.
 - `BudgetLine.display(): BudgetLineDisplay(spentText "$389.40", ofText "of $350", statusText "Over by $39.40" |
   "$157.82 left" | "No budget", status: BudgetStatus /*Under, Over, NoBudget*/, progress: Float 0..1 (capped),
   percent: Int (uncapped, 111), accessibilityText "Dining out, $389.40 of $350, over by $39.40, 111% of budget")`.
