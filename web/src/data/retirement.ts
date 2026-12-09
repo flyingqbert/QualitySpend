@@ -47,7 +47,7 @@ export function mergeOverrides(a: RetirementOverrides, b: RetirementOverrides): 
   return { settings: { ...a.settings, ...b.settings }, people };
 }
 
-const PERSON_FIELDS = ["name", "birthMonth", "salaryCents", "contributionBp", "matchBp", "matchUpToBp", "pensionBp", "balanceCents", "stopWorkMonth", "withdrawalAge", "retirementYears", "contributionKind", "contributionMonthlyCents"] as const;
+const PERSON_FIELDS = ["name", "birthMonth", "salaryCents", "contributionBp", "matchBp", "matchUpToBp", "pensionBp", "balanceCents", "stopWorkMonth", "withdrawalAge", "retirementYears", "contributionKind", "contributionMonthlyCents", "matchKind", "matchMonthlyCents"] as const;
 const SETTINGS_FIELDS = ["roiBeforeBp", "roiAfterBp", "taxRateBp"] as const;
 
 /**
@@ -90,7 +90,7 @@ export function withOverrides(plan: RetirementPlan, overrides: RetirementOverrid
 
 /** A saved person with no money in the preview: the household's figures without them (the delete dialog, the wizard). */
 export function zeroedPerson(id: string): PreviewPerson {
-  return { id, salaryCents: 0, contributionBp: 0, matchBp: 0, pensionBp: 0, balanceCents: 0, contributionMonthlyCents: 0 };
+  return { id, salaryCents: 0, contributionBp: 0, matchBp: 0, pensionBp: 0, balanceCents: 0, contributionMonthlyCents: 0, matchMonthlyCents: 0 };
 }
 
 /** Someone not added yet, every field (the wizard). */
@@ -109,6 +109,8 @@ export function newPreviewPerson(d: RetirementDraftLike): PreviewPerson {
     retirementYears: d.retirementYears,
     contributionKind: d.contributionKind,
     contributionMonthlyCents: d.contributionMonthlyCents,
+    matchKind: d.matchKind,
+    matchMonthlyCents: d.matchMonthlyCents,
   };
 }
 

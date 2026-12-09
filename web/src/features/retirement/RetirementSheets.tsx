@@ -298,7 +298,7 @@ export function RetirementSheets({
         close();
         const change: PersonChange = {};
         const next = payChanges(values, person);
-        for (const k of ["salaryCents", "contributionKind", "contributionBp", "contributionMonthlyCents", "matchBp", "matchUpToBp", "pensionBp"] as const) {
+        for (const k of ["salaryCents", "contributionKind", "contributionBp", "contributionMonthlyCents", "matchKind", "matchMonthlyCents", "matchBp", "matchUpToBp", "pensionBp"] as const) {
           if (next[k] !== person[k]) (change as Record<string, unknown>)[k] = next[k];
         }
         if (Object.keys(change).length) save(person.id, change);

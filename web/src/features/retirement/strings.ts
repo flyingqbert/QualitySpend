@@ -102,6 +102,8 @@ export const RETIREMENT_WORDS = {
   putsInAs: "Puts in as",
   putsInPercent: "% of pay",
   putsInAmount: "$ a month",
+  employerAddsAs: "Employer adds as",
+  matchPercent: "% of contribution",
   ofContribution: "of the contribution",
   ofPayOptional: "of pay, optional",
   matchNeedsContribution: "Match applies once you put something in",

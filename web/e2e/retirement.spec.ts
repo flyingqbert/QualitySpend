@@ -40,8 +40,8 @@ async function check(page: Page, name: string, fullPage = true) {
 }
 
 /** A dialog or a part of the page only (captures after a scroll). */
-async function checkPart(page: Page, part: Locator, name: string) {
-  await expect(part).toHaveScreenshot(name);
+async function checkPart(page: Page, part: Locator, name: string, options?: { maxDiffPixelRatio: number }) {
+  await expect(part).toHaveScreenshot(name, options);
   await expectAxeClean(page);
   await expectNoHorizontalOverflow(page);
 }
@@ -146,8 +146,9 @@ for (const mode of MODES) {
       const d = await settingsOf(page, "Kelly");
       await d.getByRole("button", { name: /^Pay and contributions/ }).click();
       const pay = page.getByRole("dialog", { name: "Pay and contributions" });
-      await pay.getByRole("button", { name: "$ a month" }).click();
-      await expect(pay.getByRole("button", { name: "$ a month" })).toHaveAttribute("aria-pressed", "true");
+      const putsIn = pay.getByRole("group", { name: "Puts in as" });
+      await putsIn.getByRole("button", { name: "$ a month" }).click();
+      await expect(putsIn.getByRole("button", { name: "$ a month" })).toHaveAttribute("aria-pressed", "true");
       await pay.getByRole("textbox", { name: "Puts in, dollars a month" }).fill("500");
       await expect(pay.getByText("$9,088 a year goes in: $6,000 contribution + $3,088 match.")).toBeVisible();
       await checkPart(page, pay, `retirement-pay-amount-${info.project.name}-${mode.name}.png`);
@@ -155,6 +156,23 @@ for (const mode of MODES) {
       await expect
         .poll(() => sent.filter((s) => s.method === "PATCH" && s.path === "/v1/retirement/people/person-kelly").map((s) => s.body))
         .toEqual([{ contributionKind: "amount", contributionMonthlyCents: 50_000 }]);
+    });
+
+    test("Kelly's employer adds $ a month: Match stops at goes away, Save sends the kind and amount", async ({ page }, info) => {
+      const sent = await open(page, "/retirement/", mode);
+      const d = await settingsOf(page, "Kelly");
+      await d.getByRole("button", { name: /^Pay and contributions/ }).click();
+      const pay = page.getByRole("dialog", { name: "Pay and contributions" });
+      await pay.getByRole("group", { name: "Employer adds as" }).getByRole("button", { name: "$ a month" }).click();
+      await expect(pay.getByRole("textbox", { name: /^Match stops at/ })).toHaveCount(0);
+      await pay.getByRole("textbox", { name: "Employer adds, dollars a month" }).fill("200");
+      await expect(pay.getByText("$6,518 a year goes in: $4,118 contribution + $2,400 match.")).toBeVisible();
+      // On the phone the bottom sheet can land the Pension row on a half pixel: its text antialiases either way.
+      await checkPart(page, pay, `retirement-pay-match-amount-${info.project.name}-${mode.name}.png`, { maxDiffPixelRatio: 0.015 });
+      await pay.getByRole("button", { name: "Save" }).click();
+      await expect
+        .poll(() => sent.filter((s) => s.method === "PATCH" && s.path === "/v1/retirement/people/person-kelly").map((s) => s.body))
+        .toEqual([{ matchKind: "amount", matchMonthlyCents: 20_000 }]);
     });
 
     test("the tax rate", async ({ page }, info) => {

@@ -70,6 +70,9 @@ export interface RetirementPersonLike {
   /** "percent": [contributionBp] of salary; "amount": [contributionMonthlyCents] each month. Both are kept. */
   contributionKind: ContributionKind | string;
   contributionMonthlyCents: number;
+  /** "percent": [matchBp] up to [matchUpToBp]; "amount": [matchMonthlyCents] each month, no cap. Both are kept. */
+  matchKind: ContributionKind | string;
+  matchMonthlyCents: number;
 }
 
 /** Every answer about a person (`RetirementPersonDraft`; the create request's fields). */
@@ -592,17 +595,19 @@ export function chartTable(c: RetirementChartLike, people: readonly { name: stri
 
 // ---------- Editors ----------
 
-type PayLike = Pick<RetirementDraftLike, "salaryCents" | "contributionBp" | "matchBp" | "matchUpToBp" | "pensionBp" | "contributionKind" | "contributionMonthlyCents">;
+type PayLike = Pick<RetirementDraftLike, "salaryCents" | "contributionBp" | "matchBp" | "matchUpToBp" | "pensionBp" | "contributionKind" | "contributionMonthlyCents" | "matchKind" | "matchMonthlyCents">;
 
 /** "4%" / "$500 a month" ([money] masks the amount when hidden), then the match and pension. */
 function contributionsText(d: PayLike, money: (real: () => string) => string): string {
-  const putsIn =
-    d.contributionKind === "amount"
-      ? d.contributionMonthlyCents > 0 ? `${money(() => formatMoneyShort(d.contributionMonthlyCents))} a month` : null
-      : d.contributionBp > 0 ? percent(d.contributionBp) : null;
-  if (putsIn === null && d.pensionBp === 0) return "no contributions";
-  if (putsIn === null) return `pension ${percent(d.pensionBp)}`;
-  return `${putsIn}, employer ${percent(d.matchBp)} up to ${percent(d.matchUpToBp)}` + (d.pensionBp > 0 ? `, pension ${percent(d.pensionBp)}` : "");
+  const monthly = (c: number) => (c > 0 ? `${money(() => formatMoneyShort(c))} a month` : null);
+  const putsIn = d.contributionKind === "amount" ? monthly(d.contributionMonthlyCents) : d.contributionBp > 0 ? percent(d.contributionBp) : null;
+  const employerAmount = monthly(d.matchMonthlyCents);
+  const employer =
+    d.matchKind === "amount"
+      ? employerAmount && `employer ${employerAmount}`
+      : putsIn && `employer ${percent(d.matchBp)} up to ${percent(d.matchUpToBp)}`;
+  const pension = d.pensionBp > 0 ? `pension ${percent(d.pensionBp)}` : null;
+  return [putsIn, employer, pension].filter(Boolean).join(", ") || "no contributions";
 }
 
 /**
@@ -624,7 +629,11 @@ function yearlyContribution(v: RetirementPayValues): { you: number; match: numbe
   const amount = v.contributionKind === "amount";
   // A monthly amount puts in 12 × it, matched up to matchUpTo of salary; a percent exactly as the sheet computes it.
   const r0 = amount ? v.contributionMonthlyCents * 12 : s * (v.contributionBp / 10_000);
-  const r1 = amount ? Math.min(r0, s * (v.matchUpToBp / 10_000)) * (v.matchBp / 10_000) : s * (Math.min(v.contributionBp, v.matchUpToBp) / 10_000) * (v.matchBp / 10_000);
+  // An employer's monthly amount adds 12 × it, whatever goes in (no cap).
+  const r1 =
+    v.matchKind === "amount"
+      ? v.matchMonthlyCents * 12
+      : amount ? Math.min(r0, s * (v.matchUpToBp / 10_000)) * (v.matchBp / 10_000) : s * (Math.min(v.contributionBp, v.matchUpToBp) / 10_000) * (v.matchBp / 10_000);
   const r2 = s * (v.pensionBp / 10_000);
   return { you: Math.round(r0), match: Math.round(r1), pension: Math.round(r2), total: Math.round(r0 + r1 + r2) };
 }
@@ -830,6 +839,9 @@ export interface RetirementPayForm {
   contributionText: string;
   contributionKind: ContributionKind;
   contributionAmountText: string;
+  /** "Employer adds" likewise; with "amount", "Match stops at" is hidden and neither checked nor saved. */
+  matchKind: ContributionKind;
+  matchAmountText: string;
   matchText: string;
   matchUpToText: string;
   pensionText: string;
@@ -846,6 +858,8 @@ export interface RetirementPayValues {
   contributionKind: ContributionKind;
   contributionBp: number;
   contributionMonthlyCents: number;
+  matchKind: ContributionKind;
+  matchMonthlyCents: number;
   matchBp: number;
   matchUpToBp: number;
   pensionBp: number;
@@ -857,6 +871,8 @@ export function payForm(texts: Partial<RetirementPayForm> = {}): RetirementPayFo
     contributionText: "",
     contributionKind: "percent",
     contributionAmountText: "",
+    matchKind: "percent",
+    matchAmountText: "",
     matchText: "",
     matchUpToText: "",
     pensionText: "",
@@ -870,12 +886,16 @@ export function payForm(texts: Partial<RetirementPayForm> = {}): RetirementPayFo
 }
 
 /** The form for a saved person (`RetirementPayForm.from`). */
-export function payFormFrom(d: Omit<RetirementPayValues, "contributionKind"> & { contributionKind: ContributionKind | string }): RetirementPayForm {
+export function payFormFrom(
+  d: Omit<RetirementPayValues, "contributionKind" | "matchKind"> & { contributionKind: ContributionKind | string; matchKind: ContributionKind | string },
+): RetirementPayForm {
   return payForm({
     salaryText: amountText(d.salaryCents),
     contributionText: percentText(d.contributionBp),
     contributionKind: d.contributionKind === "amount" ? "amount" : "percent",
     contributionAmountText: amountText(d.contributionMonthlyCents),
+    matchKind: d.matchKind === "amount" ? "amount" : "percent",
+    matchAmountText: amountText(d.matchMonthlyCents),
     matchText: percentText(d.matchBp),
     matchUpToText: percentText(d.matchUpToBp),
     pensionText: percentText(d.pensionBp),
@@ -890,19 +910,29 @@ export function payValues(f: RetirementPayForm): RetirementPayValues | null {
   const amount = f.contributionKind === "amount";
   const contributionBp = amount ? (percentBp ?? 0) : percentBp;
   const contributionMonthlyCents = amount ? monthly : (monthly ?? 0);
-  const matchBp = parsePercent(f.matchText, RETIREMENT.MATCH_MAX_BP);
-  const matchUpToBp = parsePercent(f.matchUpToText, RETIREMENT.PERCENT_MAX_BP);
+  const matchAmount = f.matchKind === "amount";
+  const matchBp = parsePercent(f.matchText, RETIREMENT.MATCH_MAX_BP) ?? (matchAmount ? 0 : null);
+  const matchUpToBp = parsePercent(f.matchUpToText, RETIREMENT.PERCENT_MAX_BP) ?? (matchAmount ? 0 : null);
+  const matchMonthly = parseMonthly(f.matchAmountText);
+  const matchMonthlyCents = matchAmount ? matchMonthly : (matchMonthly ?? 0);
   const pensionBp = parsePercent(f.pensionText, RETIREMENT.PERCENT_MAX_BP);
-  if (salaryCents === null || contributionBp === null || contributionMonthlyCents === null || matchBp === null || matchUpToBp === null || pensionBp === null) return null;
-  return { salaryCents, contributionKind: f.contributionKind, contributionBp, contributionMonthlyCents, matchBp, matchUpToBp, pensionBp };
+  if (salaryCents === null || contributionBp === null || contributionMonthlyCents === null || matchBp === null || matchUpToBp === null || matchMonthlyCents === null || pensionBp === null) return null;
+  return { salaryCents, contributionKind: f.contributionKind, contributionBp, contributionMonthlyCents, matchKind: f.matchKind, matchMonthlyCents, matchBp, matchUpToBp, pensionBp };
 }
 
 /** The pay values applied to a saved person's answers (`RetirementPay.applyTo`): the hidden "Puts in" value stays theirs. */
-export function payChanges(v: RetirementPayValues, saved: Pick<RetirementPayValues, "contributionBp" | "contributionMonthlyCents">): RetirementPayValues {
+export function payChanges(
+  v: RetirementPayValues,
+  saved: Pick<RetirementPayValues, "contributionBp" | "contributionMonthlyCents" | "matchBp" | "matchUpToBp" | "matchMonthlyCents">,
+): RetirementPayValues {
+  const matchPercent = v.matchKind === "percent";
   return {
     ...v,
     contributionBp: v.contributionKind === "percent" ? v.contributionBp : saved.contributionBp,
     contributionMonthlyCents: v.contributionKind === "amount" ? v.contributionMonthlyCents : saved.contributionMonthlyCents,
+    matchBp: matchPercent ? v.matchBp : saved.matchBp,
+    matchUpToBp: matchPercent ? v.matchUpToBp : saved.matchUpToBp,
+    matchMonthlyCents: matchPercent ? saved.matchMonthlyCents : v.matchMonthlyCents,
   };
 }
 
@@ -910,7 +940,9 @@ export function payChanges(v: RetirementPayValues, saved: Pick<RetirementPayValu
  * Port of `RetirementDisplay.payMatchApplies` (golden `matchApplies`): the employer match fields take input except
  * while "Puts in" is 0% or $0 (blank counts as 0); while the contribution isn't valid yet they stay on.
  */
-export function payMatchApplies(f: Pick<RetirementPayForm, "contributionKind" | "contributionText" | "contributionAmountText">): boolean {
+export function payMatchApplies(f: Pick<RetirementPayForm, "contributionKind" | "contributionText" | "contributionAmountText" | "matchKind">): boolean {
+  // An employer's monthly amount counts whatever goes in.
+  if (f.matchKind === "amount") return true;
   return f.contributionKind === "amount"
     ? parseMonthly(f.contributionAmountText) !== 0
     : parsePercent(f.contributionText, RETIREMENT.PERCENT_MAX_BP) !== 0;
@@ -926,8 +958,11 @@ export function validatePay(f: RetirementPayForm): { form: RetirementPayForm; va
       f.contributionKind === "amount"
         ? parseMonthly(f.contributionAmountText) === null ? RETIREMENT.MONTHLY_PROBLEM : null
         : pct(f.contributionText, RETIREMENT.PERCENT_MAX_BP),
-    matchError: pct(f.matchText, RETIREMENT.MATCH_MAX_BP),
-    matchUpToError: pct(f.matchUpToText, RETIREMENT.PERCENT_MAX_BP),
+    matchError:
+      f.matchKind === "amount"
+        ? parseMonthly(f.matchAmountText) === null ? RETIREMENT.MONTHLY_PROBLEM : null
+        : pct(f.matchText, RETIREMENT.MATCH_MAX_BP),
+    matchUpToError: f.matchKind === "amount" ? null : pct(f.matchUpToText, RETIREMENT.PERCENT_MAX_BP),
     pensionError: pct(f.pensionText, RETIREMENT.PERCENT_MAX_BP),
   };
   return { form, values: payValues(form) };
@@ -946,6 +981,7 @@ export function draftProblem(d: RetirementDraftLike, today: string): string | nu
     return "Check the contribution percentages.";
   }
   if (d.contributionMonthlyCents < 0 || d.contributionMonthlyCents > RETIREMENT.MAX_MONTHLY_CENTS) return "Check the monthly contribution.";
+  if (d.matchMonthlyCents < 0 || d.matchMonthlyCents > RETIREMENT.MAX_MONTHLY_CENTS) return "Check the employer's monthly amount.";
   if (compareMonths(d.stopWorkMonth, d.birthMonth) < 0 || compareMonths(d.stopWorkMonth, turns(d.birthMonth, RETIREMENT.WITHDRAWAL_AGE_MAX)) > 0) return "Check the stop date.";
   if (d.withdrawalAge < RETIREMENT.WITHDRAWAL_AGE_MIN || d.withdrawalAge > RETIREMENT.WITHDRAWAL_AGE_MAX) return `Withdrawals can start at ages ${RETIREMENT.WITHDRAWAL_AGE_MIN} to ${RETIREMENT.WITHDRAWAL_AGE_MAX}.`;
   if (d.retirementYears < 1 || d.retirementYears > RETIREMENT.RETIREMENT_YEARS_MAX) return `The money can last 1 to ${RETIREMENT.RETIREMENT_YEARS_MAX} years.`;

@@ -246,8 +246,9 @@ describe("Pay editor", () => {
   it("Puts in switches between % of pay and $ a month, keeping what each had", async () => {
     render(<Pay initial={payForm({ salaryText: "90,000", contributionText: "4", matchText: "50", matchUpToText: "6" })} />);
     const user = userEvent.setup();
-    const percentChip = screen.getByRole("button", { name: "% of pay" });
-    const amountChip = screen.getByRole("button", { name: "$ a month" });
+    const putsIn = within(screen.getByRole("group", { name: "Puts in as" }));
+    const percentChip = putsIn.getByRole("button", { name: "% of pay" });
+    const amountChip = putsIn.getByRole("button", { name: "$ a month" });
     expect(percentChip).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("textbox", { name: "Puts in, of pay, percent" })).toHaveValue("4");
 
@@ -264,6 +265,20 @@ describe("Pay editor", () => {
     expect(screen.getByRole("textbox", { name: "Puts in, of pay, percent" })).toHaveValue("4");
     await user.click(amountChip);
     expect(screen.getByRole("textbox", { name: "Puts in, dollars a month" })).toHaveValue("500");
+  });
+
+  it("Employer adds as $ a month hides Match stops at and stays on at 0% Puts in", async () => {
+    render(<Pay initial={payForm({ salaryText: "90,000", contributionText: "0", matchText: "50", matchUpToText: "6" })} />);
+    const user = userEvent.setup();
+    expect(screen.getByRole("textbox", { name: /^Match stops at/ })).toBeInTheDocument();
+    await user.click(within(screen.getByRole("group", { name: "Employer adds as" })).getByRole("button", { name: "$ a month" }));
+    const dollars = screen.getByRole("textbox", { name: "Employer adds, dollars a month" });
+    expect(dollars).toBeEnabled();
+    expect(screen.queryByRole("textbox", { name: /^Match stops at/ })).toBeNull();
+    expect(screen.queryByText("Match applies once you put something in")).toBeNull();
+    await user.click(within(screen.getByRole("group", { name: "Employer adds as" })).getByRole("button", { name: "% of contribution" }));
+    expect(screen.getByRole("textbox", { name: /^Match stops at/ })).toHaveValue("6");
+    expect(screen.getByRole("textbox", { name: /^Employer adds/ })).toHaveValue("50");
   });
 
   it("a contribution that isn't a valid percent yet leaves the match on", () => {

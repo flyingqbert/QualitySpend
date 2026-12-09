@@ -216,7 +216,7 @@ describe.each(golden.plans)("plan: $name", (plan) => {
       const f = payFormFrom(p);
       expect({
         salaryText: f.salaryText, contributionText: f.contributionText, matchText: f.matchText, matchUpToText: f.matchUpToText, pensionText: f.pensionText,
-        contributionKind: f.contributionKind, contributionAmountText: f.contributionAmountText,
+        contributionKind: f.contributionKind, contributionAmountText: f.contributionAmountText, matchKind: f.matchKind, matchAmountText: f.matchAmountText,
       }).toEqual(e.payForm);
       expect(amountText(p.balanceCents)).toBe(e.balanceText);
     });
@@ -259,7 +259,7 @@ describe("typed input", () => {
 
 describe.each(golden.pay)("pay form $form.salaryText / $form.contributionKind $form.contributionText $form.contributionAmountText", (c) => {
   it("validates, sums and words like RetirementPayForm", () => {
-    const form = payForm({ ...c.form, contributionKind: c.form.contributionKind as ContributionKind });
+    const form = payForm({ ...c.form, contributionKind: c.form.contributionKind as ContributionKind, matchKind: c.form.matchKind as ContributionKind });
     const v = validatePay(form);
     expect({ salary: v.form.salaryError, contribution: v.form.contributionError, match: v.form.matchError, matchUpTo: v.form.matchUpToError, pension: v.form.pensionError }).toEqual(c.errors);
     expect(v.values).toEqual(c.values);
@@ -309,6 +309,6 @@ describe.each(golden.wizard)("wizard: $name", (script) => {
 
 describe("the match fields (RetirementDisplay.payMatchApplies)", () => {
   it.each(golden.matchApplies)("$contributionKind “$contributionText” / “$contributionAmountText”", (c) =>
-    expect(payMatchApplies(payForm({ contributionKind: c.contributionKind as ContributionKind, contributionText: c.contributionText, contributionAmountText: c.contributionAmountText }))).toBe(c.applies),
+    expect(payMatchApplies(payForm({ contributionKind: c.contributionKind as ContributionKind, contributionText: c.contributionText, contributionAmountText: c.contributionAmountText, matchKind: c.matchKind as ContributionKind }))).toBe(c.applies),
   );
 });

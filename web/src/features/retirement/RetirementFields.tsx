@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { payMatchApplies, RETIREMENT, yearsShort, type RetirementPayForm, type RetirementWithdrawalFix } from "@/display/retirement";
+import { payMatchApplies, RETIREMENT, yearsShort, type ContributionKind, type RetirementPayForm, type RetirementWithdrawalFix } from "@/display/retirement";
 import { Button, FilterChip, Icon, InfoNote, MoneyField, Stepper, TextField } from "@/ui";
 import { RETIREMENT_WORDS as W } from "./strings";
 import styles from "./Retirement.module.css";
@@ -44,48 +44,51 @@ export function WithdrawalFixBox({ fix, onFix }: { fix: RetirementWithdrawalFix;
 
 /** Salary, what the person puts in, the employer match (and its cap) and a pension, with the live yearly sum. */
 export function PayFields({ form, summary, onChange }: { form: RetirementPayForm; summary: string | null; onChange: (f: RetirementPayForm) => void }) {
-  // At 0% "Puts in" the match adds nothing: its two fields are off, with the reason under the first.
+  // At 0% "Puts in" a percent match adds nothing: its two fields are off, with the reason under the first.
   const match = payMatchApplies(form);
-  const amount = form.contributionKind === "amount";
   return (
     <div className={styles.payFields}>
       <MoneyField label={W.salary} value={form.salaryText} onValueChange={(t) => onChange({ ...form, salaryText: t, salaryError: null })} error={form.salaryError ?? undefined} />
       <div className={styles.percentRows}>
-        {/* "Puts in": a percent of pay or a set amount each month; switching keeps what the other field had. */}
-        <div className={styles.putsIn}>
-          {amount ? (
-            <PercentRow title={W.putsIn} sub={W.aMonth} unit="dollars" value={form.contributionAmountText} error={form.contributionError} onChange={(t) => onChange({ ...form, contributionAmountText: t, contributionError: null })} />
-          ) : (
-            <PercentRow title={W.putsIn} sub={W.ofPay} value={form.contributionText} error={form.contributionError} onChange={(t) => onChange({ ...form, contributionText: t, contributionError: null })} />
-          )}
-          <div className={styles.chips} role="group" aria-label={W.putsInAs}>
-            {(["percent", "amount"] as const).map((kind) => (
-              <FilterChip
-                key={kind}
-                label={kind === "percent" ? W.putsInPercent : W.putsInAmount}
-                selected={form.contributionKind === kind}
-                onClick={() => form.contributionKind !== kind && onChange({ ...form, contributionKind: kind, contributionError: null })}
-              />
-            ))}
-          </div>
-        </div>
-        <PercentRow
+        <KindRow
+          title={W.putsIn}
+          percentSub={W.ofPay}
+          percentChip={W.putsInPercent}
+          groupLabel={W.putsInAs}
+          kind={form.contributionKind}
+          percentText={form.contributionText}
+          amountText={form.contributionAmountText}
+          error={form.contributionError}
+          onKind={(k) => onChange({ ...form, contributionKind: k, contributionError: null })}
+          onPercent={(t) => onChange({ ...form, contributionText: t, contributionError: null })}
+          onAmount={(t) => onChange({ ...form, contributionAmountText: t, contributionError: null })}
+        />
+        <KindRow
           title={W.employerAdds}
-          sub={W.ofContribution}
-          value={form.matchText}
+          percentSub={W.ofContribution}
+          percentChip={W.matchPercent}
+          groupLabel={W.employerAddsAs}
+          kind={form.matchKind}
+          percentText={form.matchText}
+          amountText={form.matchAmountText}
           error={form.matchError}
           disabledNote={match ? null : W.matchNeedsContribution}
-          onChange={(t) => onChange({ ...form, matchText: t, matchError: null })}
+          onKind={(k) => onChange({ ...form, matchKind: k, matchError: null, matchUpToError: null })}
+          onPercent={(t) => onChange({ ...form, matchText: t, matchError: null })}
+          onAmount={(t) => onChange({ ...form, matchAmountText: t, matchError: null })}
         />
-        <PercentRow
-          title={W.matchStopsAt}
-          sub={W.ofPay}
-          value={form.matchUpToText}
-          error={form.matchUpToError}
-          disabledNote={match ? null : W.matchNeedsContribution}
-          showNote={false}
-          onChange={(t) => onChange({ ...form, matchUpToText: t, matchUpToError: null })}
-        />
+        {/* A monthly amount from the employer has no cap: "Match stops at" only shows for a percent match. */}
+        {form.matchKind === "percent" ? (
+          <PercentRow
+            title={W.matchStopsAt}
+            sub={W.ofPay}
+            value={form.matchUpToText}
+            error={form.matchUpToError}
+            disabledNote={match ? null : W.matchNeedsContribution}
+            showNote={false}
+            onChange={(t) => onChange({ ...form, matchUpToText: t, matchUpToError: null })}
+          />
+        ) : null}
         <PercentRow title={W.pension} sub={W.ofPayOptional} value={form.pensionText} error={form.pensionError} onChange={(t) => onChange({ ...form, pensionText: t, pensionError: null })} />
       </div>
       {summary ? (
@@ -93,6 +96,38 @@ export function PayFields({ form, summary, onChange }: { form: RetirementPayForm
           <InfoNote icon="Calendar">{summary}</InfoNote>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** "Puts in" / "Employer adds": a percent or a set amount each month, picked with two chips; switching keeps the other field's text. */
+function KindRow(p: {
+  title: string;
+  percentSub: string;
+  percentChip: string;
+  groupLabel: string;
+  kind: ContributionKind;
+  percentText: string;
+  amountText: string;
+  error: string | null;
+  disabledNote?: string | null;
+  onKind: (k: ContributionKind) => void;
+  onPercent: (t: string) => void;
+  onAmount: (t: string) => void;
+}) {
+  const amount = p.kind === "amount";
+  return (
+    <div className={styles.putsIn}>
+      {amount ? (
+        <PercentRow title={p.title} sub={W.aMonth} unit="dollars" value={p.amountText} error={p.error} onChange={p.onAmount} />
+      ) : (
+        <PercentRow title={p.title} sub={p.percentSub} value={p.percentText} error={p.error} disabledNote={p.disabledNote ?? null} onChange={p.onPercent} />
+      )}
+      <div className={styles.chips} role="group" aria-label={p.groupLabel}>
+        {(["percent", "amount"] as const).map((k) => (
+          <FilterChip key={k} label={k === "percent" ? p.percentChip : W.putsInAmount} selected={p.kind === k} onClick={() => p.kind !== k && p.onKind(k)} />
+        ))}
+      </div>
     </div>
   );
 }
