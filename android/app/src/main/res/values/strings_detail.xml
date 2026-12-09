@@ -5,7 +5,7 @@
     <string name="detail_posted">Posted</string>
     <string name="detail_pending">Pending</string>
     <string name="detail_category">Category</string>
-    <string name="detail_category_hint_review">Tap a category to file it and go to the next one.</string>
+    <string name="detail_category_hint_review">Tap a category to file it, then Mark reviewed.</string>
     <string name="detail_source_plaid">Suggested from bank data</string>
     <string name="detail_source_rule">Set by a rule</string>
     <string name="detail_source_none">Not categorized yet</string>
