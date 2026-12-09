@@ -94,6 +94,8 @@
     <!-- How "Puts in" is typed: a percent of salary or a fixed dollar amount each month. -->
     <string name="retirement_puts_in_percent">% of pay</string>
     <string name="retirement_puts_in_amount">$ a month</string>
+    <!-- How "Employer adds" is typed: a percent of what the person puts in, or a fixed dollar amount each month. -->
+    <string name="retirement_match_percent">% of contribution</string>
     <string name="retirement_of_contribution">of the contribution</string>
     <string name="retirement_of_pay_optional">of pay, optional</string>
 

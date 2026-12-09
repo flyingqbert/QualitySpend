@@ -140,14 +140,27 @@ fun RetirementPayFields(form: RetirementPayForm, summary: String?, onChange: (Re
             imeAction = ImeAction.Next,
         )
         Column {
-            ContributionRow(form, onChange)
+            KindRow(
+                R.string.retirement_puts_in, R.string.retirement_of_pay, R.string.retirement_puts_in_percent,
+                form.contributionKind, form.contributionText, form.contributionAmountText, form.contributionError,
+                onKind = { onChange(form.copy(contributionKind = it, contributionError = null)) },
+                onPercent = { onChange(form.copy(contributionText = it, contributionError = null)) },
+                onAmount = { onChange(form.copy(contributionAmountText = it, contributionError = null)) },
+            )
             QsDivider()
-            PercentRow(R.string.retirement_employer_adds, R.string.retirement_of_contribution, form.matchText, form.matchError) {
-                onChange(form.copy(matchText = it, matchError = null))
-            }
-            QsDivider()
-            PercentRow(R.string.retirement_match_stops_at, R.string.retirement_of_pay, form.matchUpToText, form.matchUpToError) {
-                onChange(form.copy(matchUpToText = it, matchUpToError = null))
+            KindRow(
+                R.string.retirement_employer_adds, R.string.retirement_of_contribution, R.string.retirement_match_percent,
+                form.matchKind, form.matchText, form.matchAmountText, form.matchError,
+                onKind = { onChange(form.copy(matchKind = it, matchError = null, matchUpToError = null)) },
+                onPercent = { onChange(form.copy(matchText = it, matchError = null)) },
+                onAmount = { onChange(form.copy(matchAmountText = it, matchError = null)) },
+            )
+            // A monthly amount from the employer has no cap: "Match stops at" only shows for a percent match.
+            if (form.showsMatchCap) {
+                QsDivider()
+                PercentRow(R.string.retirement_match_stops_at, R.string.retirement_of_pay, form.matchUpToText, form.matchUpToError) {
+                    onChange(form.copy(matchUpToText = it, matchUpToError = null))
+                }
             }
             QsDivider()
             PercentRow(R.string.retirement_pension, R.string.retirement_of_pay_optional, form.pensionText, form.pensionError) {
@@ -159,34 +172,31 @@ fun RetirementPayFields(form: RetirementPayForm, summary: String?, onChange: (Re
 }
 
 /**
- * "Puts in": a percent of pay or a fixed amount each month, picked with two chips under the field (each tap switches;
- * the other value stays typed, so switching back loses nothing).
+ * "Puts in" / "Employer adds": a percent or a fixed amount each month, picked with two chips under the field (each tap
+ * switches; the other value stays typed, so switching back loses nothing).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ContributionRow(form: RetirementPayForm, onChange: (RetirementPayForm) -> Unit) {
-    val amount = form.contributionKind == ContributionKind.Amount
+private fun KindRow(
+    title: Int,
+    percentSub: Int,
+    percentChip: Int,
+    kind: ContributionKind,
+    percentText: String,
+    amountText: String,
+    error: String?,
+    onKind: (ContributionKind) -> Unit,
+    onPercent: (String) -> Unit,
+    onAmount: (String) -> Unit,
+) {
     Column(Modifier.padding(bottom = 8.dp)) {
-        if (amount) {
-            InputRow(R.string.retirement_puts_in, R.string.retirement_a_month, form.contributionAmountText, form.contributionError, unit = FieldUnit.Dollars) {
-                onChange(form.copy(contributionAmountText = it, contributionError = null))
-            }
-        } else {
-            InputRow(R.string.retirement_puts_in, R.string.retirement_of_pay, form.contributionText, form.contributionError) {
-                onChange(form.copy(contributionText = it, contributionError = null))
-            }
+        when (kind) {
+            ContributionKind.Amount -> InputRow(title, R.string.retirement_a_month, amountText, error, unit = FieldUnit.Dollars, onChange = onAmount)
+            ContributionKind.Percent -> InputRow(title, percentSub, percentText, error, onChange = onPercent)
         }
         FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(
-                ContributionKind.Percent to R.string.retirement_puts_in_percent,
-                ContributionKind.Amount to R.string.retirement_puts_in_amount,
-            ).forEach { (kind, label) ->
-                QsFilterChip(
-                    stringResource(label),
-                    selected = form.contributionKind == kind,
-                    onClick = { if (form.contributionKind != kind) onChange(form.copy(contributionKind = kind, contributionError = null)) },
-                    role = Role.RadioButton,
-                )
+            listOf(ContributionKind.Percent to percentChip, ContributionKind.Amount to R.string.retirement_puts_in_amount).forEach { (k, label) ->
+                QsFilterChip(stringResource(label), selected = kind == k, onClick = { if (kind != k) onKind(k) }, role = Role.RadioButton)
             }
         }
     }

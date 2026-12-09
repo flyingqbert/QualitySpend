@@ -242,6 +242,20 @@ class RetirementViewModelTest : VmTest() {
         assertEquals(Money.dollars(500), person(PERSON_KELLY).contributionMonthly)
     }
 
+    @Test fun `employer adds a monthly amount, keeping the percent and its cap`() = runVm {
+        val vm = vm(); collect(vm.state)
+        vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Pay))
+        val form = (vm.state.value.sheet as RetirementSheetUi.Pay).form
+        vm.onAction(RetirementAction.PayChange(form.copy(matchKind = ContributionKind.Amount, matchAmountText = "200", matchUpToText = "")))
+        assertEquals("\$6,518 a year goes in: \$4,118 contribution + \$2,400 match.", (vm.state.value.sheet as RetirementSheetUi.Pay).summary)
+        vm.onAction(RetirementAction.SavePay)
+        assertEquals(ContributionKind.Amount, person(PERSON_KELLY).matchKind)
+        assertEquals(Money.dollars(200), person(PERSON_KELLY).matchMonthly)
+        assertEquals(7_500, person(PERSON_KELLY).matchBp)
+        assertEquals(400, person(PERSON_KELLY).matchUpToBp)
+    }
+
     @Test fun `tax presets save in one tap, Other takes a typed rate`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(RetirementAction.OpenTax)

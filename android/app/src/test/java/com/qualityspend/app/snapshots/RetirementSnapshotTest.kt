@@ -113,6 +113,13 @@ class RetirementSnapshotTest {
         sheet("retirement_pay_editor_amount", RetirementLocal(sheet = RetirementSheet.Pay(PERSON_KELLY, RetirementPayForm.from(kelly.toDraft()))), r)
     }
 
+    /** The employer adds $200 a month: its $ chip is on and "Match stops at" is gone. */
+    @Test fun payEditorMatchAmount() {
+        val kelly = data.retirementKelly.copy(matchKind = ContributionKind.Amount, matchMonthly = Money.dollars(200))
+        val r = data.retirement.copy(people = listOf(data.retirementMatt, kelly))
+        sheet("retirement_pay_editor_match_amount", RetirementLocal(sheet = RetirementSheet.Pay(PERSON_KELLY, RetirementPayForm.from(kelly.toDraft()))), r)
+    }
+
     /** Person settings reads "$500 a month" for someone who puts in a set amount. */
     @Test fun settingsAmount() {
         val kelly = data.retirementKelly.copy(contributionKind = ContributionKind.Amount, contributionMonthly = Money.dollars(500))
