@@ -150,13 +150,16 @@ struct NavigationRow: View {
     var showChevron = true
     /// Action rows: accent icon and title.
     var accent = false
+    /// Only for what can't be undone (Delete account): danger icon and title.
+    var destructive = false
     let action: () -> Void
 
     var body: some View {
+        let tint = destructive ? QsColors.danger : accent ? QsColors.accent : nil
         Button(action: action) {
             HStack(spacing: QsSpacing.m) {
-                if let icon { QsIconView(icon).foregroundStyle(accent ? QsColors.accent : QsColors.muted) }
-                Text(title).qsStyle(QsType.bodyMedium).foregroundStyle(accent ? QsColors.accent : QsColors.ink)
+                if let icon { QsIconView(icon).foregroundStyle(tint ?? QsColors.muted) }
+                Text(title).qsStyle(QsType.bodyMedium).foregroundStyle(tint ?? QsColors.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let trailing { Text(trailing).qsStyle(QsType.body).foregroundStyle(QsColors.muted) }
                 if showChevron { QsIconView(.chevronRight, size: 18).foregroundStyle(QsColors.muted) }
@@ -271,5 +274,117 @@ struct QsSearchField: View {
         .frame(minHeight: QsSpacing.touchTarget)
         .background(QsColors.surface, in: RoundedRectangle(cornerRadius: QsRadius.control))
         .overlay { RoundedRectangle(cornerRadius: QsRadius.control).strokeBorder(QsColors.hairline, lineWidth: 1) }
+    }
+}
+
+/// A switch with its label and an optional line under it (Android `QsLabeledSwitch`). The whole row toggles it.
+struct QsLabeledSwitch: View {
+    let label: String
+    @Binding var isOn: Bool
+    var description: String? = nil
+    var icon: QsIcon? = nil
+    var enabled = true
+    /// Spoken instead of the label (e.g. "Show BCU Visa ••4417 in QualitySpend").
+    var accessibilityLabel: String? = nil
+    /// Spoken instead of on/off (the locked last account says why).
+    var accessibilityValue: String? = nil
+
+    var body: some View {
+        Toggle(isOn: $isOn) {
+            HStack(alignment: .top, spacing: QsSpacing.m) {
+                if let icon { QsIconView(icon).foregroundStyle(QsColors.muted).padding(.top, 1) }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(label).qsStyle(QsType.bodyMedium).foregroundStyle(enabled ? QsColors.ink : QsColors.muted)
+                    if let description { Text(description).qsStyle(QsType.caption).foregroundStyle(QsColors.muted) }
+                }
+            }
+        }
+        .tint(QsColors.accent)
+        .disabled(!enabled)
+        .frame(minHeight: QsSpacing.touchTarget)
+        .accessibilityLabel(accessibilityLabel ?? label)
+        .modifier(OptionalAccessibilityValue(value: accessibilityValue))
+    }
+}
+
+private struct OptionalAccessibilityValue: ViewModifier {
+    let value: String?
+    func body(content: Content) -> some View {
+        if let value { content.accessibilityValue(value) } else { content }
+    }
+}
+
+/// A row that opens and closes its content in place (Android `ExpandableNavigationRow`): title, optional subtitle,
+/// trailing count, then a chevron that turns. The content shows under it while open.
+struct ExpandableRow<Leading: View, Content: View>: View {
+    let title: String
+    var subtitle: String? = nil
+    var icon: QsIcon? = nil
+    var trailing: String? = nil
+    let expanded: Bool
+    let onToggle: () -> Void
+    /// A group heading inside a card (account groups): smaller title, no side padding of its own.
+    var groupHeading = false
+    var leadingInset: CGFloat = QsSpacing.l
+    var accessibilityLabel: String? = nil
+    @ViewBuilder var leading: Leading
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button(action: onToggle) {
+                HStack(spacing: QsSpacing.m) {
+                    if let icon { QsIconView(icon).foregroundStyle(QsColors.muted) }
+                    leading
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title).qsStyle(groupHeading ? QsType.labelStrong : QsType.bodyMedium).foregroundStyle(QsColors.ink)
+                        if let subtitle { Text(subtitle).qsStyle(QsType.caption).foregroundStyle(QsColors.muted) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if let trailing { Text(trailing).qsStyle(QsType.body).foregroundStyle(QsColors.muted) }
+                    QsIconView(expanded ? .chevronUp : .chevronDown, size: 18).foregroundStyle(QsColors.muted)
+                }
+                .padding(.leading, leadingInset)
+                .padding(.trailing, groupHeading ? QsSpacing.xs : QsSpacing.l)
+                .padding(.vertical, QsSpacing.s)
+                .frame(minHeight: QsSpacing.touchTarget)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(QsPressStyle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityLabel ?? [title, subtitle, trailing].compactMap { $0 }.joined(separator: ", "))
+            .accessibilityValue(expanded ? "Expanded" : "Collapsed")
+            .accessibilityAddTraits(groupHeading ? [.isButton, .isHeader] : .isButton)
+            if expanded { content }
+        }
+    }
+}
+
+extension ExpandableRow where Leading == EmptyView {
+    init(
+        title: String, subtitle: String? = nil, icon: QsIcon? = nil, trailing: String? = nil, expanded: Bool, onToggle: @escaping () -> Void,
+        groupHeading: Bool = false, leadingInset: CGFloat = QsSpacing.l, accessibilityLabel: String? = nil, @ViewBuilder content: () -> Content
+    ) {
+        self.init(
+            title: title, subtitle: subtitle, icon: icon, trailing: trailing, expanded: expanded, onToggle: onToggle, groupHeading: groupHeading,
+            leadingInset: leadingInset, accessibilityLabel: accessibilityLabel, leading: { EmptyView() }, content: content
+        )
+    }
+}
+
+/// Hide balances: one peek group's Eye (48pt). Masked: Eye ("Show balance for …"); peeking: EyeOff.
+struct PeekButton: View {
+    let hidden: Bool
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            QsIconView(hidden ? .eye : .eyeOff, size: 20).foregroundStyle(QsColors.muted)
+                .frame(width: QsSpacing.touchTarget, height: QsSpacing.touchTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(QsPressStyle())
+        .accessibilityLabel(label)
     }
 }

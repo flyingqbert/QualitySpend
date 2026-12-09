@@ -5,6 +5,9 @@ import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.Connection
 import com.qualityspend.shared.model.ConnectionStatus
 import com.qualityspend.shared.model.SavingsGoal
+import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.core.ApiResult
+import com.qualityspend.shared.repo.ConnectionsRepository
 import kotlin.time.Instant
 import kotlinx.datetime.YearMonth
 
@@ -295,3 +298,17 @@ fun plan529Section(
     val masksSomething = shown != null && (shown.value.view?.kind == Plan529ViewKind.Projection || shown.value.values != null)
     return Plan529SectionModel(account.id, section, shown?.copy(peekable = shown.peekable && masksSomething), form.showPlanTable)
 }
+
+// ---- Credit limit field (Swift never touches `Money`) ----
+
+/** A typed-in credit limit in cents: more than $0, else null (the field says [AccountsDisplay.LIMIT_INVALID]). */
+fun parseCreditLimitCents(text: String): Long? = Money.parse(text.trim())?.takeIf { it.cents > 0 }?.cents
+
+/** The field's text for a saved limit ("5000.00"), or "" for none. */
+fun creditLimitText(cents: Long?): String = cents?.let { Money(it).toPlainString() }.orEmpty()
+
+/** The account's typed-in limit as the field shows it ("5000.00"), or "". */
+val Account.manualLimitText: String get() = manualCreditLimit?.toPlainString().orEmpty()
+
+suspend fun ConnectionsRepository.setCreditLimitCents(accountId: String, cents: Long?): ApiResult<Account> =
+    setCreditLimit(accountId, cents?.let(::Money))

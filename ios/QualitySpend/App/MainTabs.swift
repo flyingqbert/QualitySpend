@@ -48,7 +48,7 @@ struct MainTabs: View {
         case .overview: OverviewRoute()
         case .transactions: TransactionsRoute()
         case .budgets: BudgetsRoute()
-        default: TabRootScreen(tab: tab)
+        case .accounts: AccountsRoute()
         }
     }
 

@@ -1,4 +1,5 @@
 import Foundation
+@preconcurrency import Shared
 
 /// Per-device preferences in UserDefaults (Android `AppPreferences` on DataStore): the device id, the dev user and
 /// server override (Debug only), and the email a sign-in link was sent to.
@@ -50,7 +51,20 @@ final class AppPreferences: @unchecked Sendable {
         set { defaults.set(newValue, forKey: Keys.budgetsView) }
     }
 
+    /// Hide balances (shared `HiddenAmounts.PREF_KEY`, default off): bank balances and retirement amounts masked on this device.
+    var hideBalances: Bool {
+        get { defaults.object(forKey: HiddenAmounts.shared.PREF_KEY) as? Bool ?? HiddenAmounts.shared.PREF_DEFAULT }
+        set { defaults.set(newValue, forKey: HiddenAmounts.shared.PREF_KEY) }
+    }
+
+    /// The "Accounts in QualitySpend" groups closed on this device (`AccountGroup.key`s; Android `AccountGroupsStore`).
+    var collapsedAccountGroups: Set<String> {
+        get { Set(defaults.stringArray(forKey: Keys.collapsedAccountGroups) ?? []) }
+        set { defaults.set(newValue.sorted(), forKey: Keys.collapsedAccountGroups) }
+    }
+
     private enum Keys {
+        static let collapsedAccountGroups = "collapsed_account_groups"
         static let budgetsView = "budgets_view"
         static let banksExpanded = "banks_expanded"
         static let deviceId = "device_id"

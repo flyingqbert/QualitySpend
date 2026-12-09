@@ -1,0 +1,499 @@
+import SwiftUI
+@preconcurrency import Shared
+
+enum AccountsDestination: Hashable {
+    case rules, categories, family
+    #if DEBUG
+    case catalog
+    #endif
+}
+
+/// The Accounts tab: owns its model for as long as the tab lives.
+struct AccountsRoute: View {
+    @Environment(AppContainer.self) private var app
+    @State private var model: AccountsModel?
+
+    var body: some View {
+        Group {
+            if let model {
+                AccountsScreen(model: model).task { await model.run() }
+            } else {
+                Color.clear
+            }
+        }
+        .onAppear { if model == nil { model = AccountsModel(app: app) } }
+    }
+}
+
+/// What the screen's views can do (the model, or no-ops in snapshots).
+struct AccountsActions {
+    var retry: () -> Void = {}
+    var syncAll: () async -> Void = {}
+    var syncNow: (String) -> Void = { _ in }
+    var fix: (String) -> Void = { _ in }
+    var link: () -> Void = {}
+    var toggleBanks: () -> Void = {}
+    var toggleGroup: (String) -> Void = { _ in }
+    var togglePeek: (AccountsPeek) -> Void = { _ in }
+    var openSettings: (String) -> Void = { _ in }
+    var openManage: () -> Void = {}
+    var setHideBalances: (Bool) -> Void = { _ in }
+    var navigate: (AccountsDestination) -> Void = { _ in }
+    var toggleDevices: () -> Void = {}
+    var toggleDeviceGroup: (DevicePlatform) -> Void = { _ in }
+    var retryDevices: () -> Void = {}
+    var requestSignOut: (SignOutTarget) -> Void = { _ in }
+    var openDelete: () -> Void = {}
+}
+
+extension AccountsActions {
+    @MainActor init(_ m: AccountsModel, navigate: @escaping (AccountsDestination) -> Void) {
+        self.init(
+            retry: m.retry, syncAll: m.syncAll, syncNow: m.syncNow, fix: m.fix, link: m.link, toggleBanks: m.toggleBanks,
+            toggleGroup: m.toggleGroup, togglePeek: m.togglePeek, openSettings: m.openSettings, openManage: m.openManageAccounts,
+            setHideBalances: m.setHideBalances, navigate: navigate, toggleDevices: m.toggleDevices, toggleDeviceGroup: m.toggleDeviceGroup,
+            retryDevices: m.retryDevices, requestSignOut: m.requestSignOut, openDelete: m.openDeleteAccount
+        )
+    }
+}
+
+struct AccountsScreen: View {
+    @Bindable var model: AccountsModel
+    @State private var destination: AccountsDestination?
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        let s = model.state
+        AccountsContent(state: s, actions: AccountsActions(model, navigate: { destination = $0 }))
+            .navigationDestination(item: $destination) { d in
+                switch d {
+                case .rules: RulesRoute()
+                case .categories: ManageCategoriesRoute()
+                case .family: FamilyPlaceholder()
+                #if DEBUG
+                case .catalog: CatalogScreen()
+                #endif
+                }
+            }
+            .qsSheet(isPresented: Binding(get: { s.manageAccountsOpen }, set: { if !$0 { model.closeManageAccounts() } })) {
+                ManageAccountsSheet(state: model.state, onSetShown: model.setShown, onClose: model.closeManageAccounts)
+            }
+            .qsSheet(isPresented: Binding(get: { s.settings != nil }, set: { if !$0 { model.closeSettings() } })) {
+                if let settings = model.state.settings {
+                    AccountSettingsSheet(
+                        model: settings, onInOverview: { model.setInOverview(settings.accountId, $0) }, onEditLimit: model.editLimit,
+                        onSaveLimit: { model.saveLimit() }, onClearLimit: { model.saveLimit(clear: true) },
+                        onTogglePeek: model.togglePeek, onClose: model.closeSettings
+                    )
+                }
+            }
+            .qsSheet(isPresented: Binding(get: { s.deleteAccount != nil }, set: { if !$0 { model.closeDeleteAccount() } })) {
+                if let form = model.state.deleteAccount {
+                    DeleteAccountSheet(form: form, onConfirm: model.confirmDeleteAccount, onClose: model.closeDeleteAccount)
+                }
+            }
+            .alert(
+                s.confirmSignOut?.title ?? "", isPresented: Binding(get: { s.confirmSignOut != nil }, set: { if !$0 { model.dismissSignOut() } }),
+                presenting: s.confirmSignOut
+            ) { _ in
+                Button("Cancel", role: .cancel) { model.dismissSignOut() }
+                Button("Sign out", role: .destructive) { model.confirmSignOut() }
+            } message: { Text($0.message) }
+            .onChange(of: scenePhase) { _, phase in if phase != .active { model.maskAll() } }
+            .onDisappear { model.maskAll() }
+    }
+}
+
+/// Family lands later in I5; the row already shows who's in it.
+private struct FamilyPlaceholder: View {
+    var body: some View {
+        ScrollView {
+            EmptyState(title: "Family is coming next", message: "Invite people and join a family from the Android app or the website for now.", icon: .people)
+                .padding(QsSpacing.gutter)
+        }
+        .qsScreenBackground()
+        .navigationTitle("Family")
+    }
+}
+
+/// m-accounts: banks, the accounts with their balances, then settings (Hide balances, Rules, Categories, Family,
+/// devices, sign out) and Delete account in its own card.
+struct AccountsContent: View {
+    let state: AccountsUiState
+    let actions: AccountsActions
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: QsSpacing.m) {
+                QsTopBar(title: "Accounts")
+                VStack(spacing: QsSpacing.m) {
+                    banks
+                    if state.canManageBanks && !state.loading && state.error == nil && !state.connections.isEmpty { linkAnother }
+                    SettingsCard(state: state, actions: actions)
+                    QsListCard {
+                        NavigationRow(title: "Delete account", icon: .trash, showChevron: false, destructive: true, action: actions.openDelete)
+                    }
+                    .padding(.top, QsSpacing.m)
+                    #if DEBUG
+                    QsListCard {
+                        NavigationRow(title: "Design system catalog", icon: .settings) { actions.navigate(.catalog) }
+                    }
+                    #endif
+                }
+                .padding(.horizontal, QsSpacing.gutter)
+                .padding(.bottom, QsSpacing.xl)
+            }
+        }
+        .refreshable { await actions.syncAll() }
+        .qsScreenBackground()
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    @ViewBuilder private var banks: some View {
+        if state.loading {
+            SkeletonList(rows: 4)
+        } else if let error = state.error {
+            ErrorState(message: error, onRetry: actions.retry)
+        } else if state.connections.isEmpty {
+            if state.canManageBanks {
+                QsCard(spacing: QsSpacing.m) {
+                    Text("Link your bank").qsStyle(QsType.cardTitle).foregroundStyle(QsColors.ink)
+                    Text("QualitySpend reads purchases through Plaid. Linked once for your whole account: your other devices see it automatically.")
+                        .qsStyle(QsType.small).foregroundStyle(QsColors.muted)
+                    QsPrimaryButton(text: "Link a bank", icon: .bank, action: actions.link)
+                }
+            } else {
+                EmptyState(title: "No bank linked yet", message: "\(state.ownerName) links banks for the family. Purchases show here once they do.", icon: .bank)
+            }
+        } else {
+            if let stale = state.staleError { InlineErrorBanner(message: stale, onRetry: actions.retry) }
+            if let summary = state.banks {
+                BanksCard(state: state, banks: summary, actions: actions)
+            } else {
+                ForEach(state.connections, id: \.id) { card in
+                    QsCard { ConnectionCardContent(card: card, state: state, actions: actions) }
+                }
+            }
+            AccountsInAppCard(state: state, actions: actions)
+            if state.isMember {
+                InfoNote(text: "\(state.ownerName) manages the family's banks and account settings.", icon: .info)
+            }
+        }
+    }
+
+    private var linkAnother: some View {
+        VStack(alignment: .leading, spacing: QsSpacing.s) {
+            QsSecondaryButton(text: "Link another account", icon: .plus, action: actions.link)
+            HelperText(text: "Linked once for your whole account — your other devices see it automatically.")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// MARK: Banks
+
+/// 2+ banks: one summary that opens in place to every bank's card; closed, banks needing re-auth stay pinned.
+private struct BanksCard: View {
+    let state: AccountsUiState
+    let banks: BanksSummary
+    let actions: AccountsActions
+
+    var body: some View {
+        QsListCard {
+            BanksSummaryHeader(summary: banks, expanded: state.banksExpanded, onToggle: actions.toggleBanks)
+            if state.banksExpanded {
+                ForEach(state.connections, id: \.id) { card in
+                    QsDivider()
+                    ConnectionCardContent(card: card, state: state, actions: actions).padding(QsSpacing.l)
+                }
+            } else if !banks.pinned.isEmpty {
+                let pinned = Set(banks.pinned.map(\.id))
+                ForEach(state.syncRows.filter { pinned.contains($0.id) }, id: \.id) { row in
+                    QsDivider()
+                    SyncRow(row: row, onFix: banks.showFix ? { actions.fix(row.id) } : nil, pinned: true)
+                }
+                if banks.ownerNoteCount > 0 {
+                    QsDivider()
+                    Text("\(state.ownerName) can reconnect \(banks.ownerNoteCount > 1 ? "them" : "it") in Accounts.")
+                        .qsStyle(QsType.caption).foregroundStyle(QsColors.ink)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, QsSpacing.l).padding(.vertical, QsSpacing.m)
+                }
+            }
+        }
+    }
+}
+
+/// One bank: logo (or the warning tile), name, then its status with Fix connection or Sync now.
+struct ConnectionCardContent: View {
+    let card: ConnectionCardModel
+    let state: AccountsUiState
+    let actions: AccountsActions
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let syncing = state.syncingAll || state.syncingItemId == card.id
+        VStack(alignment: .leading, spacing: QsSpacing.m) {
+            HStack(spacing: QsSpacing.m) {
+                if card.needsReauth {
+                    IconTile(background: QsColors.warningSoft, border: nil) { QsIconView(.warning, size: 22).foregroundStyle(QsColors.warning) }
+                } else {
+                    BankLogoTile(logo: card.logo, size: 40) {
+                        IconTile { QsIconView(.bank, size: 22).foregroundStyle(QsColors.ink) }
+                    }
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(card.title).qsStyle(QsType.bodyStrong).foregroundStyle(QsColors.ink)
+                    Text(card.subtitle).qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .accessibilityElement(children: .combine)
+            if card.needsReauth {
+                ConnectionStatusText(state: .needsReauth, detail: card.detail)
+                if state.canManageBanks {
+                    QsPrimaryButton(text: "Fix connection", size: .medium, accessibilityLabel: "Fix connection for \(card.name)") { actions.fix(card.id) }
+                } else {
+                    Text("\(state.ownerName) can reconnect it in Accounts.").qsStyle(QsType.caption).foregroundStyle(QsColors.ink)
+                }
+            } else {
+                let status = ConnectionStatusText(state: .connected, detail: syncing ? "Syncing now…" : card.detail)
+                let button = QsSecondaryButton(
+                    text: "Sync now", size: .small, loading: syncing, loadingText: "Syncing…", accessibilityLabel: card.syncLabel
+                ) { actions.syncNow(card.id) }
+                    .fixedSize()
+                if typeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: QsSpacing.s) { status; button }
+                } else {
+                    HStack(spacing: QsSpacing.s) { status.frame(maxWidth: .infinity, alignment: .leading); button }
+                }
+            }
+        }
+    }
+}
+
+// MARK: Accounts in QualitySpend
+
+private struct AccountsInAppCard: View {
+    let state: AccountsUiState
+    let actions: AccountsActions
+
+    var body: some View {
+        QsListCard {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Accounts in QualitySpend").qsStyle(QsType.cardTitle).foregroundStyle(QsColors.ink).accessibilityAddTraits(.isHeader)
+                Text(state.activeSummary).qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
+            }
+            .padding(.horizontal, QsSpacing.l).padding(.top, QsSpacing.l).padding(.bottom, QsSpacing.s)
+            if let groups = state.rows?.accountGroups {
+                ForEach(groups, id: \.key) { group in
+                    QsDivider()
+                    ExpandableRow(
+                        title: group.title, trailing: group.countText, expanded: group.expanded, onToggle: { actions.toggleGroup(group.key) },
+                        groupHeading: true
+                    ) {
+                        rows(group.rows)
+                    }
+                }
+            } else {
+                QsDivider()
+                rows(state.rows?.activeAccounts ?? [])
+            }
+            if state.canEditAccountSettings {
+                QsDivider()
+                QsSecondaryButton(text: state.manageLabel, icon: .settings, size: .small, action: actions.openManage)
+                    .padding(QsSpacing.l)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    @ViewBuilder private func rows(_ list: [Hideable<AccountBalanceDisplay>]) -> some View {
+        ForEach(Array(list.enumerated()), id: \.element.value?.id) { i, item in
+            if i > 0 { QsDivider(inset: QsSpacing.l) }
+            if let value = item.value {
+                AccountBalanceRow(
+                    row: value, hidden: item.hidden, peekable: item.peekable,
+                    onTogglePeek: { actions.togglePeek(AccountsPeekRow(accountId: value.id)) },
+                    onOpen: state.canOpen(value.id) ? { actions.openSettings(value.id) } : nil
+                )
+            }
+        }
+    }
+}
+
+/// One account: name and balance, the credit-used bar, its type, then what's available (warning when over), set aside.
+struct AccountBalanceRow: View {
+    let row: AccountBalanceDisplay
+    var hidden = false
+    var peekable = false
+    var onTogglePeek: () -> Void = {}
+    var onOpen: (() -> Void)?
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 0) {
+            Button { onOpen?() } label: { content }
+                .buttonStyle(QsPressStyle())
+                .disabled(onOpen == nil)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(row.accessibilityLabel)
+                .accessibilityAddTraits(onOpen != nil ? .isButton : [])
+            if peekable {
+                PeekButton(hidden: hidden, label: hidden ? "Show balance for \(row.title)" : "Hide balance for \(row.title)", action: onTogglePeek)
+            }
+            if onOpen != nil {
+                QsIconView(.chevronRight, size: 18).foregroundStyle(QsColors.muted).padding(.trailing, QsSpacing.m).accessibilityHidden(true)
+            }
+        }
+    }
+
+    private var content: some View {
+        let stack = typeSize.isAccessibilitySize || peekable
+        let amount = Text(row.balanceText ?? "No balance").qsStyle(row.balanceText == nil ? QsType.body : QsType.amount)
+            .foregroundStyle(row.balanceText == nil ? QsColors.muted : QsColors.ink).monospacedDigit()
+        return VStack(alignment: .leading, spacing: 4) {
+            if stack {
+                Text(row.title).qsStyle(QsType.bodyMedium).foregroundStyle(QsColors.ink)
+                amount
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: QsSpacing.m) {
+                    Text(row.title).qsStyle(QsType.bodyMedium).foregroundStyle(QsColors.ink).frame(maxWidth: .infinity, alignment: .leading)
+                    amount
+                }
+            }
+            if let used = row.creditUsed {
+                BudgetProgressBar(progress: used.floatValue, over: row.overLimit, label: "Credit used", stateDescription: row.detailText ?? "")
+                    .padding(.vertical, 2)
+            }
+            Text(row.notInOverview ? "\(row.typeLabel) · Not in Overview" : row.typeLabel).qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
+            if let detail = row.detailText {
+                let warn = row.overLimit || row.freeOver
+                HStack(spacing: 4) {
+                    if row.freeOver { QsIconView(.warning, size: 14) }
+                    Text(detail).qsStyle(QsType.caption)
+                }
+                .foregroundStyle(warn ? QsColors.warning : QsColors.muted)
+            }
+            if let setAside = row.setAsideText {
+                HStack(spacing: 4) {
+                    QsIconView(.savings, size: 14).foregroundStyle(QsColors.accent)
+                    Text(setAside).qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
+                }
+            }
+        }
+        .padding(.leading, QsSpacing.l)
+        .padding(.trailing, peekable || onOpen != nil ? QsSpacing.xs : QsSpacing.l)
+        .padding(.vertical, QsSpacing.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+}
+
+// MARK: Settings
+
+struct SettingsCard: View {
+    let state: AccountsUiState
+    let actions: AccountsActions
+
+    var body: some View {
+        QsListCard {
+            QsLabeledSwitch(
+                label: "Hide balances", isOn: Binding(get: { state.hideBalances }, set: actions.setHideBalances),
+                description: "Bank balances and retirement amounts stay hidden on this device until you tap the eye.", icon: .eyeOff
+            )
+            .padding(.horizontal, QsSpacing.l).padding(.vertical, QsSpacing.s)
+            QsDivider()
+            NavigationRow(title: "Rules", icon: .rules, trailing: state.rulesCount.map(String.init)) { actions.navigate(.rules) }
+            QsDivider()
+            NavigationRow(title: "Categories", icon: .categories, trailing: state.categoriesCount.map(String.init)) { actions.navigate(.categories) }
+            QsDivider()
+            NavigationRow(title: "Family", icon: .people, trailing: state.familyPeople.map { $0 == 1 ? "Just you" : "\($0) people" }) { actions.navigate(.family) }
+            QsDivider()
+            DevicesSection(state: state, actions: actions)
+            QsDivider()
+            NavigationRow(title: "Sign out of this device", icon: .signOut, showChevron: false) { actions.requestSignOut(.thisDevice) }
+        }
+    }
+}
+
+private let deviceInset: CGFloat = 48
+
+/// "Signed-in devices": this device first, then single devices and platform groups, then the idle note.
+private struct DevicesSection: View {
+    let state: AccountsUiState
+    let actions: AccountsActions
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        ExpandableRow(
+            title: "Signed-in devices", icon: .devices, trailing: state.devices.flatMap { $0.total > 0 ? "\($0.total)" : nil },
+            expanded: state.devicesExpanded, onToggle: actions.toggleDevices
+        ) {
+            VStack(alignment: .leading, spacing: 0) {
+                if let error = state.devicesError {
+                    InlineErrorBanner(message: error, onRetry: actions.retryDevices).padding(.leading, deviceInset).padding(.trailing, QsSpacing.m).padding(.bottom, QsSpacing.s)
+                }
+                if let list = state.devices {
+                    let nested: CGFloat = typeSize.isAccessibilitySize ? deviceInset : 64
+                    if let current = list.current {
+                        DeviceRowView(row: current, indent: deviceInset, onSignOut: nil)
+                        QsDivider(inset: deviceInset)
+                    }
+                    ForEach(Array(list.entries.enumerated()), id: \.offset) { _, entry in
+                        switch onEnum(of: entry) {
+                        case .single(let single):
+                            DeviceRowView(row: single.row, indent: deviceInset) {
+                                actions.requestSignOut(.otherDevice(id: single.row.id, name: single.row.name))
+                            }
+                        case .group(let group):
+                            ExpandableRow(
+                                title: group.title, subtitle: group.subtitle, expanded: state.expandedDeviceGroups.contains(group.platform),
+                                onToggle: { actions.toggleDeviceGroup(group.platform) }, leadingInset: deviceInset
+                            ) {
+                                ForEach(group.rows, id: \.id) { row in
+                                    DeviceRowView(row: row, indent: nested) { actions.requestSignOut(.otherDevice(id: row.id, name: row.name)) }
+                                    QsDivider(inset: nested)
+                                }
+                                NavigationRow(title: group.signOutAll.rowLabel, icon: .signOut, showChevron: false) {
+                                    actions.requestSignOut(.platform(group.signOutAll))
+                                }
+                                .padding(.leading, nested - QsSpacing.l)
+                            }
+                        }
+                        QsDivider(inset: deviceInset)
+                    }
+                    HelperText(text: "Devices unused for \(DevicePolicy.shared.IDLE_DAYS) days sign out on their own.")
+                        .padding(.leading, deviceInset - 4).padding(.trailing, QsSpacing.m).padding(.vertical, QsSpacing.m)
+                } else if state.devicesLoading {
+                    SkeletonList(rows: 2).padding(.leading, deviceInset).padding(.trailing, QsSpacing.m).padding(.bottom, QsSpacing.m)
+                }
+            }
+        }
+    }
+}
+
+/// One device: name and "iOS · active 3 hours ago", and Sign out unless it's this device. At AX sizes the button stacks.
+private struct DeviceRowView: View {
+    let row: DeviceRowDisplay
+    let indent: CGFloat
+    let onSignOut: (() -> Void)?
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let text = VStack(alignment: .leading, spacing: 2) {
+            Text(row.name).qsStyle(QsType.label).foregroundStyle(QsColors.ink)
+            Text(row.subtitle).qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
+        }
+        .frame(minHeight: QsSpacing.touchTarget)
+        .accessibilityElement(children: .combine)
+        let layout = typeSize.isAccessibilitySize && onSignOut != nil ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: QsSpacing.s))
+        layout {
+            text.frame(maxWidth: .infinity, alignment: .leading)
+            if let onSignOut {
+                QsSecondaryButton(text: "Sign out", size: .small, accessibilityLabel: row.signOutLabel, action: onSignOut).fixedSize()
+            }
+        }
+        .padding(.leading, indent).padding(.trailing, QsSpacing.s).padding(.vertical, 4)
+    }
+}
