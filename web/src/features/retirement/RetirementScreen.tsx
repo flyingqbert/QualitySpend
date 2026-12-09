@@ -51,7 +51,7 @@ const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /**
  * Retirement (`/retirement/`; Android `RetirementScreen`, wireframe 8): answer up front, controls docked. The chart
- * and its table, a card per person (and Together for two), the assumptions; the dock (both monthly incomes, the tax
+ * and its table, Together (for two), a card per person, the assumptions; the dock (both monthly incomes, the tax
  * link and the return sliders) is a sticky right column from 1024px and comes first on narrower screens. Every figure
  * is the server's: the saved plan's projection, or a preview of what's being dragged or saved.
  */
@@ -187,6 +187,7 @@ export function RetirementScreen() {
           </RetirementDock>
           <div className={styles.main}>
             <RetirementChart chart={projection.chart} people={people} visibility={peek.visibility("chart")} peek={peekOf("chart")} />
+            {tog ? <TogetherCard together={tog} peek={peekOf("together")} /> : null}
             <div className={styles.people}>
               {people.map((p, i) => {
                 const r = projection.people.find((x) => x.personId === p.id) ?? projection.people[i]!;
@@ -204,9 +205,8 @@ export function RetirementScreen() {
                 );
               })}
             </div>
-            {/* Phone: right after the person cards, above the together card and the footnote. */}
+            {/* Phone: right after the person cards, above the footnote. */}
             {wide ? null : <div className={styles.mainAdd}>{addPerson(people.length)}</div>}
-            {tog ? <TogetherCard together={tog} peek={peekOf("together")} /> : null}
             <div className={styles.assumptions}>
               <p>{W.assumptions}</p>
               {returnsChanged(shown.settings) ? (

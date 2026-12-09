@@ -82,7 +82,7 @@ fun RetirementRoute(onBack: () -> Unit, onAddPerson: () -> Unit, vm: RetirementV
 // ---- Screen (stateless) ----
 
 /**
- * Answer up front, controls docked: the chart, a card per person (and Together for two), the assumptions, then
+ * Answer up front, controls docked: the chart, Together (for two), a card per person, the assumptions, then
  * "Add a person". The dock (both income views and the return sliders) is the Scaffold's bottom bar; TalkBack reads it
  * right after the title ([traversalIndex]).
  */
@@ -131,8 +131,8 @@ fun RetirementScreen(state: RetirementUiState, onBack: () -> Unit, onAction: (Re
                         )
                     } else {
                         state.chart?.let { RetirementChartCard(it, state.showTable, onAction, onPeek = { peek(RetirementPeek.Chart) }) }
-                        state.people.forEach { p -> PersonCard(p, onAction, onPeek = { peek(RetirementPeek.Person(p.value.id)) }) }
                         state.together?.let { TogetherCard(it, onPeek = { peek(RetirementPeek.Together) }) }
+                        state.people.forEach { p -> PersonCard(p, onAction, onPeek = { peek(RetirementPeek.Person(p.value.id)) }) }
                         Assumptions(state, onAction)
                         AddPersonRow(state.canAddPerson, onAction)
                     }
