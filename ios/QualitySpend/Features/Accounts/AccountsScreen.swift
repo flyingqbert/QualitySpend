@@ -87,10 +87,16 @@ struct AccountsScreen: View {
                 ManageAccountsSheet(state: model.state, onSetShown: model.setShown, onClose: model.closeManageAccounts)
             }
             .qsSheet(isPresented: Binding(get: { s.settings != nil }, set: { if !$0 { model.closeSettings() } })) {
-                if let settings = model.state.settings {
+                if let settings = model.state.settings, let editor = settings.plan529?.section.editor {
+                    // In place of the settings, as on Android (a second sheet on top stops this one from sizing to its
+                    // content). Its X or a month goes back, so a swipe doesn't close both.
+                    DrawStartSheet(accountTitle: settings.title, editor: editor, onPick: model.pickDrawStart, onClose: model.closeDrawStart)
+                        .interactiveDismissDisabled()
+                } else if let settings = model.state.settings {
                     AccountSettingsSheet(
                         model: settings, onInOverview: { model.setInOverview(settings.accountId, $0) }, onEditLimit: model.editLimit,
                         onSaveLimit: { model.saveLimit() }, onClearLimit: { model.saveLimit(clear: true) },
+                        onPendingReversed: { model.setPendingReversed(settings.accountId, $0) }, plan: Plan529Actions(model),
                         onTogglePeek: model.togglePeek, onClose: model.closeSettings
                     )
                 }

@@ -438,6 +438,10 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   from 1, condition text, category and label names, `canMoveUp/Down`; iOS also takes `ruleSavedMessage(updated)` and
   `rulesRanMessage(updated)`).
   Android's `RulesViewModel` keeps a typealias to `RuleRowModel`.
+- Accounts (Android and iOS): `display/AccountsRows` (`accountsRows` → bank cards and balance rows in groups,
+  `accountSettingsModel` → one account's sheet, `plan529Section` → its 529 Projection, `Hideable<T>` + `AccountsPeek` for
+  Hide balances). `Plan529Chart.valueCents` is `values` for Swift, where a list of `Money` is opaque.
+- Family (Android and iOS): `display/FamilyRows` (`familyRows(family, now, timeZone)` → people and invites).
 - `BudgetLine.display(): BudgetLineDisplay(spentText "$389.40", ofText "of $350", statusText "Over by $39.40" |
   "$157.82 left" | "No budget", status: BudgetStatus /*Under, Over, NoBudget*/, progress: Float 0..1 (capped),
   percent: Int (uncapped, 111), accessibilityText "Dining out, $389.40 of $350, over by $39.40, 111% of budget")`.

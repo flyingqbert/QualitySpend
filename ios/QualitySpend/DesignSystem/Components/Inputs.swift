@@ -20,6 +20,8 @@ struct QsTextField: View {
     /// Rewrites the text on every edit ("kbsf3" → "KBSF-3"). A SwiftUI TextField drops keystrokes when its text is
     /// rewritten mid-edit, so a formatted field is a UITextField that formats before the edit lands.
     var format: ((String) -> String)? = nil
+    /// The field gained or lost focus (a field that saves on blur).
+    var onFocusChange: (Bool) -> Void = { _ in }
 
     @FocusState private var focused: Bool
     /// The formatted field's focus (a UITextField, outside FocusState).
@@ -64,6 +66,7 @@ struct QsTextField: View {
             .onTapGesture { if format != nil { editing = true } else { focused = true } }
             if let error { FieldError(text: error) }
         }
+        .onChange(of: focused || editing) { _, on in onFocusChange(on) }
     }
 }
 

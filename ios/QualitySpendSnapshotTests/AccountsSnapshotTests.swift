@@ -81,6 +81,44 @@ final class AccountsSnapshotTests: XCTestCase {
         snap(AccountSettingsSheet(model: try XCTUnwrap(m.state.settings), onClose: {}).environment(app), named: "account_settings_checking", fullScreen: false)
     }
 
+    private func plans529(_ accountId: String) async throws -> (AppContainer, AccountsModel) {
+        let app = AppContainer.fake(backend: FakeBackend(data: FakeQualitySpendData(includeReauthExample: false, includeBcuChecking: false, include529Example: true, thisDevice: .ios)))
+        let m = try await model(app)
+        m.openSettings(accountId)
+        return (app, m)
+    }
+
+    private func snapSettings(_ app: AppContainer, _ m: AccountsModel, named name: String, looks: [Look] = Look.allCases, testName: String = #function) throws {
+        snap(AccountSettingsSheet(model: try XCTUnwrap(m.state.settings), onClose: {}).environment(app), named: name, fullScreen: false, looks: looks, testName: testName)
+    }
+
+    func testProjection() async throws {
+        let (app, m) = try await plans529("acc-529-5521")
+        try snapSettings(app, m, named: "projection")
+        m.togglePlanTable()
+        m.editContribution("abc")
+        m.commitContribution()
+        try snapSettings(app, m, named: "projection_table_error", looks: [.light, .largeFont])
+    }
+
+    func testProjectionBeforeSetup() async throws {
+        let (app, m) = try await plans529("acc-529-7710")
+        try snapSettings(app, m, named: "projection_setup", looks: [.light])
+    }
+
+    func testProjectionHidden() async throws {
+        let (app, m) = try await plans529("acc-529-5521")
+        m.setHideBalances(true)
+        try snapSettings(app, m, named: "projection_hidden", looks: [.light, .largeFont])
+    }
+
+    func testDrawStartGrid() async throws {
+        let (app, m) = try await plans529("acc-529-5521")
+        m.openDrawStart()
+        let editor = try XCTUnwrap(m.state.settings?.plan529?.section.editor)
+        snap(DrawStartSheet(accountTitle: "Kids 529 ••5521", editor: editor, onPick: { _ in }, onClose: {}).environment(app), named: "draw_start", fullScreen: false)
+    }
+
     func testDeleteAccountSheet() async throws {
         let app = AppContainer.fake()
         snap(DeleteAccountSheet(form: DeleteAccountForm(), onConfirm: {}, onClose: {}).environment(app), named: "delete_account", fullScreen: false)

@@ -67,6 +67,8 @@ enum QsType {
     static let captionStrong = body(13, interSemiBold, relativeTo: .footnote)
     /// Row amount, 15/600 tabular.
     static let amount = body(15, interSemiBold, tabular: true)
+    /// Chart axis labels, 11.
+    static let axis = body(11, interRegular, relativeTo: .caption2, tabular: true)
 }
 
 extension View {

@@ -31,18 +31,23 @@ struct ManageAccountsSheet: View {
 }
 
 /// One account's settings: Count in Overview & budgets and (cards, credit lines) a typed-in credit limit. A savings
-/// account shows its set-aside breakdown first. A member sees no switches at all.
+/// account shows its set-aside breakdown first, a 529 its Projection. A member sees no switches at all.
 struct AccountSettingsSheet: View {
     let model: AccountSettingsModel
     var onInOverview: (Bool) -> Void = { _ in }
     var onEditLimit: (String) -> Void = { _ in }
     var onSaveLimit: () -> Void = {}
     var onClearLimit: () -> Void = {}
+    var onPendingReversed: (Bool) -> Void = { _ in }
+    var plan = Plan529Actions()
     var onTogglePeek: (AccountsPeek) -> Void = { _ in }
     let onClose: () -> Void
 
     var body: some View {
         QsSheetContent(title: model.title, subtitle: model.typeLabel, onClose: onClose) {
+            if let plan529 = model.plan529 {
+                ProjectionSection(model: plan529, actions: plan) { onTogglePeek(AccountsPeekProjection(accountId: model.accountId)) }
+            }
             if let b = model.breakdown, let value = b.value {
                 SetAsideBreakdownCard(b: value, hidden: b.hidden, peekable: b.peekable) {
                     onTogglePeek(AccountsPeekBreakdown(accountId: model.accountId))
@@ -55,6 +60,14 @@ struct AccountSettingsSheet: View {
                         description: "Off: still in Transactions and search, left out of Overview and budget totals", enabled: model.shown
                     )
                     .padding(.horizontal, QsSpacing.l).padding(.vertical, QsSpacing.m)
+                    if model.canReversePending {
+                        QsDivider()
+                        QsLabeledSwitch(
+                            label: "Pending charges come in reversed", isOn: Binding(get: { model.pendingReversed }, set: onPendingReversed),
+                            description: "For banks that send pending purchases as credits. On: they count as spending until they post"
+                        )
+                        .padding(.horizontal, QsSpacing.l).padding(.vertical, QsSpacing.m)
+                    }
                 }
                 if model.canSetLimit { limit }
             }

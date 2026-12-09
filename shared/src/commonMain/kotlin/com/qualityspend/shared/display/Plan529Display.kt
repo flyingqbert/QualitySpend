@@ -297,7 +297,10 @@ data class Plan529Chart(
     val scrubReadouts: List<String>,
     val scrubSpoken: List<String>,
     val description: String,
-)
+) {
+    /** [values] in cents: Swift sees a list of `Money` (a value class) as opaque objects. */
+    val valueCents: List<Long> get() = values.map { it.cents }
+}
 
 /** "$21,880 a year" / "for 4 years, Aug 2031 – Jul 2035" / "Based on today's balance of $32,410"; [spoken] is one stop. */
 data class Plan529Summary(val headline: String, val detail: String?, val basis: String, val spoken: String)

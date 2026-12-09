@@ -1,11 +1,12 @@
 # QualitySpend iOS: build plan
 
-**Status (2026-12-09): I0–I4 done** (see `README.md`). I2's mappers moved to `shared/display` (TransactionRows,
+**Status (2026-12-09): I0–I4 done, I5 built** (see `README.md`). I2's mappers moved to `shared/display` (TransactionRows,
 CategoryOptions, TransactionFilters, SplitText), I3's to `display/OverviewRows`, I4's to `display/BudgetsRows`,
-`BillsDisplay`, `CategoriesRows` and `RulesRows`; Android uses them with no snapshot change. Until I5 builds Accounts,
-Rules and Categories are reached from rows on the Accounts placeholder (Categories also from Budgets).
-Paid-from-savings editing on the detail screen is read-only until I6. On Overview, Link a bank and Fix show a
-"comes to iPhone soon" toast until I5 (Plaid Link SDK), and the Saving and Retirement cards slot in with I6. Built on the §10 recommendations (iOS 17, XcodeGen,
+`BillsDisplay`, `CategoriesRows` and `RulesRows`, I5's to `display/AccountsRows` and `FamilyRows`; Android uses them with
+no snapshot change. **Still to check for I5:** linking a Sandbox bank end to end from the simulator (Matt accepts Plaid's
+terms and signs in to the Sandbox bank), and a real universal join link, which needs a signing team and an associated
+domain on the `.dev` app (code, scan and link parsing work without them).
+Paid-from-savings editing on the detail screen is read-only until I6, and the Saving and Retirement cards slot in with I6. Built on the §10 recommendations (iOS 17, XcodeGen,
 mapper move, TestFlight); say if any should change.
 
 SwiftUI app at **full parity with Android** (`android/ARCHITECTURE.md`), on the Kotlin Multiplatform core in

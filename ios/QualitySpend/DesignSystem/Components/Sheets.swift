@@ -71,7 +71,11 @@ private struct SizedSheet<Content: View>: View {
         ScrollView {
             content
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+                // Number pads have no Done key: a tap off the field closes the keyboard, as does scrolling.
+                .contentShape(Rectangle())
+                .onTapGesture { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
         }
+        .scrollDismissesKeyboard(.interactively)
         .scrollBounceBehavior(.basedOnSize)
         .presentationDetents([.height(height)])
         .presentationDragIndicator(.visible)

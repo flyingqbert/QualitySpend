@@ -6,10 +6,12 @@ import XCTest
 @MainActor
 final class AccountsTests: XCTestCase {
     private var app: AppContainer!
+    private var backend: FakeBackend!
     private var runs: [Task<Void, Never>] = []
 
-    private func model(reauth: Bool = true, checking: Bool = false) async throws -> AccountsModel {
-        let backend = FakeBackend(data: FakeQualitySpendData(includeReauthExample: reauth, includeBcuChecking: checking, include529Example: false, thisDevice: .ios))
+    private func model(reauth: Bool = true, checking: Bool = false, plans529: Bool = false) async throws -> AccountsModel {
+        let backend = FakeBackend(data: FakeQualitySpendData(includeReauthExample: reauth, includeBcuChecking: checking, include529Example: plans529, thisDevice: .ios))
+        self.backend = backend
         app = AppContainer.fake(backend: backend)
         let m = AccountsModel(app: app)
         runs.append(Task { await m.run() })
@@ -97,6 +99,115 @@ final class AccountsTests: XCTestCase {
         m.closeSettings()
         XCTAssertNil(m.state.settings)
         XCTAssertTrue(balances(m).allSatisfy { $0 == HiddenAmounts.shared.TEXT })
+    }
+
+    // MARK: 529 projection
+
+    private let kids = "acc-529-5521"
+    private let sam = "acc-529-7710"
+
+    private func plan(_ m: AccountsModel) -> Plan529? { m.state.settings?.plan529?.section.chartPlan }
+
+    private func open529(_ id: String) async throws -> AccountsModel {
+        let m = try await model(plans529: true)
+        m.openSettings(id)
+        XCTAssertNotNil(m.state.settings?.plan529)
+        return m
+    }
+
+    func testGrowthFollowsTheDragAndSavesOnRelease() async throws {
+        let m = try await open529(kids)
+        m.dragGrowth(800)
+        XCTAssertEqual(plan(m)?.growthBp, 800)
+        XCTAssertEqual(m.state.settings?.form.growthDragBp?.int32Value, 800)
+        m.releaseGrowth()
+        XCTAssertNil(m.state.settings?.form.growthDragBp)
+        try await waitUntil { self.plan(m)?.growthBp == 800 }
+    }
+
+    func testFirstDrawStartSavesADefaultPlanAndGoesBack() async throws {
+        let m = try await open529(sam)
+        XCTAssertTrue(m.state.settings?.plan529?.section.showSetupButton ?? false)
+        m.openDrawStart()
+        XCTAssertNotNil(m.state.settings?.plan529?.section.editor?.hint)
+        m.pickDrawStart(Kotlinx_datetimeYearMonth(year: 2036, month: 9))
+        XCTAssertNil(m.state.settings?.plan529?.section.editor)
+        try await waitUntil { m.state.settings?.plan529?.section.saved == true }
+        XCTAssertEqual(plan(m)?.drawStartMonth.year, 2036)
+        XCTAssertEqual(plan(m)?.growthBp, Plan529Math.shared.DEFAULT_GROWTH_BP)
+    }
+
+    func testADrawStartOutOfRangeIsIgnored() async throws {
+        let m = try await open529(kids)
+        m.openDrawStart()
+        m.pickDrawStart(Kotlinx_datetimeYearMonth(year: 2100, month: 1))
+        XCTAssertNotNil(m.state.settings?.plan529?.section.editor)
+        XCTAssertEqual(plan(m)?.drawStartMonth.year, 2031)
+    }
+
+    func testYearsStopAtTheEnds() async throws {
+        let m = try await open529(kids)
+        for _ in 0..<12 {
+            let before = plan(m)?.drawYears
+            m.stepDrawYears(1)
+            if before == 10 { break }
+            try await waitUntil { self.plan(m)?.drawYears == (before ?? 0) + 1 }
+        }
+        XCTAssertEqual(plan(m)?.drawYears, 10)
+        XCTAssertFalse(m.state.settings?.plan529?.section.canMoreYears ?? true)
+    }
+
+    func testContributionShowsItsErrorThenSaves() async throws {
+        let m = try await open529(kids)
+        m.editContribution("abc")
+        m.commitContribution()
+        XCTAssertEqual(m.state.settings?.plan529?.section.contributionError, Plan529Input.shared.parseContribution(text: "abc").error)
+        m.editContribution("300")
+        XCTAssertNil(m.state.settings?.plan529?.section.contributionError)
+        m.commitContribution()
+        try await waitUntil { self.plan(m)?.monthlyContributionCents == 30_000 }
+        XCTAssertNil(m.state.settings?.form.contributionText)
+    }
+
+    func testClosingTheSheetSavesATypedContribution() async throws {
+        let m = try await open529(kids)
+        m.editContribution("410")
+        m.closeSettings()
+        XCTAssertNil(m.state.settings)
+        m.openSettings(kids)
+        try await waitUntil { self.plan(m)?.monthlyContributionCents == 41_000 }
+    }
+
+    func testAFailedContributionComesBackWithItsError() async throws {
+        let m = try await open529(kids)
+        backend.failNext = AppErrorOffline.shared
+        m.editContribution("300")
+        m.commitContribution()
+        try await waitUntil { m.state.settings?.plan529?.section.contributionError != nil }
+        XCTAssertEqual(m.state.settings?.plan529?.section.contributionText, "300")
+        XCTAssertEqual(app.toasts.message, AppErrorOffline.shared.message)
+    }
+
+    func testHideBalancesMasksTheProjectionUntilPeeked() async throws {
+        let m = try await open529(kids)
+        let real = m.state.settings?.plan529?.shown?.value?.view?.summary?.headline
+        m.setHideBalances(true)
+        XCTAssertTrue(m.state.settings?.plan529?.shown?.hidden ?? false)
+        XCTAssertNotEqual(m.state.settings?.plan529?.shown?.value?.view?.summary?.headline, real)
+        m.togglePeek(AccountsPeekProjection(accountId: kids))
+        XCTAssertEqual(m.state.settings?.plan529?.shown?.value?.view?.summary?.headline, real)
+        m.closeSettings()
+        m.openSettings(kids)
+        XCTAssertTrue(m.state.settings?.plan529?.shown?.hidden ?? false)
+    }
+
+    func testPendingReversedIsForCardsOnly() async throws {
+        let m = try await model()
+        let visa = try XCTUnwrap(m.state.rows?.activeAccounts.first { $0.value?.typeLabel == "Credit card" }?.value?.id)
+        m.openSettings(visa)
+        XCTAssertTrue(m.state.settings?.canReversePending ?? false)
+        m.setPendingReversed(visa, true)
+        try await waitUntil { m.state.settings?.pendingReversed == true }
     }
 
     func testSigningOutAnotherDevice() async throws {

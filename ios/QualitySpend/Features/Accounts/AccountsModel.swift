@@ -311,6 +311,8 @@ final class AccountsModel {
     }
 
     func closeSettings() {
+        // Closing blurs the contribution field: a valid typed amount saves, an invalid one is dropped.
+        commitContribution(closing: true)
         update { $0.settingsForm = nil }
         // A peeked breakdown or projection hides again with its sheet.
         if peeking is AccountsPeekBreakdown || peeking is AccountsPeekProjection { maskAll() }
@@ -320,6 +322,15 @@ final class AccountsModel {
         guard state.canEditAccountSettings else { return }
         Task { [repos, toasts] in
             let r = try? await repos.connections.setAccountInOverview(accountId: accountId, inOverview: on)
+            Self.toastIfFailed(r, toasts)
+        }
+    }
+
+    /// Cards whose bank sends pending purchases as credits: count them as spending until they post.
+    func setPendingReversed(_ accountId: String, _ on: Bool) {
+        guard state.canEditAccountSettings else { return }
+        Task { [repos, toasts] in
+            let r = try? await repos.connections.setPendingReversed(accountId: accountId, reversed: on)
             Self.toastIfFailed(r, toasts)
         }
     }
@@ -347,6 +358,88 @@ final class AccountsModel {
                     : f.with(savingLimit: false)
             }
             if !ok { Self.toastIfFailed(r, self.toasts) }
+        }
+    }
+
+    // MARK: 529 projection
+
+    /// The open sheet's account, if the owner has it open and it's a 529 (members never edit).
+    private var planAccount: Account? {
+        guard let form = local.settingsForm, !form.readOnly, state.canEditAccountSettings else { return nil }
+        return allAccounts.first { $0.id == form.accountId && $0.group == .plans529 }
+    }
+
+    private func editPlanForm(_ f: (AccountSettingsForm) -> AccountSettingsForm) {
+        guard planAccount != nil, let form = local.settingsForm else { return }
+        update { $0.settingsForm = f(form) }
+    }
+
+    /// Anyone's view of the projection, a member's included.
+    func togglePlanTable() {
+        guard let form = local.settingsForm else { return }
+        update { $0.settingsForm = form.with(showPlanTable: !form.showPlanTable) }
+    }
+
+    func openDrawStart() { editPlanForm { $0.with(drawStartOpen: true) } }
+    func closeDrawStart() { editPlanForm { $0.with(drawStartOpen: false) } }
+
+    /// First setup saves the default plan with the picked month; later picks change only the month. Back to the sheet.
+    func pickDrawStart(_ month: Kotlinx_datetimeYearMonth) {
+        guard let account = planAccount, let editor = state.settings?.plan529?.section.editor,
+              month.compareTo(other: editor.rangeStart) >= 0, month.compareTo(other: editor.rangeEnd) <= 0 else { return }
+        closeDrawStart()
+        let plan = account.plan529?.with(drawStart: month) ?? Plan529Math.shared.defaultPlan(drawStart: month)
+        if !plan.isEqual(account.plan529) { savePlan(plan) }
+    }
+
+    func stepDrawYears(_ delta: Int) {
+        guard let plan = planAccount?.plan529 else { return }
+        let years = min(max(plan.drawYears + Int32(delta), Plan529Math.shared.DRAW_YEARS_MIN), Plan529Math.shared.DRAW_YEARS_MAX)
+        if years != plan.drawYears { savePlan(plan.with(drawYears: years)) }
+    }
+
+    /// The Growth slider moving (the chart follows); `releaseGrowth` saves.
+    func dragGrowth(_ bp: Int) {
+        let clamped = min(max(Int32(bp), 0), Plan529Math.shared.GROWTH_MAX_BP)
+        editPlanForm { $0.with(growthDragBp: KotlinInt(int: clamped)) }
+    }
+
+    func releaseGrowth() {
+        let bp = local.settingsForm?.growthDragBp?.int32Value
+        if let bp, let plan = planAccount?.plan529, bp != plan.growthBp { savePlan(plan.with(growthBp: bp)) }
+        editPlanForm { $0.with(growthDragBp: .some(nil)) }
+    }
+
+    func editContribution(_ text: String) {
+        editPlanForm { $0.with(contributionText: text, contributionError: .some(nil)) }
+    }
+
+    /// Done or blur: a valid amount that differs from the saved one saves; an invalid one shows its error (or,
+    /// `closing` the sheet, is dropped).
+    func commitContribution(closing: Bool = false) {
+        guard let form = local.settingsForm, let text = form.contributionText, let plan = planAccount?.plan529 else { return }
+        if form.contributionError != nil && !closing { return }
+        let parsed = Plan529Input.shared.parseContribution(text: text)
+        guard let cents = parsed.cents?.int64Value else {
+            if !closing { editPlanForm { $0.with(contributionError: parsed.error) } }
+            return
+        }
+        // Back to showing the saved amount (the optimistic plan already holds the new one).
+        editPlanForm { $0.with(contributionText: .some(nil), contributionError: .some(nil)) }
+        if cents != plan.monthlyContributionCents { savePlan(plan.with(contributionCents: cents), typed: text) }
+    }
+
+    /// Optimistic, serialized, latest-wins in the repository. A failure that rolled back says why; a typed amount that
+    /// failed comes back into the field with the same words until it's edited.
+    private func savePlan(_ plan: Plan529, typed: String? = nil) {
+        guard let accountId = local.settingsForm?.accountId else { return }
+        Task { [repos, toasts] in
+            let r = try? await repos.connections.setPlan529(accountId: accountId, plan: plan)
+            let message: String
+            if let r { guard case .err(let e) = onEnum(of: r) else { return }; message = e.error.message } else { message = AppErrorOffline.shared.message }
+            toasts.show(message)
+            guard let typed, let form = self.local.settingsForm, form.accountId == accountId, form.contributionText == nil else { return }
+            self.update { $0.settingsForm = form.with(contributionText: typed, contributionError: message) }
         }
     }
 
@@ -425,12 +518,25 @@ final class AccountsModel {
 }
 
 extension AccountSettingsForm {
-    /// Kotlin `copy` with Swift defaults (SKIE's `doCopy` needs every argument).
-    func with(limitText: String? = nil, limitError: String?? = nil, savingLimit: Bool? = nil) -> AccountSettingsForm {
+    /// Kotlin `copy` with Swift defaults (SKIE's `doCopy` needs every argument). `.some(nil)` clears an optional.
+    func with(
+        limitText: String? = nil, limitError: String?? = nil, savingLimit: Bool? = nil, contributionText: String?? = nil,
+        contributionError: String?? = nil, growthDragBp: KotlinInt?? = nil, drawStartOpen: Bool? = nil, showPlanTable: Bool? = nil
+    ) -> AccountSettingsForm {
         doCopy(
             accountId: accountId, limitText: limitText ?? self.limitText, limitError: limitError ?? self.limitError,
-            savingLimit: savingLimit ?? self.savingLimit, readOnly: readOnly, contributionText: contributionText,
-            contributionError: contributionError, growthDragBp: growthDragBp, drawStartOpen: drawStartOpen, showPlanTable: showPlanTable
+            savingLimit: savingLimit ?? self.savingLimit, readOnly: readOnly, contributionText: contributionText ?? self.contributionText,
+            contributionError: contributionError ?? self.contributionError, growthDragBp: growthDragBp ?? self.growthDragBp,
+            drawStartOpen: drawStartOpen ?? self.drawStartOpen, showPlanTable: showPlanTable ?? self.showPlanTable
+        )
+    }
+}
+
+private extension Plan529 {
+    func with(growthBp: Int32? = nil, contributionCents: Int64? = nil, drawStart: Kotlinx_datetimeYearMonth? = nil, drawYears: Int32? = nil) -> Plan529 {
+        doCopy(
+            growthBp: growthBp ?? self.growthBp, monthlyContributionCents: contributionCents ?? monthlyContributionCents,
+            drawStartMonth: drawStart ?? drawStartMonth, drawYears: drawYears ?? self.drawYears
         )
     }
 }
