@@ -90,6 +90,10 @@
     <string name="retirement_match_stops_at">Match stops at</string>
     <string name="retirement_pension">Pension</string>
     <string name="retirement_of_pay">of pay</string>
+    <string name="retirement_a_month">a month</string>
+    <!-- How "Puts in" is typed: a percent of salary or a fixed dollar amount each month. -->
+    <string name="retirement_puts_in_percent">% of pay</string>
+    <string name="retirement_puts_in_amount">$ a month</string>
     <string name="retirement_of_contribution">of the contribution</string>
     <string name="retirement_of_pay_optional">of pay, optional</string>
 

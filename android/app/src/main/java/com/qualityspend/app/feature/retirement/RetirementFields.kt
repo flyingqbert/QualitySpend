@@ -25,6 +25,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.qualityspend.app.R
 import com.qualityspend.shared.display.RetirementDisplay
+import com.qualityspend.shared.model.ContributionKind
 import com.qualityspend.shared.model.RetirementPayForm
 import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.app.feature.common.asString
@@ -139,9 +140,7 @@ fun RetirementPayFields(form: RetirementPayForm, summary: String?, onChange: (Re
             imeAction = ImeAction.Next,
         )
         Column {
-            PercentRow(R.string.retirement_puts_in, R.string.retirement_of_pay, form.contributionText, form.contributionError) {
-                onChange(form.copy(contributionText = it, contributionError = null))
-            }
+            ContributionRow(form, onChange)
             QsDivider()
             PercentRow(R.string.retirement_employer_adds, R.string.retirement_of_contribution, form.matchText, form.matchError) {
                 onChange(form.copy(matchText = it, matchError = null))
@@ -159,11 +158,53 @@ fun RetirementPayFields(form: RetirementPayForm, summary: String?, onChange: (Re
     }
 }
 
+/**
+ * "Puts in": a percent of pay or a fixed amount each month, picked with two chips under the field (each tap switches;
+ * the other value stays typed, so switching back loses nothing).
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PercentRow(label: Int, sub: Int, text: String, error: String?, onChange: (String) -> Unit) {
+private fun ContributionRow(form: RetirementPayForm, onChange: (RetirementPayForm) -> Unit) {
+    val amount = form.contributionKind == ContributionKind.Amount
+    Column(Modifier.padding(bottom = 8.dp)) {
+        if (amount) {
+            InputRow(R.string.retirement_puts_in, R.string.retirement_a_month, form.contributionAmountText, form.contributionError, unit = FieldUnit.Dollars) {
+                onChange(form.copy(contributionAmountText = it, contributionError = null))
+            }
+        } else {
+            InputRow(R.string.retirement_puts_in, R.string.retirement_of_pay, form.contributionText, form.contributionError) {
+                onChange(form.copy(contributionText = it, contributionError = null))
+            }
+        }
+        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                ContributionKind.Percent to R.string.retirement_puts_in_percent,
+                ContributionKind.Amount to R.string.retirement_puts_in_amount,
+            ).forEach { (kind, label) ->
+                QsFilterChip(
+                    stringResource(label),
+                    selected = form.contributionKind == kind,
+                    onClick = { if (form.contributionKind != kind) onChange(form.copy(contributionKind = kind, contributionError = null)) },
+                    role = Role.RadioButton,
+                )
+            }
+        }
+    }
+}
+
+private enum class FieldUnit { Percent, Dollars }
+
+@Composable
+private fun PercentRow(label: Int, sub: Int, text: String, error: String?, onChange: (String) -> Unit) =
+    InputRow(label, sub, text, error, FieldUnit.Percent, onChange)
+
+/** A titled row with a narrow number field: "%" after it, or "$" inside it. */
+@Composable
+private fun InputRow(label: Int, sub: Int, text: String, error: String?, unit: FieldUnit = FieldUnit.Percent, onChange: (String) -> Unit) {
     val c = QsTheme.colors
     val title = stringResource(label)
     val subtitle = stringResource(sub)
+    val dollars = unit == FieldUnit.Dollars
     Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) {
@@ -173,8 +214,9 @@ private fun PercentRow(label: Int, sub: Int, text: String, error: String?, onCha
             QsTextField(
                 value = text,
                 onValueChange = onChange,
-                label = "$title, $subtitle, percent",
-                modifier = Modifier.width(if (isLargeFontScale()) 112.dp else 88.dp),
+                label = if (dollars) "$title, dollars $subtitle" else "$title, $subtitle, percent",
+                modifier = Modifier.width(if (dollars) (if (isLargeFontScale()) 152.dp else 120.dp) else if (isLargeFontScale()) 112.dp else 88.dp),
+                prefix = if (dollars) "$" else null,
                 numeric = true,
                 showLabel = false,
                 error = error,
@@ -182,7 +224,7 @@ private fun PercentRow(label: Int, sub: Int, text: String, error: String?, onCha
                 imeAction = ImeAction.Next,
                 keyboardType = KeyboardType.Decimal,
             )
-            Text("%", style = QsTheme.type.body, color = c.muted)
+            if (!dollars) Text("%", style = QsTheme.type.body, color = c.muted)
         }
         error?.let { FieldError(it) }
     }

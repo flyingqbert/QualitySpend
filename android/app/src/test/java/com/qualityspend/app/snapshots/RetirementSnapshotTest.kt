@@ -20,6 +20,8 @@ import com.qualityspend.shared.fake.FakeQualitySpendData
 import com.qualityspend.shared.fake.FakeQualitySpendData.Companion.PERSON_KELLY
 import com.qualityspend.shared.fake.FakeQualitySpendData.Companion.PERSON_MATT
 import com.qualityspend.shared.model.Retirement
+import com.qualityspend.shared.model.ContributionKind
+import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.RetirementPayForm
 import com.qualityspend.shared.model.RetirementSettings
 import com.qualityspend.shared.model.toDraft
@@ -103,6 +105,19 @@ class RetirementSnapshotTest {
     }
 
     @Test fun payEditor() = sheet("retirement_pay_editor", RetirementLocal(sheet = RetirementSheet.Pay(PERSON_KELLY, RetirementPayForm.from(data.retirementKelly.toDraft()))))
+
+    /** Kelly puts in $500 a month instead of 4%: the $ chip is on and the field takes dollars. */
+    @Test fun payEditorAmount() {
+        val kelly = data.retirementKelly.copy(contributionKind = ContributionKind.Amount, contributionMonthly = Money.dollars(500))
+        val r = data.retirement.copy(people = listOf(data.retirementMatt, kelly))
+        sheet("retirement_pay_editor_amount", RetirementLocal(sheet = RetirementSheet.Pay(PERSON_KELLY, RetirementPayForm.from(kelly.toDraft()))), r)
+    }
+
+    /** Person settings reads "$500 a month" for someone who puts in a set amount. */
+    @Test fun settingsAmount() {
+        val kelly = data.retirementKelly.copy(contributionKind = ContributionKind.Amount, contributionMonthly = Money.dollars(500))
+        sheet("retirement_settings_sheet_amount", RetirementLocal(sheet = RetirementSheet.Settings(PERSON_KELLY)), data.retirement.copy(people = listOf(data.retirementMatt, kelly)))
+    }
 
     @Test fun stopEditor() = sheet("retirement_stop_editor", RetirementLocal(sheet = RetirementSheet.Stop(PERSON_KELLY)))
 

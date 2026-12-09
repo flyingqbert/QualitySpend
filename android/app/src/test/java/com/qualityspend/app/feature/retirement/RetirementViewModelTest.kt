@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import com.qualityspend.shared.fake.FakeBackend
 import com.qualityspend.shared.fake.FakeQualitySpendData.Companion.PERSON_KELLY
 import com.qualityspend.shared.fake.FakeQualitySpendData.Companion.PERSON_MATT
+import com.qualityspend.shared.model.ContributionKind
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.Retirement
 import com.qualityspend.shared.model.RetirementSettings
@@ -217,6 +218,28 @@ class RetirementViewModelTest : VmTest() {
         assertEquals(550, person(PERSON_KELLY).contributionBp)
         assertEquals(Money.dollars(110_000), person(PERSON_KELLY).salary)
         assertIs<RetirementSheetUi.Settings>(vm.state.value.sheet)
+    }
+
+    @Test fun `puts in switches to a monthly amount and back without losing the percent`() = runVm {
+        val vm = vm(); collect(vm.state)
+        vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Pay))
+        val form = (vm.state.value.sheet as RetirementSheetUi.Pay).form
+        vm.onAction(RetirementAction.PayChange(form.copy(contributionKind = ContributionKind.Amount, contributionAmountText = "500")))
+        assertEquals("\$9,088 a year goes in: \$6,000 contribution + \$3,088 match.", (vm.state.value.sheet as RetirementSheetUi.Pay).summary)
+        vm.onAction(RetirementAction.SavePay)
+        assertEquals(ContributionKind.Amount, person(PERSON_KELLY).contributionKind)
+        assertEquals(Money.dollars(500), person(PERSON_KELLY).contributionMonthly)
+        assertEquals(400, person(PERSON_KELLY).contributionBp)
+
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Pay))
+        val again = (vm.state.value.sheet as RetirementSheetUi.Pay).form
+        assertEquals(ContributionKind.Amount, again.contributionKind)
+        vm.onAction(RetirementAction.PayChange(again.copy(contributionKind = ContributionKind.Percent)))
+        vm.onAction(RetirementAction.SavePay)
+        assertEquals(ContributionKind.Percent, person(PERSON_KELLY).contributionKind)
+        assertEquals(400, person(PERSON_KELLY).contributionBp)
+        assertEquals(Money.dollars(500), person(PERSON_KELLY).contributionMonthly)
     }
 
     @Test fun `tax presets save in one tap, Other takes a typed rate`() = runVm {
