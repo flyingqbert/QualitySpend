@@ -1,0 +1,58 @@
+import SwiftUI
+
+/// Labeled text field (Android `QsTextField`): caption label above, 48pt field. Borders: hairline at rest, 2pt accent
+/// focused, 2pt ink with an error line below when `error` is set (orange is reserved for over budget / re-auth).
+struct QsTextField: View {
+    let label: String
+    @Binding var text: String
+    var placeholder = ""
+    var error: String? = nil
+    var keyboard: UIKeyboardType = .default
+    var contentType: UITextContentType? = nil
+    var autocapitalization: TextInputAutocapitalization = .sentences
+    var autocorrect = true
+    var submitLabel: SubmitLabel = .done
+    var onSubmit: () -> Void = {}
+
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: QsSpacing.xs + 2) {
+            Text(label).qsStyle(QsType.captionStrong).foregroundStyle(QsColors.ink)
+            TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(QsColors.muted))
+                .qsStyle(QsType.body)
+                .foregroundStyle(QsColors.ink)
+                .keyboardType(keyboard)
+                .textContentType(contentType)
+                .textInputAutocapitalization(autocapitalization)
+                .autocorrectionDisabled(!autocorrect)
+                .submitLabel(submitLabel)
+                .onSubmit(onSubmit)
+                .focused($focused)
+                .padding(.horizontal, QsSpacing.m)
+                .frame(minHeight: QsSpacing.touchTarget)
+                .background(QsColors.surface, in: RoundedRectangle(cornerRadius: QsRadius.control))
+                .overlay {
+                    RoundedRectangle(cornerRadius: QsRadius.control)
+                        .strokeBorder(error != nil ? QsColors.ink : focused ? QsColors.accent : QsColors.hairline, lineWidth: focused || error != nil ? 2 : 1)
+                }
+                .accessibilityLabel(label)
+                .accessibilityValue(error ?? "")
+            if let error { FieldError(text: error) }
+        }
+    }
+}
+
+/// A field's error line: ink + warning icon (orange is reserved). For groups without their own field too.
+struct FieldError: View {
+    let text: String
+
+    var body: some View {
+        HStack(spacing: QsSpacing.xs) {
+            QsIconView(.warning, size: 14)
+            Text(text).qsStyle(QsType.captionMedium)
+        }
+        .foregroundStyle(QsColors.ink)
+        .accessibilityElement(children: .combine)
+    }
+}

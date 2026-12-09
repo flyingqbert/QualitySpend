@@ -11,7 +11,8 @@ surface: fewest taps wins.** Matt is a mobile tech lead (native Android/iOS), so
 | `backend/` | Kotlin + Ktor 3 API, Postgres 16, Flyway migrations (`src/main/resources/db/migration`) | root `README.md` (API table) |
 | `shared/` | Kotlin Multiplatform core: API client, repositories, display/formatting, fake data | `shared/CONTRACT.md` |
 | `android/app` | Jetpack Compose app (`com.qualityspend.app`) | `android/ARCHITECTURE.md` |
-| `ios/`, `web/` | not started | |
+| `ios/` | SwiftUI app (`com.qualityspend.app.dev` until gate G1): I0–I1 done | `ios/README.md`, `ios/PLAN.md` |
+| `web/` | Next.js site | `web/PLAN.md` |
 
 Read `android/ARCHITECTURE.md` before UI work and `shared/CONTRACT.md` before touching data flow.
 Anything iOS would otherwise duplicate (formatting, budget math, review logic) belongs in `shared/`.
@@ -42,6 +43,7 @@ Anything iOS would otherwise duplicate (formatting, budget math, review logic) b
 ./gradlew :android:app:assembleDebug :android:app:testDebugUnitTest   # app build + unit/snapshot tests
 ./gradlew :android:app:recordPaparazziDebug --tests 'com.qualityspend.app.snapshots.<Class>'  # re-record one screen
 ./gradlew :android:app:verifyPaparazziDebug                           # all snapshots must match
+ios/dev/test.sh                                # iOS unit + snapshot tests (--record to re-record); see ios/README.md
 ```
 Backend tests use the `qualityspend_test` database. Snapshots live in `android/app/src/test/snapshots/images/`;
 open the re-recorded `_light` / `_font150` PNGs and look at them before calling UI work done.
@@ -103,8 +105,9 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
 ## Open items
 - Official Apple/Google sign-in logos (from their brand kits; never redraw them) and Terms/Privacy URLs.
 - Design polish not yet done: empty "Signed-in devices" row.
-- Not started: iOS app (SwiftUI on `shared`: `Shared.xcframework` + SKIE are ready, see `shared/CONTRACT.md` › iOS),
-  push notifications. Deploy CI (GitHub Actions, deploy/PLAN.md D6) comes later.
+- iOS app: I0–I1 done (sign-in, tab shell, design system); next is I2, the review loop (`ios/PLAN.md` §7). Steps that
+  lock the app to an Apple team (gates G1–G4, `ios/PLAN.md` §7a) each need Matt's explicit "Are you sure?" yes.
+- Not started: push notifications. Deploy CI (GitHub Actions, deploy/PLAN.md D6) comes later.
 - Plaid production (real BCU card) uses the free Trial plan; switching to paid Production ends Trial.
 - Changing one category's budget for a single month is desktop web only (wireframe 5), on purpose: phone web and
   Android open the category's transactions instead.

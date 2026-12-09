@@ -23,3 +23,8 @@ node_modules/
 .next/
 .env.*
 !.env.example
+
+# iOS (ios/): generated project, Shared.xcframework copy, local Firebase config
+ios/QualitySpend.xcodeproj/
+ios/build/
+ios/QualitySpend/GoogleService-Info.plist

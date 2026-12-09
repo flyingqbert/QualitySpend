@@ -1,5 +1,8 @@
 # QualitySpend iOS: build plan
 
+**Status (2026-12-09): I0 and I1 done** (see `README.md`). Built on the §10 recommendations (iOS 17, XcodeGen,
+mapper move, TestFlight); say if any should change.
+
 SwiftUI app at **full parity with Android** (`android/ARCHITECTURE.md`), on the Kotlin Multiplatform core in
 `../shared` (`shared/CONTRACT.md` › iOS). Same backend, same design rules (root `CLAUDE.md`), same wireframes.
 Mobile is the quick-review surface: the tap counts Android guarantees are the bar here too.
@@ -19,7 +22,7 @@ on Android) that aren't in `shared` yet.
 | `Shared.xcframework` via a pre-build script | `ios/dev/build-shared.sh` runs `./gradlew :shared:assembleSharedDebugXCFramework` (Gradle's up-to-date check makes it ~free when `shared/` didn't change). Release config builds the release framework. A Gradle run from Xcode can break a running local backend the same way Claude's runs do: restart it after. |
 | SPM for Swift deps, exact pins | Firebase iOS (Auth only), GoogleSignIn, Plaid LinkKit, swift-snapshot-testing. Nothing else: Swift Charts, VisionKit, CoreImage, `URLCache` cover charts, QR scan/generate and bank logos. |
 | **State mapping moves to `shared`, VMs stay native** | Before each iOS screen, its Android `xUiState(...)` mapper's platform-neutral logic (what shows, ordering, pre-formatted numbers/dates) moves to `shared/display` (or a new `shared/screen/`) with tests; Android then calls it. Swift view models only combine flows and hold sheet/one-off state. No shared Kotlin ViewModels: strings live in each platform's resources, and SKIE-wrapped VMs would fight SwiftUI's observation. |
-| Strings in a String Catalog | `Localizable.xcstrings`, keys mirroring `strings_<feature>.xml` names. Text `shared.display` already words (money, dates, connection titles, error `readMessage`/`message`) is never copied. |
+| Strings localizable from day one | `String(localized: "signin.tagline", defaultValue: "…")`, keys mirroring `strings_<feature>.xml` names (a String Catalog can be generated from them later). Text `shared.display` already words (money, dates, connection titles, error `readMessage`/`message`) is never copied. |
 | Design system ported 1:1 | `QsColors` / type / shapes / spacing as Swift tokens from the same hex values; Space Grotesk + Inter bundled and scaled with `UIFontMetrics` so Dynamic Type works. Components keep Android's names (`QsPrimaryButton`, `BudgetProgressRow`, `OptionRow`, `FeatureSheet` …). |
 | Native idioms where Android has its own | Tab bar = `TabView`; sheets = `.sheet` with detents (not a hand-rolled bottom sheet); pull-to-refresh = `.refreshable` calling `ConnectionsRepository.syncAll()`; haptics = `sensoryFeedback`. Look and copy match Android; mechanics are iOS's. |
 | Build configs mirror Android | **Debug** (local backend `http://localhost:8080` from the simulator, dev sign-in, server override; ATS exception for localhost only), **Cloud** (production API, real sign-in only, HTTPS), **Release** (same, for TestFlight). Debug and Cloud use bundle id `com.qualityspend.app.dev`; only Release uses `com.qualityspend.app`, and it has no team until gate G1 (§7a). |
@@ -88,9 +91,11 @@ navigation path; they get closures.
 
 ## 6. Testing and review
 
-- `xcodebuild test` on an iOS 17 simulator (fixed device: iPhone 16, so snapshots are stable).
+- `xcodebuild test` on one fixed simulator (iPhone 17, iOS 27.2: the runtime installed; `ios/dev/test.sh`), so snapshots are stable.
+  The iOS 17 minimum is a deployment target; add an iOS 17 runtime later for a smoke run.
 - Snapshots: every screen in light, dark, AX1, from `FakeBackend` (Sat, Nov 28, 2026 data); images under
-  `ios/QualitySpendSnapshotTests/__Snapshots__/`, committed. Record by env var; verify on every run.
+  `ios/QualitySpendSnapshotTests/__Snapshots__/`, committed. Record by env var; verify on every run. iOS's own
+  glass tab bar doesn't render in snapshots: snapshot tab screens without it and check the shell on the simulator.
 - Unit tests: each `XModel` against `FakeBackend` (optimistic write + rollback via `failNext`, review
   auto-advance, session sign-out).
 - Shared mappers moved in §1 get `:shared:jvmTest` coverage, so the logic is tested once for both apps.

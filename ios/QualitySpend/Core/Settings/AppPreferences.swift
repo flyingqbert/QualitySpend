@@ -1,0 +1,42 @@
+import Foundation
+
+/// Per-device preferences in UserDefaults (Android `AppPreferences` on DataStore): the device id, the dev user and
+/// server override (Debug only), and the email a sign-in link was sent to.
+final class AppPreferences: @unchecked Sendable {
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    /// A random id made once per install; the server's devices list keys on it.
+    var deviceId: String {
+        if let id = defaults.string(forKey: Keys.deviceId) { return id }
+        let id = UUID().uuidString.lowercased()
+        defaults.set(id, forKey: Keys.deviceId)
+        return id
+    }
+
+    var devUser: String? {
+        get { defaults.string(forKey: Keys.devUser) }
+        set { defaults.set(newValue, forKey: Keys.devUser) }
+    }
+
+    /// Debug only: another server than the build's default (e.g. a Mac's LAN address for a phone).
+    var baseUrlOverride: String? {
+        get { defaults.string(forKey: Keys.baseUrlOverride) }
+        set { defaults.set(newValue, forKey: Keys.baseUrlOverride) }
+    }
+
+    var pendingEmail: String? {
+        get { defaults.string(forKey: Keys.pendingEmail) }
+        set { defaults.set(newValue, forKey: Keys.pendingEmail) }
+    }
+
+    private enum Keys {
+        static let deviceId = "device_id"
+        static let devUser = "dev_user"
+        static let baseUrlOverride = "base_url_override"
+        static let pendingEmail = "pending_email"
+    }
+}
