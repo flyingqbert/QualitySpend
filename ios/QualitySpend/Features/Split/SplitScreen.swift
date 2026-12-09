@@ -339,8 +339,7 @@ private struct SplitLineRow: View {
                 QsTextField(label: "Amount", text: Binding(get: { line.amountText }, set: { onAmount($0) }), placeholder: "0.00",
                             error: line.amountError ? "Enter an amount like 25.99." : nil, keyboard: .decimalPad, onSubmit: onDone)
                     .frame(minWidth: 104, maxWidth: typeSize.isLargeFontScale ? .infinity : 120)
-                QsIconButton(icon: .trash, accessibilityLabel: "Remove line \(number), \(categoryName ?? "Choose category")", action: onRemove)
-                    .foregroundStyle(QsColors.muted)
+                QsIconButton(icon: .trash, accessibilityLabel: "Remove line \(number), \(categoryName ?? "Choose category")", tint: QsColors.muted, action: onRemove)
             }
         }
         .padding(.leading, QsSpacing.l)
@@ -370,7 +369,7 @@ private struct BalanceRow: View {
                 Text(text).qsStyle(QsType.labelStrong)
             }
             .foregroundStyle(color)
-            let sum = (Text(allocated).foregroundStyle(QsColors.ink).bold() + Text(" of \(amount)").foregroundStyle(QsColors.muted))
+            let sum = (Text(allocated).font(QsType.smallMedium.font).foregroundStyle(QsColors.ink) + Text(" of \(amount)").foregroundStyle(QsColors.muted))
                 .qsStyle(QsType.small)
             // Stacks at large type so neither side wraps mid-amount.
             ViewThatFits(in: .horizontal) {

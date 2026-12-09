@@ -44,7 +44,14 @@ final class AppPreferences: @unchecked Sendable {
         defaults.set(set.sorted(), forKey: Keys.banksExpanded)
     }
 
+    /// The Budgets side shown last ("spending", "saving", "bills"); it opens there next time.
+    var budgetsView: String {
+        get { defaults.string(forKey: Keys.budgetsView) ?? "spending" }
+        set { defaults.set(newValue, forKey: Keys.budgetsView) }
+    }
+
     private enum Keys {
+        static let budgetsView = "budgets_view"
         static let banksExpanded = "banks_expanded"
         static let deviceId = "device_id"
         static let devUser = "dev_user"

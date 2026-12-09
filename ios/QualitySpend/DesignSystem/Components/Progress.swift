@@ -67,8 +67,20 @@ struct BudgetProgressRow: View {
         Text(model.categoryName).qsStyle(QsType.bodyMedium).foregroundStyle(QsColors.ink)
     }
 
-    private var amounts: Text {
-        Text(model.spent).bold().foregroundStyle(QsColors.ink) + Text(" \(model.ofBudget)").foregroundStyle(QsColors.muted)
+    /// Color square, name and "Rolls over"; the chip wraps under the name when both don't fit.
+    private var title: some View {
+        ChipFlow(spacing: 6) {
+            HStack(spacing: 6) {
+                if model.swatch { CategorySwatch(slot: model.swatchSlot?.intValue) }
+                name.lineLimit(typeSize.isLargeFontScale ? nil : 1)
+            }
+            if showRollover && model.rollsOver { RollsOverChip() }
+        }
+    }
+
+    private var amounts: some View {
+        (Text(model.spent).font(QsType.smallMedium.font).foregroundStyle(QsColors.ink) + Text(" \(model.ofBudget)").foregroundStyle(QsColors.muted))
+            .qsStyle(QsType.small).monospacedDigit()
     }
 
     @ViewBuilder private var status: some View {
@@ -77,26 +89,34 @@ struct BudgetProgressRow: View {
         }
     }
 
+    private var bar: some View {
+        BudgetProgressBar(progress: model.progress, over: model.over, label: model.barLabel ?? "\(model.categoryName) budget", stateDescription: barState, muted: model.paused)
+    }
+
+    /// Android's layout: name | amounts, then bar | status. Large text stacks everything so nothing truncates.
     @ViewBuilder private var budgeted: some View {
         if typeSize.isLargeFontScale {
-            name
-            BudgetProgressBar(progress: model.progress, over: model.over, label: model.barLabel ?? "\(model.categoryName) budget", stateDescription: barState, muted: model.paused)
-            amounts.qsStyle(QsType.small).monospacedDigit()
+            title
+            amounts
+            bar
             status
         } else {
-            HStack {
-                name.frame(maxWidth: .infinity, alignment: .leading)
-                status
+            HStack(spacing: QsSpacing.s) {
+                title.frame(maxWidth: .infinity, alignment: .leading)
+                amounts.lineLimit(1).fixedSize()
             }
-            BudgetProgressBar(progress: model.progress, over: model.over, label: model.barLabel ?? "\(model.categoryName) budget", stateDescription: barState, muted: model.paused)
-            amounts.qsStyle(QsType.small).monospacedDigit()
+            HStack(spacing: QsSpacing.m) {
+                bar
+                status.lineLimit(1).frame(minWidth: 122, alignment: .trailing)
+            }
         }
     }
 
     @ViewBuilder private var spentOnly: some View {
-        HStack {
+        HStack(spacing: QsSpacing.s) {
+            if model.swatch { CategorySwatch(slot: model.swatchSlot?.intValue) }
             name.frame(maxWidth: .infinity, alignment: .leading)
-            Text(model.spent).qsStyle(QsType.small).bold().foregroundStyle(QsColors.ink).monospacedDigit()
+            Text(model.spent).qsStyle(QsType.smallMedium).foregroundStyle(QsColors.ink).monospacedDigit()
         }
     }
 
@@ -112,6 +132,14 @@ struct BudgetProgressRow: View {
         else { s += ", \(model.percent)% used, \(model.status)" }
         if showRollover && model.rollsOver { s += ", rolls over" }
         return s
+    }
+}
+
+/// The small square tying a row to its piece of the spending bar (decorative: the row names the category).
+struct CategorySwatch: View {
+    let slot: Int?
+    var body: some View {
+        RoundedRectangle(cornerRadius: 3).fill(QsColors.category(slot)).frame(width: 10, height: 10).accessibilityHidden(true)
     }
 }
 

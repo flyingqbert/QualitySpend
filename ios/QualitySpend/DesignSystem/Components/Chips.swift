@@ -83,6 +83,13 @@ struct NeutralChip: View {
     static func paidFrom(_ text: String) -> NeutralChip { NeutralChip(text: text, icon: .savings) }
 }
 
+/// "Rolls over" next to a budget row's name: quiet, 22pt.
+struct RollsOverChip: View {
+    var body: some View {
+        StaticChip(text: "Rolls over", background: QsColors.ground, content: QsColors.muted, borderColor: QsColors.hairline, border: .solid, icon: .sync, minHeight: 22, horizontalPadding: 6)
+    }
+}
+
 /// "Suggested" on the bank- or rule-suggested option in a picker: neutral, not a selection.
 struct SuggestedChip: View {
     var body: some View {

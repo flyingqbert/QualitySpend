@@ -13,31 +13,40 @@ struct QsTextField: View {
     var autocorrect = true
     var submitLabel: SubmitLabel = .done
     var onSubmit: () -> Void = {}
+    /// Off: the label is only spoken (a column header names the field).
+    var showLabel = true
+    /// "$" before the text, in muted.
+    var prefix: String? = nil
 
     @FocusState private var focused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: QsSpacing.xs + 2) {
-            Text(label).qsStyle(QsType.captionStrong).foregroundStyle(QsColors.ink)
-            TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(QsColors.muted))
-                .qsStyle(QsType.body)
-                .foregroundStyle(QsColors.ink)
-                .keyboardType(keyboard)
-                .textContentType(contentType)
-                .textInputAutocapitalization(autocapitalization)
-                .autocorrectionDisabled(!autocorrect)
-                .submitLabel(submitLabel)
-                .onSubmit(onSubmit)
-                .focused($focused)
-                .padding(.horizontal, QsSpacing.m)
-                .frame(minHeight: QsSpacing.touchTarget)
-                .background(QsColors.surface, in: RoundedRectangle(cornerRadius: QsRadius.control))
-                .overlay {
-                    RoundedRectangle(cornerRadius: QsRadius.control)
-                        .strokeBorder(error != nil ? QsColors.ink : focused ? QsColors.accent : QsColors.hairline, lineWidth: focused || error != nil ? 2 : 1)
-                }
-                .accessibilityLabel(label)
-                .accessibilityValue(error ?? "")
+            if showLabel { Text(label).qsStyle(QsType.captionStrong).foregroundStyle(QsColors.ink) }
+            HStack(spacing: 2) {
+                if let prefix { Text(prefix).qsStyle(QsType.body).foregroundStyle(QsColors.muted).accessibilityHidden(true) }
+                TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(QsColors.muted))
+                    .qsStyle(QsType.body)
+                    .foregroundStyle(QsColors.ink)
+                    .keyboardType(keyboard)
+                    .textContentType(contentType)
+                    .textInputAutocapitalization(autocapitalization)
+                    .autocorrectionDisabled(!autocorrect)
+                    .submitLabel(submitLabel)
+                    .onSubmit(onSubmit)
+                    .focused($focused)
+                    .accessibilityLabel(label)
+                    .accessibilityValue(error ?? "")
+            }
+            .padding(.horizontal, QsSpacing.m)
+            .frame(minHeight: QsSpacing.touchTarget)
+            .background(QsColors.surface, in: RoundedRectangle(cornerRadius: QsRadius.control))
+            .overlay {
+                RoundedRectangle(cornerRadius: QsRadius.control)
+                    .strokeBorder(error != nil ? QsColors.ink : focused ? QsColors.accent : QsColors.hairline, lineWidth: focused || error != nil ? 2 : 1)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { focused = true }
             if let error { FieldError(text: error) }
         }
     }

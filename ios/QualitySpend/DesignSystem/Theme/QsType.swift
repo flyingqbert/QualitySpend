@@ -57,6 +57,8 @@ enum QsType {
     static let labelStrong = body(14, interSemiBold, relativeTo: .subheadline)
     /// 14/400.
     static let small = body(14, interRegular, relativeTo: .subheadline)
+    /// The emphasized part of a small line ("$742.18" of $900), 14/500. Inter is bundled per weight, so `.bold()` can't make it.
+    static let smallMedium = body(14, interMedium, relativeTo: .subheadline)
     /// Helper lines, 13/400.
     static let caption = body(13, interRegular, relativeTo: .footnote)
     /// Status chips, tab labels, 13/500.

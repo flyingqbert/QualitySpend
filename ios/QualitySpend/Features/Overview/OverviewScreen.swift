@@ -147,6 +147,7 @@ struct SummaryCard: View {
     let summary: MonthSummaryModel
     let link: SpentCardLink?
     let onOpenLink: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         QsCard(spacing: QsSpacing.m) {
@@ -156,9 +157,16 @@ struct SummaryCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let days = summary.daysLeft { Text(days).qsStyle(QsType.caption).foregroundStyle(QsColors.muted) }
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: QsSpacing.m) { total; caption }
-                VStack(alignment: .leading, spacing: QsSpacing.xs) { total; caption }
+            // Android: the caption sits beside the amount and wraps there; large text stacks it below.
+            Group {
+                if typeSize.isLargeFontScale {
+                    VStack(alignment: .leading, spacing: QsSpacing.xs) { total; caption }
+                } else {
+                    HStack(alignment: .center, spacing: QsSpacing.m) {
+                        total.fixedSize()
+                        caption.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
             }
             .accessibilityElement(children: .combine)
             if summary.hasBudget {
@@ -185,7 +193,7 @@ struct SummaryCard: View {
     private var caption: some View { Text(summary.totalCaption).qsStyle(QsType.caption).foregroundStyle(QsColors.muted) }
 
     private var budgetLine: some View {
-        (Text(summary.budgetSpent).bold().foregroundStyle(QsColors.ink) + Text(" \(summary.budgetOf)").foregroundStyle(QsColors.muted))
+        (Text(summary.budgetSpent).font(QsType.smallMedium.font).foregroundStyle(QsColors.ink) + Text(" \(summary.budgetOf)").foregroundStyle(QsColors.muted))
             .qsStyle(QsType.small).monospacedDigit()
     }
 

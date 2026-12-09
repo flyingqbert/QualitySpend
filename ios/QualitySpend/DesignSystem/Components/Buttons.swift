@@ -112,6 +112,7 @@ struct QsIconButton: View {
     let icon: QsIcon
     let accessibilityLabel: String
     var outlined = false
+    var tint: Color = QsColors.ink
     let action: () -> Void
 
     var body: some View {
@@ -124,7 +125,7 @@ struct QsIconButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(QsColors.ink)
+        .foregroundStyle(tint)
         .accessibilityLabel(accessibilityLabel)
     }
 }
@@ -202,5 +203,33 @@ struct QsSpinner: View {
                 withAnimation(.linear(duration: 0.9).repeatForever(autoreverses: false)) { turning = true }
             }
             .accessibilityHidden(true)
+    }
+}
+
+/// A row that splits its width by weights (Android `Modifier.weight`): Cancel 1, Save 2 in a bottom bar.
+struct QsWeightedRow: Layout {
+    var weights: [CGFloat]
+    var spacing: CGFloat = QsSpacing.m
+
+    private func widths(_ total: CGFloat, count: Int) -> [CGFloat] {
+        let w = (0..<count).map { weights.indices.contains($0) ? weights[$0] : 1 }
+        let sum = w.reduce(0, +)
+        let free = max(total - spacing * CGFloat(max(count - 1, 0)), 0)
+        return w.map { free * $0 / sum }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let total = proposal.width ?? 320
+        let ws = widths(total, count: subviews.count)
+        let h = zip(subviews, ws).map { $0.sizeThatFits(ProposedViewSize(width: $1, height: nil)).height }.max() ?? 0
+        return CGSize(width: total, height: h)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX
+        for (view, w) in zip(subviews, widths(bounds.width, count: subviews.count)) {
+            view.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: w, height: bounds.height))
+            x += w + spacing
+        }
     }
 }
