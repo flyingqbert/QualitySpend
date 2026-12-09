@@ -54,6 +54,11 @@ class FakeQualitySpendData(
      * Aug 2031, 4 years, 6%, $250/mo) and "Sam 529 ••7710" without one.
      */
     val include529Example: Boolean = false,
+    /**
+     * The platform this app runs on: Android (the default) makes the Pixel 9 "This device"; iOS makes the iPhone it
+     * (and the Pixel the one seen 3 hours ago), so iOS previews and snapshots read right.
+     */
+    val thisDevice: com.qualityspend.shared.auth.DevicePlatform = com.qualityspend.shared.auth.DevicePlatform.Android,
 ) {
     val today: LocalDate = LocalDate(2026, 11, 28)
     /** 3:00 pm in Minneapolis. */
@@ -231,11 +236,12 @@ class FakeQualitySpendData(
     )
     val retirement = Retirement(RetirementSettings(), listOf(retirementMatt, retirementKelly))
 
-    // ---------- Account & devices (this app runs on the Pixel) ----------
-    val me = Me(userId = "user-matt", email = "matt@example.com", displayName = "Matt", deviceId = DEVICE_PIXEL)
+    // ---------- Account & devices (this app runs on the Pixel, or the iPhone with thisDevice = Ios) ----------
+    private val onIos = thisDevice == com.qualityspend.shared.auth.DevicePlatform.Ios
+    val me = Me(userId = "user-matt", email = "matt@example.com", displayName = "Matt", deviceId = if (onIos) DEVICE_IPHONE else DEVICE_PIXEL)
     val devices: List<Device> = listOf(
-        Device(DEVICE_PIXEL, "Pixel 9", "android", now, current = true),
-        Device(DEVICE_IPHONE, "iPhone", "ios", now - 3.hours, current = false),
+        Device(DEVICE_PIXEL, "Pixel 9", "android", if (onIos) now - 3.hours else now, current = !onIos),
+        Device(DEVICE_IPHONE, "iPhone", "ios", if (onIos) now else now - 3.hours, current = onIos),
         Device(DEVICE_CHROME, "Chrome on Mac", "web", now - 1.minutes, current = false),
         // A pile of browsers (a cleared profile makes a new device) and a second Android: Signed-in devices groups them.
         Device(DEVICE_CHROME_OLD, "Chrome on Mac", "web", now - 12.days, current = false),

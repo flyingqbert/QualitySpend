@@ -58,7 +58,8 @@ On `401 unauthorized` the client retries once with `token(forceRefresh = true)`.
   (`startQualitySpendFake(backend: FakeBackend())` for SwiftUI previews and XCTest; no default args from Swift), then `SharedRepositories()` exposes every repository plus `clock`.
   Both must run before any repository is read and are safe to call repeatedly (previews, each XCTest `setUp`, fake after real):
   a running graph is stopped and replaced (`restartKoin`), so the last call wins; create a fresh `SharedRepositories()` after each call.
-  Swift implements `AuthProvider` as a protocol (`token(forceRefresh:completionHandler:)`).
+  Swift implements `AuthProvider` as a protocol: SKIE names the method `__token(forceRefresh:completionHandler:)`.
+  Kotlin default arguments don't reach Swift (pass every parameter). `FakeQualitySpendData(thisDevice: DevicePlatform.Ios)` makes the iPhone "This device".
 - SKIE 0.10.16 (pinned to the Kotlin version; analytics off) makes the API Swift-friendly: `Flow`/`StateFlow` →
   `AsyncSequence` (`for await x in repo.items`), `suspend fun` → `async throws`, sealed classes (`ApiResult`,
   `AppError`) and enums → exhaustive `switch onEnum(of: result) { case .ok(let v): … }`.

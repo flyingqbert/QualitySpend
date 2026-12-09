@@ -52,6 +52,16 @@ class DevicesTest {
 
     // ---------- DevicePolicy, DevicePlatform ----------
 
+    @Test fun `fake data makes the iPhone this device when the app runs on iOS`() {
+        val android = FakeQualitySpendData()
+        assertEquals(FakeQualitySpendData.DEVICE_PIXEL, android.me.deviceId)
+        assertEquals(listOf(FakeQualitySpendData.DEVICE_PIXEL), android.devices.filter { it.current }.map { it.id })
+        val ios = FakeQualitySpendData(thisDevice = DevicePlatform.Ios)
+        assertEquals(FakeQualitySpendData.DEVICE_IPHONE, ios.me.deviceId)
+        assertEquals(listOf(FakeQualitySpendData.DEVICE_IPHONE), ios.devices.filter { it.current }.map { it.id })
+        assertEquals(ios.now, ios.devices.single { it.current }.lastActiveAt)
+    }
+
     @Test fun `isIdle is exactly IDLE_DAYS`() {
         assertEquals(60, DevicePolicy.IDLE_DAYS)
         assertEquals(5.minutes, DevicePolicy.ACTIVE_NOW)
