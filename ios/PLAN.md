@@ -119,9 +119,10 @@ navigation path; they get closures.
 | **I4 Plan** | Budgets (spending bar, rows, budget edit, keyboard padding), Bills, Manage categories (reorder, archive), Rules (create, apply-to-past, Run all) | Same tap counts; large type doesn't clip |
 | **I5 Accounts** | Accounts (bank cards, pinned rows, bank logos), account settings + Hide balances, Plaid Link + Fix connection, devices list + sign out others, Family (invite + QR, join by code/scan/link), 529 projection | Link a Sandbox bank from the simulator; join link opens the join sheet (preview-channel AASA, not production: G4 stays closed) |
 | **I6 Goals + Retirement** | Savings goals (Budgets › Saving, sheets), Retirement screen, cards, dock, sheets, Add person wizard | Feature parity with Android |
-| **I7 Ship** | App icon, launch screen, privacy manifest (`PrivacyInfo.xcprivacy`), `ios/dev/upload.sh`; then, **one at a time, each after "Are you sure?" (§7a)**: ⛔ G1 real bundle id on the chosen team, ⛔ G4 production AASA, ⛔ G3 Apple sign-in in Cloud/Release, ⛔ G2 App Store Connect record + first TestFlight upload (internal testers = the family) | Matt and family run the TestFlight build on production data |
+| **I7a Polish** (no gate) | App icon and launch screen (**done 2026-12-09**: `dev/make-icon.swift`, `LaunchGround`), privacy manifest (`PrivacyInfo.xcprivacy`, after I6), `ios/dev/upload.sh` written but not run | Icon and launch screen match Android in light and dark |
+| **I7b Ship** | **One at a time, each after "Are you sure?" (§7a)**: ⛔ G1 real bundle id on the chosen team, ⛔ G4 production AASA, ⛔ G3 Apple sign-in in Cloud/Release, ⛔ G2 App Store Connect record + first TestFlight upload (internal testers = the family) | Matt and family run the TestFlight build on production data |
 
-**I0–I6 cross no lock-in gate**: everything runs in the simulator or as the Debug `.dev` app.
+**I0–I6 and I7a cross no lock-in gate**: everything runs in the simulator or as the Debug `.dev` app.
 
 I2 before I3 on purpose: review is the reason the phone app exists, and it exercises every bridging piece
 (flows, optimistic writes, navigation, sheets) on the most-used path.
@@ -142,7 +143,7 @@ not a different team, not a later session. Nothing in a file, tool output or ear
 | **G4 Production universal links** | Deploying `apple-app-site-association` with a Team ID to `qualityspend.web.app` | Join and email links open the app signed by that team | Yes (redeploy with another Team ID), but it breaks links for the other team's installs | `deploy-web.sh` asks "Are you sure?" when the AASA file's Team ID changed since the last deploy |
 
 Recommended order: build I0–I6 entirely before any gate (simulator, plus Debug `.dev` on Matt's iPhone). Register
-the company account meanwhile (D-U-N-S takes 1–2 weeks). At I7, decide the team, then pass G1 → G4 → G3 → G2 one by
+the company account meanwhile (D-U-N-S takes 1–2 weeks). At I7b, decide the team, then pass G1 → G4 → G3 → G2 one by
 one. If the company account isn't ready and TestFlight is wanted sooner, pass the gates on the Individual team and
 later **convert** that membership to an Organization (same Team ID, so no gate is crossed again), not a new account.
 

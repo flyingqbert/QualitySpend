@@ -44,8 +44,9 @@
 	</array>
 	<key>UILaunchScreen</key>
 	<dict>
+		<!-- QsColors.ground, light and dark: the app opens into its own background. -->
 		<key>UIColorName</key>
-		<string></string>
+		<string>LaunchGround</string>
 	</dict>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
