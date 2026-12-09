@@ -21,7 +21,9 @@
       "withdrawalAge": 67,
       "retirementYears": 3,
       "contributionKind": "percent",
-      "contributionMonthlyCents": 0
+      "contributionMonthlyCents": 0,
+      "matchKind": "percent",
+      "matchMonthlyCents": 0
     }
   ],
   "projection": {

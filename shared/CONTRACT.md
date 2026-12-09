@@ -210,6 +210,8 @@ yet refreshed, a returns-slider preview or the editors' and wizard's previews. T
 "Puts in" is `contributionKind`: `percent` (`contributionBp` of salary) or `amount` (`contributionMonthlyCents` each
 month, × 12 a year; the match covers it up to `matchUpToBp` of salary). Monthly, not per paycheck: the calculator has
 no pay schedule. Both values are stored, so switching back restores the other; omitted on create = `percent`.
+"Employer adds" is `matchKind` the same way: `percent` (`matchBp` of the contribution, up to `matchUpToBp` of salary) or
+`amount` (`matchMonthlyCents` each month, whatever the person puts in; the cap doesn't apply and the apps hide it).
 
 **Goals (W0.5 gap 3)**: every goal DTO carries `derived` (`GoalDerivedDto`), filled by the server's single goal read
 (`goalViews`) with `SavingsGoalDto.withDerived(today, accountCanHold)` in `model/DerivedValuesMapping.kt`, i.e. the same

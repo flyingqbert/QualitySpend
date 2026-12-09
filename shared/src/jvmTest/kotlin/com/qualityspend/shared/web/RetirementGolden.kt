@@ -100,6 +100,13 @@ object RetirementGolden {
         "Kelly by the month" to data.retirement.copy(
             people = listOf(matt, kelly.copy(contributionKind = ContributionKind.Amount, contributionMonthly = Money(50_000))),
         ),
+        // Matt's employer adds $300 a month though he puts in 0%; Kelly's adds $150 on her 4% (both percents and caps kept).
+        "Employer amounts" to data.retirement.copy(
+            people = listOf(
+                matt.copy(matchKind = ContributionKind.Amount, matchMonthly = Money(30_000)),
+                kelly.copy(matchKind = ContributionKind.Amount, matchMonthly = Money(15_000)),
+            ),
+        ),
         // Someone already drawing for a long time: the year axis past 2100, the oldest withdrawal age.
         "Ruth late" to Retirement(
             RetirementSettings(roiAfterBp = 1_200),
@@ -110,7 +117,7 @@ object RetirementGolden {
     private fun personWire(p: RetirementPerson) = RetirementPersonDto(
         p.id, p.position, p.name, p.birthMonth.toString(), p.salary.cents, p.contributionBp, p.matchBp, p.matchUpToBp,
         p.pensionBp, p.balance.cents, p.balanceUpdatedAt.toString(), p.stopWorkMonth.toString(), p.withdrawalAge, p.retirementYears,
-        p.contributionKind.wire, p.contributionMonthly.cents,
+        p.contributionKind.wire, p.contributionMonthly.cents, p.matchKind.wire, p.matchMonthly.cents,
     )
 
     /** `GET /v1/retirement` for [r] (RetirementService: the projection is the server's). */
@@ -130,11 +137,15 @@ object RetirementGolden {
         put("matchApplies", buildJsonArray {
             listOf("", "0", "0.0", "abc", "3").forEach { t ->
                 val form = RetirementPayForm(contributionText = t)
-                add(buildJsonObject { put("contributionKind", "percent"); put("contributionText", t); put("contributionAmountText", ""); put("applies", RetirementDisplay.payMatchApplies(form)) })
+                add(buildJsonObject { put("contributionKind", "percent"); put("contributionText", t); put("contributionAmountText", ""); put("matchKind", "percent"); put("applies", RetirementDisplay.payMatchApplies(form)) })
             }
             listOf("", "0", "abc", "250").forEach { t ->
                 val form = RetirementPayForm(contributionText = "3", contributionKind = ContributionKind.Amount, contributionAmountText = t)
-                add(buildJsonObject { put("contributionKind", "amount"); put("contributionText", "3"); put("contributionAmountText", t); put("applies", RetirementDisplay.payMatchApplies(form)) })
+                add(buildJsonObject { put("contributionKind", "amount"); put("contributionText", "3"); put("contributionAmountText", t); put("matchKind", "percent"); put("applies", RetirementDisplay.payMatchApplies(form)) })
+            }
+            listOf("0", "3").forEach { t ->
+                val form = RetirementPayForm(contributionText = t, matchKind = ContributionKind.Amount)
+                add(buildJsonObject { put("contributionKind", "percent"); put("contributionText", t); put("contributionAmountText", ""); put("matchKind", "amount"); put("applies", RetirementDisplay.payMatchApplies(form)) })
             }
         })
         put("visits", visits())
@@ -317,6 +328,7 @@ object RetirementGolden {
                         put("salaryText", form.salaryText); put("contributionText", form.contributionText); put("matchText", form.matchText)
                         put("matchUpToText", form.matchUpToText); put("pensionText", form.pensionText)
                         put("contributionKind", form.contributionKind.wire); put("contributionAmountText", form.contributionAmountText)
+                    put("matchKind", form.matchKind.wire); put("matchAmountText", form.matchAmountText)
                     })
                     put("balanceText", RetirementInput.amountText(p.balance))
                     // The delete dialog: what the household's "spend it down" is without this person (null: the last one).
@@ -396,6 +408,11 @@ object RetirementGolden {
         RetirementPayForm("90000", "4", "50", "6", "0", contributionKind = ContributionKind.Amount, contributionAmountText = ""),
         RetirementPayForm("90000", "4", "50", "6", "0", contributionKind = ContributionKind.Amount, contributionAmountText = "lots"),
         RetirementPayForm("90000", "4", "50", "6", "0", contributionKind = ContributionKind.Amount, contributionAmountText = "10000000.01"),
+        RetirementPayForm.from(kelly.toDraft().copy(matchKind = ContributionKind.Amount, matchMonthly = Money(20_000))),
+        RetirementPayForm("90000", "4", "x", "y", "0", matchKind = ContributionKind.Amount, matchAmountText = "150.50"),
+        RetirementPayForm("90000", "0", "50", "6", "0", matchKind = ContributionKind.Amount, matchAmountText = ""),
+        RetirementPayForm("90000", "4", "50", "6", "0", matchKind = ContributionKind.Amount, matchAmountText = "lots"),
+        RetirementPayForm("90000", "", "50", "6", "0", contributionKind = ContributionKind.Amount, contributionAmountText = "500", matchKind = ContributionKind.Amount, matchAmountText = "250"),
     )
 
     private fun pay(): JsonElement = buildJsonArray {
@@ -406,6 +423,7 @@ object RetirementGolden {
                     put("salaryText", form.salaryText); put("contributionText", form.contributionText); put("matchText", form.matchText)
                     put("matchUpToText", form.matchUpToText); put("pensionText", form.pensionText)
                     put("contributionKind", form.contributionKind.wire); put("contributionAmountText", form.contributionAmountText)
+                    put("matchKind", form.matchKind.wire); put("matchAmountText", form.matchAmountText)
                 })
                 put("errors", buildJsonObject {
                     put("salary", checked.salaryError); put("contribution", checked.contributionError); put("match", checked.matchError)
@@ -416,6 +434,7 @@ object RetirementGolden {
                         put("salaryCents", v.salary.cents); put("contributionBp", v.contributionBp); put("matchBp", v.matchBp)
                         put("matchUpToBp", v.matchUpToBp); put("pensionBp", v.pensionBp)
                         put("contributionKind", v.contributionKind.wire); put("contributionMonthlyCents", v.contributionMonthly.cents)
+                        put("matchKind", v.matchKind.wire); put("matchMonthlyCents", v.matchMonthly.cents)
                     }
                 } ?: JsonNull)
                 put("summary", RetirementDisplay.paySummary(form))
@@ -496,6 +515,7 @@ object RetirementGolden {
             put("salaryError", f.salaryError); put("contributionError", f.contributionError); put("matchError", f.matchError)
             put("matchUpToError", f.matchUpToError); put("pensionError", f.pensionError)
             put("contributionKind", f.contributionKind.wire); put("contributionAmountText", f.contributionAmountText)
+            put("matchKind", f.matchKind.wire); put("matchAmountText", f.matchAmountText)
         })
     }
 
@@ -508,6 +528,7 @@ object RetirementGolden {
             put("salaryError", a.pay.salaryError); put("contributionError", a.pay.contributionError); put("matchError", a.pay.matchError)
             put("matchUpToError", a.pay.matchUpToError); put("pensionError", a.pay.pensionError)
             put("contributionKind", a.pay.contributionKind.wire); put("contributionAmountText", a.pay.contributionAmountText)
+            put("matchKind", a.pay.matchKind.wire); put("matchAmountText", a.pay.matchAmountText)
         })
         put("balanceText", a.balanceText); put("balanceError", a.balanceError); put("stop", a.stop?.toString())
         put("withdrawalAge", a.withdrawalAge); put("withdrawalAgeSet", a.withdrawalAgeSet); put("years", a.years)
@@ -519,7 +540,8 @@ object RetirementGolden {
             "Kelly, every check" to listOf(
                 next, name("Kelly"), next, pickBirth(YearMonth(1981, 7)), next,
                 pay(RetirementPayForm("", "4", "75", "4", "0")), next,
-                pay(kellyPay.copy(contributionKind = ContributionKind.Amount, contributionAmountText = "500")), pay(kellyPay), next,
+                pay(kellyPay.copy(contributionKind = ContributionKind.Amount, contributionAmountText = "500")),
+                pay(kellyPay.copy(matchKind = ContributionKind.Amount, matchAmountText = "200")), pay(kellyPay), next,
                 balance("abc"), next, balance("416,672.81"), next,
                 pickStop(YearMonth(2043, 7)), next, fix, pickStop(YearMonth(2037, 7)), age(-1), age(-1), next,
                 years(35), years(0), years(99), years(40), next,
@@ -591,6 +613,8 @@ object RetirementGolden {
                     retirementYears = p.retirementYears ?: o.retirementYears,
                     contributionKind = p.contributionKind?.let(ContributionKind::parse) ?: o.contributionKind,
                     contributionMonthly = p.contributionMonthlyCents?.let(::Money) ?: o.contributionMonthly,
+                    matchKind = p.matchKind?.let(ContributionKind::parse) ?: o.matchKind,
+                    matchMonthly = p.matchMonthlyCents?.let(::Money) ?: o.matchMonthly,
                 )
             } else {
                 val position = (0 until RetirementMath.MAX_PEOPLE).first { pos -> people.none { it.position == pos } }
@@ -598,7 +622,7 @@ object RetirementGolden {
                     "preview-$position", position, p.name!!.trim(), YearMonth.parse(p.birthMonth!!), Money(p.salaryCents!!), p.contributionBp ?: 0,
                     p.matchBp ?: 0, p.matchUpToBp ?: 0, p.pensionBp ?: 0, Money(p.balanceCents!!), data.now, YearMonth.parse(p.stopWorkMonth!!),
                     p.withdrawalAge!!, p.retirementYears!!, ContributionKind.parse(p.contributionKind ?: "percent"),
-                    Money(p.contributionMonthlyCents ?: 0),
+                    Money(p.contributionMonthlyCents ?: 0), ContributionKind.parse(p.matchKind ?: "percent"), Money(p.matchMonthlyCents ?: 0),
                 )
             }
         }
@@ -607,13 +631,13 @@ object RetirementGolden {
     }
 
     /** A saved person with no money: the household without them (the delete dialog; the wizard's review of someone new). */
-    private fun zeroed(id: String) = RetirementPreviewPersonDto(id = id, salaryCents = 0, contributionBp = 0, matchBp = 0, pensionBp = 0, balanceCents = 0, contributionMonthlyCents = 0)
+    private fun zeroed(id: String) = RetirementPreviewPersonDto(id = id, salaryCents = 0, contributionBp = 0, matchBp = 0, pensionBp = 0, balanceCents = 0, contributionMonthlyCents = 0, matchMonthlyCents = 0)
 
     private fun newPerson(d: RetirementPersonDraft) = RetirementPreviewPersonDto(
         name = d.name.trim(), birthMonth = d.birthMonth.toString(), salaryCents = d.salary.cents, contributionBp = d.contributionBp, matchBp = d.matchBp,
         matchUpToBp = d.matchUpToBp, pensionBp = d.pensionBp, balanceCents = d.balance.cents, stopWorkMonth = d.stopWorkMonth.toString(),
         withdrawalAge = d.withdrawalAge, retirementYears = d.retirementYears, contributionKind = d.contributionKind.wire,
-        contributionMonthlyCents = d.contributionMonthly.cents,
+        contributionMonthlyCents = d.contributionMonthly.cents, matchKind = d.matchKind.wire, matchMonthlyCents = d.matchMonthly.cents,
     )
 
     private fun previews(): JsonElement {

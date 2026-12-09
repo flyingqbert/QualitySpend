@@ -31,7 +31,8 @@ import kotlinx.datetime.YearMonth as KYearMonth
 
 private const val PERSON_COLUMNS =
     """id, position, name, birth_month, salary_cents, contribution_bp, match_bp, match_up_to_bp, pension_bp, balance_cents,
-       balance_updated_at, stop_work_month, withdrawal_age, retirement_years, contribution_kind, contribution_monthly_cents"""
+       balance_updated_at, stop_work_month, withdrawal_age, retirement_years, contribution_kind, contribution_monthly_cents,
+       match_kind, match_monthly_cents"""
 
 private fun ResultSet.personDto() = RetirementPersonDto(
     id = uuid("id").toString(),
@@ -50,6 +51,8 @@ private fun ResultSet.personDto() = RetirementPersonDto(
     retirementYears = getInt("retirement_years"),
     contributionKind = getString("contribution_kind"),
     contributionMonthlyCents = getLong("contribution_monthly_cents"),
+    matchKind = getString("match_kind"),
+    matchMonthlyCents = getLong("match_monthly_cents"),
 )
 
 private fun RetirementSettingsDto.toDomain() = RetirementSettings(roiBeforeBp, roiAfterBp, taxRateBp)
@@ -57,19 +60,19 @@ private fun RetirementSettingsDto.toDomain() = RetirementSettings(roiBeforeBp, r
 private fun RetirementPersonDto.toDomain() = RetirementPerson(
     id, position, name, KYearMonth.parse(birthMonth), Money(salaryCents), contributionBp, matchBp, matchUpToBp, pensionBp,
     Money(balanceCents), kotlin.time.Instant.parse(balanceUpdatedAt), KYearMonth.parse(stopWorkMonth), withdrawalAge, retirementYears,
-    ContributionKind.parse(contributionKind), Money(contributionMonthlyCents),
+    ContributionKind.parse(contributionKind), Money(contributionMonthlyCents), ContributionKind.parse(matchKind), Money(matchMonthlyCents),
 )
 
 /** The fields [RetirementMath.problem] checks (months parsed: a bad one is a 400 naming its field). */
 private fun RetirementPersonDto.draft() = RetirementPersonDraft(
     name, parseMonth(birthMonth, "birthMonth"), Money(salaryCents), contributionBp, matchBp, matchUpToBp, pensionBp, Money(balanceCents),
     parseMonth(stopWorkMonth, "stopWorkMonth"), withdrawalAge, retirementYears, parseKind(contributionKind), Money(contributionMonthlyCents),
+    parseKind(matchKind, "matchKind"), Money(matchMonthlyCents),
 )
 
 /** "percent" | "amount"; anything else is a 400 naming the field. */
-private fun parseKind(s: String): ContributionKind =
-    ContributionKind.entries.firstOrNull { it.wire == s }
-        ?: throw badRequest("contributionKind must be percent or amount", field = "contributionKind")
+private fun parseKind(s: String, field: String = "contributionKind"): ContributionKind =
+    ContributionKind.entries.firstOrNull { it.wire == s } ?: throw badRequest("$field must be percent or amount", field = field)
 
 /** "2035-09" from the stored 1st of the month. */
 private fun monthText(d: LocalDate) = java.time.YearMonth.from(d).toString()
@@ -147,6 +150,8 @@ class RetirementService(private val db: Db, private val clock: Clock = Clock.sys
             retirementYears = p.retirementYears ?: retirementYears,
             contributionKind = p.contributionKind ?: contributionKind,
             contributionMonthlyCents = p.contributionMonthlyCents ?: contributionMonthlyCents,
+            matchKind = p.matchKind ?: matchKind,
+            matchMonthlyCents = p.matchMonthlyCents ?: matchMonthlyCents,
         )
         RetirementMath.problem(next.draft(), month)?.let { throw badRequest(it) }
         return next
@@ -164,6 +169,8 @@ class RetirementService(private val db: Db, private val clock: Clock = Clock.sys
             retirementYears = need(p.retirementYears, "retirementYears"),
             contributionKind = p.contributionKind ?: ContributionKind.Percent.wire,
             contributionMonthlyCents = p.contributionMonthlyCents ?: 0,
+            matchKind = p.matchKind ?: ContributionKind.Percent.wire,
+            matchMonthlyCents = p.matchMonthlyCents ?: 0,
         )
         RetirementMath.problem(dto.draft(), month)?.let { throw badRequest(it) }
         return dto
@@ -201,6 +208,8 @@ class RetirementService(private val db: Db, private val clock: Clock = Clock.sys
             retirementYears = req.retirementYears,
             contributionKind = parseKind(req.contributionKind),
             contributionMonthly = Money(req.contributionMonthlyCents),
+            matchKind = parseKind(req.matchKind, "matchKind"),
+            matchMonthly = Money(req.matchMonthlyCents),
         )
         check(draft, zone)
         return db.tx {
@@ -211,11 +220,12 @@ class RetirementService(private val db: Db, private val clock: Clock = Clock.sys
             val position = (0 until RetirementMath.MAX_PEOPLE).firstOrNull { it !in taken } ?: throw badRequest("Two people max.")
             val id = one(
                 """INSERT INTO retirement_people (user_id, position, name, birth_month, salary_cents, contribution_bp, match_bp, match_up_to_bp,
-                       pension_bp, balance_cents, stop_work_month, withdrawal_age, retirement_years, contribution_kind, contribution_monthly_cents)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""",
+                       pension_bp, balance_cents, stop_work_month, withdrawal_age, retirement_years, contribution_kind, contribution_monthly_cents,
+                       match_kind, match_monthly_cents)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""",
                 userId, position, draft.name, draft.birthMonth.firstDay(), draft.salary.cents, draft.contributionBp, draft.matchBp,
                 draft.matchUpToBp, draft.pensionBp, draft.balance.cents, draft.stopWorkMonth.firstDay(), draft.withdrawalAge, draft.retirementYears,
-                draft.contributionKind.wire, draft.contributionMonthly.cents,
+                draft.contributionKind.wire, draft.contributionMonthly.cents, draft.matchKind.wire, draft.matchMonthly.cents,
             ) { it.uuid("id") }!!
             person(id)
         }
@@ -242,17 +252,20 @@ class RetirementService(private val db: Db, private val clock: Clock = Clock.sys
             retirementYears = req.retirementYears ?: cur.retirementYears,
             contributionKind = parseKind(req.contributionKind ?: cur.contributionKind),
             contributionMonthly = Money(req.contributionMonthlyCents ?: cur.contributionMonthlyCents),
+            matchKind = parseKind(req.matchKind ?: cur.matchKind, "matchKind"),
+            matchMonthly = Money(req.matchMonthlyCents ?: cur.matchMonthlyCents),
         )
         check(draft, zone)
         update(
             """UPDATE retirement_people SET name = ?, birth_month = ?, salary_cents = ?, contribution_bp = ?, match_bp = ?, match_up_to_bp = ?,
                    pension_bp = ?, balance_cents = ?, stop_work_month = ?, withdrawal_age = ?, retirement_years = ?,
-                   contribution_kind = ?, contribution_monthly_cents = ?,
+                   contribution_kind = ?, contribution_monthly_cents = ?, match_kind = ?, match_monthly_cents = ?,
                    balance_updated_at = CASE WHEN ? THEN now() ELSE balance_updated_at END, updated_at = now()
                WHERE id = ?""",
             draft.name, draft.birthMonth.firstDay(), draft.salary.cents, draft.contributionBp, draft.matchBp, draft.matchUpToBp,
             draft.pensionBp, draft.balance.cents, draft.stopWorkMonth.firstDay(), draft.withdrawalAge, draft.retirementYears,
-            draft.contributionKind.wire, draft.contributionMonthly.cents, req.balanceCents != null, id,
+            draft.contributionKind.wire, draft.contributionMonthly.cents, draft.matchKind.wire, draft.matchMonthly.cents,
+            req.balanceCents != null, id,
         )
         person(id)
     }

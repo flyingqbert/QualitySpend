@@ -1375,6 +1375,12 @@ export interface components {
              * @description Integer cents.
              */
             contributionMonthlyCents?: number;
+            matchKind?: string;
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            matchMonthlyCents?: number;
         };
         CreatedInviteDto: {
             id: string;
@@ -1736,6 +1742,12 @@ export interface components {
              * @description Integer cents.
              */
             contributionMonthlyCents: number;
+            matchKind: string;
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            matchMonthlyCents: number;
         };
         RetirementPersonProjectionDto: {
             personId: string;
@@ -1835,6 +1847,12 @@ export interface components {
              * @description Integer cents.
              */
             contributionMonthlyCents?: number | null;
+            matchKind?: string | null;
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            matchMonthlyCents?: number | null;
         };
         RetirementPreviewRequest: {
             settings?: components["schemas"]["UpdateRetirementSettingsRequest"] | null;
@@ -2146,6 +2164,12 @@ export interface components {
              * @description Integer cents.
              */
             contributionMonthlyCents?: number | null;
+            matchKind?: string | null;
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            matchMonthlyCents?: number | null;
         };
         UpdateRetirementSettingsRequest: {
             /**

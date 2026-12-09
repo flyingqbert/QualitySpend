@@ -19,7 +19,9 @@
       "withdrawalAge": null,
       "retirementYears": null,
       "contributionKind": null,
-      "contributionMonthlyCents": null
+      "contributionMonthlyCents": null,
+      "matchKind": null,
+      "matchMonthlyCents": null
     },
     {
       "id": null,
@@ -35,7 +37,9 @@
       "withdrawalAge": 67,
       "retirementYears": 25,
       "contributionKind": null,
-      "contributionMonthlyCents": null
+      "contributionMonthlyCents": null,
+      "matchKind": null,
+      "matchMonthlyCents": null
     }
   ]
 }

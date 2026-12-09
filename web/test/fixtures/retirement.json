@@ -21,7 +21,9 @@
       "withdrawalAge": 60,
       "retirementYears": 40,
       "contributionKind": "percent",
-      "contributionMonthlyCents": 0
+      "contributionMonthlyCents": 0,
+      "matchKind": "percent",
+      "matchMonthlyCents": 0
     },
     {
       "id": "person-kelly",
@@ -39,7 +41,9 @@
       "withdrawalAge": 60,
       "retirementYears": 40,
       "contributionKind": "percent",
-      "contributionMonthlyCents": 0
+      "contributionMonthlyCents": 0,
+      "matchKind": "percent",
+      "matchMonthlyCents": 0
     }
   ],
   "projection": {

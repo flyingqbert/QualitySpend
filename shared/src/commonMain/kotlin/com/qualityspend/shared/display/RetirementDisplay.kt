@@ -152,26 +152,30 @@ object RetirementDisplay {
     /** What screen readers say for [balanceText]: the balance, or "hidden". */
     fun balanceSpoken(p: RetirementPerson, visibility: AmountVisibility): String = visibility.spoken { p.balance.format() }
 
-    /** "4%" / "$500 a month" ([money] masks the amount when hidden), then the match and pension. */
+    /**
+     * "4%" / "$500 a month" ([money] masks amounts when hidden), then the employer ("employer 75% up to 4%", only with
+     * something put in; "employer $200 a month", which counts either way) and the pension.
+     */
     private fun contributionsText(d: RetirementPersonDraft, money: (() -> String) -> String): String {
+        fun monthly(m: Money) = m.takeIf { it.cents > 0 }?.let { "${money { it.formatShort() }} a month" }
         val putsIn = when (d.contributionKind) {
             ContributionKind.Percent -> d.contributionBp.takeIf { it > 0 }?.let { percent(it) }
-            ContributionKind.Amount -> d.contributionMonthly.takeIf { it.cents > 0 }?.let { m -> "${money { m.formatShort() }} a month" }
+            ContributionKind.Amount -> monthly(d.contributionMonthly)
         }
-        return when {
-            putsIn == null && d.pensionBp == 0 -> "no contributions"
-            putsIn == null -> "pension ${percent(d.pensionBp)}"
-            else -> "$putsIn, employer ${percent(d.matchBp)} up to ${percent(d.matchUpToBp)}" +
-                if (d.pensionBp > 0) ", pension ${percent(d.pensionBp)}" else ""
+        val employer = when (d.matchKind) {
+            ContributionKind.Percent -> putsIn?.let { "employer ${percent(d.matchBp)} up to ${percent(d.matchUpToBp)}" }
+            ContributionKind.Amount -> monthly(d.matchMonthly)?.let { "employer $it" }
         }
+        val pension = d.pensionBp.takeIf { it > 0 }?.let { "pension ${percent(it)}" }
+        return listOfNotNull(putsIn, employer, pension).joinToString(", ").ifEmpty { "no contributions" }
     }
 
     /**
      * Whether the employer match fields take input: not while "Puts in" is 0% or $0 (blank counts as 0), since a match
-     * of nothing adds nothing. While the contribution isn't valid yet ("abc") they stay on. (Web uses it; Android
-     * hasn't adopted it yet.)
+     * of nothing adds nothing. While the contribution isn't valid yet ("abc") they stay on, and so does an employer's
+     * monthly amount (it counts whatever the person puts in). (Web uses it; Android hasn't adopted it yet.)
      */
-    fun payMatchApplies(form: RetirementPayForm): Boolean = when (form.contributionKind) {
+    fun payMatchApplies(form: RetirementPayForm): Boolean = form.matchKind == ContributionKind.Amount || when (form.contributionKind) {
         ContributionKind.Percent -> RetirementInput.parsePercent(form.contributionText, RetirementMath.PERCENT_MAX_BP) != 0
         ContributionKind.Amount -> RetirementInput.parseMonthly(form.contributionAmountText) != Money.ZERO
     }

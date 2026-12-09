@@ -275,7 +275,7 @@ class RetirementMathTest {
         assertEquals(63, RetirementMath.earliestWithdrawalAge(YearMonth(1981, 7), YearMonth(2043, 8)))
         assertEquals(62, RetirementMath.earliestWithdrawalAge(YearMonth(1981, 7), YearMonth(2043, 1)))
         // Typed answers: Kelly's $102,948 at 4% with a 75% match up to 4% is $7,206 a year.
-        val c = RetirementMath.yearlyContribution(Money.dollars(102_948), ContributionKind.Percent, 400, Money.ZERO, 7_500, 400, 0)
+        val c = RetirementMath.yearlyContribution(kelly.toDraft().copy(salary = Money.dollars(102_948)))
         assertEquals(RetirementMath.yearlyContribution(kelly), c)
         assertEquals("\$7,206", RetirementDisplay.dollars(c.total))
     }

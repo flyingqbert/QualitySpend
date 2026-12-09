@@ -104,7 +104,9 @@ object RetirementInput {
 /**
  * Pay and contributions as typed, with an error sentence per field once [validate] ran. "Puts in" is either a percent
  * of pay ([contributionText]) or a monthly amount ([contributionAmountText]), per [contributionKind]; the other one
- * keeps what it had, so switching back and forth loses nothing. [contributionError] is the shown one's.
+ * keeps what it had, so switching back and forth loses nothing. [contributionError] is the shown one's. "Employer
+ * adds" works the same way ([matchText] / [matchAmountText] per [matchKind]); with an amount, "Match stops at" is
+ * hidden and neither checked nor saved.
  */
 data class RetirementPayForm(
     val salaryText: String = "",
@@ -119,7 +121,12 @@ data class RetirementPayForm(
     val pensionError: String? = null,
     val contributionKind: ContributionKind = ContributionKind.Percent,
     val contributionAmountText: String = "",
+    val matchKind: ContributionKind = ContributionKind.Percent,
+    val matchAmountText: String = "",
 ) {
+    /** "Match stops at" only applies to a percent match. */
+    val showsMatchCap: Boolean get() = matchKind == ContributionKind.Percent
+
     /** The typed values, or null while one of them isn't valid. */
     fun values(): RetirementPay? = RetirementPay(
         RetirementInput.parseAmount(salaryText) ?: return null,
@@ -128,9 +135,13 @@ data class RetirementPayForm(
             ?: if (contributionKind == ContributionKind.Percent) return null else 0,
         RetirementInput.parseMonthly(contributionAmountText)
             ?: if (contributionKind == ContributionKind.Amount) return null else Money.ZERO,
-        RetirementInput.parsePercent(matchText, RetirementMath.MATCH_MAX_BP) ?: return null,
-        RetirementInput.parsePercent(matchUpToText, RetirementMath.PERCENT_MAX_BP) ?: return null,
+        RetirementInput.parsePercent(matchText, RetirementMath.MATCH_MAX_BP)
+            ?: if (matchKind == ContributionKind.Percent) return null else 0,
+        RetirementInput.parsePercent(matchUpToText, RetirementMath.PERCENT_MAX_BP)
+            ?: if (matchKind == ContributionKind.Percent) return null else 0,
         RetirementInput.parsePercent(pensionText, RetirementMath.PERCENT_MAX_BP) ?: return null,
+        matchKind,
+        RetirementInput.parseMonthly(matchAmountText) ?: if (matchKind == ContributionKind.Amount) return null else Money.ZERO,
     )
 
     /** This form with an error on every wrong field, and the values when there are none. */
@@ -142,8 +153,11 @@ data class RetirementPayForm(
                 ContributionKind.Percent -> pct(contributionText, RetirementMath.PERCENT_MAX_BP)
                 ContributionKind.Amount -> if (RetirementInput.parseMonthly(contributionAmountText) == null) RetirementInput.MONTHLY_PROBLEM else null
             },
-            matchError = pct(matchText, RetirementMath.MATCH_MAX_BP),
-            matchUpToError = pct(matchUpToText, RetirementMath.PERCENT_MAX_BP),
+            matchError = when (matchKind) {
+                ContributionKind.Percent -> pct(matchText, RetirementMath.MATCH_MAX_BP)
+                ContributionKind.Amount -> if (RetirementInput.parseMonthly(matchAmountText) == null) RetirementInput.MONTHLY_PROBLEM else null
+            },
+            matchUpToError = if (showsMatchCap) pct(matchUpToText, RetirementMath.PERCENT_MAX_BP) else null,
             pensionError = pct(pensionText, RetirementMath.PERCENT_MAX_BP),
         )
         return checked to values()
@@ -155,6 +169,8 @@ data class RetirementPayForm(
             contributionText = RetirementInput.percentText(d.contributionBp),
             contributionKind = d.contributionKind,
             contributionAmountText = RetirementInput.amountText(d.contributionMonthly),
+            matchKind = d.matchKind,
+            matchAmountText = RetirementInput.amountText(d.matchMonthly),
             matchText = RetirementInput.percentText(d.matchBp),
             matchUpToText = RetirementInput.percentText(d.matchUpToBp),
             pensionText = RetirementInput.percentText(d.pensionBp),
@@ -164,7 +180,8 @@ data class RetirementPayForm(
 
 /**
  * Valid pay answers. Only the [contributionKind] value is used; the other one is what was typed in its field (0 when
- * that isn't valid), and [applyTo] leaves the draft's own there.
+ * that isn't valid), and [applyTo] leaves the draft's own there. Likewise for [matchKind] (an amount leaves the
+ * draft's match percent and its cap).
  */
 data class RetirementPay(
     val salary: Money,
@@ -174,16 +191,26 @@ data class RetirementPay(
     val matchBp: Int,
     val matchUpToBp: Int,
     val pensionBp: Int,
+    val matchKind: ContributionKind = ContributionKind.Percent,
+    val matchMonthly: Money = Money.ZERO,
 ) {
     fun applyTo(d: RetirementPersonDraft) = d.copy(
         salary = salary,
         contributionKind = contributionKind,
         contributionBp = if (contributionKind == ContributionKind.Percent) contributionBp else d.contributionBp,
         contributionMonthly = if (contributionKind == ContributionKind.Amount) contributionMonthly else d.contributionMonthly,
-        matchBp = matchBp,
-        matchUpToBp = matchUpToBp,
+        matchKind = matchKind,
+        matchBp = if (matchKind == ContributionKind.Percent) matchBp else d.matchBp,
+        matchUpToBp = if (matchKind == ContributionKind.Percent) matchUpToBp else d.matchUpToBp,
+        matchMonthly = if (matchKind == ContributionKind.Amount) matchMonthly else d.matchMonthly,
         pensionBp = pensionBp,
     )
     val contribution: RetirementContribution
-        get() = RetirementMath.yearlyContribution(salary, contributionKind, contributionBp, contributionMonthly, matchBp, matchUpToBp, pensionBp)
+        get() = RetirementMath.yearlyContribution(
+            RetirementPersonDraft(
+                name = "", birthMonth = RetirementMath.MIN_BIRTH_MONTH, salary = salary, contributionBp = contributionBp, matchBp = matchBp,
+                matchUpToBp = matchUpToBp, pensionBp = pensionBp, balance = Money.ZERO, stopWorkMonth = RetirementMath.MIN_BIRTH_MONTH,
+                contributionKind = contributionKind, contributionMonthly = contributionMonthly, matchKind = matchKind, matchMonthly = matchMonthly,
+            ),
+        )
 }

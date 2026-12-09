@@ -906,7 +906,8 @@ data class UpdateRetirementSettingsRequest(
  * One person. Months are "YYYY-MM"; rates are basis points of salary ([matchBp]: of what the person puts in, on
  * contributions up to [matchUpToBp] of salary). [balanceUpdatedAt] is an ISO instant. [contributionKind] is "percent"
  * (puts in [contributionBp] of salary) or "amount" (puts in [contributionMonthlyCents] each month); the other value is
- * kept, so switching back restores it.
+ * kept, so switching back restores it. [matchKind] likewise: "percent" ([matchBp] up to [matchUpToBp]) or "amount"
+ * ([matchMonthlyCents] each month, whatever the person puts in; no cap).
  */
 @Serializable
 data class RetirementPersonDto(
@@ -927,6 +928,8 @@ data class RetirementPersonDto(
     val retirementYears: Int,
     val contributionKind: String = "percent",
     val contributionMonthlyCents: Long = 0,
+    val matchKind: String = "percent",
+    val matchMonthlyCents: Long = 0,
 )
 
 /** POST /v1/retirement/people. A third person is a 400 ("Two people max"). */
@@ -946,6 +949,9 @@ data class CreateRetirementPersonRequest(
     /** "percent" | "amount". */
     val contributionKind: String = "percent",
     val contributionMonthlyCents: Long = 0,
+    /** "percent" | "amount". */
+    val matchKind: String = "percent",
+    val matchMonthlyCents: Long = 0,
 )
 
 /**
@@ -977,6 +983,9 @@ data class RetirementPreviewPersonDto(
     /** "percent" | "amount". */
     val contributionKind: String? = null,
     val contributionMonthlyCents: Long? = null,
+    /** "percent" | "amount". */
+    val matchKind: String? = null,
+    val matchMonthlyCents: Long? = null,
 )
 
 /** PATCH /v1/retirement/people/{id}: only the fields that change. Sending [balanceCents] (even unchanged) stamps balanceUpdatedAt. */
@@ -996,6 +1005,9 @@ data class UpdateRetirementPersonRequest(
     /** "percent" | "amount". */
     val contributionKind: String? = null,
     val contributionMonthlyCents: Long? = null,
+    /** "percent" | "amount". */
+    val matchKind: String? = null,
+    val matchMonthlyCents: Long? = null,
 )
 
 // ---------- Family ----------

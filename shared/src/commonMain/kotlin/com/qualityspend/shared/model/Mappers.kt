@@ -261,6 +261,8 @@ internal fun com.qualityspend.shared.api.RetirementPersonDto.toDomain() = Retire
     retirementYears = retirementYears,
     contributionKind = ContributionKind.parse(contributionKind),
     contributionMonthly = Money(contributionMonthlyCents),
+    matchKind = ContributionKind.parse(matchKind),
+    matchMonthly = Money(matchMonthlyCents),
 )
 
 internal fun com.qualityspend.shared.api.RetirementDto.toDomain(): Retirement {
@@ -286,6 +288,8 @@ internal fun RetirementPersonDraft.toCreateRequest() = com.qualityspend.shared.a
     retirementYears = retirementYears,
     contributionKind = contributionKind.wire,
     contributionMonthlyCents = contributionMonthly.cents,
+    matchKind = matchKind.wire,
+    matchMonthlyCents = matchMonthly.cents,
 )
 
 /** Only the fields of this draft that differ from [before]. */
@@ -303,6 +307,8 @@ internal fun RetirementPersonDraft.changesFrom(before: RetirementPerson) = com.q
     retirementYears = retirementYears.takeIf { it != before.retirementYears },
     contributionKind = contributionKind.takeIf { it != before.contributionKind }?.wire,
     contributionMonthlyCents = contributionMonthly.cents.takeIf { it != before.contributionMonthly.cents },
+    matchKind = matchKind.takeIf { it != before.matchKind }?.wire,
+    matchMonthlyCents = matchMonthly.cents.takeIf { it != before.matchMonthly.cents },
 )
 
 /** Every field (when nothing is cached to compare with). */
@@ -310,5 +316,6 @@ internal fun RetirementPersonDraft.toUpdateRequest() = toCreateRequest().let {
     com.qualityspend.shared.api.UpdateRetirementPersonRequest(
         it.name, it.birthMonth, it.salaryCents, it.contributionBp, it.matchBp, it.matchUpToBp, it.pensionBp,
         it.balanceCents, it.stopWorkMonth, it.withdrawalAge, it.retirementYears, it.contributionKind, it.contributionMonthlyCents,
+        it.matchKind, it.matchMonthlyCents,
     )
 }

@@ -3242,6 +3242,12 @@ components:
           type: integer
           format: int64
           description: Integer cents.
+        matchKind:
+          type: string
+        matchMonthlyCents:
+          type: integer
+          format: int64
+          description: Integer cents.
     CreatedInviteDto:
       type: object
       required: [id, email, code, joinUrl, expiresAt]
@@ -3786,7 +3792,7 @@ components:
           description: Integer cents.
     RetirementPersonDto:
       type: object
-      required: [id, position, name, birthMonth, salaryCents, contributionBp, matchBp, matchUpToBp, pensionBp, balanceCents, balanceUpdatedAt, stopWorkMonth, withdrawalAge, retirementYears, contributionKind, contributionMonthlyCents]
+      required: [id, position, name, birthMonth, salaryCents, contributionBp, matchBp, matchUpToBp, pensionBp, balanceCents, balanceUpdatedAt, stopWorkMonth, withdrawalAge, retirementYears, contributionKind, contributionMonthlyCents, matchKind, matchMonthlyCents]
       properties:
         id:
           type: string
@@ -3834,6 +3840,12 @@ components:
         contributionKind:
           type: string
         contributionMonthlyCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        matchKind:
+          type: string
+        matchMonthlyCents:
           type: integer
           format: int64
           description: Integer cents.
@@ -3946,6 +3958,12 @@ components:
         contributionKind:
           type: [string, "null"]
         contributionMonthlyCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
+        matchKind:
+          type: [string, "null"]
+        matchMonthlyCents:
           type: [integer, "null"]
           format: int64
           description: Integer cents.
@@ -4439,6 +4457,12 @@ components:
         contributionKind:
           type: [string, "null"]
         contributionMonthlyCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
+        matchKind:
+          type: [string, "null"]
+        matchMonthlyCents:
           type: [integer, "null"]
           format: int64
           description: Integer cents.

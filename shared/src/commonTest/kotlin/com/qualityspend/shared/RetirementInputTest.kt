@@ -186,6 +186,30 @@ class RetirementInputTest {
         )
     }
 
+    @Test fun `employer adds as a monthly amount hides and skips the cap`() {
+        val amount = kelly.toDraft().copy(matchKind = ContributionKind.Amount, matchMonthly = Money(20_000))
+        assertEquals("\$102,948 · 4%, employer \$200 a month", RetirementDisplay.payText(amount, AmountVisibility.Shown))
+        assertEquals("\$•••• · 4%, employer \$•••• a month", RetirementDisplay.payText(amount, AmountVisibility.Hidden))
+        // Counts with nothing put in.
+        assertEquals("\$102,948 · employer \$200 a month", RetirementDisplay.payText(amount.copy(contributionBp = 0), AmountVisibility.Shown))
+
+        val form = RetirementPayForm.from(amount)
+        assertEquals(ContributionKind.Amount, form.matchKind)
+        assertEquals("200", form.matchAmountText)
+        assertEquals(false, form.showsMatchCap)
+        assertEquals("\$6,518 a year goes in: \$4,118 contribution + \$2,400 match.", RetirementDisplay.paySummary(form))
+        // A bad (hidden) cap or match percent doesn't block; the amount is checked.
+        val (ok, values) = form.copy(matchText = "x", matchUpToText = "y").validate()
+        assertNull(ok.matchUpToError)
+        assertEquals(amount, values!!.applyTo(amount))
+        assertEquals(RetirementInput.MONTHLY_PROBLEM, form.copy(matchAmountText = "lots").validate().first.matchError)
+        // Back to percent: 75% up to 4% as before, the $200 kept.
+        assertEquals(kelly.toDraft().copy(matchMonthly = Money(20_000)), form.copy(matchKind = ContributionKind.Percent).values()!!.applyTo(amount))
+        // The match fields stay on at 0% put in when the employer adds an amount.
+        assertEquals(true, RetirementDisplay.payMatchApplies(form.copy(contributionText = "0")))
+        assertEquals("Check the employer's monthly amount.", RetirementMath.problem(amount.copy(matchMonthly = Money(1_000_000_001)), today))
+    }
+
     @Test fun `puts in as a monthly amount`() {
         assertEquals(Money(41_250), RetirementInput.parseMonthly("$412.50"))
         assertEquals(Money.ZERO, RetirementInput.parseMonthly(" "))

@@ -164,6 +164,9 @@ class RetirementTest {
             matt.copy(contributionKind = "dollars"),
             matt.copy(contributionKind = "amount", contributionMonthlyCents = -1),
             matt.copy(contributionKind = "amount", contributionMonthlyCents = 1_000_000_001),
+            matt.copy(matchKind = "fixed"),
+            matt.copy(matchKind = "amount", matchMonthlyCents = -1),
+            matt.copy(matchKind = "amount", matchMonthlyCents = 1_000_000_001),
         )) {
             assertEquals(HttpStatusCode.BadRequest, c.post("/v1/retirement/people") { setBody(bad) }.status, bad.toString())
         }
@@ -209,6 +212,33 @@ class RetirementTest {
         val back: RetirementPersonDto = c.patch("/v1/retirement/people/${k.id}") { setBody(UpdateRetirementPersonRequest(contributionKind = "percent")) }.body()
         assertEquals(400, back.contributionBp)
         assertEquals(100_000, back.contributionMonthlyCents)
+        assertEquals(percentPlan, c.retirement().projection)
+    }
+
+    @Test fun `employer adds can be a monthly amount with no cap, and switching back keeps the percent and its cap`() = services { _ ->
+        val c = clientFor("matt")
+        val k = c.add(kelly)
+        assertEquals("percent", k.matchKind)
+        val percentPlan = c.retirement().projection!!
+
+        // $200 a month from the employer: $2,400 a year on top of Kelly's 4% ($4,117.92), whatever the 4% cap says.
+        val amount: RetirementPersonDto = c.patch("/v1/retirement/people/${k.id}") {
+            setBody(UpdateRetirementPersonRequest(matchKind = "amount", matchMonthlyCents = 20_000))
+        }.body()
+        assertEquals("amount", amount.matchKind)
+        assertEquals(20_000, amount.matchMonthlyCents)
+        assertEquals(7_500, amount.matchBp) // kept
+        assertEquals(400, amount.matchUpToBp) // kept
+        assertEquals(411_792 + 240_000, c.retirement().projection!!.people.single().yearlyContributionCents)
+        // It counts even with nothing put in.
+        c.patch("/v1/retirement/people/${k.id}") { setBody(UpdateRetirementPersonRequest(contributionBp = 0)) }
+        assertEquals(240_000, c.retirement().projection!!.people.single().yearlyContributionCents)
+        c.patch("/v1/retirement/people/${k.id}") { setBody(UpdateRetirementPersonRequest(contributionBp = 400)) }
+
+        val back: RetirementPersonDto = c.patch("/v1/retirement/people/${k.id}") { setBody(UpdateRetirementPersonRequest(matchKind = "percent")) }.body()
+        assertEquals(7_500, back.matchBp)
+        assertEquals(400, back.matchUpToBp)
+        assertEquals(20_000, back.matchMonthlyCents)
         assertEquals(percentPlan, c.retirement().projection)
     }
 

@@ -27,7 +27,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           {
             "id": "person-kelly",
@@ -45,7 +47,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           }
         ],
         "projection": {
@@ -1882,7 +1886,9 @@
             "matchUpToText": "0",
             "pensionText": "0",
             "contributionKind": "percent",
-            "contributionAmountText": "0"
+            "contributionAmountText": "0",
+            "matchKind": "percent",
+            "matchAmountText": "0"
           },
           "balanceText": "1,007,700.58",
           "deleteMonthly": "$4,429"
@@ -1923,7 +1929,9 @@
             "matchUpToText": "4",
             "pensionText": "0",
             "contributionKind": "percent",
-            "contributionAmountText": "0"
+            "contributionAmountText": "0",
+            "matchKind": "percent",
+            "matchAmountText": "0"
           },
           "balanceText": "416,672.81",
           "deleteMonthly": "$8,396"
@@ -1955,7 +1963,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           }
         ],
         "projection": {
@@ -3138,7 +3148,9 @@
             "matchUpToText": "0",
             "pensionText": "0",
             "contributionKind": "percent",
-            "contributionAmountText": "0"
+            "contributionAmountText": "0",
+            "matchKind": "percent",
+            "matchAmountText": "0"
           },
           "balanceText": "1,007,700.58",
           "deleteMonthly": null
@@ -3170,7 +3182,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           {
             "id": "person-kelly",
@@ -3188,7 +3202,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           }
         ],
         "projection": {
@@ -4999,7 +5015,9 @@
             "matchUpToText": "0",
             "pensionText": "0",
             "contributionKind": "percent",
-            "contributionAmountText": "0"
+            "contributionAmountText": "0",
+            "matchKind": "percent",
+            "matchAmountText": "0"
           },
           "balanceText": "1,007,700.58",
           "deleteMonthly": "$4,084"
@@ -5040,7 +5058,9 @@
             "matchUpToText": "4",
             "pensionText": "0",
             "contributionKind": "percent",
-            "contributionAmountText": "0"
+            "contributionAmountText": "0",
+            "matchKind": "percent",
+            "matchAmountText": "0"
           },
           "balanceText": "416,672.81",
           "deleteMonthly": "$8,577"
@@ -5072,7 +5092,9 @@
             "withdrawalAge": 66,
             "retirementYears": 1,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           }
         ],
         "projection": {
@@ -5461,7 +5483,9 @@
             "matchUpToText": "0",
             "pensionText": "0",
             "contributionKind": "percent",
-            "contributionAmountText": "0"
+            "contributionAmountText": "0",
+            "matchKind": "percent",
+            "matchAmountText": "0"
           },
           "balanceText": "5,000,000",
           "deleteMonthly": null
@@ -5493,7 +5517,9 @@
             "withdrawalAge": 60,
             "retirementYears": 25,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           }
         ],
         "projection": {
@@ -6648,7 +6674,9 @@
             "matchUpToText": "0",
             "pensionText": "0",
             "contributionKind": "percent",
-            "contributionAmountText": "0"
+            "contributionAmountText": "0",
+            "matchKind": "percent",
+            "matchAmountText": "0"
           },
           "balanceText": "30,000",
           "deleteMonthly": null
@@ -6680,7 +6708,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           {
             "id": "person-kelly",
@@ -6698,7 +6728,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "amount",
-            "contributionMonthlyCents": 50000
+            "contributionMonthlyCents": 50000,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           }
         ],
         "projection": {
@@ -8535,7 +8567,9 @@
             "matchUpToText": "0",
             "pensionText": "0",
             "contributionKind": "percent",
-            "contributionAmountText": "0"
+            "contributionAmountText": "0",
+            "matchKind": "percent",
+            "matchAmountText": "0"
           },
           "balanceText": "1,007,700.58",
           "deleteMonthly": "$4,560"
@@ -8576,10 +8610,1962 @@
             "matchUpToText": "4",
             "pensionText": "0",
             "contributionKind": "amount",
-            "contributionAmountText": "500"
+            "contributionAmountText": "500",
+            "matchKind": "percent",
+            "matchAmountText": "0"
           },
           "balanceText": "416,672.81",
           "deleteMonthly": "$8,396"
+        }
+      ]
+    },
+    {
+      "name": "Employer amounts",
+      "retirement": {
+        "settings": {
+          "roiBeforeBp": 700,
+          "roiAfterBp": 500,
+          "taxRateBp": 2800
+        },
+        "people": [
+          {
+            "id": "person-matt",
+            "position": 0,
+            "name": "Matt",
+            "birthMonth": "1979-09",
+            "salaryCents": 18219900,
+            "contributionBp": 0,
+            "matchBp": 10000,
+            "matchUpToBp": 0,
+            "pensionBp": 0,
+            "balanceCents": 100770058,
+            "balanceUpdatedAt": "2026-11-03T18:00:00Z",
+            "stopWorkMonth": "2035-09",
+            "withdrawalAge": 60,
+            "retirementYears": 40,
+            "contributionKind": "percent",
+            "contributionMonthlyCents": 0,
+            "matchKind": "amount",
+            "matchMonthlyCents": 30000
+          },
+          {
+            "id": "person-kelly",
+            "position": 1,
+            "name": "Kelly",
+            "birthMonth": "1981-07",
+            "salaryCents": 10294800,
+            "contributionBp": 400,
+            "matchBp": 7500,
+            "matchUpToBp": 400,
+            "pensionBp": 0,
+            "balanceCents": 41667281,
+            "balanceUpdatedAt": "2026-11-03T18:00:00Z",
+            "stopWorkMonth": "2037-07",
+            "withdrawalAge": 60,
+            "retirementYears": 40,
+            "contributionKind": "percent",
+            "contributionMonthlyCents": 0,
+            "matchKind": "amount",
+            "matchMonthlyCents": 15000
+          }
+        ],
+        "projection": {
+          "asOfMonth": "2026-11",
+          "people": [
+            {
+              "personId": "person-matt",
+              "yearsWorking": 8.833333333333334,
+              "yearsWaiting": 4.0,
+              "retirementYears": 40,
+              "stopMonth": "2035-09",
+              "withdrawalMonth": "2039-09",
+              "endMonth": "2079-09",
+              "stopAge": 56,
+              "withdrawalStartAge": 60,
+              "endAge": 100,
+              "yearlyContributionCents": 360000,
+              "atStopWorkCents": 187390341,
+              "atWithdrawalCents": 245630511,
+              "parts": {
+                "todayCents": 100770058,
+                "addedCents": 3180000,
+                "growthCents": 141680453
+              },
+              "spendDownYearlyCents": 14314895,
+              "keepPrincipalYearlyCents": 12281526,
+              "withdrawalStartYear": 2038.8333333333333
+            },
+            {
+              "personId": "person-kelly",
+              "yearsWorking": 10.666666666666666,
+              "yearsWaiting": 4.0,
+              "retirementYears": 40,
+              "stopMonth": "2037-07",
+              "withdrawalMonth": "2041-07",
+              "endMonth": "2081-07",
+              "stopAge": 56,
+              "withdrawalStartAge": 60,
+              "endAge": 100,
+              "yearlyContributionCents": 591792,
+              "atStopWorkCents": 94691406,
+              "atWithdrawalCents": 124121117,
+              "parts": {
+                "todayCents": 41667281,
+                "addedCents": 6312448,
+                "growthCents": 76141388
+              },
+              "spendDownYearlyCents": 7233550,
+              "keepPrincipalYearlyCents": 6206056,
+              "withdrawalStartYear": 2040.6666666666667
+            }
+          ],
+          "spendDownMonthly": {
+            "beforeTaxCents": 1795704,
+            "afterTaxCents": 1292907
+          },
+          "keepPrincipalMonthly": {
+            "beforeTaxCents": 1540632,
+            "afterTaxCents": 1109255
+          },
+          "fullFromMonth": "2041-07",
+          "balanceTodayCents": 142437339,
+          "sumAtStartsCents": 369751628,
+          "parts": {
+            "todayCents": 142437339,
+            "addedCents": 9492448,
+            "growthCents": 217821841
+          },
+          "chart": {
+            "series": [
+              [
+                {
+                  "year": 2026.0,
+                  "balanceCents": 100770058,
+                  "phase": "working"
+                },
+                {
+                  "year": 2027.0,
+                  "balanceCents": 108183962,
+                  "phase": "working"
+                },
+                {
+                  "year": 2028.0,
+                  "balanceCents": 116116839,
+                  "phase": "working"
+                },
+                {
+                  "year": 2029.0,
+                  "balanceCents": 124605018,
+                  "phase": "working"
+                },
+                {
+                  "year": 2030.0,
+                  "balanceCents": 133687369,
+                  "phase": "working"
+                },
+                {
+                  "year": 2031.0,
+                  "balanceCents": 143405485,
+                  "phase": "working"
+                },
+                {
+                  "year": 2032.0,
+                  "balanceCents": 153803869,
+                  "phase": "working"
+                },
+                {
+                  "year": 2033.0,
+                  "balanceCents": 164930140,
+                  "phase": "working"
+                },
+                {
+                  "year": 2034.0,
+                  "balanceCents": 176835250,
+                  "phase": "working"
+                },
+                {
+                  "year": 2035.0,
+                  "balanceCents": 189515396,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2036.0,
+                  "balanceCents": 202781474,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2037.0,
+                  "balanceCents": 216976177,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2038.0,
+                  "balanceCents": 232164509,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2038.8,
+                  "balanceCents": 245630511,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2039.8,
+                  "balanceCents": 243597142,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2040.8,
+                  "balanceCents": 241462105,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2041.8,
+                  "balanceCents": 239220315,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2042.8,
+                  "balanceCents": 236866437,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2043.8,
+                  "balanceCents": 234394864,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2044.8,
+                  "balanceCents": 231799713,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2045.8,
+                  "balanceCents": 229074804,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2046.8,
+                  "balanceCents": 226213650,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2047.8,
+                  "balanceCents": 223209438,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2048.8,
+                  "balanceCents": 220055015,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2049.8,
+                  "balanceCents": 216742871,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2050.8,
+                  "balanceCents": 213265120,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2051.8,
+                  "balanceCents": 209613482,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2052.8,
+                  "balanceCents": 205779261,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2053.8,
+                  "balanceCents": 201753330,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2054.8,
+                  "balanceCents": 197526102,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2055.8,
+                  "balanceCents": 193087512,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2056.8,
+                  "balanceCents": 188426993,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2057.8,
+                  "balanceCents": 183533449,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2058.8,
+                  "balanceCents": 178395226,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2059.8,
+                  "balanceCents": 173000093,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2060.8,
+                  "balanceCents": 167335203,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2061.8,
+                  "balanceCents": 161387069,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2062.8,
+                  "balanceCents": 155141528,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2063.8,
+                  "balanceCents": 148583710,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2064.8,
+                  "balanceCents": 141698001,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2065.8,
+                  "balanceCents": 134468006,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2066.8,
+                  "balanceCents": 126876512,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2067.8,
+                  "balanceCents": 118905443,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2068.8,
+                  "balanceCents": 110535821,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2069.8,
+                  "balanceCents": 101747718,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2070.8,
+                  "balanceCents": 92520209,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2071.8,
+                  "balanceCents": 82831325,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2072.8,
+                  "balanceCents": 72657997,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2073.8,
+                  "balanceCents": 61976002,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2074.8,
+                  "balanceCents": 50759907,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2075.8,
+                  "balanceCents": 38983008,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2076.8,
+                  "balanceCents": 26617264,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2077.8,
+                  "balanceCents": 13633233,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2078.8,
+                  "balanceCents": 0,
+                  "phase": "drawing"
+                }
+              ],
+              [
+                {
+                  "year": 2026.0,
+                  "balanceCents": 41667281,
+                  "phase": "working"
+                },
+                {
+                  "year": 2027.0,
+                  "balanceCents": 45175783,
+                  "phase": "working"
+                },
+                {
+                  "year": 2028.0,
+                  "balanceCents": 48929879,
+                  "phase": "working"
+                },
+                {
+                  "year": 2029.0,
+                  "balanceCents": 52946763,
+                  "phase": "working"
+                },
+                {
+                  "year": 2030.0,
+                  "balanceCents": 57244828,
+                  "phase": "working"
+                },
+                {
+                  "year": 2031.0,
+                  "balanceCents": 61843758,
+                  "phase": "working"
+                },
+                {
+                  "year": 2032.0,
+                  "balanceCents": 66764614,
+                  "phase": "working"
+                },
+                {
+                  "year": 2033.0,
+                  "balanceCents": 72029928,
+                  "phase": "working"
+                },
+                {
+                  "year": 2034.0,
+                  "balanceCents": 77663815,
+                  "phase": "working"
+                },
+                {
+                  "year": 2035.0,
+                  "balanceCents": 83692075,
+                  "phase": "working"
+                },
+                {
+                  "year": 2036.0,
+                  "balanceCents": 90142312,
+                  "phase": "working"
+                },
+                {
+                  "year": 2037.0,
+                  "balanceCents": 96851233,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2038.0,
+                  "balanceCents": 103630820,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2039.0,
+                  "balanceCents": 110884977,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2040.0,
+                  "balanceCents": 118646925,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2040.7,
+                  "balanceCents": 124121117,
+                  "phase": "waiting"
+                },
+                {
+                  "year": 2041.7,
+                  "balanceCents": 123093622,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2042.7,
+                  "balanceCents": 122014753,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2043.7,
+                  "balanceCents": 120881940,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2044.7,
+                  "balanceCents": 119692486,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2045.7,
+                  "balanceCents": 118443560,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2046.7,
+                  "balanceCents": 117132188,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2047.7,
+                  "balanceCents": 115755247,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2048.7,
+                  "balanceCents": 114309459,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2049.7,
+                  "balanceCents": 112791381,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2050.7,
+                  "balanceCents": 111197400,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2051.7,
+                  "balanceCents": 109523719,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2052.7,
+                  "balanceCents": 107766355,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2053.7,
+                  "balanceCents": 105921122,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2054.7,
+                  "balanceCents": 103983628,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2055.7,
+                  "balanceCents": 101949259,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2056.7,
+                  "balanceCents": 99813171,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2057.7,
+                  "balanceCents": 97570279,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2058.7,
+                  "balanceCents": 95215243,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2059.7,
+                  "balanceCents": 92742455,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2060.7,
+                  "balanceCents": 90146027,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2061.7,
+                  "balanceCents": 87419778,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2062.7,
+                  "balanceCents": 84557216,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2063.7,
+                  "balanceCents": 81551527,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2064.7,
+                  "balanceCents": 78395553,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2065.7,
+                  "balanceCents": 75081780,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2066.7,
+                  "balanceCents": 71602318,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2067.7,
+                  "balanceCents": 67948884,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2068.7,
+                  "balanceCents": 64112778,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2069.7,
+                  "balanceCents": 60084866,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2070.7,
+                  "balanceCents": 55855559,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2071.7,
+                  "balanceCents": 51414787,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2072.7,
+                  "balanceCents": 46751975,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2073.7,
+                  "balanceCents": 41856024,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2074.7,
+                  "balanceCents": 36715275,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2075.7,
+                  "balanceCents": 31317488,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2076.7,
+                  "balanceCents": 25649812,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2077.7,
+                  "balanceCents": 19698752,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2078.7,
+                  "balanceCents": 13450139,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2079.7,
+                  "balanceCents": 6889096,
+                  "phase": "drawing"
+                },
+                {
+                  "year": 2080.7,
+                  "balanceCents": 0,
+                  "phase": "drawing"
+                }
+              ]
+            ],
+            "years": [
+              2026,
+              2027,
+              2028,
+              2029,
+              2030,
+              2031,
+              2032,
+              2033,
+              2034,
+              2035,
+              2036,
+              2037,
+              2038,
+              2039,
+              2040,
+              2041,
+              2042,
+              2043,
+              2044,
+              2045,
+              2046,
+              2047,
+              2048,
+              2049,
+              2050,
+              2051,
+              2052,
+              2053,
+              2054,
+              2055,
+              2056,
+              2057,
+              2058,
+              2059,
+              2060,
+              2061,
+              2062,
+              2063,
+              2064,
+              2065,
+              2066,
+              2067,
+              2068,
+              2069,
+              2070,
+              2071,
+              2072,
+              2073,
+              2074,
+              2075,
+              2076,
+              2077,
+              2078,
+              2079,
+              2080,
+              2081
+            ],
+            "valuesCents": [
+              [
+                100770058,
+                108183962,
+                116116839,
+                124605018,
+                133687369,
+                143405485,
+                153803869,
+                164930140,
+                176835250,
+                189515396,
+                202781474,
+                216976177,
+                232164509,
+                245223837,
+                243170135,
+                241013747,
+                238749539,
+                236372122,
+                233875834,
+                231254731,
+                228502573,
+                225612808,
+                222578553,
+                219392586,
+                216047321,
+                212534792,
+                208846638,
+                204974075,
+                200907884,
+                196638384,
+                192155408,
+                187448284,
+                182505804,
+                177316199,
+                171867115,
+                166145576,
+                160137961,
+                153829964,
+                147206568,
+                140252002,
+                132949707,
+                125282298,
+                117231519,
+                108778200,
+                99902216,
+                90582432,
+                80796659,
+                70521598,
+                59732783,
+                48404527,
+                36509859,
+                24020458,
+                10906586,
+                0,
+                0,
+                0
+              ],
+              [
+                41667281,
+                45175783,
+                48929879,
+                52946763,
+                57244828,
+                61843758,
+                66764614,
+                72029928,
+                77663815,
+                83692075,
+                90142312,
+                96851233,
+                103630820,
+                110884977,
+                118646925,
+                123812869,
+                122769961,
+                121674909,
+                120525104,
+                119317808,
+                118050148,
+                116719106,
+                115321511,
+                113854036,
+                112313187,
+                110695296,
+                108996510,
+                107212785,
+                105339874,
+                103373317,
+                101308433,
+                99140303,
+                96863768,
+                94473407,
+                91963527,
+                89328152,
+                86561009,
+                83655509,
+                80604735,
+                77401421,
+                74037941,
+                70506288,
+                66798052,
+                62904404,
+                58816074,
+                54523327,
+                50015943,
+                45283190,
+                40313799,
+                35095939,
+                29617185,
+                23864494,
+                17824168,
+                11481826,
+                4822367,
+                0
+              ]
+            ],
+            "totalsCents": [
+              142437339,
+              153359745,
+              165046718,
+              177551781,
+              190932197,
+              205249243,
+              220568483,
+              236960068,
+              254499065,
+              273207471,
+              292923786,
+              313827410,
+              335795329,
+              356108814,
+              361817060,
+              364826616,
+              361519500,
+              358047031,
+              354400938,
+              350572539,
+              346552721,
+              342331914,
+              337900064,
+              333246622,
+              328360508,
+              323230088,
+              317843148,
+              312186860,
+              306247758,
+              300011701,
+              293463841,
+              286588587,
+              279369572,
+              271789606,
+              263830642,
+              255473728,
+              246698970,
+              237485473,
+              227811303,
+              217653423,
+              206987648,
+              195788586,
+              184029571,
+              171682604,
+              158718290,
+              145105759,
+              130812602,
+              115804788,
+              100046582,
+              83500466,
+              66127044,
+              47884952,
+              28730754,
+              11481826,
+              4822367,
+              0
+            ],
+            "peakCents": 365796726,
+            "peakMonth": "2041-07",
+            "endYear": 2081,
+            "stopYears": [
+              2034.8333333333333,
+              2036.6666666666667
+            ],
+            "withdrawalYears": [
+              2038.8333333333333,
+              2040.6666666666667
+            ]
+          }
+        }
+      },
+      "cards": [
+        {
+          "name": "Matt",
+          "age": "47",
+          "balance": "$1,007,700.58",
+          "balanceDescription": "Matt's balance today $1,007,700.58, updated Nov 3, 2026. Update",
+          "phaseCaption": "Works to Sep 2035 · waits 4 yrs · draws 40 yrs",
+          "timelineDescription": "Matt: works until September 2035, withdrawals from September 2039 at 60, money lasts until September 2079.",
+          "withdrawalLabel": "Sep 2039",
+          "endLabel": "Sep 2079",
+          "atWithdrawalLabel": "At withdrawals, Sep 2039",
+          "atWithdrawal": "$2,456,305",
+          "atWithdrawalSpoken": "At withdrawals, Sep 2039, $2,456,305",
+          "parts": [
+            {
+              "kind": "today",
+              "label": "Today",
+              "amountCents": 100770058,
+              "text": "$1.01M",
+              "spoken": "Today $1.01M"
+            },
+            {
+              "kind": "added",
+              "label": "Added",
+              "amountCents": 3180000,
+              "text": "$32K",
+              "spoken": "Added $32K"
+            },
+            {
+              "kind": "growth",
+              "label": "Growth",
+              "amountCents": 141680453,
+              "text": "$1.42M",
+              "spoken": "Growth $1.42M"
+            }
+          ],
+          "balanceUpdated": "Nov 3, 2026"
+        },
+        {
+          "name": "Kelly",
+          "age": "45",
+          "balance": "$416,672.81",
+          "balanceDescription": "Kelly's balance today $416,672.81, updated Nov 3, 2026. Update",
+          "phaseCaption": "Works to Jul 2037 · waits 4 yrs · draws 40 yrs",
+          "timelineDescription": "Kelly: works until July 2037, withdrawals from July 2041 at 60, money lasts until July 2081.",
+          "withdrawalLabel": "Jul 2041",
+          "endLabel": "Jul 2081",
+          "atWithdrawalLabel": "At withdrawals, Jul 2041",
+          "atWithdrawal": "$1,241,211",
+          "atWithdrawalSpoken": "At withdrawals, Jul 2041, $1,241,211",
+          "parts": [
+            {
+              "kind": "today",
+              "label": "Today",
+              "amountCents": 41667281,
+              "text": "$417K",
+              "spoken": "Today $417K"
+            },
+            {
+              "kind": "added",
+              "label": "Added",
+              "amountCents": 6312448,
+              "text": "$63K",
+              "spoken": "Added $63K"
+            },
+            {
+              "kind": "growth",
+              "label": "Growth",
+              "amountCents": 76141388,
+              "text": "$761K",
+              "spoken": "Growth $761K"
+            }
+          ],
+          "balanceUpdated": "Nov 3, 2026"
+        }
+      ],
+      "lanes": [
+        {
+          "working": 0.16158536585365854,
+          "waiting": 0.07317073170731708,
+          "drawing": 0.7317073170731707
+        },
+        {
+          "working": 0.1951219512195122,
+          "waiting": 0.07317073170731708,
+          "drawing": 0.7317073170731707
+        }
+      ],
+      "together": {
+        "balanceToday": "$1,424,373.39",
+        "sumAtStarts": "$3,697,516",
+        "starts": "Matt Sep 2039 + Kelly Jul 2041",
+        "parts": [
+          {
+            "kind": "today",
+            "label": "Today",
+            "amountCents": 142437339,
+            "text": "$1.42M",
+            "spoken": "Today $1.42M"
+          },
+          {
+            "kind": "added",
+            "label": "Added",
+            "amountCents": 9492448,
+            "text": "$95K",
+            "spoken": "Added $95K"
+          },
+          {
+            "kind": "growth",
+            "label": "Growth",
+            "amountCents": 217821841,
+            "text": "$2.18M",
+            "spoken": "Growth $2.18M"
+          }
+        ],
+        "balanceTodaySpoken": "Balance today, $1,424,373.39",
+        "sumAtStartsSpoken": "Sum at each start, Matt Sep 2039 + Kelly Jul 2041, $3,697,516"
+      },
+      "income": {
+        "fromPrefix": "Per month from Jul 2041, after",
+        "compactFromPrefix": "From Jul 2041, after",
+        "taxLink": "28% tax",
+        "taxLinkDescription": "28% tax. Change tax rate",
+        "spendDownAfterTax": "$12,929",
+        "spendDownBeforeTax": "$17,957 before tax",
+        "keepPrincipalAfterTax": "$11,093",
+        "keepPrincipalBeforeTax": "$15,406 before tax",
+        "liveDescription": "Spend it down $12,929 a month after tax. Keep the principal $11,093.",
+        "amountsDescription": "Spend it down $12,929 a month after tax, $17,957 before tax. Keep the principal $11,093 a month after tax, $15,406 before tax."
+      },
+      "returnsSummary": "7% · 5%",
+      "returnsChanged": false,
+      "tax": {
+        "presets": [
+          {
+            "bp": 1500,
+            "text": "15%",
+            "selected": false
+          },
+          {
+            "bp": 2000,
+            "text": "20%",
+            "selected": false
+          },
+          {
+            "bp": 2200,
+            "text": "22%",
+            "selected": false
+          },
+          {
+            "bp": 2500,
+            "text": "25%",
+            "selected": false
+          },
+          {
+            "bp": 2800,
+            "text": "28%",
+            "selected": true
+          },
+          {
+            "bp": 3200,
+            "text": "32%",
+            "selected": false
+          }
+        ],
+        "otherText": "",
+        "otherSelected": false,
+        "otherFieldText": "28"
+      },
+      "chart": {
+        "readout": "Together, peaks at $3.66M in Jul 2041",
+        "readoutSpoken": "Together, peaks at $3.66M in Jul 2041",
+        "description": "Stacked balance over time for Matt and Kelly. Peaks at $3.66M in Jul 2041, reaches $0 by 2081.",
+        "scrubReadouts": [
+          "2026 · Matt $1.01M · Kelly $417K · together $1.42M",
+          "2027 · Matt $1.08M · Kelly $452K · together $1.53M",
+          "2028 · Matt $1.16M · Kelly $489K · together $1.65M",
+          "2029 · Matt $1.25M · Kelly $529K · together $1.78M",
+          "2030 · Matt $1.34M · Kelly $572K · together $1.91M",
+          "2031 · Matt $1.43M · Kelly $618K · together $2.05M",
+          "2032 · Matt $1.54M · Kelly $668K · together $2.21M",
+          "2033 · Matt $1.65M · Kelly $720K · together $2.37M",
+          "2034 · Matt $1.77M · Kelly $777K · together $2.54M",
+          "2035 · Matt $1.90M · Kelly $837K · together $2.73M",
+          "2036 · Matt $2.03M · Kelly $901K · together $2.93M",
+          "2037 · Matt $2.17M · Kelly $969K · together $3.14M",
+          "2038 · Matt $2.32M · Kelly $1.04M · together $3.36M",
+          "2039 · Matt $2.45M · Kelly $1.11M · together $3.56M",
+          "2040 · Matt $2.43M · Kelly $1.19M · together $3.62M",
+          "2041 · Matt $2.41M · Kelly $1.24M · together $3.65M",
+          "2042 · Matt $2.39M · Kelly $1.23M · together $3.62M",
+          "2043 · Matt $2.36M · Kelly $1.22M · together $3.58M",
+          "2044 · Matt $2.34M · Kelly $1.21M · together $3.54M",
+          "2045 · Matt $2.31M · Kelly $1.19M · together $3.51M",
+          "2046 · Matt $2.29M · Kelly $1.18M · together $3.47M",
+          "2047 · Matt $2.26M · Kelly $1.17M · together $3.42M",
+          "2048 · Matt $2.23M · Kelly $1.15M · together $3.38M",
+          "2049 · Matt $2.19M · Kelly $1.14M · together $3.33M",
+          "2050 · Matt $2.16M · Kelly $1.12M · together $3.28M",
+          "2051 · Matt $2.13M · Kelly $1.11M · together $3.23M",
+          "2052 · Matt $2.09M · Kelly $1.09M · together $3.18M",
+          "2053 · Matt $2.05M · Kelly $1.07M · together $3.12M",
+          "2054 · Matt $2.01M · Kelly $1.05M · together $3.06M",
+          "2055 · Matt $1.97M · Kelly $1.03M · together $3.00M",
+          "2056 · Matt $1.92M · Kelly $1.01M · together $2.93M",
+          "2057 · Matt $1.87M · Kelly $991K · together $2.87M",
+          "2058 · Matt $1.83M · Kelly $969K · together $2.79M",
+          "2059 · Matt $1.77M · Kelly $945K · together $2.72M",
+          "2060 · Matt $1.72M · Kelly $920K · together $2.64M",
+          "2061 · Matt $1.66M · Kelly $893K · together $2.55M",
+          "2062 · Matt $1.60M · Kelly $866K · together $2.47M",
+          "2063 · Matt $1.54M · Kelly $837K · together $2.37M",
+          "2064 · Matt $1.47M · Kelly $806K · together $2.28M",
+          "2065 · Matt $1.40M · Kelly $774K · together $2.18M",
+          "2066 · Matt $1.33M · Kelly $740K · together $2.07M",
+          "2067 · Matt $1.25M · Kelly $705K · together $1.96M",
+          "2068 · Matt $1.17M · Kelly $668K · together $1.84M",
+          "2069 · Matt $1.09M · Kelly $629K · together $1.72M",
+          "2070 · Matt $999K · Kelly $588K · together $1.59M",
+          "2071 · Matt $906K · Kelly $545K · together $1.45M",
+          "2072 · Matt $808K · Kelly $500K · together $1.31M",
+          "2073 · Matt $705K · Kelly $453K · together $1.16M",
+          "2074 · Matt $597K · Kelly $403K · together $1.00M",
+          "2075 · Matt $484K · Kelly $351K · together $835K",
+          "2076 · Matt $365K · Kelly $296K · together $661K",
+          "2077 · Matt $240K · Kelly $239K · together $479K",
+          "2078 · Matt $109K · Kelly $178K · together $287K",
+          "2079 · Matt $0 · Kelly $115K · together $115K",
+          "2080 · Matt $0 · Kelly $48K · together $48K",
+          "2081 · Matt $0 · Kelly $0 · together $0"
+        ],
+        "scrubSpoken": [
+          "2026, Matt $1.01M, Kelly $417K, together $1.42M",
+          "2027, Matt $1.08M, Kelly $452K, together $1.53M",
+          "2028, Matt $1.16M, Kelly $489K, together $1.65M",
+          "2029, Matt $1.25M, Kelly $529K, together $1.78M",
+          "2030, Matt $1.34M, Kelly $572K, together $1.91M",
+          "2031, Matt $1.43M, Kelly $618K, together $2.05M",
+          "2032, Matt $1.54M, Kelly $668K, together $2.21M",
+          "2033, Matt $1.65M, Kelly $720K, together $2.37M",
+          "2034, Matt $1.77M, Kelly $777K, together $2.54M",
+          "2035, Matt $1.90M, Kelly $837K, together $2.73M",
+          "2036, Matt $2.03M, Kelly $901K, together $2.93M",
+          "2037, Matt $2.17M, Kelly $969K, together $3.14M",
+          "2038, Matt $2.32M, Kelly $1.04M, together $3.36M",
+          "2039, Matt $2.45M, Kelly $1.11M, together $3.56M",
+          "2040, Matt $2.43M, Kelly $1.19M, together $3.62M",
+          "2041, Matt $2.41M, Kelly $1.24M, together $3.65M",
+          "2042, Matt $2.39M, Kelly $1.23M, together $3.62M",
+          "2043, Matt $2.36M, Kelly $1.22M, together $3.58M",
+          "2044, Matt $2.34M, Kelly $1.21M, together $3.54M",
+          "2045, Matt $2.31M, Kelly $1.19M, together $3.51M",
+          "2046, Matt $2.29M, Kelly $1.18M, together $3.47M",
+          "2047, Matt $2.26M, Kelly $1.17M, together $3.42M",
+          "2048, Matt $2.23M, Kelly $1.15M, together $3.38M",
+          "2049, Matt $2.19M, Kelly $1.14M, together $3.33M",
+          "2050, Matt $2.16M, Kelly $1.12M, together $3.28M",
+          "2051, Matt $2.13M, Kelly $1.11M, together $3.23M",
+          "2052, Matt $2.09M, Kelly $1.09M, together $3.18M",
+          "2053, Matt $2.05M, Kelly $1.07M, together $3.12M",
+          "2054, Matt $2.01M, Kelly $1.05M, together $3.06M",
+          "2055, Matt $1.97M, Kelly $1.03M, together $3.00M",
+          "2056, Matt $1.92M, Kelly $1.01M, together $2.93M",
+          "2057, Matt $1.87M, Kelly $991K, together $2.87M",
+          "2058, Matt $1.83M, Kelly $969K, together $2.79M",
+          "2059, Matt $1.77M, Kelly $945K, together $2.72M",
+          "2060, Matt $1.72M, Kelly $920K, together $2.64M",
+          "2061, Matt $1.66M, Kelly $893K, together $2.55M",
+          "2062, Matt $1.60M, Kelly $866K, together $2.47M",
+          "2063, Matt $1.54M, Kelly $837K, together $2.37M",
+          "2064, Matt $1.47M, Kelly $806K, together $2.28M",
+          "2065, Matt $1.40M, Kelly $774K, together $2.18M",
+          "2066, Matt $1.33M, Kelly $740K, together $2.07M",
+          "2067, Matt $1.25M, Kelly $705K, together $1.96M",
+          "2068, Matt $1.17M, Kelly $668K, together $1.84M",
+          "2069, Matt $1.09M, Kelly $629K, together $1.72M",
+          "2070, Matt $999K, Kelly $588K, together $1.59M",
+          "2071, Matt $906K, Kelly $545K, together $1.45M",
+          "2072, Matt $808K, Kelly $500K, together $1.31M",
+          "2073, Matt $705K, Kelly $453K, together $1.16M",
+          "2074, Matt $597K, Kelly $403K, together $1.00M",
+          "2075, Matt $484K, Kelly $351K, together $835K",
+          "2076, Matt $365K, Kelly $296K, together $661K",
+          "2077, Matt $240K, Kelly $239K, together $479K",
+          "2078, Matt $109K, Kelly $178K, together $287K",
+          "2079, Matt $0, Kelly $115K, together $115K",
+          "2080, Matt $0, Kelly $48K, together $48K",
+          "2081, Matt $0, Kelly $0, together $0"
+        ],
+        "tops": [
+          [
+            100770058,
+            108183962,
+            116116839,
+            124605018,
+            133687369,
+            143405485,
+            153803869,
+            164930140,
+            176835250,
+            189515396,
+            202781474,
+            216976177,
+            232164509,
+            245223837,
+            243170135,
+            241013747,
+            238749539,
+            236372122,
+            233875834,
+            231254731,
+            228502573,
+            225612808,
+            222578553,
+            219392586,
+            216047321,
+            212534792,
+            208846638,
+            204974075,
+            200907884,
+            196638384,
+            192155408,
+            187448284,
+            182505804,
+            177316199,
+            171867115,
+            166145576,
+            160137961,
+            153829964,
+            147206568,
+            140252002,
+            132949707,
+            125282298,
+            117231519,
+            108778200,
+            99902216,
+            90582432,
+            80796659,
+            70521598,
+            59732783,
+            48404527,
+            36509859,
+            24020458,
+            10906586,
+            0,
+            0,
+            0
+          ],
+          [
+            142437339,
+            153359745,
+            165046718,
+            177551781,
+            190932197,
+            205249243,
+            220568483,
+            236960068,
+            254499065,
+            273207471,
+            292923786,
+            313827410,
+            335795329,
+            356108814,
+            361817060,
+            364826616,
+            361519500,
+            358047031,
+            354400938,
+            350572539,
+            346552721,
+            342331914,
+            337900064,
+            333246622,
+            328360508,
+            323230088,
+            317843148,
+            312186860,
+            306247758,
+            300011701,
+            293463841,
+            286588587,
+            279369572,
+            271789606,
+            263830642,
+            255473728,
+            246698970,
+            237485473,
+            227811303,
+            217653423,
+            206987648,
+            195788586,
+            184029571,
+            171682604,
+            158718290,
+            145105759,
+            130812602,
+            115804788,
+            100046582,
+            83500466,
+            66127044,
+            47884952,
+            28730754,
+            11481826,
+            4822367,
+            0
+          ]
+        ],
+        "markers": [
+          {
+            "year": 2034.8333333333333,
+            "valueCents": 187402038,
+            "position": 0,
+            "stop": true
+          },
+          {
+            "year": 2038.8333333333333,
+            "valueCents": 245562732,
+            "position": 0,
+            "stop": false
+          },
+          {
+            "year": 2036.6666666666667,
+            "valueCents": 306859535,
+            "position": 1,
+            "stop": true
+          },
+          {
+            "year": 2040.6666666666667,
+            "valueCents": 365607218,
+            "position": 1,
+            "stop": false
+          }
+        ],
+        "axis": {
+          "maxCents": 400000000,
+          "ticks": [
+            {
+              "valueCents": 0,
+              "label": "$0"
+            },
+            {
+              "valueCents": 200000000,
+              "label": "$2M"
+            },
+            {
+              "valueCents": 400000000,
+              "label": "$4M"
+            }
+          ]
+        },
+        "yearTicks": [
+          2026,
+          2040,
+          2060,
+          2080
+        ],
+        "yearTicksLarge": [
+          2026,
+          2060,
+          2080
+        ],
+        "table": {
+          "header": [
+            "Year",
+            "Matt",
+            "Kelly",
+            "Together"
+          ],
+          "rows": [
+            [
+              "2026",
+              "$1.01M",
+              "$417K",
+              "$1.42M"
+            ],
+            [
+              "2030",
+              "$1.34M",
+              "$572K",
+              "$1.91M"
+            ],
+            [
+              "2035",
+              "$1.90M",
+              "$837K",
+              "$2.73M"
+            ],
+            [
+              "2040",
+              "$2.43M",
+              "$1.19M",
+              "$3.62M"
+            ],
+            [
+              "2045",
+              "$2.31M",
+              "$1.19M",
+              "$3.51M"
+            ],
+            [
+              "2050",
+              "$2.16M",
+              "$1.12M",
+              "$3.28M"
+            ],
+            [
+              "2055",
+              "$1.97M",
+              "$1.03M",
+              "$3.00M"
+            ],
+            [
+              "2060",
+              "$1.72M",
+              "$920K",
+              "$2.64M"
+            ],
+            [
+              "2065",
+              "$1.40M",
+              "$774K",
+              "$2.18M"
+            ],
+            [
+              "2070",
+              "$999K",
+              "$588K",
+              "$1.59M"
+            ],
+            [
+              "2075",
+              "$484K",
+              "$351K",
+              "$835K"
+            ],
+            [
+              "2080",
+              "$0",
+              "$48K",
+              "$48K"
+            ],
+            [
+              "2081",
+              "$0",
+              "$0",
+              "$0"
+            ]
+          ],
+          "spokenRows": [
+            "2026, Matt $1.01M, Kelly $417K, Together $1.42M",
+            "2030, Matt $1.34M, Kelly $572K, Together $1.91M",
+            "2035, Matt $1.90M, Kelly $837K, Together $2.73M",
+            "2040, Matt $2.43M, Kelly $1.19M, Together $3.62M",
+            "2045, Matt $2.31M, Kelly $1.19M, Together $3.51M",
+            "2050, Matt $2.16M, Kelly $1.12M, Together $3.28M",
+            "2055, Matt $1.97M, Kelly $1.03M, Together $3.00M",
+            "2060, Matt $1.72M, Kelly $920K, Together $2.64M",
+            "2065, Matt $1.40M, Kelly $774K, Together $2.18M",
+            "2070, Matt $999K, Kelly $588K, Together $1.59M",
+            "2075, Matt $484K, Kelly $351K, Together $835K",
+            "2080, Matt $0, Kelly $48K, Together $48K",
+            "2081, Matt $0, Kelly $0, Together $0"
+          ]
+        }
+      },
+      "hidden": {
+        "cards": [
+          {
+            "name": "Matt",
+            "age": "47",
+            "balance": "$••••",
+            "balanceDescription": "Matt's balance today hidden, updated Nov 3, 2026. Update",
+            "phaseCaption": "Works to Sep 2035 · waits 4 yrs · draws 40 yrs",
+            "timelineDescription": "Matt: works until September 2035, withdrawals from September 2039 at 60, money lasts until September 2079.",
+            "withdrawalLabel": "Sep 2039",
+            "endLabel": "Sep 2079",
+            "atWithdrawalLabel": "At withdrawals, Sep 2039",
+            "atWithdrawal": "$••••",
+            "atWithdrawalSpoken": "At withdrawals, Sep 2039, hidden",
+            "parts": [
+              {
+                "kind": "today",
+                "label": "Today",
+                "amountCents": 100770058,
+                "text": "$••••",
+                "spoken": "Today hidden"
+              },
+              {
+                "kind": "added",
+                "label": "Added",
+                "amountCents": 3180000,
+                "text": "$••••",
+                "spoken": "Added hidden"
+              },
+              {
+                "kind": "growth",
+                "label": "Growth",
+                "amountCents": 141680453,
+                "text": "$••••",
+                "spoken": "Growth hidden"
+              }
+            ],
+            "balanceUpdated": "Nov 3, 2026"
+          },
+          {
+            "name": "Kelly",
+            "age": "45",
+            "balance": "$••••",
+            "balanceDescription": "Kelly's balance today hidden, updated Nov 3, 2026. Update",
+            "phaseCaption": "Works to Jul 2037 · waits 4 yrs · draws 40 yrs",
+            "timelineDescription": "Kelly: works until July 2037, withdrawals from July 2041 at 60, money lasts until July 2081.",
+            "withdrawalLabel": "Jul 2041",
+            "endLabel": "Jul 2081",
+            "atWithdrawalLabel": "At withdrawals, Jul 2041",
+            "atWithdrawal": "$••••",
+            "atWithdrawalSpoken": "At withdrawals, Jul 2041, hidden",
+            "parts": [
+              {
+                "kind": "today",
+                "label": "Today",
+                "amountCents": 41667281,
+                "text": "$••••",
+                "spoken": "Today hidden"
+              },
+              {
+                "kind": "added",
+                "label": "Added",
+                "amountCents": 6312448,
+                "text": "$••••",
+                "spoken": "Added hidden"
+              },
+              {
+                "kind": "growth",
+                "label": "Growth",
+                "amountCents": 76141388,
+                "text": "$••••",
+                "spoken": "Growth hidden"
+              }
+            ],
+            "balanceUpdated": "Nov 3, 2026"
+          }
+        ],
+        "together": {
+          "balanceToday": "$••••",
+          "sumAtStarts": "$••••",
+          "starts": "Matt Sep 2039 + Kelly Jul 2041",
+          "parts": [
+            {
+              "kind": "today",
+              "label": "Today",
+              "amountCents": 142437339,
+              "text": "$••••",
+              "spoken": "Today hidden"
+            },
+            {
+              "kind": "added",
+              "label": "Added",
+              "amountCents": 9492448,
+              "text": "$••••",
+              "spoken": "Added hidden"
+            },
+            {
+              "kind": "growth",
+              "label": "Growth",
+              "amountCents": 217821841,
+              "text": "$••••",
+              "spoken": "Growth hidden"
+            }
+          ],
+          "balanceTodaySpoken": "Balance today, hidden",
+          "sumAtStartsSpoken": "Sum at each start, Matt Sep 2039 + Kelly Jul 2041, hidden"
+        },
+        "income": {
+          "fromPrefix": "Per month from Jul 2041, after",
+          "compactFromPrefix": "From Jul 2041, after",
+          "taxLink": "28% tax",
+          "taxLinkDescription": "28% tax. Change tax rate",
+          "spendDownAfterTax": "$••••",
+          "spendDownBeforeTax": "$•••• before tax",
+          "keepPrincipalAfterTax": "$••••",
+          "keepPrincipalBeforeTax": "$•••• before tax",
+          "liveDescription": "",
+          "amountsDescription": "Spend it down hidden a month after tax, hidden before tax. Keep the principal hidden a month after tax, hidden before tax."
+        },
+        "chart": {
+          "readout": "Together, peaks at $•••• in Jul 2041",
+          "readoutSpoken": "Together, peaks at hidden in Jul 2041",
+          "description": "Stacked balance over time for Matt and Kelly. Peaks at hidden in Jul 2041, runs out by 2081.",
+          "scrubReadouts": [
+            "2026 · Matt $•••• · Kelly $•••• · together $••••",
+            "2027 · Matt $•••• · Kelly $•••• · together $••••",
+            "2028 · Matt $•••• · Kelly $•••• · together $••••",
+            "2029 · Matt $•••• · Kelly $•••• · together $••••",
+            "2030 · Matt $•••• · Kelly $•••• · together $••••",
+            "2031 · Matt $•••• · Kelly $•••• · together $••••",
+            "2032 · Matt $•••• · Kelly $•••• · together $••••",
+            "2033 · Matt $•••• · Kelly $•••• · together $••••",
+            "2034 · Matt $•••• · Kelly $•••• · together $••••",
+            "2035 · Matt $•••• · Kelly $•••• · together $••••",
+            "2036 · Matt $•••• · Kelly $•••• · together $••••",
+            "2037 · Matt $•••• · Kelly $•••• · together $••••",
+            "2038 · Matt $•••• · Kelly $•••• · together $••••",
+            "2039 · Matt $•••• · Kelly $•••• · together $••••",
+            "2040 · Matt $•••• · Kelly $•••• · together $••••",
+            "2041 · Matt $•••• · Kelly $•••• · together $••••",
+            "2042 · Matt $•••• · Kelly $•••• · together $••••",
+            "2043 · Matt $•••• · Kelly $•••• · together $••••",
+            "2044 · Matt $•••• · Kelly $•••• · together $••••",
+            "2045 · Matt $•••• · Kelly $•••• · together $••••",
+            "2046 · Matt $•••• · Kelly $•••• · together $••••",
+            "2047 · Matt $•••• · Kelly $•••• · together $••••",
+            "2048 · Matt $•••• · Kelly $•••• · together $••••",
+            "2049 · Matt $•••• · Kelly $•••• · together $••••",
+            "2050 · Matt $•••• · Kelly $•••• · together $••••",
+            "2051 · Matt $•••• · Kelly $•••• · together $••••",
+            "2052 · Matt $•••• · Kelly $•••• · together $••••",
+            "2053 · Matt $•••• · Kelly $•••• · together $••••",
+            "2054 · Matt $•••• · Kelly $•••• · together $••••",
+            "2055 · Matt $•••• · Kelly $•••• · together $••••",
+            "2056 · Matt $•••• · Kelly $•••• · together $••••",
+            "2057 · Matt $•••• · Kelly $•••• · together $••••",
+            "2058 · Matt $•••• · Kelly $•••• · together $••••",
+            "2059 · Matt $•••• · Kelly $•••• · together $••••",
+            "2060 · Matt $•••• · Kelly $•••• · together $••••",
+            "2061 · Matt $•••• · Kelly $•••• · together $••••",
+            "2062 · Matt $•••• · Kelly $•••• · together $••••",
+            "2063 · Matt $•••• · Kelly $•••• · together $••••",
+            "2064 · Matt $•••• · Kelly $•••• · together $••••",
+            "2065 · Matt $•••• · Kelly $•••• · together $••••",
+            "2066 · Matt $•••• · Kelly $•••• · together $••••",
+            "2067 · Matt $•••• · Kelly $•••• · together $••••",
+            "2068 · Matt $•••• · Kelly $•••• · together $••••",
+            "2069 · Matt $•••• · Kelly $•••• · together $••••",
+            "2070 · Matt $•••• · Kelly $•••• · together $••••",
+            "2071 · Matt $•••• · Kelly $•••• · together $••••",
+            "2072 · Matt $•••• · Kelly $•••• · together $••••",
+            "2073 · Matt $•••• · Kelly $•••• · together $••••",
+            "2074 · Matt $•••• · Kelly $•••• · together $••••",
+            "2075 · Matt $•••• · Kelly $•••• · together $••••",
+            "2076 · Matt $•••• · Kelly $•••• · together $••••",
+            "2077 · Matt $•••• · Kelly $•••• · together $••••",
+            "2078 · Matt $•••• · Kelly $•••• · together $••••",
+            "2079 · Matt $•••• · Kelly $•••• · together $••••",
+            "2080 · Matt $•••• · Kelly $•••• · together $••••",
+            "2081 · Matt $•••• · Kelly $•••• · together $••••"
+          ],
+          "scrubSpoken": [
+            "2026, Matt hidden, Kelly hidden, together hidden",
+            "2027, Matt hidden, Kelly hidden, together hidden",
+            "2028, Matt hidden, Kelly hidden, together hidden",
+            "2029, Matt hidden, Kelly hidden, together hidden",
+            "2030, Matt hidden, Kelly hidden, together hidden",
+            "2031, Matt hidden, Kelly hidden, together hidden",
+            "2032, Matt hidden, Kelly hidden, together hidden",
+            "2033, Matt hidden, Kelly hidden, together hidden",
+            "2034, Matt hidden, Kelly hidden, together hidden",
+            "2035, Matt hidden, Kelly hidden, together hidden",
+            "2036, Matt hidden, Kelly hidden, together hidden",
+            "2037, Matt hidden, Kelly hidden, together hidden",
+            "2038, Matt hidden, Kelly hidden, together hidden",
+            "2039, Matt hidden, Kelly hidden, together hidden",
+            "2040, Matt hidden, Kelly hidden, together hidden",
+            "2041, Matt hidden, Kelly hidden, together hidden",
+            "2042, Matt hidden, Kelly hidden, together hidden",
+            "2043, Matt hidden, Kelly hidden, together hidden",
+            "2044, Matt hidden, Kelly hidden, together hidden",
+            "2045, Matt hidden, Kelly hidden, together hidden",
+            "2046, Matt hidden, Kelly hidden, together hidden",
+            "2047, Matt hidden, Kelly hidden, together hidden",
+            "2048, Matt hidden, Kelly hidden, together hidden",
+            "2049, Matt hidden, Kelly hidden, together hidden",
+            "2050, Matt hidden, Kelly hidden, together hidden",
+            "2051, Matt hidden, Kelly hidden, together hidden",
+            "2052, Matt hidden, Kelly hidden, together hidden",
+            "2053, Matt hidden, Kelly hidden, together hidden",
+            "2054, Matt hidden, Kelly hidden, together hidden",
+            "2055, Matt hidden, Kelly hidden, together hidden",
+            "2056, Matt hidden, Kelly hidden, together hidden",
+            "2057, Matt hidden, Kelly hidden, together hidden",
+            "2058, Matt hidden, Kelly hidden, together hidden",
+            "2059, Matt hidden, Kelly hidden, together hidden",
+            "2060, Matt hidden, Kelly hidden, together hidden",
+            "2061, Matt hidden, Kelly hidden, together hidden",
+            "2062, Matt hidden, Kelly hidden, together hidden",
+            "2063, Matt hidden, Kelly hidden, together hidden",
+            "2064, Matt hidden, Kelly hidden, together hidden",
+            "2065, Matt hidden, Kelly hidden, together hidden",
+            "2066, Matt hidden, Kelly hidden, together hidden",
+            "2067, Matt hidden, Kelly hidden, together hidden",
+            "2068, Matt hidden, Kelly hidden, together hidden",
+            "2069, Matt hidden, Kelly hidden, together hidden",
+            "2070, Matt hidden, Kelly hidden, together hidden",
+            "2071, Matt hidden, Kelly hidden, together hidden",
+            "2072, Matt hidden, Kelly hidden, together hidden",
+            "2073, Matt hidden, Kelly hidden, together hidden",
+            "2074, Matt hidden, Kelly hidden, together hidden",
+            "2075, Matt hidden, Kelly hidden, together hidden",
+            "2076, Matt hidden, Kelly hidden, together hidden",
+            "2077, Matt hidden, Kelly hidden, together hidden",
+            "2078, Matt hidden, Kelly hidden, together hidden",
+            "2079, Matt hidden, Kelly hidden, together hidden",
+            "2080, Matt hidden, Kelly hidden, together hidden",
+            "2081, Matt hidden, Kelly hidden, together hidden"
+          ],
+          "axis": {
+            "maxCents": 400000000,
+            "ticks": [
+              {
+                "valueCents": 0,
+                "label": ""
+              },
+              {
+                "valueCents": 200000000,
+                "label": ""
+              },
+              {
+                "valueCents": 400000000,
+                "label": ""
+              }
+            ]
+          },
+          "table": {
+            "header": [
+              "Year",
+              "Matt",
+              "Kelly",
+              "Together"
+            ],
+            "rows": [
+              [
+                "2026",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2030",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2035",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2040",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2045",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2050",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2055",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2060",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2065",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2070",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2075",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2080",
+                "$••••",
+                "$••••",
+                "$••••"
+              ],
+              [
+                "2081",
+                "$••••",
+                "$••••",
+                "$••••"
+              ]
+            ],
+            "spokenRows": [
+              "2026, Matt hidden, Kelly hidden, Together hidden",
+              "2030, Matt hidden, Kelly hidden, Together hidden",
+              "2035, Matt hidden, Kelly hidden, Together hidden",
+              "2040, Matt hidden, Kelly hidden, Together hidden",
+              "2045, Matt hidden, Kelly hidden, Together hidden",
+              "2050, Matt hidden, Kelly hidden, Together hidden",
+              "2055, Matt hidden, Kelly hidden, Together hidden",
+              "2060, Matt hidden, Kelly hidden, Together hidden",
+              "2065, Matt hidden, Kelly hidden, Together hidden",
+              "2070, Matt hidden, Kelly hidden, Together hidden",
+              "2075, Matt hidden, Kelly hidden, Together hidden",
+              "2080, Matt hidden, Kelly hidden, Together hidden",
+              "2081, Matt hidden, Kelly hidden, Together hidden"
+            ]
+          }
+        },
+        "settings": [
+          {
+            "payText": "$•••• · employer $•••• a month",
+            "paySpoken": "hidden, employer hidden a month",
+            "balanceRowText": "$••••",
+            "balanceSpoken": "hidden"
+          },
+          {
+            "payText": "$•••• · 4%, employer $•••• a month",
+            "paySpoken": "hidden, 4%, employer hidden a month",
+            "balanceRowText": "$••••",
+            "balanceSpoken": "hidden"
+          }
+        ]
+      },
+      "editors": [
+        {
+          "id": "person-matt",
+          "ageToday": "47 today",
+          "payText": "$182,199 · employer $300 a month",
+          "paySpoken": "$182,199, employer $300 a month",
+          "balanceRowText": "$1,007,700.58",
+          "balanceSpoken": "$1,007,700.58",
+          "withdrawalAgeStepper": {
+            "canDecrease": true,
+            "canIncrease": true
+          },
+          "yearsStepper": {
+            "canDecrease": true,
+            "canIncrease": true
+          },
+          "withdrawalStartsAtAge": true,
+          "latestStopMonth": "2039-09",
+          "canWorkLonger": true,
+          "stopRange": [
+            "2026-11",
+            "2039-09"
+          ],
+          "birthRange": [
+            "1926-11",
+            "2008-11"
+          ],
+          "stopShownYear": 2035,
+          "stopShownYearPicked": 1990,
+          "withdrawalFix": null,
+          "payForm": {
+            "salaryText": "182,199",
+            "contributionText": "0",
+            "matchText": "100",
+            "matchUpToText": "0",
+            "pensionText": "0",
+            "contributionKind": "percent",
+            "contributionAmountText": "0",
+            "matchKind": "amount",
+            "matchAmountText": "300"
+          },
+          "balanceText": "1,007,700.58",
+          "deleteMonthly": "$4,340"
+        },
+        {
+          "id": "person-kelly",
+          "ageToday": "45 today",
+          "payText": "$102,948 · 4%, employer $150 a month",
+          "paySpoken": "$102,948, 4%, employer $150 a month",
+          "balanceRowText": "$416,672.81",
+          "balanceSpoken": "$416,672.81",
+          "withdrawalAgeStepper": {
+            "canDecrease": true,
+            "canIncrease": true
+          },
+          "yearsStepper": {
+            "canDecrease": true,
+            "canIncrease": true
+          },
+          "withdrawalStartsAtAge": true,
+          "latestStopMonth": "2041-07",
+          "canWorkLonger": true,
+          "stopRange": [
+            "2026-11",
+            "2041-07"
+          ],
+          "birthRange": [
+            "1926-11",
+            "2008-11"
+          ],
+          "stopShownYear": 2037,
+          "stopShownYearPicked": 1990,
+          "withdrawalFix": null,
+          "payForm": {
+            "salaryText": "102,948",
+            "contributionText": "4",
+            "matchText": "75",
+            "matchUpToText": "4",
+            "pensionText": "0",
+            "contributionKind": "percent",
+            "contributionAmountText": "0",
+            "matchKind": "amount",
+            "matchAmountText": "150"
+          },
+          "balanceText": "416,672.81",
+          "deleteMonthly": "$8,589"
         }
       ]
     },
@@ -8608,7 +10594,9 @@
             "withdrawalAge": 120,
             "retirementYears": 5,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           }
         ],
         "projection": {
@@ -10493,7 +12481,9 @@
             "matchUpToText": "0",
             "pensionText": "0",
             "contributionKind": "percent",
-            "contributionAmountText": "0"
+            "contributionAmountText": "0",
+            "matchKind": "percent",
+            "matchAmountText": "0"
           },
           "balanceText": "1,007,700.58",
           "deleteMonthly": null
@@ -10937,7 +12927,9 @@
         "matchUpToText": "4",
         "pensionText": "0",
         "contributionKind": "percent",
-        "contributionAmountText": "0"
+        "contributionAmountText": "0",
+        "matchKind": "percent",
+        "matchAmountText": "0"
       },
       "errors": {
         "salary": null,
@@ -10953,7 +12945,9 @@
         "matchUpToBp": 400,
         "pensionBp": 0,
         "contributionKind": "percent",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "summary": "$7,206 a year goes in: $4,118 contribution + $3,088 match.",
       "payText": "$102,948 · 4%, employer 75% up to 4%"
@@ -10966,7 +12960,9 @@
         "matchUpToText": "0",
         "pensionText": "0",
         "contributionKind": "percent",
-        "contributionAmountText": "0"
+        "contributionAmountText": "0",
+        "matchKind": "percent",
+        "matchAmountText": "0"
       },
       "errors": {
         "salary": null,
@@ -10982,7 +12978,9 @@
         "matchUpToBp": 0,
         "pensionBp": 0,
         "contributionKind": "percent",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "summary": "Nothing goes in while working.",
       "payText": "$182,199 · no contributions"
@@ -10995,7 +12993,9 @@
         "matchUpToText": "6",
         "pensionText": "3",
         "contributionKind": "percent",
-        "contributionAmountText": ""
+        "contributionAmountText": "",
+        "matchKind": "percent",
+        "matchAmountText": ""
       },
       "errors": {
         "salary": null,
@@ -11011,7 +13011,9 @@
         "matchUpToBp": 600,
         "pensionBp": 300,
         "contributionKind": "percent",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "summary": "$10,800 a year goes in: $5,400 contribution + $2,700 match + $2,700 pension.",
       "payText": "$90,000 · 6%, employer 50% up to 6%, pension 3%"
@@ -11024,7 +13026,9 @@
         "matchUpToText": "0",
         "pensionText": "5",
         "contributionKind": "percent",
-        "contributionAmountText": ""
+        "contributionAmountText": "",
+        "matchKind": "percent",
+        "matchAmountText": ""
       },
       "errors": {
         "salary": null,
@@ -11040,7 +13044,9 @@
         "matchUpToBp": 0,
         "pensionBp": 500,
         "contributionKind": "percent",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "summary": "$4,500 a year goes in: $0 contribution + $0 match + $4,500 pension.",
       "payText": "$90,000 · pension 5%"
@@ -11053,7 +13059,9 @@
         "matchUpToText": "",
         "pensionText": "",
         "contributionKind": "percent",
-        "contributionAmountText": ""
+        "contributionAmountText": "",
+        "matchKind": "percent",
+        "matchAmountText": ""
       },
       "errors": {
         "salary": null,
@@ -11069,7 +13077,9 @@
         "matchUpToBp": 0,
         "pensionBp": 0,
         "contributionKind": "percent",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "summary": "Nothing goes in while working.",
       "payText": "$90,000 · no contributions"
@@ -11082,7 +13092,9 @@
         "matchUpToText": "10",
         "pensionText": "0",
         "contributionKind": "percent",
-        "contributionAmountText": ""
+        "contributionAmountText": "",
+        "matchKind": "percent",
+        "matchAmountText": ""
       },
       "errors": {
         "salary": null,
@@ -11098,7 +13110,9 @@
         "matchUpToBp": 1000,
         "pensionBp": 0,
         "contributionKind": "percent",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "summary": "Nothing goes in while working.",
       "payText": "$0 · 10%, employer 100% up to 10%"
@@ -11111,7 +13125,9 @@
         "matchUpToText": "4",
         "pensionText": "0",
         "contributionKind": "percent",
-        "contributionAmountText": ""
+        "contributionAmountText": "",
+        "matchKind": "percent",
+        "matchAmountText": ""
       },
       "errors": {
         "salary": "Enter an amount.",
@@ -11132,7 +13148,9 @@
         "matchUpToText": "x",
         "pensionText": "-1",
         "contributionKind": "percent",
-        "contributionAmountText": ""
+        "contributionAmountText": "",
+        "matchKind": "percent",
+        "matchAmountText": ""
       },
       "errors": {
         "salary": null,
@@ -11153,7 +13171,9 @@
         "matchUpToText": "3",
         "pensionText": "0",
         "contributionKind": "percent",
-        "contributionAmountText": ""
+        "contributionAmountText": "",
+        "matchKind": "percent",
+        "matchAmountText": ""
       },
       "errors": {
         "salary": null,
@@ -11169,7 +13189,9 @@
         "matchUpToBp": 300,
         "pensionBp": 0,
         "contributionKind": "percent",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "summary": "$16,667 a year goes in: $9,259 contribution + $7,407 match.",
       "payText": "$123,457 · 7.5%, employer 200% up to 3%"
@@ -11182,7 +13204,9 @@
         "matchUpToText": "4",
         "pensionText": "0",
         "contributionKind": "amount",
-        "contributionAmountText": "500"
+        "contributionAmountText": "500",
+        "matchKind": "percent",
+        "matchAmountText": "0"
       },
       "errors": {
         "salary": null,
@@ -11198,7 +13222,9 @@
         "matchUpToBp": 400,
         "pensionBp": 0,
         "contributionKind": "amount",
-        "contributionMonthlyCents": 50000
+        "contributionMonthlyCents": 50000,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "summary": "$9,088 a year goes in: $6,000 contribution + $3,088 match.",
       "payText": "$102,948 · $500 a month, employer 75% up to 4%"
@@ -11211,7 +13237,9 @@
         "matchUpToText": "6",
         "pensionText": "0",
         "contributionKind": "amount",
-        "contributionAmountText": "$412.50"
+        "contributionAmountText": "$412.50",
+        "matchKind": "percent",
+        "matchAmountText": ""
       },
       "errors": {
         "salary": null,
@@ -11227,7 +13255,9 @@
         "matchUpToBp": 600,
         "pensionBp": 0,
         "contributionKind": "amount",
-        "contributionMonthlyCents": 41250
+        "contributionMonthlyCents": 41250,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "summary": "$7,425 a year goes in: $4,950 contribution + $2,475 match.",
       "payText": "$90,000 · $412.50 a month, employer 50% up to 6%"
@@ -11240,7 +13270,9 @@
         "matchUpToText": "6",
         "pensionText": "0",
         "contributionKind": "amount",
-        "contributionAmountText": ""
+        "contributionAmountText": "",
+        "matchKind": "percent",
+        "matchAmountText": ""
       },
       "errors": {
         "salary": null,
@@ -11256,7 +13288,9 @@
         "matchUpToBp": 600,
         "pensionBp": 0,
         "contributionKind": "amount",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "summary": "Nothing goes in while working.",
       "payText": "$90,000 · no contributions"
@@ -11269,7 +13303,9 @@
         "matchUpToText": "6",
         "pensionText": "0",
         "contributionKind": "amount",
-        "contributionAmountText": "lots"
+        "contributionAmountText": "lots",
+        "matchKind": "percent",
+        "matchAmountText": ""
       },
       "errors": {
         "salary": null,
@@ -11290,7 +13326,9 @@
         "matchUpToText": "6",
         "pensionText": "0",
         "contributionKind": "amount",
-        "contributionAmountText": "10000000.01"
+        "contributionAmountText": "10000000.01",
+        "matchKind": "percent",
+        "matchAmountText": ""
       },
       "errors": {
         "salary": null,
@@ -11302,6 +13340,161 @@
       "values": null,
       "summary": null,
       "payText": null
+    },
+    {
+      "form": {
+        "salaryText": "102,948",
+        "contributionText": "4",
+        "matchText": "75",
+        "matchUpToText": "4",
+        "pensionText": "0",
+        "contributionKind": "percent",
+        "contributionAmountText": "0",
+        "matchKind": "amount",
+        "matchAmountText": "200"
+      },
+      "errors": {
+        "salary": null,
+        "contribution": null,
+        "match": null,
+        "matchUpTo": null,
+        "pension": null
+      },
+      "values": {
+        "salaryCents": 10294800,
+        "contributionBp": 400,
+        "matchBp": 7500,
+        "matchUpToBp": 400,
+        "pensionBp": 0,
+        "contributionKind": "percent",
+        "contributionMonthlyCents": 0,
+        "matchKind": "amount",
+        "matchMonthlyCents": 20000
+      },
+      "summary": "$6,518 a year goes in: $4,118 contribution + $2,400 match.",
+      "payText": "$102,948 · 4%, employer $200 a month"
+    },
+    {
+      "form": {
+        "salaryText": "90000",
+        "contributionText": "4",
+        "matchText": "x",
+        "matchUpToText": "y",
+        "pensionText": "0",
+        "contributionKind": "percent",
+        "contributionAmountText": "",
+        "matchKind": "amount",
+        "matchAmountText": "150.50"
+      },
+      "errors": {
+        "salary": null,
+        "contribution": null,
+        "match": null,
+        "matchUpTo": null,
+        "pension": null
+      },
+      "values": {
+        "salaryCents": 9000000,
+        "contributionBp": 400,
+        "matchBp": 0,
+        "matchUpToBp": 0,
+        "pensionBp": 0,
+        "contributionKind": "percent",
+        "contributionMonthlyCents": 0,
+        "matchKind": "amount",
+        "matchMonthlyCents": 15050
+      },
+      "summary": "$5,406 a year goes in: $3,600 contribution + $1,806 match.",
+      "payText": "$90,000 · 4%, employer $150.50 a month"
+    },
+    {
+      "form": {
+        "salaryText": "90000",
+        "contributionText": "0",
+        "matchText": "50",
+        "matchUpToText": "6",
+        "pensionText": "0",
+        "contributionKind": "percent",
+        "contributionAmountText": "",
+        "matchKind": "amount",
+        "matchAmountText": ""
+      },
+      "errors": {
+        "salary": null,
+        "contribution": null,
+        "match": null,
+        "matchUpTo": null,
+        "pension": null
+      },
+      "values": {
+        "salaryCents": 9000000,
+        "contributionBp": 0,
+        "matchBp": 5000,
+        "matchUpToBp": 600,
+        "pensionBp": 0,
+        "contributionKind": "percent",
+        "contributionMonthlyCents": 0,
+        "matchKind": "amount",
+        "matchMonthlyCents": 0
+      },
+      "summary": "Nothing goes in while working.",
+      "payText": "$90,000 · no contributions"
+    },
+    {
+      "form": {
+        "salaryText": "90000",
+        "contributionText": "4",
+        "matchText": "50",
+        "matchUpToText": "6",
+        "pensionText": "0",
+        "contributionKind": "percent",
+        "contributionAmountText": "",
+        "matchKind": "amount",
+        "matchAmountText": "lots"
+      },
+      "errors": {
+        "salary": null,
+        "contribution": null,
+        "match": "Enter an amount up to $10,000,000 a month.",
+        "matchUpTo": null,
+        "pension": null
+      },
+      "values": null,
+      "summary": null,
+      "payText": null
+    },
+    {
+      "form": {
+        "salaryText": "90000",
+        "contributionText": "",
+        "matchText": "50",
+        "matchUpToText": "6",
+        "pensionText": "0",
+        "contributionKind": "amount",
+        "contributionAmountText": "500",
+        "matchKind": "amount",
+        "matchAmountText": "250"
+      },
+      "errors": {
+        "salary": null,
+        "contribution": null,
+        "match": null,
+        "matchUpTo": null,
+        "pension": null
+      },
+      "values": {
+        "salaryCents": 9000000,
+        "contributionBp": 0,
+        "matchBp": 5000,
+        "matchUpToBp": 600,
+        "pensionBp": 0,
+        "contributionKind": "amount",
+        "contributionMonthlyCents": 50000,
+        "matchKind": "amount",
+        "matchMonthlyCents": 25000
+      },
+      "summary": "$9,000 a year goes in: $6,000 contribution + $3,000 match.",
+      "payText": "$90,000 · $500 a month, employer $250 a month"
     }
   ],
   "matchApplies": [
@@ -11309,54 +13502,77 @@
       "contributionKind": "percent",
       "contributionText": "",
       "contributionAmountText": "",
+      "matchKind": "percent",
       "applies": false
     },
     {
       "contributionKind": "percent",
       "contributionText": "0",
       "contributionAmountText": "",
+      "matchKind": "percent",
       "applies": false
     },
     {
       "contributionKind": "percent",
       "contributionText": "0.0",
       "contributionAmountText": "",
+      "matchKind": "percent",
       "applies": false
     },
     {
       "contributionKind": "percent",
       "contributionText": "abc",
       "contributionAmountText": "",
+      "matchKind": "percent",
       "applies": true
     },
     {
       "contributionKind": "percent",
       "contributionText": "3",
       "contributionAmountText": "",
+      "matchKind": "percent",
       "applies": true
     },
     {
       "contributionKind": "amount",
       "contributionText": "3",
       "contributionAmountText": "",
+      "matchKind": "percent",
       "applies": false
     },
     {
       "contributionKind": "amount",
       "contributionText": "3",
       "contributionAmountText": "0",
+      "matchKind": "percent",
       "applies": false
     },
     {
       "contributionKind": "amount",
       "contributionText": "3",
       "contributionAmountText": "abc",
+      "matchKind": "percent",
       "applies": true
     },
     {
       "contributionKind": "amount",
       "contributionText": "3",
       "contributionAmountText": "250",
+      "matchKind": "percent",
+      "applies": true
+    },
+    {
+      "contributionKind": "percent",
+      "contributionText": "0",
+      "contributionAmountText": "",
+      "matchKind": "amount",
+      "applies": true
+    },
+    {
+      "contributionKind": "percent",
+      "contributionText": "3",
+      "contributionAmountText": "",
+      "matchKind": "amount",
       "applies": true
     }
   ],
@@ -11375,7 +13591,9 @@
         "withdrawalAge": 60,
         "retirementYears": 40,
         "contributionKind": "percent",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "now": {
         "name": "Kelly",
@@ -11390,7 +13608,9 @@
         "withdrawalAge": 62,
         "retirementYears": 40,
         "contributionKind": "percent",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "text": "Kelly's withdrawals now start at 62"
     },
@@ -11408,7 +13628,9 @@
         "withdrawalAge": 60,
         "retirementYears": 40,
         "contributionKind": "percent",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "now": {
         "name": "Kelly",
@@ -11423,7 +13645,9 @@
         "withdrawalAge": 60,
         "retirementYears": 40,
         "contributionKind": "percent",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "text": "Kelly stops working Jul 2038"
     },
@@ -11441,7 +13665,9 @@
         "withdrawalAge": 60,
         "retirementYears": 40,
         "contributionKind": "percent",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "now": {
         "name": "Kelly",
@@ -11456,7 +13682,9 @@
         "withdrawalAge": 60,
         "retirementYears": 40,
         "contributionKind": "percent",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "text": "Kelly's birth date is now Jan 1982"
     },
@@ -11474,7 +13702,9 @@
         "withdrawalAge": 60,
         "retirementYears": 40,
         "contributionKind": "percent",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "now": {
         "name": "Kelly",
@@ -11489,7 +13719,9 @@
         "withdrawalAge": 60,
         "retirementYears": 35,
         "contributionKind": "percent",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "text": "Kelly's money now lasts 35 years"
     },
@@ -11507,7 +13739,9 @@
         "withdrawalAge": 60,
         "retirementYears": 40,
         "contributionKind": "percent",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "now": {
         "name": "Kelly",
@@ -11522,7 +13756,9 @@
         "withdrawalAge": 60,
         "retirementYears": 1,
         "contributionKind": "percent",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "text": "Kelly's money now lasts 1 years"
     }
@@ -11542,7 +13778,9 @@
         "withdrawalAge": 60,
         "retirementYears": 40,
         "contributionKind": "percent",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "settings": {
         "roiBeforeBp": 700,
@@ -11589,7 +13827,9 @@
         "withdrawalAge": 60,
         "retirementYears": 1,
         "contributionKind": "percent",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "settings": {
         "roiBeforeBp": 800,
@@ -11636,7 +13876,9 @@
         "withdrawalAge": 60,
         "retirementYears": 40,
         "contributionKind": "percent",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "settings": {
         "roiBeforeBp": 700,
@@ -11683,7 +13925,9 @@
         "withdrawalAge": 76,
         "retirementYears": 40,
         "contributionKind": "percent",
-        "contributionMonthlyCents": 0
+        "contributionMonthlyCents": 0,
+        "matchKind": "percent",
+        "matchMonthlyCents": 0
       },
       "settings": {
         "roiBeforeBp": 700,
@@ -11744,7 +13988,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "",
             "balanceError": null,
@@ -11793,7 +14039,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "",
             "balanceError": null,
@@ -11841,7 +14089,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "",
             "balanceError": null,
@@ -11890,7 +14140,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "",
             "balanceError": null,
@@ -11924,7 +14176,9 @@
             "withdrawalAge": 60,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "45 today",
@@ -11960,7 +14214,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "",
             "balanceError": null,
@@ -11994,7 +14250,9 @@
             "withdrawalAge": 60,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "45 today",
@@ -12022,7 +14280,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             }
           },
           "answers": {
@@ -12044,7 +14304,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "",
             "balanceError": null,
@@ -12078,7 +14340,9 @@
             "withdrawalAge": 60,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "45 today",
@@ -12114,7 +14378,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "",
             "balanceError": null,
@@ -12148,7 +14414,9 @@
             "withdrawalAge": 60,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "45 today",
@@ -12176,7 +14444,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "amount",
-              "contributionAmountText": "500"
+              "contributionAmountText": "500",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             }
           },
           "answers": {
@@ -12198,7 +14468,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "amount",
-              "contributionAmountText": "500"
+              "contributionAmountText": "500",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "",
             "balanceError": null,
@@ -12232,7 +14504,9 @@
             "withdrawalAge": 60,
             "retirementYears": 30,
             "contributionKind": "amount",
-            "contributionMonthlyCents": 50000
+            "contributionMonthlyCents": 50000,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "45 today",
@@ -12260,7 +14534,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "amount",
+              "matchAmountText": "200"
             }
           },
           "answers": {
@@ -12282,7 +14558,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "amount",
+              "matchAmountText": "200"
             },
             "balanceText": "",
             "balanceError": null,
@@ -12316,7 +14594,99 @@
             "withdrawalAge": 60,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "amount",
+            "matchMonthlyCents": 20000
+          },
+          "readyToSave": null,
+          "ageToday": "45 today",
+          "ageRange": [
+            45,
+            120
+          ],
+          "stopRange": [
+            "2026-11",
+            "2101-07"
+          ]
+        },
+        {
+          "action": {
+            "type": "pay",
+            "form": {
+              "salaryText": "102,948",
+              "contributionText": "4",
+              "matchText": "75",
+              "matchUpToText": "4",
+              "pensionText": "0",
+              "salaryError": null,
+              "contributionError": null,
+              "matchError": null,
+              "matchUpToError": null,
+              "pensionError": null,
+              "contributionKind": "percent",
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
+            }
+          },
+          "answers": {
+            "step": "pay",
+            "fromReview": false,
+            "name": "Kelly",
+            "nameError": null,
+            "birth": "1981-07",
+            "birthError": null,
+            "pay": {
+              "salaryText": "102,948",
+              "contributionText": "4",
+              "matchText": "75",
+              "matchUpToText": "4",
+              "pensionText": "0",
+              "salaryError": null,
+              "contributionError": null,
+              "matchError": null,
+              "matchUpToError": null,
+              "pensionError": null,
+              "contributionKind": "percent",
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
+            },
+            "balanceText": "",
+            "balanceError": null,
+            "stop": null,
+            "withdrawalAge": 60,
+            "withdrawalAgeSet": false,
+            "years": 30
+          },
+          "stopMonth": "2041-07",
+          "withdrawalFixAge": null,
+          "withdrawalFix": null,
+          "valid": {
+            "who": true,
+            "pay": true,
+            "balance": false,
+            "dates": true,
+            "years": true,
+            "review": true
+          },
+          "firstInvalid": "balance",
+          "draft": {
+            "name": "Kelly",
+            "birthMonth": "1981-07",
+            "salaryCents": 10294800,
+            "contributionBp": 400,
+            "matchBp": 7500,
+            "matchUpToBp": 400,
+            "pensionBp": 0,
+            "balanceCents": 0,
+            "stopWorkMonth": "2041-07",
+            "withdrawalAge": 60,
+            "retirementYears": 30,
+            "contributionKind": "percent",
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "45 today",
@@ -12352,7 +14722,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "",
             "balanceError": null,
@@ -12386,7 +14758,9 @@
             "withdrawalAge": 60,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "45 today",
@@ -12423,7 +14797,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "abc",
             "balanceError": null,
@@ -12457,7 +14833,9 @@
             "withdrawalAge": 60,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "45 today",
@@ -12493,7 +14871,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "abc",
             "balanceError": "Enter an amount.",
@@ -12527,7 +14907,9 @@
             "withdrawalAge": 60,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "45 today",
@@ -12564,7 +14946,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "416,672.81",
             "balanceError": null,
@@ -12598,7 +14982,9 @@
             "withdrawalAge": 60,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": {
             "name": "Kelly",
@@ -12613,7 +14999,9 @@
             "withdrawalAge": 60,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "ageToday": "45 today",
           "ageRange": [
@@ -12648,7 +15036,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "416,672.81",
             "balanceError": null,
@@ -12682,7 +15072,9 @@
             "withdrawalAge": 60,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": {
             "name": "Kelly",
@@ -12697,7 +15089,9 @@
             "withdrawalAge": 60,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "ageToday": "45 today",
           "ageRange": [
@@ -12733,7 +15127,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "416,672.81",
             "balanceError": null,
@@ -12771,7 +15167,9 @@
             "withdrawalAge": 60,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "45 today",
@@ -12807,7 +15205,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "416,672.81",
             "balanceError": null,
@@ -12845,7 +15245,9 @@
             "withdrawalAge": 60,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "45 today",
@@ -12881,7 +15283,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "416,672.81",
             "balanceError": null,
@@ -12915,7 +15319,9 @@
             "withdrawalAge": 62,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": {
             "name": "Kelly",
@@ -12930,7 +15336,9 @@
             "withdrawalAge": 62,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "ageToday": "45 today",
           "ageRange": [
@@ -12966,7 +15374,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "416,672.81",
             "balanceError": null,
@@ -13000,7 +15410,9 @@
             "withdrawalAge": 62,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": {
             "name": "Kelly",
@@ -13015,7 +15427,9 @@
             "withdrawalAge": 62,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "ageToday": "45 today",
           "ageRange": [
@@ -13051,7 +15465,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "416,672.81",
             "balanceError": null,
@@ -13085,7 +15501,9 @@
             "withdrawalAge": 61,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": {
             "name": "Kelly",
@@ -13100,7 +15518,9 @@
             "withdrawalAge": 61,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "ageToday": "45 today",
           "ageRange": [
@@ -13136,7 +15556,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "416,672.81",
             "balanceError": null,
@@ -13170,7 +15592,9 @@
             "withdrawalAge": 60,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": {
             "name": "Kelly",
@@ -13185,7 +15609,9 @@
             "withdrawalAge": 60,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "ageToday": "45 today",
           "ageRange": [
@@ -13220,7 +15646,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "416,672.81",
             "balanceError": null,
@@ -13254,7 +15682,9 @@
             "withdrawalAge": 60,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": {
             "name": "Kelly",
@@ -13269,7 +15699,9 @@
             "withdrawalAge": 60,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "ageToday": "45 today",
           "ageRange": [
@@ -13305,7 +15737,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "416,672.81",
             "balanceError": null,
@@ -13339,7 +15773,9 @@
             "withdrawalAge": 60,
             "retirementYears": 35,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": {
             "name": "Kelly",
@@ -13354,7 +15790,9 @@
             "withdrawalAge": 60,
             "retirementYears": 35,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "ageToday": "45 today",
           "ageRange": [
@@ -13390,7 +15828,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "416,672.81",
             "balanceError": null,
@@ -13424,7 +15864,9 @@
             "withdrawalAge": 60,
             "retirementYears": 1,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": {
             "name": "Kelly",
@@ -13439,7 +15881,9 @@
             "withdrawalAge": 60,
             "retirementYears": 1,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "ageToday": "45 today",
           "ageRange": [
@@ -13475,7 +15919,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "416,672.81",
             "balanceError": null,
@@ -13509,7 +15955,9 @@
             "withdrawalAge": 60,
             "retirementYears": 80,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": {
             "name": "Kelly",
@@ -13524,7 +15972,9 @@
             "withdrawalAge": 60,
             "retirementYears": 80,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "ageToday": "45 today",
           "ageRange": [
@@ -13560,7 +16010,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "416,672.81",
             "balanceError": null,
@@ -13594,7 +16046,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": {
             "name": "Kelly",
@@ -13609,7 +16063,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "ageToday": "45 today",
           "ageRange": [
@@ -13644,7 +16100,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "416,672.81",
             "balanceError": null,
@@ -13678,7 +16136,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": {
             "name": "Kelly",
@@ -13693,7 +16153,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "ageToday": "45 today",
           "ageRange": [
@@ -13729,7 +16191,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "416,672.81",
             "balanceError": null,
@@ -13763,7 +16227,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": {
             "name": "Kelly",
@@ -13778,7 +16244,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "ageToday": "45 today",
           "ageRange": [
@@ -13813,7 +16281,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "416,672.81",
             "balanceError": null,
@@ -13847,7 +16317,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": {
             "name": "Kelly",
@@ -13862,7 +16334,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "ageToday": "45 today",
           "ageRange": [
@@ -13898,7 +16372,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "416,672.81",
             "balanceError": null,
@@ -13932,7 +16408,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": {
             "name": "Kelly",
@@ -13947,7 +16425,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "ageToday": "45 today",
           "ageRange": [
@@ -13983,7 +16463,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "",
             "balanceError": null,
@@ -14017,7 +16499,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "45 today",
@@ -14053,7 +16537,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "",
             "balanceError": "Enter an amount.",
@@ -14087,7 +16573,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "45 today",
@@ -14124,7 +16612,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "416,672.81",
             "balanceError": null,
@@ -14158,7 +16648,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": {
             "name": "Kelly",
@@ -14173,7 +16665,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "ageToday": "45 today",
           "ageRange": [
@@ -14208,7 +16702,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "416,672.81",
             "balanceError": null,
@@ -14242,7 +16738,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": {
             "name": "Kelly",
@@ -14257,7 +16755,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "ageToday": "45 today",
           "ageRange": [
@@ -14292,7 +16792,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": "0"
+              "contributionAmountText": "0",
+              "matchKind": "percent",
+              "matchAmountText": "0"
             },
             "balanceText": "416,672.81",
             "balanceError": null,
@@ -14326,7 +16828,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": {
             "name": "Kelly",
@@ -14341,7 +16845,9 @@
             "withdrawalAge": 60,
             "retirementYears": 40,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "ageToday": "45 today",
           "ageRange": [
@@ -14382,7 +16888,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "",
             "balanceError": null,
@@ -14431,7 +16939,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "",
             "balanceError": null,
@@ -14465,7 +16975,9 @@
             "withdrawalAge": 76,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "76 today",
@@ -14501,7 +17013,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "",
             "balanceError": null,
@@ -14535,7 +17049,9 @@
             "withdrawalAge": 76,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "76 today",
@@ -14571,7 +17087,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "",
             "balanceError": null,
@@ -14605,7 +17123,9 @@
             "withdrawalAge": 76,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "76 today",
@@ -14641,7 +17161,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "",
             "balanceError": null,
@@ -14675,7 +17197,9 @@
             "withdrawalAge": 76,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "76 today",
@@ -14712,7 +17236,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "",
             "balanceError": null,
@@ -14746,7 +17272,9 @@
             "withdrawalAge": 76,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "76 today",
@@ -14782,7 +17310,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "",
             "balanceError": null,
@@ -14816,7 +17346,9 @@
             "withdrawalAge": 76,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "76 today",
@@ -14852,7 +17384,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "",
             "balanceError": null,
@@ -14886,7 +17420,9 @@
             "withdrawalAge": 76,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "76 today",
@@ -14923,7 +17459,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "5",
             "balanceError": null,
@@ -14957,7 +17495,9 @@
             "withdrawalAge": 76,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "76 today",
@@ -14993,7 +17533,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "5",
             "balanceError": null,
@@ -15027,7 +17569,9 @@
             "withdrawalAge": 76,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "76 today",
@@ -15064,7 +17608,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "5",
             "balanceError": null,
@@ -15098,7 +17644,9 @@
             "withdrawalAge": 76,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "76 today",
@@ -15135,7 +17683,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "5",
             "balanceError": null,
@@ -15169,7 +17719,9 @@
             "withdrawalAge": 77,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "76 today",
@@ -15205,7 +17757,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "5",
             "balanceError": null,
@@ -15239,7 +17793,9 @@
             "withdrawalAge": 77,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "76 today",
@@ -15275,7 +17831,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "5",
             "balanceError": null,
@@ -15309,7 +17867,9 @@
             "withdrawalAge": 77,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "76 today",
@@ -15351,7 +17911,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "",
             "balanceError": null,
@@ -15400,7 +17962,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "",
             "balanceError": null,
@@ -15434,7 +17998,9 @@
             "withdrawalAge": 60,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "36 today",
@@ -15471,7 +18037,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "",
             "balanceError": null,
@@ -15505,7 +18073,9 @@
             "withdrawalAge": 62,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "36 today",
@@ -15542,7 +18112,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "",
             "balanceError": null,
@@ -15576,7 +18148,9 @@
             "withdrawalAge": 71,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "71 today",
@@ -15613,7 +18187,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "",
             "balanceError": null,
@@ -15647,7 +18223,9 @@
             "withdrawalAge": 71,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "36 today",
@@ -15684,7 +18262,9 @@
               "matchUpToError": null,
               "pensionError": null,
               "contributionKind": "percent",
-              "contributionAmountText": ""
+              "contributionAmountText": "",
+              "matchKind": "percent",
+              "matchAmountText": ""
             },
             "balanceText": "",
             "balanceError": null,
@@ -15718,7 +18298,9 @@
             "withdrawalAge": 72,
             "retirementYears": 30,
             "contributionKind": "percent",
-            "contributionMonthlyCents": 0
+            "contributionMonthlyCents": 0,
+            "matchKind": "percent",
+            "matchMonthlyCents": 0
           },
           "readyToSave": null,
           "ageToday": "36 today",
@@ -15794,7 +18376,9 @@
         "matchUpToError": null,
         "pensionError": null,
         "contributionKind": "percent",
-        "contributionAmountText": ""
+        "contributionAmountText": "",
+        "matchKind": "percent",
+        "matchAmountText": ""
       },
       "balanceText": "",
       "balanceError": null,
