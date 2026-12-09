@@ -33,6 +33,7 @@
     <string name="detail_filed">%1$s filed under %2$s.</string>
     <string name="detail_filed_rule">%1$s filed under %2$s. Rule added.</string>
     <string name="detail_reviewed">%1$s marked reviewed.</string>
+    <string name="detail_rule_added">Rule added: %1$s is always %2$s.</string>
     <string name="detail_reviewed_rule">%1$s marked reviewed. Rule added.</string>
     <string name="detail_caught_up">All caught up. Nothing left to review.</string>
     <string name="detail_new_category_title">New category</string>

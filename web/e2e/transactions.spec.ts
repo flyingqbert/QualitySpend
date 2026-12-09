@@ -236,6 +236,16 @@ test.describe("transactions behavior", () => {
     await expect(page.getByRole("button", { name: /matching/ })).toHaveCount(0);
   });
 
+  test("a reviewed transaction: ticking Always saves the rule at once", async ({ page }) => {
+    const sent = await open(page, "/transactions/?tx=txn-costco");
+    const details = page.getByRole("complementary", { name: "Transaction details" }).or(page.getByRole("dialog", { name: "Costco" }));
+    await expect(details.getByRole("button", { name: "Mark reviewed" })).toHaveCount(0); // already reviewed
+    await details.getByRole("checkbox", { name: "Always categorize Costco as Groceries" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Rule added: Costco is always Groceries." })).toBeVisible();
+    expect(sent.find((r) => r.method === "POST" && r.path === "/v1/rules")?.body).toMatchObject({ field: "merchant", op: "is", value: "Costco", categoryId: "cat-groceries", applyToPast: true });
+    await expect(details.getByRole("checkbox", { name: "Always categorize Costco as Groceries" })).not.toBeChecked();
+  });
+
   test("More categories: a list taller than the sheet scrolls to its last row", async ({ page }) => {
     await page.setViewportSize({ width: page.viewportSize()!.width, height: 420 });
     await open(page, "/transactions/?tx=txn-amazon");

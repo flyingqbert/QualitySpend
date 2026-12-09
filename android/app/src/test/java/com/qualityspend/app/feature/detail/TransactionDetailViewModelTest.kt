@@ -140,6 +140,22 @@ class TransactionDetailViewModelTest : VmTest() {
         assertEquals("Amazon", vm.state.value.merchant)
     }
 
+    @Test fun `on a reviewed transaction, ticking Always saves the rule at once`() = runVm {
+        val vm = vm("txn-costco"); collect(vm.state)
+        assertFalse(vm.state.value.needsReview)
+        val category = txn("txn-costco").categoryId!!
+        val before = backend.rulesRepo.rules.value.value.orEmpty().size
+        vm.onAction(TransactionDetailAction.SetAlwaysRule(true))
+        val rules = backend.rulesRepo.rules.value.value!!
+        assertEquals(before + 1, rules.size)
+        assertEquals(RuleField.Merchant, rules.last().field)
+        assertEquals("Costco", rules.last().value)
+        assertEquals(category, rules.last().categoryId)
+        assertFalse(vm.state.value.alwaysRule) // saved, so the box clears
+        assertEquals("Costco", vm.state.value.merchant) // stays on the item
+        assertEquals(R.string.detail_rule_added, (vm.state.value.message?.text as UiText.Res).id)
+    }
+
     @Test fun `reviewed transactions change category without advancing`() = runVm {
         val vm = vm("txn-costco"); collect(vm.state)
         assertFalse(vm.state.value.needsReview)

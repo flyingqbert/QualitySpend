@@ -124,7 +124,7 @@ class TransactionDetailViewModel(
             TransactionDetailAction.DismissNewLabel -> local.update { it.copy(newLabel = null) }
             is TransactionDetailAction.NoteChanged -> noteChanged(action.text)
             TransactionDetailAction.SaveNote -> saveNote()
-            is TransactionDetailAction.SetAlwaysRule -> local.update { it.copy(alwaysRule = action.on) }
+            is TransactionDetailAction.SetAlwaysRule -> setAlwaysRule(action.on)
             // Track-only by default here: name + one tap files it; a budget is one more tap (radio) away.
             TransactionDetailAction.OpenNewCategory -> local.update { it.copy(categoryPickerOpen = false, newCategory = CategoryForm(noBudget = true)) }
             is TransactionDetailAction.EditNewCategory -> local.update { it.copy(newCategory = action.form) }
@@ -219,6 +219,30 @@ class TransactionDetailViewModel(
             val r = transactions.categorize(t.id, categoryId, markReviewed = false)
             val ruleOk = if (rule && r is ApiResult.Ok) rules.alwaysCategorize(t.merchant, categoryId!!) is ApiResult.Ok else false
             local.update { it.copy(alwaysRule = false, message = r.resultMessage(t, categoryId, ruleOk, UndoReview(t))) }
+        }
+    }
+
+    /**
+     * On an item still in Needs review the box only marks the next category pick or Mark reviewed to add the rule. On a
+     * reviewed item with a category there's no such next step, so ticking the box saves the rule at once (applied to past
+     * purchases, as always) and clears again; a failure unticks it and says so.
+     */
+    private fun setAlwaysRule(on: Boolean) {
+        val t = txn.value ?: return
+        val categoryId = t.categoryId
+        if (!on || t.needsReview || categoryId == null || t.isSplit) {
+            local.update { it.copy(alwaysRule = on) }
+            return
+        }
+        if (local.value.alwaysRule) return // already saving
+        local.update { it.copy(alwaysRule = true) }
+        viewModelScope.launch {
+            val r = rules.alwaysCategorize(t.merchant, categoryId)
+            val msg = when (r) {
+                is ApiResult.Err -> UiMessage.writeFailed(r.error)
+                is ApiResult.Ok -> UiMessage(UiText.res(R.string.detail_rule_added, t.merchant, categories.nameOf(categoryId)))
+            }
+            local.update { it.copy(alwaysRule = false, message = msg) }
         }
     }
 

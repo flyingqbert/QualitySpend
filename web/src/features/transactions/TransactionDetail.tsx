@@ -185,6 +185,25 @@ function DetailBody({ t, onClose, usage, inSheet, review }: { t: Txn; onClose: (
     undoable(`${t.merchant} filed under ${categoryName(o.id)}.${ruleOk ? " Rule added." : ""}`, previous);
   };
 
+  /**
+   * On a row still in Needs review the box only marks the next category pick or Mark reviewed to add the rule. On a
+   * reviewed row with a category there's no such next step, so ticking it saves the rule at once (applied to past
+   * purchases, as always) and clears again; a failure is said in a toast and unticks it (Android does the same).
+   */
+  const savingRule = useRef(false);
+  const setAlwaysChecked = (on: boolean) => {
+    if (!on || t.needsReview || t.categoryId === null || isSplit(t)) return setAlways(on);
+    if (savingRule.current) return;
+    savingRule.current = true;
+    setAlways(true);
+    const categoryId = t.categoryId;
+    void addRule(writer, t.merchant, categoryId, toast.show).then((ok) => {
+      savingRule.current = false;
+      setAlways(false);
+      if (ok) toast.show({ message: `Rule added: ${t.merchant} is always ${categoryName(categoryId)}.` });
+    });
+  };
+
   const markReviewed = async () => {
     if (review) return reviewAndAdvance(review);
     const previous = t;
@@ -252,7 +271,7 @@ function DetailBody({ t, onClose, usage, inSheet, review }: { t: Txn; onClose: (
         return true;
       case "always":
         if (!ruleText) return false;
-        setAlways((a) => !a);
+        setAlwaysChecked(!always);
         return true;
       case "more":
         if (isSplit(t)) return false;
@@ -386,7 +405,7 @@ function DetailBody({ t, onClose, usage, inSheet, review }: { t: Txn; onClose: (
               label={ruleText}
               description="Creates a rule for future purchases. Manage it in Rules."
               checked={always}
-              onCheckedChange={setAlways}
+              onCheckedChange={setAlwaysChecked}
               shortcut={showKeys ? "A" : undefined}
             />
           ) : null}
