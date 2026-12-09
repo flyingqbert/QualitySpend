@@ -1,4 +1,5 @@
 package com.qualityspend.app.feature.accounts
+import com.qualityspend.shared.display.toCardModel
 
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.app.feature.common.UiText

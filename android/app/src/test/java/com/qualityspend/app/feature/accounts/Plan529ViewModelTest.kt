@@ -1,4 +1,5 @@
 package com.qualityspend.app.feature.accounts
+import com.qualityspend.shared.display.accountSettingsModel
 
 import com.qualityspend.app.feature.common.FakeHideBalances
 import com.qualityspend.app.feature.common.UiText

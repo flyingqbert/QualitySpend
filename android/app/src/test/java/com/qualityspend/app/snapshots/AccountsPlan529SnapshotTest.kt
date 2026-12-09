@@ -3,7 +3,7 @@ package com.qualityspend.app.snapshots
 import app.cash.paparazzi.DeviceConfig
 import com.qualityspend.app.feature.accounts.AccountSettingsForm
 import com.qualityspend.app.feature.accounts.AccountSettingsSheet
-import com.qualityspend.app.feature.accounts.accountSettingsModel
+import com.qualityspend.shared.display.accountSettingsModel
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import com.qualityspend.shared.fake.FakeQualitySpendData.Companion.ACCOUNT_KIDS_529
 import com.qualityspend.shared.fake.FakeQualitySpendData.Companion.ACCOUNT_SAM_529

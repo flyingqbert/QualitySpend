@@ -24,21 +24,8 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/**
- * Hide balances: one peek group's model. The mapper builds [value] with [AmountVisibility.Hidden] unless this group is
- * peeking, so a masked group never holds its real text. [hidden] picks the Eye (masked) vs EyeOff (peeked);
- * [peekable] is false when Hide balances is off (no Eye at all).
- */
-@Immutable
-data class Hideable<out T>(val value: T, val hidden: Boolean, val peekable: Boolean = hidden) {
-    companion object {
-        /** Maps one group: [map] runs once, with the mask unless the pref is known off or [peeking] (shared rules). */
-        inline fun <T> of(hideBalances: Boolean?, peeking: Boolean, map: (AmountVisibility) -> T): Hideable<T> {
-            val v = HiddenAmounts.visibility(hideBalances, peeking)
-            return Hideable(map(v), hidden = v.isHidden, peekable = hideBalances != false)
-        }
-    }
-}
+/** Hide balances: one peek group's model (moved to shared for iOS). */
+typealias Hideable<T> = com.qualityspend.shared.display.Hideable<T>
 
 /**
  * Hide balances peek state for one screen's ViewModel ([HiddenAmounts] has the rules): one group of type [G] at a time,

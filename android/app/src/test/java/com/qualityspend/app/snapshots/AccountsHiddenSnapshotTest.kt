@@ -1,8 +1,9 @@
 package com.qualityspend.app.snapshots
 
+import com.qualityspend.shared.display.AccountsPeek
+
 import com.qualityspend.app.feature.accounts.AccountSettingsForm
 import com.qualityspend.app.feature.accounts.AccountSettingsSheet
-import com.qualityspend.app.feature.accounts.AccountsPeek
 import com.qualityspend.app.feature.accounts.AccountsScreen
 import com.qualityspend.app.feature.accounts.AccountsInQualitySpendCard
 import com.qualityspend.app.feature.accounts.SettingsCard
@@ -14,7 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.qualityspend.app.feature.accounts.AccountsUiState
-import com.qualityspend.app.feature.accounts.accountSettingsModel
+import com.qualityspend.shared.display.accountSettingsModel
 import com.qualityspend.app.feature.accounts.accountsUiState
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.Loadable

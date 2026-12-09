@@ -6,6 +6,7 @@ import com.qualityspend.shared.display.AmountVisibility.Hidden
 import com.qualityspend.shared.display.AmountVisibility.Shown
 import com.qualityspend.shared.display.Formatters
 import com.qualityspend.shared.display.HiddenAmounts
+import com.qualityspend.shared.display.Hideable
 import com.qualityspend.shared.display.Plan529Display
 import com.qualityspend.shared.display.RetirementDisplay
 import com.qualityspend.shared.display.SetAsideBreakdown
@@ -263,6 +264,13 @@ class HiddenAmountsTest {
         assertNull(HiddenAmounts.togglePeek("a", "a"))
         assertFalse("•" in HiddenAmounts.SPOKEN)
     }
+
+    @Test fun `Hideable maps a group masked unless the pref is off or it is peeking`() {
+        assertEquals(Hideable(Hidden, hidden = true, peekable = true), Hideable.of(null, peeking = true) { it })
+        assertEquals(Hideable(Hidden, hidden = true, peekable = true), Hideable.of(true, peeking = false) { it })
+        assertEquals(Hideable(Shown, hidden = false, peekable = true), Hideable.of(true, peeking = true) { it })
+        assertEquals(Hideable(Shown, hidden = false, peekable = false), Hideable.of(false, peeking = false) { it })
+    }
 }
 
 /**
@@ -274,4 +282,6 @@ internal val HIDDEN_CHECKED_FUNCTIONS = setOf(
     "parts", "payText", "together", "income", "overview", "chartReadout", "chartScrubReadout", "chartDescription",
     "chartSeries", "chartValueAxis", "chartTable", "balanceSpoken", "paySpoken", "chartReadoutSpoken", "chartScrubSpoken",
     "valueAxis", "view", "memberValues",
+    // Hideable.of: passes the mask through to the group's own mapper (checked in the Hideable test above).
+    "of",
 )

@@ -1,4 +1,5 @@
 package com.qualityspend.app.snapshots
+import com.qualityspend.shared.display.accountSettingsModel
 
 import com.qualityspend.shared.display.AmountVisibility
 import androidx.compose.ui.unit.dp
@@ -223,7 +224,7 @@ class AccountsSnapshotTest {
     /** The settings sheet's breakdown: both sample goals (free to spend), and a goal holding more than the account has. */
     @Test fun setAsideSheet() {
         val data = FakeQualitySpendData()
-        fun model(goals: List<com.qualityspend.shared.model.SavingsGoal>) = com.qualityspend.app.feature.accounts.accountSettingsModel(
+        fun model(goals: List<com.qualityspend.shared.model.SavingsGoal>) = com.qualityspend.shared.display.accountSettingsModel(
             com.qualityspend.app.feature.accounts.AccountSettingsForm(FakeQualitySpendData.ACCOUNT_SAMPLE, ""), data.connections, goals, hideBalances = false, today = data.month,
         )!!
         for (look in Look.entries) {

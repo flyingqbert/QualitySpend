@@ -1,5 +1,7 @@
 package com.qualityspend.app.feature.accounts
 
+import com.qualityspend.shared.display.AccountsPeek
+
 import com.qualityspend.app.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement

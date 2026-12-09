@@ -1,4 +1,5 @@
 package com.qualityspend.app.snapshots
+import com.qualityspend.shared.display.toModel
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +22,6 @@ import com.qualityspend.app.feature.family.JoinFamilySheet
 import com.qualityspend.app.feature.family.JoinFamilyUiState
 import com.qualityspend.app.feature.family.JoinStep
 import com.qualityspend.app.feature.family.previewFamilyState
-import com.qualityspend.app.feature.family.toModel
 import com.qualityspend.app.feature.overview.OverviewScreen
 import com.qualityspend.app.feature.overview.previewOverviewState
 import com.qualityspend.shared.core.Loadable
