@@ -12,6 +12,7 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import com.qualityspend.shared.display.TxnView
 
 class TransactionsViewModelTest : VmTest() {
     private val backend = FakeBackend()

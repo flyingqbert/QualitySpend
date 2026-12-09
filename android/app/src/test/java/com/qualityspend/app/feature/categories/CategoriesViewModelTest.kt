@@ -17,6 +17,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import com.qualityspend.shared.display.categoryOptions
 
 class CategoriesViewModelTest : VmTest() {
     private val backend = FakeBackend()

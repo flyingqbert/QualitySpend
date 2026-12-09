@@ -48,30 +48,8 @@ import androidx.compose.ui.unit.dp
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
 
-/**
- * Everything a transaction row shows, already formatted. Map from the shared `Transaction`
- * in the screen's ViewModel/mapper (keeps the design system free of domain types).
- */
-@Immutable
-data class TransactionRowModel(
-    val id: String,
-    val merchant: String,
-    /** "$23.85" (shared `Money.format()`). */
-    val amount: String,
-    /** Category name, or "Uncategorized". Ignored when [splitCategories] is set. */
-    val category: String,
-    val uncategorized: Boolean = false,
-    val pending: Boolean = false,
-    val needsReview: Boolean = false,
-    /** For split transactions: "Household · Kids & school", shown as a muted line; [splitCount] ≥ 2. */
-    val splitCategories: String? = null,
-    val splitCount: Int = 0,
-    val labels: List<String> = emptyList(),
-    /** "Paid from Couch" (shared `PaidFromGoal.chipText`) when paid from a savings goal. */
-    val paidFrom: String? = null,
-    /** The transaction's note: one muted line under the chips, ellipsized. */
-    val note: String? = null,
-)
+/** Everything a transaction row shows, already formatted (moved to `shared` so iOS uses the same mapper). */
+typealias TransactionRowModel = com.qualityspend.shared.display.TransactionRowModel
 
 /**
  * Merchant row from m-transactions: merchant (15/500), then chips (category, Pending, Needs review,
@@ -101,8 +79,8 @@ fun TransactionRow(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Column {
                 Text(model.merchant, style = QsTheme.type.bodyMedium, color = c.ink)
-                if (model.splitCategories != null) {
-                    Text(model.splitCategories, style = QsTheme.type.caption, color = c.muted)
+                model.splitCategories?.let { split ->
+                    Text(split, style = QsTheme.type.caption, color = c.muted)
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

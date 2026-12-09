@@ -4,7 +4,6 @@ import com.qualityspend.shared.repo.PagedState
 import com.qualityspend.shared.display.recentByDay
 import com.qualityspend.shared.display.totalText
 import com.qualityspend.app.ui.designsystem.components.TransactionRowModel
-import com.qualityspend.app.feature.common.toRowModel
 import androidx.compose.runtime.Immutable
 import com.qualityspend.app.core.plaid.LinkTarget
 import com.qualityspend.app.core.plaid.PendingPlaidLink
@@ -42,6 +41,7 @@ import kotlin.time.Instant
 import com.qualityspend.shared.display.AccountsDisplay
 import com.qualityspend.shared.display.BankLogoModel
 import com.qualityspend.shared.display.BanksSummary
+import com.qualityspend.shared.display.toRowModel
 
 /** Month header card (m-home "Spent in November"). */
 @Immutable

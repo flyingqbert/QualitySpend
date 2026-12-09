@@ -3,10 +3,7 @@ package com.qualityspend.app.feature.transactions
 import com.qualityspend.app.ui.designsystem.components.PickerOption
 import androidx.compose.runtime.Immutable
 import com.qualityspend.app.feature.categories.CategoryOption
-import com.qualityspend.app.feature.categories.categoryOptions
 import com.qualityspend.app.feature.common.UiMessage
-import com.qualityspend.app.feature.common.nameLookup
-import com.qualityspend.app.feature.common.toRowModel
 import com.qualityspend.app.ui.designsystem.components.TransactionRowModel
 import com.qualityspend.shared.display.groupByDay
 import com.qualityspend.shared.model.Account
@@ -18,34 +15,13 @@ import com.qualityspend.shared.display.DateFilter
 import com.qualityspend.shared.display.withDates
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
-
-/** The All / Needs review views (the first two filter chips are one choice). */
-enum class TxnView { All, NeedsReview }
+import com.qualityspend.shared.display.categoryOptions
+import com.qualityspend.shared.display.nameLookup
+import com.qualityspend.shared.display.toRowModel
+import com.qualityspend.shared.display.TxnFilters
+import com.qualityspend.shared.display.TxnView
 
 enum class FilterSheet { Category, Account, Date }
-
-/** What the person has chosen; maps 1:1 to a shared [TransactionFilter]. */
-@Immutable
-data class TxnFilters(
-    val view: TxnView = TxnView.All,
-    val pending: Boolean = false,
-    /** A category id or [Category.UNCATEGORIZED_ID]. */
-    val categoryId: String? = null,
-    val accountId: String? = null,
-    val search: String = "",
-    /** A month (also set when opened from a Budgets row), a year or a custom range; null = any time. */
-    val dates: DateFilter? = null,
-) {
-    fun toFilter() = TransactionFilter(
-        categoryId = categoryId,
-        accountId = accountId,
-        needsReview = if (view == TxnView.NeedsReview) true else null,
-        pending = if (pending) true else null,
-        search = search.trim().ifEmpty { null },
-    ).withDates(dates)
-
-    val narrowed: Boolean get() = pending || categoryId != null || accountId != null || search.isNotBlank() || dates != null
-}
 
 @Immutable
 data class DayGroupModel(val header: String, val rows: List<TransactionRowModel>)

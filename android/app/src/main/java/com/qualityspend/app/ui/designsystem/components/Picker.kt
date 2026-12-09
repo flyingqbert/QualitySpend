@@ -11,16 +11,8 @@ import androidx.compose.ui.unit.dp
 /** Pick-one rows are a little taller than the 48dp minimum, so a list of them is easy to hit with a thumb. */
 val PickerRowMinHeight = 52.dp
 
-/** One choice in a [PickerList]. [id] is whatever the caller picks by (a category id, a month, an account id). */
-@Immutable
-data class PickerOption<out T>(
-    val id: T,
-    val name: String,
-    val selected: Boolean = false,
-    val suggested: Boolean = false,
-    /** A muted second line ("$1,700 saved"). */
-    val subtitle: String? = null,
-)
+/** One choice in a [PickerList] (moved to `shared` so iOS uses the same option builders). */
+typealias PickerOption<T> = com.qualityspend.shared.display.PickerOption<T>
 
 /**
  * A pick-one list in a card (categories, months, accounts): [OptionRow]s with hairlines between them. A tap

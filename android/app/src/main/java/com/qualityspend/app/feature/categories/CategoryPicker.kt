@@ -16,24 +16,6 @@ import com.qualityspend.shared.model.Category
 typealias CategoryOption = PickerOption<String?>
 
 /**
- * Picker options in display order: the suggested category first (so the likely answer is the first
- * thing under the thumb), then the rest in the person's own order.
- */
-fun categoryOptions(
-    categories: List<Category>,
-    selectedId: String?,
-    suggestedId: String? = null,
-    includeUncategorized: Boolean = false,
-): List<CategoryOption> {
-    val active = categories.filterNot { it.archived }.sortedBy { it.position }
-    val ordered = active.filter { it.id == suggestedId } + active.filter { it.id != suggestedId }
-    val opts = ordered.map { CategoryOption(it.id, it.name, selected = it.id == selectedId, suggested = it.id == suggestedId) }
-    return if (includeUncategorized) {
-        opts + CategoryOption(null, Category.UNCATEGORIZED_NAME, selected = selectedId == null)
-    } else opts
-}
-
-/**
  * Category picker (bottom sheets: split lines, filters, rule category, merge target): a [PickerList], plus
  * "More categories…" (a capped inline list opens the full picker) and "+ New category" as the last rows.
  */

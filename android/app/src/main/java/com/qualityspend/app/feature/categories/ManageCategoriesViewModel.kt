@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.qualityspend.shared.display.categoryOptions
 
 /** Manage categories: reorder, rename / budget / rollover, archive (undoable), merge into… (confirmed). */
 class ManageCategoriesViewModel(private val categories: CategoriesRepository) : ViewModel() {

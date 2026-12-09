@@ -43,6 +43,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.YearMonth
 import com.qualityspend.shared.model.Category
 import com.qualityspend.shared.model.Label
+import com.qualityspend.shared.display.categoryUsage
 
 /**
  * Transaction detail / categorize (m-txn-detail). The review flow:

@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qualityspend.app.R
 import com.qualityspend.app.feature.categories.CategoryOption
-import com.qualityspend.app.feature.categories.categoryOptions
 import com.qualityspend.app.feature.common.UiMessage
 import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.app.feature.detail.LabelToggle
@@ -36,6 +35,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.qualityspend.shared.display.categoryOptions
 
 @Immutable
 data class RuleRowModel(

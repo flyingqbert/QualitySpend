@@ -65,6 +65,7 @@ import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import com.qualityspend.shared.model.PaidFromGoal
 import org.koin.compose.viewmodel.koinViewModel
+import com.qualityspend.shared.display.categoryUsage
 
 @Composable
 fun TransactionDetailRoute(

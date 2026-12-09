@@ -9,12 +9,12 @@ import com.qualityspend.app.feature.categories.MergePickerState
 import com.qualityspend.app.feature.categories.ExistingCategory
 import com.qualityspend.app.feature.categories.NewCategoryScreen
 import com.qualityspend.app.feature.categories.NewCategoryUiState
-import com.qualityspend.app.feature.categories.categoryOptions
 import com.qualityspend.app.feature.categories.previewManageCategoriesState
 import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import org.junit.Rule
 import org.junit.Test
+import com.qualityspend.shared.display.categoryOptions
 
 /** New screens (no wireframe): Manage categories, Edit category, Merge into…, New category. */
 class CategoriesSnapshotTest {

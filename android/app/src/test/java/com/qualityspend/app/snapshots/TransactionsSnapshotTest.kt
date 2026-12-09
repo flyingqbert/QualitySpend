@@ -4,12 +4,12 @@ import com.qualityspend.app.feature.transactions.FilterSheet
 import com.qualityspend.app.feature.transactions.FilterSheetContent
 import com.qualityspend.app.feature.transactions.TransactionsScreen
 import com.qualityspend.app.feature.transactions.TransactionsUiState
-import com.qualityspend.app.feature.transactions.TxnFilters
-import com.qualityspend.app.feature.transactions.TxnView
 import com.qualityspend.app.feature.transactions.previewTransactionsState
 import com.qualityspend.shared.core.AppError
 import org.junit.Rule
 import org.junit.Test
+import com.qualityspend.shared.display.TxnFilters
+import com.qualityspend.shared.display.TxnView
 
 /** m-transactions + m-transactions-review. */
 class TransactionsSnapshotTest {

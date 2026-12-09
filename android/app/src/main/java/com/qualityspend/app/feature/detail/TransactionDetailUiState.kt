@@ -4,7 +4,6 @@ import androidx.compose.runtime.Immutable
 import com.qualityspend.app.R
 import com.qualityspend.app.feature.categories.CategoryForm
 import com.qualityspend.app.feature.categories.CategoryOption
-import com.qualityspend.app.feature.categories.categoryOptions
 import com.qualityspend.app.feature.common.UiMessage
 import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.app.ui.designsystem.components.PickerOption
@@ -22,6 +21,8 @@ import com.qualityspend.shared.model.Label
 import com.qualityspend.shared.model.SavingsGoal
 import com.qualityspend.shared.model.canPayFrom
 import com.qualityspend.shared.model.Transaction
+import com.qualityspend.shared.display.categoryOptions
+import com.qualityspend.shared.display.inlineCategoryOptions
 
 @Immutable
 data class LabelToggle(val id: String, val name: String, val checked: Boolean)
@@ -175,7 +176,7 @@ fun transactionDetailUiState(
         meta = listOfNotNull(Formatters.weekdayDate(t.date), account).joinToString(" · "),
         pending = t.pending,
         needsReview = t.needsReview,
-        categoryOptions = allOptions.capInline(usage, categories),
+        categoryOptions = inlineCategoryOptions(allOptions, usage, categories),
         allCategoryOptions = allOptions,
         categorySource = when (t.categorySource) {
             CategorySource.Plaid -> UiText.res(R.string.detail_source_plaid)
@@ -200,27 +201,3 @@ fun transactionDetailUiState(
         remainingAfter = if (t.needsReview) (queueCount - 1).coerceAtLeast(0) else 0,
     )
 }
-
-/** How many inline categories besides the suggested one. */
-const val INLINE_MOST_USED = 5
-
-/**
- * The inline list: the suggested category, the [INLINE_MOST_USED] most-used others, and the current
- * category if it isn't one of those. Kept in the picker's order (suggested first, then the person's).
- */
-private fun List<CategoryOption>.capInline(usage: Map<String, Int>, categories: List<Category>): List<CategoryOption> {
-    val position = categories.associate { it.id to it.position }
-    val mostUsed = filterNot { it.suggested }
-        .sortedWith(compareByDescending<CategoryOption> { usage[it.id] ?: 0 }.thenBy { position[it.id] ?: Int.MAX_VALUE })
-        .take(INLINE_MOST_USED)
-        .map { it.id }
-        .toSet()
-    return filter { it.suggested || it.selected || it.id in mostUsed }
-}
-
-/** Category id → number of transactions (or split lines) filed there. */
-fun categoryUsage(transactions: List<Transaction>): Map<String, Int> =
-    transactions.flatMap { t -> if (t.isSplit) t.splits.map { it.categoryId } else listOf(t.categoryId) }
-        .filterNotNull()
-        .groupingBy { it }
-        .eachCount()

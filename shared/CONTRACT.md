@@ -419,6 +419,12 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
 
 ## Display logic (`shared.display`) — pure functions, unit-tested; use them so iOS matches
 
+- Transactions and detail (Android and iOS both use these): `display/TransactionRows` (`TransactionRowModel`,
+  `Transaction.toRowModel`, `List<Category>.nameLookup()`, `transactionDayRows` → day-grouped rows),
+  `display/CategoryOptions` (`PickerOption`, `categoryOptions`, `inlineCategoryOptions` capped at `INLINE_MOST_USED` by
+  `categoryUsage`), `display/TransactionFilters` (`TxnView`, `TxnFilters.toFilter()`, `narrowed`) and
+  `display/SplitText` (amount text ↔ cents, `balance`, `autoAmount` for the auto line, `line` → `Split`).
+  `Formatters.money(cents)` is for Swift, where `Money` is a bare Int64.
 - `BudgetLine.display(): BudgetLineDisplay(spentText "$389.40", ofText "of $350", statusText "Over by $39.40" |
   "$157.82 left" | "No budget", status: BudgetStatus /*Under, Over, NoBudget*/, progress: Float 0..1 (capped),
   percent: Int (uncapped, 111), accessibilityText "Dining out, $389.40 of $350, over by $39.40, 111% of budget")`.
