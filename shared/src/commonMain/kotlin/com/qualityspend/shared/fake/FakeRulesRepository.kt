@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.update
 internal class FakeRulesRepository(private val b: FakeBackend) : RulesRepository {
     private val flow = MutableStateFlow(Loadable(b.rules.value))
     override val rules: StateFlow<Loadable<List<Rule>>> = flow.asStateFlow()
-    private fun publish() { flow.value = Loadable(b.rules.value.sortedBy { it.position }) }
+    private fun publish() { flow.update { Loadable(b.rules.value.sortedBy { it.position }) } }
 
     override suspend fun refresh() = ok(b.rules.value).also { publish() }
     override suspend fun create(draft: RuleDraft, applyToPast: Boolean): ApiResult<RuleSaved> {

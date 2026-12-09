@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.update
 internal class FakeConnectionsRepository(private val b: FakeBackend) : ConnectionsRepository {
     private val flow = MutableStateFlow(Loadable(b.connections.value))
     override val connections: StateFlow<Loadable<List<Connection>>> = flow.asStateFlow()
-    private fun publish() { flow.value = Loadable(b.connections.value) }
+    private fun publish() { flow.update { Loadable(b.connections.value) } }
 
     override suspend fun refresh() = ok(b.connections.value).also { publish() }
     override suspend fun createLinkToken(fixItemId: String?, androidPackageName: String?) = ok("link-sandbox-fake")

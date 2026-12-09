@@ -19,9 +19,8 @@ internal class FakeCategoriesRepository(private val b: FakeBackend) : Categories
     override val allCategories: StateFlow<Loadable<List<Category>>> = all.asStateFlow()
 
     private fun publish() {
-        val sorted = b.cats.value.sortedBy { it.position }
-        all.value = Loadable(sorted)
-        active.value = Loadable(sorted.filterNot { it.archived })
+        all.update { Loadable(b.cats.value.sortedBy { it.position }) }
+        active.update { Loadable(b.cats.value.sortedBy { it.position }.filterNot { it.archived }) }
         b.txnsChanged() // budgets and overview follow category edits
     }
 

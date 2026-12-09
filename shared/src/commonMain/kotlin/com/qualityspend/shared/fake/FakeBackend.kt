@@ -41,6 +41,9 @@ class FakeAppClock(private val instant: Instant, private val date: LocalDate) : 
  * In-memory stand-ins for every repository, seeded with [FakeQualitySpendData]. Edits work (categorize
  * removes the row from the review queue, labels and splits stick), so interactive previews behave.
  * Set [failNext] to make the next write fail, to preview rollback and error UI.
+ *
+ * Repositories publish with `flow.update { … }`, reading the backend inside: on iOS calls run on several threads, and a
+ * refresh that read the list before an edit must not put the old list back after it.
  */
 class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
     var failNext: AppError? = null

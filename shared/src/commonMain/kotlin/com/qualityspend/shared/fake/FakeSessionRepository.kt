@@ -20,7 +20,7 @@ internal class FakeSessionRepository(private val b: FakeBackend) : SessionReposi
     override val devices: StateFlow<Loadable<List<Device>>> = deviceSink.asStateFlow()
     override val events: SharedFlow<SessionEvent> = MutableSharedFlow()
 
-    private fun publish() { deviceSink.value = Loadable(b.devices.value) }
+    private fun publish() { deviceSink.update { Loadable(b.devices.value) } }
 
     override suspend fun refreshMe(): ApiResult<Me> = ok(b.meState.value.value ?: b.data.me)
     override suspend fun refreshDevices(): ApiResult<List<Device>> = ok(b.devices.value).also { publish() }

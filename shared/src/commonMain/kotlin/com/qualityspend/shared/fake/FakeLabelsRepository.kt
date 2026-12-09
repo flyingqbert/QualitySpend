@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.update
 internal class FakeLabelsRepository(private val b: FakeBackend) : LabelsRepository {
     private val flow = MutableStateFlow(Loadable(b.labels.value))
     override val labels: StateFlow<Loadable<List<Label>>> = flow.asStateFlow()
-    private fun publish() { flow.value = Loadable(b.labels.value) }
+    private fun publish() { flow.update { Loadable(b.labels.value) } }
     override suspend fun refresh() = ok(b.labels.value).also { publish() }
     override suspend fun create(name: String): ApiResult<Label> {
         b.labels.value.firstOrNull { it.name.equals(name.trim(), true) }?.let { return ok(it) }

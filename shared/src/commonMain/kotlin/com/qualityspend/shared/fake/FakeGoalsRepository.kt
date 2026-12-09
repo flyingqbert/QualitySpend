@@ -41,7 +41,7 @@ internal class FakeGoalsRepository(private val b: FakeBackend) : GoalsRepository
     private val today get() = b.data.today
 
     private fun publish() {
-        flow.value = Loadable(b.goalList.value.sortedBy { it.position })
+        flow.update { Loadable(b.goalList.value.sortedBy { it.position }) }
         ledgers.forEach { (id, f) -> f.value = Loadable(b.goalLedgers[id].orEmpty()) }
     }
     private fun ledgerFlow(id: String) = ledgers.getOrPut(id) { MutableStateFlow(Loadable(b.goalLedgers[id].orEmpty())) }
