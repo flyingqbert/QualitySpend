@@ -90,6 +90,16 @@ fun AccountSettingsSheet(model: AccountSettingsModel, onAction: (AccountsAction)
                     enabled = model.shown,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                 )
+                if (model.canReversePending) {
+                    QsDivider()
+                    QsLabeledSwitch(
+                        label = stringResource(R.string.accounts_pending_reversed),
+                        checked = model.pendingReversed,
+                        onCheckedChange = { onAction(AccountsAction.SetPendingReversed(model.accountId, it)) },
+                        description = stringResource(R.string.accounts_pending_reversed_desc),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                }
             }
             if (model.canSetLimit) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -32,7 +32,7 @@ function useAccountSwitch() {
 
 /**
  * One account's settings, from its row (Android `AccountSettingsSheet`, a right-side panel from 640px): a 529's
- * Projection, what's set aside and Free to spend, Show in QualitySpend, Count in Overview & budgets, and (cards and
+ * Projection, what's set aside and Free to spend, Show in QualitySpend, Count in Overview & budgets, Pending charges come in reversed (cards) and (cards and
  * credit lines) a typed-in credit limit. Switches apply at once (no Done: the header's Close shuts it); the limit saves
  * with Save limit or Enter. A 529's draw start opens its month grid in place (Close goes back). [editable] false: a
  * family member's read-only 529 (projection and breakdown only, no switches at all).
@@ -143,6 +143,16 @@ export function AccountSettings({
               disabled={!a.shown}
             />
           </div>
+          {a.type === "credit" ? (
+            <div className={styles.switchRow}>
+              <LabeledSwitch
+                label={ACCOUNTS.pendingReversed}
+                description={ACCOUNTS.pendingReversedDesc}
+                checked={a.pendingReversed}
+                onCheckedChange={(pendingReversed) => setSwitch(a.id, { pendingReversed })}
+              />
+            </div>
+          ) : null}
         </ListCard>
       ) : null}
       {editable && canSetCreditLimit(a) ? <CreditLimit key={a.id} account={a} /> : null}

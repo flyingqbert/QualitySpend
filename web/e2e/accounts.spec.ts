@@ -616,6 +616,17 @@ test.describe("account settings", () => {
     await expect(count).not.toBeChecked();
   });
 
+  test("a card offers Pending charges come in reversed; it saves at once", async ({ page }) => {
+    const { sent } = await open(page);
+    await page.getByRole("button", { name: visa.accessibilityLabel }).click();
+    const panel = page.getByRole("dialog", { name: "BCU Visa Signature ••4417" });
+    const reversed = panel.getByRole("switch", { name: "Pending charges come in reversed" });
+    await expect(reversed).not.toBeChecked();
+    await reversed.click();
+    await expect(reversed).toBeChecked();
+    await expect.poll(() => sent.find((r) => r.method === "PATCH")?.body).toEqual({ pendingReversed: true });
+  });
+
   test("the last shown account can't be hidden", async ({ page }) => {
     await open(page, { connections: (list: Conn[]) => list.slice(0, 1) });
     await page.getByRole("button", { name: golden.words.active[0]!.manageLabel }).click();

@@ -98,6 +98,11 @@ interface ConnectionsRepository {
     suspend fun setAccountShown(accountId: String, shown: Boolean): ApiResult<Account>
     /** "Count in Overview & budgets". Optimistic; on success Overview and budgets reload. */
     suspend fun setAccountInOverview(accountId: String, inOverview: Boolean): ApiResult<Account>
+    /**
+     * "Pending charges come in reversed" (cards). Optimistic; on success transactions, budgets and Overview reload,
+     * since the server flips the card's pending amounts.
+     */
+    suspend fun setPendingReversed(accountId: String, reversed: Boolean): ApiResult<Account>
     /** A typed-in credit limit, or null to go back to what the bank reports. Optimistic. */
     suspend fun setCreditLimit(accountId: String, limit: Money?): ApiResult<Account>
     /**

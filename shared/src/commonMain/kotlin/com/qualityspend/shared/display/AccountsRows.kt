@@ -196,6 +196,9 @@ data class AccountSettingsModel(
     /** Only shown accounts have rows to tap, but a hide elsewhere can land while the sheet is open. */
     val shown: Boolean,
     val inOverview: Boolean,
+    /** Cards only: "Pending charges come in reversed" (BCU reports them negative). */
+    val canReversePending: Boolean = false,
+    val pendingReversed: Boolean = false,
     /** Cards and credit lines: show the credit limit field. */
     val canSetLimit: Boolean,
     /** What the bank reports ("$5,000.00"), or null when it doesn't. */
@@ -240,6 +243,8 @@ fun accountSettingsModel(
         typeLabel = account.typeLabel,
         shown = account.shown,
         inOverview = account.inOverview,
+        canReversePending = account.type == "credit",
+        pendingReversed = account.pendingReversed,
         canSetLimit = account.canSetCreditLimit,
         bankLimit = account.creditLimit?.format(),
         savedLimit = account.manualCreditLimit?.toPlainString(),

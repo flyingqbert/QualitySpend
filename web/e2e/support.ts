@@ -407,9 +407,10 @@ export async function mockApi(
       const delay = options.delayMs?.(req.method(), path, body) ?? 0;
       if (delay > 0) await new Promise((r) => setTimeout(r, delay));
       const a = conns.flatMap((c) => c.accounts).find((x) => x.id === account[1])!;
-      const u = body as { shown?: boolean; inOverview?: boolean; creditLimitCents?: number; clearCreditLimit?: boolean; plan529?: Conn["accounts"][number]["plan529"]; clearPlan529?: boolean };
+      const u = body as { shown?: boolean; inOverview?: boolean; pendingReversed?: boolean; creditLimitCents?: number; clearCreditLimit?: boolean; plan529?: Conn["accounts"][number]["plan529"]; clearPlan529?: boolean };
       if (typeof u.shown === "boolean") a.shown = u.shown;
       if (typeof u.inOverview === "boolean") a.inOverview = u.inOverview;
+      if (typeof u.pendingReversed === "boolean") a.pendingReversed = u.pendingReversed;
       if (typeof u.creditLimitCents === "number") a.manualCreditLimitCents = u.creditLimitCents;
       if (u.clearCreditLimit) a.manualCreditLimitCents = null;
       if (u.plan529) a.plan529 = u.plan529;

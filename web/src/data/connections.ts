@@ -113,7 +113,7 @@ export function useUpdateAccount() {
       if (latestWrite.get(id) === ctx.seq) patchAccount(qc, id, (a) => (plan529Saves.pending(id) ? { ...account, plan529: a.plan529 } : account));
     },
     onSettled: (_a, _e, { update }) => {
-      if (update.shown != null || update.inOverview != null) {
+      if (update.shown != null || update.inOverview != null || update.pendingReversed != null) {
         return qc.invalidateQueries({ predicate: (q) => !["me", "devices", "retirement"].includes(String(q.queryKey[0])) });
       }
       return undefined;
@@ -164,6 +164,7 @@ export function applyUpdate(a: Account, u: AccountUpdate): Account {
     ...a,
     ...(u.shown != null ? { shown: u.shown } : {}),
     ...(u.inOverview != null ? { inOverview: u.inOverview } : {}),
+    ...(u.pendingReversed != null ? { pendingReversed: u.pendingReversed } : {}),
     ...(u.creditLimitCents != null ? { manualCreditLimitCents: u.creditLimitCents } : {}),
     ...(u.clearCreditLimit ? { manualCreditLimitCents: null } : {}),
   };
@@ -175,6 +176,7 @@ export function revertUpdate(a: Account, u: AccountUpdate, before: Account): Acc
     ...a,
     ...(u.shown != null ? { shown: before.shown } : {}),
     ...(u.inOverview != null ? { inOverview: before.inOverview } : {}),
+    ...(u.pendingReversed != null ? { pendingReversed: before.pendingReversed } : {}),
     ...(u.creditLimitCents != null || u.clearCreditLimit ? { manualCreditLimitCents: before.manualCreditLimitCents } : {}),
   };
 }

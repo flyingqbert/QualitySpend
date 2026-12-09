@@ -237,6 +237,10 @@ class AccountsViewModel(
                 val r = connections.setAccountInOverview(action.accountId, action.inOverview)
                 if (r is ApiResult.Err) local.update { it.copy(message = UiMessage.error(r.error.message)) }
             }
+            is AccountsAction.SetPendingReversed -> if (capabilities.canEditAccountSettings) viewModelScope.launch {
+                val r = connections.setPendingReversed(action.accountId, action.reversed)
+                if (r is ApiResult.Err) local.update { it.copy(message = UiMessage.error(r.error.message)) }
+            }
             is AccountsAction.EditCreditLimit -> if (capabilities.canEditAccountSettings) {
                 local.update { it.copy(accountSettingsForm = it.accountSettingsForm?.copy(limitText = action.text, limitError = null)) }
             }

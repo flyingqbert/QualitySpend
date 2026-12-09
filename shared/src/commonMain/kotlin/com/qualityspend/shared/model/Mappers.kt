@@ -70,6 +70,7 @@ internal fun AccountDto.toDomain() = Account(
     creditLimit = creditLimitCents?.let(::Money),
     manualCreditLimit = manualCreditLimitCents?.let(::Money),
     inOverview = inOverview,
+    pendingReversed = pendingReversed,
     setAside = Money(setAsideCents),
     plan529 = plan529?.toDomain(),
 ).let { a -> a.copy(freeToSpendFigures = freeToSpendFigures(a)) }

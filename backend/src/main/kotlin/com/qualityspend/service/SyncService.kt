@@ -176,7 +176,10 @@ class SyncService(
         update("UPDATE plaid_items SET status = ? WHERE id = ?", status.db, itemId)
     }
 
-    private data class AccountInfo(val id: UUID, val name: String, val mask: String?)
+    private data class AccountInfo(val id: UUID, val name: String, val mask: String?, val pendingReversed: Boolean = false) {
+        /** Plaid's amount in our cents, a pending one flipped when this card reports pending charges reversed (V23). */
+        fun cents(t: PlaidTransaction): Long = plaidDollarsToCents(t.amount).let { if (t.pending && pendingReversed) -it else it }
+    }
 
     private class ApplyContext(
         val userId: UUID,
@@ -186,8 +189,8 @@ class SyncService(
     )
 
     private fun Tx.accountIds(userId: UUID): Map<String, AccountInfo> =
-        query("SELECT id, plaid_account_id, name, mask FROM accounts WHERE user_id = ?", userId) {
-            it.getString("plaid_account_id") to AccountInfo(it.uuid("id"), it.getString("name"), it.getString("mask"))
+        query("SELECT id, plaid_account_id, name, mask, pending_reversed FROM accounts WHERE user_id = ?", userId) {
+            it.getString("plaid_account_id") to AccountInfo(it.uuid("id"), it.getString("name"), it.getString("mask"), it.getBoolean("pending_reversed"))
         }.toMap()
 
     private fun Tx.applyAdded(ctx: ApplyContext, t: PlaidTransaction) {
@@ -196,7 +199,7 @@ class SyncService(
             applyModified(ctx, t) // already stored (a retried sync); treat as an update
             return
         }
-        val amount = plaidDollarsToCents(t.amount)
+        val amount = account.cents(t)
         val merchant = merchantOf(t)
         val pfc = t.personalFinanceCategory
         val excluded = StarterCategories.map(pfc?.primary, pfc?.detailed) == StarterCategories.Mapping.Excluded
@@ -238,8 +241,9 @@ class SyncService(
             ctx.userId, account.id, t.transactionId, t.pendingTransactionId, LocalDate.parse(t.date), merchant, amount,
             t.pending, pfc?.primary, pfc?.detailed, categoryId, source.wire, ruleId,
             prior?.excluded ?: excluded, needsReview, needsReview, prior?.note, prior?.recurringTagged ?: false,
-            // Breadcrumb (V20): the pending amount this posted row replaced, to compare how a bank reports the two.
-            prior?.amount,
+            // Breadcrumb (V20): the pending amount this posted row replaced, as Plaid sent it (unflipped), to compare
+            // how a bank reports the two.
+            prior?.amount?.let { if (account.pendingReversed) -it else it },
         ) { it.uuid("id") }!!
 
         if (prior != null) {
@@ -266,7 +270,7 @@ class SyncService(
             return
         }
         val pfc = t.personalFinanceCategory
-        val amount = plaidDollarsToCents(t.amount)
+        val amount = account.cents(t)
         update(
             """UPDATE transactions SET account_id = ?, date = ?, merchant = ?, amount_cents = ?, pending = ?,
                    plaid_category_primary = ?, plaid_category_detailed = ?, updated_at = now() WHERE id = ?""",
@@ -301,7 +305,7 @@ class SyncService(
         val pfc = t.personalFinanceCategory
         return categorizer.decide(
             rules,
-            RuleFacts(merchantOf(t), plaidDollarsToCents(t.amount), account.name, account.mask, pfc?.primary, pfc?.detailed),
+            RuleFacts(merchantOf(t), account.cents(t), account.name, account.mask, pfc?.primary, pfc?.detailed),
             starters,
         )
     }

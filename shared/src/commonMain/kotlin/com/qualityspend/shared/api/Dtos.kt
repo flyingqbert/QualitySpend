@@ -97,6 +97,8 @@ data class AccountDto(
     val manualCreditLimitCents: Long? = null,
     /** "Count in Overview & budgets": off = in Transactions only. */
     val inOverview: Boolean = true,
+    /** "Pending charges come in reversed": sync flips this card's pending amounts (BCU reports them negative). */
+    val pendingReversed: Boolean = false,
     /** ISO-8601 instant the balances were fetched. */
     val balanceUpdatedAt: String? = null,
     /**
@@ -147,6 +149,7 @@ data class BreakdownLineDto(val kind: String, val label: String, val amountCents
 data class AccountUpdate(
     val shown: Boolean? = null,
     val inOverview: Boolean? = null,
+    val pendingReversed: Boolean? = null,
     /** Typed-in credit limit in cents (> 0). */
     val creditLimitCents: Long? = null,
     /** Removes the typed-in limit (back to whatever the bank reports). */

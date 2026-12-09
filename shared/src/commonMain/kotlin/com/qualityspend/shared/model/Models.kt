@@ -179,6 +179,8 @@ data class Account(
     val manualCreditLimit: Money? = null,
     /** "Count in Overview & budgets": off = its transactions are in Transactions only. */
     val inOverview: Boolean = true,
+    /** "Pending charges come in reversed": the server flips this card's pending amounts as they sync. */
+    val pendingReversed: Boolean = false,
     /** Set aside on paper in this account's savings goals (server's sum; see `setAsideIn` for a live one). */
     val setAside: Money = Money.ZERO,
     /** The server's Free to spend (null from an older server or the fakes); see `spendable` / `freeToSpend`. */

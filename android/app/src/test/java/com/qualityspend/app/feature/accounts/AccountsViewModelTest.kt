@@ -290,6 +290,11 @@ class AccountsViewModelTest {
         assertFalse(vm.state.value.accountSettings!!.inOverview)
         assertTrue(vm.state.value.activeAccounts.first { it.value.id == bcu }.value.notInOverview)
 
+        // A card offers "Pending charges come in reversed"; it's off until turned on.
+        assertTrue(s.canReversePending && !s.pendingReversed)
+        vm.onAction(AccountsAction.SetPendingReversed(bcu, true))
+        assertTrue(vm.state.value.accountSettings!!.pendingReversed)
+
         vm.onAction(AccountsAction.EditCreditLimit("abc"))
         vm.onAction(AccountsAction.SaveCreditLimit)
         assertNotNull(vm.state.value.accountSettings!!.form.limitError)

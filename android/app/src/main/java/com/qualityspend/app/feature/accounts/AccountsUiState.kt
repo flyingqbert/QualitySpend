@@ -207,6 +207,7 @@ sealed interface AccountsAction {
     /** The screen stopped (background, rotation, navigated away): mask everything. */
     data object MaskAll : AccountsAction
     data class SetAccountInOverview(val accountId: String, val inOverview: Boolean) : AccountsAction
+    data class SetPendingReversed(val accountId: String, val reversed: Boolean) : AccountsAction
     data class EditCreditLimit(val text: String) : AccountsAction
     data object SaveCreditLimit : AccountsAction
     data object ClearCreditLimit : AccountsAction

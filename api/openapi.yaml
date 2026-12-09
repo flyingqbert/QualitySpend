@@ -13,7 +13,7 @@ paths:
   "/v1/accounts/{id}":
     patch:
       operationId: patchAccountsById
-      summary: Show / count in Overview / typed-in credit limit / 529 plan
+      summary: Show / count in Overview / pending reversed / typed-in credit limit / 529 plan
       tags: [accounts]
       parameters:
         - name: id
@@ -2751,7 +2751,7 @@ components:
   schemas:
     AccountDto:
       type: object
-      required: [id, name, mask, type, subtype, shown, balanceCents, availableCents, creditLimitCents, manualCreditLimitCents, inOverview, balanceUpdatedAt, setAsideCents, spendableCents, freeToSpendCents, breakdown, plan529]
+      required: [id, name, mask, type, subtype, shown, balanceCents, availableCents, creditLimitCents, manualCreditLimitCents, inOverview, pendingReversed, balanceUpdatedAt, setAsideCents, spendableCents, freeToSpendCents, breakdown, plan529]
       properties:
         id:
           type: string
@@ -2783,6 +2783,8 @@ components:
           description: Integer cents.
         inOverview:
           type: boolean
+        pendingReversed:
+          type: boolean
         balanceUpdatedAt:
           type: [string, "null"]
         setAsideCents:
@@ -2811,6 +2813,8 @@ components:
         shown:
           type: [boolean, "null"]
         inOverview:
+          type: [boolean, "null"]
+        pendingReversed:
           type: [boolean, "null"]
         creditLimitCents:
           type: [integer, "null"]

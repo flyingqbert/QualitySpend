@@ -17,7 +17,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Show / count in Overview / typed-in credit limit / 529 plan */
+        /** Show / count in Overview / pending reversed / typed-in credit limit / 529 plan */
         patch: operations["patchAccountsById"];
         trace?: never;
     };
@@ -1035,6 +1035,7 @@ export interface components {
              */
             manualCreditLimitCents: number | null;
             inOverview: boolean;
+            pendingReversed: boolean;
             balanceUpdatedAt: string | null;
             /**
              * Format: int64
@@ -1057,6 +1058,7 @@ export interface components {
         AccountUpdate: {
             shown?: boolean | null;
             inOverview?: boolean | null;
+            pendingReversed?: boolean | null;
             /**
              * Format: int64
              * @description Integer cents.

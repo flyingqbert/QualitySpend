@@ -23,7 +23,7 @@ private const val SET_ASIDE_SQL =
 
 /** Columns [accountDto] reads. Select them `FROM $ACCOUNTS_FROM` without an alias (see SET_ASIDE_SQL). */
 internal const val ACCOUNT_COLUMNS =
-    "id, name, mask, type, subtype, shown, in_overview, balance_current, balance_available, credit_limit, " +
+    "id, name, mask, type, subtype, shown, in_overview, pending_reversed, balance_current, balance_available, credit_limit, " +
         "credit_limit_manual, balance_updated_at, $SET_ASIDE_SQL AS set_aside_cents, " +
         "growth_bp, monthly_contribution_cents, draw_start_month, draw_years"
 
@@ -46,6 +46,7 @@ internal fun ResultSet.accountDto() = AccountDto(
     creditLimitCents = longOrNull("credit_limit"),
     manualCreditLimitCents = longOrNull("credit_limit_manual"),
     inOverview = getBoolean("in_overview"),
+    pendingReversed = getBoolean("pending_reversed"),
     balanceUpdatedAt = instantOrNull("balance_updated_at")?.toString(),
     setAsideCents = getLong("set_aside_cents"),
     plan529 = getString("draw_start_month")?.let {

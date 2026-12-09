@@ -76,7 +76,8 @@ class ConnectionService(
     /**
      * One account's settings; only the fields sent change. "Show in QualitySpend" (accounts that are off keep
      * syncing; their transactions are left out of every list and total, see VISIBLE_TRANSACTIONS),
-     * "Count in Overview & budgets" (see OVERVIEW_TRANSACTIONS) and a typed-in credit limit.
+     * "Count in Overview & budgets" (see OVERVIEW_TRANSACTIONS), "Pending charges come in reversed" (V23) and a
+     * typed-in credit limit.
      * 404s for someone else's account.
      */
     suspend fun updateAccount(userId: UUID, accountId: UUID, u: AccountUpdate): AccountDto = db.tx {
@@ -91,6 +92,24 @@ class ConnectionService(
             resumeSaving(goals, userToday(userId, clock))
         }
         u.inOverview?.let { update("UPDATE accounts SET in_overview = ? WHERE id = ?", it, accountId) }
+        u.pendingReversed?.let { on ->
+            // Only a real change flips the pending rows already stored (and their split lines), so a repeat is harmless.
+            val changed = update("UPDATE accounts SET pending_reversed = ? WHERE id = ? AND pending_reversed <> ?", on, accountId, on) > 0
+            if (changed) {
+                update(
+                    """UPDATE splits SET amount_cents = -amount_cents
+                       WHERE transaction_id IN (SELECT id FROM transactions WHERE account_id = ? AND pending)""",
+                    accountId,
+                )
+                val flipped = query(
+                    "UPDATE transactions SET amount_cents = -amount_cents, updated_at = now() WHERE account_id = ? AND pending RETURNING id, amount_cents",
+                    accountId,
+                ) { it.uuid("id") to it.getLong("amount_cents") }
+                // Paid from savings never gives more than the purchase now costs.
+                val today = userToday(userId, clock)
+                flipped.forEach { (id, cents) -> fitPaidToAmount(id, cents, today) }
+            }
+        }
         when {
             u.clearCreditLimit -> update("UPDATE accounts SET credit_limit_manual = NULL WHERE id = ?", accountId)
             u.creditLimitCents != null -> update("UPDATE accounts SET credit_limit_manual = ? WHERE id = ?", u.creditLimitCents, accountId)

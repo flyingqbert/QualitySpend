@@ -10,6 +10,7 @@
   "creditLimitCents": null,
   "manualCreditLimitCents": null,
   "inOverview": true,
+  "pendingReversed": false,
   "balanceUpdatedAt": null,
   "setAsideCents": 0,
   "spendableCents": null,

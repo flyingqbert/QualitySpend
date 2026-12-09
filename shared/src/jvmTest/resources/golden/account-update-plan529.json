@@ -1,6 +1,7 @@
 {
   "shown": null,
   "inOverview": null,
+  "pendingReversed": null,
   "creditLimitCents": null,
   "clearCreditLimit": false,
   "plan529": {

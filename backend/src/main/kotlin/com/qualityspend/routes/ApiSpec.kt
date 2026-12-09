@@ -175,7 +175,7 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
         request = serializer<ExchangeRequest>(), response = serializer<ConnectionDto>(), status = 201,
         conflicts = listOf("already_linked"), plaid = true, ownerOnly = true,
     ),
-    Endpoint("PATCH", "/v1/accounts/{id}", "Show / count in Overview / typed-in credit limit / 529 plan", request = serializer<AccountUpdate>(), response = serializer<AccountDto>(), ownerOnly = true),
+    Endpoint("PATCH", "/v1/accounts/{id}", "Show / count in Overview / pending reversed / typed-in credit limit / 529 plan", request = serializer<AccountUpdate>(), response = serializer<AccountDto>(), ownerOnly = true),
     Endpoint("POST", "/v1/connections/{id}/sync", "Sync now", response = serializer<SyncResultDto>(), conflicts = listOf("needs_reauth"), plaid = true),
     Endpoint("POST", "/v1/connections/{id}/reauth-complete", "Call after Plaid Link update mode succeeds", response = serializer<ConnectionDto>(), ownerOnly = true),
     Endpoint("DELETE", "/v1/connections/{id}", "Unlink a bank and delete its data", ownerOnly = true),

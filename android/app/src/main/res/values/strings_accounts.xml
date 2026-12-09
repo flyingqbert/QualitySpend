@@ -37,6 +37,8 @@
     <string name="accounts_done">Done</string>
     <string name="accounts_count_in_overview">Count in Overview &amp; budgets</string>
     <string name="accounts_count_in_overview_desc">Off: still in Transactions and search, left out of Overview and budget totals</string>
+    <string name="accounts_pending_reversed">Pending charges come in reversed</string>
+    <string name="accounts_pending_reversed_desc">For banks that send pending purchases as credits. On: they count as spending until they post</string>
     <string name="accounts_credit_limit">Credit limit</string>
     <string name="accounts_credit_limit_bank">Your bank reports %1$s. Enter a different limit to use yours instead.</string>
     <string name="accounts_credit_limit_none">Your bank doesn\'t report a limit. Enter it to see how much credit is left.</string>

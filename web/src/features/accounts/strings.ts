@@ -31,6 +31,8 @@ export const ACCOUNTS = {
   showInApp: "Show in QualitySpend",
   countInOverview: "Count in Overview & budgets",
   countInOverviewDesc: "Off: still in Transactions and search, left out of Overview and budget totals",
+  pendingReversed: "Pending charges come in reversed",
+  pendingReversedDesc: "For banks that send pending purchases as credits. On: they count as spending until they post",
   creditLimit: "Credit limit",
   creditLimitPlaceholder: "5,000.00",
   saveLimit: "Save limit",

@@ -65,6 +65,7 @@ internal class FakeConnectionsRepository(private val b: FakeBackend) : Connectio
     }
     override suspend fun setAccountShown(accountId: String, shown: Boolean) = editAccount(accountId) { it.copy(shown = shown) }
     override suspend fun setAccountInOverview(accountId: String, inOverview: Boolean) = editAccount(accountId) { it.copy(inOverview = inOverview) }
+    override suspend fun setPendingReversed(accountId: String, reversed: Boolean) = editAccount(accountId) { it.copy(pendingReversed = reversed) }
     override suspend fun setCreditLimit(accountId: String, limit: Money?) = editAccount(accountId) { it.copy(manualCreditLimit = limit) }
 
     private val planSaves = LatestWinsSaves<Plan529?>()

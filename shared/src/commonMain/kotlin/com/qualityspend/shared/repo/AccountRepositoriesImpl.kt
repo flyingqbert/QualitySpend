@@ -222,6 +222,9 @@ internal class ConnectionsRepositoryImpl(
     override suspend fun setAccountInOverview(accountId: String, inOverview: Boolean): ApiResult<Account> =
         updateAccount(accountId, AccountUpdate(inOverview = inOverview)) { it.copy(inOverview = inOverview) }
 
+    override suspend fun setPendingReversed(accountId: String, reversed: Boolean): ApiResult<Account> =
+        updateAccount(accountId, AccountUpdate(pendingReversed = reversed)) { it.copy(pendingReversed = reversed) }
+
     // Only the account card changes; nothing counted moves, so no reload.
     override suspend fun setCreditLimit(accountId: String, limit: Money?): ApiResult<Account> =
         updateAccount(accountId, AccountUpdate(creditLimitCents = limit?.cents, clearCreditLimit = limit == null), reload = false) {
