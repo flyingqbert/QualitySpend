@@ -1,0 +1,275 @@
+import SwiftUI
+@preconcurrency import Shared
+
+/// An amount: tabular figures, one line, muted when pending.
+struct MoneyText: View {
+    let text: String
+    var style: QsTextStyle = QsType.amount
+    var muted = false
+
+    var body: some View {
+        Text(text).qsStyle(style).foregroundStyle(muted ? QsColors.muted : QsColors.ink).lineLimit(1).fixedSize()
+    }
+}
+
+/// A muted group header ("Today", "Fri, Nov 27"); a heading for VoiceOver.
+struct SectionHeader: View {
+    let text: String
+
+    var body: some View {
+        Text(text).qsStyle(QsType.captionStrong).foregroundStyle(QsColors.muted)
+            .padding(.horizontal, QsSpacing.xs)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Field label above an input or group ("Category", "Labels", "Note").
+struct FieldLabel: View {
+    let text: String
+
+    var body: some View {
+        Text(text).qsStyle(QsType.captionStrong).foregroundStyle(QsColors.muted)
+    }
+}
+
+/// A muted helper line.
+struct HelperText: View {
+    let text: String
+
+    var body: some View {
+        Text(text).qsStyle(QsType.caption).foregroundStyle(QsColors.muted).padding(.horizontal, QsSpacing.xs)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Merchant row (Android `TransactionRow`): merchant, then chips (category or Split · n, Pending, Needs review, Paid
+/// from, labels), an optional one-line note, amount on the right (muted when pending) and a chevron. VoiceOver reads
+/// the row as one element ("Chipotle, Dining out, Needs review, $23.85").
+struct TransactionRow: View {
+    let model: TransactionRowModel
+    var onTap: (() -> Void)? = nil
+    /// A chevron without `onTap`: the row sits inside a `NavigationLink`.
+    var showsChevron = false
+
+    var body: some View {
+        if let onTap {
+            Button(action: onTap) { content }
+                .buttonStyle(QsPressStyle())
+                .accessibilityHint(model.needsReview ? "Categorize" : "Open details")
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
+        HStack(spacing: QsSpacing.m) {
+            VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(model.merchant).qsStyle(QsType.bodyMedium).foregroundStyle(QsColors.ink)
+                    if let split = model.splitCategories {
+                        Text(split).qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
+                    }
+                }
+                ChipFlow {
+                    if model.splitCount >= 2 {
+                        NeutralChip.split(Int(model.splitCount))
+                    } else {
+                        CategoryChip(name: model.category, uncategorized: model.uncategorized)
+                    }
+                    if model.pending { PendingChip() }
+                    if model.needsReview { NeedsReviewChip() }
+                    if let paidFrom = model.paidFrom { NeutralChip.paidFrom(paidFrom) }
+                    ForEach(model.labels, id: \.self) { NeutralChip.label($0) }
+                }
+                if let note = Self.noteLine(model.note) {
+                    Text(note).qsStyle(QsType.caption).foregroundStyle(QsColors.muted).lineLimit(1).truncationMode(.tail)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            MoneyText(text: model.amount, muted: model.pending)
+            if onTap != nil || showsChevron {
+                QsIconView(.chevronRight, size: 18).foregroundStyle(QsColors.muted)
+            } else {
+                Color.clear.frame(width: 18, height: 18)
+            }
+        }
+        .padding(.leading, QsSpacing.l)
+        .padding(.trailing, QsSpacing.m)
+        .padding(.vertical, 10)
+        .frame(minHeight: 56)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    /// One line: a multi-line note shows its lines joined, then "…".
+    static func noteLine(_ note: String?) -> String? {
+        guard let note, !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return note.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: " ")
+    }
+}
+
+/// A pick-one row (Android `OptionRow`): title (bold when selected), optional subtitle, "Suggested" chip, a check when
+/// selected. At least 52pt tall in pickers. VoiceOver: a button with the Selected trait.
+struct OptionRow: View {
+    let title: String
+    let selected: Bool
+    var suggested = false
+    var subtitle: String? = nil
+    var icon: QsIcon? = nil
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: QsSpacing.m) {
+                if let icon { QsIconView(icon).foregroundStyle(QsColors.accent) }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title).qsStyle(selected ? QsType.bodyStrong : QsType.bodyMedium).foregroundStyle(icon != nil ? QsColors.accent : QsColors.ink)
+                    if let subtitle { Text(subtitle).qsStyle(QsType.caption).foregroundStyle(QsColors.muted) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if suggested { SuggestedChip() }
+                QsIconView(.check).foregroundStyle(QsColors.accent).opacity(selected ? 1 : 0)
+            }
+            .padding(.leading, QsSpacing.l)
+            .padding(.trailing, QsSpacing.m)
+            .padding(.vertical, QsSpacing.s)
+            .frame(minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(QsPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// A navigation or action row ("More categories…", "+ New category"): 48pt, optional icon, trailing value, chevron.
+struct NavigationRow: View {
+    let title: String
+    var icon: QsIcon? = nil
+    var trailing: String? = nil
+    var showChevron = true
+    /// Action rows: accent icon and title.
+    var accent = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: QsSpacing.m) {
+                if let icon { QsIconView(icon).foregroundStyle(accent ? QsColors.accent : QsColors.muted) }
+                Text(title).qsStyle(QsType.bodyMedium).foregroundStyle(accent ? QsColors.accent : QsColors.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let trailing { Text(trailing).qsStyle(QsType.body).foregroundStyle(QsColors.muted) }
+                if showChevron { QsIconView(.chevronRight, size: 18).foregroundStyle(QsColors.muted) }
+            }
+            .padding(.horizontal, QsSpacing.l)
+            .padding(.vertical, QsSpacing.s)
+            .frame(minHeight: QsSpacing.touchTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(QsPressStyle())
+    }
+}
+
+/// One choice in a pick-one list. `key` identifies it in lists (an id can be nil: Uncategorized, "Any").
+struct PickOption<ID> {
+    let id: ID
+    let key: String
+    let name: String
+    var selected = false
+    var suggested = false
+    var subtitle: String? = nil
+}
+
+extension PickOption where ID == String? {
+    /// From a shared category option (id nil = Uncategorized, or "Any" in a filter).
+    init(_ o: PickerOption<NSString>, name: String? = nil) {
+        self.init(id: o.id as String?, key: (o.id as String?) ?? "∅", name: name ?? o.name, selected: o.selected, suggested: o.suggested, subtitle: o.subtitle)
+    }
+}
+
+typealias CategoryPickOption = PickOption<String?>
+
+/// A pick-one list in a card (Android `PickerList`): option rows with hairlines between them. A tap commits (no Done
+/// button). `footer` adds action rows after the options ("More categories…", "+ New category").
+struct PickerList<ID, Footer: View>: View {
+    let options: [PickOption<ID>]
+    let onPick: (PickOption<ID>) -> Void
+    @ViewBuilder var footer: Footer
+
+    var body: some View {
+        QsListCard {
+            ForEach(Array(options.enumerated()), id: \.element.key) { i, o in
+                OptionRow(title: o.name, selected: o.selected, suggested: o.suggested, subtitle: o.subtitle) { onPick(o) }
+                if i < options.count - 1 || Footer.self != EmptyView.self { QsDivider() }
+            }
+            footer
+        }
+    }
+}
+
+extension PickerList where Footer == EmptyView {
+    init(options: [PickOption<ID>], onPick: @escaping (PickOption<ID>) -> Void) {
+        self.init(options: options, onPick: onPick, footer: { EmptyView() })
+    }
+}
+
+/// A checkbox row (Android `QsCheckboxRow`): the whole row toggles, at least 48pt; VoiceOver reads one element.
+struct QsCheckboxRow: View {
+    let text: String
+    let checked: Bool
+    var description: String? = nil
+    let onChange: (Bool) -> Void
+
+    var body: some View {
+        Button { onChange(!checked) } label: {
+            HStack(alignment: .top, spacing: QsSpacing.m) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 4).fill(checked ? QsColors.accent : Color.clear)
+                    RoundedRectangle(cornerRadius: 4).strokeBorder(checked ? QsColors.accent : QsColors.muted, lineWidth: 2)
+                    if checked { QsIconView(.check, size: 14).foregroundStyle(QsColors.onAccent) }
+                }
+                .frame(width: 20, height: 20)
+                .padding(.top, 1)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(text).qsStyle(QsType.body).foregroundStyle(QsColors.ink)
+                    if let description { Text(description).qsStyle(QsType.caption).foregroundStyle(QsColors.muted) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.vertical, QsSpacing.s)
+            .frame(minHeight: QsSpacing.touchTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(QsPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(checked ? [.isButton, .isSelected] : .isButton)
+        .accessibilityValue(checked ? "Checked" : "Not checked")
+    }
+}
+
+/// The search box (Transactions): magnifier, placeholder, clear button; 48pt.
+struct QsSearchField: View {
+    @Binding var text: String
+    let placeholder: String
+    let label: String
+
+    var body: some View {
+        HStack(spacing: QsSpacing.s) {
+            QsIconView(.search).foregroundStyle(QsColors.muted)
+            TextField(placeholder, text: $text)
+                .qsStyle(QsType.body)
+                .foregroundStyle(QsColors.ink)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+                .accessibilityLabel(label)
+            if !text.isEmpty {
+                Button { text = "" } label: { QsIconView(.close, size: 18).foregroundStyle(QsColors.muted).frame(width: 32, height: 32) }
+                    .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.horizontal, QsSpacing.m)
+        .frame(minHeight: QsSpacing.touchTarget)
+        .background(QsColors.surface, in: RoundedRectangle(cornerRadius: QsRadius.control))
+        .overlay { RoundedRectangle(cornerRadius: QsRadius.control).strokeBorder(QsColors.hairline, lineWidth: 1) }
+    }
+}

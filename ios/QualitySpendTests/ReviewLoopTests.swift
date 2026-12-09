@@ -1,0 +1,149 @@
+import XCTest
+@preconcurrency import Shared
+@testable import QualitySpend
+
+/// I2: the review loop against FakeBackend (optimistic writes, rollback on `failNext`, auto-advance, split).
+@MainActor
+final class ReviewLoopTests: XCTestCase {
+    private var backend: FakeBackend!
+    private var app: AppContainer!
+    private var runs: [Task<Void, Never>] = []
+
+    override func setUp() async throws {
+        backend = FakeBackend(data: FakeQualitySpendData(includeReauthExample: true, includeBcuChecking: false, include529Example: false, thisDevice: .ios))
+        app = AppContainer.fake(backend: backend)
+        try await app.repos.transactions.refreshReviewQueue()
+        _ = try await app.repos.categories.refresh()
+    }
+
+    override func tearDown() async throws {
+        runs.forEach { $0.cancel() }
+        runs = []
+    }
+
+    private var queue: [QsTransaction] { app.repos.transactions.reviewQueue.value.items }
+
+    private func detail(_ id: String) async throws -> TransactionDetailModel {
+        let m = TransactionDetailModel(app: app, id: id)
+        runs.append(Task { await m.run() })
+        try await waitUntil { m.state.merchant != "" }
+        return m
+    }
+
+    // MARK: Detail
+
+    func testTappingACategoryFilesItWithoutReviewing() async throws {
+        let kids = FakeQualitySpendData.companion.CAT_KIDS
+        let first = try XCTUnwrap(queue.first { $0.categoryId != kids })
+        let m = try await detail(first.id)
+        m.pickCategory(kids)
+        try await waitUntil { self.app.toasts.message?.contains("filed under Kids & school") == true }
+        XCTAssertEqual(m.currentId, first.id, "a pick stays on this item")
+        let now = try XCTUnwrap(queue.first { $0.id == first.id })
+        XCTAssertEqual(now.categoryId, kids)
+        XCTAssertTrue(now.needsReview)
+        XCTAssertEqual(app.toasts.action?.label, "Undo")
+    }
+
+    func testAFailedPickRollsBack() async throws {
+        let kids = FakeQualitySpendData.companion.CAT_KIDS
+        let first = try XCTUnwrap(queue.first { $0.categoryId != kids })
+        let before = first.categoryId
+        let m = try await detail(first.id)
+        backend.failNext = AppErrorOffline.shared
+        m.pickCategory(kids)
+        try await waitUntil { self.app.toasts.message != nil }
+        XCTAssertEqual(queue.first { $0.id == first.id }?.categoryId, before)
+        XCTAssertNil(app.toasts.action, "no Undo on a failure")
+    }
+
+    func testMarkReviewedAdvancesToTheNextOne() async throws {
+        let (first, second) = (queue[0], queue[1])
+        let m = try await detail(first.id)
+        let count = queue.count
+        m.markReviewed()
+        XCTAssertEqual(m.currentId, second.id, "advances at once, before the server answers")
+        try await waitUntil { self.app.toasts.message == "\(first.merchant) marked reviewed." }
+        XCTAssertEqual(queue.count, count - 1)
+        XCTAssertFalse(m.finished)
+    }
+
+    func testAFailedMarkReviewedReopensTheItem() async throws {
+        let first = queue[0]
+        let m = try await detail(first.id)
+        let count = queue.count
+        backend.failNext = AppErrorOffline.shared
+        m.markReviewed()
+        try await waitUntil { m.currentId == first.id && self.app.toasts.message != nil }
+        XCTAssertEqual(queue.count, count, "rolled back into the queue")
+    }
+
+    func testUndoAfterMarkReviewedPutsItBack() async throws {
+        let first = queue[0]
+        let m = try await detail(first.id)
+        m.markReviewed()
+        try await waitUntil { self.app.toasts.action != nil }
+        app.toasts.action?.run()
+        try await waitUntil { m.currentId == first.id && self.queue.contains { $0.id == first.id } }
+    }
+
+    // MARK: Transactions list
+
+    func testNeedsReviewViewListsOnlyTheQueue() async throws {
+        let m = TransactionsModel(app: app, needsReview: true)
+        runs.append(Task { await m.run() })
+        try await waitUntil { !m.state.loading && !m.state.groups.isEmpty }
+        let ids = m.state.groups.flatMap { $0.rows.map(\.id) }
+        XCTAssertEqual(Set(ids), Set(queue.map(\.id)))
+    }
+
+    func testSwipeMarkReviewedRollsBackOnFailure() async throws {
+        let m = TransactionsModel(app: app)
+        runs.append(Task { await m.run() })
+        try await waitUntil { !m.state.loading }
+        let first = queue[0]
+        let count = queue.count
+        backend.failNext = AppErrorOffline.shared
+        m.markReviewed(first.id)
+        try await waitUntil { self.app.toasts.message != nil }
+        XCTAssertEqual(queue.count, count)
+    }
+
+    // MARK: Split
+
+    func testSplitBalancesAndSaves() async throws {
+        let t = try XCTUnwrap(queue.first { !$0.isSplit && $0.amount >= 1000 })
+        let m = SplitModel(app: app, id: t.id)
+        runs.append(Task { await m.run() })
+        try await waitUntil { m.lines.count == 2 }
+        m.pickerFor = 0; m.pick(FakeQualitySpendData.companion.CAT_GROCERIES)
+        m.pickerFor = 1; m.pick(FakeQualitySpendData.companion.CAT_HOUSEHOLD)
+        m.editAmount(0, "5.00")
+        XCTAssertEqual(m.lines[1].amountText, SplitText.shared.plain(cents: t.amount - 500), "the other line takes the rest")
+        XCTAssertTrue(m.canSave)
+        m.save()
+        try await waitUntil { m.done }
+        try await waitUntil { self.queue.first { $0.id == t.id }?.isSplit == true }
+    }
+
+    func testSplitNeedsACategoryOnEveryLine() async throws {
+        let t = try XCTUnwrap(queue.first { !$0.isSplit })
+        let m = SplitModel(app: app, id: t.id)
+        runs.append(Task { await m.run() })
+        try await waitUntil { m.lines.count == 2 }
+        m.lines[0].categoryId = nil
+        m.lines[1].categoryId = nil
+        m.save()
+        XCTAssertEqual(m.error, "Choose a category for every line.")
+        XCTAssertFalse(m.saving)
+    }
+}
+
+@MainActor
+func waitUntil(timeout: TimeInterval = 3, _ condition: @MainActor () -> Bool, file: StaticString = #filePath, line: UInt = #line) async throws {
+    let end = Date().addingTimeInterval(timeout)
+    while !condition() {
+        if Date() > end { XCTFail("timed out", file: file, line: line); return }
+        try await Task.sleep(for: .milliseconds(20))
+    }
+}

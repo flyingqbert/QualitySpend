@@ -22,3 +22,8 @@ extension AppError {
         }
     }
 }
+
+// Shared names that clash with SwiftUI's (`Transaction`, `Label`) or are ambiguous across modules.
+typealias QsTransaction = Shared.Transaction
+typealias QsLabel = Shared.Label
+typealias QsCategory = Shared.Category

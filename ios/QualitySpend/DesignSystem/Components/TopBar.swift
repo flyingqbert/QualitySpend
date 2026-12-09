@@ -4,11 +4,18 @@ import SwiftUI
 /// actions. Root screens hide the system navigation bar and use this instead, so both apps look the same.
 struct QsTopBar<Actions: View>: View {
     let title: String
+    /// Pushed screens: a back chevron before the title (VoiceOver: `backLabel`).
+    var onBack: (() -> Void)? = nil
+    var backLabel = "Back"
     @ViewBuilder var actions: Actions
 
     var body: some View {
         HStack(alignment: .center, spacing: QsSpacing.xs) {
-            Text(title).qsStyle(QsType.screenTitle).foregroundStyle(QsColors.ink)
+            if let onBack {
+                QsIconButton(icon: .chevronLeft, accessibilityLabel: backLabel, action: onBack).foregroundStyle(QsColors.ink)
+                    .padding(.leading, -QsSpacing.m)
+            }
+            Text(title).qsStyle(onBack == nil ? QsType.screenTitle : QsType.monthTitle).foregroundStyle(QsColors.ink)
                 .accessibilityAddTraits(.isHeader)
                 .frame(maxWidth: .infinity, alignment: .leading)
             actions
@@ -20,7 +27,7 @@ struct QsTopBar<Actions: View>: View {
 }
 
 extension QsTopBar where Actions == EmptyView {
-    init(title: String) {
-        self.init(title: title) { EmptyView() }
+    init(title: String, onBack: (() -> Void)? = nil, backLabel: String = "Back") {
+        self.init(title: title, onBack: onBack, backLabel: backLabel) { EmptyView() }
     }
 }

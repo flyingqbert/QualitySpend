@@ -33,7 +33,7 @@ struct MainTabs: View {
         let shell = app.shell
         TabView(selection: $selection) {
             ForEach(AppTab.allCases, id: \.self) { tab in
-                NavigationStack { TabRootScreen(tab: tab) }
+                NavigationStack { root(for: tab) }
                     .tabItem { Label { Text(tab.title) } icon: { tab.icon.image } }
                     .tag(tab)
                     .badge(badge(for: tab, shell: shell))
@@ -42,6 +42,13 @@ struct MainTabs: View {
         }
         .tint(QsColors.accent)
         .task(id: ObjectIdentifier(shell)) { await shell.run() }
+    }
+
+    @ViewBuilder private func root(for tab: AppTab) -> some View {
+        switch tab {
+        case .transactions: TransactionsRoute()
+        default: TabRootScreen(tab: tab)
+        }
     }
 
     private func badge(for tab: AppTab, shell: AppShellModel) -> Int {

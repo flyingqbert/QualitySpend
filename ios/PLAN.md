@@ -1,6 +1,8 @@
 # QualitySpend iOS: build plan
 
-**Status (2026-12-09): I0 and I1 done** (see `README.md`). Built on the §10 recommendations (iOS 17, XcodeGen,
+**Status (2026-12-09): I0, I1 and I2 done** (see `README.md`). I2's mappers moved to `shared/display` (TransactionRows,
+CategoryOptions, TransactionFilters, SplitText); Android uses them with no snapshot change. Paid-from-savings editing on
+the detail screen is read-only until I6. Built on the §10 recommendations (iOS 17, XcodeGen,
 mapper move, TestFlight); say if any should change.
 
 SwiftUI app at **full parity with Android** (`android/ARCHITECTURE.md`), on the Kotlin Multiplatform core in
