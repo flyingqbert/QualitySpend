@@ -24,6 +24,14 @@ struct TabRootScreen: View {
 
     private var accountsActions: some View {
         VStack(spacing: QsSpacing.m) {
+            // Android's Accounts settings card opens these; until I5 builds Accounts they sit here.
+            QsListCard {
+                NavigationLink { RulesRoute() } label: { NavigationRowLabel(title: "Rules", icon: .rules) }
+                    .buttonStyle(QsPressStyle())
+                QsDivider()
+                NavigationLink { ManageCategoriesRoute() } label: { NavigationRowLabel(title: "Categories", icon: .categories) }
+                    .buttonStyle(QsPressStyle())
+            }
             #if DEBUG
             NavigationLink { CatalogScreen() } label: {
                 QsCard {
@@ -53,5 +61,22 @@ struct TabRootScreen: View {
         case .budgets: "Budgets, Bills, Categories and Rules arrive in phase I4."
         case .accounts: "Banks, devices and Family arrive in phase I5."
         }
+    }
+}
+
+/// A NavigationRow's look for a NavigationLink label.
+private struct NavigationRowLabel: View {
+    let title: String
+    let icon: QsIcon
+
+    var body: some View {
+        HStack(spacing: QsSpacing.m) {
+            QsIconView(icon).foregroundStyle(QsColors.ink)
+            Text(title).qsStyle(QsType.bodyMedium).foregroundStyle(QsColors.ink).frame(maxWidth: .infinity, alignment: .leading)
+            QsIconView(.chevronRight, size: 18).foregroundStyle(QsColors.muted)
+        }
+        .padding(.horizontal, QsSpacing.l)
+        .frame(minHeight: 56)
+        .contentShape(Rectangle())
     }
 }

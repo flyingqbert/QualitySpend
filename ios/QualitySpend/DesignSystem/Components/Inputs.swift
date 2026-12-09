@@ -57,8 +57,9 @@ struct FieldError: View {
     let text: String
 
     var body: some View {
-        HStack(spacing: QsSpacing.xs) {
-            QsIconView(.warning, size: 14)
+        // First-line aligned so a wrapped error (large text) keeps its icon by the first line.
+        HStack(alignment: .firstTextBaseline, spacing: QsSpacing.xs) {
+            QsIconView(.warning, size: 14).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
             Text(text).qsStyle(QsType.captionMedium)
         }
         .foregroundStyle(QsColors.ink)
