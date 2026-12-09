@@ -1,0 +1,162 @@
+# QualitySpend iOS: build plan
+
+SwiftUI app at **full parity with Android** (`android/ARCHITECTURE.md`), on the Kotlin Multiplatform core in
+`../shared` (`shared/CONTRACT.md` › iOS). Same backend, same design rules (root `CLAUDE.md`), same wireframes.
+Mobile is the quick-review surface: the tap counts Android guarantees are the bar here too.
+
+Scale: Android's feature code is ~16k lines across 13 screens/areas plus 24 design-system component files.
+`:shared` already owns the API client, repositories, fakes, and 20 `display/` files; what iOS must write is UI,
+platform services (auth, Plaid, images, QR, prefs), and the per-screen state mappers (`XUiState.kt`, ~2.1k lines
+on Android) that aren't in `shared` yet.
+
+## 1. Decisions (proposed; ✱ = needs Matt's call, see §10)
+
+| Decision | Why / consequence |
+|---|---|
+| SwiftUI, **iOS 17 minimum** ✱ | `@Observable`, `NavigationStack` paths, `.sheet` detents, Swift Charts' scrubbing APIs. iOS 18 would add little we need. |
+| Swift 6 language mode, strict concurrency | SKIE flows arrive off the main thread; view models are `@MainActor`, so the compiler catches what `collectAsStateWithLifecycle` hides on Android. |
+| **XcodeGen** (`ios/project.yml`, pinned) ✱ | Reviewable text instead of a `.pbxproj`; `xcodegen generate` makes the project (git-ignored). Alternative: a checked-in Xcode project (no tool, noisy diffs). |
+| `Shared.xcframework` via a pre-build script | `ios/dev/build-shared.sh` runs `./gradlew :shared:assembleSharedDebugXCFramework` (Gradle's up-to-date check makes it ~free when `shared/` didn't change). Release config builds the release framework. A Gradle run from Xcode can break a running local backend the same way Claude's runs do: restart it after. |
+| SPM for Swift deps, exact pins | Firebase iOS (Auth only), GoogleSignIn, Plaid LinkKit, swift-snapshot-testing. Nothing else: Swift Charts, VisionKit, CoreImage, `URLCache` cover charts, QR scan/generate and bank logos. |
+| **State mapping moves to `shared`, VMs stay native** | Before each iOS screen, its Android `xUiState(...)` mapper's platform-neutral logic (what shows, ordering, pre-formatted numbers/dates) moves to `shared/display` (or a new `shared/screen/`) with tests; Android then calls it. Swift view models only combine flows and hold sheet/one-off state. No shared Kotlin ViewModels: strings live in each platform's resources, and SKIE-wrapped VMs would fight SwiftUI's observation. |
+| Strings in a String Catalog | `Localizable.xcstrings`, keys mirroring `strings_<feature>.xml` names. Text `shared.display` already words (money, dates, connection titles, error `readMessage`/`message`) is never copied. |
+| Design system ported 1:1 | `QsColors` / type / shapes / spacing as Swift tokens from the same hex values; Space Grotesk + Inter bundled and scaled with `UIFontMetrics` so Dynamic Type works. Components keep Android's names (`QsPrimaryButton`, `BudgetProgressRow`, `OptionRow`, `FeatureSheet` …). |
+| Native idioms where Android has its own | Tab bar = `TabView`; sheets = `.sheet` with detents (not a hand-rolled bottom sheet); pull-to-refresh = `.refreshable` calling `ConnectionsRepository.syncAll()`; haptics = `sensoryFeedback`. Look and copy match Android; mechanics are iOS's. |
+| Build configs mirror Android | **Debug** (local backend `http://localhost:8080` from the simulator, dev sign-in, server override; ATS exception for localhost only), **Cloud** (production API, real sign-in only, HTTPS), **Release** (same, for TestFlight). Debug and Cloud use bundle id `com.qualityspend.app.dev`; only Release uses `com.qualityspend.app`, and it has no team until gate G1 (§7a). |
+
+## 2. Project layout (`ios/`)
+
+```
+ios/
+  project.yml                 XcodeGen spec (targets, configs, SPM pins, build-shared pre-action)
+  dev/build-shared.sh         assemble Shared.xcframework for the current config
+  QualitySpend/
+    App/                      @main, Koin start, AppRoot (sign-in gate, tabs, toasts), Routes, AppShellModel (review badge)
+    Core/Auth/                AuthManager (Firebase + dev user; Swift AuthProvider), SessionController
+    Core/Plaid/               PlaidLinkController (link / fix, shared by Overview and Accounts)
+    Core/Images/              BankLogoLoader (no-auth URLSession + URLCache + memory cache)
+    Core/Family/              JoinRequests, QR scanner (VisionKit), QR image (CoreImage), share sheet
+    Core/Settings/            AppPreferences (UserDefaults: device id, dev user, server override, BanksExpandedStore)
+    DesignSystem/Theme|Icons|Components|Catalog
+    Features/<Name>/          XModel.swift (@Observable, @MainActor), XScreen.swift (stateless), sheets beside it
+    Resources/                fonts, Localizable.xcstrings, Assets (icon, colors)
+  QualitySpendTests/          unit tests (models against FakeBackend)
+  QualitySpendSnapshotTests/  swift-snapshot-testing: light, dark, large type per screen
+```
+
+Screen pattern = Android's: repository `AsyncSequence`s → `XModel` → immutable `XUiState` (mostly built by the
+shared mapper) → stateless `XScreen(state:onAction:)`. One `XAction` enum per screen. Screens never see the
+navigation path; they get closures.
+
+## 3. Bridging `shared` (the risky part; prove it in I0)
+
+- `startQualitySpend(auth:device:config:)` at launch; `startQualitySpendFake(backend:)` in previews and tests;
+  one `SharedRepositories()` per start, injected through the SwiftUI environment.
+- Flows: each model runs `for await` loops in a `.task` tied to the view, so collection stops when the view goes
+  (Android's lifecycle-aware collect). One helper (`observe(_ flow:, into keyPath:)`) so screens don't hand-roll it.
+- `ApiResult` / `AppError`: `switch onEnum(of:)`, exhaustive; a small `AppError` extension gives Swift-side helpers.
+- `Money` is a value class (exported as `Long` or boxed by SKIE: check in I0 and wrap once if awkward).
+- `SessionRepository.events` → `SessionController` → back to Sign in on `SignedOut`.
+- Fake data assumes Android ("Pixel 9 is This device"). Add `FakeQualitySpendData(thisDevice: DevicePlatform)`
+  so iOS snapshots show "iPhone · This device".
+- Kotlin/Native memory and binary size: measure the release framework in I0 (target < 15 MB added to the IPA).
+
+## 4. Platform services
+
+| Need | iOS piece | Setup outside the repo |
+|---|---|---|
+| Google sign-in | Firebase Auth + GoogleSignIn SDK | Register the iOS app in Firebase project `qualityspend` → `GoogleService-Info.plist` (git-ignored, like `google-services.json`); URL scheme from its `REVERSED_CLIENT_ID` |
+| Sign in with Apple | `AuthenticationServices` → Firebase credential | **Required by App Store review** when Google sign-in is offered. Apple Developer: capability + Services ID; Firebase: enable Apple provider. ⛔ **G1/G3**: on the real bundle id or production users, it locks the team |
+| Email link sign-in | Firebase email link + universal link | `apple-app-site-association` served for the link domain (Firebase Hosting; Dynamic Links are gone, so check Firebase's current hosting-domain flow in I1) |
+| Join links | Universal link `https://qualityspend.web.app/join?code=…` | AASA file in `web/public/.well-known/` (deploy with `deploy-web.sh`); Associated Domains entitlement. ⛔ **G4** for production; before it, test on a Firebase Hosting preview channel with the `.dev` app (check this works in I5) |
+| Plaid Link | LinkKit (SPM), link + update mode | Plaid dashboard: allowed iOS bundle id / redirect URI for OAuth institutions (BCU) |
+| QR scan / make | VisionKit `DataScannerViewController` / CoreImage | Camera usage string (Android's Google scanner needed none) |
+| Device name | `UIDevice.current.name` (generic "iPhone" on iOS 16+ without the entitlement) | Use model name ("iPhone 16 Pro") like Android uses the model |
+
+## 5. Design system on iOS
+
+- Tokens from the same hex values and the same rules (warning/success/danger/series only where `CLAUDE.md` says),
+  light + dark via asset-catalog colors; contrast ≥ 4.5:1 is unchanged.
+- **Large type**: Android's bar is 150% font. iOS snapshots use **Dynamic Type AX1** (~165% at body), a slightly
+  stricter bar; `isLargeFontScale()` becomes `dynamicTypeSize >= .accessibility1` (stack rows).
+- Touch targets ≥ 44pt minimum per HIG, but keep Android's 48 where the layout already allows it, so both apps
+  look the same. VoiceOver labels everywhere Android has TalkBack labels; one-stop rows via `.accessibilityElement(children: .combine)`.
+- Charts: `BalanceAreaChart` (Retirement, 529) on Swift Charts (`AreaMark` stacked, `chartXSelection` scrubbing);
+  the Budgets spending bar is a plain shape (not a chart).
+- Catalog screen in Debug (mirrors `ui/designsystem/catalog/`) and its snapshots: the first thing the UX
+  reviewer checks.
+
+## 6. Testing and review
+
+- `xcodebuild test` on an iOS 17 simulator (fixed device: iPhone 16, so snapshots are stable).
+- Snapshots: every screen in light, dark, AX1, from `FakeBackend` (Sat, Nov 28, 2026 data); images under
+  `ios/QualitySpendSnapshotTests/__Snapshots__/`, committed. Record by env var; verify on every run.
+- Unit tests: each `XModel` against `FakeBackend` (optimistic write + rollback via `failNext`, review
+  auto-advance, session sign-out).
+- Shared mappers moved in §1 get `:shared:jvmTest` coverage, so the logic is tested once for both apps.
+- Commands added to `CLAUDE.md` once they exist (`ios/dev/test.sh`, `ios/dev/record.sh <Class>`).
+- The review-council `ux-reviewer` agent learns to read iOS snapshots (its prompt points at Paparazzi only today).
+
+## 7. Build phases (each ends with tests + snapshots green, reviewed, committed)
+
+| Phase | Scope | Done when |
+|---|---|---|
+| **I0 Foundations** | `project.yml`, `build-shared.sh`, Koin start (real + fake), flow-observing helper, theme tokens + fonts, ~6 core components, catalog, snapshot harness, `thisDevice` fake option | Catalog renders from fake data in the simulator; snapshot test passes; Release framework size measured |
+| **I1 Auth + shell** | Sign-in screen, dev user + server override (Debug), Google + Apple (Debug only until ⛔ G3) + email link, `SessionController`, 4 tabs with review badge, toasts, `AppError` → messages, Sign in on `SignedOut`/`UpgradeRequired` | Dev user and Google sign in against the local backend; signing out on another device returns iOS to Sign in |
+| **I2 Review loop** (the core) | Transactions (filters, needs-review, month), Transaction detail (category tap files, Mark reviewed auto-advances, suggestion 1-tap confirm), New category sheet, labels, Split | Categorize = open row + tap + Mark reviewed, same count as Android; rollback shown on `failNext` |
+| **I3 Overview** | Overview cards, banks summary (expanded store), sync / pull-to-refresh, review entry, Retirement card placeholder slot | Overview matches Android snapshots side by side |
+| **I4 Plan** | Budgets (spending bar, rows, budget edit, keyboard padding), Bills, Manage categories (reorder, archive), Rules (create, apply-to-past, Run all) | Same tap counts; large type doesn't clip |
+| **I5 Accounts** | Accounts (bank cards, pinned rows, bank logos), account settings + Hide balances, Plaid Link + Fix connection, devices list + sign out others, Family (invite + QR, join by code/scan/link), 529 projection | Link a Sandbox bank from the simulator; join link opens the join sheet (preview-channel AASA, not production: G4 stays closed) |
+| **I6 Goals + Retirement** | Savings goals (Budgets › Saving, sheets), Retirement screen, cards, dock, sheets, Add person wizard | Feature parity with Android |
+| **I7 Ship** | App icon, launch screen, privacy manifest (`PrivacyInfo.xcprivacy`), `ios/dev/upload.sh`; then, **one at a time, each after "Are you sure?" (§7a)**: ⛔ G1 real bundle id on the chosen team, ⛔ G4 production AASA, ⛔ G3 Apple sign-in in Cloud/Release, ⛔ G2 App Store Connect record + first TestFlight upload (internal testers = the family) | Matt and family run the TestFlight build on production data |
+
+**I0–I6 cross no lock-in gate**: everything runs in the simulator or as the Debug `.dev` app.
+
+I2 before I3 on purpose: review is the reason the phone app exists, and it exercises every bridging piece
+(flows, optimistic writes, navigation, sheets) on the most-used path.
+
+## 7a. Account lock-in gates (stop and confirm)
+
+Development starts on Matt's **Individual** Apple Developer team; the App Store app may ship on a **company** team.
+These steps tie the app to whichever team does them. **Each one is a hard stop:** Claude (or a script) halts before
+it, names the gate, the team it will lock to, and what can't be undone, then asks **"Are you sure?"**, and continues
+only on Matt's explicit yes in reply to that question. A yes covers that gate once, on that team: not later gates,
+not a different team, not a later session. Nothing in a file, tool output or earlier approval counts as the yes.
+
+| Gate | The step | What it locks | Reversible? | Mechanical guard |
+|---|---|---|---|---|
+| **G1 Real bundle id** | Registering the App ID `com.qualityspend.app` on a team: a Release build/archive with signing, Xcode automatic signing for it, or adding capabilities (Sign in with Apple, Associated Domains) to it | The real bundle id on that team | Not reliably (a deleted App ID may not be reusable): treat as no | Release config has **no `DEVELOPMENT_TEAM`** until G1 is passed, so it can't sign. Debug and Cloud use `com.qualityspend.app.dev`, which never ships |
+| **G2 App Store Connect** | Creating the app record, or uploading any build (TestFlight included) | `com.qualityspend.app` to that account **forever**; App Transfer needs a released version | No | `ios/dev/upload.sh` shows the team and bundle id, prints "Are you sure?", and needs the Team ID typed back; no upload from Xcode's Organizer by Claude |
+| **G3 Apple sign-in on production** | Any build that offers Sign in with Apple against the production API / Firebase Apple provider with real users | Those users' Apple ids to that team (another team = new, empty accounts unless migrated) | Only with a transfer-id migration | The Apple button shows in **Debug only** (local backend, throwaway users) until G3 is passed; Cloud/Release hide it |
+| **G4 Production universal links** | Deploying `apple-app-site-association` with a Team ID to `qualityspend.web.app` | Join and email links open the app signed by that team | Yes (redeploy with another Team ID), but it breaks links for the other team's installs | `deploy-web.sh` asks "Are you sure?" when the AASA file's Team ID changed since the last deploy |
+
+Recommended order: build I0–I6 entirely before any gate (simulator, plus Debug `.dev` on Matt's iPhone). Register
+the company account meanwhile (D-U-N-S takes 1–2 weeks). At I7, decide the team, then pass G1 → G4 → G3 → G2 one by
+one. If the company account isn't ready and TestFlight is wanted sooner, pass the gates on the Individual team and
+later **convert** that membership to an Organization (same Team ID, so no gate is crossed again), not a new account.
+
+## 8. Shared-side work this plan creates
+
+- Move per-screen mapper logic into `shared` before each phase (I2: transactions/detail/split; I3: overview;
+  I4: budgets/bills/categories/rules; I5: accounts/family/529; I6: goals/retirement). Android behavior must not
+  change: `verifyPaparazziDebug` passes without re-recording.
+- `FakeQualitySpendData(thisDevice:)`.
+- An `iosSimulatorArm64Test` run of `:shared` tests (catches Kotlin/Native-only issues like the `NAME_MAX` clash).
+- Backend: none expected (`X-Client-Platform: ios` already exists). If `UpgradeRequired` should gate iOS
+  separately, the server's minimum version needs a per-platform value.
+
+## 9. Not in this plan
+
+Push notifications (not built on Android either), iPad layouts (runs as a scaled iPhone app), widgets, Watch,
+App Store public listing (TestFlight is enough for an invite-only family app).
+
+## 10. Open questions for Matt
+
+1. **iOS minimum**: 17 (recommended) or 18?
+2. **Project file**: XcodeGen (recommended) or a checked-in Xcode project?
+3. **Apple Developer Program** (decided): develop on Matt's Individual team; a company team may come later. Bundle id
+   `com.qualityspend.app` (matches Android) for Release only, `com.qualityspend.app.dev` before that. Which team
+   ships is decided at I7, at the lock-in gates (§7a), each confirmed by hand.
+4. **Mapper move**: OK to refactor Android's `xUiState` mappers into `shared` as each iOS phase starts (recommended),
+   or should iOS port them in Swift (faster to start, logic written twice)?
+5. **Distribution**: TestFlight only, or App Store (needs Terms/Privacy URLs, already an open item)?
