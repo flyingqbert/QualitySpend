@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { call, unwrap, type ApiResult } from "@/api/client";
 import type { components } from "@/api/schema";
 import { useApi } from "@/auth/SessionProvider";
-import { billMonthWithAmount } from "@/display";
+import { billMonthWithAmount, billMonthWithBalance } from "@/display";
 
 export type BillMonth = components["schemas"]["BillMonthDto"];
 export type BillCard = BillMonth["cards"][number];
@@ -101,6 +101,26 @@ export function useSetBillAmount() {
     if (r.ok) qc.setQueryData<BillMonth>(key, r.value);
     else if (before) qc.setQueryData<BillMonth>(key, before);
     void qc.invalidateQueries({ queryKey: billKeys.all });
+    return r;
+  };
+}
+
+/**
+ * Sets the month's "Balance before", or with null clears it (`PUT /v1/bills/{month}/balance`; shared
+ * `setBalanceBefore`). The balance and Left show at once and go back if the server says no (the caller shows
+ * `.message`); then the server's month replaces it.
+ */
+export function useSetBillBalance() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return async (month: string, cents: number | null): Promise<ApiResult<BillMonth>> => {
+    const key = billKeys.month(month);
+    await qc.cancelQueries({ queryKey: key });
+    const before = qc.getQueryData<BillMonth>(key);
+    if (before) qc.setQueryData<BillMonth>(key, billMonthWithBalance(before, cents));
+    const r = await call(api.PUT("/v1/bills/{month}/balance", { params: { path: { month } }, body: { balanceBeforeCents: cents } }));
+    if (r.ok) qc.setQueryData<BillMonth>(key, r.value);
+    else if (before) qc.setQueryData<BillMonth>(key, before);
     return r;
   };
 }

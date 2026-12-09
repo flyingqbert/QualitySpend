@@ -109,6 +109,6 @@ export const BILLS = {
   payingHelpNoLabel: "Enter what you're paying. Pick a label below so the posted transaction replaces it.",
   unlock: (month: string) => `Unlock ${month}`,
   lock: (month: string) => `Lock ${month}`,
-  /** Typing the balance isn't on the web yet (PLAN §10 P3). */
-  appNote: "Balance before is entered in the app for now.",
+  balancePlaceholder: "Enter this month's balance",
+  balanceHelp: "Your account balance before this month's bills. The math below uses it.",
 } as const;

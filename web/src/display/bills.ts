@@ -154,3 +154,21 @@ export function billMonthWithAmount<C extends BillCardLike & { typeId: string; k
     leftCents: m.leftCents === null ? null : m.leftCents - diff,
   };
 }
+
+/** What "Balance before" starts with: the month's balance ("5005.75"), blank without one. */
+export const billBalanceDraft = (m: Pick<BillMonthLike, "balanceBeforeCents">): string => (m.balanceBeforeCents === null ? "" : plainShort(m.balanceBeforeCents));
+
+/**
+ * The typed "Balance before" (Android `saveBalance`): blank clears it (null); a balance can be negative but not $0 or
+ * too large ("invalid": "Enter an amount, like 835.19").
+ */
+export function billBalanceCents(text: string): number | null | "invalid" {
+  if (text.trim() === "") return null;
+  const c = parseMoney(text);
+  return c !== null && c !== 0 && Math.abs(c) <= GOAL_MAX_CENTS ? c : "invalid";
+}
+
+/** The month with [cents] as its balance (null: none), for showing a save before the server answers: Left follows (none without a balance). */
+export function billMonthWithBalance<M extends BillMonthLike>(m: M, cents: number | null): M {
+  return { ...m, balanceBeforeCents: cents, leftCents: cents === null ? null : cents - (m.billsTotalCents ?? 0) - (m.withholdingTotalCents ?? 0) };
+}

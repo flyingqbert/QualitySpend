@@ -369,6 +369,12 @@ export async function mockApi(
       if (u.clearLabel) Object.assign(card, { labelId: null, labelName: null });
       return json(200, card);
     }
+    if (path === "/v1/bills/2026-11/balance" && req.method() === "PUT") {
+      const cents = (body as { balanceBeforeCents: number | null }).balanceBeforeCents;
+      bills.balanceBeforeCents = cents;
+      bills.leftCents = cents === null ? null : cents - (bills.billsTotalCents ?? 0) - (bills.withholdingTotalCents ?? 0);
+      return json(200, bills);
+    }
     const billAmount = /^\/v1\/bills\/2026-11\/types\/([^/]+)$/.exec(path);
     if (billAmount && (req.method() === "PUT" || req.method() === "DELETE")) {
       const delay = options.delayMs?.(req.method(), path, body) ?? 0;

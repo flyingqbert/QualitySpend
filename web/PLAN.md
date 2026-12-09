@@ -354,9 +354,11 @@ helper.
   server refused once anything was archived. Reorder also works by dragging, next to Move up / Move down.
 - Category Merge is deferred (Android has it in the editor).
 - The split editor has no labels section; labels stay on the transaction detail.
-- Bills is read-only on the web for now: cards, totals and month math as the server sends them, the 12-month chart and
-  setting a bill's label. Not built: card icons, typing an amount, Balance before, and the lock. A one-line note on
-  the tab says amounts are entered in the app.
+- Bills matches Android's `BillsScreen` / `BillSheet`: cards, totals and month math as the server sends them, the
+  12-month chart, a bill's label, the month's amount in a card's sheet (withholding, or a bill until its labeled
+  transaction posts; Remove amount for one typed this month), "Balance before" (saves on Enter or leaving the field;
+  blank clears it) and a past month's lock (hides both until opened, for this visit). Amounts and the balance show at
+  once and roll back on failure. Not built: card icons.
 - A negative "Left" on Bills uses the warning color with its triangle, as Android's `BillsScreen` `MonthMath` does.
   Matt approved it, and CLAUDE.md's warning list now allows it (commit c4d59ed).
 

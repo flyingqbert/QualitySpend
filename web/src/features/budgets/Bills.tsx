@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type CSSProperties } from "react";
-import { useBillHistory, useBills, useSetBillAmount, useSetBillLabel, type BillCard } from "@/data/bills";
+import { useBillHistory, useBills, useSetBillAmount, useSetBillBalance, useSetBillLabel, type BillCard, type BillMonth } from "@/data/bills";
 import { localToday } from "@/data/today";
 import { useLabels } from "@/data/transactions";
 import {
@@ -9,6 +9,8 @@ import {
   billAmountCents,
   billAmountDraft,
   billAmountText,
+  billBalanceCents,
+  billBalanceDraft,
   billBarHeights,
   billEditing,
   billMonthLetter,
@@ -29,8 +31,8 @@ import styles from "./Bills.module.css";
  * withholding, each section with the server's total, and the month's math (Balance before − Bills − Withholding = Left)
  * when the month has a balance. A card opens its 12-month chart with the server's average / high / low, and (for a
  * bill) the label whose posted transactions fill it in, and the month's amount: withholding, or a bill being paid
- * until its labeled transaction posts. A past month is locked until its lock is tapped open (for this visit), as on
- * Android. Typing the balance stays on Android for now.
+ * until its labeled transaction posts. "Balance before" saves on Enter or on leaving the field. A past month is locked
+ * (no amount fields, no "Balance before") until its lock is tapped open (for this visit), as on Android.
  */
 export function Bills({ month }: { month: string }) {
   const bills = useBills(month);
@@ -60,7 +62,6 @@ export function Bills({ month }: { month: string }) {
   return (
     <div className={styles.bills} aria-busy={bills.isPlaceholderData || undefined}>
       {bills.error ? <InlineErrorBanner message={bills.error.readMessage} onRetry={() => void bills.refetch()} /> : null}
-      <p className={styles.small}>{BILLS.appNote}</p>
       {data.cards.length === 0 ? (
         <EmptyState icon="Calendar" title={BILLS.emptyTitle} body={BILLS.emptyBody} />
       ) : (
@@ -73,6 +74,7 @@ export function Bills({ month }: { month: string }) {
             </Button>
           ) : null}
           {withholding.length ? <CardSection title={BILLS.withholding} total={totals.withholdingTotalText} cards={withholding} onOpen={setOpen} /> : null}
+          {locked ? null : <BalanceBefore key={data.month} month={data} />}
           {totals.balanceBeforeText !== null && totals.leftText !== null ? (
             <Card as="section" aria-label={BILLS.monthMath} className={styles.math}>
               <dl className={styles.mathList}>
@@ -103,6 +105,50 @@ export function Bills({ month }: { month: string }) {
       )}
       {openCard ? <BillSheet key={`${month}:${openCard.typeId}`} card={openCard} month={data.month} locked={locked} onClose={() => setOpen(null)} /> : null}
     </div>
+  );
+}
+
+/**
+ * "Balance before" (Android `BalanceBeforeField`): what's typed saves on Enter or on leaving the field; blank clears it,
+ * unchanged text saves nothing. The math below shows it at once and goes back if the server says no.
+ */
+function BalanceBefore({ month }: { month: BillMonth }) {
+  const setBalance = useSetBillBalance();
+  const toast = useToast();
+  // null: not edited, so the field shows the month's balance.
+  const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const save = async () => {
+    if (draft === null) return;
+    const cents = billBalanceCents(draft);
+    if (cents === "invalid") return setError(true);
+    if (cents === month.balanceBeforeCents) return setDraft(null);
+    const r = await setBalance(month.month, cents);
+    if (r.ok) setDraft(null);
+    else toast.show({ message: r.error.message });
+  };
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}
+    >
+      <MoneyField
+        label={BILLS.balanceBefore}
+        placeholder={BILLS.balancePlaceholder}
+        description={BILLS.balanceHelp}
+        value={draft ?? billBalanceDraft(month)}
+        onValueChange={(t) => {
+          setDraft(t);
+          setError(false);
+        }}
+        onBlur={() => void save()}
+        error={error ? BILLS.amountError : undefined}
+        enterKeyHint="done"
+      />
+    </form>
   );
 }
 

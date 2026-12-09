@@ -137,7 +137,7 @@ for (const mode of MODES) {
     test("Bills, November", async ({ page }, info) => {
       await open(page, "/budgets/?view=bills", { ...mode, ready: billsReady });
       await expect(page.getByRole("region", { name: "This month's math" })).toContainText(BILLS_NOV.leftText!);
-      await expect(page.getByText("Balance before is entered in the app for now.")).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Balance before" })).toHaveValue("4600");
       await check(page, `bills-${info.project.name}-${mode.name}.png`);
     });
 
@@ -344,6 +344,20 @@ test.describe("budgets", () => {
     // A posted bill has no field.
     await page.getByRole("button", { name: billCard("bill-electric").accessibilityText }).click();
     await expect(page.getByRole("dialog", { name: "Electric" }).getByRole("textbox")).toHaveCount(0);
+  });
+
+  test("Bills: Balance before saves on Enter, and the math follows; blank clears it", async ({ page }) => {
+    const sent = await open(page, "/budgets/?view=bills", { ready: billsReady });
+    const field = page.getByRole("textbox", { name: "Balance before" });
+    const math = page.getByRole("region", { name: "This month's math" });
+    await field.fill("5005.75");
+    await field.press("Enter");
+    await expect(math.getByRole("definition")).toHaveText(["$5,005.75", BILLS_NOV.billsTotalText!, BILLS_NOV.withholdingTotalText!, "$890.15"]);
+    expect(sent.find((s) => s.path === "/v1/bills/2026-11/balance")).toMatchObject({ method: "PUT", body: { balanceBeforeCents: 500575 } });
+    await field.fill("");
+    await field.blur();
+    await expect(math).toHaveCount(0);
+    expect(sent.filter((s) => s.path === "/v1/bills/2026-11/balance").at(-1)!.body).toEqual({ balanceBeforeCents: null });
   });
 
   test("About the colors opens and closes", async ({ page }) => {

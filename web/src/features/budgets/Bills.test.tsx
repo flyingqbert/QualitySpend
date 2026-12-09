@@ -83,8 +83,7 @@ describe("Bills", () => {
     expect(within(withholding).getAllByRole("button")).toHaveLength(NOV.withholdingIds.length);
     const math = screen.getByRole("region", { name: "This month's math" });
     expect(within(math).getAllByRole("definition").map((d) => d.textContent)).toEqual([NOV.balanceBeforeText, NOV.billsTotalText, NOV.withholdingTotalText, NOV.leftText]);
-    // Typing the balance isn't on the web yet: one plain line says where.
-    expect(screen.getByText("Balance before is entered in the app for now.")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Balance before" })).toHaveValue("4600");
     // This month has no lock.
     expect(screen.queryByRole("button", { name: /^(Unlock|Lock) / })).toBeNull();
   });
@@ -237,5 +236,50 @@ describe("Bills", () => {
     expect(screen.getByRole("button", { name: "Lock November 2026" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: accessible("bill-gas") }));
     expect(within(await screen.findByRole("dialog", { name: "Gas" })).getByRole("textbox", { name: "Amount for November 2026" })).toBeInTheDocument();
+  });
+
+  it("Balance before: checked, saved on Enter or leaving the field, shown at once, back if the server says no", async () => {
+    const replies: ((r: Reply) => void)[] = [];
+    const { qc, requests } = setup((method) => (method === "PUT" ? new Promise<Reply>((res) => replies.push(res)) : undefined));
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", { name: "Balance before" });
+    const month = () => qc.getQueryData<BillMonth>(billKeys.month("2026-11"))!;
+    // Unchanged: nothing saves.
+    await user.click(field);
+    await user.keyboard("{Enter}");
+    await user.tab();
+    expect(requests.some((r) => r.method === "PUT")).toBe(false);
+
+    await user.clear(field);
+    await user.type(field, "0{Enter}");
+    expect(screen.getByText("Enter an amount, like 835.19")).toBeInTheDocument();
+    expect(requests.some((r) => r.method === "PUT")).toBe(false);
+
+    await user.clear(field);
+    await user.type(field, "5,005.75{Enter}");
+    await waitFor(() => expect(month()).toMatchObject({ balanceBeforeCents: 500575, leftCents: 500575 - 261560 - 150000 }));
+    expect(requests.find((r) => r.method === "PUT")).toMatchObject({ path: "/v1/bills/2026-11/balance", body: { balanceBeforeCents: 500575 } });
+    await act(async () => replies.shift()!({ status: 500, body: { code: "internal", message: "boom", field: null } }));
+    expect(await screen.findByText("Something went wrong. Try again.")).toBeInTheDocument();
+    expect(month()).toMatchObject({ balanceBeforeCents: 460000, leftCents: 48440 });
+    expect(field).toHaveValue("5,005.75");
+
+    // Blank clears it, on leaving the field; the math goes with it.
+    await user.clear(field);
+    await user.tab();
+    await waitFor(() => expect(month()).toMatchObject({ balanceBeforeCents: null, leftCents: null }));
+    expect(requests.filter((r) => r.method === "PUT").at(-1)!.body).toEqual({ balanceBeforeCents: null });
+    await act(async () => replies.shift()!({ status: 200, body: { ...bills, balanceBeforeCents: null, leftCents: null } }));
+    expect(screen.queryByRole("region", { name: "This month's math" })).toBeNull();
+    expect(field).toHaveValue("");
+  });
+
+  it("a locked past month has no Balance before", async () => {
+    setup(undefined, "2026-12-08T12:00:00");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Unlock November 2026" }));
+    expect(screen.getByRole("textbox", { name: "Balance before" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Lock November 2026" }));
+    expect(screen.queryByRole("textbox", { name: "Balance before" })).toBeNull();
   });
 });
