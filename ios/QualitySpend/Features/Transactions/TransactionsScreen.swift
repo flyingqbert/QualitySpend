@@ -22,11 +22,23 @@ struct TransactionsRoute: View {
                 Color.clear
             }
         }
-        .onAppear { if model == nil { model = TransactionsModel(app: app) } }
+        .onAppear {
+            if model == nil { model = TransactionsModel(app: app) }
+            consumeRequest()
+        }
+        .onChange(of: app.router.transactionsRequest) { consumeRequest() }
         .navigationDestination(for: TransactionRoute.self) { route in
             TransactionDetailRoute(id: route.id, fromReview: route.fromReview)
         }
         .navigationDestination(for: SplitRoute.self) { SplitRouteView(id: $0.id) }
+    }
+}
+
+extension TransactionsRoute {
+    private func consumeRequest() {
+        guard let r = app.router.transactionsRequest, let model else { return }
+        app.router.transactionsRequest = nil
+        model.open(r)
     }
 }
 

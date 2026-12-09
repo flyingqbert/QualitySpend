@@ -27,11 +27,10 @@ enum AppTab: Hashable, CaseIterable {
 /// Accounts (a number and a VoiceOver phrase, never color alone).
 struct MainTabs: View {
     @Environment(AppContainer.self) private var app
-    @State private var selection: AppTab = .overview
 
     var body: some View {
         let shell = app.shell
-        TabView(selection: $selection) {
+        TabView(selection: Bindable(app.router).tab) {
             ForEach(AppTab.allCases, id: \.self) { tab in
                 NavigationStack { root(for: tab) }
                     .tabItem { Label { Text(tab.title) } icon: { tab.icon.image } }
@@ -46,6 +45,7 @@ struct MainTabs: View {
 
     @ViewBuilder private func root(for tab: AppTab) -> some View {
         switch tab {
+        case .overview: OverviewRoute()
         case .transactions: TransactionsRoute()
         default: TabRootScreen(tab: tab)
         }

@@ -11,7 +11,7 @@ surface: fewest taps wins.** Matt is a mobile tech lead (native Android/iOS), so
 | `backend/` | Kotlin + Ktor 3 API, Postgres 16, Flyway migrations (`src/main/resources/db/migration`) | root `README.md` (API table) |
 | `shared/` | Kotlin Multiplatform core: API client, repositories, display/formatting, fake data | `shared/CONTRACT.md` |
 | `android/app` | Jetpack Compose app (`com.qualityspend.app`) | `android/ARCHITECTURE.md` |
-| `ios/` | SwiftUI app (`com.qualityspend.app.dev` until gate G1): I0–I2 done | `ios/README.md`, `ios/PLAN.md` |
+| `ios/` | SwiftUI app (`com.qualityspend.app.dev` until gate G1): I0–I3 done | `ios/README.md`, `ios/PLAN.md` |
 | `web/` | Next.js site | `web/PLAN.md` |
 
 Read `android/ARCHITECTURE.md` before UI work and `shared/CONTRACT.md` before touching data flow.
@@ -105,7 +105,7 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
 ## Open items
 - Official Apple/Google sign-in logos (from their brand kits; never redraw them) and Terms/Privacy URLs.
 - Design polish not yet done: empty "Signed-in devices" row.
-- iOS app: I0–I2 done (sign-in, tab shell, design system, review loop); next is I3, Overview (`ios/PLAN.md` §7). Steps that
+- iOS app: I0–I3 done (sign-in, tab shell, design system, review loop, Overview); next is I4, Budgets/Bills/Categories/Rules (`ios/PLAN.md` §7). Steps that
   lock the app to an Apple team (gates G1–G4, `ios/PLAN.md` §7a) each need Matt's explicit "Are you sure?" yes.
   Must-haves before iOS is done: `ios/PLAN.md` §7b (Sign in with Apple, hidden until G3).
 - Not started: push notifications. Deploy CI (GitHub Actions, deploy/PLAN.md D6) comes later.

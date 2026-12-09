@@ -33,7 +33,19 @@ final class AppPreferences: @unchecked Sendable {
         set { defaults.set(newValue, forKey: Keys.pendingEmail) }
     }
 
+    /// Whether the connected banks summary is open, per screen ("overview", "accounts"; shared `BanksExpandedStore`).
+    func banksExpanded(_ screenId: String) -> Bool {
+        (defaults.stringArray(forKey: Keys.banksExpanded) ?? []).contains(screenId)
+    }
+
+    func setBanksExpanded(_ screenId: String, _ open: Bool) {
+        var set = Set(defaults.stringArray(forKey: Keys.banksExpanded) ?? [])
+        if open { set.insert(screenId) } else { set.remove(screenId) }
+        defaults.set(set.sorted(), forKey: Keys.banksExpanded)
+    }
+
     private enum Keys {
+        static let banksExpanded = "banks_expanded"
         static let deviceId = "device_id"
         static let devUser = "dev_user"
         static let baseUrlOverride = "base_url_override"

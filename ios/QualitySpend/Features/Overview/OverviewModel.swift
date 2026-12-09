@@ -1,0 +1,227 @@
+import SwiftUI
+@preconcurrency import Shared
+
+/// The "Recent transactions" sheet (today and the 2 days before).
+struct RecentSheetState {
+    var days: [TransactionDayRows] = []
+    var loading = true
+    var error: String?
+}
+
+/// Overview's screen state (Android `OverviewUiState`), mapped from `/v1/overview` by the shared display code.
+struct OverviewUiState {
+    var month: Kotlinx_datetimeYearMonth?
+    /// "Nov 2026"
+    var monthLabel = ""
+    /// "November 2026" (VoiceOver)
+    var monthTitle = ""
+    var isCurrentMonth = false
+    /// Newest first: (month, "November 2026").
+    var monthOptions: [(month: Kotlinx_datetimeYearMonth, title: String)] = []
+    var summary: MonthSummaryModel?
+    var spentLink: SpentCardLink?
+    var topCategories: [BudgetRowModel] = []
+    /// Every bank, re-auth first.
+    var connections: [SyncRowModel] = []
+    /// 2+ banks: one summary header; nil = today's rows.
+    var banks: BanksSummary?
+    var banksExpanded = false
+    var loading = true
+    var error: String?
+    var staleError: String?
+    var syncing = false
+    var monthPickerOpen = false
+    var recent: RecentSheetState?
+    /// Family: a member doesn't link or fix banks; all off while `me` loads.
+    var canManageBanks = false
+    var canJoinFamily = false
+    var isMember = false
+    var ownerName = "The family's owner"
+
+    var noConnections: Bool { summary != nil && connections.isEmpty }
+    var reauth: [SyncRowModel] { connections.filter { $0.state == .needsReauth } }
+
+    /// Pure mapper (Android `overviewUiState`); `local` carries the screen's own bits.
+    static func map(
+        source: Loadable<Overview>, month: Kotlinx_datetimeYearMonth, today: Kotlinx_datetimeLocalDate, now: KotlinInstant,
+        me: Me?, local: OverviewUiState
+    ) -> OverviewUiState {
+        var s = local
+        let o = source.value
+        let err = source.error?.readMessage
+        s.month = month
+        s.monthLabel = Formatters.shared.monthShort(ym: month)
+        s.monthTitle = Formatters.shared.monthTitle(ym: month)
+        s.isCurrentMonth = month.isEqual(Kotlinx_datetimeYearMonth(year: today.year, month: Int32(today.month.ordinal + 1)))
+        s.monthOptions = DateFilterCompanion.shared.recentMonths(today: today, count: 12).map { ($0, Formatters.shared.monthTitle(ym: $0)) }
+        s.loading = o == nil && err == nil
+        s.error = o == nil ? err : nil
+        s.staleError = o != nil ? err : nil
+        let caps = me.map { FamilyCapabilities.companion.of(me: $0) }
+        s.canManageBanks = caps?.canManageBanks ?? false
+        s.canJoinFamily = caps?.canJoinFamily ?? false
+        s.isMember = me?.role == .member
+        s.ownerName = (s.isMember ? me?.familyOwnerName : nil) ?? "The family's owner"
+        guard let o else {
+            s.summary = nil
+            s.connections = []
+            s.banks = nil
+            return s
+        }
+        s.summary = o.budget.monthSummary(month: month, today: today)
+        s.spentLink = OverviewDisplay.shared.spentCardLink(needsReviewCount: o.needsReviewCount, isCurrentMonth: s.isCurrentMonth)
+        s.topCategories = o.budget.topCategories(n: 4).map { $0.toOverviewRow() }
+        s.connections = OverviewRowsKt.syncRows(connections: o.connections, now: now)
+        s.banks = AccountsDisplay.shared.banksSummary(connections: o.connections, canManageBanks: s.canManageBanks, syncing: false, now: now)
+        return s
+    }
+}
+
+/// Overview (Android `OverviewViewModel`): `/v1/overview` for the month on screen, pull to refresh = Sync now.
+@MainActor @Observable
+final class OverviewModel {
+    private(set) var state = OverviewUiState()
+
+    private let repos: SharedRepositories
+    private let toasts: ToastCenter
+    private let prefs: AppPreferences
+    private let router: AppRouter
+    private var month: Kotlinx_datetimeYearMonth
+    private var source: Loadable<Overview>
+    private var me: Me?
+    private var local = OverviewUiState()
+    private var overviewTask: Task<Void, Never>?
+    private var recentTask: Task<Void, Never>?
+    private var recentPager: TransactionPager?
+
+    init(app: AppContainer) {
+        repos = app.repos
+        toasts = app.toasts
+        prefs = app.prefs
+        router = app.router
+        let m = app.repos.clock.currentMonth()
+        month = m
+        source = app.repos.overview.overview(month: m).value
+        me = app.repos.session.me.value.value
+        local.banksExpanded = prefs.banksExpanded(BanksScreen.overview.id)
+        remap()
+    }
+
+    func run() async {
+        observeMonth(refresh: true)
+        if me == nil { Task { [repos] in _ = try? await repos.session.refreshMe() } }
+        Task { [repos] in _ = try? await repos.categories.refresh() }
+        await repos.session.me.observe { [weak self] in
+            self?.me = $0.value
+            self?.remap()
+        }
+        overviewTask?.cancel()
+        recentTask?.cancel()
+    }
+
+    private func observeMonth(refresh: Bool) {
+        overviewTask?.cancel()
+        let flow = repos.overview.overview(month: month)
+        let m = month
+        if refresh { Task { [repos] in _ = try? await repos.overview.refresh(month: m) } }
+        overviewTask = Task { [weak self] in
+            await flow.observe { [weak self] in
+                self?.source = $0
+                self?.remap()
+            }
+        }
+    }
+
+    private func remap() {
+        state = OverviewUiState.map(source: source, month: month, today: repos.clock.today(), now: repos.clock.now(), me: me, local: local)
+    }
+
+    private func update(_ change: (inout OverviewUiState) -> Void) {
+        change(&local)
+        remap()
+    }
+
+    // MARK: Actions
+
+    func retry() { Task { [repos, month] in _ = try? await repos.overview.refresh(month: month) } }
+
+    func sync() async {
+        guard !local.syncing else { return }
+        update { $0.syncing = true }
+        let r = try? await repos.connections.syncAll()
+        _ = try? await repos.overview.refresh(month: month)
+        update { $0.syncing = false }
+        toasts.show(TransactionsModel.syncMessage(r))
+    }
+
+    func openMonthPicker() { update { $0.monthPickerOpen = true } }
+    func closeMonthPicker() { update { $0.monthPickerOpen = false } }
+
+    func pickMonth(_ m: Kotlinx_datetimeYearMonth) {
+        update { $0.monthPickerOpen = false }
+        guard !m.isEqual(month) else { return }
+        month = m
+        source = repos.overview.overview(month: m).value
+        remap()
+        observeMonth(refresh: true)
+    }
+
+    func toggleBanks() {
+        let open = !local.banksExpanded
+        prefs.setBanksExpanded(BanksScreen.overview.id, open)
+        update { $0.banksExpanded = open }
+    }
+
+    /// "Manage banks": Accounts, its Banks summary open.
+    func manageBanks() {
+        prefs.setBanksExpanded(BanksScreen.accounts.id, true)
+        router.tab = .accounts
+    }
+
+    func openAccounts() { router.tab = .accounts }
+    func openBudgets() { router.tab = .budgets }
+
+    /// The Spent card's link: Transactions › Needs review for this month, or the recent sheet.
+    func openSpentLink() {
+        guard let link = state.spentLink else { return }
+        if link.opensReview {
+            router.openTransactions(TransactionsRequest(view: .needsReview, month: month))
+        } else {
+            openRecent()
+        }
+    }
+
+    func openCategory(_ id: String) {
+        router.openTransactions(TransactionsRequest(view: .all, categoryId: id, month: month))
+    }
+
+    /// Plaid Link arrives on iPhone with Accounts (I5).
+    func linkBank() { toasts.show(Self.plaidLater) }
+    func fix(_ id: String) { toasts.show(Self.plaidLater) }
+    static let plaidLater = "Linking and fixing banks comes to iPhone soon. Use the Android app or the website for now."
+
+    func openRecent() {
+        let pager = recentPager ?? repos.transactions.pager(filter: TransactionFilter(month: nil, from: nil, to: nil, categoryId: nil, accountId: nil, labelId: nil, needsReview: nil, pending: nil, search: nil, overviewOnly: true, pageSize: 50))
+        recentPager = pager
+        update { $0.recent = RecentSheetState() }
+        Task { try? await pager.refresh() }
+        Task { [repos] in _ = try? await repos.labels.refresh() }
+        recentTask?.cancel()
+        recentTask = Task { [weak self] in
+            await pager.state.observe { [weak self] page in
+                guard let self, self.local.recent != nil else { return }
+                let cats = (self.repos.categories.categories.value.value as? [QsCategory]) ?? []
+                let labels = (self.repos.labels.labels.value.value as? [QsLabel]) ?? []
+                let days = OverviewRowsKt.recentDayRows(items: page.items, categories: cats, labels: labels, today: self.repos.clock.today())
+                self.update {
+                    $0.recent = RecentSheetState(days: days, loading: !page.loaded && page.error == nil, error: page.loaded ? nil : page.error?.readMessage)
+                }
+            }
+        }
+    }
+
+    func closeRecent() {
+        recentTask?.cancel()
+        update { $0.recent = nil }
+    }
+}

@@ -147,3 +147,76 @@ func waitUntil(timeout: TimeInterval = 3, _ condition: @MainActor () -> Bool, fi
         try await Task.sleep(for: .milliseconds(20))
     }
 }
+
+/// I3: Overview against FakeBackend (sample November 2026, a re-auth bank).
+@MainActor
+final class OverviewTests: XCTestCase {
+    private var app: AppContainer!
+    private var model: OverviewModel!
+    private var run: Task<Void, Never>?
+
+    override func setUp() async throws {
+        app = AppContainer.fake()
+        model = OverviewModel(app: app)
+        let m = model!
+        run = Task { await m.run() }
+        try await waitUntil { m.state.summary != nil }
+    }
+
+    override func tearDown() async throws { run?.cancel() }
+
+    func testMapsTheMonthFromSharedDisplay() {
+        let s = model.state
+        XCTAssertEqual(s.monthLabel, "Nov 2026")
+        XCTAssertEqual(s.summary?.monthName, "November")
+        XCTAssertEqual(s.topCategories.count, 4)
+        XCTAssertEqual(s.spentLink?.opensReview, true)
+        XCTAssertFalse(s.reauth.isEmpty, "the sample re-auth bank is pinned first")
+        XCTAssertEqual(s.connections.first?.state, .needsReauth)
+    }
+
+    func testReviewLinkOpensTransactionsNeedsReviewForTheMonth() throws {
+        model.openSpentLink()
+        XCTAssertEqual(app.router.tab, .transactions)
+        let r = try XCTUnwrap(app.router.transactionsRequest)
+        XCTAssertEqual(r.view, .needsReview)
+        XCTAssertEqual(r.month.map { Formatters.shared.monthShort(ym: $0) }, "Nov 2026")
+    }
+
+    func testCategoryRowOpensItsTransactions() throws {
+        let id = try XCTUnwrap(model.state.topCategories.first?.categoryId)
+        model.openCategory(id)
+        XCTAssertEqual(app.router.transactionsRequest?.categoryId, id)
+        XCTAssertEqual(app.router.transactionsRequest?.view, .all)
+    }
+
+    func testBanksSummaryOpenIsRememberedOnThisDevice() {
+        XCTAssertFalse(model.state.banksExpanded)
+        model.toggleBanks()
+        XCTAssertTrue(model.state.banksExpanded)
+        XCTAssertTrue(app.prefs.banksExpanded("overview"))
+        XCTAssertTrue(OverviewModel(app: app).state.banksExpanded)
+    }
+
+    func testPickingAMonthLoadsIt() async throws {
+        let october = try XCTUnwrap(model.state.monthOptions.first { $0.title == "October 2026" })
+        model.pickMonth(october.month)
+        XCTAssertEqual(model.state.monthLabel, "Oct 2026")
+        XCTAssertNil(model.state.spentLink.flatMap { $0.opensReview ? nil : $0 }, "past months never offer Recent")
+    }
+
+    func testRecentSheetGroupsTheLastDays() async throws {
+        model.openRecent()
+        let m = model!
+        try await waitUntil { m.state.recent?.loading == false }
+        XCTAssertFalse(m.state.recent?.days.isEmpty ?? true)
+        m.closeRecent()
+        XCTAssertNil(m.state.recent)
+    }
+
+    func testPullToSyncShowsTheResult() async {
+        await model.sync()
+        XCTAssertFalse(model.state.syncing)
+        XCTAssertNotNil(app.toasts.message)
+    }
+}

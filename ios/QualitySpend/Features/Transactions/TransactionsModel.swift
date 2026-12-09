@@ -199,6 +199,18 @@ final class TransactionsModel {
         setFilters { $0.dates = dates }
     }
 
+    /// Another tab's hand-off: that view, category and month, nothing else.
+    func open(_ r: TransactionsRequest) {
+        searchTask?.cancel()
+        state.searchText = ""
+        state.sheet = nil
+        setFilters {
+            $0 = TxnChoice(view: r.view)
+            $0.categoryId = r.categoryId
+            $0.dates = r.month.map { DateFilterInMonth(month: $0) }
+        }
+    }
+
     func clearFilters() {
         searchTask?.cancel()
         state.searchText = ""

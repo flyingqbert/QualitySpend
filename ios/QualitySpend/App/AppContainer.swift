@@ -8,6 +8,7 @@ final class AppContainer {
     let prefs: AppPreferences
     let auth: AuthManager
     let toasts = ToastCenter()
+    let router = AppRouter()
     private(set) var repos: SharedRepositories
     private(set) var session: SessionController
     private(set) var shell: AppShellModel
