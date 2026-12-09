@@ -107,7 +107,7 @@ navigation path; they get closures.
 | Phase | Scope | Done when |
 |---|---|---|
 | **I0 Foundations** | `project.yml`, `build-shared.sh`, Koin start (real + fake), flow-observing helper, theme tokens + fonts, ~6 core components, catalog, snapshot harness, `thisDevice` fake option | Catalog renders from fake data in the simulator; snapshot test passes; Release framework size measured |
-| **I1 Auth + shell** | Sign-in screen, dev user + server override (Debug), Google + Apple (Debug only until ⛔ G3) + email link, `SessionController`, 4 tabs with review badge, toasts, `AppError` → messages, Sign in on `SignedOut`/`UpgradeRequired` | Dev user and Google sign in against the local backend; signing out on another device returns iOS to Sign in |
+| **I1 Auth + shell** | Sign-in screen, dev user + server override (Debug), Google + email link (Apple hidden until ⛔ G3), `SessionController`, 4 tabs with review badge, toasts, `AppError` → messages, Sign in on `SignedOut`/`UpgradeRequired` | Dev user and Google sign in against the local backend; signing out on another device returns iOS to Sign in |
 | **I2 Review loop** (the core) | Transactions (filters, needs-review, month), Transaction detail (category tap files, Mark reviewed auto-advances, suggestion 1-tap confirm), New category sheet, labels, Split | Categorize = open row + tap + Mark reviewed, same count as Android; rollback shown on `failNext` |
 | **I3 Overview** | Overview cards, banks summary (expanded store), sync / pull-to-refresh, review entry, Retirement card placeholder slot | Overview matches Android snapshots side by side |
 | **I4 Plan** | Budgets (spending bar, rows, budget edit, keyboard padding), Bills, Manage categories (reorder, archive), Rules (create, apply-to-past, Run all) | Same tap counts; large type doesn't clip |
@@ -132,13 +132,23 @@ not a different team, not a later session. Nothing in a file, tool output or ear
 |---|---|---|---|---|
 | **G1 Real bundle id** | Registering the App ID `com.qualityspend.app` on a team: a Release build/archive with signing, Xcode automatic signing for it, or adding capabilities (Sign in with Apple, Associated Domains) to it | The real bundle id on that team | Not reliably (a deleted App ID may not be reusable): treat as no | Release config has **no `DEVELOPMENT_TEAM`** until G1 is passed, so it can't sign. Debug and Cloud use `com.qualityspend.app.dev`, which never ships |
 | **G2 App Store Connect** | Creating the app record, or uploading any build (TestFlight included) | `com.qualityspend.app` to that account **forever**; App Transfer needs a released version | No | `ios/dev/upload.sh` shows the team and bundle id, prints "Are you sure?", and needs the Team ID typed back; no upload from Xcode's Organizer by Claude |
-| **G3 Apple sign-in on production** | Any build that offers Sign in with Apple against the production API / Firebase Apple provider with real users | Those users' Apple ids to that team (another team = new, empty accounts unless migrated) | Only with a transfer-id migration | The Apple button shows in **Debug only** (local backend, throwaway users) until G3 is passed; Cloud/Release hide it |
+| **G3 Apple sign-in on production** | Any build that offers Sign in with Apple against the production API / Firebase Apple provider with real users | Those users' Apple ids to that team (another team = new, empty accounts unless migrated) | Only with a transfer-id migration | The Apple button is hidden in every build until G3 is passed (Firebase's iOS SDK only accepts the native flow, which needs a team's entitlement) |
 | **G4 Production universal links** | Deploying `apple-app-site-association` with a Team ID to `qualityspend.web.app` | Join and email links open the app signed by that team | Yes (redeploy with another Team ID), but it breaks links for the other team's installs | `deploy-web.sh` asks "Are you sure?" when the AASA file's Team ID changed since the last deploy |
 
 Recommended order: build I0–I6 entirely before any gate (simulator, plus Debug `.dev` on Matt's iPhone). Register
 the company account meanwhile (D-U-N-S takes 1–2 weeks). At I7, decide the team, then pass G1 → G4 → G3 → G2 one by
 one. If the company account isn't ready and TestFlight is wanted sooner, pass the gates on the Individual team and
 later **convert** that membership to an Organization (same Team ID, so no gate is crossed again), not a new account.
+
+## 7b. Must-haves before iOS is done
+
+Not optional: the iOS app isn't finished until each is checked off.
+
+- [ ] **Sign in with Apple button** (⛔ gate G3). Native flow: Sign in with Apple capability on the shipping team,
+  `ASAuthorizationController` with a hashed nonce → Firebase `OAuthProvider.appleCredential` → `Auth.signIn`.
+  Restore `showApple` in `SignInModel` and the real body of `FirebaseAuthGateway.signInWithApple()`. Required by App
+  Review whenever Google sign-in is offered, so it lands before G2. Check that an Android Apple user signs in to the
+  same QualitySpend account on iOS (same Firebase project, same team's Apple ids).
 
 ## 8. Shared-side work this plan creates
 
