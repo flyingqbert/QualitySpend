@@ -77,7 +77,7 @@ struct QsInkButton: View {
     var body: some View {
         QsButtonBase(
             text: text, icon: icon, size: .large, loading: loading, loadingText: loadingText,
-            container: QsColors.inverse, content: QsColors.onInverse, border: QsColors.inverse,
+            container: QsColors.inverse, content: QsColors.onInverse, border: nil,
             style: QsType.button, accessibilityLabel: accessibilityLabel, action: action
         )
     }

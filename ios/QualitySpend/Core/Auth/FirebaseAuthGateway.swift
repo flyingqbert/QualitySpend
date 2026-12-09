@@ -5,8 +5,7 @@ import UIKit
 
 /// Firebase Auth (Android `FirebaseAuthGateway`). Only made when `GoogleService-Info.plist` is bundled: see `make()`.
 ///
-/// ⛔ Lock-in gate G3 (ios/PLAN.md §7a): Apple sign-in for production users ties them to the Apple team that owns
-/// the Services ID. Until Matt passes G3, `SignInScreen` offers Apple in Debug builds only.
+/// Apple sign-in isn't wired: it needs the native flow and an Apple team (⛔ lock-in gate G3, ios/PLAN.md §7a).
 @MainActor
 final class FirebaseAuthGateway: AuthGateway {
     private let auth: Auth
@@ -48,14 +47,11 @@ final class FirebaseAuthGateway: AuthGateway {
         try await firebase { _ = try await self.auth.signIn(with: credential) }
     }
 
-    /// Firebase's web OAuth flow for "apple.com", as Android does (no Sign in with Apple entitlement, so no team yet).
+    /// Apple on iOS must be the native flow (AuthenticationServices): Firebase's iOS SDK stops the app on purpose if
+    /// asked for the web flow Android uses. The native flow needs the Sign in with Apple entitlement, so an Apple team:
+    /// ⛔ lock-in gate G3 (ios/PLAN.md §7a). Until Matt passes it, Apple isn't offered on iOS.
     func signInWithApple() async throws {
-        let provider = OAuthProvider(providerID: "apple.com")
-        provider.scopes = ["email", "name"]
-        try await firebase {
-            let credential = try await provider.credential(with: nil)
-            _ = try await self.auth.signIn(with: credential)
-        }
+        throw SignInFailure.notConfigured("Apple")
     }
 
     /// Email link sign-in, step 1: Firebase emails a one-time link that opens this app.

@@ -49,9 +49,10 @@ keys from Android's `strings_*.xml`.
 
 ## Not set up yet (needs Matt; none of it blocks I2)
 
-- **Firebase iOS app** → `ios/QualitySpend/GoogleService-Info.plist` (git-ignored) and `QS_GOOGLE_URL_SCHEME` in
-  `project.yml` = its `REVERSED_CLIENT_ID`. Until then Google / Apple / email say "isn't set up in this build yet",
-  as Android does without `google-services.json`.
+- **Firebase iOS app**: done for `com.qualityspend.app.dev` (2026-12-09). `GoogleService-Info.plist` is git-ignored;
+  each Mac needs a copy in `ios/QualitySpend/`. Without it Google / email say "isn't set up in this build yet".
 - **Universal links** (email sign-in return, join links): need Associated Domains, so a team. ⛔ See PLAN.md §7a.
-- **Apple sign-in** uses Firebase's web OAuth flow (like Android), so it needs no entitlement; it is shown in Debug
-  only until gate G3.
+- **Apple sign-in** is hidden. Firebase's iOS SDK refuses the web flow Android uses (it stops the app), so iOS needs
+  the native flow: the Sign in with Apple entitlement on a team, then `ASAuthorizationController` → Firebase
+  `OAuthProvider.appleCredential`. That ties Apple users to a team: ⛔ gate G3. App Store review requires Apple
+  whenever Google is offered, so it must land before G2.

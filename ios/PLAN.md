@@ -69,7 +69,7 @@ navigation path; they get closures.
 | Need | iOS piece | Setup outside the repo |
 |---|---|---|
 | Google sign-in | Firebase Auth + GoogleSignIn SDK | Register the iOS app in Firebase project `qualityspend` → `GoogleService-Info.plist` (git-ignored, like `google-services.json`); URL scheme from its `REVERSED_CLIENT_ID` |
-| Sign in with Apple | `AuthenticationServices` → Firebase credential | **Required by App Store review** when Google sign-in is offered. Apple Developer: capability + Services ID; Firebase: enable Apple provider. ⛔ **G1/G3**: on the real bundle id or production users, it locks the team |
+| Sign in with Apple | `AuthenticationServices` → Firebase credential (native only: Firebase's iOS SDK rejects the web flow Android uses) | **Required by App Store review** when Google sign-in is offered. Apple Developer: capability + Services ID; Firebase: enable Apple provider. ⛔ **G1/G3**: on the real bundle id or production users, it locks the team |
 | Email link sign-in | Firebase email link + universal link | `apple-app-site-association` served for the link domain (Firebase Hosting; Dynamic Links are gone, so check Firebase's current hosting-domain flow in I1) |
 | Join links | Universal link `https://qualityspend.web.app/join?code=…` | AASA file in `web/public/.well-known/` (deploy with `deploy-web.sh`); Associated Domains entitlement. ⛔ **G4** for production; before it, test on a Firebase Hosting preview channel with the `.dev` app (check this works in I5) |
 | Plaid Link | LinkKit (SPM), link + update mode | Plaid dashboard: allowed iOS bundle id / redirect URI for OAuth institutions (BCU) |

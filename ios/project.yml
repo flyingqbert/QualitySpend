@@ -49,8 +49,9 @@ targets:
         CODE_SIGN_STYLE: Automatic
         # No team anywhere until lock-in gate G1 (PLAN.md §7a): the simulator needs none.
         DEVELOPMENT_TEAM: ""
-        # Google sign-in's callback scheme: GoogleService-Info.plist's REVERSED_CLIENT_ID, once Firebase has an iOS app.
-        QS_GOOGLE_URL_SCHEME: qualityspend-google-not-configured
+        # Google sign-in's callback scheme: REVERSED_CLIENT_ID from GoogleService-Info.plist (Firebase iOS app for
+        # com.qualityspend.app.dev). Not a secret: it ships in every build. The real bundle id gets its own at gate G1.
+        QS_GOOGLE_URL_SCHEME: com.googleusercontent.apps.659389715227-the04on3e08pj6kcot3jdvpe5ssluiua
       configs:
         Debug:
           PRODUCT_BUNDLE_IDENTIFIER: com.qualityspend.app.dev

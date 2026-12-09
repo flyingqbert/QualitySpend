@@ -7,7 +7,7 @@ struct SignInUiState: Equatable {
     var message: String?
     /// Debug builds: "Continue as dev user".
     var showDevOption = false
-    /// Apple until lock-in gate G3: Debug only (ios/PLAN.md §7a).
+    /// Apple: hidden until lock-in gate G3 (native flow + team; ios/PLAN.md §7a). Snapshots still show the full layout.
     var showApple = false
     var email: EmailSheetState?
     var dev: DevSheetState?
@@ -50,12 +50,8 @@ final class SignInModel {
 
     init(app: AppContainer, signedOutMessage: String?) {
         self.app = app
-        #if DEBUG
-        let apple = true
-        #else
-        let apple = false
-        #endif
-        state = SignInUiState(message: signedOutMessage, showDevOption: app.auth.devAuthEnabled, showApple: apple)
+        // Apple needs the native flow and an Apple team (⛔ gate G3), so it stays hidden until Matt passes that gate.
+        state = SignInUiState(message: signedOutMessage, showDevOption: app.auth.devAuthEnabled, showApple: false)
     }
 
     func onAction(_ action: SignInAction) {
