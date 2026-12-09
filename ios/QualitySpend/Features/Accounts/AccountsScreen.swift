@@ -77,7 +77,7 @@ struct AccountsScreen: View {
                 switch d {
                 case .rules: RulesRoute()
                 case .categories: ManageCategoriesRoute()
-                case .family: FamilyPlaceholder()
+                case .family: FamilyRoute()
                 #if DEBUG
                 case .catalog: CatalogScreen()
                 #endif
@@ -109,18 +109,6 @@ struct AccountsScreen: View {
             } message: { Text($0.message) }
             .onChange(of: scenePhase) { _, phase in if phase != .active { model.maskAll() } }
             .onDisappear { model.maskAll() }
-    }
-}
-
-/// Family lands later in I5; the row already shows who's in it.
-private struct FamilyPlaceholder: View {
-    var body: some View {
-        ScrollView {
-            EmptyState(title: "Family is coming next", message: "Invite people and join a family from the Android app or the website for now.", icon: .people)
-                .padding(QsSpacing.gutter)
-        }
-        .qsScreenBackground()
-        .navigationTitle("Family")
     }
 }
 

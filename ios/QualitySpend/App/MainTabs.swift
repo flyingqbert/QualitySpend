@@ -40,7 +40,10 @@ struct MainTabs: View {
             }
         }
         .tint(QsColors.accent)
+        // Joined or left a family: every tab's data changed hands, so each tab starts fresh (Overview is selected).
+        .id(app.router.familyChanges)
         .task(id: ObjectIdentifier(shell)) { await shell.run() }
+        .qsSheet(item: Bindable(app.router).joinFamily) { JoinFamilyRoute(request: $0) }
     }
 
     @ViewBuilder private func root(for tab: AppTab) -> some View {

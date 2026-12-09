@@ -36,7 +36,9 @@ func snap<V: View>(
                 )
             } else {
                 // Full height at the 390pt design width (sheets, the catalog).
-                let sized = content.frame(width: 390).fixedSize(horizontal: false, vertical: true).background(QsColors.ground)
+                // `.sizeThatFits` measures without `traits`, so the type size is set on the view too: AX1 isn't cropped.
+                let sized = content.environment(\.dynamicTypeSize, look == .largeFont ? .accessibility1 : .large)
+                    .frame(width: 390).fixedSize(horizontal: false, vertical: true).background(QsColors.ground)
                 assertSnapshot(
                     of: sized, as: .image(precision: 0.995, perceptualPrecision: 0.98, layout: .sizeThatFits, traits: look.traits),
                     named: "\(name)_\(look.rawValue)", file: file, testName: testName, line: line

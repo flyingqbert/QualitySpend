@@ -145,6 +145,7 @@ struct OptionRow: View {
 /// A navigation or action row ("More categories…", "+ New category"): 48pt, optional icon, trailing value, chevron.
 struct NavigationRow: View {
     let title: String
+    var subtitle: String? = nil
     var icon: QsIcon? = nil
     var trailing: String? = nil
     var showChevron = true
@@ -159,8 +160,11 @@ struct NavigationRow: View {
         Button(action: action) {
             HStack(spacing: QsSpacing.m) {
                 if let icon { QsIconView(icon).foregroundStyle(tint ?? QsColors.muted) }
-                Text(title).qsStyle(QsType.bodyMedium).foregroundStyle(tint ?? QsColors.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).qsStyle(QsType.bodyMedium).foregroundStyle(tint ?? QsColors.ink)
+                    if let subtitle { Text(subtitle).qsStyle(QsType.caption).foregroundStyle(QsColors.muted) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if let trailing { Text(trailing).qsStyle(QsType.body).foregroundStyle(QsColors.muted) }
                 if showChevron { QsIconView(.chevronRight, size: 18).foregroundStyle(QsColors.muted) }
             }

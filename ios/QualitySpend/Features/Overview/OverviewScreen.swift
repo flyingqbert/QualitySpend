@@ -58,6 +58,7 @@ struct OverviewActions {
     var toggleBanks: () -> Void = {}
     var manageBanks: () -> Void = {}
     var linkBank: () -> Void = {}
+    var joinFamily: () -> Void = {}
     var fix: (String) -> Void = { _ in }
 
     init() {}
@@ -74,6 +75,7 @@ struct OverviewActions {
         manageBanks = m.manageBanks
         linkBank = m.linkBank
         fix = m.fix
+        joinFamily = m.joinFamily
     }
 }
 
@@ -104,7 +106,7 @@ struct OverviewContent: View {
         } else if let error = state.error {
             ErrorState(message: error, onRetry: actions.retry)
         } else if state.noConnections {
-            NoBankCard(state: state, onLink: actions.linkBank)
+            NoBankCard(state: state, onLink: actions.linkBank, onJoinFamily: actions.joinFamily)
         } else {
             if let stale = state.staleError { InlineErrorBanner(message: stale, onRetry: actions.retry) }
             // A paused connection is the most urgent thing here: first, with the fix one tap away.
@@ -316,14 +318,20 @@ struct SyncCard: View {
 private struct NoBankCard: View {
     let state: OverviewUiState
     let onLink: () -> Void
+    var onJoinFamily: () -> Void = {}
 
     var body: some View {
         if state.canManageBanks {
-            EmptyState(
-                title: "Link your bank",
-                message: "Connect your card once and transactions show up on every device.",
-                icon: .bank, actionLabel: "Link a bank account", onAction: onLink
-            )
+            VStack(spacing: QsSpacing.xs) {
+                EmptyState(
+                    title: "Link your bank",
+                    message: "Connect your card once and transactions show up on every device.",
+                    icon: .bank, actionLabel: "Link a bank account", onAction: onLink
+                )
+                if state.canJoinFamily {
+                    QsTextButton(text: "Have an invite code?", icon: .qrCode, action: onJoinFamily).frame(minHeight: QsSpacing.touchTarget)
+                }
+            }
         } else if state.isMember {
             EmptyState(title: "No bank linked yet", message: "\(state.ownerName) links banks for the family. Purchases show here once they do.", icon: .bank)
         } else {

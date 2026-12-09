@@ -17,14 +17,28 @@ struct QsTextField: View {
     var showLabel = true
     /// "$" before the text, in muted.
     var prefix: String? = nil
+    /// Rewrites the text on every edit ("kbsf3" → "KBSF-3"). A SwiftUI TextField drops keystrokes when its text is
+    /// rewritten mid-edit, so a formatted field is a UITextField that formats before the edit lands.
+    var format: ((String) -> String)? = nil
 
     @FocusState private var focused: Bool
+    /// The formatted field's focus (a UITextField, outside FocusState).
+    @State private var editing = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: QsSpacing.xs + 2) {
             if showLabel { Text(label).qsStyle(QsType.captionStrong).foregroundStyle(QsColors.ink) }
             HStack(spacing: 2) {
                 if let prefix { Text(prefix).qsStyle(QsType.body).foregroundStyle(QsColors.muted).accessibilityHidden(true) }
+                if let format {
+                    FormattingTextField(
+                        text: $text, focused: $editing, placeholder: placeholder, format: format, keyboard: keyboard,
+                        onSubmit: onSubmit
+                    )
+                    .frame(minHeight: QsSpacing.touchTarget)
+                    .accessibilityLabel(label)
+                    .accessibilityValue(error ?? "")
+                } else {
                 TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(QsColors.muted))
                     .qsStyle(QsType.body)
                     .foregroundStyle(QsColors.ink)
@@ -37,16 +51,17 @@ struct QsTextField: View {
                     .focused($focused)
                     .accessibilityLabel(label)
                     .accessibilityValue(error ?? "")
+                }
             }
             .padding(.horizontal, QsSpacing.m)
             .frame(minHeight: QsSpacing.touchTarget)
             .background(QsColors.surface, in: RoundedRectangle(cornerRadius: QsRadius.control))
             .overlay {
                 RoundedRectangle(cornerRadius: QsRadius.control)
-                    .strokeBorder(error != nil ? QsColors.ink : focused ? QsColors.accent : QsColors.hairline, lineWidth: focused || error != nil ? 2 : 1)
+                    .strokeBorder(error != nil ? QsColors.ink : focused || editing ? QsColors.accent : QsColors.hairline, lineWidth: focused || editing || error != nil ? 2 : 1)
             }
             .contentShape(Rectangle())
-            .onTapGesture { focused = true }
+            .onTapGesture { if format != nil { editing = true } else { focused = true } }
             if let error { FieldError(text: error) }
         }
     }
@@ -64,5 +79,73 @@ struct FieldError: View {
         }
         .foregroundStyle(QsColors.ink)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// QsTextField's formatted mode: a UITextField that applies `format` inside the edit, caret at the end. Codes only
+/// (no autocorrect, all caps), Inter 15 scaled with Dynamic Type.
+private struct FormattingTextField: UIViewRepresentable {
+    @Binding var text: String
+    @Binding var focused: Bool
+    let placeholder: String
+    let format: (String) -> String
+    let keyboard: UIKeyboardType
+    let onSubmit: () -> Void
+
+    func makeUIView(context: Context) -> UITextField {
+        let field = UITextField()
+        let base = UIFont(name: "Inter-Regular", size: 15) ?? .systemFont(ofSize: 15)
+        field.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: base)
+        field.adjustsFontForContentSizeCategory = true
+        field.textColor = UIColor(QsColors.ink)
+        field.attributedPlaceholder = NSAttributedString(string: placeholder, attributes: [.foregroundColor: UIColor(QsColors.muted)])
+        field.keyboardType = keyboard
+        field.autocapitalizationType = .allCharacters
+        field.autocorrectionType = .no
+        field.spellCheckingType = .no
+        field.returnKeyType = .done
+        field.delegate = context.coordinator
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        return field
+    }
+
+    func updateUIView(_ field: UITextField, context: Context) {
+        context.coordinator.parent = self
+        if field.text != text { field.text = text }
+        if focused, !field.isFirstResponder { DispatchQueue.main.async { field.becomeFirstResponder() } }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
+
+    @MainActor
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        var parent: FormattingTextField
+
+        init(parent: FormattingTextField) { self.parent = parent }
+
+        func textField(_ field: UITextField, shouldChangeCharactersIn range: NSRange, replacementString string: String) -> Bool {
+            let current = field.text ?? ""
+            guard let r = Range(range, in: current) else { return false }
+            var next = parent.format(current.replacingCharacters(in: r, with: string))
+            // Deleting just the dash would put it straight back: delete the character before it too.
+            if string.isEmpty, next == current, range.location > 0 {
+                let shorter = String(current.prefix(max(0, range.location - 1)))
+                next = parent.format(shorter + current.dropFirst(range.location + range.length))
+            }
+            field.text = next
+            let end = field.endOfDocument
+            field.selectedTextRange = field.textRange(from: end, to: end)
+            if parent.text != next { parent.text = next }
+            return false
+        }
+
+        func textFieldDidBeginEditing(_ field: UITextField) { if !parent.focused { parent.focused = true } }
+        func textFieldDidEndEditing(_ field: UITextField) { if parent.focused { parent.focused = false } }
+
+        func textFieldShouldReturn(_ field: UITextField) -> Bool {
+            parent.onSubmit()
+            return true
+        }
     }
 }

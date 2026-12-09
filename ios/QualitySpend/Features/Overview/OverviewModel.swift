@@ -183,6 +183,7 @@ final class OverviewModel {
     }
 
     func openAccounts() { router.tab = .accounts }
+    func joinFamily() { router.openJoinFamily() }
     func openBudgets() { router.tab = .budgets }
 
     /// The Spent card's link: Transactions › Needs review for this month, or the recent sheet.

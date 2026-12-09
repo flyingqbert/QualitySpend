@@ -26,6 +26,9 @@
 	<string>$(QS_API_BASE_URL)</string>
 	<key>QSDevAuth</key>
 	<string>$(QS_DEV_AUTH)</string>
+	<!-- Join a family: scans the invite QR code. -->
+	<key>NSCameraUsageDescription</key>
+	<string>QualitySpend uses the camera only to scan a family invite QR code.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<!-- localhost / .local only (the Debug backend). Everything else stays HTTPS. -->
