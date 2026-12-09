@@ -45,12 +45,30 @@ export function WithdrawalFixBox({ fix, onFix }: { fix: RetirementWithdrawalFix;
 /** Salary, what the person puts in, the employer match (and its cap) and a pension, with the live yearly sum. */
 export function PayFields({ form, summary, onChange }: { form: RetirementPayForm; summary: string | null; onChange: (f: RetirementPayForm) => void }) {
   // At 0% "Puts in" the match adds nothing: its two fields are off, with the reason under the first.
-  const match = payMatchApplies(form.contributionText);
+  const match = payMatchApplies(form);
+  const amount = form.contributionKind === "amount";
   return (
     <div className={styles.payFields}>
       <MoneyField label={W.salary} value={form.salaryText} onValueChange={(t) => onChange({ ...form, salaryText: t, salaryError: null })} error={form.salaryError ?? undefined} />
       <div className={styles.percentRows}>
-        <PercentRow title={W.putsIn} sub={W.ofPay} value={form.contributionText} error={form.contributionError} onChange={(t) => onChange({ ...form, contributionText: t, contributionError: null })} />
+        {/* "Puts in": a percent of pay or a set amount each month; switching keeps what the other field had. */}
+        <div className={styles.putsIn}>
+          {amount ? (
+            <PercentRow title={W.putsIn} sub={W.aMonth} unit="dollars" value={form.contributionAmountText} error={form.contributionError} onChange={(t) => onChange({ ...form, contributionAmountText: t, contributionError: null })} />
+          ) : (
+            <PercentRow title={W.putsIn} sub={W.ofPay} value={form.contributionText} error={form.contributionError} onChange={(t) => onChange({ ...form, contributionText: t, contributionError: null })} />
+          )}
+          <div className={styles.chips} role="group" aria-label={W.putsInAs}>
+            {(["percent", "amount"] as const).map((kind) => (
+              <FilterChip
+                key={kind}
+                label={kind === "percent" ? W.putsInPercent : W.putsInAmount}
+                selected={form.contributionKind === kind}
+                onClick={() => form.contributionKind !== kind && onChange({ ...form, contributionKind: kind, contributionError: null })}
+              />
+            ))}
+          </div>
+        </div>
         <PercentRow
           title={W.employerAdds}
           sub={W.ofContribution}
@@ -86,10 +104,13 @@ function PercentRow({
   error,
   disabledNote = null,
   showNote = true,
+  unit = "percent",
   onChange,
 }: {
   title: string;
   sub: string;
+  /** "%" after the field, or "$" inside a wider one. */
+  unit?: "percent" | "dollars";
   value: string;
   error: string | null;
   /** Why the field is off (it is while this is set); shown under it unless [showNote] is false (said once for a pair). */
@@ -108,21 +129,24 @@ function PercentRow({
           <span className={styles.percentSub}>{sub}</span>
         </span>
         <TextField
-          label={`${title}, ${sub}, percent`}
+          label={unit === "dollars" ? `${title}, dollars ${sub}` : `${title}, ${sub}, percent`}
           hideLabel
+          prefix={unit === "dollars" ? "$" : undefined}
           value={value}
           onValueChange={onChange}
           numeric
           inputMode="decimal"
           autoComplete="off"
-          className={styles.percentField}
+          className={unit === "dollars" ? styles.amountField : styles.percentField}
           disabled={disabled}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
         />
-        <span className={styles.percentSign} aria-hidden="true">
-          %
-        </span>
+        {unit === "percent" ? (
+          <span className={styles.percentSign} aria-hidden="true">
+            %
+          </span>
+        ) : null}
       </div>
       {error ? <FieldError id={`${id}-err`}>{error}</FieldError> : null}
       {disabled ? (

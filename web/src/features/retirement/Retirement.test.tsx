@@ -243,6 +243,29 @@ describe("Pay editor", () => {
     expect(adds).toHaveValue("50");
   });
 
+  it("Puts in switches between % of pay and $ a month, keeping what each had", async () => {
+    render(<Pay initial={payForm({ salaryText: "90,000", contributionText: "4", matchText: "50", matchUpToText: "6" })} />);
+    const user = userEvent.setup();
+    const percentChip = screen.getByRole("button", { name: "% of pay" });
+    const amountChip = screen.getByRole("button", { name: "$ a month" });
+    expect(percentChip).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("textbox", { name: "Puts in, of pay, percent" })).toHaveValue("4");
+
+    await user.click(amountChip);
+    expect(amountChip).toHaveAttribute("aria-pressed", "true");
+    const dollars = screen.getByRole("textbox", { name: "Puts in, dollars a month" });
+    expect(dollars).toHaveValue("");
+    // $0 a month: the match has nothing to match.
+    expect(screen.getByRole("textbox", { name: /^Employer adds/ })).toBeDisabled();
+    await user.type(dollars, "500");
+    expect(screen.getByRole("textbox", { name: /^Employer adds/ })).toBeEnabled();
+
+    await user.click(percentChip);
+    expect(screen.getByRole("textbox", { name: "Puts in, of pay, percent" })).toHaveValue("4");
+    await user.click(amountChip);
+    expect(screen.getByRole("textbox", { name: "Puts in, dollars a month" })).toHaveValue("500");
+  });
+
   it("a contribution that isn't a valid percent yet leaves the match on", () => {
     render(<Pay initial={payForm({ contributionText: "abc" })} />);
     expect(screen.getByRole("textbox", { name: /^Employer adds/ })).toBeEnabled();

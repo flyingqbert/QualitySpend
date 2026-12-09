@@ -170,6 +170,7 @@ object RetirementGolden {
         put("YEARS_PRESETS", buildJsonArray { RetirementInput.YEARS_PRESETS.forEach { add(JsonPrimitive(it)) } })
         put("TAX_PRESETS_BP", buildJsonArray { RetirementScreenDisplay.TAX_PRESETS_BP.forEach { add(JsonPrimitive(it)) } })
         put("AMOUNT_PROBLEM", RetirementInput.AMOUNT_PROBLEM)
+        put("MONTHLY_PROBLEM", RetirementInput.MONTHLY_PROBLEM)
         put("BIRTH_PROBLEM", RetirementInput.BIRTH_PROBLEM)
         put("WIZARD_STEP_COUNT", RetirementWizardStep.COUNT)
         put("WIZARD_START", answers(RetirementWizardAnswers()))
@@ -315,6 +316,7 @@ object RetirementGolden {
                     put("payForm", buildJsonObject {
                         put("salaryText", form.salaryText); put("contributionText", form.contributionText); put("matchText", form.matchText)
                         put("matchUpToText", form.matchUpToText); put("pensionText", form.pensionText)
+                        put("contributionKind", form.contributionKind.wire); put("contributionAmountText", form.contributionAmountText)
                     })
                     put("balanceText", RetirementInput.amountText(p.balance))
                     // The delete dialog: what the household's "spend it down" is without this person (null: the last one).
@@ -493,6 +495,7 @@ object RetirementGolden {
             put("matchUpToText", f.matchUpToText); put("pensionText", f.pensionText)
             put("salaryError", f.salaryError); put("contributionError", f.contributionError); put("matchError", f.matchError)
             put("matchUpToError", f.matchUpToError); put("pensionError", f.pensionError)
+            put("contributionKind", f.contributionKind.wire); put("contributionAmountText", f.contributionAmountText)
         })
     }
 
@@ -504,6 +507,7 @@ object RetirementGolden {
             put("matchUpToText", a.pay.matchUpToText); put("pensionText", a.pay.pensionText)
             put("salaryError", a.pay.salaryError); put("contributionError", a.pay.contributionError); put("matchError", a.pay.matchError)
             put("matchUpToError", a.pay.matchUpToError); put("pensionError", a.pay.pensionError)
+            put("contributionKind", a.pay.contributionKind.wire); put("contributionAmountText", a.pay.contributionAmountText)
         })
         put("balanceText", a.balanceText); put("balanceError", a.balanceError); put("stop", a.stop?.toString())
         put("withdrawalAge", a.withdrawalAge); put("withdrawalAgeSet", a.withdrawalAgeSet); put("years", a.years)
@@ -514,7 +518,8 @@ object RetirementGolden {
         val scripts = listOf(
             "Kelly, every check" to listOf(
                 next, name("Kelly"), next, pickBirth(YearMonth(1981, 7)), next,
-                pay(RetirementPayForm("", "4", "75", "4", "0")), next, pay(kellyPay), next,
+                pay(RetirementPayForm("", "4", "75", "4", "0")), next,
+                pay(kellyPay.copy(contributionKind = ContributionKind.Amount, contributionAmountText = "500")), pay(kellyPay), next,
                 balance("abc"), next, balance("416,672.81"), next,
                 pickStop(YearMonth(2043, 7)), next, fix, pickStop(YearMonth(2037, 7)), age(-1), age(-1), next,
                 years(35), years(0), years(99), years(40), next,

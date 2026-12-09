@@ -30,6 +30,7 @@ import {
   stopShownYear,
   taxChoices,
   balanceUpdatedText,
+  payChanges,
   validatePay,
   withdrawalAgeStepper,
   withdrawalFix,
@@ -296,7 +297,10 @@ export function RetirementSheets({
         if (!values) return onSheet({ ...sheet, form });
         close();
         const change: PersonChange = {};
-        for (const k of ["salaryCents", "contributionBp", "matchBp", "matchUpToBp", "pensionBp"] as const) if (values[k] !== person[k]) change[k] = values[k];
+        const next = payChanges(values, person);
+        for (const k of ["salaryCents", "contributionKind", "contributionBp", "contributionMonthlyCents", "matchBp", "matchUpToBp", "pensionBp"] as const) {
+          if (next[k] !== person[k]) (change as Record<string, unknown>)[k] = next[k];
+        }
         if (Object.keys(change).length) save(person.id, change);
       };
       return (

@@ -141,6 +141,22 @@ for (const mode of MODES) {
       await expect(pay.getByText("Match applies once you put something in", { exact: true })).toHaveCount(0);
     });
 
+    test("Kelly's pay as $ a month: the chip switches the field, Save sends the kind and amount", async ({ page }, info) => {
+      const sent = await open(page, "/retirement/", mode);
+      const d = await settingsOf(page, "Kelly");
+      await d.getByRole("button", { name: /^Pay and contributions/ }).click();
+      const pay = page.getByRole("dialog", { name: "Pay and contributions" });
+      await pay.getByRole("button", { name: "$ a month" }).click();
+      await expect(pay.getByRole("button", { name: "$ a month" })).toHaveAttribute("aria-pressed", "true");
+      await pay.getByRole("textbox", { name: "Puts in, dollars a month" }).fill("500");
+      await expect(pay.getByText("$9,088 a year goes in: $6,000 contribution + $3,088 match.")).toBeVisible();
+      await checkPart(page, pay, `retirement-pay-amount-${info.project.name}-${mode.name}.png`);
+      await pay.getByRole("button", { name: "Save" }).click();
+      await expect
+        .poll(() => sent.filter((s) => s.method === "PATCH" && s.path === "/v1/retirement/people/person-kelly").map((s) => s.body))
+        .toEqual([{ contributionKind: "amount", contributionMonthlyCents: 50_000 }]);
+    });
+
     test("the tax rate", async ({ page }, info) => {
       const sent = await open(page, "/retirement/", mode);
       await dock(page).getByRole("button", { name: full.income.taxLinkDescription }).click();

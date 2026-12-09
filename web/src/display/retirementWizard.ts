@@ -88,6 +88,8 @@ export function wizardDraft(a: WizardAnswers, today: string): RetirementDraftLik
     birthMonth: a.birth,
     salaryCents: pay?.salaryCents ?? 0,
     contributionBp: pay?.contributionBp ?? 0,
+    contributionKind: a.pay.contributionKind,
+    contributionMonthlyCents: pay?.contributionMonthlyCents ?? 0,
     matchBp: pay?.matchBp ?? 0,
     matchUpToBp: pay?.matchUpToBp ?? 0,
     pensionBp: pay?.pensionBp ?? 0,
