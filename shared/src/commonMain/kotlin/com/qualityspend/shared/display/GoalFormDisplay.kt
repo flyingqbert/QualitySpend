@@ -174,7 +174,9 @@ data class GoalFormInput(
 }
 
 /** [GoalFormInput.check]: each field's problem (in form order), and the draft to save when there are none. */
-data class GoalFormCheck(val problems: Map<GoalFormField, GoalFormProblem>, val draft: GoalDraft?)
+data class GoalFormCheck(val problems: Map<GoalFormField, GoalFormProblem>, val draft: GoalDraft?) {
+    fun problem(field: GoalFormField): GoalFormProblem? = problems[field]
+}
 
 private fun amountFormProblem(text: String, missing: GoalFormProblem, tooLarge: GoalFormProblem): GoalFormProblem? =
     when (GoalInput.amountProblem(text)) {

@@ -21,6 +21,9 @@ struct OverviewUiState {
     var summary: MonthSummaryModel?
     var spentLink: SpentCardLink?
     var topCategories: [BudgetRowModel] = []
+    /// The Saving card (current month only): goals that hold money, and "$1,240 saved of $8,000". Empty hides the card.
+    var goals: [GoalRow] = []
+    var savingTotal: String?
     /// Every bank, re-auth first.
     var connections: [SyncRowModel] = []
     /// 2+ banks: one summary header; nil = today's rows.
@@ -46,7 +49,7 @@ struct OverviewUiState {
     /// Pure mapper (Android `overviewUiState`); `local` carries the screen's own bits.
     static func map(
         source: Loadable<Overview>, month: Kotlinx_datetimeYearMonth, today: Kotlinx_datetimeLocalDate, now: KotlinInstant,
-        me: Me?, local: OverviewUiState
+        me: Me?, goals: [SavingsGoal]? = nil, local: OverviewUiState
     ) -> OverviewUiState {
         var s = local
         let o = source.value
@@ -68,8 +71,14 @@ struct OverviewUiState {
             s.summary = nil
             s.connections = []
             s.banks = nil
+            s.goals = []
+            s.savingTotal = nil
             return s
         }
+        // Once the goals repository has loaded (a goal sheet opened here or on Budgets), its goals win, so edits show at once.
+        let saving = o.savingSummary(live: goals)
+        s.goals = s.isCurrentMonth ? GoalsRowsKt.activeGoalRows(goals: saving.goals, today: today, accounts: o.connections.flatMap(\.accounts)) : []
+        s.savingTotal = s.isCurrentMonth ? saving.totalText() : nil
         s.summary = o.budget.monthSummary(month: month, today: today)
         s.spentLink = OverviewDisplay.shared.spentCardLink(needsReviewCount: o.needsReviewCount, isCurrentMonth: s.isCurrentMonth)
         s.topCategories = o.budget.topCategories(n: 4).map { $0.toOverviewRow() }
@@ -92,6 +101,7 @@ final class OverviewModel {
     private var month: Kotlinx_datetimeYearMonth
     private var source: Loadable<Overview>
     private var me: Me?
+    private var goals: [SavingsGoal]?
     private var local = OverviewUiState()
     private var overviewTask: Task<Void, Never>?
     private var recentTask: Task<Void, Never>?
@@ -115,10 +125,15 @@ final class OverviewModel {
         observeMonth(refresh: true)
         if me == nil { Task { [repos] in _ = try? await repos.session.refreshMe() } }
         Task { [repos] in _ = try? await repos.categories.refresh() }
-        await repos.session.me.observe { [weak self] in
+        async let m: Void = repos.session.me.observe { [weak self] in
             self?.me = $0.value
             self?.remap()
         }
+        async let g: Void = repos.goals.goals.observe { [weak self] in
+            self?.goals = $0.value as? [SavingsGoal]
+            self?.remap()
+        }
+        _ = await (m, g)
         overviewTask?.cancel()
         recentTask?.cancel()
     }
@@ -137,7 +152,7 @@ final class OverviewModel {
     }
 
     private func remap() {
-        state = OverviewUiState.map(source: source, month: month, today: repos.clock.today(), now: repos.clock.now(), me: me, local: local)
+        state = OverviewUiState.map(source: source, month: month, today: repos.clock.today(), now: repos.clock.now(), me: me, goals: goals, local: local)
     }
 
     private func update(_ change: (inout OverviewUiState) -> Void) {
@@ -154,6 +169,8 @@ final class OverviewModel {
         update { $0.syncing = true }
         let r = try? await repos.connections.syncAll()
         _ = try? await repos.overview.refresh(month: month)
+        // A sync also sets savings contributions aside; loaded goals win over the Overview's, so refresh them too.
+        if goals != nil { _ = try? await repos.goals.refresh() }
         update { $0.syncing = false }
         toasts.show(TransactionsModel.syncMessage(r))
     }
@@ -185,6 +202,7 @@ final class OverviewModel {
     func openAccounts() { router.tab = .accounts }
     func joinFamily() { router.openJoinFamily() }
     func openBudgets() { router.tab = .budgets }
+    func openSaving() { router.openBudgets(.saving) }
 
     /// The Spent card's link: Transactions › Needs review for this month, or the recent sheet.
     func openSpentLink() {

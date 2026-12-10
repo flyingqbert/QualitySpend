@@ -7,6 +7,8 @@ struct QsTextField: View {
     @Binding var text: String
     var placeholder = ""
     var error: String? = nil
+    /// Off: only the border shows the error (an inline field whose group prints it below).
+    var showErrorText = true
     var keyboard: UIKeyboardType = .default
     var contentType: UITextContentType? = nil
     var autocapitalization: TextInputAutocapitalization = .sentences
@@ -64,7 +66,7 @@ struct QsTextField: View {
             }
             .contentShape(Rectangle())
             .onTapGesture { if format != nil { editing = true } else { focused = true } }
-            if let error { FieldError(text: error) }
+            if let error, showErrorText { FieldError(text: error) }
         }
         .onChange(of: focused || editing) { _, on in onFocusChange(on) }
     }
@@ -82,6 +84,40 @@ struct FieldError: View {
         }
         .foregroundStyle(QsColors.ink)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A field that opens a picker (Android `QsSelectField`): label, the picked value (or a muted prompt) and a chevron.
+struct QsSelectField: View {
+    let label: String
+    let value: String
+    /// Nothing picked yet: `value` is the prompt.
+    var placeholder = false
+    var error: String? = nil
+    let action: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: QsSpacing.xs + 2) {
+            Text(label).qsStyle(QsType.captionStrong).foregroundStyle(QsColors.ink).accessibilityHidden(true)
+            Button(action: action) {
+                HStack(spacing: QsSpacing.s) {
+                    Text(value).qsStyle(QsType.body).foregroundStyle(placeholder ? QsColors.muted : QsColors.ink)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    QsIconView(.chevronDown, size: 18).foregroundStyle(QsColors.muted)
+                }
+                .padding(.horizontal, QsSpacing.m)
+                .frame(minHeight: QsSpacing.touchTarget)
+                .background(QsColors.surface, in: RoundedRectangle(cornerRadius: QsRadius.control))
+                .overlay {
+                    RoundedRectangle(cornerRadius: QsRadius.control)
+                        .strokeBorder(error != nil ? QsColors.ink : QsColors.hairline, lineWidth: error != nil ? 2 : 1)
+                }
+            }
+            .buttonStyle(QsPressStyle())
+            .accessibilityLabel("\(label), \(value)")
+            if let error { FieldError(text: error) }
+        }
     }
 }
 

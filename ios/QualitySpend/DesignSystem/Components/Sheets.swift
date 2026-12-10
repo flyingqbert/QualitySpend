@@ -66,6 +66,7 @@ extension View {
 private struct SizedSheet<Content: View>: View {
     @ViewBuilder let content: Content
     @State private var height: CGFloat = 320
+    @Environment(AppContainer.self) private var app: AppContainer?
 
     var body: some View {
         ScrollView {
@@ -77,9 +78,19 @@ private struct SizedSheet<Content: View>: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .scrollBounceBehavior(.basedOnSize)
+        // The app's message host is under the sheet: a failed save shows here too.
+        .modifier(SheetToasts(toasts: app?.toasts))
         .presentationDetents([.height(height)])
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(QsRadius.sheet)
         .presentationBackground(QsColors.ground)
+    }
+}
+
+private struct SheetToasts: ViewModifier {
+    let toasts: ToastCenter?
+
+    func body(content: Content) -> some View {
+        if let toasts { content.qsToasts(toasts) } else { content }
     }
 }

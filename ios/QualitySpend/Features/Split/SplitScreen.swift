@@ -252,6 +252,7 @@ struct SplitScreen: View {
                     .padding(.vertical, QsSpacing.m)
                     .background(QsColors.surface)
                     .overlay(alignment: .top) { QsDivider() }
+                    .qsToastsStayAbove()
             }
         }
         .sheet(isPresented: Binding(get: { model.pickerFor != nil }, set: { if !$0 { model.pickerFor = nil } })) {

@@ -39,8 +39,10 @@ struct TransactionDetailUiState {
     /// ("Household", "$38.20"); empty when not split.
     var splitLines: [(name: String, amount: String)] = []
     var note = ""
-    /// "Paid from Couch" and its amount, when paid from a savings goal (changing it arrives with Goals, phase I6).
-    var paidFrom: (title: String, amount: String, accessibility: String)?
+    /// "Paid from Couch" and its amount, when paid from a savings goal. `pending`: still saving, so it can't be removed yet.
+    var paidFrom: (title: String, goalName: String, amount: String, accessibility: String, pending: Bool)?
+    /// Goals that hold money ("Couch", "$1,700 saved"), while this purchase can be paid from one; empty hides the row.
+    var goalOptions: [PickOption<String>] = []
     /// "Always categorize Chipotle as Dining out" (nil when split).
     var ruleText: String?
     var alwaysRule = false
@@ -62,6 +64,7 @@ struct TransactionDetailUiState {
         accounts: [Account],
         budget: BudgetMonth?,
         usage: [String: KotlinInt],
+        goals: [SavingsGoal] = [],
         noteDraft: String?,
         alwaysRule: Bool,
         loadError: String?
@@ -95,8 +98,9 @@ struct TransactionDetailUiState {
         s.splitLines = t.splits.map { (names[$0.categoryId] ?? QsCategory.companion.UNCATEGORIZED_NAME, Formatters.shared.money(cents: $0.amount)) }
         s.note = noteDraft ?? t.note ?? ""
         if let p = t.paidFromGoal {
-            let amount = Formatters.shared.money(cents: p.amount)
-            s.paidFrom = ("Paid from \(p.goalName)", amount, "Paid from \(p.goalName), \(amount) from savings, left out of budgets")
+            s.paidFrom = (p.text, p.goalName, p.amountText, p.accessibilityText, p.isPending)
+        } else if t.canPayFromSavings {
+            s.goalOptions = goals.filter(\.canPayFrom).map { PickOption(id: $0.id, key: $0.id, name: $0.name, subtitle: $0.pickerSubtitle(purchase: t.amount)) }
         }
         s.ruleText = t.isSplit ? nil : categoryName.map { "Always categorize \(t.merchant) as \($0)" } ?? "Always use the category I pick for \(t.merchant)"
         s.remainingAfter = t.needsReview ? max(queueCount - 1, 0) : 0
@@ -118,6 +122,10 @@ final class TransactionDetailModel {
     var newCategory: NewCategoryForm?
     /// Non-nil = the New label sheet is open with this text.
     var newLabel: String?
+    /// "Pay from a goal" is open.
+    var goalPickerOpen = false
+    /// Paid from a reached goal with money left: keep it, or take it out.
+    private(set) var moneyLeft: (goalId: String, text: MoneyLeftDisplay)?
 
     private(set) var currentId: String
     private let repos: SharedRepositories
@@ -126,6 +134,7 @@ final class TransactionDetailModel {
     private var categoryList: [QsCategory] = []
     private var labelList: [QsLabel] = []
     private var accountList: [Account] = []
+    private var goalList: [SavingsGoal] = []
     private var queueCount = 0
     private var budget: BudgetMonth?
     private var usage: [String: KotlinInt] = [:]
@@ -168,10 +177,77 @@ final class TransactionDetailModel {
             self?.remap()
         }
         async let q: Void = repos.transactions.reviewQueue.observe { [weak self] in self?.queueCount = Int($0.count); self?.remap() }
-        _ = await (u, c, l, a, q)
+        // "Pay from savings" lists the goals; load them once if no other screen has.
+        if repos.goals.goals.value.value == nil { Task { [repos] in _ = try? await repos.goals.refresh() } }
+        async let g: Void = repos.goals.goals.observe { [weak self] in self?.goalList = ($0.value as? [SavingsGoal]) ?? []; self?.remap() }
+        _ = await (u, c, l, a, q, g)
         txnTask?.cancel()
         budgetTask?.cancel()
         saveNote()
+    }
+
+    // MARK: Paid from savings: open purchase, tap the row, tap a goal
+
+    func payFromGoal(_ goalId: String) {
+        goalPickerOpen = false
+        if let t = txn { pay(t.id, goalId: goalId, isUndo: false) }
+    }
+
+    /// Optimistic. A reached goal with money left asks Keep / Take out first; one still saving keeps it (an Undo never asks).
+    private func pay(_ id: String, goalId: String, isUndo: Bool) {
+        Task { [repos, toasts] in
+            let r = try? await repos.goals.payFromGoal(transactionId: id, goalId: goalId)
+            guard let r, case .ok(let ok) = onEnum(of: r), let p = ok.value as? GoalPayment else {
+                toasts.show(Self.writeError(r))
+                return
+            }
+            let left = p.moneyLeftDisplay()
+            if p.asksKeepOrTakeOut, !isUndo {
+                moneyLeft = (goalId, left)
+            } else if p.moneyLeft {
+                toasts.show("\(p.transaction.paidFromGoal?.text ?? ""). \(left.stillInText).", undo: { self.unpay(id, offerUndo: false) })
+            } else {
+                paidToast(p.transaction)
+            }
+        }
+    }
+
+    private func paidToast(_ t: QsTransaction) {
+        toasts.show("\(t.paidFromGoal?.text ?? "Paid"). Left out of budgets.", undo: { self.unpay(t.id, offerUndo: false) })
+    }
+
+    /// "Keep $150 in Couch" closes the sheet; "Take $150 out" marks the goal paid (its money is no longer set aside).
+    func keepOrRelease(release: Bool) {
+        guard let left = moneyLeft else { return }
+        moneyLeft = nil
+        let t = txn
+        guard release else {
+            if let t { paidToast(t) }
+            return
+        }
+        Task { [repos, toasts] in
+            let r = try? await repos.goals.setStatus(id: left.goalId, status: .paid)
+            if Self.isOk(r) { if let t { paidToast(t) } } else { toasts.show(Self.writeError(r)) }
+        }
+    }
+
+    func removePaidFrom() { if let t = txn { unpay(t.id, offerUndo: true) } }
+
+    /// Back in budgets (`offerUndo`: pay it from the same goal again).
+    private func unpay(_ id: String, offerUndo: Bool) {
+        let goalId = txn?.id == id ? txn?.paidFromGoal?.goalId : nil
+        Task { [repos, toasts] in
+            let r = try? await repos.goals.removePaidFromGoal(transactionId: id)
+            guard Self.isOk(r) else {
+                toasts.show(Self.writeError(r))
+                return
+            }
+            if offerUndo, let goalId { toasts.show("Back in your budget.", undo: { self.pay(id, goalId: goalId, isUndo: true) }) }
+        }
+    }
+
+    private static func writeError(_ r: ApiResult?) -> String {
+        if let r, case .err(let e) = onEnum(of: r) { e.error.writeMessage } else { AppErrorOffline.shared.writeMessage }
     }
 
     // MARK: Categorize / review
@@ -420,7 +496,7 @@ final class TransactionDetailModel {
     private func remap() {
         state = TransactionDetailUiState.map(
             t: txn, categories: categoryList, labels: labelList, queueCount: queueCount, accounts: accountList,
-            budget: budget, usage: usage, noteDraft: noteDraft, alwaysRule: alwaysRule, loadError: loadError
+            budget: budget, usage: usage, goals: goalList, noteDraft: noteDraft, alwaysRule: alwaysRule, loadError: loadError
         )
     }
 

@@ -33,8 +33,8 @@ import com.qualityspend.shared.model.Retirement
 import com.qualityspend.shared.display.RetirementDisplay
 import com.qualityspend.app.feature.common.Hideable
 import com.qualityspend.shared.display.RetirementOverview
-import com.qualityspend.app.feature.goals.GoalRow
-import com.qualityspend.app.feature.goals.rowModel
+import com.qualityspend.shared.display.GoalRow
+import com.qualityspend.shared.display.goalRow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
@@ -228,7 +228,7 @@ fun overviewUiState(
         // Goals aren't tied to a month: the card is about now, so only on the current month.
         goals = if (month != today.yearMonth) emptyList() else saving.goals.let { list ->
             val accounts = o.connections.flatMap { it.accounts }
-            list.map { g -> GoalRow(g.id, g.rowModel(today, accounts)) }
+            list.map { g -> g.goalRow(today, accounts) }
         },
         savingTotal = if (month != today.yearMonth) null else saving.totalText(),
         savingSaved = saving.totalSaved,

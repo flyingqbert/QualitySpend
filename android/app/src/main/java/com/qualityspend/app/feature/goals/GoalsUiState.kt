@@ -7,39 +7,27 @@ import com.qualityspend.app.core.plaid.PlaidLinkOutcome
 import com.qualityspend.app.core.plaid.PlaidLinkState
 import com.qualityspend.app.feature.common.UiMessage
 import com.qualityspend.app.feature.common.UiText
-import com.qualityspend.app.ui.designsystem.components.BudgetRowModel
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.app.ui.designsystem.components.PickerOption
 import com.qualityspend.shared.display.GoalAccountOption
-import com.qualityspend.shared.display.GoalHistoryWindow
-import com.qualityspend.shared.display.accountName
+import com.qualityspend.shared.display.GoalDetailState
+import com.qualityspend.shared.display.GoalRow
+import com.qualityspend.shared.display.HistoryRow
+import com.qualityspend.shared.display.activeGoalRows
+import com.qualityspend.shared.display.completedGoalRows
+import com.qualityspend.shared.display.detailState
+import com.qualityspend.shared.display.historyRow
+import com.qualityspend.shared.display.preview
 import com.qualityspend.shared.display.editorAccountOptions
-import com.qualityspend.shared.display.freesText
 import com.qualityspend.shared.display.positiveAmountText
-import com.qualityspend.shared.display.display
-import com.qualityspend.shared.display.increaseText
-import com.qualityspend.shared.display.nextContribution
-import com.qualityspend.shared.display.projectionText
 import com.qualityspend.shared.display.subtitle
 import com.qualityspend.shared.fake.FakeQualitySpendData
-import com.qualityspend.shared.model.Money
-import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.Connection
 import com.qualityspend.shared.model.GoalSchedule
-import com.qualityspend.shared.model.GoalStatus
 import com.qualityspend.shared.model.PaycheckCandidate
-import com.qualityspend.shared.model.edited
-import com.qualityspend.shared.model.newGoal
 import com.qualityspend.shared.model.SavingsEntry
 import com.qualityspend.shared.model.SavingsGoal
 import kotlinx.datetime.LocalDate
-
-/** History lines shown before "Show all (N)". */
-const val HISTORY_PREVIEW = GoalHistoryWindow.PREVIEW
-
-/** One goal on Budgets › Saving: a progress row that opens the goal sheet. */
-@Immutable
-data class GoalRow(val id: String, val model: BudgetRowModel)
 
 @Immutable
 data class GoalEditorState(
@@ -78,66 +66,6 @@ data class PaycheckPickerState(
         candidates.orEmpty().map { PickerOption(it.payer, it.name, selected = it.payer == selected, subtitle = it.subtitle()) }
     val empty: Boolean get() = candidates?.isEmpty() == true
 }
-
-@Immutable
-data class HistoryRow(
-    val id: String,
-    val title: String,
-    val amount: String,
-    val date: String,
-    val note: String?,
-    val added: Boolean,
-    val accessibilityText: String,
-    /** Still being saved: can't be opened yet. */
-    val pending: Boolean,
-)
-
-/** The goal sheet: progress, what's next, actions and history. Built from the repository, so it stays live. */
-@Immutable
-data class GoalDetailState(
-    val goalId: String,
-    val name: String,
-    /** "$1,700" / "of $5,000" */
-    val savedText: String,
-    val ofText: String,
-    val progress: Float,
-    /** "$3,300 to go · next $200 on Dec 1", "Goal reached", "Completed". */
-    val progressLine: String,
-    val reached: Boolean,
-    /** Completed (not paid): offers Reopen. */
-    val completed: Boolean,
-    /** Saving is paused until an account is picked. */
-    val paused: Boolean,
-    /** "In Checking ••0000", or null with no account. */
-    val accountText: String?,
-    val canTakeOut: Boolean,
-    /** "$1,700": what Mark complete frees, or null when nothing is saved. */
-    val freesText: String?,
-    val accessibilityText: String,
-    val barLabel: String,
-    val barState: String,
-    /** What's saved ([savedText]), for the count-up when the sheet opens and when money goes in or out. */
-    val saved: Money = Money.ZERO,
-    /** "Increases 5% every 3 months · next on Mar 1" while saving with an auto increase. */
-    val increaseText: String? = null,
-    /** Shows "Pause saving" / "Resume saving" (saving on its own, or paused by the person). */
-    val canPause: Boolean = false,
-    /** Paused by the person: the note replaces what's next, the bar is muted, the button says Resume. */
-    val savingPaused: Boolean = false,
-    /** The lines shown: the newest [HISTORY_PREVIEW], or all after "Show all". */
-    val history: List<HistoryRow> = emptyList(),
-    /** How many lines there are in all (for "Show all (N)"); 0 when everything is shown or more are on the server. */
-    val historyMore: Int = 0,
-    /** "Show all" without a count: older lines are still on the server (the ledger loads a page at a time). */
-    val historyShowAll: Boolean = false,
-    val historyLoading: Boolean = false,
-    val historyError: String? = null,
-    /** Everything shown and older pages left: scrolling to the end loads the next ([GoalsAction.LoadMoreHistory]). */
-    val historyHasMore: Boolean = false,
-    val historyLoadingMore: Boolean = false,
-    /** The next page failed to load (read message); retry loads it again. */
-    val historyMoreError: String? = null,
-)
 
 /** One history line opened from the goal sheet: "Remove this entry". */
 @Immutable
@@ -265,25 +193,6 @@ data class GoalsLocal(
     val message: UiMessage? = null,
 )
 
-/** One goal as a progress row. [accounts] decide whether saving is paused (shared `isPaused`). */
-fun SavingsGoal.rowModel(today: LocalDate, accounts: List<Account>?): BudgetRowModel {
-    val d = display(today, accounts)
-    return BudgetRowModel(
-        categoryName = d.name,
-        spent = d.savedText,
-        ofBudget = d.ofText,
-        status = d.statusText,
-        over = false,
-        progress = d.progress,
-        percent = d.percent,
-        done = d.reached,
-        paused = d.savingPaused,
-        accessibilityText = d.accessibilityText,
-        barLabel = d.barLabel,
-        barState = d.barState,
-    )
-}
-
 /** Pure mapper: Budgets › Saving rows and the open sheets. */
 fun goalsUiState(
     goals: Loadable<List<SavingsGoal>>,
@@ -298,63 +207,26 @@ fun goalsUiState(
 ): GoalsUiState {
     val list = goals.value
     val accounts = connections?.flatMap { it.accounts }
-    fun row(g: SavingsGoal) = GoalRow(g.id, g.rowModel(today, accounts))
-    val history = entries.value.orEmpty().map { e ->
-        val ed = e.display(today)
-        HistoryRow(e.id, ed.title, ed.amountText, ed.dateText, ed.note, ed.added, ed.accessibilityText, pending = e.isPending)
-    }
     val detailGoal = local.detailGoalId?.let { id -> list?.firstOrNull { it.id == id } }
-    val detail = detailGoal?.let { g ->
-        val d = g.display(today, accounts)
-        val window = GoalHistoryWindow.of(history.size, local.showAllHistory, paging.hasMore)
-        GoalDetailState(
-            goalId = g.id,
-            name = g.name,
-            savedText = d.savedText,
-            saved = g.saved,
-            ofText = d.ofText,
-            progress = d.progress,
-            progressLine = d.progressLine,
-            reached = d.reached,
-            completed = g.status == GoalStatus.Completed,
-            paused = d.paused,
-            accountText = g.accountName(accounts),
-            canTakeOut = d.canWithdraw,
-            freesText = g.freesText,
-            accessibilityText = d.accessibilityText,
-            barLabel = d.barLabel,
-            barState = d.barState,
-            increaseText = d.increaseText,
-            canPause = d.canPause,
-            savingPaused = d.savingPaused,
-            history = history.take(window.shown),
-            historyMore = window.more,
-            historyShowAll = window.showAll,
-            historyLoading = entries.value == null && entries.error == null,
-            historyError = if (entries.value == null) entries.error?.readMessage else null,
-            historyHasMore = window.hasMore,
-            historyLoadingMore = local.showAllHistory && paging.loadingMore,
-            historyMoreError = if (local.showAllHistory) paging.error?.readMessage else null,
-        )
-    }
+    val detail = detailGoal?.detailState(today, accounts, entries, local.showAllHistory, paging)
     val entry = detailGoal?.let { g ->
-        local.entryId?.let { id -> history.firstOrNull { it.id == id } }?.let { r -> EntrySheetState(g.id, g.name, r.id, r) }
+        local.entryId?.let { id -> entries.value?.firstOrNull { it.id == id } }?.historyRow(today)?.let { r -> EntrySheetState(g.id, g.name, r.id, r) }
     }
     val editor = local.editor?.let { e ->
         val existing = e.goalId?.let { id -> list?.firstOrNull { it.id == id } }
-        val preview = e.form.preview(today, existing, e.accountRequired)
+        val preview = e.form.input().preview(today, existing, e.accountRequired)
         e.copy(
             accounts = editorAccountOptions(connections.orEmpty(), existing?.accountId),
-            nextText = preview?.nextContribution(today)?.text,
-            projectionText = preview?.projectionText(today),
-            increasePreview = preview?.increaseText(today),
+            nextText = preview?.nextText,
+            projectionText = preview?.projectionText,
+            increasePreview = preview?.increaseText,
         )
     }
     // One sheet at a time: a sheet opened from the goal sheet replaces it until it closes.
     val overlay = editor != null || local.money != null || entry != null
     return GoalsUiState(
-        rows = list.orEmpty().filter { it.status.holdsMoney }.map(::row),
-        completed = list.orEmpty().filter { it.status == GoalStatus.Completed }.map(::row),
+        rows = activeGoalRows(list.orEmpty(), today, accounts),
+        completed = completedGoalRows(list.orEmpty(), today, accounts),
         loaded = list != null,
         error = if (list == null) goals.error?.readMessage else null,
         editor = editor,
@@ -369,12 +241,6 @@ fun goalsUiState(
         message = local.message,
         plaidMessage = plaid.message,
     )
-}
-
-/** The goal as the form would save it (a new goal starts saving today; an edited one keeps its ledger), or null while invalid. */
-private fun GoalForm.preview(today: LocalDate, existing: SavingsGoal?, accountRequired: Boolean): SavingsGoal? {
-    val draft = validate(accountRequired).second ?: return null
-    return existing?.edited(draft, today) ?: draft.newGoal(today, "preview")
 }
 
 /** Previews and snapshots: the sample goals (Couch saving, Summer trip reached). */

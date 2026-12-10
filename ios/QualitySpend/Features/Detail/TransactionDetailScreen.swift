@@ -43,6 +43,12 @@ struct TransactionDetailScreen: View {
                 NewLabelSheet(text: Binding(get: { model.newLabel ?? "" }, set: { model.newLabel = $0 }),
                               onSave: model.saveNewLabel, onClose: { model.newLabel = nil })
             }
+            .qsSheet(isPresented: $model.goalPickerOpen) {
+                GoalPickerSheet(options: model.state.goalOptions, onPick: model.payFromGoal, onClose: { model.goalPickerOpen = false })
+            }
+            .qsSheet(isPresented: Binding(get: { model.moneyLeft != nil }, set: { if !$0 { model.keepOrRelease(release: false) } })) {
+                if let left = model.moneyLeft?.text { MoneyLeftSheet(text: left, onChoose: { model.keepOrRelease(release: $0) }) }
+            }
     }
 }
 
@@ -57,6 +63,8 @@ struct DetailActions {
     var noteChanged: (String) -> Void = { _ in }
     var saveNote: () -> Void = {}
     var retry: () -> Void = {}
+    var openGoalPicker: () -> Void = {}
+    var removePaidFrom: () -> Void = {}
 
     init() {}
 
@@ -71,6 +79,8 @@ struct DetailActions {
         noteChanged = m.noteChanged
         saveNote = m.saveNote
         retry = m.retry
+        openGoalPicker = { m.goalPickerOpen = true }
+        removePaidFrom = m.removePaidFrom
     }
 }
 
@@ -116,6 +126,7 @@ struct TransactionDetailContent: View {
                 .padding(.vertical, QsSpacing.m)
                 .background(QsColors.surface)
                 .overlay(alignment: .top) { QsDivider() }
+                .qsToastsStayAbove()
             }
         }
     }
@@ -193,29 +204,22 @@ private struct DetailBody: View {
                 QsAddChip(text: "Add label", action: actions.openNewLabel)
             }
         }
-        // Split entry; "Paid from savings" shows here (changing it arrives with Goals).
-        if !state.isSplit || state.paidFrom != nil {
+        // Split entry, and "Pay from savings" (open purchase, tap the row, tap a goal).
+        if !state.isSplit || state.paidFrom != nil || !state.goalOptions.isEmpty {
             QsListCard {
                 if !state.isSplit {
                     NavigationLink(value: SplitRoute(id: state.id)) {
                         navRow(title: "Split transaction", subtitle: "Divide \(state.amount) across categories", icon: .split)
                     }
                     .buttonStyle(QsPressStyle())
-                    if state.paidFrom != nil { QsDivider() }
+                    if state.paidFrom != nil || !state.goalOptions.isEmpty { QsDivider() }
                 }
                 if let paid = state.paidFrom {
-                    HStack(spacing: QsSpacing.m) {
-                        QsIconView(.savings).foregroundStyle(QsColors.ink)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(paid.title).qsStyle(QsType.bodyMedium).foregroundStyle(QsColors.ink)
-                            Text("\(paid.amount) · Left out of budgets").qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .padding(.horizontal, QsSpacing.l)
-                    .frame(minHeight: 56)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(paid.accessibility)
+                    PaidFromRow(title: paid.title, goalName: paid.goalName, amount: paid.amount, spoken: paid.accessibility, pending: paid.pending, onRemove: actions.removePaidFrom)
+                } else if !state.goalOptions.isEmpty {
+                    NavigationRow(
+                        title: "Pay from savings", subtitle: "Pay it from a goal. It's left out of budgets.", icon: .savings, action: actions.openGoalPicker
+                    )
                 }
             }
         }
@@ -311,5 +315,83 @@ struct NewLabelSheet: View {
         .presentationDetents([.height(260)])
         .presentationDragIndicator(.visible)
         .presentationBackground(QsColors.ground)
+    }
+}
+
+/// "Paid from Couch", "$212.63 · Left out of budgets", with Remove (stacked at large text).
+private struct PaidFromRow: View {
+    let title: String
+    let goalName: String
+    let amount: String
+    let spoken: String
+    let pending: Bool
+    let onRemove: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        Group {
+            if typeSize.isLargeFontScale {
+                VStack(alignment: .leading, spacing: 0) {
+                    label
+                    remove.padding(.leading, -QsSpacing.m)
+                }
+                .padding(.top, QsSpacing.s)
+            } else {
+                HStack(spacing: QsSpacing.s) {
+                    label
+                    remove.padding(.trailing, -QsSpacing.m)
+                }
+            }
+        }
+        .padding(.horizontal, QsSpacing.l)
+        .frame(minHeight: 56)
+    }
+
+    private var label: some View {
+        HStack(spacing: QsSpacing.m) {
+            QsIconView(.savings).foregroundStyle(QsColors.ink)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).qsStyle(QsType.bodyMedium).foregroundStyle(QsColors.ink)
+                Text("\(amount) · Left out of budgets").qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+    }
+
+    private var remove: some View {
+        QsTextButton(text: pending ? "Saving…" : "Remove", accessibilityLabel: "Remove payment from \(goalName)", action: onRemove)
+            .fixedSize()
+            .disabled(pending)
+    }
+}
+
+/// "Pay from a goal": the goals that hold money; a tap pays.
+struct GoalPickerSheet: View {
+    let options: [PickOption<String>]
+    let onPick: (String) -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        QsSheetContent(title: "Pay from a goal", subtitle: "The purchase is left out of budgets in full.", onClose: onClose) {
+            PickerList(options: options) { onPick($0.id) }
+        }
+    }
+}
+
+/// Paid from a reached goal with money left: "Keep $150 in Couch" (primary) or "Take $150 out". Dismissing keeps it.
+struct MoneyLeftSheet: View {
+    let text: MoneyLeftDisplay
+    /// True: take it out.
+    let onChoose: (Bool) -> Void
+
+    var body: some View {
+        QsSheetContent(title: text.title, onClose: { onChoose(false) }) {
+            Text("Keep it for more purchases, or take it out so it's free to spend.").qsStyle(QsType.body).foregroundStyle(QsColors.muted)
+        } footer: {
+            QsPrimaryButton(text: text.keepText) { onChoose(false) }
+            QsSecondaryButton(text: text.takeOutText, size: .large) { onChoose(true) }
+        }
     }
 }

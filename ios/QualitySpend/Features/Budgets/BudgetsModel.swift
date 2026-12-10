@@ -144,6 +144,8 @@ final class BudgetsModel {
         update { $0.syncing = true }
         let r = try? await repos.connections.syncAll()
         _ = try? await repos.budgets.refresh(month: month)
+        // A sync also sets savings contributions aside on the server.
+        _ = try? await repos.goals.refresh()
         update { $0.syncing = false }
         toasts.show(TransactionsModel.syncMessage(r))
     }

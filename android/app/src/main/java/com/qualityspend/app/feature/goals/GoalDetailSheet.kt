@@ -1,5 +1,7 @@
 package com.qualityspend.app.feature.goals
 
+import com.qualityspend.shared.display.GoalDetailState
+import com.qualityspend.shared.display.HistoryRow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.filter
 import androidx.compose.runtime.snapshotFlow
@@ -177,7 +179,7 @@ internal fun History(detail: GoalDetailState, onAction: (GoalsAction) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionHeader(stringResource(R.string.goal_history))
         when {
-            detail.historyError != null -> InlineErrorBanner(detail.historyError, onRetry = { onAction(GoalsAction.Open(detail.goalId)) })
+            detail.historyError != null -> InlineErrorBanner(detail.historyError.orEmpty(), onRetry = { onAction(GoalsAction.Open(detail.goalId)) })
             detail.historyLoading -> SkeletonList(rows = 3)
             detail.history.isEmpty() -> HelperText(stringResource(R.string.goal_history_empty))
             else -> QsListCard {
@@ -197,7 +199,7 @@ internal fun History(detail: GoalDetailState, onAction: (GoalsAction) -> Unit) {
             }
         }
         when {
-            detail.historyMoreError != null -> InlineErrorBanner(detail.historyMoreError, onRetry = { onAction(GoalsAction.LoadMoreHistory) })
+            detail.historyMoreError != null -> InlineErrorBanner(detail.historyMoreError.orEmpty(), onRetry = { onAction(GoalsAction.LoadMoreHistory) })
             detail.historyLoadingMore -> SkeletonList(rows = 2)
         }
     }
@@ -231,7 +233,7 @@ internal fun HistoryItem(row: HistoryRow, onOpen: () -> Unit, enabled: Boolean) 
                     amount()
                 }
             }
-            Text(listOfNotNull(row.date, row.note).joinToString(" · "), style = QsTheme.type.caption, color = c.muted)
+            Text(row.caption, style = QsTheme.type.caption, color = c.muted)
         }
         if (clickable) Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(16.dp))
     }

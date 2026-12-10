@@ -41,7 +41,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.qualityspend.app.R
 import com.qualityspend.app.core.plaid.LinkTarget
-import com.qualityspend.app.feature.goals.GoalRow
+import com.qualityspend.shared.display.GoalRow
 import com.qualityspend.app.ui.designsystem.components.BudgetProgressBar
 import com.qualityspend.app.ui.designsystem.components.BudgetProgressRow
 import com.qualityspend.app.ui.designsystem.components.ConnectionState

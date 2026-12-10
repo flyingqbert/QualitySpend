@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.qualityspend.app.R
 import com.qualityspend.app.core.plaid.PlaidLinkController
 import com.qualityspend.app.feature.common.UiMessage
+import com.qualityspend.shared.display.GoalMoneyProblem
+import com.qualityspend.shared.display.goalMoneyProblem
 import com.qualityspend.shared.display.goalAccountOptions
 import com.qualityspend.shared.display.plainShort
 import com.qualityspend.app.feature.common.UiText
@@ -243,11 +245,11 @@ class GoalsViewModel(
         if (m.saving) return
         val amount = Money.parse(m.amountText)?.takeIf { it.cents > 0 }
         val g = goals.goal(m.goalId)
-        val error = when {
-            amount == null -> UiText.res(R.string.goal_money_error)
-            !GoalMath.isValidAmount(amount) -> UiText.res(R.string.goal_error_too_large)
-            m.takeOut && g != null && !GoalMath.canWithdraw(amount, g.saved) -> UiText.res(R.string.goal_money_too_much, g.saved.formatShort())
-            else -> null
+        val error = when (goalMoneyProblem(m.amountText, m.takeOut, g)) {
+            GoalMoneyProblem.Missing -> UiText.res(R.string.goal_money_error)
+            GoalMoneyProblem.TooLarge -> UiText.res(R.string.goal_error_too_large)
+            GoalMoneyProblem.MoreThanSaved -> UiText.res(R.string.goal_money_too_much, g?.saved?.formatShort() ?: m.savedText)
+            null -> null
         }
         if (error != null || amount == null) {
             local.update { it.copy(money = m.copy(error = error)) }

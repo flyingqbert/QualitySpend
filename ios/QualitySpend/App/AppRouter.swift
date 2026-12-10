@@ -24,6 +24,9 @@ final class AppRouter {
     /// Read and cleared by the Transactions tab.
     var transactionsRequest: TransactionsRequest?
 
+    /// The side of Budgets to show next (Overview's "All goals"); read and cleared by the Budgets tab.
+    var budgetsRequest: BudgetsView?
+
     /// The Join a family sheet is open (code from an invite link, or nil to type or scan one).
     var joinFamily: JoinFamilyRequest?
     /// Bumped after joining or leaving a family: every tab's data is someone else's now, so the app shows Overview.
@@ -42,6 +45,11 @@ final class AppRouter {
         guard url.path == "/join", let code = InviteCodes.shared.fromPayload(payload: url.absoluteString) else { return false }
         openJoinFamily(code: code)
         return true
+    }
+
+    func openBudgets(_ view: BudgetsView) {
+        budgetsRequest = view
+        tab = .budgets
     }
 
     func openTransactions(_ request: TransactionsRequest) {

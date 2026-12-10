@@ -5,17 +5,21 @@ import SwiftUI
 struct OverviewRoute: View {
     @Environment(AppContainer.self) private var app
     @State private var model: OverviewModel?
+    @State private var goals: GoalsModel?
     @State private var path = NavigationPath()
 
     var body: some View {
         Group {
-            if let model {
-                OverviewScreen(model: model).task { await model.run() }
+            if let model, let goals {
+                OverviewScreen(model: model, goals: goals).task { await model.run() }.task { await goals.run() }
             } else {
                 Color.clear
             }
         }
-        .onAppear { if model == nil { model = OverviewModel(app: app) } }
+        .onAppear {
+            if model == nil { model = OverviewModel(app: app) }
+            if goals == nil { goals = GoalsModel(app: app, loadOnStart: false) }
+        }
         .navigationDestination(for: TransactionRoute.self) { TransactionDetailRoute(id: $0.id, fromReview: $0.fromReview) }
         .navigationDestination(for: SplitRoute.self) { SplitRouteView(id: $0.id) }
     }
@@ -24,11 +28,14 @@ struct OverviewRoute: View {
 /// m-home.
 struct OverviewScreen: View {
     @Bindable var model: OverviewModel
+    /// The goal sheets, opened from the Saving card.
+    let goals: GoalsModel
     @Environment(AppContainer.self) private var app
     @State private var openTransaction: String?
 
     var body: some View {
-        OverviewContent(state: { var s = model.state; s.preparingLink = app.plaid.preparing; return s }(), actions: .init(model))
+        OverviewContent(state: { var s = model.state; s.preparingLink = app.plaid.preparing; return s }(), actions: .init(model, openGoal: goals.open))
+            .goalSheets(goals)
             .sheet(isPresented: Binding(get: { model.state.monthPickerOpen }, set: { if !$0 { model.closeMonthPicker() } })) {
                 MonthPickerSheet(state: model.state, onPick: model.pickMonth, onClose: model.closeMonthPicker)
             }
@@ -60,10 +67,14 @@ struct OverviewActions {
     var linkBank: () -> Void = {}
     var joinFamily: () -> Void = {}
     var fix: (String) -> Void = { _ in }
+    var openSaving: () -> Void = {}
+    var openGoal: (String) -> Void = { _ in }
 
     init() {}
 
-    @MainActor init(_ m: OverviewModel) {
+    @MainActor init(_ m: OverviewModel, openGoal: @escaping (String) -> Void) {
+        self.openGoal = openGoal
+        openSaving = m.openSaving
         sync = { await m.sync() }
         retry = m.retry
         openMonthPicker = m.openMonthPicker
@@ -117,7 +128,7 @@ struct OverviewContent: View {
                 SummaryCard(summary: summary, link: state.spentLink, onOpenLink: actions.openSpentLink)
             }
             TopCategoriesCard(rows: state.topCategories, onOpenBudgets: actions.openBudgets, onOpenCategory: actions.openCategory)
-            // Saving (goals) and Retirement cards slot in here in I6.
+            if !state.goals.isEmpty { SavingCard(rows: state.goals, total: state.savingTotal, onOpenSaving: actions.openSaving, onOpenGoal: actions.openGoal) }
             if !state.connections.isEmpty { SyncCard(state: state, actions: actions) }
         }
     }
@@ -268,6 +279,50 @@ struct TopCategoriesCard: View {
             }
         }
     }
+}
+
+/// Savings goals that hold money, after Top categories: tap a row for its sheet; "All goals" is Budgets › Saving.
+struct SavingCard: View {
+    let rows: [GoalRow]
+    let total: String?
+    let onOpenSaving: () -> Void
+    let onOpenGoal: (String) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        QsListCard {
+            if typeSize.isLargeFontScale {
+                VStack(alignment: .leading, spacing: 2) {
+                    heading
+                    allGoals.fixedSize().padding(.leading, -QsSpacing.m)
+                }
+                .padding(.horizontal, QsSpacing.l).padding(.top, QsSpacing.m)
+            } else {
+                HStack {
+                    heading.frame(maxWidth: .infinity, alignment: .leading)
+                    allGoals.fixedSize()
+                }
+                .padding(.leading, QsSpacing.l).padding(.trailing, QsSpacing.xs).padding(.top, QsSpacing.xs)
+            }
+            ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
+                GoalProgressRow(row: row, onOpen: onOpenGoal)
+                if i < rows.count - 1 { QsDivider() }
+            }
+        }
+    }
+
+    private var heading: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Saving").qsStyle(QsType.cardTitle).foregroundStyle(QsColors.ink).accessibilityAddTraits(.isHeader)
+            if let total {
+                Text(total).qsStyle(QsType.small).foregroundStyle(QsColors.muted).monospacedDigit()
+                    .contentTransition(.numericText())
+                    .animation(.easeOut(duration: 0.4), value: total)
+            }
+        }
+    }
+
+    private var allGoals: some View { QsTextButton(text: "All goals", action: onOpenSaving) }
 }
 
 /// The account card, last. 0 or 1 bank: its rows. 2+ banks: one summary that opens in place to every bank; collapsed,

@@ -21,6 +21,8 @@ object Formatters {
 
     /** "$1,234.56" for cents (Swift can't call `Money.format()`: a value class is a plain Int64 there). */
     fun money(cents: Long): String = com.qualityspend.shared.model.Money(cents).format()
+    /** "$1,700", or "$1,700.50" with cents (Swift). */
+    fun moneyShort(cents: Long): String = com.qualityspend.shared.model.Money(cents).formatShort()
 
     /** "November 2026". */
     fun monthTitle(ym: YearMonth): String = "${monthName(ym.month)} ${ym.year}"

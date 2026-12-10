@@ -12,16 +12,26 @@ struct BudgetsRoute: View {
     @Environment(AppContainer.self) private var app
     @State private var model: BudgetsModel?
     @State private var bills: BillsModel?
+    @State private var goals: GoalsModel?
     @State private var destination: BudgetsDestination?
 
     var body: some View {
         Group {
-            if let model, let bills {
+            if let model, let bills, let goals {
                 BudgetsContentView(
                     state: model.state, actions: .init(model, open: { destination = $0 }),
-                    bills: AnyView(BillsContentView(state: bills.state, actions: .init(bills)))
+                    bills: AnyView(BillsContentView(state: bills.state, actions: .init(bills))),
+                    saving: AnyView(SavingSection(state: goals.state, model: goals))
                 )
                     .task { await model.run() }
+                    .task { await goals.run() }
+                    .goalSheets(goals)
+                    // Overview's "All goals" opens the Saving side.
+                    .onChange(of: app.router.budgetsRequest, initial: true) { _, view in
+                        guard let view else { return }
+                        app.router.budgetsRequest = nil
+                        model.show(view)
+                    }
                     // Bills follows the month switcher.
                     .onChange(of: model.state.monthTitle, initial: true) { if let m = model.state.month { bills.setMonth(m) } }
                     .onDisappear { bills.stop() }
@@ -44,6 +54,7 @@ struct BudgetsRoute: View {
         .onAppear {
             if model == nil { model = BudgetsModel(app: app) }
             if bills == nil { bills = BillsModel(app: app) }
+            if goals == nil { goals = GoalsModel(app: app) }
         }
     }
 }
@@ -84,6 +95,8 @@ struct BudgetsContentView: View {
     let actions: BudgetsActions
     /// Bills renders here (it follows the month switcher); filled in by the route.
     var bills: AnyView? = nil
+    /// Savings goals, likewise.
+    var saving: AnyView? = nil
 
     var body: some View {
         VStack(spacing: 0) {
@@ -101,12 +114,7 @@ struct BudgetsContentView: View {
                     VStack(spacing: QsSpacing.m) {
                         switch state.view {
                         case .spending: spending(proxy)
-                        case .saving:
-                            EmptyState(
-                                title: "Savings goals",
-                                message: "Savings goals come to iPhone soon. Use the Android app or the website for now.",
-                                icon: .savings
-                            )
+                        case .saving: saving
                         case .bills:
                             MonthSwitcher(state: state, actions: actions, showSummary: false)
                             bills

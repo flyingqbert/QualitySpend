@@ -4,6 +4,8 @@ import SwiftUI
 struct AppRoot: View {
     @Environment(AppContainer.self) private var app
 
+    private var signedIn: Bool { if case .signedIn = app.auth.state { true } else { false } }
+
     var body: some View {
         Group {
             switch app.auth.state {
@@ -16,6 +18,6 @@ struct AppRoot: View {
                     .task { app.session.onSignedIn() }
             }
         }
-        .qsToasts(app.toasts)
+        .qsToasts(app.toasts, bottomInset: signedIn ? 52 + app.toasts.barHeight : 0)
     }
 }

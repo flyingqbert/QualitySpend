@@ -1,5 +1,6 @@
 package com.qualityspend.app.feature.goals
 
+import com.qualityspend.shared.display.GoalRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -141,7 +142,7 @@ fun GoalEntrySheet(entry: EntrySheetState, onAction: (GoalsAction) -> Unit, asSh
     val r = entry.row
     FeatureSheet(
         title = "${r.title} ${r.amount}",
-        subtitle = listOfNotNull(r.date, r.note).joinToString(" · "),
+        subtitle = r.caption,
         onDismiss = { onAction(GoalsAction.DismissEntry) },
         asSheet = asSheet,
     ) {

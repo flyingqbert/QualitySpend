@@ -152,6 +152,7 @@ struct BudgetEditScreen: View {
             .padding(.vertical, QsSpacing.m)
             .background(QsColors.surface)
             .overlay(alignment: .top) { QsDivider() }
+            .qsToastsStayAbove()
         }
     }
 

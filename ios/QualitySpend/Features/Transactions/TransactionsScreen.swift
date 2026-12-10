@@ -103,7 +103,7 @@ struct TransactionsContent: View {
         .qsScreenBackground()
         .toolbar(.hidden, for: .navigationBar)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let total = state.total { FilterTotalBar(total: total) }
+            if let total = state.total { FilterTotalBar(total: total).qsToastsStayAbove() }
         }
     }
 
