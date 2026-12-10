@@ -1,5 +1,7 @@
 package com.qualityspend.app.snapshots
 
+import com.qualityspend.shared.display.RetirementPeek
+import com.qualityspend.shared.display.RetirementSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,9 +16,7 @@ import com.qualityspend.app.feature.overview.RetirementCard
 import com.qualityspend.app.feature.overview.retirementCard
 import com.qualityspend.app.feature.retirement.RetirementDock
 import com.qualityspend.app.feature.retirement.RetirementLocal
-import com.qualityspend.app.feature.retirement.RetirementPeek
 import com.qualityspend.app.feature.retirement.RetirementScreen
-import com.qualityspend.app.feature.retirement.RetirementSheet
 import com.qualityspend.app.feature.retirement.RetirementSheetContent
 import com.qualityspend.app.feature.retirement.RetirementUiState
 import com.qualityspend.app.feature.retirement.retirementUiState

@@ -1,6 +1,7 @@
 package com.qualityspend.app.feature.retirement
 
-import com.qualityspend.app.R
+import com.qualityspend.shared.display.RetirementField
+import com.qualityspend.shared.display.RetirementSheetUi
 import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.app.feature.common.VmTest
 import com.qualityspend.shared.core.ApiResult
@@ -90,7 +91,7 @@ class RetirementViewModelTest : VmTest() {
         assertIs<RetirementSheetUi.Balance>(vm.state.value.sheet)
         vm.onAction(RetirementAction.BalanceText("lots"))
         vm.onAction(RetirementAction.SaveBalance)
-        assertEquals(UiText.Plain("Enter an amount."), (vm.state.value.sheet as RetirementSheetUi.Balance).error)
+        assertEquals("Enter an amount.", (vm.state.value.sheet as RetirementSheetUi.Balance).error)
         vm.onAction(RetirementAction.BalanceText("1,050,000.25"))
         vm.onAction(RetirementAction.SaveBalance)
         assertNull(vm.state.value.sheet)
@@ -100,7 +101,7 @@ class RetirementViewModelTest : VmTest() {
     @Test fun `balance from settings goes back to settings`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(RetirementAction.OpenSettings(PERSON_MATT))
-        vm.onAction(RetirementAction.OpenField(PERSON_MATT, PersonField.Balance))
+        vm.onAction(RetirementAction.OpenField(PERSON_MATT, RetirementField.Balance))
         vm.onAction(RetirementAction.SaveBalance)
         assertIs<RetirementSheetUi.Settings>(vm.state.value.sheet)
     }
@@ -108,7 +109,7 @@ class RetirementViewModelTest : VmTest() {
     @Test fun `stop month saves on tap, returns to settings, and Undo comes when settings close`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
-        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Stop))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, RetirementField.Stop))
         val stop = vm.state.value.sheet as RetirementSheetUi.Stop
         assertEquals(YearMonth(2041, 7), stop.latest) // when withdrawals start at 60
         vm.onAction(RetirementAction.PickStop(YearMonth(2038, 7)))
@@ -127,7 +128,7 @@ class RetirementViewModelTest : VmTest() {
     @Test fun `Work longer then a pick is one visit with one Undo`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
-        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Stop))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, RetirementField.Stop))
         vm.onAction(RetirementAction.WorkLonger)
         assertEquals(61, person(PERSON_KELLY).withdrawalAge)
         val stop = vm.state.value.sheet as RetirementSheetUi.Stop
@@ -146,7 +147,7 @@ class RetirementViewModelTest : VmTest() {
     @Test fun `closing an editor without changes says nothing`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
-        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Years))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, RetirementField.Years))
         vm.onAction(RetirementAction.CloseSheet)
         assertIs<RetirementSheetUi.Settings>(vm.state.value.sheet)
         assertNull(vm.state.value.message)
@@ -157,7 +158,7 @@ class RetirementViewModelTest : VmTest() {
     @Test fun `years and withdrawal age save on each tap and stay open`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
-        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Years))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, RetirementField.Years))
         vm.onAction(RetirementAction.SetYears(30))
         vm.onAction(RetirementAction.SetYears(31))
         assertEquals(31, person(PERSON_KELLY).retirementYears)
@@ -167,7 +168,7 @@ class RetirementViewModelTest : VmTest() {
         assertEquals(UiText.Plain("Kelly's money now lasts 31 years"), vm.state.value.message!!.text)
 
         vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
-        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.WithdrawalAge))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, RetirementField.WithdrawalAge))
         val age = vm.state.value.sheet as RetirementSheetUi.WithdrawalAge
         assertTrue(age.canDecrease) // 56 at the stop date
         vm.onAction(RetirementAction.StepWithdrawalAge(1))
@@ -180,7 +181,7 @@ class RetirementViewModelTest : VmTest() {
         backend.setRetirement(backend.data.retirement.copy(people = listOf(backend.data.retirementMatt, kelly)))
         val vm = vm(); collect(vm.state)
         vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
-        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Birth))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, RetirementField.Birth))
         assertEquals(62, (vm.state.value.sheet as RetirementSheetUi.Birth).fix!!.age)
         // Picking a month that still lands before the stop month keeps the editor open with the fix.
         vm.onAction(RetirementAction.PickBirth(YearMonth(1981, 8)))
@@ -196,16 +197,16 @@ class RetirementViewModelTest : VmTest() {
     @Test fun `name and pay validate, then save and go back to settings`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
-        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Name))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, RetirementField.Name))
         vm.onAction(RetirementAction.NameText("  "))
         vm.onAction(RetirementAction.SaveName)
-        assertEquals(UiText.Plain("Enter a name."), (vm.state.value.sheet as RetirementSheetUi.Name).error)
+        assertEquals("Enter a name.", (vm.state.value.sheet as RetirementSheetUi.Name).error)
         vm.onAction(RetirementAction.NameText("Kel"))
         vm.onAction(RetirementAction.SaveName)
         assertEquals("Kel", person(PERSON_KELLY).name)
         assertIs<RetirementSheetUi.Settings>(vm.state.value.sheet)
 
-        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Pay))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, RetirementField.Pay))
         val form = (vm.state.value.sheet as RetirementSheetUi.Pay).form
         assertEquals("102,948", form.salaryText)
         assertEquals("75", form.matchText)
@@ -223,7 +224,7 @@ class RetirementViewModelTest : VmTest() {
     @Test fun `puts in switches to a monthly amount and back without losing the percent`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
-        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Pay))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, RetirementField.Pay))
         val form = (vm.state.value.sheet as RetirementSheetUi.Pay).form
         vm.onAction(RetirementAction.PayChange(form.copy(contributionKind = ContributionKind.Amount, contributionAmountText = "500")))
         assertEquals("\$9,088 a year goes in: \$6,000 contribution + \$3,088 match.", (vm.state.value.sheet as RetirementSheetUi.Pay).summary)
@@ -232,7 +233,7 @@ class RetirementViewModelTest : VmTest() {
         assertEquals(Money.dollars(500), person(PERSON_KELLY).contributionMonthly)
         assertEquals(400, person(PERSON_KELLY).contributionBp)
 
-        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Pay))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, RetirementField.Pay))
         val again = (vm.state.value.sheet as RetirementSheetUi.Pay).form
         assertEquals(ContributionKind.Amount, again.contributionKind)
         vm.onAction(RetirementAction.PayChange(again.copy(contributionKind = ContributionKind.Percent)))
@@ -245,7 +246,7 @@ class RetirementViewModelTest : VmTest() {
     @Test fun `employer adds a monthly amount, keeping the percent and its cap`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
-        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Pay))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, RetirementField.Pay))
         val form = (vm.state.value.sheet as RetirementSheetUi.Pay).form
         vm.onAction(RetirementAction.PayChange(form.copy(matchKind = ContributionKind.Amount, matchAmountText = "200", matchUpToText = "")))
         assertEquals("\$6,518 a year goes in: \$4,118 contribution + \$2,400 match.", (vm.state.value.sheet as RetirementSheetUi.Pay).summary)
@@ -282,8 +283,8 @@ class RetirementViewModelTest : VmTest() {
         vm.onAction(RetirementAction.OpenSettings(PERSON_MATT))
         vm.onAction(RetirementAction.AskDelete)
         val d = vm.state.value.confirmDelete!!
-        assertEquals(UiText.res(R.string.retirement_delete_title, "Matt"), d.title)
-        assertEquals(R.string.retirement_delete_body, (d.body as UiText.Res).id)
+        assertEquals("Delete Matt?", d.title)
+        assertTrue(d.body.startsWith("Household income drops to $"), d.body)
         vm.onAction(RetirementAction.ConfirmDelete)
         assertNull(vm.state.value.sheet)
         assertNull(vm.state.value.confirmDelete)
@@ -292,13 +293,13 @@ class RetirementViewModelTest : VmTest() {
         // The last person: "The plan will be empty."
         vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
         vm.onAction(RetirementAction.AskDelete)
-        assertEquals(UiText.res(R.string.retirement_delete_body_last), vm.state.value.confirmDelete!!.body)
+        assertEquals("The plan will be empty. This can't be undone.", vm.state.value.confirmDelete!!.body)
     }
 
     @Test fun `a failed edit rolls back and reports it`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
-        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Years))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, RetirementField.Years))
         backend.failNext = AppError.Offline
         vm.onAction(RetirementAction.SetYears(25))
         assertEquals(40, person(PERSON_KELLY).retirementYears)
@@ -370,7 +371,7 @@ class RetirementViewModelTest : VmTest() {
         stopVisit(vm, YearMonth(2038, 7))
         vm.onAction(RetirementAction.MessageShown)
         vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
-        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Years))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, RetirementField.Years))
         vm.onAction(RetirementAction.SetYears(30))
         vm.onAction(RetirementAction.CloseSheet) // editor -> settings
         vm.onAction(RetirementAction.CloseSheet) // settings -> closed
@@ -384,7 +385,7 @@ class RetirementViewModelTest : VmTest() {
     @Test fun `a failed pick then closing the editor offers no Undo`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
-        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Stop))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, RetirementField.Stop))
         backend.failNext = AppError.Offline
         vm.onAction(RetirementAction.PickStop(YearMonth(2038, 7)))
         assertEquals(YearMonth(2037, 7), person(PERSON_KELLY).stopWorkMonth)
@@ -394,7 +395,7 @@ class RetirementViewModelTest : VmTest() {
         assertNull(msg.undo)
         // Same when the editor stays open (withdrawal age) and is closed afterwards.
         vm.onAction(RetirementAction.MessageShown)
-        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.WithdrawalAge))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, RetirementField.WithdrawalAge))
         backend.failNext = AppError.Offline
         vm.onAction(RetirementAction.StepWithdrawalAge(1))
         vm.onAction(RetirementAction.MessageShown)
@@ -405,12 +406,12 @@ class RetirementViewModelTest : VmTest() {
     @Test fun `two editors in one settings visit give one Undo that keeps a saved name`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
-        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Stop))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, RetirementField.Stop))
         vm.onAction(RetirementAction.PickStop(YearMonth(2038, 7)))
-        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Name))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, RetirementField.Name))
         vm.onAction(RetirementAction.NameText("Kel"))
         vm.onAction(RetirementAction.SaveName)
-        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Years))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, RetirementField.Years))
         vm.onAction(RetirementAction.SetYears(30))
         vm.onAction(RetirementAction.CloseSheet)
         assertNull(vm.state.value.message)
@@ -427,7 +428,7 @@ class RetirementViewModelTest : VmTest() {
     @Test fun `a name change alone offers no Undo`() = runVm {
         val vm = vm(); collect(vm.state)
         vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
-        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Name))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, RetirementField.Name))
         vm.onAction(RetirementAction.NameText("Kel"))
         vm.onAction(RetirementAction.SaveName)
         vm.onAction(RetirementAction.CloseSheet)
@@ -437,7 +438,7 @@ class RetirementViewModelTest : VmTest() {
     /** Kelly's stop month changed in one editor visit; returns the snackbar's Undo token. */
     private fun stopVisit(vm: RetirementViewModel, month: YearMonth): Any {
         vm.onAction(RetirementAction.OpenSettings(PERSON_KELLY))
-        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, PersonField.Stop))
+        vm.onAction(RetirementAction.OpenField(PERSON_KELLY, RetirementField.Stop))
         vm.onAction(RetirementAction.PickStop(month))
         vm.onAction(RetirementAction.CloseSheet)
         return vm.state.value.message!!.undo!!

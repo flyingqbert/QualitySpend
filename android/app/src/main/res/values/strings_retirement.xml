@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Retirement screen (wireframe v5). Numbers, dates and the phase / income lines come from shared RetirementDisplay. -->
+    <!-- Retirement screen (wireframe v5). Numbers, dates and the phase / income lines come from shared RetirementDisplay;
+         sheet and wizard text that names a person or a date from shared RetirementSheets and RetirementWizardDisplay. -->
     <string name="retirement_title">Retirement</string>
     <string name="retirement_empty_title">See what your savings pay each month</string>
     <string name="retirement_empty_body">Type in each person\'s balance, contributions and dates. Up to 2 people.</string>
@@ -29,34 +30,22 @@
     <string name="retirement_keep_principal">Keep the principal</string>
     <string name="retirement_before_retirement">Before retirement</string>
     <string name="retirement_after_retirement">After retirement</string>
-    <string name="retirement_return_description">Return %1$s</string>
     <string name="retirement_return_value">%1$s a year</string>
     <string name="retirement_returns">Returns</string>
     <string name="retirement_return_of">of %1$s</string>
 
     <!-- Balance sheet -->
-    <string name="retirement_balance_title">%1$s\'s balance</string>
-    <string name="retirement_balance_updated">Updated %1$s</string>
     <string name="retirement_balance_label">All retirement accounts, today</string>
     <string name="retirement_balance_field">Balance in dollars</string>
 
     <!-- Person settings -->
-    <string name="retirement_person_settings">%1$s\'s settings</string>
     <string name="retirement_name">Name</string>
-    <string name="retirement_birth_date">Birth date</string>
     <string name="retirement_pay">Pay and contributions</string>
-    <string name="retirement_stops_working">Stops working</string>
     <string name="retirement_withdrawals_start_at">Withdrawals start at</string>
     <string name="retirement_money_lasts">Money needs to last</string>
     <string name="retirement_delete_person">Delete person</string>
-    <string name="retirement_birth_value">%1$s · %2$s</string>
-    <string name="retirement_withdrawal_value">%1$d · %2$s</string>
-    <string name="retirement_years_value">%1$d years · to %2$s</string>
 
     <!-- Delete -->
-    <string name="retirement_delete_title">Delete %1$s?</string>
-    <string name="retirement_delete_body">Household income drops to %1$s a month after tax (spend it down). This can\'t be undone.</string>
-    <string name="retirement_delete_body_last">The plan will be empty. This can\'t be undone.</string>
     <string name="retirement_delete">Delete</string>
 
     <!-- Tax -->
@@ -67,19 +56,9 @@
 
     <!-- Field editors (also the Add person wizard's steps) -->
     <string name="retirement_tapping_saves">Tapping saves</string>
-    <string name="retirement_birth_title">%1$s\'s birth date</string>
-    <string name="retirement_birth_subtitle">%1$s · tapping a month saves</string>
-    <string name="retirement_stop_title">%1$s stops working</string>
-    <string name="retirement_stop_subtitle">Now %1$s · tapping a month saves</string>
-    <string name="retirement_stop_latest">Latest: %1$s, when withdrawals start at %2$d.</string>
-    <string name="retirement_work_longer">Work longer: start withdrawals at %1$d</string>
     <string name="retirement_age">Age</string>
     <string name="retirement_age_value">%1$d years old</string>
-    <string name="retirement_start_label">%1$s, at %2$d</string>
-    <string name="retirement_start_label_stop">%1$s, at the stop date</string>
-    <string name="retirement_not_before_stop">Not before the stop date (%1$s, age %2$d).</string>
     <string name="retirement_years_any">Or any number</string>
-    <string name="retirement_years_until">until %1$s, at %2$d</string>
     <plurals name="retirement_years_count">
         <item quantity="one">%1$d year</item>
         <item quantity="other">%1$d years</item>
@@ -101,21 +80,10 @@
 
     <!-- Add person wizard (5 steps + review). Copy rule: the name appears only in a step's title. -->
     <string name="retirement_wizard_title">Add a person</string>
-    <string name="retirement_wizard_step">Step %1$d of %2$d</string>
     <string name="retirement_wizard_review">Review</string>
     <string name="retirement_wizard_close">Close</string>
-    <string name="retirement_wizard_next">Next</string>
     <string name="retirement_wizard_saving">Saving…</string>
-    <string name="retirement_wizard_q_who">Who are you adding?</string>
     <string name="retirement_wizard_birth_label">Birth month and year</string>
-    <string name="retirement_wizard_day_not_needed">The day isn\'t needed.</string>
-    <string name="retirement_wizard_age_today">%1$s. The day isn\'t needed.</string>
-    <string name="retirement_wizard_q_balance">Retirement balance today</string>
     <string name="retirement_wizard_balance_help">All retirement accounts together. Update it every month or so from the Retirement screen.</string>
-    <string name="retirement_wizard_q_stop">When does %1$s stop working?</string>
-    <string name="retirement_wizard_q_years">How long should the money last?</string>
-    <string name="retirement_wizard_q_review">Check the answers</string>
-    <string name="retirement_wizard_name_birth">Name and birth date</string>
-    <string name="retirement_wizard_money_lasts">Money lasts</string>
     <string name="retirement_wizard_edit">Edit</string>
 </resources>

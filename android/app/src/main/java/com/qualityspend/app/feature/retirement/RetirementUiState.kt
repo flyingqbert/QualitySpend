@@ -9,14 +9,20 @@ import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.app.ui.designsystem.components.ChartTick
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.display.HiddenAmounts
+import com.qualityspend.shared.display.RetirementDeleteText
 import com.qualityspend.shared.display.RetirementDisplay
+import com.qualityspend.shared.display.RetirementField
+import com.qualityspend.shared.display.RetirementPeek
+import com.qualityspend.shared.display.RetirementSheet
+import com.qualityspend.shared.display.RetirementSheetUi
+import com.qualityspend.shared.display.retirementDeleteText
+import com.qualityspend.shared.display.retirementSheetUi
 import com.qualityspend.shared.display.RetirementIncome
 import com.qualityspend.shared.display.RetirementPersonCard
 import com.qualityspend.shared.display.RetirementScreenDisplay
 import com.qualityspend.shared.display.RetirementTable
 import com.qualityspend.shared.display.RetirementTogether
 import com.qualityspend.shared.model.Retirement
-import com.qualityspend.shared.model.RetirementMath
 import com.qualityspend.shared.model.RetirementPayForm
 import com.qualityspend.shared.model.RetirementPersonDraft
 import com.qualityspend.shared.model.RetirementSettings
@@ -51,7 +57,7 @@ data class RetirementUiState(
     val returnsExpanded: Boolean = false,
     val showTable: Boolean = false,
     val sheet: RetirementSheetUi? = null,
-    val confirmDelete: DeleteModel? = null,
+    val confirmDelete: RetirementDeleteText? = null,
     val message: UiMessage? = null,
 )
 
@@ -103,17 +109,6 @@ data class DockModel(
     val returnsSummary: String,
 )
 
-/** Hide balances peek groups on Retirement (one Eye each). Person settings' rows follow that person's card. */
-sealed interface RetirementPeek {
-    data object Chart : RetirementPeek
-    data class Person(val personId: String) : RetirementPeek
-    data object Together : RetirementPeek
-    data object Dock : RetirementPeek
-}
-
-@Immutable
-data class DeleteModel(val personId: String, val title: UiText, val body: UiText)
-
 // ---------------------------------------------------------------------------------------------
 // Screen-local state and actions
 // ---------------------------------------------------------------------------------------------
@@ -152,7 +147,7 @@ sealed interface RetirementAction {
     // Person card and settings
     data class OpenBalance(val personId: String) : RetirementAction
     data class OpenSettings(val personId: String) : RetirementAction
-    data class OpenField(val personId: String, val field: PersonField) : RetirementAction
+    data class OpenField(val personId: String, val field: RetirementField) : RetirementAction
     data object CloseSheet : RetirementAction
 
     // Typed editors (Save)
@@ -253,9 +248,9 @@ fun retirementUiState(
         resetReturnsText = if (RetirementScreenDisplay.returnsChanged(r.settings)) {
             UiText.res(R.string.retirement_reset_returns, RetirementDisplay.percent(defaults.roiBeforeBp), RetirementDisplay.percent(defaults.roiAfterBp))
         } else null,
-        sheet = local.sheet?.let { sheetUi(it, r, settings, today, zone, hideBalances, peeking) },
+        sheet = local.sheet?.let { retirementSheetUi(it, r, settings, today, zone, hideBalances, peeking) },
         // Reaching Delete isn't a reveal: masked whenever Hide balances is on (or not read yet); it has no Eye.
-        confirmDelete = local.confirmDeleteId?.let { id -> deleteModel(r, settings, id, today, HiddenAmounts.visibility(hideBalances)) },
+        confirmDelete = local.confirmDeleteId?.let { id -> retirementDeleteText(r, settings, id, today, HiddenAmounts.visibility(hideBalances)) },
     )
 }
 
@@ -284,17 +279,4 @@ private fun chartModel(r: Retirement, settings: RetirementSettings, today: YearM
         description = RetirementDisplay.chartDescription(c, people, v),
         table = RetirementDisplay.chartTable(c, people, v),
     )
-}
-
-private fun deleteModel(r: Retirement, settings: RetirementSettings, id: String, today: YearMonth, v: AmountVisibility): DeleteModel? {
-    val p = r.person(id) ?: return null
-    val rest = r.people.filterNot { it.id == id }
-    val body = if (rest.isEmpty()) {
-        UiText.res(R.string.retirement_delete_body_last)
-    } else {
-        // Masked: the token itself, so the real amount is never computed into the state.
-        val monthly = if (v.isHidden) HiddenAmounts.TEXT else RetirementDisplay.dollars(RetirementMath.household(rest, settings, today).spendDown.afterTax)
-        UiText.res(R.string.retirement_delete_body, monthly)
-    }
-    return DeleteModel(id, UiText.res(R.string.retirement_delete_title, p.name), body)
 }

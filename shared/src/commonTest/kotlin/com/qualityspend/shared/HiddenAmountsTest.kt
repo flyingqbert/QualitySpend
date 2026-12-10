@@ -12,6 +12,8 @@ import com.qualityspend.shared.display.RetirementDisplay
 import com.qualityspend.shared.display.SetAsideBreakdown
 import com.qualityspend.shared.display.balanceDisplay
 import com.qualityspend.shared.display.overSetAsideText
+import com.qualityspend.shared.display.retirementDeleteText
+import com.qualityspend.shared.display.retirementSettingsUi
 import com.qualityspend.shared.display.setAsideBreakdown
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import com.qualityspend.shared.model.Account
@@ -180,6 +182,21 @@ class HiddenAmountsTest {
         }
     }
 
+    @Test fun `person settings and the delete text are masked`() {
+        for (people in households) {
+            val r = data.retirement.copy(people = people)
+            for (p in people) {
+                retirementSettingsUi(p, r.settings, today, Hidden).rows.forEach {
+                    visible("settings ${it.field}", it.value)
+                    spoken("settings ${it.field} spoken", it.spokenValue ?: it.value)
+                }
+                val delete = retirementDeleteText(r, r.settings, p.id, today, Hidden)!!
+                visible("delete", "${delete.title} ${delete.body}")
+            }
+        }
+        assertTrue(amount.containsMatchIn(retirementDeleteText(data.retirement, data.retirement.settings, matt.id, today, Shown)!!.body))
+    }
+
     @Test fun `retirement words stay while amounts go`() {
         val r = data.retirement
         val overview = RetirementDisplay.overview(r, today, Hidden)!!
@@ -278,6 +295,7 @@ class HiddenAmountsTest {
  * `HiddenFunctionsRegistryTest` (jvmTest) scans the sources and fails when one is added without being listed here.
  */
 internal val HIDDEN_CHECKED_FUNCTIONS = setOf(
+    "retirementSettingsUi", "retirementDeleteText",
     "balanceDisplay", "setAsideBreakdown", "overSetAsideText", "personCard", "balanceDescription", "balanceText",
     "parts", "payText", "together", "income", "overview", "chartReadout", "chartScrubReadout", "chartDescription",
     "chartSeries", "chartValueAxis", "chartTable", "balanceSpoken", "paySpoken", "chartReadoutSpoken", "chartScrubSpoken",

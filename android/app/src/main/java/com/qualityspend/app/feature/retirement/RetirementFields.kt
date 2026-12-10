@@ -27,8 +27,6 @@ import com.qualityspend.app.R
 import com.qualityspend.shared.display.RetirementDisplay
 import com.qualityspend.shared.model.ContributionKind
 import com.qualityspend.shared.model.RetirementPayForm
-import com.qualityspend.app.feature.common.UiText
-import com.qualityspend.app.feature.common.asString
 import com.qualityspend.app.ui.designsystem.components.FieldError
 import com.qualityspend.app.ui.designsystem.components.InfoNote
 import com.qualityspend.app.ui.designsystem.components.MonthGridPicker
@@ -51,13 +49,13 @@ import kotlinx.datetime.YearMonth
 
 /** The person's name (wizard step 1; the Name editor). */
 @Composable
-fun RetirementNameField(text: String, onChange: (String) -> Unit, error: UiText?, modifier: Modifier = Modifier, onDone: () -> Unit = {}, showFocused: Boolean = false) {
+fun RetirementNameField(text: String, onChange: (String) -> Unit, error: String?, modifier: Modifier = Modifier, onDone: () -> Unit = {}, showFocused: Boolean = false) {
     QsTextField(
         value = text,
         onValueChange = onChange,
         label = stringResource(R.string.retirement_name),
         modifier = modifier.fillMaxWidth(),
-        error = error?.asString(),
+        error = error,
         capitalization = KeyboardCapitalization.Words,
         autoCorrect = false,
         imeAction = ImeAction.Done,
@@ -105,7 +103,7 @@ fun RetirementWithdrawalFix(text: String, button: String, onFix: () -> Unit, mod
 fun RetirementBalanceField(
     text: String,
     onChange: (String) -> Unit,
-    error: UiText?,
+    error: String?,
     modifier: Modifier = Modifier,
     onDone: () -> Unit = {},
     showFocused: Boolean = false,
@@ -119,7 +117,7 @@ fun RetirementBalanceField(
         prefix = "$",
         numeric = true,
         showLabel = false,
-        error = error?.asString(),
+        error = error,
         onImeAction = onDone,
         showFocused = showFocused,
         autoFocus = autoFocus,

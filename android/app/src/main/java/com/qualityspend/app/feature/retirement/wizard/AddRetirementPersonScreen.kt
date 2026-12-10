@@ -29,8 +29,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qualityspend.app.R
+import com.qualityspend.shared.display.RetirementWizardContent
 import com.qualityspend.app.feature.common.MessageEffect
-import com.qualityspend.app.feature.common.asString
 import com.qualityspend.app.feature.retirement.RetirementBalanceField
 import com.qualityspend.app.feature.retirement.RetirementBirthField
 import com.qualityspend.app.feature.retirement.RetirementNameField
@@ -98,7 +98,7 @@ fun AddRetirementPersonScreen(
             onBack = { onAction(RetirementWizardAction.Back) },
             backLabel = stringResource(if (state.closes) R.string.retirement_wizard_close else R.string.common_back),
             backIcon = if (state.closes) QsIcons.Close else QsIcons.ChevronLeft,
-            actions = { Text(state.stepLabel.asString(), style = QsTheme.type.caption, color = c.muted) },
+            actions = { Text(state.view.stepLabel, style = QsTheme.type.caption, color = c.muted) },
         )
         QsStepProgress(
             done = minOf(state.step.number, RetirementWizardStep.COUNT),
@@ -114,15 +114,15 @@ fun AddRetirementPersonScreen(
                 .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(state.title.asString(), style = QsTheme.type.detailTitle, color = c.ink, modifier = Modifier.semantics { heading() })
+            Text(state.view.title, style = QsTheme.type.detailTitle, color = c.ink, modifier = Modifier.semantics { heading() })
             StepContent(state.content, onAction, showFocused)
         }
         QsBottomActionBar(Modifier.navigationBarsPadding()) {
             QsPrimaryButton(
-                text = state.primary.asString(),
+                text = state.view.primary,
                 onClick = { onAction(RetirementWizardAction.Next) },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = state.primaryEnabled,
+                enabled = state.view.primaryEnabled,
                 loading = state.saving,
                 loadingText = stringResource(R.string.retirement_wizard_saving),
             )
@@ -131,10 +131,10 @@ fun AddRetirementPersonScreen(
 }
 
 @Composable
-private fun ColumnScope.StepContent(content: WizardStepUi, onAction: (RetirementWizardAction) -> Unit, showFocused: Boolean) {
+private fun ColumnScope.StepContent(content: RetirementWizardContent, onAction: (RetirementWizardAction) -> Unit, showFocused: Boolean) {
     val c = QsTheme.colors
     when (content) {
-        is WizardStepUi.Who -> {
+        is RetirementWizardContent.Who -> {
             RetirementNameField(content.name, { onAction(RetirementWizardAction.NameText(it)) }, content.nameError)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FieldLabel(stringResource(R.string.retirement_wizard_birth_label))
@@ -145,14 +145,14 @@ private fun ColumnScope.StepContent(content: WizardStepUi, onAction: (Retirement
                     onPick = { onAction(RetirementWizardAction.PickBirth(it)) },
                     initialYear = content.startYear,
                 )
-                content.birthError?.let { FieldError(it.asString()) }
-                Text(content.help.asString(), style = QsTheme.type.caption, color = c.muted)
+                content.birthError?.let { FieldError(it) }
+                Text(content.help, style = QsTheme.type.caption, color = c.muted)
             }
         }
 
-        is WizardStepUi.Pay -> RetirementPayFields(content.form, content.summary, { onAction(RetirementWizardAction.PayChange(it)) })
+        is RetirementWizardContent.Pay -> RetirementPayFields(content.form, content.summary, { onAction(RetirementWizardAction.PayChange(it)) })
 
-        is WizardStepUi.Balance -> {
+        is RetirementWizardContent.Balance -> {
             Text(stringResource(R.string.retirement_wizard_balance_help), style = QsTheme.type.body, color = c.muted)
             // Fewest taps: the keypad is up as soon as the step opens.
             RetirementBalanceField(
@@ -165,7 +165,7 @@ private fun ColumnScope.StepContent(content: WizardStepUi, onAction: (Retirement
             )
         }
 
-        is WizardStepUi.Dates -> {
+        is RetirementWizardContent.Dates -> {
             MonthGridPicker(
                 selected = content.stop,
                 onPick = { onAction(RetirementWizardAction.PickStop(it)) },
@@ -175,7 +175,7 @@ private fun ColumnScope.StepContent(content: WizardStepUi, onAction: (Retirement
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 FieldLabel(stringResource(R.string.retirement_withdrawals_start_at))
                 RetirementWithdrawalAgeField(
-                    content.age, content.startText.asString(), content.canDecrease, content.canIncrease,
+                    content.age, content.startText, content.canDecrease, content.canIncrease,
                     { onAction(RetirementWizardAction.StepWithdrawalAge(it)) },
                 )
             }
@@ -187,16 +187,16 @@ private fun ColumnScope.StepContent(content: WizardStepUi, onAction: (Retirement
             }
         }
 
-        is WizardStepUi.Years -> RetirementYearsField(
-            content.years, content.presets, content.untilText.asString(), content.canDecrease, content.canIncrease,
+        is RetirementWizardContent.Years -> RetirementYearsField(
+            content.years, content.presets, content.untilText, content.canDecrease, content.canIncrease,
             { onAction(RetirementWizardAction.SetYears(it)) },
         )
 
-        is WizardStepUi.Review -> {
+        is RetirementWizardContent.Review -> {
             val edit = stringResource(R.string.retirement_wizard_edit)
             QsListCard(content.rows) { row ->
                 NavigationRow(
-                    title = row.title.asString(),
+                    title = row.title,
                     subtitle = row.value,
                     onClick = { onAction(RetirementWizardAction.GoTo(row.step)) },
                     trailingIcon = QsIcons.Edit,

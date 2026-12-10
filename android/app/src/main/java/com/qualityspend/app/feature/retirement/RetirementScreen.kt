@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qualityspend.app.R
+import com.qualityspend.shared.display.RetirementPeek
 import com.qualityspend.app.feature.common.AmountsPeekButton
 import com.qualityspend.app.feature.common.Hideable
 import com.qualityspend.app.feature.common.MessageEffect

@@ -1,6 +1,6 @@
 package com.qualityspend.app.feature.retirement.wizard
 
-import com.qualityspend.app.R
+import com.qualityspend.shared.display.RetirementWizardContent
 import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.app.feature.common.VmTest
 import com.qualityspend.shared.core.ApiResult
@@ -61,43 +61,43 @@ class AddRetirementPersonViewModelTest : VmTest() {
         val vm = vm()
         assertEquals(RetirementWizardStep.Who, vm.s.step)
         assertTrue(vm.s.closes)
-        assertEquals(UiText.res(R.string.retirement_wizard_step, 1, 5), vm.s.stepLabel)
+        assertEquals("Step 1 of 5", vm.s.view.stepLabel)
         vm.act(Next)
-        val who = assertIs<WizardStepUi.Who>(vm.s.content)
-        assertEquals(UiText.Plain("Enter a name."), who.nameError)
-        assertEquals(UiText.Plain("Pick the birth month."), who.birthError)
+        val who = assertIs<RetirementWizardContent.Who>(vm.s.content)
+        assertEquals("Enter a name.", who.nameError)
+        assertEquals("Pick the birth month.", who.birthError)
         assertEquals(1986, who.startYear)
 
         vm.act(NameText("Kelly"), PickBirth(YearMonth(1981, 7)))
-        assertEquals(UiText.res(R.string.retirement_wizard_age_today, "45 today"), (vm.s.content as WizardStepUi.Who).help)
+        assertEquals("45 today. The day isn't needed.", (vm.s.content as RetirementWizardContent.Who).help)
         vm.act(Next)
         assertFalse(vm.s.closes)
         vm.act(Next)
-        assertEquals("Enter an amount.", (vm.s.content as WizardStepUi.Pay).form.salaryError)
+        assertEquals("Enter an amount.", (vm.s.content as RetirementWizardContent.Pay).form.salaryError)
         vm.act(PayChange(RetirementWizardAnswers.DEFAULT_PAY.copy(salaryText = "102948")), Next, BalanceText("1"), Next)
 
-        val dates = assertIs<WizardStepUi.Dates>(vm.s.content)
+        val dates = assertIs<RetirementWizardContent.Dates>(vm.s.content)
         assertEquals(YearMonth(2041, 7), dates.stop)
         assertEquals(60, dates.age)
         assertEquals(YearMonth(2026, 11), dates.earliest)
         assertEquals("Stops at 60 in Jul 2041 · withdrawals start Jul 2041 at 60", dates.summary)
-        assertTrue(vm.s.primaryEnabled)
+        assertTrue(vm.s.view.primaryEnabled)
         // Lowering the age moves the untouched stop month too: no fix.
         vm.act(StepWithdrawalAge(-5))
-        assertNull((vm.s.content as WizardStepUi.Dates).fix)
-        assertEquals(YearMonth(2036, 7), (vm.s.content as WizardStepUi.Dates).stop)
+        assertNull((vm.s.content as RetirementWizardContent.Dates).fix)
+        assertEquals(YearMonth(2036, 7), (vm.s.content as RetirementWizardContent.Dates).stop)
         // A stop month after withdrawals start: the fix, and Next is off.
         vm.act(PickStop(YearMonth(2038, 7)))
-        assertEquals("Start at 57", (vm.s.content as WizardStepUi.Dates).fix!!.button)
-        assertFalse(vm.s.primaryEnabled)
+        assertEquals("Start at 57", (vm.s.content as RetirementWizardContent.Dates).fix!!.button)
+        assertFalse(vm.s.view.primaryEnabled)
         vm.act(RetirementWizardAction.FixWithdrawalAge, Next)
-        assertEquals(30, (vm.s.content as WizardStepUi.Years).years)
+        assertEquals(30, (vm.s.content as RetirementWizardContent.Years).years)
         vm.act(Next)
 
         assertEquals(RetirementWizardStep.Review, vm.s.step)
-        assertEquals(UiText.res(R.string.retirement_wizard_review), vm.s.stepLabel)
-        assertEquals(UiText.res(R.string.common_save), vm.s.primary)
-        val review = assertIs<WizardStepUi.Review>(vm.s.content)
+        assertEquals("Review", vm.s.view.stepLabel)
+        assertEquals("Save", vm.s.view.primary)
+        val review = assertIs<RetirementWizardContent.Review>(vm.s.content)
         assertEquals(RetirementWizardStep.entries.take(5), review.rows.map { it.step })
         assertEquals("Jul 2038 · withdrawals Jul 2038 at 57", review.rows[3].value)
         vm.act(GoTo(RetirementWizardStep.Balance))
@@ -176,7 +176,7 @@ class AddRetirementPersonViewModelTest : VmTest() {
     @Test fun `review amounts stay real with Hide balances on`() = runVm {
         val vm = vm()
         vm.toReview()
-        val review = assertIs<WizardStepUi.Review>(vm.s.content)
+        val review = assertIs<RetirementWizardContent.Review>(vm.s.content)
         val amount = Regex("""\$\d""")
         assertTrue(amount.containsMatchIn(review.rows.first { it.step == RetirementWizardStep.Balance }.value))
         assertTrue(amount.containsMatchIn(review.rows.first { it.step == RetirementWizardStep.Pay }.value))

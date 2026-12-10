@@ -1,10 +1,12 @@
 package com.qualityspend.app.feature.retirement
 
+import com.qualityspend.shared.display.RetirementField
+import com.qualityspend.shared.display.RetirementPeek
+import com.qualityspend.shared.display.RetirementSheet
+import com.qualityspend.shared.display.RetirementSheetUi
 import com.qualityspend.app.feature.common.FakeHideBalances
 import com.qualityspend.app.feature.common.Hideable
-import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.app.feature.common.VmTest
-import com.qualityspend.app.feature.common.argList
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.display.HiddenAmounts
 import com.qualityspend.shared.fake.FakeBackend
@@ -115,23 +117,23 @@ class RetirementHideBalancesTest : VmTest() {
         val vm = started()
         vm.onAction(RetirementAction.OpenSettings(PERSON_MATT))
         val rows = assertIs<RetirementSheetUi.Settings>(vm.s.sheet).rows
-        val balance = rows.first { it.field == PersonField.Balance }.value.plain
-        val pay = rows.first { it.field == PersonField.Pay }.value.plain
+        val balance = rows.first { it.field == RetirementField.Balance }.value
+        val pay = rows.first { it.field == RetirementField.Pay }.value
         assertEquals(HiddenAmounts.TEXT, balance)
         assertTrue(pay.startsWith("${HiddenAmounts.TEXT} · "), pay)
-        rows.forEach { assertNoAmount(it.value.plain) }
+        rows.forEach { assertNoAmount(it.value) }
 
         // Peeking Matt's card shows his settings rows too.
         vm.onAction(RetirementAction.TogglePeek(RetirementPeek.Person(PERSON_MATT), 5_000))
         val peeked = assertIs<RetirementSheetUi.Settings>(vm.s.sheet).rows
-        assertTrue(AMOUNT.containsMatchIn(peeked.first { it.field == PersonField.Balance }.value.plain))
+        assertTrue(AMOUNT.containsMatchIn(peeked.first { it.field == RetirementField.Balance }.value))
         vm.onAction(RetirementAction.MaskAll)
 
         // Editors are a deliberate reveal: prefilled with the real value.
-        vm.onAction(RetirementAction.OpenField(PERSON_MATT, PersonField.Balance))
+        vm.onAction(RetirementAction.OpenField(PERSON_MATT, RetirementField.Balance))
         assertTrue(Regex("\\d").containsMatchIn(assertIs<RetirementSheetUi.Balance>(vm.s.sheet).text))
         vm.onAction(RetirementAction.CloseSheet)
-        vm.onAction(RetirementAction.OpenField(PERSON_MATT, PersonField.Pay))
+        vm.onAction(RetirementAction.OpenField(PERSON_MATT, RetirementField.Pay))
         val payForm = assertIs<RetirementSheetUi.Pay>(vm.s.sheet)
         assertTrue(Regex("\\d").containsMatchIn(payForm.form.salaryText))
     }
@@ -141,12 +143,12 @@ class RetirementHideBalancesTest : VmTest() {
         vm.onAction(RetirementAction.OpenSettings(PERSON_MATT))
         vm.onAction(RetirementAction.AskDelete)
         val d = vm.s.confirmDelete!!
-        val args = (d.title.argList + d.body.argList).joinToString(" ")
+        val args = "${d.title} ${d.body}"
         assertFalse(Regex("\\d").containsMatchIn(args), args)
-        assertTrue(HiddenAmounts.TEXT in d.body.argList)
+        assertTrue(HiddenAmounts.TEXT in d.body)
         // Off: the real amount.
         prefs.value.value = false
-        assertTrue(Regex("\\$\\d").containsMatchIn(vm.s.confirmDelete!!.body.argList.joinToString(" ")))
+        assertTrue(Regex("\\$\\d").containsMatchIn(vm.s.confirmDelete!!.body))
     }
 
     /** TalkBack: every description, and the spoken form of every visible string, in a hidden state. */
@@ -169,8 +171,6 @@ class RetirementHideBalancesTest : VmTest() {
 
     // ---- helpers ----
 
-    private val UiText.plain: String get() = (this as? UiText.Plain)?.text ?: argList.joinToString(" ")
-
     /** Every visible string of the amount groups (and person settings' rows). */
     private fun visible(s: RetirementUiState, except: String? = null): List<String> = buildList {
         s.chart?.takeIf { except != "chart" }?.value?.let { c ->
@@ -187,7 +187,7 @@ class RetirementHideBalancesTest : VmTest() {
         s.dock?.takeIf { except != "dock" }?.value?.income?.let { i ->
             addAll(listOf(i.spendDownAfterTax, i.spendDownBeforeTax, i.keepPrincipalAfterTax, i.keepPrincipalBeforeTax, i.taxLink, i.fromPrefix))
         }
-        (s.sheet as? RetirementSheetUi.Settings)?.takeIf { except == null }?.rows?.forEach { add(it.value.plain) }
+        (s.sheet as? RetirementSheetUi.Settings)?.takeIf { except == null }?.rows?.forEach { add(it.value) }
     }
 
     /** What TalkBack reads instead of the visible text (built in shared, never by rewriting visible text). */
@@ -199,7 +199,7 @@ class RetirementHideBalancesTest : VmTest() {
         }
         s.together?.value?.together?.let { t -> add(t.balanceTodaySpoken); add(t.sumAtStartsSpoken); addAll(t.parts.map { it.spoken }) }
         s.dock?.let { add(it.value.income.liveDescription); add(it.value.income.amountsDescription); add(it.value.income.taxLinkDescription) }
-        (s.sheet as? RetirementSheetUi.Settings)?.rows?.forEach { r -> r.spokenValue?.let { add(it.plain) } }
+        (s.sheet as? RetirementSheetUi.Settings)?.rows?.forEach { r -> r.spokenValue?.let { add(it) } }
     }
 
     private fun assertNoAmounts(s: RetirementUiState, except: String? = null) {

@@ -17,8 +17,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.qualityspend.app.R
+import com.qualityspend.shared.display.RetirementDeleteText
+import com.qualityspend.shared.display.RetirementSheetUi
 import com.qualityspend.app.feature.common.FeatureSheet
-import com.qualityspend.app.feature.common.asString
 import com.qualityspend.app.ui.designsystem.components.NavigationRow
 import com.qualityspend.app.ui.designsystem.components.QsConfirmDialog
 import com.qualityspend.app.ui.designsystem.components.QsListCard
@@ -37,8 +38,8 @@ fun RetirementSheetContent(sheet: RetirementSheetUi, onAction: (RetirementAction
     val close = { onAction(RetirementAction.CloseSheet) }
     when (sheet) {
         is RetirementSheetUi.Balance -> FeatureSheet(
-            title = sheet.title.asString(),
-            subtitle = sheet.subtitle.asString(),
+            title = sheet.title,
+            subtitle = sheet.subtitle,
             onDismiss = close,
             asSheet = asSheet,
             footer = { SaveButton { onAction(RetirementAction.SaveBalance) } },
@@ -51,13 +52,13 @@ fun RetirementSheetContent(sheet: RetirementSheetUi, onAction: (RetirementAction
             )
         }
 
-        is RetirementSheetUi.Settings -> FeatureSheet(title = sheet.title.asString(), onDismiss = close, asSheet = asSheet) {
+        is RetirementSheetUi.Settings -> FeatureSheet(title = sheet.title, onDismiss = close, asSheet = asSheet) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 QsListCard(sheet.rows) { row ->
-                    val title = row.title.asString()
-                    val value = row.value.asString()
+                    val title = row.title
+                    val value = row.value
                     // Hide balances: the Balance / Pay rows have a spoken value from shared ("hidden", never the bullets).
-                    val spoken = row.spokenValue?.asString()
+                    val spoken = row.spokenValue
                     NavigationRow(
                         title = title,
                         subtitle = value,
@@ -85,7 +86,7 @@ fun RetirementSheetContent(sheet: RetirementSheetUi, onAction: (RetirementAction
             RetirementNameField(sheet.text, { onAction(RetirementAction.NameText(it)) }, sheet.error, onDone = { onAction(RetirementAction.SaveName) })
         }
 
-        is RetirementSheetUi.Birth -> FeatureSheet(title = sheet.title.asString(), subtitle = sheet.subtitle.asString(), onDismiss = close, asSheet = asSheet) {
+        is RetirementSheetUi.Birth -> FeatureSheet(title = sheet.title, subtitle = sheet.subtitle, onDismiss = close, asSheet = asSheet) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 RetirementBirthField(sheet.selected, sheet.earliest, sheet.latest, { onAction(RetirementAction.PickBirth(it)) })
                 sheet.fix?.let { RetirementWithdrawalFix(it.text, it.button, { onAction(RetirementAction.FixWithdrawalAge) }) }
@@ -101,14 +102,14 @@ fun RetirementSheetContent(sheet: RetirementSheetUi, onAction: (RetirementAction
             RetirementPayFields(sheet.form, sheet.summary, { onAction(RetirementAction.PayChange(it)) }, Modifier.verticalScroll(rememberScrollState()))
         }
 
-        is RetirementSheetUi.Stop -> FeatureSheet(title = sheet.title.asString(), subtitle = sheet.subtitle.asString(), onDismiss = close, asSheet = asSheet) {
+        is RetirementSheetUi.Stop -> FeatureSheet(title = sheet.title, subtitle = sheet.subtitle, onDismiss = close, asSheet = asSheet) {
             RetirementStopField(
                 selected = sheet.selected,
                 earliest = sheet.earliest,
                 latest = sheet.latest,
                 shownYear = sheet.shownYear,
-                latestText = sheet.latestText.asString(),
-                workLongerText = sheet.workLongerText?.asString(),
+                latestText = sheet.latestText,
+                workLongerText = sheet.workLongerText,
                 onPick = { onAction(RetirementAction.PickStop(it)) },
                 onWorkLonger = { onAction(RetirementAction.WorkLonger) },
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -122,9 +123,9 @@ fun RetirementSheetContent(sheet: RetirementSheetUi, onAction: (RetirementAction
             asSheet = asSheet,
         ) {
             RetirementWithdrawalAgeField(
-                sheet.age, sheet.startText.asString(), sheet.canDecrease, sheet.canIncrease, { onAction(RetirementAction.StepWithdrawalAge(it)) },
+                sheet.age, sheet.startText, sheet.canDecrease, sheet.canIncrease, { onAction(RetirementAction.StepWithdrawalAge(it)) },
             )
-            Text(sheet.footer.asString(), style = QsTheme.type.caption, color = QsTheme.colors.muted)
+            Text(sheet.footer, style = QsTheme.type.caption, color = QsTheme.colors.muted)
         }
 
         is RetirementSheetUi.Years -> FeatureSheet(
@@ -134,7 +135,7 @@ fun RetirementSheetContent(sheet: RetirementSheetUi, onAction: (RetirementAction
             asSheet = asSheet,
         ) {
             RetirementYearsField(
-                sheet.years, sheet.presets, sheet.untilText.asString(), sheet.canDecrease, sheet.canIncrease, { onAction(RetirementAction.SetYears(it)) },
+                sheet.years, sheet.presets, sheet.untilText, sheet.canDecrease, sheet.canIncrease, { onAction(RetirementAction.SetYears(it)) },
             )
         }
 
@@ -153,7 +154,7 @@ fun RetirementSheetContent(sheet: RetirementSheetUi, onAction: (RetirementAction
                 label = stringResource(R.string.retirement_tax_field),
                 numeric = true,
                 showLabel = false,
-                error = sheet.error?.asString(),
+                error = sheet.error,
                 onImeAction = { onAction(RetirementAction.SaveTax) },
                 showFocused = !asSheet,
             )
@@ -191,10 +192,10 @@ private fun SaveButton(onClick: () -> Unit) {
 
 /** "Delete Matt?" with the household consequence; the only danger-colored control. */
 @Composable
-fun RetirementDeleteDialog(model: DeleteModel, onAction: (RetirementAction) -> Unit, inline: Boolean = false) {
+fun RetirementDeleteDialog(model: RetirementDeleteText, onAction: (RetirementAction) -> Unit, inline: Boolean = false) {
     QsConfirmDialog(
-        title = model.title.asString(),
-        body = model.body.asString(),
+        title = model.title,
+        body = model.body,
         confirmLabel = stringResource(R.string.retirement_delete),
         onConfirm = { onAction(RetirementAction.ConfirmDelete) },
         onDismiss = { onAction(RetirementAction.DismissDelete) },

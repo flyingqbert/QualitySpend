@@ -1,5 +1,6 @@
 package com.qualityspend.app.snapshots
 
+import com.qualityspend.shared.display.RetirementSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,7 +11,6 @@ import androidx.compose.ui.unit.dp
 import com.qualityspend.app.feature.retirement.RetirementDeleteDialog
 import com.qualityspend.app.feature.retirement.RetirementLocal
 import com.qualityspend.app.feature.retirement.RetirementScreen
-import com.qualityspend.app.feature.retirement.RetirementSheet
 import com.qualityspend.app.feature.retirement.RetirementSheetContent
 import com.qualityspend.app.feature.retirement.RetirementUiState
 import com.qualityspend.app.feature.retirement.retirementUiState

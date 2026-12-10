@@ -8,6 +8,10 @@ import com.qualityspend.app.feature.common.UiMessage
 import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.display.RetirementDisplay
+import com.qualityspend.shared.display.RetirementField
+import com.qualityspend.shared.display.RetirementPeek
+import com.qualityspend.shared.display.RetirementSheet
+import com.qualityspend.shared.display.withTapFieldsOf
 import com.qualityspend.shared.model.RetirementInput
 import com.qualityspend.shared.model.RetirementMath
 import com.qualityspend.shared.model.RetirementPayForm
@@ -141,7 +145,7 @@ class RetirementViewModel(
                 val sheet = local.value.sheet as? RetirementSheet.TaxOther ?: return
                 val bp = RetirementInput.parsePercent(sheet.text, RetirementMath.TAX_MAX_BP, blankIsZero = false)
                 if (bp == null) {
-                    local.update { it.copy(sheet = sheet.copy(error = UiText.Plain(RetirementInput.percentProblem(RetirementMath.TAX_MAX_BP)))) }
+                    local.update { it.copy(sheet = sheet.copy(error = RetirementInput.percentProblem(RetirementMath.TAX_MAX_BP))) }
                     return
                 }
                 saveSettings { it.copy(taxRateBp = bp) }
@@ -184,16 +188,16 @@ class RetirementViewModel(
         local.update { it.copy(sheet = RetirementSheet.Balance(id, RetirementInput.amountText(p.balance), fromSettings)) }
     }
 
-    private fun openField(id: String, field: PersonField) {
+    private fun openField(id: String, field: RetirementField) {
         val p = repo.person(id) ?: return
         val sheet = when (field) {
-            PersonField.Balance -> return openBalance(id, fromSettings = true)
-            PersonField.Name -> RetirementSheet.Name(id, p.name)
-            PersonField.Birth -> RetirementSheet.Birth(id)
-            PersonField.Pay -> RetirementSheet.Pay(id, RetirementPayForm.from(p.toDraft()))
-            PersonField.Stop -> RetirementSheet.Stop(id)
-            PersonField.WithdrawalAge -> RetirementSheet.WithdrawalAge(id)
-            PersonField.Years -> RetirementSheet.Years(id)
+            RetirementField.Balance -> return openBalance(id, fromSettings = true)
+            RetirementField.Name -> RetirementSheet.Name(id, p.name)
+            RetirementField.Birth -> RetirementSheet.Birth(id)
+            RetirementField.Pay -> RetirementSheet.Pay(id, RetirementPayForm.from(p.toDraft()))
+            RetirementField.Stop -> RetirementSheet.Stop(id)
+            RetirementField.WithdrawalAge -> RetirementSheet.WithdrawalAge(id)
+            RetirementField.Years -> RetirementSheet.Years(id)
         }
         // One visit per settings sheet: a second tap-save editor joins the first, so closing settings offers one Undo.
         local.update { l ->
@@ -261,7 +265,7 @@ class RetirementViewModel(
         val sheet = local.value.sheet as? RetirementSheet.Balance ?: return
         val amount = RetirementInput.parseAmount(sheet.text)
         if (amount == null) {
-            local.update { it.copy(sheet = sheet.copy(error = UiText.Plain(RetirementInput.AMOUNT_PROBLEM))) }
+            local.update { it.copy(sheet = sheet.copy(error = RetirementInput.AMOUNT_PROBLEM)) }
             return
         }
         if (sheet.fromSettings) backToSettings() else local.update { it.copy(sheet = null) }
@@ -276,7 +280,7 @@ class RetirementViewModel(
         val p = repo.person(sheet.personId) ?: return
         val draft = p.toDraft().copy(name = sheet.text.trim())
         RetirementMath.problem(draft, clock.currentMonth())?.let { problem ->
-            local.update { it.copy(sheet = sheet.copy(error = UiText.Plain(problem))) }
+            local.update { it.copy(sheet = sheet.copy(error = problem)) }
             return
         }
         backToSettings()
@@ -318,11 +322,3 @@ class RetirementViewModel(
 
     private fun say(m: UiMessage) = local.update { it.copy(message = m) }
 }
-
-/** This draft with the fields the tap-save editors change (birth, stop, withdrawal age, years) taken from [other]. */
-private fun RetirementPersonDraft.withTapFieldsOf(other: RetirementPersonDraft) = copy(
-    birthMonth = other.birthMonth,
-    stopWorkMonth = other.stopWorkMonth,
-    withdrawalAge = other.withdrawalAge,
-    retirementYears = other.retirementYears,
-)
