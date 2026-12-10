@@ -29,6 +29,7 @@ internal class FakeOverviewRepository(private val b: FakeBackend) : OverviewRepo
             reviewPreview = review.take(5),
             connections = b.connections.value,
             goalsSummary = GoalsSummary.of(b.goalList.value.sortedBy { it.position }),
+            spendingDays = b.spendingDaysFor(m),
         )
     }
 

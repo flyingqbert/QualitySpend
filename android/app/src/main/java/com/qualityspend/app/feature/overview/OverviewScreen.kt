@@ -29,6 +29,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qualityspend.app.R
+import com.qualityspend.shared.prefs.SpendingGraph
 import com.qualityspend.app.core.plaid.LinkTarget
 import com.qualityspend.app.core.plaid.rememberPlaidLinkLauncher
 import com.qualityspend.app.feature.common.MessageEffect
@@ -96,6 +97,7 @@ fun OverviewRoute(
     )
     GoalSheets(goals, goalsVm::onAction)
     if (state.monthPickerOpen) MonthPickerSheet(state, vm::onAction)
+    if (state.graphPickerOpen) GraphPickerSheet(state.spendingGraph, vm::onAction)
     val recent by vm.recent.collectAsStateWithLifecycle()
     recent?.let { sheet ->
         RecentTransactionsSheet(
@@ -158,7 +160,10 @@ fun OverviewScreen(
                             )
                         }
                         state.summary?.let { summary ->
-                            SummaryCard(summary, state.spentLink) {
+                            SummaryCard(
+                                summary, state.spentLink, state.spendingChart, state.spendingGraph,
+                                onPickGraph = { onAction(OverviewAction.OpenGraphPicker) },
+                            ) {
                                 if (state.spentLink?.opensReview == true) state.month?.let(onOpenReviewList) else onAction(OverviewAction.OpenRecent)
                             }
                         }
@@ -231,7 +236,7 @@ fun previewOverviewState(
     /** The Retirement card (null = no card, as while it loads). */
     retirement: Retirement? = null,
     /** Screen-local bits the mapper reads (role, the banks summary open, Fix preparing). */
-    local: OverviewUiState = OverviewUiState(),
+    local: OverviewUiState = OverviewUiState(spendingGraph = SpendingGraph.Default),
 ): OverviewUiState {
     val backend = FakeBackend(data)
     val home = data.connections.flatMap { it.accounts }.firstOrNull { it.canHoldGoal }?.id

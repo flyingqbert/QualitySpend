@@ -10,6 +10,7 @@ import com.qualityspend.db.uuid
 import com.qualityspend.db.uuidOrNull
 import com.qualityspend.shared.api.BudgetLineDto
 import com.qualityspend.shared.api.BudgetMonthDto
+import com.qualityspend.shared.api.SpendingDaysDto
 import com.qualityspend.shared.model.withFigures
 import kotlinx.datetime.toKotlinLocalDate
 import java.time.YearMonth
@@ -96,20 +97,41 @@ class BudgetService(private val db: Db, private val clock: Clock = Clock.systemU
 
     /** Spending per (category, month) for months [from]..[to]; a null category is Uncategorized. Splits count by line. */
     private fun com.qualityspend.db.Tx.spending(userId: UUID, from: YearMonth, to: YearMonth): Map<Pair<UUID?, YearMonth>, Long> = query(
-        """WITH lines AS (
-               SELECT t.category_id, date_trunc('month', t.date)::date AS m, t.amount_cents
-               FROM $SPENDING_TRANSACTIONS t
-               WHERE t.user_id = ? AND NOT t.excluded AND t.date >= ? AND t.date < ?
-                 AND NOT EXISTS (SELECT 1 FROM splits s WHERE s.transaction_id = t.id)
-               UNION ALL
-               SELECT s.category_id, date_trunc('month', t.date)::date, s.amount_cents
-               FROM splits s JOIN $SPENDING_TRANSACTIONS t ON t.id = s.transaction_id
-               WHERE t.user_id = ? AND NOT t.excluded AND t.date >= ? AND t.date < ?
-           )
-           SELECT category_id, m, sum(amount_cents) AS total FROM lines GROUP BY category_id, m""",
-        userId, from.atDay(1), to.plusMonths(1).atDay(1),
-        userId, from.atDay(1), to.plusMonths(1).atDay(1),
+        """WITH $SPENDING_LINES
+           SELECT category_id, date_trunc('month', date)::date AS m, sum(amount_cents) AS total FROM lines GROUP BY category_id, m""",
+        *linesParams(userId, from, to),
     ) { (it.uuidOrNull("category_id") to YearMonth.from(it.date("m"))) to it.getLong("total") }.toMap()
+
+    private fun linesParams(userId: UUID, from: YearMonth, to: YearMonth): Array<Any?> {
+        val range = listOf<Any?>(userId, from.atDay(1), to.plusMonths(1).atDay(1))
+        return listOf(range, range).flatten().toTypedArray()
+    }
+
+    /**
+     * Running spending totals by day for [month] (through today in [zone], or the last day with spending if that's
+     * later) and the whole month before it. The same lines as [month]'s total, so the last one equals it.
+     */
+    suspend fun spendingDays(userId: UUID, month: YearMonth, zone: ZoneId = ZoneOffset.UTC): SpendingDaysDto = db.tx {
+        val before = month.minusMonths(1)
+        val byDay = query(
+            "WITH $SPENDING_LINES SELECT date, sum(amount_cents) AS total FROM lines GROUP BY date",
+            *linesParams(userId, before, month),
+        ) { it.date("date") to it.getLong("total") }.toMap()
+        fun totals(m: YearMonth, days: Int) = (1..days).runningFold(0L) { run, d -> run + (byDay[m.atDay(d)] ?: 0) }.drop(1)
+        fun lastDay(m: YearMonth) = byDay.keys.filter { YearMonth.from(it) == m }.maxOfOrNull { it.dayOfMonth } ?: 0
+
+        val today = clock.today(zone)
+        val current = YearMonth.from(today)
+        val days = when {
+            month < current -> month.lengthOfMonth()
+            month == current -> maxOf(today.dayOfMonth, lastDay(month))
+            else -> lastDay(month)
+        }
+        SpendingDaysDto(
+            totalsCents = totals(month, days),
+            previousTotalsCents = if (lastDay(before) == 0) emptyList() else totals(before, before.lengthOfMonth()),
+        )
+    }
 
     /** Overrides one category's budget for one month (null = "No budget" that month). */
     suspend fun setMonthBudget(userId: UUID, categoryId: UUID, month: YearMonth, amountCents: Long?) = db.tx {
@@ -128,6 +150,22 @@ class BudgetService(private val db: Db, private val clock: Clock = Clock.systemU
         update("DELETE FROM budgets WHERE category_id = ? AND month = ?", categoryId, month.atDay(1))
     }
 }
+
+/**
+ * Everything that counts as spending, one row per purchase or split line (a null category is Uncategorized): what every
+ * spending total is summed from. Parameters: user, first day, day after the last, twice.
+ */
+private const val SPENDING_LINES =
+    """lines AS (
+           SELECT t.category_id, t.date, t.amount_cents
+           FROM $SPENDING_TRANSACTIONS t
+           WHERE t.user_id = ? AND NOT t.excluded AND t.date >= ? AND t.date < ?
+             AND NOT EXISTS (SELECT 1 FROM splits s WHERE s.transaction_id = t.id)
+           UNION ALL
+           SELECT s.category_id, t.date, s.amount_cents
+           FROM splits s JOIN $SPENDING_TRANSACTIONS t ON t.id = s.transaction_id
+           WHERE t.user_id = ? AND NOT t.excluded AND t.date >= ? AND t.date < ?
+       )"""
 
 /** How many categories get a chart color (the shared `CategoryColors` slots); the rest share "Other". */
 private const val CHART_COLORS = 6

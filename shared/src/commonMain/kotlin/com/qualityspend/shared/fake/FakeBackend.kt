@@ -7,6 +7,7 @@ import com.qualityspend.shared.model.BudgetLine
 import com.qualityspend.shared.model.BudgetMonth
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.Overview
+import com.qualityspend.shared.model.SpendingDays
 import com.qualityspend.shared.model.Transaction
 import com.qualityspend.shared.repo.AppClock
 import com.qualityspend.shared.repo.BudgetsRepository
@@ -107,6 +108,10 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
     }
 
     /** Like the server's SPENDING_TRANSACTIONS: purchases paid from savings are left out of spending. */
+    /** The Spent card's graph, ending at [budgetFor]'s total ([sampleSpendingDays]); null for the other months. */
+    internal fun spendingDaysFor(m: YearMonth): SpendingDays? =
+        if (m == data.month) sampleSpendingDays(budgetFor(m).totalSpent.cents, data.today.day) else null
+
     internal fun spendingTxns(): List<Transaction> = overviewTxns().filter { it.countsInSpending }
 
     /**

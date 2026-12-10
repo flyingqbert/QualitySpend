@@ -52,6 +52,7 @@ class OverviewService(
             reviewPreview = preview,
             connections = connections.list(userId),
             goalsSummary = goalsSummary(savings.list(userId, zone)),
+            spendingDays = budgets.spendingDays(userId, month, zone),
         )
     }
 

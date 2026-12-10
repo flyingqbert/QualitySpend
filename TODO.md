@@ -9,9 +9,12 @@ Matt's running list. Bigger plans live in `ios/PLAN.md`, `web/PLAN.md` and `depl
   `RecurringTagger` gives those charges the "Recurring" label after every sync (once per charge,
   `recurring_tagged`; labeling one by hand teaches it the merchant). Next date = last charge + cadence;
   amount = the series' usual amount. Decide where it shows (Overview card, Budgets/Bills).
-- **Spending graph on Overview's "Spent in <month>" card.** Cumulative spend through the month, day by day
-  (optionally last month as a comparison line). Figures from `SPENDING_TRANSACTIONS`; design rules allow
-  only accent for a single series (as the 529 chart does).
+  - Dates are approximate: show the usual day of the month, or a short range when it moves around.
+  - A charge labeled "Recurring" by hand with no cadence yet is "date unknown", not guessed.
+  - A yearly charge needs two charges (over a year of history) before it has a date.
+  - When the amount varies (utilities), say it's approximate ("about $84").
+- **Spending graph on iOS.** Android and web have it (the Spent card's gear: running total, daily, no graph). iOS: draw
+  it from `SpendingChartDisplay` and keep the choice in `UserDefaults` through `SpendingGraphStore`.
 - **Push notifications.** Not started (Android + iOS).
 - **Pull retirement balances from Plaid.** Retirement is typed in by hand today; link investment/retirement
   accounts and fill each person's balance.

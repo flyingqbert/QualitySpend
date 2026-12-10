@@ -142,6 +142,10 @@ DTOs are in `shared.api` (`QualitySpendApi.bulkUpdate` / `restoreTransactions`).
   the cards' budget/goal/retirement/connection words to `web/test/golden/overview.json`. **Intentional exception:**
   Android shows the same words from its own pluralized, localizable resources (`strings_overview.xml`,
   `common_sync_*`), so a wording change must edit both places. `loadErrorBody` has no Android equivalent.
+  The Spent card's graph: `OverviewDto.spendingDays` (null from an older server) has running totals by day for the month,
+  through the person's today, and the whole month before, counted like `totalSpentCents` so the last one equals it.
+  `display/SpendingChartDisplay.chart` turns them into the headline, daily amounts, day ticks, scrub readouts and
+  screen reader text for every client; null = nothing to draw, so no graph and no gear.
 - **Accounts**: the sentences with a name, count or state ("2 of 2 accounts active", Manage's and Sync now's names, a
   switch's "Show … in QualitySpend" and the last-account lock, "Credit card · Not in Overview", the credit limit helper,
   Link's and Fix's results, Sync now's re-auth result) are `display/AccountsDisplay`; Android's `AccountsUiState` builds
@@ -613,6 +617,10 @@ Per-device UI state whose contract is shared; each platform supplies only the st
   drops to 1, so 2 → 1 → 2 comes back as it was. `MemoryBanksExpandedStore(initial)` for tests and previews. Android:
   `AppPreferences` on DataStore; web: `expandedBanks.ts` on localStorage is a port (same key and ids); iOS later:
   `UserDefaults`.
+- `SpendingGraphStore`: which graph the Spent card shows: `SpendingGraph.Total` "total" (the default), `Daily` "daily" or
+  `None` "none", under `SpendingGraphStore.PREF_KEY` = "spending_graph"; an unknown id is the default.
+  `MemorySpendingGraphStore(initial)` for tests and previews. Android: `AppPreferences`; web: `spendingGraph.ts` on
+  localStorage (the id in a one-item JSON array); iOS later: `UserDefaults`.
 
 ## Repositories (`shared.repo`)
 

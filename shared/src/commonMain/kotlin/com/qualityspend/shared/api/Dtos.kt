@@ -490,6 +490,23 @@ data class OverviewDto(
      * out of [needsReviewCount] and [reviewPreview]; its caught-up card says they wait in Review.
      */
     val needsReviewElsewhereCount: Int = 0,
+    /** The Spent card's graph. Null from an older server (no graph). */
+    val spendingDays: SpendingDaysDto? = null,
+)
+
+/**
+ * Running spending totals by day, counted exactly like [BudgetMonthDto.totalSpentCents]: index 0 is the 1st. Daily
+ * amounts are the differences. A refund can make a total go down.
+ */
+@Serializable
+data class SpendingDaysDto(
+    /**
+     * The month shown, through the person's today (the whole month once it's over), so the last total is the month's
+     * `totalSpentCents`. Empty for a month that hasn't started and has no spending.
+     */
+    val totalsCents: List<Long>,
+    /** The whole month before it; empty when nothing was spent in it. */
+    val previousTotalsCents: List<Long>,
 )
 
 /**

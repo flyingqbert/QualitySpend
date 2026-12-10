@@ -210,5 +210,6 @@
     "totalSavedCents": 125000,
     "totalGoalCents": 300000
   },
-  "needsReviewElsewhereCount": 0
+  "needsReviewElsewhereCount": 0,
+  "spendingDays": null
 }

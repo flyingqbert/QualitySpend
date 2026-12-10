@@ -50,6 +50,14 @@
 /* ---- Spent ---- */
 .spent { display: flex; flex-direction: column; gap: var(--s-3); }
 .spentHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-1) var(--s-3); }
+.spentTop { display: flex; align-items: flex-start; gap: var(--s-1); }
+.spentTop .spentHead { flex: 1; min-width: 0; }
+/* A 48px target that reaches into the card's padding, so the head row stays one line high and the icon meets the edge. */
+.gear { margin-block: calc((1.25rem - var(--control-h)) / 2); margin-inline-end: calc((20px - var(--control-h)) / 2); }
+.graph { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
+.graphHeadline { margin: 0; font-size: var(--t-label); }
+.graphKey { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); font-size: var(--t-caption); color: var(--muted); }
+.graphKey > span { display: inline-flex; align-items: center; gap: 6px; }
 .hero { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); margin: 0; }
 .heroAmount { font-family: var(--font-heading); font-size: var(--t-hero-amount); font-weight: 600; line-height: 1.15; }
 .budgetLine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-1) var(--s-3); margin: 0; font-size: var(--t-label); }

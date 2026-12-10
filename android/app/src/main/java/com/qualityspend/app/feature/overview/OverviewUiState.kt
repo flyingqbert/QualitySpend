@@ -15,7 +15,10 @@ import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.display.BudgetStatus
 import com.qualityspend.shared.display.Formatters
 import com.qualityspend.shared.display.OverviewDisplay
+import com.qualityspend.shared.display.SpendingChartDisplay
+import com.qualityspend.shared.display.SpendingChartModel
 import com.qualityspend.shared.display.SpentCardLink
+import com.qualityspend.shared.prefs.SpendingGraph
 import com.qualityspend.shared.display.connectionSyncDetail
 import com.qualityspend.shared.display.display
 import com.qualityspend.shared.display.hasBudgets
@@ -114,6 +117,11 @@ data class OverviewUiState(
      * review for this month) or "Recent transactions"; null hides it.
      */
     val spentLink: SpentCardLink? = null,
+    /** The Spent card's graph; null with nothing to draw (no graph, no gear). */
+    val spendingChart: SpendingChartModel? = null,
+    /** Which graph this device shows (`SpendingGraphStore`); null until read. */
+    val spendingGraph: SpendingGraph? = null,
+    val graphPickerOpen: Boolean = false,
     val topCategories: List<BudgetRowModel> = emptyList(),
     /** Savings goals that hold money (the Saving card, current month only); empty hides the card. */
     val goals: List<GoalRow> = emptyList(),
@@ -158,6 +166,11 @@ sealed interface OverviewAction {
     data object Retry : OverviewAction
     data object OpenMonthPicker : OverviewAction
     data object CloseMonthPicker : OverviewAction
+    /** The Spent card's gear. */
+    data object OpenGraphPicker : OverviewAction
+    data object CloseGraphPicker : OverviewAction
+    /** Shows [graph] on the Spent card (remembered on this device) and closes the sheet. */
+    data class PickGraph(val graph: SpendingGraph) : OverviewAction
     data class PickMonth(val month: YearMonth) : OverviewAction
     /** Open Plaid Link directly for a first bank (no hop through Accounts). */
     data object LinkBank : OverviewAction
@@ -210,6 +223,7 @@ fun overviewUiState(
     return base.copy(
         summary = o.budget.monthSummary(month, today),
         spentLink = OverviewDisplay.spentCardLink(o.needsReviewCount, isCurrentMonth = month == today.yearMonth),
+        spendingChart = SpendingChartDisplay.chart(o.spendingDays, month, isCurrentMonth = month == today.yearMonth),
         topCategories = o.budget.topCategories(4).map { it.toOverviewRow() },
         // Goals aren't tied to a month: the card is about now, so only on the current month.
         goals = if (month != today.yearMonth) emptyList() else saving.goals.let { list ->

@@ -1,6 +1,11 @@
 package com.qualityspend.app.feature.overview
 
 import androidx.compose.foundation.background
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
@@ -59,7 +64,14 @@ import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
 import kotlinx.datetime.YearMonth
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.Retirement
+import com.qualityspend.shared.display.SpendingChartDisplay
+import com.qualityspend.shared.display.SpendingChartModel
 import com.qualityspend.shared.display.SpentCardLink
+import com.qualityspend.shared.prefs.SpendingGraph
+import com.qualityspend.app.ui.designsystem.components.ChartKeyItem
+import com.qualityspend.app.ui.designsystem.components.LineMark
+import com.qualityspend.app.ui.designsystem.components.QsIconButton
+import com.qualityspend.app.ui.designsystem.components.SpendingChart
 import com.qualityspend.shared.display.savingTotalText
 import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
 import com.qualityspend.app.feature.common.BanksStatusLine
@@ -69,7 +81,16 @@ import com.qualityspend.app.ui.designsystem.components.ExpandableNavigationRow
 import com.qualityspend.app.ui.designsystem.components.NavigationRow
 
 @Composable
-internal fun SummaryCard(s: MonthSummaryModel, link: SpentCardLink?, onOpenLink: () -> Unit) {
+internal fun SummaryCard(
+    s: MonthSummaryModel,
+    link: SpentCardLink?,
+    /** Null: nothing to draw, so no graph and no gear. */
+    chart: SpendingChartModel? = null,
+    /** Null until this device's choice has been read: the gear without a graph. */
+    graph: SpendingGraph? = SpendingGraph.Default,
+    onPickGraph: () -> Unit = {},
+    onOpenLink: () -> Unit,
+) {
     val c = QsTheme.colors
     QsCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -81,11 +102,18 @@ internal fun SummaryCard(s: MonthSummaryModel, link: SpentCardLink?, onOpenLink:
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 s.daysLeft?.let { Text(it, style = QsTheme.type.caption, color = c.muted) }
+                if (chart != null) {
+                    // A 48dp target in a line-high box: it reaches into the card's padding instead of growing the row.
+                    Box(Modifier.padding(start = 8.dp).size(width = 22.dp, height = 20.dp), contentAlignment = Alignment.Center) {
+                        QsIconButton(QsIcons.Settings, SpendingChartDisplay.SETTINGS_A11Y, onPickGraph, Modifier.requiredSize(48.dp))
+                    }
+                }
             }
             Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MoneyText(s.totalSpent, style = QsTheme.type.heroAmount)
                 Text(s.totalCaption, style = QsTheme.type.caption, color = c.muted)
             }
+            if (chart != null && graph != null && graph != SpendingGraph.None) SpentGraph(chart, daily = graph == SpendingGraph.Daily)
             // With no budgets set, the card is just the total: no bar, no "of $X" line.
             if (s.hasBudget) {
                 BudgetProgressBar(
@@ -120,6 +148,43 @@ internal fun SummaryCard(s: MonthSummaryModel, link: SpentCardLink?, onOpenLink:
                     modifier = Modifier.offset(x = (-12).dp),
                     textAlign = TextAlign.Start,
                 )
+            }
+        }
+    }
+}
+
+/** The Spent card's graph: what it says (the day under the finger while dragging), the chart, and its key. */
+@Composable
+private fun SpentGraph(chart: SpendingChartModel, daily: Boolean) {
+    val c = QsTheme.colors
+    var scrub by remember(chart, daily) { mutableStateOf<Int?>(null) }
+    val headline = scrub?.let { if (daily) chart.dailyAt(it) else chart.totalAt(it) } ?: (if (daily) chart.dailyHeadline else chart.totalHeadline)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            headline.orEmpty(),
+            style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers),
+            color = c.ink,
+            // Large text wraps some of these: always two lines there, so dragging never moves the chart.
+            minLines = if (isLargeFontScale()) 2 else 1,
+            // The chart's description says it.
+            modifier = Modifier.clearAndSetSemantics {},
+        )
+        SpendingChart(
+            values = if (daily) chart.daily else chart.totals,
+            days = chart.days,
+            dayTicks = chart.dayTicks,
+            description = if (daily) chart.dailyDescription else chart.totalDescription,
+            scrub = scrub,
+            onScrub = { scrub = it },
+            bars = daily,
+            compareTo = if (daily) emptyList() else chart.previousTotals,
+        )
+        Row(Modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (daily) {
+                Text(SpendingChartDisplay.DAILY_KEY, style = QsTheme.type.caption, color = c.muted)
+            } else {
+                ChartKeyItem(chart.monthLabel) { LineMark(dashed = false) }
+                chart.previousLabel?.let { ChartKeyItem(it) { LineMark(dashed = true) } }
             }
         }
     }

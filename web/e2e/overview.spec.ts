@@ -146,6 +146,18 @@ for (const mode of MODES) {
       await expectNoHorizontalOverflow(page);
     });
 
+    test("the Spent card's daily graph and the graph sheet match the snapshots and are axe-clean", async ({ page }, info) => {
+      await open(page, "/", mode);
+      await page.getByRole("button", { name: golden.spendingChart.settingsA11y }).click();
+      await expect(page.getByRole("radio", { name: /^Daily/ })).toBeVisible();
+      await expectPageScreenshot(page, `overview-graph-sheet-${info.project.name}-${mode.name}.png`, { fullPage: false });
+      await expectAxeClean(page);
+      await page.getByRole("radio", { name: /^Daily/ }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expectElementScreenshot(page, page.getByRole("region", { name: "Spent in November" }), `overview-spent-daily-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+    });
+
     test("nothing to review: the Spent card's link is Recent transactions", async ({ page }, info) => {
       await open(page, "/", { ...mode, rows: allReviewed });
       await expect(page.getByRole("link", { name: "Recent transactions" })).toBeVisible();
@@ -158,6 +170,35 @@ for (const mode of MODES) {
 }
 
 test.describe("overview", () => {
+  test("the gear switches the Spent card's graph, keeps the pick across a reload, and No graph can be undone", async ({ page }) => {
+    await open(page, "/");
+    const chart = page.getByRole("slider");
+    const gear = page.getByRole("button", { name: golden.spendingChart.settingsA11y });
+    const sample = golden.spendingChart.cases[0]!.chart!;
+    await expect(chart).toHaveAccessibleName(sample.totalDescription);
+    await expect(page.getByText(sample.totalHeadline!)).toBeVisible();
+    // Keyboard scrub: the headline reads the day; Escape puts it back.
+    await chart.focus();
+    await page.keyboard.press("End");
+    await expect(page.getByText(sample.totalAt.at(-1)!)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByText(sample.totalHeadline!)).toBeVisible();
+
+    await gear.click();
+    await page.getByRole("radio", { name: /^Daily/ }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(chart).toHaveAccessibleName(sample.dailyDescription);
+    await page.reload();
+    await expect(chart).toHaveAccessibleName(sample.dailyDescription);
+
+    await gear.click();
+    await page.getByRole("radio", { name: /^No graph/ }).click();
+    await expect(chart).toHaveCount(0);
+    await gear.click();
+    await page.getByRole("radio", { name: /^Running total/ }).click();
+    await expect(chart).toHaveAccessibleName(sample.totalDescription);
+  });
+
   test("N transactions need review opens Transactions › Needs review for the month", async ({ page }) => {
     await open(page, "/");
     const link = page.getByRole("link", { name: "6 transactions need review. Show them in Transactions" });

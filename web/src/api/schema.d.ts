@@ -1584,6 +1584,7 @@ export interface components {
             goalsSummary: components["schemas"]["GoalsSummaryDto"];
             /** Format: int32 */
             needsReviewElsewhereCount: number;
+            spendingDays: components["schemas"]["SpendingDaysDto"] | null;
         };
         PaidFromGoalDto: {
             goalId: string;
@@ -1994,6 +1995,12 @@ export interface components {
         SignOutOthersResponse: {
             /** Format: int32 */
             signedOut: number;
+        };
+        SpendingDaysDto: {
+            /** @description Integer cents. */
+            totalsCents: number[];
+            /** @description Integer cents. */
+            previousTotalsCents: number[];
         };
         SplitDto: {
             categoryId: string;

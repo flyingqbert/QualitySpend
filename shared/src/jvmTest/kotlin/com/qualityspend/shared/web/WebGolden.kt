@@ -39,6 +39,10 @@ import com.qualityspend.shared.display.setAsideBreakdown
 import com.qualityspend.shared.api.SavingsGoalDto
 import com.qualityspend.shared.display.RetirementDisplay
 import com.qualityspend.shared.display.OverviewDisplay
+import com.qualityspend.shared.display.SpendingChartDisplay
+import com.qualityspend.shared.model.SpendingDays
+import com.qualityspend.shared.prefs.SpendingGraph
+import com.qualityspend.shared.prefs.SpendingGraphStore
 import com.qualityspend.shared.display.connectionSyncDetail
 import com.qualityspend.shared.display.connectionTitle
 import com.qualityspend.shared.display.display
@@ -481,6 +485,8 @@ object WebGolden {
             // The same accounts as GET /v1/connections (fixtures/connections.json): one source for set aside and Free to spend.
             connections = connectionsWire(),
             goalsSummary = GoalsSummaryDto(holding, holding.size, holding.sumOf { it.savedCents }, holding.sumOf { it.goalCents }),
+            spendingDays = com.qualityspend.shared.fake.sampleSpendingDays(data.budget.totalSpent.cents, data.today.day)
+                .let { com.qualityspend.shared.api.SpendingDaysDto(it.totals, it.previousTotals) },
         )
     }
 
@@ -577,6 +583,47 @@ object WebGolden {
             listOf(0L, 49L, 50L, -49L, -50L, 1_275_149L, 1_275_150L, -1_275_150L, 161_294_000L).forEach { c ->
                 add(buildJsonObject { put("cents", c); put("text", RetirementDisplay.dollars(Money(c))) })
             }
+        })
+        put("spendingChart", buildJsonObject {
+            put("settingsA11y", SpendingChartDisplay.SETTINGS_A11Y); put("sheetTitle", SpendingChartDisplay.SHEET_TITLE)
+            put("dailyKey", SpendingChartDisplay.DAILY_KEY); put("prefKey", SpendingGraphStore.PREF_KEY); put("default", SpendingGraph.Default.id)
+            put("options", buildJsonArray {
+                SpendingGraph.entries.forEach { g -> add(buildJsonObject { put("id", g.id); put("title", g.title); put("subtitle", g.subtitle) }) }
+            })
+            put("cases", buildJsonArray {
+                val sample = com.qualityspend.shared.fake.sampleSpendingDays(data.budget.totalSpent.cents, data.today.day)
+                val dec = YearMonth(2026, 12)
+                data class Case(val case: String, val days: SpendingDays?, val month: YearMonth, val current: Boolean)
+                listOf(
+                    Case("sample month", sample, data.month, true),
+                    Case("past month", sample.copy(totals = List(30) { (it + 1) * 10_000L }), data.month, false),
+                    Case("less, with a refund day", SpendingDays(listOf(5_000, 3_000, 9_950), List(30) { (it + 1) * 5_000L }), dec, true),
+                    Case("the 31st against Nov 30", SpendingDays(List(31) { (it + 1) * 100L }, List(30) { (it + 1) * 100L }), dec, true),
+                    Case("same", SpendingDays(listOf(100, 200), List(30) { (it + 1) * 100L }), dec, true),
+                    Case("nothing last month", SpendingDays(listOf(0, 1_250), emptyList()), dec, true),
+                    Case("only refunds", SpendingDays(listOf(0, -1_250), emptyList()), dec, true),
+                    Case("February against January", SpendingDays(List(28) { (it + 1) * 100L }, List(31) { (it + 1) * 100L }), YearMonth(2027, 2), false),
+                    Case("nothing spent", SpendingDays(listOf(0, 0), List(30) { 100L }), dec, true),
+                    Case("not started", SpendingDays(emptyList(), emptyList()), dec, false),
+                    Case("older server", null, dec, true),
+                ).forEach { c ->
+                    add(buildJsonObject {
+                        put("case", c.case); put("month", c.month.toString()); put("isCurrentMonth", c.current)
+                        fun longs(l: List<Long>) = buildJsonArray { l.forEach { add(JsonPrimitive(it)) } }
+                        put("days", c.days?.let { d -> buildJsonObject { put("totalsCents", longs(d.totals)); put("previousTotalsCents", longs(d.previousTotals)) } } ?: JsonNull)
+                        put("chart", SpendingChartDisplay.chart(c.days, c.month, c.current)?.let { m ->
+                            buildJsonObject {
+                                put("monthLabel", m.monthLabel); put("previousLabel", m.previousLabel); put("days", m.days)
+                                put("dayTicks", buildJsonArray { m.dayTicks.forEach { add(JsonPrimitive(it)) } })
+                                put("daily", longs(m.daily)); put("totalHeadline", m.totalHeadline); put("dailyHeadline", m.dailyHeadline)
+                                put("totalDescription", m.totalDescription); put("dailyDescription", m.dailyDescription)
+                                put("totalAt", buildJsonArray { (1..m.days).forEach { add(JsonPrimitive(m.totalAt(it))) } })
+                                put("dailyAt", buildJsonArray { (1..m.days).forEach { add(JsonPrimitive(m.dailyAt(it))) } })
+                            }
+                        } ?: JsonNull)
+                    })
+                }
+            })
         })
         put("words", buildJsonObject {
             put("recent", OverviewDisplay.RECENT)

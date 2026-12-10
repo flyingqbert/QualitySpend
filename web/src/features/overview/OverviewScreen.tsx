@@ -22,9 +22,12 @@ import {
   recentMonths,
   retirementOverview,
   savingTotalText,
+  spendingChart,
   topCategories,
 } from "@/display";
 import { AccountCard } from "./AccountCard";
+import { GraphPicker, SpentGraph } from "./SpentGraph";
+import { useSpendingGraph } from "./spendingGraph";
 import { isPreparing, usePlaidLink } from "@/features/plaid/PlaidLinkProvider";
 import { ACCOUNTS } from "@/features/accounts/strings";
 import { FAMILY } from "@/features/family/strings";
@@ -198,17 +201,25 @@ function SpentCard({ data, current }: { data: Overview; current: boolean }) {
   const s = budgetSummary(data.budget);
   const monthName = monthTitle(data.month).split(" ")[0]!;
   const link = overviewSpentCardLink(data.needsReviewCount, current);
+  const chart = spendingChart(data.spendingDays, data.month, current);
+  const graph = useSpendingGraph();
   return (
     <Card as="section" className={styles.spent} aria-labelledby="overview-spent">
-      <div className={styles.spentHead}>
-        <h2 id="overview-spent" className={styles.eyebrow}>
-          {spentIn(monthName)}
-        </h2>
-        {s.daysLeftText ? <span className={styles.caption}>{s.daysLeftText}</span> : null}
+      <div className={styles.spentTop}>
+        <div className={styles.spentHead}>
+          <h2 id="overview-spent" className={styles.eyebrow}>
+            {spentIn(monthName)}
+          </h2>
+          {s.daysLeftText ? <span className={styles.caption}>{s.daysLeftText}</span> : null}
+        </div>
+        {/* Nothing to draw: no gear either. "No graph" keeps it, so a graph can come back. */}
+        {chart ? <GraphPicker graph={graph} /> : null}
       </div>
       <p className={styles.hero}>
         <span className={`${styles.heroAmount} num`}>{s.totalSpentText}</span> <span className={styles.caption}>{s.totalCaption}</span>
       </p>
+      {/* Keyed, so another month or graph never shows the last one's scrubbed day. */}
+      {chart && graph !== "none" ? <SpentGraph key={`${data.month}-${graph}`} chart={chart} graph={graph} /> : null}
       {s.hasBudgets ? (
         <>
           <BudgetProgressBar percent={s.percent} over={s.over} size="large" label={budgetBarLabel(monthName)} valueText={budgetBarState(s.percent, s.leftText)} />

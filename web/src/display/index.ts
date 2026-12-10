@@ -338,3 +338,13 @@ export {
   type Plan529View,
   type Plan529ViewKind,
 } from "./plan529";
+export {
+  SPENDING_CHART,
+  SPENDING_GRAPH_DEFAULT,
+  SPENDING_GRAPH_KEY,
+  SPENDING_GRAPHS,
+  spendingChart,
+  type SpendingChartDisplay,
+  type SpendingDaysLike,
+  type SpendingGraph,
+} from "./spendingChart";

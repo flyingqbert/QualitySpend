@@ -27,11 +27,34 @@ import {
   retirementOverview,
   savingTotalText,
   topCategories,
+  SPENDING_CHART,
+  SPENDING_GRAPH_DEFAULT,
+  SPENDING_GRAPH_KEY,
+  SPENDING_GRAPHS,
+  spendingChart,
 } from "@/display";
 import { fromCode, OFFLINE } from "@/api/errors";
 import golden from "./golden/overview.json";
 import overview from "./fixtures/overview-2026-11.json";
 import retirement from "./fixtures/retirement.json";
+
+describe("Spent card's graph", () => {
+  const g = golden.spendingChart;
+  it("the choices, their stored ids and the labels", () => {
+    expect(SPENDING_GRAPHS).toEqual(g.options);
+    expect(SPENDING_GRAPH_KEY).toBe(g.prefKey);
+    expect(SPENDING_GRAPH_DEFAULT).toBe(g.default);
+    expect(SPENDING_CHART).toEqual({ settingsA11y: g.settingsA11y, sheetTitle: g.sheetTitle, dailyKey: g.dailyKey });
+  });
+  it.each(g.cases)("$case", (c) => {
+    const m = spendingChart(c.days, c.month, c.isCurrentMonth);
+    if (!c.chart) return expect(m).toBeNull();
+    const each = (say: (day: number) => string) => Array.from({ length: m!.days }, (_, i) => say(i + 1));
+    const { totalAt, dailyAt, totals, previousTotals, ...rest } = m!;
+    expect({ ...rest, totalAt: each(totalAt), dailyAt: each(dailyAt) }).toEqual(c.chart);
+    expect({ totalsCents: totals, previousTotalsCents: previousTotals }).toEqual(c.days);
+  });
+});
 
 describe("Spent card", () => {
   it.each(golden.summaries)("$today $ofText $totalCaption", (c) => {

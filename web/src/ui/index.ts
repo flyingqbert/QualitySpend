@@ -47,6 +47,7 @@ export { MonthGridPicker, MonthSwitcher, type MonthGridPickerProps, type MonthSw
 export { Slider, type SliderProps } from "./components/Slider";
 export { Stepper, type StepperProps } from "./components/Stepper";
 export { CaptionStepper, type CaptionStepperProps } from "./components/CaptionStepper";
+export { SpendingChart, LineMark, type SpendingChartProps } from "./components/SpendingChart";
 export { BalanceAreaChart, type BalanceAreaChartProps, type BalanceSeries, type BalanceMarker, type ChartTick } from "./components/BalanceAreaChart";
 // Not re-exported here: CommandMenu and ShortcutHelp. Import them from their files, so they stay in the lazily loaded
 // palette and help chunks instead of every page's first load (this barrel is in all of them).

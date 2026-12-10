@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useChartScrub } from "./useChartScrub";
 import { useSize } from "./useSize";
 import styles from "./BalanceAreaChart.module.css";
 
@@ -59,7 +59,6 @@ export interface BalanceAreaChartProps {
  */
 export function BalanceAreaChart({ x, series, yMax, yTicks, xTicks, xTicksLarge, markers = [], yLabelChars, scrub, onScrub, label, describedBy, valueText }: BalanceAreaChartProps) {
   const { ref, probeRef, width, rem, large } = useSize(640);
-  const [pressed, setPressed] = useState(false);
   const shownX = large ? xTicksLarge : xTicks;
   const at = scrub === null ? null : Math.min(scrub, x.length - 1);
 
@@ -87,36 +86,7 @@ export function BalanceAreaChart({ x, series, yMax, yTicks, xTicks, xTicksLarge,
     for (let k = 1; k < x.length; k++) if (Math.abs(x[k]! - v) <= Math.abs(x[best]! - v)) best = k;
     return best;
   };
-  const onPointer = (e: PointerEvent<HTMLDivElement>, down = false) => {
-    if (down) {
-      setPressed(true);
-      e.currentTarget.setPointerCapture?.(e.pointerId);
-    }
-    if (down || pressed || e.pointerType === "mouse") onScrub(indexAt(e.clientX, e.currentTarget.getBoundingClientRect()));
-  };
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const last = x.length - 1;
-    const now = at ?? -1;
-    const next =
-      e.key === "ArrowRight" || e.key === "ArrowUp"
-        ? Math.min(last, now + 1)
-        : e.key === "ArrowLeft" || e.key === "ArrowDown"
-          ? Math.max(0, now < 0 ? 0 : now - 1)
-          : e.key === "PageUp"
-            ? Math.min(last, Math.max(0, now) + 5)
-            : e.key === "PageDown"
-              ? Math.max(0, now - 5)
-              : e.key === "Home"
-                ? 0
-                : e.key === "End"
-                  ? last
-                  : e.key === "Escape"
-                    ? null
-                    : undefined;
-    if (next === undefined) return;
-    e.preventDefault();
-    onScrub(next);
-  };
+  const scrubProps = useChartScrub({ count: x.length, at, onScrub, indexAt });
 
   const bandPath = (i: number) => {
     const tops = series[i]!.tops;
@@ -141,21 +111,7 @@ export function BalanceAreaChart({ x, series, yMax, yTicks, xTicks, xTicksLarge,
         aria-valuenow={at === null ? x[0] : x[at]}
         aria-valuetext={valueText}
         aria-orientation="horizontal"
-        onKeyDown={onKey}
-        onBlur={() => onScrub(null)}
-        onPointerDown={(e) => onPointer(e, true)}
-        onPointerMove={(e) => onPointer(e)}
-        onPointerUp={(e) => {
-          setPressed(false);
-          if (e.pointerType !== "mouse") onScrub(null);
-        }}
-        onPointerLeave={() => {
-          if (!pressed) onScrub(null);
-        }}
-        onPointerCancel={() => {
-          setPressed(false);
-          onScrub(null);
-        }}
+        {...scrubProps}
       >
         <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} aria-hidden="true" className={styles.chartSvg} style={{ fontSize: `${font}px` }}>
           {yTicks.map((t, i) => (

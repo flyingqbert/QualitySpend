@@ -39,6 +39,8 @@ import com.qualityspend.shared.model.Transaction
 import com.qualityspend.shared.prefs.BanksExpandedStore
 import com.qualityspend.shared.prefs.BanksScreen
 import com.qualityspend.shared.prefs.MemoryBanksExpandedStore
+import com.qualityspend.shared.prefs.MemorySpendingGraphStore
+import com.qualityspend.shared.prefs.SpendingGraphStore
 
 /**
  * Overview (m-home): `/v1/overview` in one call: the month's spending (its link says how many need
@@ -66,6 +68,8 @@ class OverviewViewModel(
     prefs: HideBalancesStore,
     /** Whether the connected banks summary (2+ banks) is open on Overview, on this device. */
     private val banksStore: BanksExpandedStore = MemoryBanksExpandedStore(),
+    /** Which graph the Spent card shows, on this device. */
+    private val graphStore: SpendingGraphStore = MemorySpendingGraphStore(),
 ) : ViewModel() {
 
     /** Hide balances: the Retirement card's peek; cleared on stop and on a switch flip. */
@@ -78,7 +82,9 @@ class OverviewViewModel(
         month.flatMapLatest { overview.overview(it) },
         month,
         categories.categories,
-        combine(local, banksStore.isExpanded(BanksScreen.Overview)) { l, open -> l.copy(banksExpanded = open) },
+        combine(local, banksStore.isExpanded(BanksScreen.Overview), graphStore.spendingGraph) { l, open, graph ->
+            l.copy(banksExpanded = open, spendingGraph = graph)
+        },
         combine(plaid.state, goals.goals, retirement.retirement, session.me, combine(peek.hideBalances, peek.peeking, ::Pair)) { p, g, r, me, hp ->
             Extras(p, g.value, r.value, me.value, hp.first, hp.second)
         },
@@ -146,6 +152,12 @@ class OverviewViewModel(
             OverviewAction.OpenMonthPicker -> local.update { it.copy(monthPickerOpen = true) }
             OverviewAction.CloseMonthPicker -> local.update { it.copy(monthPickerOpen = false) }
             is OverviewAction.PickMonth -> pickMonth(action.month)
+            OverviewAction.OpenGraphPicker -> local.update { it.copy(graphPickerOpen = true) }
+            OverviewAction.CloseGraphPicker -> local.update { it.copy(graphPickerOpen = false) }
+            is OverviewAction.PickGraph -> {
+                local.update { it.copy(graphPickerOpen = false) }
+                viewModelScope.launch { graphStore.setSpendingGraph(action.graph) }
+            }
             OverviewAction.LinkBank -> if (state.value.canManageBanks) plaid.link()
             is OverviewAction.FixConnection -> if (state.value.canManageBanks) plaid.fix(action.id)
             OverviewAction.PlaidLaunched -> plaid.launched()

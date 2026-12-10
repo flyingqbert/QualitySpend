@@ -289,6 +289,14 @@ data class BudgetMonth(
     val budgetedLines: List<BudgetLine> get() = lines.filter { it.budget != null }
 }
 
+/** Running spending totals in cents by day, index 0 = the 1st (see `SpendingDaysDto`). */
+data class SpendingDays(
+    /** The month shown, through today. */
+    val totals: List<Long>,
+    /** The whole month before; empty when nothing was spent in it. */
+    val previousTotals: List<Long>,
+)
+
 data class Overview(
     val month: YearMonth,
     val budget: BudgetMonth,
@@ -300,6 +308,8 @@ data class Overview(
     val goalsSummary: GoalsSummary = GoalsSummary(),
     /** Needs review on accounts not counted in Overview, any month (see `OverviewDto.needsReviewElsewhereCount`). */
     val needsReviewElsewhereCount: Int = 0,
+    /** The Spent card's graph; null from an older server. */
+    val spendingDays: SpendingDays? = null,
 ) {
     /**
      * The Saving card's goals: [live] (the goals repository, once something loaded it, so edits show at once) or else

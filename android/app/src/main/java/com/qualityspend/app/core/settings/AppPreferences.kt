@@ -21,6 +21,8 @@ import com.qualityspend.shared.display.HiddenAmounts
 import java.util.UUID
 import com.qualityspend.shared.prefs.BanksExpandedStore
 import com.qualityspend.shared.prefs.BanksScreen
+import com.qualityspend.shared.prefs.SpendingGraph
+import com.qualityspend.shared.prefs.SpendingGraphStore
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 private val Context.qsDataStore: DataStore<Preferences> by preferencesDataStore(name = "qualityspend")
@@ -37,8 +39,9 @@ private val Context.qsDataStore: DataStore<Preferences> by preferencesDataStore(
  * - **Hide balances**: mask bank balances and retirement amounts on this device ([HiddenAmounts]).
  * - **Collapsed account groups**: the "Accounts in QualitySpend" groups closed on this device ([AccountGroupsStore]).
  * - **Banks summary open**: the connected banks summary expanded on Overview / Accounts ([BanksExpandedStore], shared contract).
+ * - **Spending graph**: which graph Overview's Spent card shows ([SpendingGraphStore], shared contract).
  */
-class AppPreferences(private val store: DataStore<Preferences>) : BudgetsViewMemory, HideBalancesStore, AccountGroupsStore, BanksExpandedStore {
+class AppPreferences(private val store: DataStore<Preferences>) : BudgetsViewMemory, HideBalancesStore, AccountGroupsStore, BanksExpandedStore, SpendingGraphStore {
     constructor(context: Context) : this(context.applicationContext.qsDataStore)
 
     /** Returns the persisted device id, creating it on first call. */
@@ -85,7 +88,11 @@ class AppPreferences(private val store: DataStore<Preferences>) : BudgetsViewMem
         store.edit { val now = it[BANKS_EXPANDED] ?: emptySet(); it[BANKS_EXPANDED] = if (expanded) now + screen.id else now - screen.id }
     }
 
+    override val spendingGraph: Flow<SpendingGraph> = store.data.map { SpendingGraph.of(it[SPENDING_GRAPH]) }.distinctUntilChanged()
+    override suspend fun setSpendingGraph(graph: SpendingGraph) { store.edit { it[SPENDING_GRAPH] = graph.id } }
+
     private companion object {
+        val SPENDING_GRAPH = stringPreferencesKey(SpendingGraphStore.PREF_KEY)
         val BANKS_EXPANDED = stringSetPreferencesKey(BanksExpandedStore.PREF_KEY)
         val HIDE_BALANCES = booleanPreferencesKey(HiddenAmounts.PREF_KEY)
         val COLLAPSED_GROUPS = stringSetPreferencesKey(AccountsDisplay.COLLAPSED_GROUPS_PREF_KEY)

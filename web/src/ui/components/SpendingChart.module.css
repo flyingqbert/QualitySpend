@@ -1,0 +1,15 @@
+/* SpendingChart: accent and accent-soft for the month shown, dashed muted for the one before. */
+.remProbe { position: absolute; width: 1rem; height: 1px; visibility: hidden; pointer-events: none; }
+.chart { position: relative; width: 100%; border-radius: var(--r-control); touch-action: pan-y; cursor: crosshair; }
+.chart:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.svg { display: block; overflow: visible; }
+.base { stroke: var(--hairline); stroke-width: 1; }
+.axis { fill: var(--muted); font-family: var(--font-body); font-variant-numeric: tabular-nums; }
+.area { fill: var(--accent-soft); }
+.line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.compare { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 3; stroke-linejoin: round; }
+.bar { fill: var(--accent); }
+.barDot { fill: var(--ink); }
+.scrubLine { stroke: var(--ink); stroke-width: 1; }
+.dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.mark { flex: none; display: block; }

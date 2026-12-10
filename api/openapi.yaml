@@ -3574,7 +3574,7 @@ components:
           type: string
     OverviewDto:
       type: object
-      required: [month, budget, needsReviewCount, uncategorizedCount, reviewPreview, connections, goalsSummary, needsReviewElsewhereCount]
+      required: [month, budget, needsReviewCount, uncategorizedCount, reviewPreview, connections, goalsSummary, needsReviewElsewhereCount, spendingDays]
       properties:
         month:
           type: string
@@ -3599,6 +3599,10 @@ components:
         needsReviewElsewhereCount:
           type: integer
           format: int32
+        spendingDays:
+          oneOf:
+            - "$ref": "#/components/schemas/SpendingDaysDto"
+            - type: "null"
     PaidFromGoalDto:
       type: object
       required: [goalId, goalName, entryId, amountCents]
@@ -4195,6 +4199,22 @@ components:
         signedOut:
           type: integer
           format: int32
+    SpendingDaysDto:
+      type: object
+      required: [totalsCents, previousTotalsCents]
+      properties:
+        totalsCents:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Integer cents.
+        previousTotalsCents:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Integer cents.
     SplitDto:
       type: object
       required: [categoryId, amountCents]

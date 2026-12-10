@@ -1,6 +1,10 @@
 package com.qualityspend.app.snapshots
 
+import com.qualityspend.app.feature.overview.GraphPickerSheet
 import com.qualityspend.app.feature.overview.MonthPickerSheet
+import com.qualityspend.shared.display.SpendingChartDisplay
+import com.qualityspend.shared.model.SpendingDays
+import com.qualityspend.shared.prefs.SpendingGraph
 import com.qualityspend.app.feature.overview.RecentTransactionsSheet
 import com.qualityspend.app.feature.overview.previewRecentState
 import com.qualityspend.app.feature.overview.OverviewScreen
@@ -96,11 +100,46 @@ class OverviewSnapshotTest {
                     androidx.compose.ui.Modifier.padding(16.dp),
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
                 ) {
-                    SummaryCard(assertNotNull(state.summary), OverviewDisplay.spentCardLink(1, isCurrentMonth = true)) {}
+                    SummaryCard(assertNotNull(state.summary), OverviewDisplay.spentCardLink(1, isCurrentMonth = true), state.spendingChart, SpendingGraph.None) {}
                     SummaryCard(assertNotNull(state.summary), OverviewDisplay.spentCardLink(0, isCurrentMonth = true)) {}
                 }
             }
         }
+    }
+
+    /** The Spent card's two graphs, the running total with a comparison and the daily bars. */
+    @Test fun spentCardGraphs() {
+        val state = previewOverviewState()
+        for (look in Look.entries) {
+            paparazzi.snap("overview_spent_card_graphs", look, tall(look).copy(screenHeight = if (look == Look.LargeFont) 3000 else 2000)) {
+                androidx.compose.foundation.layout.Column(
+                    androidx.compose.ui.Modifier.padding(16.dp),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                ) {
+                    listOf(SpendingGraph.Total, SpendingGraph.Daily).forEach { SummaryCard(assertNotNull(state.summary), null, assertNotNull(state.spendingChart), it) {} }
+                }
+            }
+        }
+    }
+
+    /** A refund day, and nothing last month to compare with: the bar goes under the line, the total has no headline. */
+    @Test fun spentCardGraphEdges() {
+        val state = previewOverviewState()
+        val chart = assertNotNull(
+            SpendingChartDisplay.chart(SpendingDays(listOf(4_000, 9_000, 6_500, 6_500, 12_000), emptyList()), FakeQualitySpendData().month, isCurrentMonth = true),
+        )
+        paparazzi.snap("overview_spent_card_graph_edges") {
+            androidx.compose.foundation.layout.Column(
+                androidx.compose.ui.Modifier.padding(16.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+            ) {
+                listOf(SpendingGraph.Total, SpendingGraph.Daily).forEach { SummaryCard(assertNotNull(state.summary), null, chart, it) {} }
+            }
+        }
+    }
+
+    @Test fun graphPicker() {
+        for (look in Look.entries) paparazzi.snap("overview_graph_picker", look) { GraphPickerSheet(SpendingGraph.Total, {}, asSheet = false) }
     }
 
     /** No budgets set: the summary is just the total, and Top categories show amounts only (no bars). */
