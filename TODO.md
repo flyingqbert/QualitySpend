@@ -13,8 +13,6 @@ Matt's running list. Bigger plans live in `ios/PLAN.md`, `web/PLAN.md` and `depl
   - A charge labeled "Recurring" by hand with no cadence yet is "date unknown", not guessed.
   - A yearly charge needs two charges (over a year of history) before it has a date.
   - When the amount varies (utilities), say it's approximate ("about $84").
-- **Spending graph on iOS.** Android and web have it (the Spent card's gear: running total, daily, no graph). iOS: draw
-  it from `SpendingChartDisplay` and keep the choice in `UserDefaults` through `SpendingGraphStore`.
 - **Push notifications.** Not started (Android + iOS).
 - **Pull retirement balances from Plaid.** Retirement is typed in by hand today; link investment/retirement
   accounts and fill each person's balance.

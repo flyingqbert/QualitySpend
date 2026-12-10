@@ -623,7 +623,7 @@ Per-device UI state whose contract is shared; each platform supplies only the st
 - `SpendingGraphStore`: which graph the Spent card shows: `SpendingGraph.Total` "total" (the default), `Daily` "daily" or
   `None` "none", under `SpendingGraphStore.PREF_KEY` = "spending_graph"; an unknown id is the default.
   `MemorySpendingGraphStore(initial)` for tests and previews. Android: `AppPreferences`; web: `spendingGraph.ts` on
-  localStorage (the id in a one-item JSON array); iOS later: `UserDefaults`.
+  localStorage (the id in a one-item JSON array); iOS: `AppPreferences.spendingGraph` (`UserDefaults`, same key and ids).
 
 ## Repositories (`shared.repo`)
 

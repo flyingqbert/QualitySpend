@@ -51,6 +51,12 @@ final class AppPreferences: @unchecked Sendable {
         set { defaults.set(newValue, forKey: Keys.budgetsView) }
     }
 
+    /// The graph on Overview's Spent card (shared `SpendingGraphStore`: same key and ids; nothing stored = running total).
+    var spendingGraph: SpendingGraph {
+        get { SpendingGraph.companion.of(id: defaults.string(forKey: SpendingGraphStoreCompanion.shared.PREF_KEY)) }
+        set { defaults.set(newValue.id, forKey: SpendingGraphStoreCompanion.shared.PREF_KEY) }
+    }
+
     /// Hide balances (shared `HiddenAmounts.PREF_KEY`, default off): bank balances and retirement amounts masked on this device.
     var hideBalances: Bool {
         get { defaults.object(forKey: HiddenAmounts.shared.PREF_KEY) as? Bool ?? HiddenAmounts.shared.PREF_DEFAULT }

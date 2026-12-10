@@ -42,6 +42,9 @@ struct OverviewScreen: View {
             .sheet(isPresented: Binding(get: { model.state.monthPickerOpen }, set: { if !$0 { model.closeMonthPicker() } })) {
                 MonthPickerSheet(state: model.state, onPick: model.pickMonth, onClose: model.closeMonthPicker)
             }
+            .sheet(isPresented: Binding(get: { model.state.graphPickerOpen }, set: { if !$0 { model.closeGraphPicker() } })) {
+                GraphPickerSheet(selected: model.state.spendingGraph, onPick: model.pickGraph, onClose: model.closeGraphPicker)
+            }
             .sheet(isPresented: Binding(get: { model.state.recent != nil }, set: { if !$0 { model.closeRecent() } })) {
                 RecentTransactionsSheet(
                     state: model.state.recent ?? RecentSheetState(),
@@ -71,6 +74,7 @@ struct OverviewActions {
     var retry: () -> Void = {}
     var openMonthPicker: () -> Void = {}
     var openSpentLink: () -> Void = {}
+    var openGraphPicker: () -> Void = {}
     var openBudgets: () -> Void = {}
     var openCategory: (String) -> Void = { _ in }
     var openAccounts: () -> Void = {}
@@ -97,6 +101,7 @@ struct OverviewActions {
         retry = m.retry
         openMonthPicker = m.openMonthPicker
         openSpentLink = m.openSpentLink
+        openGraphPicker = m.openGraphPicker
         openBudgets = m.openBudgets
         openCategory = m.openCategory
         openAccounts = m.openAccounts
@@ -143,7 +148,10 @@ struct OverviewContent: View {
                 ReauthCard(row: conn, ownerName: state.ownerName, onFix: state.canManageBanks ? { actions.fix(conn.id) } : nil, fixing: state.preparingLink == .fix(conn.id))
             }
             if let summary = state.summary {
-                SummaryCard(summary: summary, link: state.spentLink, onOpenLink: actions.openSpentLink)
+                SummaryCard(
+                    summary: summary, link: state.spentLink, chart: state.spendingChart, graph: state.spendingGraph,
+                    onPickGraph: actions.openGraphPicker, onOpenLink: actions.openSpentLink
+                )
             }
             TopCategoriesCard(rows: state.topCategories, onOpenBudgets: actions.openBudgets, onOpenCategory: actions.openCategory)
             if !state.goals.isEmpty { SavingCard(rows: state.goals, total: state.savingTotal, onOpenSaving: actions.openSaving, onOpenGoal: actions.openGoal) }
@@ -179,6 +187,10 @@ private struct MonthButton: View {
 struct SummaryCard: View {
     let summary: MonthSummaryModel
     let link: SpentCardLink?
+    /// Nil: nothing to draw, so no graph and no gear.
+    var chart: SpendingChartModel?
+    var graph: SpendingGraph = .total
+    var onPickGraph: () -> Void = {}
     let onOpenLink: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -189,6 +201,11 @@ struct SummaryCard: View {
                     .accessibilityAddTraits(.isHeader)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let days = summary.daysLeft { Text(days).qsStyle(QsType.caption).foregroundStyle(QsColors.muted) }
+                if chart != nil {
+                    // A full touch target in a line-high box: it reaches into the card's padding instead of growing the row.
+                    QsIconButton(icon: .settings, accessibilityLabel: SpendingChartDisplay.shared.SETTINGS_A11Y, action: onPickGraph)
+                        .frame(width: 22, height: 20)
+                }
             }
             // Android: the caption sits beside the amount and wraps there; large text stacks it below.
             Group {
@@ -202,6 +219,10 @@ struct SummaryCard: View {
                 }
             }
             .accessibilityElement(children: .combine)
+            if let chart, graph != SpendingGraph.none {
+                // A fresh one per month and graph, so it never shows the last one's scrubbed day.
+                SpentGraph(chart: chart, daily: graph == .daily).id("\(summary.monthName) \(graph.id)")
+            }
             if summary.hasBudget {
                 BudgetProgressBar(
                     progress: summary.progress, over: summary.over,
@@ -481,6 +502,67 @@ private struct OverviewSkeleton: View {
 }
 
 /// "Show month": the last 12 months, newest first.
+/// The Spent card's graph: what it says (the day under the finger while dragging), the chart, and its key.
+private struct SpentGraph: View {
+    let chart: SpendingChartModel
+    let daily: Bool
+    @State private var scrub: Int?
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: QsSpacing.xs) {
+            // Large text wraps some of these: always two lines there, so dragging never moves the chart.
+            Text(headline.isEmpty ? " " : headline).qsStyle(QsType.small).monospacedDigit().foregroundStyle(QsColors.ink)
+                .lineLimit(typeSize.isLargeFontScale ? 2 : 1, reservesSpace: true)
+                .accessibilityHidden(true)
+            SpendingChart(
+                values: (daily ? chart.daily : chart.totals).map(\.doubleValue),
+                days: Int(chart.days),
+                dayTicks: chart.dayTicks.map(\.intValue),
+                description: daily ? chart.dailyDescription : chart.totalDescription,
+                bars: daily,
+                compareTo: daily ? [] : chart.previousTotals.map(\.doubleValue),
+                scrub: scrub,
+                onScrub: { scrub = $0 }
+            )
+            HStack(spacing: QsSpacing.m) {
+                if daily {
+                    Text(SpendingChartDisplay.shared.DAILY_KEY).qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
+                } else {
+                    LineKeyItem(label: chart.monthLabel)
+                    if let previous = chart.previousLabel { LineKeyItem(label: previous, dashed: true) }
+                }
+            }
+            .accessibilityHidden(true)
+        }
+    }
+
+    private var headline: String {
+        if let scrub { return daily ? chart.dailyAt(day: Int32(scrub)) : chart.totalAt(day: Int32(scrub)) }
+        return (daily ? chart.dailyHeadline : chart.totalHeadline) ?? ""
+    }
+}
+
+/// The Spent card's gear: which graph it shows. A tap picks and closes.
+struct GraphPickerSheet: View {
+    let selected: SpendingGraph
+    let onPick: (SpendingGraph) -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        ScrollView {
+            QsSheetContent(title: SpendingChartDisplay.shared.SHEET_TITLE, onClose: onClose) {
+                PickerList(
+                    options: SpendingGraph.allCases.map { PickOption(id: $0, key: $0.id, name: $0.title, selected: $0 == selected, subtitle: $0.subtitle) },
+                    onPick: { onPick($0.id) }
+                )
+            }
+        }
+        .background(QsColors.ground)
+        .qsSheetChrome()
+    }
+}
+
 private struct MonthPickerSheet: View {
     let state: OverviewUiState
     let onPick: (Kotlinx_datetimeYearMonth) -> Void

@@ -127,7 +127,7 @@ struct BalanceAreaChart: View {
 
 /// Reports a sideways drag or a hold as (x, width), then nil on release. UIKit recognizers, because a SwiftUI drag
 /// inside a ScrollView takes vertical scrolls too.
-private struct ScrubSurface: UIViewRepresentable {
+struct ScrubSurface: UIViewRepresentable {
     let onScrub: (CGFloat?, CGFloat) -> Void
 
     func makeUIView(context: Context) -> UIView {

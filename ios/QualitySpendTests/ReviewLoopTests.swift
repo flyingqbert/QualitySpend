@@ -198,6 +198,21 @@ final class OverviewTests: XCTestCase {
         XCTAssertTrue(OverviewModel(app: app).state.banksExpanded)
     }
 
+    func testGraphPickIsRememberedOnThisDeviceAndNoGraphKeepsTheGear() throws {
+        XCTAssertEqual(model.state.spendingGraph, .total)
+        XCTAssertNotNil(model.state.spendingChart)
+        model.openGraphPicker()
+        XCTAssertTrue(model.state.graphPickerOpen)
+        model.pickGraph(SpendingGraph.none)
+        XCTAssertFalse(model.state.graphPickerOpen)
+        XCTAssertEqual(model.state.spendingGraph, SpendingGraph.none)
+        XCTAssertNotNil(model.state.spendingChart, "the gear stays, so a graph can come back")
+        XCTAssertEqual(OverviewModel(app: app).state.spendingGraph, SpendingGraph.none)
+        let october = try XCTUnwrap(model.state.monthOptions.first { $0.title == "October 2026" })
+        model.pickMonth(october.month)
+        XCTAssertNil(model.state.spendingChart, "nothing spent: nothing to draw")
+    }
+
     func testPickingAMonthLoadsIt() async throws {
         let october = try XCTUnwrap(model.state.monthOptions.first { $0.title == "October 2026" })
         model.pickMonth(october.month)

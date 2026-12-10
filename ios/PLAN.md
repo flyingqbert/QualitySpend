@@ -47,7 +47,7 @@ ios/
     Core/Plaid/               PlaidLinkController (link / fix, shared by Overview and Accounts)
     Core/Images/              BankLogoLoader (no-auth URLSession + URLCache + memory cache)
     Core/Family/              JoinRequests, QR scanner (VisionKit), QR image (CoreImage), share sheet
-    Core/Settings/            AppPreferences (UserDefaults: device id, dev user, server override, BanksExpandedStore)
+    Core/Settings/            AppPreferences (UserDefaults: device id, dev user, server override, BanksExpandedStore, SpendingGraphStore)
     DesignSystem/Theme|Icons|Components|Catalog
     Features/<Name>/          XModel.swift (@Observable, @MainActor), XScreen.swift (stateless), sheets beside it
     Resources/                fonts, Localizable.xcstrings, Assets (icon, colors)

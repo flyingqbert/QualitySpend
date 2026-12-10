@@ -35,6 +35,11 @@ struct OverviewUiState {
     var monthOptions: [(month: Kotlinx_datetimeYearMonth, title: String)] = []
     var summary: MonthSummaryModel?
     var spentLink: SpentCardLink?
+    /// The Spent card's graph; nil with nothing to draw (no graph, no gear).
+    var spendingChart: SpendingChartModel?
+    /// Which graph this device shows.
+    var spendingGraph: SpendingGraph = .total
+    var graphPickerOpen = false
     var topCategories: [BudgetRowModel] = []
     /// The Saving card (current month only): goals that hold money, and "$1,240 saved of $8,000". Empty hides the card.
     var goals: [GoalRow] = []
@@ -85,6 +90,7 @@ struct OverviewUiState {
         s.ownerName = (s.isMember ? me?.familyOwnerName : nil) ?? "The family's owner"
         guard let o else {
             s.summary = nil
+            s.spendingChart = nil
             s.connections = []
             s.banks = nil
             s.goals = []
@@ -97,6 +103,7 @@ struct OverviewUiState {
         s.savingTotal = s.isCurrentMonth ? saving.totalText() : nil
         s.summary = o.budget.monthSummary(month: month, today: today)
         s.spentLink = OverviewDisplay.shared.spentCardLink(needsReviewCount: o.needsReviewCount, isCurrentMonth: s.isCurrentMonth)
+        s.spendingChart = SpendingChartDisplay.shared.chart(days: o.spendingDays, month: month, isCurrentMonth: s.isCurrentMonth)
         s.topCategories = o.budget.topCategories(n: 4).map { $0.toOverviewRow() }
         s.connections = OverviewRowsKt.syncRows(connections: o.connections, now: now)
         s.banks = AccountsDisplay.shared.banksSummary(connections: o.connections, canManageBanks: s.canManageBanks, syncing: false, now: now)
@@ -138,6 +145,7 @@ final class OverviewModel {
         source = app.repos.overview.overview(month: m).value
         me = app.repos.session.me.value.value
         retirement = app.repos.retirement.retirement.value.value
+        local.spendingGraph = prefs.spendingGraph
         local.banksExpanded = prefs.banksExpanded(BanksScreen.overview.id)
         remap()
     }
@@ -234,6 +242,19 @@ final class OverviewModel {
         source = repos.overview.overview(month: m).value
         remap()
         observeMonth(refresh: true)
+    }
+
+    /// The Spent card's gear.
+    func openGraphPicker() { update { $0.graphPickerOpen = true } }
+    func closeGraphPicker() { update { $0.graphPickerOpen = false } }
+
+    /// Shows `graph` on the Spent card (remembered on this device) and closes the sheet.
+    func pickGraph(_ graph: SpendingGraph) {
+        prefs.spendingGraph = graph
+        update {
+            $0.spendingGraph = graph
+            $0.graphPickerOpen = false
+        }
     }
 
     func toggleBanks() {
