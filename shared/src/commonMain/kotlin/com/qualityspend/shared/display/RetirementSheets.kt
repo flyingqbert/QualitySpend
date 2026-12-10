@@ -252,3 +252,11 @@ fun RetirementPersonDraft.withTapFieldsOf(other: RetirementPersonDraft) = copy(
     withdrawalAge = other.withdrawalAge,
     retirementYears = other.retirementYears,
 )
+
+// One answer changed, kept within its limits (Swift has no `copy` with defaults).
+fun RetirementPersonDraft.withName(name: String) = copy(name = name.trim())
+fun RetirementPersonDraft.withBirth(month: YearMonth) = copy(birthMonth = month)
+fun RetirementPersonDraft.withStop(month: YearMonth) = copy(stopWorkMonth = month)
+fun RetirementPersonDraft.withWithdrawalAge(age: Int) =
+    copy(withdrawalAge = age.coerceIn(RetirementMath.WITHDRAWAL_AGE_MIN, RetirementMath.WITHDRAWAL_AGE_MAX))
+fun RetirementPersonDraft.withYears(years: Int) = copy(retirementYears = years.coerceIn(1, RetirementMath.RETIREMENT_YEARS_MAX))

@@ -145,6 +145,7 @@ struct GoalMoneySheet: View {
         } footer: {
             QsPrimaryButton(text: buttonText, loading: money.saving, loadingText: "Saving…") { model?.saveMoney() }
         }
+        .selectsTextOnFirstFocus()
         .onAppear { if model != nil { amountFocused = true } }
     }
 

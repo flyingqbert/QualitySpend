@@ -36,6 +36,9 @@ object RetirementInput {
     fun parseAmount(text: String): Money? =
         text.takeIf { it.isNotBlank() }?.let(Money::parse)?.takeIf { it.cents in 0..RetirementMath.MAX_CENTS }
 
+    /** [parseAmount] in cents, for Swift (a nullable Money has no type there). */
+    fun parseAmountCents(text: String): Long? = parseAmount(text)?.cents
+
     /** A typed monthly contribution ("500", "$412.50") within 0..$10M; blank is $0 (like the optional percent fields). */
     fun parseMonthly(text: String): Money? =
         if (text.isBlank()) Money.ZERO else Money.parse(text)?.takeIf { it.cents in 0..RetirementMath.MAX_MONTHLY_CENTS }
@@ -126,6 +129,21 @@ data class RetirementPayForm(
 ) {
     /** "Match stops at" only applies to a percent match. */
     val showsMatchCap: Boolean get() = matchKind == ContributionKind.Percent
+
+    // Each edit clears its field's error. "Puts in" and "Employer adds" type into whichever kind is shown.
+    fun withSalary(text: String) = copy(salaryText = text, salaryError = null)
+    fun withContributionKind(kind: ContributionKind) = copy(contributionKind = kind, contributionError = null)
+    fun withContribution(text: String) = when (contributionKind) {
+        ContributionKind.Percent -> copy(contributionText = text, contributionError = null)
+        ContributionKind.Amount -> copy(contributionAmountText = text, contributionError = null)
+    }
+    fun withMatchKind(kind: ContributionKind) = copy(matchKind = kind, matchError = null, matchUpToError = null)
+    fun withMatch(text: String) = when (matchKind) {
+        ContributionKind.Percent -> copy(matchText = text, matchError = null)
+        ContributionKind.Amount -> copy(matchAmountText = text, matchError = null)
+    }
+    fun withMatchUpTo(text: String) = copy(matchUpToText = text, matchUpToError = null)
+    fun withPension(text: String) = copy(pensionText = text, pensionError = null)
 
     /** The typed values, or null while one of them isn't valid. */
     fun values(): RetirementPay? = RetirementPay(

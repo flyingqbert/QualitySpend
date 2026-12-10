@@ -262,3 +262,18 @@ struct BanksSummaryHeader: View {
         .accessibilityAddTraits(.isButton)
     }
 }
+
+/// A wizard's progress: `total` short bars, the first `done` in accent. Decorative: "Step 2 of 5" says it in words.
+struct QsStepProgress: View {
+    let done: Int
+    let total: Int
+
+    var body: some View {
+        HStack(spacing: QsSpacing.xs) {
+            ForEach(0..<total, id: \.self) { i in
+                RoundedRectangle(cornerRadius: 2).fill(i < done ? QsColors.accent : QsColors.hairline).frame(height: 4)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}

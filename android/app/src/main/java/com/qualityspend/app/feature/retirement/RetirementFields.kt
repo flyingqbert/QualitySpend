@@ -130,7 +130,7 @@ fun RetirementPayFields(form: RetirementPayForm, summary: String?, onChange: (Re
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         QsTextField(
             value = form.salaryText,
-            onValueChange = { onChange(form.copy(salaryText = it, salaryError = null)) },
+            onValueChange = { onChange(form.withSalary(it)) },
             label = stringResource(R.string.retirement_salary),
             prefix = "$",
             numeric = true,
@@ -141,28 +141,28 @@ fun RetirementPayFields(form: RetirementPayForm, summary: String?, onChange: (Re
             KindRow(
                 R.string.retirement_puts_in, R.string.retirement_of_pay, R.string.retirement_puts_in_percent,
                 form.contributionKind, form.contributionText, form.contributionAmountText, form.contributionError,
-                onKind = { onChange(form.copy(contributionKind = it, contributionError = null)) },
-                onPercent = { onChange(form.copy(contributionText = it, contributionError = null)) },
-                onAmount = { onChange(form.copy(contributionAmountText = it, contributionError = null)) },
+                onKind = { onChange(form.withContributionKind(it)) },
+                onPercent = { onChange(form.withContribution(it)) },
+                onAmount = { onChange(form.withContribution(it)) },
             )
             QsDivider()
             KindRow(
                 R.string.retirement_employer_adds, R.string.retirement_of_contribution, R.string.retirement_match_percent,
                 form.matchKind, form.matchText, form.matchAmountText, form.matchError,
-                onKind = { onChange(form.copy(matchKind = it, matchError = null, matchUpToError = null)) },
-                onPercent = { onChange(form.copy(matchText = it, matchError = null)) },
-                onAmount = { onChange(form.copy(matchAmountText = it, matchError = null)) },
+                onKind = { onChange(form.withMatchKind(it)) },
+                onPercent = { onChange(form.withMatch(it)) },
+                onAmount = { onChange(form.withMatch(it)) },
             )
             // A monthly amount from the employer has no cap: "Match stops at" only shows for a percent match.
             if (form.showsMatchCap) {
                 QsDivider()
                 PercentRow(R.string.retirement_match_stops_at, R.string.retirement_of_pay, form.matchUpToText, form.matchUpToError) {
-                    onChange(form.copy(matchUpToText = it, matchUpToError = null))
+                    onChange(form.withMatchUpTo(it))
                 }
             }
             QsDivider()
             PercentRow(R.string.retirement_pension, R.string.retirement_of_pay_optional, form.pensionText, form.pensionError) {
-                onChange(form.copy(pensionText = it, pensionError = null))
+                onChange(form.withPension(it))
             }
         }
         summary?.let { InfoNote(it, QsIcons.Calendar) }

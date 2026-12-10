@@ -121,6 +121,9 @@ object RetirementWizard {
         return draft(a, today)?.takeIf { RetirementMath.problem(it, today) == null }
     }
 
+    /** Step 1 with nothing answered (Swift can't call a constructor with defaults). */
+    fun start() = RetirementWizardAnswers()
+
     fun reduce(a: RetirementWizardAnswers, action: RetirementWizardAction, today: YearMonth): RetirementWizardAnswers = when (action) {
         is RetirementWizardAction.NameText -> a.copy(name = action.text, nameError = null)
         is RetirementWizardAction.PickBirth -> {

@@ -188,3 +188,22 @@ private struct FormattingTextField: UIViewRepresentable {
         }
     }
 }
+
+/// For a sheet that opens with the keypad on a filled-in field: the first time a field starts editing, its text is
+/// selected, so typing replaces it (Android's `autoFocus`). Later taps place the cursor as usual.
+private struct SelectsTextOnFirstFocus: ViewModifier {
+    @State private var done = false
+
+    func body(content: Content) -> some View {
+        content.onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { note in
+            guard !done, let field = note.object as? UITextField else { return }
+            done = true
+            // After UIKit has placed its own cursor.
+            DispatchQueue.main.async { field.selectAll(nil) }
+        }
+    }
+}
+
+extension View {
+    func selectsTextOnFirstFocus() -> some View { modifier(SelectsTextOnFirstFocus()) }
+}

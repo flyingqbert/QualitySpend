@@ -8,6 +8,21 @@ struct RecentSheetState {
     var error: String?
 }
 
+/// The Retirement card, just above the account card (Android `RetirementCardModel`).
+enum RetirementCardState {
+    /// Nobody added yet: one line and "Add a person".
+    case setUp
+    /// Today's balance and the monthly income; one Hide balances group.
+    case summary(Masked<RetirementOverview>)
+
+    /// Nil (no card) until the plan has loaded, so a failed load never shows a broken card.
+    static func of(_ r: Retirement?, today: Kotlinx_datetimeLocalDate, hideBalances: Bool, peeking: Bool) -> RetirementCardState? {
+        guard let r else { return nil }
+        guard !r.people.isEmpty else { return .setUp }
+        return .summary(Masked(hideBalances: hideBalances, peeking: peeking) { RetirementDisplay.shared.overview(r: r, today: today, visibility: $0)! })
+    }
+}
+
 /// Overview's screen state (Android `OverviewUiState`), mapped from `/v1/overview` by the shared display code.
 struct OverviewUiState {
     var month: Kotlinx_datetimeYearMonth?
@@ -24,6 +39,7 @@ struct OverviewUiState {
     /// The Saving card (current month only): goals that hold money, and "$1,240 saved of $8,000". Empty hides the card.
     var goals: [GoalRow] = []
     var savingTotal: String?
+    var retirement: RetirementCardState?
     /// Every bank, re-auth first.
     var connections: [SyncRowModel] = []
     /// 2+ banks: one summary header; nil = today's rows.
@@ -102,6 +118,10 @@ final class OverviewModel {
     private var source: Loadable<Overview>
     private var me: Me?
     private var goals: [SavingsGoal]?
+    private var retirement: Retirement?
+    /// Hide balances: the Retirement card shows its amounts for a few seconds.
+    private var peeking = false
+    private var peekTimer: Task<Void, Never>?
     private var local = OverviewUiState()
     private var overviewTask: Task<Void, Never>?
     private var recentTask: Task<Void, Never>?
@@ -117,6 +137,7 @@ final class OverviewModel {
         month = m
         source = app.repos.overview.overview(month: m).value
         me = app.repos.session.me.value.value
+        retirement = app.repos.retirement.retirement.value.value
         local.banksExpanded = prefs.banksExpanded(BanksScreen.overview.id)
         remap()
     }
@@ -125,6 +146,11 @@ final class OverviewModel {
         observeMonth(refresh: true)
         if me == nil { Task { [repos] in _ = try? await repos.session.refreshMe() } }
         Task { [repos] in _ = try? await repos.categories.refresh() }
+        Task { [repos] in _ = try? await repos.retirement.refresh() }
+        async let r: Void = repos.retirement.retirement.observe { [weak self] in
+            self?.retirement = $0.value
+            self?.remap()
+        }
         async let m: Void = repos.session.me.observe { [weak self] in
             self?.me = $0.value
             self?.remap()
@@ -133,7 +159,7 @@ final class OverviewModel {
             self?.goals = $0.value as? [SavingsGoal]
             self?.remap()
         }
-        _ = await (m, g)
+        _ = await (m, g, r)
         overviewTask?.cancel()
         recentTask?.cancel()
     }
@@ -153,6 +179,28 @@ final class OverviewModel {
 
     private func remap() {
         state = OverviewUiState.map(source: source, month: month, today: repos.clock.today(), now: repos.clock.now(), me: me, goals: goals, local: local)
+        state.retirement = RetirementCardState.of(retirement, today: repos.clock.today(), hideBalances: prefs.hideBalances, peeking: peeking)
+    }
+
+    // MARK: Hide balances (the Retirement card)
+
+    func togglePeek() {
+        peekTimer?.cancel()
+        peeking.toggle()
+        remap()
+        guard peeking else { return }
+        peekTimer = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(HiddenAmounts.shared.PEEK_MILLIS))
+            guard !Task.isCancelled else { return }
+            self?.mask()
+        }
+    }
+
+    /// Background, leaving, or coming back from Accounts (where the switch is): masked again as the switch says.
+    func mask() {
+        peekTimer?.cancel()
+        peeking = false
+        remap()
     }
 
     private func update(_ change: (inout OverviewUiState) -> Void) {
@@ -171,6 +219,7 @@ final class OverviewModel {
         _ = try? await repos.overview.refresh(month: month)
         // A sync also sets savings contributions aside; loaded goals win over the Overview's, so refresh them too.
         if goals != nil { _ = try? await repos.goals.refresh() }
+        _ = try? await repos.retirement.refresh()
         update { $0.syncing = false }
         toasts.show(TransactionsModel.syncMessage(r))
     }

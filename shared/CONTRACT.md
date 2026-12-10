@@ -568,7 +568,10 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
 - Retirement input (`model/RetirementInput.kt`, shared by person settings and the Add person wizard, same limits as
   `RetirementMath.problem`): `parseAmount` / `parsePercent` ("2.5" → 250 bp), `amountText` / `percentText`, `birthRange`
   (18 to 100 today, not after the stop month), `stopRange` (this month to when withdrawals start), `withdrawalFixAge`,
-  and `RetirementPayForm` (typed pay fields → `validate()` with an error sentence per field, `values()` → `RetirementPay`).
+  and `RetirementPayForm` (typed pay fields → `validate()` with an error sentence per field, `values()` → `RetirementPay`; `withSalary` … `withPension` type into one field and clear its error).
+- Retirement sheets (`display/RetirementSheets.kt`): `retirementSheetUi(...)` → what each open sheet draws, person settings
+  included; draft edits `withName` / `withBirth` / `withStop` / `withWithdrawalAge` / `withYears`. Add person
+  (`display/RetirementWizardDisplay.kt`): `retirementWizardView(answers, settings, today)` → the step's title, content and button.
 - Family (`FamilyDisplay.kt`): `InviteCodes.normalize(raw)` (any case, dashes/spaces dropped; null unless 8 characters from
   `ALPHABET`, which has no 0/O/1/I/L: the server's rule), `format(code)` → `"K7MP-2QXR"`, `typed(raw)` (the code field as you
   type: `"abcde"` → `"ABCD-E"`, other characters dropped, 8 max), `fromPayload(scanned)` (a QR/link `…/join?code=K7MP2QXR`, any

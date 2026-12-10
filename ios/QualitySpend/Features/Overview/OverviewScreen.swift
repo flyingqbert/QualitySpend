@@ -25,16 +25,19 @@ struct OverviewRoute: View {
     }
 }
 
+enum OverviewDestination: Hashable { case transaction(String), retirement, addRetirementPerson }
+
 /// m-home.
 struct OverviewScreen: View {
     @Bindable var model: OverviewModel
     /// The goal sheets, opened from the Saving card.
     let goals: GoalsModel
     @Environment(AppContainer.self) private var app
-    @State private var openTransaction: String?
+    @State private var destination: OverviewDestination?
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        OverviewContent(state: { var s = model.state; s.preparingLink = app.plaid.preparing; return s }(), actions: .init(model, openGoal: goals.open))
+        OverviewContent(state: { var s = model.state; s.preparingLink = app.plaid.preparing; return s }(), actions: .init(model, openGoal: goals.open, open: { destination = $0 }))
             .goalSheets(goals)
             .sheet(isPresented: Binding(get: { model.state.monthPickerOpen }, set: { if !$0 { model.closeMonthPicker() } })) {
                 MonthPickerSheet(state: model.state, onPick: model.pickMonth, onClose: model.closeMonthPicker)
@@ -44,13 +47,22 @@ struct OverviewScreen: View {
                     state: model.state.recent ?? RecentSheetState(),
                     onOpen: { id in
                         model.closeRecent()
-                        openTransaction = id
+                        destination = .transaction(id)
                     },
                     onRetry: model.openRecent,
                     onClose: model.closeRecent
                 )
             }
-            .navigationDestination(item: $openTransaction) { TransactionDetailRoute(id: $0, fromReview: false) }
+            .navigationDestination(item: $destination) { d in
+                switch d {
+                case .transaction(let id): TransactionDetailRoute(id: id, fromReview: false)
+                case .retirement: RetirementRoute()
+                case .addRetirementPerson: AddRetirementPersonRoute(onSaved: { destination = .retirement })
+                }
+            }
+            .onAppear { model.mask() }
+            .onDisappear { model.mask() }
+            .onChange(of: scenePhase) { _, phase in if phase != .active { model.mask() } }
     }
 }
 
@@ -69,10 +81,16 @@ struct OverviewActions {
     var fix: (String) -> Void = { _ in }
     var openSaving: () -> Void = {}
     var openGoal: (String) -> Void = { _ in }
+    var openRetirement: () -> Void = {}
+    var addRetirementPerson: () -> Void = {}
+    var togglePeek: () -> Void = {}
 
     init() {}
 
-    @MainActor init(_ m: OverviewModel, openGoal: @escaping (String) -> Void) {
+    @MainActor init(_ m: OverviewModel, openGoal: @escaping (String) -> Void, open: @escaping (OverviewDestination) -> Void) {
+        openRetirement = { open(.retirement) }
+        addRetirementPerson = { open(.addRetirementPerson) }
+        togglePeek = m.togglePeek
         self.openGoal = openGoal
         openSaving = m.openSaving
         sync = { await m.sync() }
@@ -129,6 +147,7 @@ struct OverviewContent: View {
             }
             TopCategoriesCard(rows: state.topCategories, onOpenBudgets: actions.openBudgets, onOpenCategory: actions.openCategory)
             if !state.goals.isEmpty { SavingCard(rows: state.goals, total: state.savingTotal, onOpenSaving: actions.openSaving, onOpenGoal: actions.openGoal) }
+            if let card = state.retirement { RetirementCard(card: card, onOpen: actions.openRetirement, onAddPerson: actions.addRetirementPerson, onTogglePeek: actions.togglePeek) }
             if !state.connections.isEmpty { SyncCard(state: state, actions: actions) }
         }
     }
@@ -323,6 +342,57 @@ struct SavingCard: View {
     }
 
     private var allGoals: some View { QsTextButton(text: "All goals", action: onOpenSaving) }
+}
+
+/// Retirement, just above the account card: today's combined balance and the household's monthly income after tax (one
+/// tap opens Retirement). Before anyone is added: one line and "Add a person". Hide balances: the Eye trails the balance.
+struct RetirementCard: View {
+    let card: RetirementCardState
+    var onOpen: () -> Void = {}
+    var onAddPerson: () -> Void = {}
+    var onTogglePeek: () -> Void = {}
+
+    var body: some View {
+        switch card {
+        case .setUp:
+            QsCard(padding: EdgeInsets(top: QsSpacing.l, leading: QsSpacing.l, bottom: QsSpacing.xs, trailing: QsSpacing.l), spacing: QsSpacing.xs) {
+                Text("Retirement").qsStyle(QsType.cardTitle).foregroundStyle(QsColors.ink).accessibilityAddTraits(.isHeader)
+                Text("See what your savings pay each month in retirement.").qsStyle(QsType.small).foregroundStyle(QsColors.muted)
+                QsTextButton(text: "Add a person", icon: .plus, accessibilityLabel: "Add a person to Retirement", action: onAddPerson)
+                    .fixedSize().padding(.leading, -QsSpacing.m)
+            }
+        case .summary(let group): summary(group)
+        }
+    }
+
+    private func summary(_ group: Masked<RetirementOverview>) -> some View {
+        let o = group.value
+        return QsCard {
+            HStack(spacing: QsSpacing.s) {
+                Text(o.title).qsStyle(QsType.captionMedium).foregroundStyle(QsColors.muted).frame(maxWidth: .infinity, alignment: .leading)
+                QsIconView(.chevronRight).foregroundStyle(QsColors.muted)
+            }
+            HStack(spacing: 0) {
+                MoneyText(text: o.balance, style: QsType.detailTitle).frame(maxWidth: .infinity, alignment: .leading)
+                // The Eye's icon lines up under the chevron.
+                if group.peekable { PeekButton(hidden: group.hidden, label: peekLabel(group), action: onTogglePeek).padding(.trailing, -14) }
+            }
+            .padding(.top, 2)
+            (Text(o.monthly).font(QsType.labelStrong.font).foregroundStyle(QsColors.ink) + Text(" \(o.rest)").foregroundStyle(QsColors.muted))
+                .qsStyle(QsType.small).monospacedDigit()
+                .padding(.top, group.peekable ? 0 : QsSpacing.xs)
+        }
+        // A tap gesture, not a Button: the Eye inside takes its own taps. VoiceOver gets one button, the Eye as an action.
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onOpen)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(o.description_)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, onOpen)
+        .accessibilityActions { if group.peekable { Button(peekLabel(group), action: onTogglePeek) } }
+    }
+
+    private func peekLabel(_ group: Masked<RetirementOverview>) -> String { group.hidden ? "Show amounts" : "Hide amounts" }
 }
 
 /// The account card, last. 0 or 1 bank: its rows. 2+ banks: one summary that opens in place to every bank; collapsed,

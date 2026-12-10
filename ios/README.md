@@ -1,7 +1,7 @@
 # iOS app
 
 SwiftUI app on the Kotlin Multiplatform core in `../shared` (`shared/CONTRACT.md` › iOS). Plan and phases:
-[PLAN.md](PLAN.md). Done: **I0 foundations** and **I1 sign-in + tab shell** (2026-12-09).
+[PLAN.md](PLAN.md). Done: I0–I6 (two I5 checks are open; see the plan's status).
 
 ## Build and run
 

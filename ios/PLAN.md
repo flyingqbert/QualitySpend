@@ -1,12 +1,14 @@
 # QualitySpend iOS: build plan
 
-**Status (2026-12-09): I0–I4 done, I5 built** (see `README.md`). I2's mappers moved to `shared/display` (TransactionRows,
+**Status (2026-12-09): I0–I4 and I6 done, I5 built** (see `README.md`). I2's mappers moved to `shared/display` (TransactionRows,
 CategoryOptions, TransactionFilters, SplitText), I3's to `display/OverviewRows`, I4's to `display/BudgetsRows`,
-`BillsDisplay`, `CategoriesRows` and `RulesRows`, I5's to `display/AccountsRows` and `FamilyRows`; Android uses them with
+`BillsDisplay`, `CategoriesRows` and `RulesRows`, I5's to `display/AccountsRows` and `FamilyRows`, I6's to
+`display/RetirementSheets` and `RetirementWizardDisplay`; Android uses them with
 no snapshot change. **Still to check for I5:** linking a Sandbox bank end to end from the simulator (Matt accepts Plaid's
 terms and signs in to the Sandbox bank), and a real universal join link, which needs a signing team and an associated
 domain on the `.dev` app (code, scan and link parsing work without them).
-Paid-from-savings editing on the detail screen is read-only until I6, and the Saving and Retirement cards slot in with I6. Built on the §10 recommendations (iOS 17, XcodeGen,
+**Parity gap since I6:** the Spent card's graph (running total, daily bars, gear; commit `9977438`) is on Android and web only.
+Next: I7a's privacy manifest and upload script, then I7b. Built on the §10 recommendations (iOS 17, XcodeGen,
 mapper move, TestFlight); say if any should change.
 
 SwiftUI app at **full parity with Android** (`android/ARCHITECTURE.md`), on the Kotlin Multiplatform core in
@@ -178,7 +180,7 @@ App Store public listing (TestFlight is enough for an invite-only family app).
 2. **Project file**: XcodeGen (recommended) or a checked-in Xcode project?
 3. **Apple Developer Program** (decided): develop on Matt's Individual team; a company team may come later. Bundle id
    `com.qualityspend.app` (matches Android) for Release only, `com.qualityspend.app.dev` before that. Which team
-   ships is decided at I7, at the lock-in gates (§7a), each confirmed by hand.
+   ships is decided at I7b, at the lock-in gates (§7a), each confirmed by hand.
 4. **Mapper move**: OK to refactor Android's `xUiState` mappers into `shared` as each iOS phase starts (recommended),
    or should iOS port them in Swift (faster to start, logic written twice)?
 5. **Distribution**: TestFlight only, or App Store (needs Terms/Privacy URLs, already an open item)?

@@ -149,6 +149,8 @@ struct NavigationRow: View {
     var icon: QsIcon? = nil
     var trailing: String? = nil
     var showChevron = true
+    /// In place of the chevron (a pencil on a review row).
+    var trailingIcon: QsIcon? = nil
     /// Action rows: accent icon and title.
     var accent = false
     /// Only for what can't be undone (Delete account): danger icon and title.
@@ -166,7 +168,7 @@ struct NavigationRow: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let trailing { Text(trailing).qsStyle(QsType.body).foregroundStyle(QsColors.muted) }
-                if showChevron { QsIconView(.chevronRight, size: 18).foregroundStyle(QsColors.muted) }
+                if let trailingIcon { QsIconView(trailingIcon, size: 18).foregroundStyle(QsColors.muted) } else if showChevron { QsIconView(.chevronRight, size: 18).foregroundStyle(QsColors.muted) }
             }
             .padding(.horizontal, QsSpacing.l)
             .padding(.vertical, QsSpacing.s)

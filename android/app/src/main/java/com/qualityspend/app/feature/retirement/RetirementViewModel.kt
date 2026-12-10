@@ -11,7 +11,11 @@ import com.qualityspend.shared.display.RetirementDisplay
 import com.qualityspend.shared.display.RetirementField
 import com.qualityspend.shared.display.RetirementPeek
 import com.qualityspend.shared.display.RetirementSheet
+import com.qualityspend.shared.display.withBirth
+import com.qualityspend.shared.display.withStop
 import com.qualityspend.shared.display.withTapFieldsOf
+import com.qualityspend.shared.display.withWithdrawalAge
+import com.qualityspend.shared.display.withYears
 import com.qualityspend.shared.model.RetirementInput
 import com.qualityspend.shared.model.RetirementMath
 import com.qualityspend.shared.model.RetirementPayForm
@@ -98,7 +102,7 @@ class RetirementViewModel(
             is RetirementAction.PickBirth -> {
                 val id = editingId() ?: return
                 val p = repo.person(id) ?: return
-                save(id) { it.copy(birthMonth = action.month) }
+                save(id) { it.withBirth(action.month) }
                 // Withdrawals now land before the stop month: stay for the one-tap fix; otherwise back to settings.
                 if (RetirementInput.withdrawalFixAge(p.copy(birthMonth = action.month), clock.currentMonth()) == null) backToSettings()
             }
@@ -111,7 +115,7 @@ class RetirementViewModel(
             }
             is RetirementAction.PickStop -> {
                 val id = editingId() ?: return
-                save(id) { it.copy(stopWorkMonth = action.month) }
+                save(id) { it.withStop(action.month) }
                 backToSettings()
             }
             RetirementAction.WorkLonger -> {
@@ -124,11 +128,11 @@ class RetirementViewModel(
             }
             is RetirementAction.StepWithdrawalAge -> {
                 val id = editingId() ?: return
-                save(id) { it.copy(withdrawalAge = (it.withdrawalAge + action.delta).coerceIn(RetirementMath.WITHDRAWAL_AGE_MIN, RetirementMath.WITHDRAWAL_AGE_MAX)) }
+                save(id) { it.withWithdrawalAge(it.withdrawalAge + action.delta) }
             }
             is RetirementAction.SetYears -> {
                 val id = editingId() ?: return
-                save(id) { it.copy(retirementYears = action.years.coerceIn(1, RetirementMath.RETIREMENT_YEARS_MAX)) }
+                save(id) { it.withYears(action.years) }
             }
 
             RetirementAction.OpenTax -> local.update { it.copy(sheet = RetirementSheet.Tax) }

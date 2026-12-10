@@ -521,7 +521,10 @@ data class RetirementChartSeries(
     val scrubReadouts: List<String>,
     /** [scrubReadouts] as screen readers say them. */
     val scrubSpoken: List<String>,
-)
+) {
+    /** [tops] in cents, for Swift (a list of Money has no element type there). */
+    val topCents: List<List<Long>> get() = tops.map { band -> band.map { it.cents } }
+}
 
 /** A phase marker on a person's band ([position] = their color slot): [stop] = stops working, else withdrawals start. */
 data class RetirementChartMarker(val year: Double, val value: Money, val position: Int, val stop: Boolean)

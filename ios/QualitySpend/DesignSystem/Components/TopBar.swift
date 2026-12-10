@@ -7,12 +7,14 @@ struct QsTopBar<Actions: View>: View {
     /// Pushed screens: a back chevron before the title (VoiceOver: `backLabel`).
     var onBack: (() -> Void)? = nil
     var backLabel = "Back"
+    /// `.close` when it leaves instead of going back (a wizard's first step).
+    var backIcon: QsIcon = .chevronLeft
     @ViewBuilder var actions: Actions
 
     var body: some View {
         HStack(alignment: .center, spacing: QsSpacing.xs) {
             if let onBack {
-                QsIconButton(icon: .chevronLeft, accessibilityLabel: backLabel, action: onBack).foregroundStyle(QsColors.ink)
+                QsIconButton(icon: backIcon, accessibilityLabel: backLabel, action: onBack).foregroundStyle(QsColors.ink)
                     .padding(.leading, -QsSpacing.m)
             }
             Text(title).qsStyle(onBack == nil ? QsType.screenTitle : QsType.monthTitle).foregroundStyle(QsColors.ink)

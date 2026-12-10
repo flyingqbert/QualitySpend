@@ -12,10 +12,37 @@ struct QsSlider: View {
     var endLabel: String? = nil
     /// VoiceOver's value, if it should say more than `valueText` ("7% a year").
     var accessibilityValue: String? = nil
+    /// Compact (Retirement's dock): the label over "7% of 15%" in a column this wide beside the track, no end labels.
+    /// Stacks back to the default layout at large text.
+    var sideLabelWidth: CGFloat? = nil
+    /// Muted after the value in the compact layout: "of 15%".
+    var valueNote: String? = nil
     let onChange: (Double) -> Void
     let onRelease: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        if let sideLabelWidth, !typeSize.isLargeFontScale {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(label).qsStyle(QsType.caption).foregroundStyle(QsColors.ink)
+                    HStack(alignment: .firstTextBaseline, spacing: QsSpacing.xs) {
+                        Text(valueText).qsStyle(QsType.amount).foregroundStyle(QsColors.ink)
+                        if let valueNote { Text(valueNote).qsStyle(QsType.axis).foregroundStyle(QsColors.muted) }
+                    }
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(width: sideLabelWidth, alignment: .leading)
+                .accessibilityHidden(true)
+                track
+            }
+        } else {
+            stacked
+        }
+    }
+
+    private var stacked: some View {
         VStack(spacing: 0) {
             HStack(spacing: QsSpacing.s) {
                 Text(label).qsStyle(QsType.label).frame(maxWidth: .infinity, alignment: .leading)
@@ -23,16 +50,7 @@ struct QsSlider: View {
             }
             .foregroundStyle(QsColors.ink)
             .accessibilityHidden(true)
-            // Snapped here, not with Slider's own `step`, which draws tick marks on newer iOS.
-            Slider(value: Binding(get: { value }, set: { onChange(snap($0)) }), in: range) { editing in if !editing { onRelease() } }
-                .tint(QsColors.accent)
-                .frame(minHeight: QsSpacing.touchTarget)
-                .accessibilityLabel(label)
-                .accessibilityValue(accessibilityValue ?? valueText)
-                .accessibilityAdjustableAction { direction in
-                    onChange(snap(value + (direction == .increment ? step : -step)))
-                    onRelease()
-                }
+            track
             if startLabel != nil || endLabel != nil {
                 HStack {
                     Text(startLabel ?? "")
@@ -42,6 +60,19 @@ struct QsSlider: View {
                 .qsStyle(QsType.caption).foregroundStyle(QsColors.muted).accessibilityHidden(true)
             }
         }
+    }
+
+    private var track: some View {
+        // Snapped here, not with Slider's own `step`, which draws tick marks on newer iOS.
+        Slider(value: Binding(get: { value }, set: { onChange(snap($0)) }), in: range) { editing in if !editing { onRelease() } }
+            .tint(QsColors.accent)
+            .frame(minHeight: QsSpacing.touchTarget)
+            .accessibilityLabel(label)
+            .accessibilityValue(accessibilityValue ?? valueText)
+            .accessibilityAdjustableAction { direction in
+                onChange(snap(value + (direction == .increment ? step : -step)))
+                onRelease()
+            }
     }
 
     private func snap(_ v: Double) -> Double {
