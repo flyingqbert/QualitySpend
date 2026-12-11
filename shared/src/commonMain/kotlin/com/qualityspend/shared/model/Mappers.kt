@@ -163,6 +163,9 @@ internal fun OverviewDto.toDomain() = Overview(
 
 internal fun com.qualityspend.shared.api.SpendingDaysDto.toDomain() = SpendingDays(totalsCents, previousTotalsCents)
 
+internal fun com.qualityspend.shared.api.SpendingYearDto.toDomain() =
+    SpendingYear(year, months.map { SpendingMonth(YearMonth.parse(it.month), Money(it.totalSpentCents)) }, Money(totalSpentCents), firstYear)
+
 /** The rule with this exact condition (value compared trimmed, ignoring case), as the server's duplicate check does. */
 fun List<Rule>.sameCondition(field: RuleField, op: RuleOp, value: String, exceptId: String? = null): Rule? =
     firstOrNull { it.id != exceptId && it.field == field && it.op == op && it.value.trim().equals(value.trim(), ignoreCase = true) }

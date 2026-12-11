@@ -3,6 +3,7 @@ package com.qualityspend.app.snapshots
 import androidx.compose.runtime.Composable
 import com.qualityspend.app.ui.designsystem.catalog.CatalogCharts
 import com.qualityspend.app.ui.designsystem.catalog.CatalogFamily
+import com.qualityspend.app.ui.designsystem.catalog.CatalogMonthAmounts
 import com.qualityspend.app.ui.designsystem.catalog.CatalogMonthPicker
 import com.qualityspend.app.ui.designsystem.catalog.CatalogMonthPickerSheet
 import com.qualityspend.app.ui.designsystem.catalog.CatalogPrivacy
@@ -22,6 +23,7 @@ class DesignSystemControlsSnapshotTest {
     @Test fun sliders() = allLooks("ds_sliders") { CatalogSliders() }
     @Test fun monthPicker() = allLooks("ds_month_picker") { CatalogMonthPicker() }
     @Test fun monthPickerSheet() = allLooks("ds_month_picker_sheet") { CatalogMonthPickerSheet() }
+    @Test fun monthAmounts() = allLooks("ds_month_amounts") { CatalogMonthAmounts() }
     @Test fun stepper() = allLooks("ds_stepper") { CatalogStepper() }
     @Test fun family() = allLooks("ds_family") { CatalogFamily() }
     /** Hide balances: the switch with an icon and PeekButton (Eye / EyeOff). */

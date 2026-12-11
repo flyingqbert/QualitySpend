@@ -899,6 +899,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/spending/years/{year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What each month of a year spent (each equals Overview's total for that month), the year's total and the first year with spending */
+        get: operations["getSpendingYearsByYear"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/transactions": {
         parameters: {
             query?: never;
@@ -2018,6 +2035,26 @@ export interface components {
             totalsCents: number[];
             /** @description Integer cents. */
             previousTotalsCents: number[];
+        };
+        SpendingMonthDto: {
+            month: string;
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            totalSpentCents: number;
+        };
+        SpendingYearDto: {
+            /** Format: int32 */
+            year: number;
+            months: components["schemas"]["SpendingMonthDto"][];
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            totalSpentCents: number;
+            /** Format: int32 */
+            firstYear: number;
         };
         SplitDto: {
             categoryId: string;
@@ -4909,6 +4946,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApplyRuleResult"];
+                };
+            };
+            400: components["responses"]["E400"];
+            401: components["responses"]["E401"];
+            404: components["responses"]["E404"];
+            426: components["responses"]["E426"];
+        };
+    };
+    getSpendingYearsByYear: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A random id the app makes once per install and keeps (8-128 characters). */
+                "X-Device-Id": components["parameters"]["XDeviceId"];
+                /** @description Shown in Signed-in devices, e.g. "Matt's iPhone". */
+                "X-Device-Name"?: components["parameters"]["XDeviceName"];
+                /** @description ios, android or web. */
+                "X-Device-Platform"?: components["parameters"]["XDevicePlatform"];
+                /** @description IANA zone id (America/Chicago); decides which month "now" is. */
+                "X-Time-Zone"?: components["parameters"]["XTimeZone"];
+                /** @description The app's version name (0.1.0). */
+                "X-Client-Version"?: components["parameters"]["XClientVersion"];
+                /** @description ios, android or web; with X-Client-Version, checked against that platform's minimum client version (MIN_CLIENT_VERSION_IOS/ANDROID/WEB). The server accepts any other value as "other" (never checked, never rejected); without this header and X-Device-Platform nothing is checked. */
+                "X-Client-Platform"?: components["parameters"]["XClientPlatform"];
+            };
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpendingYearDto"];
                 };
             };
             400: components["responses"]["E400"];

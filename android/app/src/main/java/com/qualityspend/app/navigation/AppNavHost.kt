@@ -15,6 +15,7 @@ import com.qualityspend.app.feature.budgets.BudgetsView
 import com.qualityspend.app.feature.budgets.CategoryTransactionsRoute as CategoryTransactionsScreenRoute
 import com.qualityspend.app.feature.categories.ManageCategoriesRoute as ManageCategoriesScreenRoute
 import com.qualityspend.app.feature.categories.NewCategoryRoute as NewCategoryScreenRoute
+import com.qualityspend.app.feature.common.parseMonthArg
 import com.qualityspend.app.feature.common.toArg
 import com.qualityspend.app.feature.family.FamilyRoute as FamilyScreenRoute
 import com.qualityspend.app.feature.detail.TransactionDetailRoute as TransactionDetailScreenRoute
@@ -24,6 +25,8 @@ import com.qualityspend.app.feature.retirement.wizard.AddRetirementPersonRoute a
 import com.qualityspend.app.feature.rules.RulesRoute as RulesScreenRoute
 import com.qualityspend.app.feature.split.SplitRoute as SplitScreenRoute
 import com.qualityspend.app.feature.transactions.TransactionsRoute as TransactionsScreenRoute
+import com.qualityspend.app.feature.yearreview.YearInReviewRoute as YearInReviewScreenRoute
+import kotlinx.datetime.YearMonth
 
 /**
  * Every destination in the signed-in app. To add a screen: declare a route in Routes.kt, add a
@@ -41,8 +44,13 @@ fun AppNavHost(
 ) {
     NavHost(navController, startDestination = OverviewRoute, modifier = modifier) {
         // ---- Tabs ----
-        composable<OverviewRoute> {
+        composable<OverviewRoute> { entry ->
+            // Set by Year in review: the month to show on return.
+            val openMonth by entry.savedStateHandle.getStateFlow<String?>(OPEN_MONTH_KEY, null).collectAsState()
             OverviewScreenRoute(
+                onOpenYear = { year -> navController.navigate(YearInReviewRoute(year)) },
+                openMonth = parseMonthArg(openMonth),
+                onMonthOpened = { entry.savedStateHandle[OPEN_MONTH_KEY] = null },
                 onOpenTransaction = { id -> navController.navigate(TransactionDetailRoute(id, fromReview = true)) },
                 onOpenReviewList = { month -> navController.navigateToTab(TransactionsRoute(needsReview = true, month = month.toArg()), restore = false) },
                 // "See all budgets": always Budgets on its Spending side, on the month Overview shows.
@@ -84,6 +92,12 @@ fun AppNavHost(
         }
 
         // ---- Pushed screens ----
+        composable<YearInReviewRoute> {
+            YearInReviewScreenRoute(
+                onBack = { navController.popBackStack() },
+                onOpenMonth = navController::returnToOverview,
+            )
+        }
         composable<CategoryTransactionsRoute> {
             CategoryTransactionsScreenRoute(
                 onBack = { navController.popBackStack() },
@@ -146,6 +160,13 @@ fun AppNavHost(
 }
 
 private const val OPEN_CATEGORY_KEY = "openCategoryId"
+private const val OPEN_MONTH_KEY = "openMonth"
+
+/** Back to Overview (always under the pushed screen: it's the start destination), now showing [month]. */
+private fun NavHostController.returnToOverview(month: YearMonth) {
+    getBackStackEntry<OverviewRoute>().savedStateHandle[OPEN_MONTH_KEY] = month.toArg()
+    popBackStack<OverviewRoute>(inclusive = false)
+}
 
 /**
  * Switch tabs the standard way: one back stack per tab, saved and restored, and re-selecting a

@@ -170,6 +170,8 @@ class QualitySpendApi(
     suspend fun budget(month: String): ApiResult<BudgetMonthDto> = get("/v1/budgets/${month.p}")
     /** One category's running totals by day for [month], and the month before. */
     suspend fun budgetDays(month: String, categoryId: String): ApiResult<SpendingDaysDto> = get("/v1/budgets/${month.p}/${categoryId.p}/days")
+    /** Year in review: each month's spending in [year]. */
+    suspend fun spendingYear(year: Int): ApiResult<SpendingYearDto> = get("/v1/spending/years/$year")
     suspend fun bills(month: String): ApiResult<BillMonthDto> = get("/v1/bills/${month.p}")
     /** The 12 months up to [month] for one bill card. */
     suspend fun billHistory(typeId: String, month: String): ApiResult<List<BillPointDto>> = get("/v1/bill-types/${typeId.p}/history?month=${month.p}")

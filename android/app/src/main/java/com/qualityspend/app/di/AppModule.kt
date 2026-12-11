@@ -27,6 +27,7 @@ import com.qualityspend.app.feature.rules.RulesViewModel
 import com.qualityspend.app.feature.split.SplitViewModel
 import com.qualityspend.app.feature.transactions.TransactionsViewModel
 import com.qualityspend.app.feature.signin.SignInViewModel
+import com.qualityspend.app.feature.yearreview.YearInReviewViewModel
 import com.qualityspend.app.navigation.AppShellViewModel
 import com.qualityspend.shared.auth.ApiConfig
 import com.qualityspend.shared.auth.AuthProvider
@@ -93,6 +94,7 @@ val viewModelsModule = module {
     viewModelOf(::SignInViewModel)
     viewModelOf(::AccountsViewModel)
     viewModelOf(::OverviewViewModel)
+    viewModelOf(::YearInReviewViewModel)
     viewModelOf(::TransactionsViewModel)
     viewModelOf(::TransactionDetailViewModel)
     viewModelOf(::SplitViewModel)

@@ -512,6 +512,26 @@ data class SpendingDaysDto(
     val previousTotalsCents: List<Long>,
 )
 
+/** One calendar year of spending, month by month: `GET /v1/spending/years/{year}` (Year in review). */
+@Serializable
+data class SpendingYearDto(
+    val year: Int,
+    /** January to December, always twelve; 0 for a month with no spending or one that hasn't started. */
+    val months: List<SpendingMonthDto>,
+    /** The sum of [months]. */
+    val totalSpentCents: Long,
+    /** The first year with any spending, so nothing is earlier; this year (the person's zone) when there's none yet. */
+    val firstYear: Int,
+)
+
+/** One month of [SpendingYearDto]: the same total as [BudgetMonthDto.totalSpentCents], Overview's Spent card. */
+@Serializable
+data class SpendingMonthDto(
+    /** "2026-11" */
+    val month: String,
+    val totalSpentCents: Long,
+)
+
 /**
  * The Saving card on Overview, so Overview is one call. Same goal shape as `GET /v1/goals`; the totals are the
  * server's (over [goals]: active and reached), so every app shows the same numbers.

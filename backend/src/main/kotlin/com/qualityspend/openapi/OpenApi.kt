@@ -225,7 +225,11 @@ object OpenApi {
         return e.method.lowercase() + parts.joinToString("")
     }
 
-    private fun pathParamSchema(name: String) = if (name == "month") paramSchema(ParamType.Month) else paramSchema(ParamType.Uuid)
+    private fun pathParamSchema(name: String) = when (name) {
+        "month" -> paramSchema(ParamType.Month)
+        "year" -> paramSchema(ParamType.Int)
+        else -> paramSchema(ParamType.Uuid)
+    }
 
     private fun paramSchema(t: ParamType): Map<String, Any?> = when (t) {
         ParamType.String -> mapOf("type" to "string")

@@ -60,6 +60,7 @@ import com.qualityspend.shared.api.SetBudgetRequest
 import com.qualityspend.shared.api.SignOutOthersRequest
 import com.qualityspend.shared.api.SignOutOthersResponse
 import com.qualityspend.shared.api.SpendingDaysDto
+import com.qualityspend.shared.api.SpendingYearDto
 import com.qualityspend.shared.api.SplitsRequest
 import com.qualityspend.shared.api.SyncResultDto
 import com.qualityspend.shared.api.TransactionDto
@@ -262,6 +263,11 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
         "GET", "/v1/budgets/{month}/{categoryId}/days",
         "One category's running spending totals by day, with the month before; the last total is its spentCents in the month's budgets",
         response = serializer<SpendingDaysDto>(),
+    ),
+    Endpoint(
+        "GET", "/v1/spending/years/{year}",
+        "What each month of a year spent (each equals Overview's total for that month), the year's total and the first year with spending",
+        response = serializer<SpendingYearDto>(),
     ),
     Endpoint(
         "PUT", "/v1/budgets/{month}/{categoryId}", "Override one month's budget",

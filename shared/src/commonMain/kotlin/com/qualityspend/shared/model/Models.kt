@@ -297,6 +297,18 @@ data class SpendingDays(
     val previousTotals: List<Long>,
 )
 
+/** One calendar year of spending (Year in review); see `SpendingYearDto`. */
+data class SpendingYear(
+    val year: Int,
+    /** January to December; each total equals Overview's for that month. */
+    val months: List<SpendingMonth>,
+    val total: Money,
+    /** The first year with spending: there's nothing to show before it. */
+    val firstYear: Int,
+)
+
+data class SpendingMonth(val month: YearMonth, val total: Money)
+
 data class Overview(
     val month: YearMonth,
     val budget: BudgetMonth,

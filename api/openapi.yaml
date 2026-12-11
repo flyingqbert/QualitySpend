@@ -2193,6 +2193,39 @@ paths:
           "$ref": "#/components/responses/E404"
         "426":
           "$ref": "#/components/responses/E426"
+  "/v1/spending/years/{year}":
+    get:
+      operationId: getSpendingYearsByYear
+      summary: What each month of a year spent (each equals Overview's total for that month), the year's total and the first year with spending
+      tags: [spending]
+      parameters:
+        - name: year
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/SpendingYearDto"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "426":
+          "$ref": "#/components/responses/E426"
   "/v1/transactions":
     get:
       operationId: getTransactions
@@ -4267,6 +4300,34 @@ components:
             type: integer
             format: int64
           description: Integer cents.
+    SpendingMonthDto:
+      type: object
+      required: [month, totalSpentCents]
+      properties:
+        month:
+          type: string
+        totalSpentCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+    SpendingYearDto:
+      type: object
+      required: [year, months, totalSpentCents, firstYear]
+      properties:
+        year:
+          type: integer
+          format: int32
+        months:
+          type: array
+          items:
+            "$ref": "#/components/schemas/SpendingMonthDto"
+        totalSpentCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        firstYear:
+          type: integer
+          format: int32
     SplitDto:
       type: object
       required: [categoryId, amountCents]

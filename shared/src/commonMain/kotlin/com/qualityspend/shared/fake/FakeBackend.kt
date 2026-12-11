@@ -8,6 +8,8 @@ import com.qualityspend.shared.model.BudgetMonth
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.Overview
 import com.qualityspend.shared.model.SpendingDays
+import com.qualityspend.shared.model.SpendingMonth
+import com.qualityspend.shared.model.SpendingYear
 import com.qualityspend.shared.model.Transaction
 import com.qualityspend.shared.repo.AppClock
 import com.qualityspend.shared.repo.BudgetsRepository
@@ -111,6 +113,17 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
     /** The Spent card's graph, ending at [budgetFor]'s total ([sampleSpendingDays]); null for the other months. */
     internal fun spendingDaysFor(m: YearMonth): SpendingDays? =
         if (m == data.month) sampleSpendingDays(budgetFor(m).totalSpent.cents, data.today.day) else null
+
+    /**
+     * Year in review. The month on screen is [budgetFor]'s total, so it follows edits; the months before it are made up
+     * ([SAMPLE_MONTH_TOTALS], from March 2025), since the sample purchases are all in November 2026.
+     */
+    internal fun spendingYearFor(year: Int): SpendingYear {
+        val months = (1..12).map { YearMonth(year, it) }.map { m ->
+            SpendingMonth(m, if (m == data.month) budgetFor(m).totalSpent else Money(SAMPLE_MONTH_TOTALS[m] ?: 0L))
+        }
+        return SpendingYear(year, months, Money(months.sumOf { it.total.cents }), firstYear = SAMPLE_MONTH_TOTALS.keys.minOf { it.year })
+    }
 
     /** [spendingDaysFor] for one category: ends at its line's `spent`. Empty for months and categories with none. */
     internal fun categoryDaysFor(m: YearMonth, categoryId: String): SpendingDays {

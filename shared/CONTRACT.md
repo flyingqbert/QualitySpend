@@ -438,6 +438,15 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   (`Transaction.amountIn`, `toCategoryRowModel`: "$38.20", "Part of $64.19 · rest in Kids & school"). The graph is
   `SpendingChartDisplay.chart(categoryDays, …)` with the same `SpendingGraphStore` choice as Overview's.
   Reload the list when the days' totals change: an edit elsewhere can add a purchase the pager never loaded.
+- Year in review (Overview's calendar button; Android, iOS and web later): `SpendingYear(year, months: List<SpendingMonth(month,
+  total)>, total, firstYear)` and `display/YearReviewDisplay`: `switcher(year, firstYear, today)` → `YearSwitcherModel` (the
+  years the arrows go to, null = off: never past this year or before `firstYear`, and no going back until a year has loaded;
+  keep the last known `firstYear` while the next year loads), `model(year, today)` → `YearReviewModel` (heading "Spent in
+  2026 so far", exact total, `emptyText`, twelve `YearMonthCard`s: whole dollars (`Money.formatWhole`), "so far" on the
+  current month, no amount and `canOpen = false` for one that hasn't started, exact amount in `accessibilityText`).
+  Tapping a card returns to Overview on that month. `TITLE`, `BACK_LABEL` and `LOADING_LABEL` are the screen's words.
+  Show the server's total, never the sum of the cards: on purpose, a purchase dated in a month that hasn't started counts in
+  the total while its card shows no amount.
 - Overview (Android and iOS): `display/OverviewRows` (`BudgetMonth.monthSummary` → `MonthSummaryModel`,
   `BudgetLine.toOverviewRow` → `BudgetRowModel`, `syncRows` (re-auth first) → `SyncRowModel`, `recentDayRows` for the
   Recent sheet). Android's `OverviewUiState` keeps typealiases to these.
@@ -761,6 +770,10 @@ interface BudgetsRepository {
 interface OverviewRepository {
     fun overview(month: YearMonth): StateFlow<Loadable<Overview>>
     suspend fun refresh(month: YearMonth): ApiResult<Overview>
+    // Year in review (GET /v1/spending/years/{year}): each month equals that month's Overview total. Cached per year;
+    // reloads after any edit while collected, one nobody collects is dropped instead and loads again when opened.
+    fun spendingYear(year: Int): StateFlow<Loadable<SpendingYear>>
+    suspend fun refreshSpendingYear(year: Int): ApiResult<SpendingYear>
 }
 
 interface GoalsRepository {

@@ -11,6 +11,8 @@ import com.qualityspend.db.uuidOrNull
 import com.qualityspend.shared.api.BudgetLineDto
 import com.qualityspend.shared.api.BudgetMonthDto
 import com.qualityspend.shared.api.SpendingDaysDto
+import com.qualityspend.shared.api.SpendingMonthDto
+import com.qualityspend.shared.api.SpendingYearDto
 import com.qualityspend.shared.model.withFigures
 import kotlinx.datetime.toKotlinLocalDate
 import java.time.YearMonth
@@ -135,6 +137,23 @@ class BudgetService(private val db: Db, private val clock: Clock = Clock.systemU
         )
     }
 
+    /**
+     * Year in review: what each month of [year] spent, summed from the same lines as [month]'s total, so each one equals
+     * Overview's for that month. `firstYear` is the first year with spending up to this year in [zone] (this year when
+     * there's none yet).
+     */
+    suspend fun spendingYear(userId: UUID, year: Int, zone: ZoneId = ZoneOffset.UTC): SpendingYearDto = db.tx {
+        val january = YearMonth.of(year, 1)
+        val totals = spending(userId, january, january.plusMonths(11)).entries.groupBy({ it.key.second }, { it.value })
+        val months = (0L..11L).map { january.plusMonths(it) }.map { SpendingMonthDto(it.toString(), totals[it]?.sum() ?: 0) }
+        val thisYear = clock.today(zone).year
+        val first = one(
+            "WITH $SPENDING_LINES SELECT min(date) AS first FROM lines",
+            *linesParams(userId, YearMonth.of(YEARS.first, 1), YearMonth.of(thisYear, 12)),
+        ) { it.getObject("first", java.time.LocalDate::class.java) }
+        SpendingYearDto(year = year, months = months, totalSpentCents = months.sumOf { it.totalSpentCents }, firstYear = first?.year ?: thisYear)
+    }
+
     /** Overrides one category's budget for one month (null = "No budget" that month). */
     suspend fun setMonthBudget(userId: UUID, categoryId: UUID, month: YearMonth, amountCents: Long?) = db.tx {
         if (amountCents != null && amountCents < 0) throw badRequest("Budget can't be negative", field = "amountCents")
@@ -168,6 +187,9 @@ private const val SPENDING_LINES =
            FROM splits s JOIN $SPENDING_TRANSACTIONS t ON t.id = s.transaction_id
            WHERE t.user_id = ? AND NOT t.excluded AND t.date >= ? AND t.date < ?
        )"""
+
+/** The years [BudgetService.spendingYear] takes; anything else is a typo (400). */
+internal val YEARS = 1900..2999
 
 /** How many categories get a chart color (the shared `CategoryColors` slots); the rest share "Other". */
 private const val CHART_COLORS = 6

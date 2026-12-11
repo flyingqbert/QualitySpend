@@ -42,6 +42,7 @@ import com.qualityspend.app.ui.designsystem.components.ErrorState
 import com.qualityspend.app.ui.designsystem.components.InlineErrorBanner
 import com.qualityspend.app.ui.designsystem.components.LinkBankCard
 import com.qualityspend.app.ui.designsystem.components.EmptyState
+import com.qualityspend.app.ui.designsystem.components.QsIconButton
 import com.qualityspend.app.ui.designsystem.components.QsTextButton
 import com.qualityspend.app.ui.designsystem.components.QsTopBar
 import com.qualityspend.app.ui.designsystem.components.SyncRefreshBox
@@ -49,6 +50,7 @@ import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
 import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
 import com.qualityspend.shared.core.Loadable
+import com.qualityspend.shared.display.YearReviewDisplay
 import com.qualityspend.shared.fake.FakeBackend
 import kotlinx.datetime.YearMonth
 import com.qualityspend.shared.fake.FakeQualitySpendData
@@ -74,6 +76,11 @@ fun OverviewRoute(
     onAddRetirementPerson: () -> Unit = {},
     /** "Have an invite code?" on the no-bank card: the shell's Join a family sheet. */
     onJoinFamily: () -> Unit = {},
+    /** The top bar's calendar: Year in review, on the year of the month shown. */
+    onOpenYear: (Int) -> Unit = {},
+    /** A month tapped on Year in review: shown once, then [onMonthOpened] clears it. */
+    openMonth: YearMonth? = null,
+    onMonthOpened: () -> Unit = {},
     vm: OverviewViewModel = koinViewModel(),
     goalsVm: GoalsViewModel = koinViewModel { parametersOf(false) },
 ) {
@@ -86,6 +93,12 @@ fun OverviewRoute(
             openPlaid(it.linkToken)
         }
     }
+    LaunchedEffect(openMonth) {
+        openMonth?.let {
+            vm.onAction(OverviewAction.PickMonth(it))
+            onMonthOpened()
+        }
+    }
     MessageEffect(state.message, onShown = { vm.onAction(OverviewAction.MessageShown) })
     // Goal sheets (from the Saving card). Their link flow is the one above: Overview launches it and shows its result.
     MessageEffect(goals.message, onShown = { goalsVm.onAction(GoalsAction.MessageShown) }, onUndo = { goalsVm.onAction(GoalsAction.Undo(it)) })
@@ -96,6 +109,7 @@ fun OverviewRoute(
         onOpenRetirement = onOpenRetirement,
         onAddRetirementPerson = onAddRetirementPerson,
         onJoinFamily = onJoinFamily,
+        onOpenYear = onOpenYear,
     )
     GoalSheets(goals, goalsVm::onAction)
     if (state.monthPickerOpen) MonthPickerSheet(state, vm::onAction)
@@ -140,12 +154,14 @@ fun OverviewScreen(
     onAddRetirementPerson: () -> Unit = {},
     /** "Have an invite code?": the shell's Join a family sheet. */
     onJoinFamily: () -> Unit = {},
+    onOpenYear: (Int) -> Unit = {},
 ) {
     val ownerName = state.familyOwnerName ?: stringResource(R.string.family_owner_fallback)
     // Hide balances: the Retirement card's peek ends when this screen stops (background, rotation, navigating on).
     val peekMillis = rememberAmountPeek { onAction(OverviewAction.MaskAll) }
     Column(modifier.fillMaxSize()) {
         QsTopBar(stringResource(R.string.overview_title)) {
+            QsIconButton(QsIcons.Calendar, YearReviewDisplay.TITLE, { state.month?.let { onOpenYear(it.year) } }, outlined = true)
             if (state.monthLabel.isNotEmpty()) MonthButton(state.monthLabel, state.monthTitle) { onAction(OverviewAction.OpenMonthPicker) }
         }
         SyncRefreshBox(syncing = state.syncing, onSync = { onAction(OverviewAction.Sync) }, modifier = Modifier.weight(1f)) {

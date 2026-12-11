@@ -89,6 +89,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import com.qualityspend.app.ui.designsystem.components.MonthAmountGrid
+import com.qualityspend.app.ui.designsystem.components.MonthAmountGridSkeleton
+import com.qualityspend.shared.display.YearReviewDisplay
+import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.SpendingMonth
+import com.qualityspend.shared.model.SpendingYear
 import com.qualityspend.shared.display.RetirementDisplay
 import kotlinx.datetime.YearMonth
 import kotlin.math.roundToInt
@@ -412,6 +418,17 @@ fun CatalogMonthPicker() = CatalogPage("Month picker") {
     MonthGridPicker(selected = picked, onPick = { picked = it }, isEnabled = { it <= YearMonth(2008, 12) })
 }
 
+/** Year in review's month cards: past, current ("so far") and not started; then loading. */
+@Composable
+fun CatalogMonthAmounts() = CatalogPage("Month amounts") {
+    Caption("A year by month")
+    val today = kotlinx.datetime.LocalDate(2026, 11, 28)
+    val months = (1..12).map { SpendingMonth(YearMonth(2026, it), Money(if (it == 2) 0 else if (it < 12) 1_998_765L / it else 0)) }
+    MonthAmountGrid(YearReviewDisplay.model(SpendingYear(2026, months, Money.ZERO, firstYear = 2025), today).months, onOpen = {})
+    Caption("Loading")
+    MonthAmountGridSkeleton()
+}
+
 /** Month grid in a sheet (stop-working editor): months before this month or after withdrawals start are off. */
 @Composable
 fun CatalogMonthPickerSheet() = Column(Modifier.fillMaxSize().background(QsTheme.colors.scrim)) {
@@ -544,3 +561,4 @@ fun CatalogCharts() = CatalogPage("Charts") {
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P12() = QualitySpendTheme { CatalogFamily() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P13() = QualitySpendTheme { CatalogPrivacy() }
 @Preview(widthDp = 390, heightDp = 844) @Composable private fun P14() = QualitySpendTheme { CatalogCharts() }
+@Preview(widthDp = 390, heightDp = 844) @Composable private fun P15() = QualitySpendTheme { CatalogMonthAmounts() }

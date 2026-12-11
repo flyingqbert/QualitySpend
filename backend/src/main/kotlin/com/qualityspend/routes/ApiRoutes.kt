@@ -59,6 +59,7 @@ import io.ktor.server.routing.patch
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.route
+import com.qualityspend.service.YEARS
 import java.time.YearMonth
 import java.time.format.DateTimeParseException
 import java.util.UUID
@@ -317,6 +318,7 @@ private fun Route.budgetRoutes(s: Services) {
         val categoryId = call.parameters["categoryId"]!!.toUuidOr400("categoryId")
         call.respond(s.budgets.spendingDays(call.ctx.userId, parseMonth(call.parameters["month"]!!), call.ctx.zone, categoryId))
     }
+    get("/spending/years/{year}") { call.respond(s.budgets.spendingYear(call.ctx.userId, parseYear(call.parameters["year"]!!), call.ctx.zone)) }
     put("/budgets/{month}/{categoryId}") {
         val month = parseMonth(call.parameters["month"]!!)
         val categoryId = call.parameters["categoryId"]!!.toUuidOr400("categoryId")
@@ -398,6 +400,9 @@ private fun parseDate(s: String, name: String): java.time.LocalDate =
     } catch (e: DateTimeParseException) {
         throw badRequest("$name must look like 2026-11-30", field = name)
     }
+
+private fun parseYear(s: String): Int =
+    s.takeIf { it.length == 4 }?.toIntOrNull()?.takeIf { it in YEARS } ?: throw badRequest("year must look like 2026", field = "year")
 
 private fun parseMonth(s: String): YearMonth =
     try {

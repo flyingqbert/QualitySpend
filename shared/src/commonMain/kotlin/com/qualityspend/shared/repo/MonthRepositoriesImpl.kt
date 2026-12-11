@@ -9,6 +9,7 @@ import com.qualityspend.shared.model.BudgetMonth
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.Overview
 import com.qualityspend.shared.model.SpendingDays
+import com.qualityspend.shared.model.SpendingYear
 import com.qualityspend.shared.model.Transaction
 import com.qualityspend.shared.model.toDomain
 import kotlinx.coroutines.CoroutineScope
@@ -64,6 +65,14 @@ private class CategoryDaysCache(private val api: QualitySpendApi, coordinator: C
     override suspend fun load(key: Pair<YearMonth, String>) = api.budgetDays(key.first.toString(), key.second).map { it.toDomain() }
 }
 
+/** Year in review, per year. */
+private class SpendingYearCache(private val api: QualitySpendApi, coordinator: CacheCoordinator, scope: CoroutineScope) :
+    KeyedCache<Int, SpendingYear>(coordinator, scope, onlyWatched = true) {
+    fun flow(year: Int): StateFlow<Loadable<SpendingYear>> = flowFor(year).asStateFlow()
+    suspend fun refresh(year: Int) = fetch(year)
+    override suspend fun load(key: Int) = api.spendingYear(key).map { it.toDomain() }
+}
+
 internal class BudgetsRepositoryImpl(
     private val api: QualitySpendApi,
     coordinator: CacheCoordinator,
@@ -102,6 +111,10 @@ internal class OverviewRepositoryImpl(
     override fun overview(month: YearMonth): StateFlow<Loadable<Overview>> = flowFor(month).asStateFlow()
     override suspend fun refresh(month: YearMonth) = fetch(month)
     override suspend fun load(key: YearMonth) = api.overview(key.toString()).map { it.toDomain() }
+
+    private val years = SpendingYearCache(api, coordinator, scope)
+    override fun spendingYear(year: Int) = years.flow(year)
+    override suspend fun refreshSpendingYear(year: Int) = years.refresh(year)
 
     private fun patch(o: Overview, c: TxnChange): Overview {
         // Only a known before → after edit moves the counts; a first sighting is already counted by the server.

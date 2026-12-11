@@ -25,6 +25,7 @@ import com.qualityspend.shared.model.SavingsEntry
 import com.qualityspend.shared.model.SavingsGoal
 import com.qualityspend.shared.model.PaycheckCandidate
 import com.qualityspend.shared.model.SpendingDays
+import com.qualityspend.shared.model.SpendingYear
 import com.qualityspend.shared.model.Split
 import com.qualityspend.shared.model.SyncResult
 import com.qualityspend.shared.model.Transaction
@@ -273,6 +274,13 @@ interface BudgetsRepository {
 interface OverviewRepository {
     fun overview(month: YearMonth): StateFlow<Loadable<Overview>>
     suspend fun refresh(month: YearMonth): ApiResult<Overview>
+
+    /**
+     * Year in review: what each month of [year] spent, each equal to [overview]'s total for that month. Reloads after any
+     * edit while someone watches it; a year nobody watches is dropped instead and loads again when opened.
+     */
+    fun spendingYear(year: Int): StateFlow<Loadable<SpendingYear>>
+    suspend fun refreshSpendingYear(year: Int): ApiResult<SpendingYear>
 }
 
 /**

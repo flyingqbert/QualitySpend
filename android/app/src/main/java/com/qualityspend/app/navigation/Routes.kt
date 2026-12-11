@@ -29,6 +29,8 @@ import kotlin.reflect.KClass
 /** [fromReview] = opened from the review queue: "Mark reviewed" auto-advances. */
 @Serializable data class TransactionDetailRoute(val id: String, val fromReview: Boolean = false)
 @Serializable data class SplitRoute(val transactionId: String)
+/** Every month of [year] with what it spent, from Overview's calendar button; a month opens Overview on it. */
+@Serializable data class YearInReviewRoute(val year: Int)
 /** One category's purchases and graph for [month] ("YYYY-MM"), from its row on Budgets. */
 @Serializable data class CategoryTransactionsRoute(val categoryId: String, val month: String)
 /** [month] is "YYYY-MM". */
