@@ -110,12 +110,14 @@ class BudgetService(private val db: Db, private val clock: Clock = Clock.systemU
     /**
      * Running spending totals by day for [month] (through today in [zone], or the last day with spending if that's
      * later) and the whole month before it. The same lines as [month]'s total, so the last one equals it.
+     * With [categoryId] (404 when it isn't the caller's): only that category's, ending at its line's `spentCents`.
      */
-    suspend fun spendingDays(userId: UUID, month: YearMonth, zone: ZoneId = ZoneOffset.UTC): SpendingDaysDto = db.tx {
+    suspend fun spendingDays(userId: UUID, month: YearMonth, zone: ZoneId = ZoneOffset.UTC, categoryId: UUID? = null): SpendingDaysDto = db.tx {
+        categoryId?.let { requireOwned(Owned.CATEGORY, it, userId) }
         val before = month.minusMonths(1)
         val byDay = query(
-            "WITH $SPENDING_LINES SELECT date, sum(amount_cents) AS total FROM lines GROUP BY date",
-            *linesParams(userId, before, month),
+            "WITH $SPENDING_LINES SELECT date, sum(amount_cents) AS total FROM lines ${if (categoryId != null) "WHERE category_id = ?" else ""} GROUP BY date",
+            *linesParams(userId, before, month), *listOfNotNull(categoryId).toTypedArray(),
         ) { it.date("date") to it.getLong("total") }.toMap()
         fun totals(m: YearMonth, days: Int) = (1..days).runningFold(0L) { run, d -> run + (byDay[m.atDay(d)] ?: 0) }.drop(1)
         fun lastDay(m: YearMonth) = byDay.keys.filter { YearMonth.from(it) == m }.maxOfOrNull { it.dayOfMonth } ?: 0

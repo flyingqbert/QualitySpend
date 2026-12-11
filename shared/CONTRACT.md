@@ -431,6 +431,13 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   `categoryUsage`), `display/TransactionFilters` (`TxnView`, `TxnFilters.toFilter()`, `narrowed`) and
   `display/SplitText` (amount text ↔ cents, `balance`, `autoAmount` for the auto line, `line` → `Split`).
   `Formatters.money(cents)` is for Swift, where `Money` is a bare Int64.
+- One category's month (a Budgets › Spending row, opened; Android, iOS and web later): `display/CategoryMonthDisplay`:
+  `filter(categoryId, month)` for the pager (`spendingOnly`, so list, graph and budget line agree), `summary(budget, …)` →
+  `CategoryMonthSummary` (spent, "of $350" / "Track only · no budget", percent, status, carried over, bar's spoken name and
+  state), `dayRows` and `emptyTitle` / `emptyBody`. A split purchase shows only the part filed there
+  (`Transaction.amountIn`, `toCategoryRowModel`: "$38.20", "Part of $64.19 · rest in Kids & school"). The graph is
+  `SpendingChartDisplay.chart(categoryDays, …)` with the same `SpendingGraphStore` choice as Overview's.
+  Reload the list when the days' totals change: an edit elsewhere can add a purchase the pager never loaded.
 - Overview (Android and iOS): `display/OverviewRows` (`BudgetMonth.monthSummary` → `MonthSummaryModel`,
   `BudgetLine.toOverviewRow` → `BudgetRowModel`, `syncRows` (re-auth first) → `SyncRowModel`, `recentDayRows` for the
   Recent sheet). Android's `OverviewUiState` keeps typealiases to these.
@@ -670,7 +677,9 @@ interface ConnectionsRepository {
 
 data class TransactionFilter(month: YearMonth? = null, from: LocalDate? = null, to: LocalDate? = null /*inclusive*/, categoryId: String? = null /*or UNCATEGORIZED_ID*/,
     accountId: String? = null, labelId: String? = null, needsReview: Boolean? = null, pending: Boolean? = null,
-    search: String? = null, overviewOnly: Boolean = false /*only accounts counted on Overview*/, pageSize: Int = 50)
+    search: String? = null, overviewOnly: Boolean = false /*only accounts counted on Overview*/, pageSize: Int = 50,
+    spendingOnly: Boolean = false /*`spending=true`: only what budgets count; a split by its lines alone*/)
+    // Swift can keep leaving spendingOnly out (a second constructor without it).
 
 interface TransactionPager {           // one per list/filter; rows come from the shared cache
     val filter: TransactionFilter
@@ -743,6 +752,10 @@ interface BudgetsRepository {
     suspend fun refresh(month: YearMonth): ApiResult<BudgetMonth>
     suspend fun setMonthOverride(month: YearMonth, categoryId: String, amount: Money?): ApiResult<BudgetMonth>
     suspend fun clearMonthOverride(month: YearMonth, categoryId: String): ApiResult<BudgetMonth>
+    // One category's running totals by day (GET /v1/budgets/{month}/{categoryId}/days); the last is its `spent`.
+    // Reloads after any edit while collected; one nobody collects is dropped instead and loads again when opened.
+    fun categoryDays(month: YearMonth, categoryId: String): StateFlow<Loadable<SpendingDays>>
+    suspend fun refreshCategoryDays(month: YearMonth, categoryId: String): ApiResult<SpendingDays>
 }
 
 interface OverviewRepository {

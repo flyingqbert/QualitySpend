@@ -15,17 +15,22 @@ import kotlin.reflect.KClass
 @Serializable data object OverviewRoute
 /**
  * [needsReview] opens the list on the "Needs review" filter (Overview's review card).
- * [categoryId] + [month] ("YYYY-MM") open it filtered to one category's month (a Budgets row).
+ * [categoryId] + [month] ("YYYY-MM") open it filtered to one category's month (an Overview top category).
  */
 @Serializable data class TransactionsRoute(val needsReview: Boolean = false, val categoryId: String? = null, val month: String? = null)
-/** [saving]: open on Budgets › Saving (the Overview Saving card's "All goals"). */
-@Serializable data class BudgetsRoute(val saving: Boolean = false)
+/**
+ * [view] (a `BudgetsView` name) opens that side instead of the one shown last: Spending for Overview's "See all budgets",
+ * with Overview's [month] ("YYYY-MM"), and Saving for its "All goals". Null (a tab tap): the side shown last, this month.
+ */
+@Serializable data class BudgetsRoute(val view: String? = null, val month: String? = null)
 @Serializable data object AccountsRoute
 
 // ---- Pushed screens ----
 /** [fromReview] = opened from the review queue: "Mark reviewed" auto-advances. */
 @Serializable data class TransactionDetailRoute(val id: String, val fromReview: Boolean = false)
 @Serializable data class SplitRoute(val transactionId: String)
+/** One category's purchases and graph for [month] ("YYYY-MM"), from its row on Budgets. */
+@Serializable data class CategoryTransactionsRoute(val categoryId: String, val month: String)
 /** [month] is "YYYY-MM". */
 @Serializable data class BudgetEditRoute(val month: String)
 @Serializable data object RulesRoute

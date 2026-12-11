@@ -11,6 +11,8 @@ import androidx.navigation.compose.composable
 import com.qualityspend.app.feature.accounts.AccountsRoute as AccountsScreenRoute
 import com.qualityspend.app.feature.budgets.BudgetEditRoute as BudgetEditScreenRoute
 import com.qualityspend.app.feature.budgets.BudgetsRoute as BudgetsScreenRoute
+import com.qualityspend.app.feature.budgets.BudgetsView
+import com.qualityspend.app.feature.budgets.CategoryTransactionsRoute as CategoryTransactionsScreenRoute
 import com.qualityspend.app.feature.categories.ManageCategoriesRoute as ManageCategoriesScreenRoute
 import com.qualityspend.app.feature.categories.NewCategoryRoute as NewCategoryScreenRoute
 import com.qualityspend.app.feature.common.toArg
@@ -43,14 +45,17 @@ fun AppNavHost(
             OverviewScreenRoute(
                 onOpenTransaction = { id -> navController.navigate(TransactionDetailRoute(id, fromReview = true)) },
                 onOpenReviewList = { month -> navController.navigateToTab(TransactionsRoute(needsReview = true, month = month.toArg()), restore = false) },
-                onOpenBudgets = { navController.navigateToTab(BudgetsRoute()) },
+                // "See all budgets": always Budgets on its Spending side, on the month Overview shows.
+                onOpenBudgets = { month ->
+                    navController.navigateToTab(BudgetsRoute(view = BudgetsView.Spending.name, month = month.toArg()), restore = false)
+                },
                 // "All goals": Budgets on its Saving side, even if the tab was left on Spending.
-                onOpenSaving = { navController.navigateToTab(BudgetsRoute(saving = true), restore = false) },
+                onOpenSaving = { navController.navigateToTab(BudgetsRoute(view = BudgetsView.Saving.name), restore = false) },
                 onOpenAccounts = { navController.navigateToTab(AccountsRoute) },
                 onOpenRetirement = { navController.navigate(RetirementRoute) },
                 // Before setup: straight to the wizard (Cancel comes back here; Save lands on Retirement).
                 onAddRetirementPerson = { navController.navigate(AddRetirementPersonRoute) },
-                // Same as Budgets: arguments must win over the Transactions tab's saved filters.
+                // Arguments must win over the Transactions tab's saved filters, like the review card.
                 onOpenCategory = { id, month ->
                     navController.navigateToTab(TransactionsRoute(categoryId = id, month = month.toArg()), restore = false)
                 },
@@ -67,10 +72,7 @@ fun AppNavHost(
                 onEditBudgets = { month -> navController.navigate(BudgetEditRoute(month.toArg())) },
                 onReviewUncategorized = { navController.navigateToTab(TransactionsRoute(needsReview = true), restore = false) },
                 onManageCategories = { navController.navigate(ManageCategoriesRoute) },
-                // Arguments must win over the tab's saved filters, like the review card.
-                onOpenCategory = { id, month ->
-                    navController.navigateToTab(TransactionsRoute(categoryId = id, month = month.toArg()), restore = false)
-                },
+                onOpenCategory = { id, month -> navController.navigate(CategoryTransactionsRoute(id, month.toArg())) },
             )
         }
         composable<AccountsRoute> {
@@ -82,6 +84,12 @@ fun AppNavHost(
         }
 
         // ---- Pushed screens ----
+        composable<CategoryTransactionsRoute> {
+            CategoryTransactionsScreenRoute(
+                onBack = { navController.popBackStack() },
+                onOpenTransaction = { id -> navController.navigate(TransactionDetailRoute(id)) },
+            )
+        }
         composable<TransactionDetailRoute> {
             TransactionDetailScreenRoute(
                 onBack = { navController.popBackStack() },

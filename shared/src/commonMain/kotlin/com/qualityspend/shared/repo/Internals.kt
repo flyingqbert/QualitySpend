@@ -74,13 +74,17 @@ internal class TransactionStore {
  */
 internal fun TransactionFilter.matches(t: Transaction, labelName: ((String) -> String?)? = null): Boolean {
     month?.let { if (t.date.yearMonth != it) return false }
+    // Accounts aren't checked: the server already left out the ones that don't count, and an edit can't change that.
+    if (spendingOnly && (t.excluded || !t.countsInSpending)) return false
     from?.let { if (t.date < it) return false }
     to?.let { if (t.date > it) return false }
     categoryId?.let { c ->
         if (c == Category.UNCATEGORIZED_ID) {
             if (!t.isUncategorized) return false
-        } else if (t.categoryId != c && t.splits.none { it.categoryId == c }) {
-            return false
+        } else {
+            // What's counted under a split purchase is its lines, not the category it had before.
+            val own = t.categoryId == c && !(spendingOnly && t.isSplit)
+            if (!own && t.splits.none { it.categoryId == c }) return false
         }
     }
     accountId?.let { if (t.accountId != it) return false }

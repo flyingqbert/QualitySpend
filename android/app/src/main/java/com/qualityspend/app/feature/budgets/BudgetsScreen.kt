@@ -120,7 +120,7 @@ fun BudgetsScreen(
     onReviewUncategorized: () -> Unit,
     onManageCategories: () -> Unit,
     modifier: Modifier = Modifier,
-    /** A category row: that category's transactions for the shown month. */
+    /** A category row: that category's purchases for the shown month. */
     onOpenCategory: (categoryId: String) -> Unit = {},
     /** Budgets › Saving (savings goals); their sheets are shown by the Route. */
     goals: GoalsUiState = GoalsUiState(),

@@ -8,6 +8,7 @@ import com.qualityspend.shared.core.map
 import com.qualityspend.shared.model.BudgetMonth
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.Overview
+import com.qualityspend.shared.model.SpendingDays
 import com.qualityspend.shared.model.Transaction
 import com.qualityspend.shared.model.toDomain
 import kotlinx.coroutines.CoroutineScope
@@ -20,28 +21,47 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
 
-/** Keeps one StateFlow per month and refreshes the loaded months in the background after any write. */
-internal abstract class MonthCache<T>(
+/**
+ * Keeps one StateFlow per key and refreshes the loaded ones in the background after any write. With [onlyWatched]
+ * (many keys, e.g. one per category), ones nobody is watching are dropped instead, so an edit costs one request, not
+ * one for every key ever opened; they load again when opened.
+ */
+internal abstract class KeyedCache<K, T>(
     private val coordinator: CacheCoordinator,
     private val scope: CoroutineScope,
+    private val onlyWatched: Boolean = false,
 ) {
-    protected val months = HashMap<YearMonth, MutableStateFlow<Loadable<T>>>()
+    protected val entries = HashMap<K, MutableStateFlow<Loadable<T>>>()
     private var pending: Job? = null
 
     init {
         coordinator.onDataChanged {
             // Coalesce bursts (categorize + mark reviewed + labels) into one refresh.
             pending?.cancel()
-            pending = scope.launch { months.filterValues { it.value.value != null }.keys.toList().forEach { fetch(it) } }
+            if (onlyWatched) entries.values.filter { it.subscriptionCount.value == 0 }.forEach { it.value = Loadable() }
+            pending = scope.launch { entries.filterValues { it.value.value != null }.keys.toList().forEach { fetch(it) } }
         }
-        coordinator.onClear { months.values.forEach { it.value = Loadable() } }
+        coordinator.onClear { entries.values.forEach { it.value = Loadable() } }
     }
 
-    protected fun flowFor(m: YearMonth) = months.getOrPut(m) { MutableStateFlow(Loadable()) }
+    protected fun flowFor(key: K) = entries.getOrPut(key) { MutableStateFlow(Loadable()) }
 
-    protected abstract suspend fun load(m: YearMonth): ApiResult<T>
+    protected abstract suspend fun load(key: K): ApiResult<T>
 
-    protected suspend fun fetch(m: YearMonth): ApiResult<T> = flowFor(m).loadFrom(coordinator) { load(m) }
+    protected suspend fun fetch(key: K): ApiResult<T> = flowFor(key).loadFrom(coordinator) { load(key) }
+}
+
+/** [KeyedCache] with one entry per month. */
+internal abstract class MonthCache<T>(coordinator: CacheCoordinator, scope: CoroutineScope) : KeyedCache<YearMonth, T>(coordinator, scope) {
+    protected val months get() = entries
+}
+
+/** A budget row's graph, per month and category. */
+private class CategoryDaysCache(private val api: QualitySpendApi, coordinator: CacheCoordinator, scope: CoroutineScope) :
+    KeyedCache<Pair<YearMonth, String>, SpendingDays>(coordinator, scope, onlyWatched = true) {
+    fun flow(key: Pair<YearMonth, String>): StateFlow<Loadable<SpendingDays>> = flowFor(key).asStateFlow()
+    suspend fun refresh(key: Pair<YearMonth, String>) = fetch(key)
+    override suspend fun load(key: Pair<YearMonth, String>) = api.budgetDays(key.first.toString(), key.second).map { it.toDomain() }
 }
 
 internal class BudgetsRepositoryImpl(
@@ -52,7 +72,11 @@ internal class BudgetsRepositoryImpl(
 
     override fun month(month: YearMonth): StateFlow<Loadable<BudgetMonth>> = flowFor(month).asStateFlow()
     override suspend fun refresh(month: YearMonth) = fetch(month)
-    override suspend fun load(m: YearMonth) = api.budget(m.toString()).map { it.toDomain() }
+    override suspend fun load(key: YearMonth) = api.budget(key.toString()).map { it.toDomain() }
+
+    private val days = CategoryDaysCache(api, coordinator, scope)
+    override fun categoryDays(month: YearMonth, categoryId: String) = days.flow(month to categoryId)
+    override suspend fun refreshCategoryDays(month: YearMonth, categoryId: String) = days.refresh(month to categoryId)
 
     override suspend fun setMonthOverride(month: YearMonth, categoryId: String, amount: Money?): ApiResult<BudgetMonth> =
         api.setMonthBudget(month.toString(), categoryId, amount?.cents).map { it.toDomain() }
@@ -77,7 +101,7 @@ internal class OverviewRepositoryImpl(
 
     override fun overview(month: YearMonth): StateFlow<Loadable<Overview>> = flowFor(month).asStateFlow()
     override suspend fun refresh(month: YearMonth) = fetch(month)
-    override suspend fun load(m: YearMonth) = api.overview(m.toString()).map { it.toDomain() }
+    override suspend fun load(key: YearMonth) = api.overview(key.toString()).map { it.toDomain() }
 
     private fun patch(o: Overview, c: TxnChange): Overview {
         // Only a known before → after edit moves the counts; a first sighting is already counted by the server.
@@ -112,7 +136,7 @@ internal class BillsRepositoryImpl(
 ) : MonthCache<com.qualityspend.shared.model.BillMonth>(coordinator, scope), BillsRepository {
     override fun month(month: YearMonth): StateFlow<Loadable<com.qualityspend.shared.model.BillMonth>> = flowFor(month).asStateFlow()
     override suspend fun refresh(month: YearMonth) = fetch(month)
-    override suspend fun load(m: YearMonth) = api.bills(m.toString()).map { it.toDomain() }
+    override suspend fun load(key: YearMonth) = api.bills(key.toString()).map { it.toDomain() }
 
     override suspend fun history(typeId: String, month: YearMonth) =
         api.billChart(typeId, month.toString()).map { it.toDomain() }

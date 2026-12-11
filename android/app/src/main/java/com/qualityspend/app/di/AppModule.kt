@@ -18,6 +18,7 @@ import com.qualityspend.app.core.settings.AppPreferences
 import com.qualityspend.app.feature.accounts.AccountsViewModel
 import com.qualityspend.app.feature.budgets.BudgetEditViewModel
 import com.qualityspend.app.feature.budgets.BudgetsViewModel
+import com.qualityspend.app.feature.budgets.CategoryTransactionsViewModel
 import com.qualityspend.app.feature.categories.ManageCategoriesViewModel
 import com.qualityspend.app.feature.categories.NewCategoryViewModel
 import com.qualityspend.app.feature.detail.TransactionDetailViewModel
@@ -96,6 +97,7 @@ val viewModelsModule = module {
     viewModelOf(::TransactionDetailViewModel)
     viewModelOf(::SplitViewModel)
     viewModel { BudgetsViewModel(get(), get(), get(), get(), get(), get(), get<AppPreferences>()) }
+    viewModelOf(::CategoryTransactionsViewModel)
     // Overview passes parametersOf(false): its Saving card comes with /v1/overview, so goals load on a sheet's open.
     viewModel { p -> GoalsViewModel(get(), get(), get(), get(), loadOnStart = p.getOrNull<Boolean>() ?: true) }
     viewModelOf(::BillsViewModel)

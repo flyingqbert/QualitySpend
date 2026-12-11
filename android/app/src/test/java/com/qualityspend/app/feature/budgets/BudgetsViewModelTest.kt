@@ -6,6 +6,7 @@ import com.qualityspend.shared.fake.FakeBackend
 import com.qualityspend.shared.fake.FakeQualitySpendData.Companion.CAT_DINING
 import com.qualityspend.shared.fake.FakeQualitySpendData.Companion.CAT_GAS
 import com.qualityspend.shared.model.Money
+import kotlinx.datetime.YearMonth
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -31,15 +32,15 @@ class BudgetsViewModelTest : VmTest() {
         assertTrue(s.canGoNext)
     }
 
-    @Test fun `opens on the side shown last, and a link to Saving wins`() = runVm {
+    @Test fun `opens on the side shown last, and a link to one side wins`() = runVm {
         val memory = object : BudgetsViewMemory {
             var view = BudgetsView.Spending
             override suspend fun view() = view
             override suspend fun setView(view: BudgetsView) { this.view = view }
         }
-        fun vm(link: Boolean = false) = BudgetsViewModel(
+        fun vm(link: BudgetsView? = null, month: String? = null) = BudgetsViewModel(
             backend.budgets, backend.overview, backend.connectionsRepo, backend.clock, backend.goals,
-            SavedStateHandle(if (link) mapOf("saving" to true) else emptyMap()), memory,
+            SavedStateHandle(mapOf("view" to link?.name, "month" to month)), memory,
         )
         val first = vm(); collect(first.state)
         assertEquals(BudgetsView.Spending, first.state.value.view)
@@ -48,9 +49,23 @@ class BudgetsViewModelTest : VmTest() {
         assertEquals(BudgetsView.Bills, memory.view) // remembered
         val again = vm(); collect(again.state)
         assertEquals(BudgetsView.Bills, again.state.value.view) // opens on Bills next time
-        val linked = vm(link = true); collect(linked.state)
+        val linked = vm(link = BudgetsView.Saving); collect(linked.state)
         assertEquals(BudgetsView.Saving, linked.state.value.view) // "All goals" opens Saving
         assertEquals(BudgetsView.Saving, memory.view)
+
+        // Overview's "See all budgets": Spending on Overview's month, whatever was shown last.
+        for (last in BudgetsView.entries) {
+            memory.view = last
+            val all = vm(link = BudgetsView.Spending, month = "2026-10"); collect(all.state)
+            assertEquals(BudgetsView.Spending, all.state.value.view)
+            assertEquals("October 2026", all.state.value.monthTitle)
+            assertEquals(YearMonth(2026, 10), all.currentMonth())
+        }
+        // A tab tap has neither: the last side, this month.
+        memory.view = BudgetsView.Bills
+        val tab = vm(); collect(tab.state)
+        assertEquals(BudgetsView.Bills, tab.state.value.view)
+        assertEquals("November 2026", tab.state.value.monthTitle)
     }
 
     @Test fun `month switcher`() = runVm {

@@ -11,8 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.qualityspend.app.R
-import com.qualityspend.shared.display.SpendingChartDisplay
-import com.qualityspend.shared.prefs.SpendingGraph
 import com.qualityspend.app.ui.designsystem.components.PickerList
 import com.qualityspend.app.ui.designsystem.components.PickerOption
 import com.qualityspend.app.feature.common.FeatureSheet
@@ -31,17 +29,6 @@ fun MonthPickerSheet(state: OverviewUiState, onAction: (OverviewAction) -> Unit,
                 onPick = { o -> onAction(OverviewAction.PickMonth(o.id)) },
             )
         }
-    }
-}
-
-/** The Spent card's gear: which graph it shows. A tap picks and closes. */
-@Composable
-fun GraphPickerSheet(selected: SpendingGraph?, onAction: (OverviewAction) -> Unit, asSheet: Boolean = true) {
-    FeatureSheet(SpendingChartDisplay.SHEET_TITLE, onDismiss = { onAction(OverviewAction.CloseGraphPicker) }, asSheet = asSheet) {
-        PickerList(
-            options = SpendingGraph.entries.map { PickerOption(it, it.title, selected = it == selected, subtitle = it.subtitle) },
-            onPick = { o -> onAction(OverviewAction.PickGraph(o.id)) },
-        )
     }
 }
 

@@ -158,8 +158,10 @@ internal fun OverviewDto.toDomain() = Overview(
         totalSaved = Money(goalsSummary.totalSavedCents),
         totalGoal = Money(goalsSummary.totalGoalCents),
     ),
-    spendingDays = spendingDays?.let { SpendingDays(it.totalsCents, it.previousTotalsCents) },
+    spendingDays = spendingDays?.toDomain(),
 )
+
+internal fun com.qualityspend.shared.api.SpendingDaysDto.toDomain() = SpendingDays(totalsCents, previousTotalsCents)
 
 /** The rule with this exact condition (value compared trimmed, ignoring case), as the server's duplicate check does. */
 fun List<Rule>.sameCondition(field: RuleField, op: RuleOp, value: String, exceptId: String? = null): Rule? =

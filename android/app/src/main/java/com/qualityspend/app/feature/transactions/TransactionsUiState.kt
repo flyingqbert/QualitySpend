@@ -4,7 +4,6 @@ import com.qualityspend.app.ui.designsystem.components.PickerOption
 import androidx.compose.runtime.Immutable
 import com.qualityspend.app.feature.categories.CategoryOption
 import com.qualityspend.app.feature.common.UiMessage
-import com.qualityspend.app.ui.designsystem.components.TransactionRowModel
 import com.qualityspend.shared.display.groupByDay
 import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.Category
@@ -23,8 +22,7 @@ import com.qualityspend.shared.display.TxnView
 
 enum class FilterSheet { Category, Account, Date }
 
-@Immutable
-data class DayGroupModel(val header: String, val rows: List<TransactionRowModel>)
+typealias DayGroupModel = com.qualityspend.shared.display.TransactionDayRows
 
 /**
  * The total bar. [amount] = purchases minus refunds ("$1,234.56"), null before the first total or after a failure;

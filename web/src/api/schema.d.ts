@@ -159,6 +159,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/budgets/{month}/{categoryId}/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One category's running spending totals by day, with the month before; the last total is its spentCents in the month's budgets */
+        get: operations["getBudgetsByMonthByCategoryIdDays"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/categories": {
         parameters: {
             query?: never;
@@ -2057,6 +2074,7 @@ export interface components {
             categorySource?: ("plaid" | "rule" | "manual" | "none")[];
             search?: string | null;
             overview?: boolean;
+            spending?: boolean;
         };
         TransactionPage: {
             items: components["schemas"]["TransactionDto"][];
@@ -2733,6 +2751,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BudgetMonthDto"];
+                };
+            };
+            400: components["responses"]["E400"];
+            401: components["responses"]["E401"];
+            404: components["responses"]["E404"];
+            426: components["responses"]["E426"];
+        };
+    };
+    getBudgetsByMonthByCategoryIdDays: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A random id the app makes once per install and keeps (8-128 characters). */
+                "X-Device-Id": components["parameters"]["XDeviceId"];
+                /** @description Shown in Signed-in devices, e.g. "Matt's iPhone". */
+                "X-Device-Name"?: components["parameters"]["XDeviceName"];
+                /** @description ios, android or web. */
+                "X-Device-Platform"?: components["parameters"]["XDevicePlatform"];
+                /** @description IANA zone id (America/Chicago); decides which month "now" is. */
+                "X-Time-Zone"?: components["parameters"]["XTimeZone"];
+                /** @description The app's version name (0.1.0). */
+                "X-Client-Version"?: components["parameters"]["XClientVersion"];
+                /** @description ios, android or web; with X-Client-Version, checked against that platform's minimum client version (MIN_CLIENT_VERSION_IOS/ANDROID/WEB). The server accepts any other value as "other" (never checked, never rejected); without this header and X-Device-Platform nothing is checked. */
+                "X-Client-Platform"?: components["parameters"]["XClientPlatform"];
+            };
+            path: {
+                month: string;
+                categoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpendingDaysDto"];
                 };
             };
             400: components["responses"]["E400"];
@@ -4882,6 +4940,8 @@ export interface operations {
                 search?: string;
                 /** @description Only accounts counted on Overview. */
                 overview?: boolean;
+                /** @description true: only what budgets count (accounts counted on Overview, not excluded, not paid from savings), so with `month` and `category` the rows add up to that budget line; a split then matches by its lines only. */
+                spending?: boolean;
                 /** @description Order by date (default), amount or merchant; ties go newest first (date, then id). The cursor carries the order. */
                 sort?: "date" | "amount" | "merchant";
                 /** @description Default: desc for date and amount, asc for merchant (A to Z). */
@@ -5036,6 +5096,8 @@ export interface operations {
                 search?: string;
                 /** @description Only accounts counted on Overview. */
                 overview?: boolean;
+                /** @description true: only what budgets count (accounts counted on Overview, not excluded, not paid from savings), so with `month` and `category` the rows add up to that budget line; a split then matches by its lines only. */
+                spending?: boolean;
             };
             header: {
                 /** @description A random id the app makes once per install and keeps (8-128 characters). */

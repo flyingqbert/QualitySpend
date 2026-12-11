@@ -1,6 +1,6 @@
 package com.qualityspend.app.snapshots
 
-import com.qualityspend.app.feature.overview.GraphPickerSheet
+import com.qualityspend.app.feature.common.GraphPickerSheet
 import com.qualityspend.app.feature.overview.MonthPickerSheet
 import com.qualityspend.shared.display.SpendingChartDisplay
 import com.qualityspend.shared.model.SpendingDays
@@ -139,7 +139,7 @@ class OverviewSnapshotTest {
     }
 
     @Test fun graphPicker() {
-        for (look in Look.entries) paparazzi.snap("overview_graph_picker", look) { GraphPickerSheet(SpendingGraph.Total, {}, asSheet = false) }
+        for (look in Look.entries) paparazzi.snap("overview_graph_picker", look) { GraphPickerSheet(SpendingGraph.Total, {}, {}, asSheet = false) }
     }
 
     /** No budgets set: the summary is just the total, and Top categories show amounts only (no bars). */

@@ -50,6 +50,8 @@ data class TransactionQuery(
     val pending: Boolean? = null,
     val search: String? = null,
     val overview: Boolean? = null,
+    /** Only what budgets count. */
+    val spending: Boolean? = null,
     val limit: Int? = null,
     val cursor: String? = null,
 )
@@ -128,6 +130,7 @@ class QualitySpendApi(
         parameter("pending", q.pending)
         parameter("search", q.search?.takeIf { it.isNotBlank() })
         parameter("overview", q.overview)
+        parameter("spending", q.spending)
     }
     suspend fun transaction(id: String): ApiResult<TransactionDto> = get("/v1/transactions/${id.p}")
     suspend fun updateTransaction(id: String, update: TransactionUpdate): ApiResult<TransactionDto> =
@@ -165,6 +168,8 @@ class QualitySpendApi(
 
     // ---------- Budgets & overview ----------
     suspend fun budget(month: String): ApiResult<BudgetMonthDto> = get("/v1/budgets/${month.p}")
+    /** One category's running totals by day for [month], and the month before. */
+    suspend fun budgetDays(month: String, categoryId: String): ApiResult<SpendingDaysDto> = get("/v1/budgets/${month.p}/${categoryId.p}/days")
     suspend fun bills(month: String): ApiResult<BillMonthDto> = get("/v1/bills/${month.p}")
     /** The 12 months up to [month] for one bill card. */
     suspend fun billHistory(typeId: String, month: String): ApiResult<List<BillPointDto>> = get("/v1/bill-types/${typeId.p}/history?month=${month.p}")

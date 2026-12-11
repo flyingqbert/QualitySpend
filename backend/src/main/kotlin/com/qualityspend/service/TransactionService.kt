@@ -44,6 +44,11 @@ data class TransactionFilter(
     val search: String? = null,
     /** Only accounts counted on Overview (Overview's review card and Recent transactions). */
     val overviewOnly: Boolean = false,
+    /**
+     * Only what budgets count ([SPENDING_TRANSACTIONS], not excluded), so a category's month adds up to its budget line.
+     * [categories] then go by what's counted too: a split purchase by its lines alone, not the category it had before.
+     */
+    val spendingOnly: Boolean = false,
     val sort: TransactionSort = TransactionSort.Date,
     /** Null = the sort's own default ([TransactionSort.defaultDescending]). */
     val descending: Boolean? = null,
@@ -71,6 +76,7 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
         val where = StringBuilder("t.user_id = ?")
         val params = mutableListOf<Any?>(userId)
 
+        if (f.spendingOnly) where.append(" AND NOT t.excluded")
         f.month?.let {
             where.append(" AND t.date >= ? AND t.date < ?")
             params += it.atDay(1); params += it.plusMonths(1).atDay(1)
@@ -86,7 +92,8 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
                 } else {
                     val id = c.toUuidOr400("category")
                     params += id; params += id
-                    "(t.category_id = ? OR EXISTS (SELECT 1 FROM splits s WHERE s.transaction_id = t.id AND s.category_id = ?))"
+                    val own = if (f.spendingOnly) "(t.category_id = ? AND NOT EXISTS (SELECT 1 FROM splits s WHERE s.transaction_id = t.id))" else "t.category_id = ?"
+                    "($own OR EXISTS (SELECT 1 FROM splits s WHERE s.transaction_id = t.id AND s.category_id = ?))"
                 }
             }
             where.append(" AND (").append(any.joinToString(" OR ")).append(")")
@@ -120,7 +127,11 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
         return where to params
     }
 
-    private fun sourceFor(f: TransactionFilter) = if (f.overviewOnly) OVERVIEW_TRANSACTIONS else VISIBLE_TRANSACTIONS
+    private fun sourceFor(f: TransactionFilter) = when {
+        f.spendingOnly -> SPENDING_TRANSACTIONS // already only accounts counted on Overview
+        f.overviewOnly -> OVERVIEW_TRANSACTIONS
+        else -> VISIBLE_TRANSACTIONS
+    }
 
     /**
      * Totals for everything [f] matches (not just one page): how many, and the net of purchases minus
@@ -461,6 +472,7 @@ internal fun TransactionFilterDto.toFilter(): TransactionFilter {
         categorySources = categorySource,
         search = search,
         overviewOnly = overview,
+        spendingOnly = spending,
     )
 }
 

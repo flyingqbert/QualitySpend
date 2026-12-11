@@ -59,6 +59,7 @@ import com.qualityspend.shared.api.SavingsGoalDto
 import com.qualityspend.shared.api.SetBudgetRequest
 import com.qualityspend.shared.api.SignOutOthersRequest
 import com.qualityspend.shared.api.SignOutOthersResponse
+import com.qualityspend.shared.api.SpendingDaysDto
 import com.qualityspend.shared.api.SplitsRequest
 import com.qualityspend.shared.api.SyncResultDto
 import com.qualityspend.shared.api.TransactionDto
@@ -99,6 +100,11 @@ private val transactionFilters = listOf(
     ),
     Param("search", ParamType.String, description = "Matches the merchant, note or a label name."),
     Param("overview", ParamType.Boolean, description = "Only accounts counted on Overview."),
+    Param(
+        "spending", ParamType.Boolean,
+        description = "true: only what budgets count (accounts counted on Overview, not excluded, not paid from savings), so with " +
+            "`month` and `category` the rows add up to that budget line; a split then matches by its lines only.",
+    ),
 )
 
 private val sorting = listOf(
@@ -252,6 +258,11 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
 
     // ---------- Budgets, bills, Overview
     Endpoint("GET", "/v1/budgets/{month}", "Budget, carry-in, spent, remaining, status and percent per category; month totals and days left", response = serializer<BudgetMonthDto>()),
+    Endpoint(
+        "GET", "/v1/budgets/{month}/{categoryId}/days",
+        "One category's running spending totals by day, with the month before; the last total is its spentCents in the month's budgets",
+        response = serializer<SpendingDaysDto>(),
+    ),
     Endpoint(
         "PUT", "/v1/budgets/{month}/{categoryId}", "Override one month's budget",
         request = serializer<SetBudgetRequest>(), response = serializer<BudgetMonthDto>(),

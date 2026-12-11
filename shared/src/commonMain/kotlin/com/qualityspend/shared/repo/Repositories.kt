@@ -24,6 +24,7 @@ import com.qualityspend.shared.model.RuleSaved
 import com.qualityspend.shared.model.SavingsEntry
 import com.qualityspend.shared.model.SavingsGoal
 import com.qualityspend.shared.model.PaycheckCandidate
+import com.qualityspend.shared.model.SpendingDays
 import com.qualityspend.shared.model.Split
 import com.qualityspend.shared.model.SyncResult
 import com.qualityspend.shared.model.Transaction
@@ -137,7 +138,18 @@ data class TransactionFilter(
     /** Only accounts counted on Overview (its review card and Recent transactions). */
     val overviewOnly: Boolean = false,
     val pageSize: Int = 50,
-)
+    /**
+     * Only what budgets count: accounts counted on Overview, not excluded, not paid from savings, and a split purchase
+     * by its lines alone. With [month] and [categoryId] the rows add up to that budget line.
+     */
+    val spendingOnly: Boolean = false,
+) {
+    /** For Swift, which has no default arguments: every filter but [spendingOnly]. */
+    constructor(
+        month: YearMonth?, from: LocalDate?, to: LocalDate?, categoryId: String?, accountId: String?, labelId: String?,
+        needsReview: Boolean?, pending: Boolean?, search: String?, overviewOnly: Boolean, pageSize: Int,
+    ) : this(month, from, to, categoryId, accountId, labelId, needsReview, pending, search, overviewOnly, pageSize, spendingOnly = false)
+}
 
 data class PagedState(
     val items: List<Transaction> = emptyList(),
@@ -249,6 +261,13 @@ interface BudgetsRepository {
     /** One month only; null = "No budget" that month. */
     suspend fun setMonthOverride(month: YearMonth, categoryId: String, amount: Money?): ApiResult<BudgetMonth>
     suspend fun clearMonthOverride(month: YearMonth, categoryId: String): ApiResult<BudgetMonth>
+
+    /**
+     * One category's running totals by day in [month], against the month before (its graph); the last total is the
+     * category's `spent`. Follows edits like [month] while someone watches it.
+     */
+    fun categoryDays(month: YearMonth, categoryId: String): StateFlow<Loadable<SpendingDays>>
+    suspend fun refreshCategoryDays(month: YearMonth, categoryId: String): ApiResult<SpendingDays>
 }
 
 interface OverviewRepository {

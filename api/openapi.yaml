@@ -450,6 +450,46 @@ paths:
           "$ref": "#/components/responses/E404"
         "426":
           "$ref": "#/components/responses/E426"
+  "/v1/budgets/{month}/{categoryId}/days":
+    get:
+      operationId: getBudgetsByMonthByCategoryIdDays
+      summary: "One category's running spending totals by day, with the month before; the last total is its spentCents in the month's budgets"
+      tags: [budgets]
+      parameters:
+        - name: month
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^\\d{4}-\\d{2}$"
+            examples: ["2026-11"]
+        - name: categoryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/SpendingDaysDto"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "426":
+          "$ref": "#/components/responses/E426"
   "/v1/categories":
     get:
       operationId: getCategories
@@ -2238,6 +2278,12 @@ paths:
           description: Only accounts counted on Overview.
           schema:
             type: boolean
+        - name: spending
+          in: query
+          required: false
+          description: "true: only what budgets count (accounts counted on Overview, not excluded, not paid from savings), so with `month` and `category` the rows add up to that budget line; a split then matches by its lines only."
+          schema:
+            type: boolean
         - name: sort
           in: query
           required: false
@@ -2435,6 +2481,12 @@ paths:
           in: query
           required: false
           description: Only accounts counted on Overview.
+          schema:
+            type: boolean
+        - name: spending
+          in: query
+          required: false
+          description: "true: only what budgets count (accounts counted on Overview, not excluded, not paid from savings), so with `month` and `category` the rows add up to that budget line; a split then matches by its lines only."
           schema:
             type: boolean
         - "$ref": "#/components/parameters/XDeviceId"
@@ -4322,6 +4374,8 @@ components:
         search:
           type: [string, "null"]
         overview:
+          type: boolean
+        spending:
           type: boolean
     TransactionPage:
       type: object

@@ -4,14 +4,14 @@ import com.qualityspend.shared.model.SpendingDays
 
 /**
  * The Spent card's sample graph: [totalCents] spread over the month's first [days] days (the sample purchases alone
- * don't add up to it), ending exactly at it, against a made-up month before.
+ * don't add up to it), ending exactly at it, against a made-up month before ([previousCents] in all, when given).
  */
-internal fun sampleSpendingDays(totalCents: Long, days: Int): SpendingDays {
+internal fun sampleSpendingDays(totalCents: Long, days: Int, previousCents: Long = PREVIOUS.sum()): SpendingDays {
     val shape = SHAPE.take(days)
     val sum = shape.sum()
     return SpendingDays(
         totals = shape.runningReduce(Long::plus).map { totalCents * it / sum },
-        previousTotals = PREVIOUS.runningReduce(Long::plus),
+        previousTotals = PREVIOUS.runningReduce(Long::plus).map { previousCents * it / PREVIOUS.sum() },
     )
 }
 

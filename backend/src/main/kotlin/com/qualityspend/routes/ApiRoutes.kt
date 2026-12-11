@@ -225,6 +225,7 @@ private fun ApplicationCall.transactionFilter(): TransactionFilter {
         categorySources = q.getAll("categorySource").orEmpty(),
         search = q["search"],
         overviewOnly = q["overview"]?.toBooleanStrictOrNull() ?: false,
+        spendingOnly = q["spending"]?.let { it.toBooleanStrictOrNull() ?: throw badRequest("spending must be true or false", field = "spending") } ?: false,
         sort = q["sort"]?.let(TransactionSort::parse) ?: TransactionSort.Date,
         descending = q["order"]?.let {
             when (it) {
@@ -312,6 +313,10 @@ private fun Route.budgetRoutes(s: Services) {
         call.respond(s.bills.setBalanceBefore(call.ctx.userId, parseMonth(call.parameters["month"]!!), call.receive<com.qualityspend.shared.api.BillBalanceUpdate>().balanceBeforeCents))
     }
     get("/budgets/{month}") { call.respond(s.budgets.month(call.ctx.userId, parseMonth(call.parameters["month"]!!), call.ctx.zone)) }
+    get("/budgets/{month}/{categoryId}/days") {
+        val categoryId = call.parameters["categoryId"]!!.toUuidOr400("categoryId")
+        call.respond(s.budgets.spendingDays(call.ctx.userId, parseMonth(call.parameters["month"]!!), call.ctx.zone, categoryId))
+    }
     put("/budgets/{month}/{categoryId}") {
         val month = parseMonth(call.parameters["month"]!!)
         val categoryId = call.parameters["categoryId"]!!.toUuidOr400("categoryId")

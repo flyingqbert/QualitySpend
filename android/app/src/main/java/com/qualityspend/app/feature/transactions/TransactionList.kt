@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
@@ -54,16 +56,7 @@ internal fun TransactionList(
     onOpenTransaction: (String, Boolean) -> Unit,
 ) {
     val listState = rememberLazyListState()
-    // Paging: ask for the next page when the last group comes into view.
-    val nearEnd by remember {
-        derivedStateOf {
-            val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            last >= listState.layoutInfo.totalItemsCount - 2
-        }
-    }
-    LaunchedEffect(nearEnd, state.endReached, state.groups.size) {
-        if (nearEnd && !state.endReached && !state.loadingMore) onAction(TransactionsAction.LoadMore)
-    }
+    LoadMoreEffect(listState, state.endReached, state.loadingMore, state.groups.size) { onAction(TransactionsAction.LoadMore) }
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
@@ -72,21 +65,49 @@ internal fun TransactionList(
     ) {
         state.staleError?.let { msg -> item(key = "stale") { InlineErrorBanner(msg, qsAnimateItem(), onRetry = { onAction(TransactionsAction.Retry) }) } }
         if (reviewing) item(key = "intro") { HelperText(stringResource(R.string.txns_review_intro), qsAnimateItem()) }
-        // A reviewed row fades and collapses out of its day; a day with none left fades out and the rest move up.
-        items(state.groups, key = { it.header }) { group ->
-            Column(qsAnimateItem(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionHeader(group.header)
-                QsAnimatedListCard(group.rows, key = { it.id }) { row ->
-                    SwipeableRow(row, onOpen = { onOpenTransaction(row.id, row.needsReview) }, onMarkReviewed = { onAction(TransactionsAction.MarkReviewed(row.id)) })
-                }
+        transactionDays(
+            state.groups, state.loadingMore,
+            onOpen = { onOpenTransaction(it.id, it.needsReview) },
+            onMarkReviewed = { onAction(TransactionsAction.MarkReviewed(it.id)) },
+        )
+    }
+}
+
+/** Paging: asks for the next page when the last group comes into view. */
+@Composable
+internal fun LoadMoreEffect(listState: LazyListState, endReached: Boolean, loadingMore: Boolean, groupCount: Int, onLoadMore: () -> Unit) {
+    val nearEnd by remember {
+        derivedStateOf {
+            val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            last >= listState.layoutInfo.totalItemsCount - 2
+        }
+    }
+    LaunchedEffect(nearEnd, endReached, groupCount) {
+        if (nearEnd && !endReached && !loadingMore) onLoadMore()
+    }
+}
+
+/** The days of rows (Transactions and a category's month), then a spinner while the next page loads. */
+internal fun LazyListScope.transactionDays(
+    groups: List<DayGroupModel>,
+    loadingMore: Boolean,
+    onOpen: (TransactionRowModel) -> Unit,
+    onMarkReviewed: (TransactionRowModel) -> Unit,
+) {
+    // A reviewed row fades and collapses out of its day; a day with none left fades out and the rest move up.
+    items(groups, key = { it.header }) { group ->
+        Column(qsAnimateItem(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionHeader(group.header)
+            QsAnimatedListCard(group.rows, key = { it.id }) { row ->
+                SwipeableRow(row, onOpen = { onOpen(row) }, onMarkReviewed = { onMarkReviewed(row) })
             }
         }
-        if (state.loadingMore) {
-            item(key = "more") {
-                val label = stringResource(R.string.txns_loading_more)
-                Box(Modifier.fillMaxWidth().padding(8.dp).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(Modifier.size(24.dp), color = QsTheme.colors.accent, strokeWidth = 2.dp)
-                }
+    }
+    if (loadingMore) {
+        item(key = "more") {
+            val label = stringResource(R.string.txns_loading_more)
+            Box(Modifier.fillMaxWidth().padding(8.dp).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(Modifier.size(24.dp), color = QsTheme.colors.accent, strokeWidth = 2.dp)
             }
         }
     }

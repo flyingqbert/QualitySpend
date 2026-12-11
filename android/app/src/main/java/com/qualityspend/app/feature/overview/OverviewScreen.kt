@@ -32,6 +32,7 @@ import com.qualityspend.app.R
 import com.qualityspend.shared.prefs.SpendingGraph
 import com.qualityspend.app.core.plaid.LinkTarget
 import com.qualityspend.app.core.plaid.rememberPlaidLinkLauncher
+import com.qualityspend.app.feature.common.GraphPickerSheet
 import com.qualityspend.app.feature.common.MessageEffect
 import com.qualityspend.app.feature.goals.GoalSheets
 import com.qualityspend.app.feature.goals.GoalsAction
@@ -61,11 +62,12 @@ fun OverviewRoute(
     onOpenTransaction: (id: String) -> Unit,
     /** The Spent card's "N transactions need review": Transactions › Needs review for that month. */
     onOpenReviewList: (YearMonth) -> Unit,
-    onOpenBudgets: () -> Unit,
+    /** Top categories' "See all budgets": Budgets › Spending on the month shown. */
+    onOpenBudgets: (YearMonth) -> Unit,
     onOpenAccounts: () -> Unit,
     onOpenCategory: (categoryId: String, month: YearMonth) -> Unit = { _, _ -> },
     /** The Saving card's "All goals": Budgets › Saving. */
-    onOpenSaving: () -> Unit = onOpenBudgets,
+    onOpenSaving: () -> Unit = {},
     /** The Retirement card. */
     onOpenRetirement: () -> Unit = {},
     /** The Retirement card before setup: "Add a person" (the wizard). */
@@ -88,7 +90,7 @@ fun OverviewRoute(
     // Goal sheets (from the Saving card). Their link flow is the one above: Overview launches it and shows its result.
     MessageEffect(goals.message, onShown = { goalsVm.onAction(GoalsAction.MessageShown) }, onUndo = { goalsVm.onAction(GoalsAction.Undo(it)) })
     OverviewScreen(
-        state, vm::onAction, onOpenTransaction, onOpenReviewList, onOpenBudgets, onOpenAccounts, onOpenCategory,
+        state, vm::onAction, onOpenTransaction, onOpenReviewList, { state.month?.let(onOpenBudgets) }, onOpenAccounts, onOpenCategory,
         onOpenGoal = { goalsVm.onAction(GoalsAction.Open(it)) },
         onOpenSaving = onOpenSaving,
         onOpenRetirement = onOpenRetirement,
@@ -97,7 +99,13 @@ fun OverviewRoute(
     )
     GoalSheets(goals, goalsVm::onAction)
     if (state.monthPickerOpen) MonthPickerSheet(state, vm::onAction)
-    if (state.graphPickerOpen) GraphPickerSheet(state.spendingGraph, vm::onAction)
+    if (state.graphPickerOpen) {
+        GraphPickerSheet(
+            state.spendingGraph,
+            onPick = { vm.onAction(OverviewAction.PickGraph(it)) },
+            onDismiss = { vm.onAction(OverviewAction.CloseGraphPicker) },
+        )
+    }
     val recent by vm.recent.collectAsStateWithLifecycle()
     recent?.let { sheet ->
         RecentTransactionsSheet(

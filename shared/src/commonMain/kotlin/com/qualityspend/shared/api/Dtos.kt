@@ -299,6 +299,8 @@ data class TransactionFilterDto(
     val categorySource: List<String> = emptyList(),
     val search: String? = null,
     val overview: Boolean = false,
+    /** Only what budgets count (see the `spending` query parameter). */
+    val spending: Boolean = false,
 )
 
 /**
@@ -496,7 +498,8 @@ data class OverviewDto(
 
 /**
  * Running spending totals by day, counted exactly like [BudgetMonthDto.totalSpentCents]: index 0 is the 1st. Daily
- * amounts are the differences. A refund can make a total go down.
+ * amounts are the differences. A refund can make a total go down. `GET /v1/budgets/{month}/{categoryId}/days` sends the
+ * same for one category, ending at its line's `spentCents`.
  */
 @Serializable
 data class SpendingDaysDto(

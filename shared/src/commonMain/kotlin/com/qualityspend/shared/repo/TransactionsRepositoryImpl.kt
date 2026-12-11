@@ -318,6 +318,7 @@ internal fun TransactionFilter.toQuery(cursor: String?) = TransactionQuery(
     pending = pending,
     search = search,
     overview = if (overviewOnly) true else null,
+    spending = if (spendingOnly) true else null,
     limit = pageSize,
     cursor = cursor,
 )

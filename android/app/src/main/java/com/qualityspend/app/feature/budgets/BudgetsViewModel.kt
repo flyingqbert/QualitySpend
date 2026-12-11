@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qualityspend.app.feature.common.UiMessage
+import com.qualityspend.app.feature.common.parseMonthArg
 import com.qualityspend.app.feature.common.syncMessage
 import com.qualityspend.app.ui.designsystem.components.BudgetRowModel
 import com.qualityspend.shared.core.Loadable
@@ -119,14 +120,14 @@ class BudgetsViewModel(
     private val clock: AppClock,
     /** Sync now also sets aside savings contributions on the server: refresh goals after it. */
     private val goals: GoalsRepository,
-    /** `saving = true` from the Overview Saving card's "All goals". */
+    /** `view` and `month` from Overview's "See all budgets" and "All goals" ([com.qualityspend.app.navigation.BudgetsRoute]). */
     savedStateHandle: SavedStateHandle = SavedStateHandle(),
     /** Which side was shown last (opens there next time). */
     private val viewMemory: BudgetsViewMemory = BudgetsViewMemory.None,
 ) : ViewModel() {
-    private val month = MutableStateFlow(clock.currentMonth())
-    private val openSaving = savedStateHandle.get<Boolean>("saving") == true
-    private val local = MutableStateFlow(BudgetsUiState(view = if (openSaving) BudgetsView.Saving else BudgetsView.Spending))
+    private val month = MutableStateFlow(parseMonthArg(savedStateHandle["month"]) ?: clock.currentMonth())
+    private val linkedView = savedStateHandle.get<String>("view")?.let { v -> BudgetsView.entries.firstOrNull { it.name == v } }
+    private val local = MutableStateFlow(BudgetsUiState(view = linkedView ?: BudgetsView.Spending))
 
     val state: StateFlow<BudgetsUiState> = combine(
         month.flatMapLatest { budgets.month(it) },
@@ -138,8 +139,8 @@ class BudgetsViewModel(
 
     init {
         refresh()
-        // A link to Saving wins; otherwise open on the side shown last.
-        if (openSaving) viewModelScope.launch { viewMemory.setView(BudgetsView.Saving) }
+        // A link to one side wins; otherwise open on the side shown last.
+        if (linkedView != null) viewModelScope.launch { viewMemory.setView(linkedView) }
         else viewModelScope.launch { val v = viewMemory.view(); local.update { it.copy(view = v) } }
     }
 

@@ -24,6 +24,7 @@ import com.qualityspend.shared.repo.RetirementRepository
 import com.qualityspend.shared.repo.RulesRepository
 import com.qualityspend.shared.model.Retirement
 import com.qualityspend.shared.repo.SessionRepository
+import com.qualityspend.shared.repo.TransactionFilter
 import com.qualityspend.shared.repo.TransactionsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -107,11 +108,20 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
         return visibleTxns().filterNot { it.accountId in off }
     }
 
-    /** Like the server's SPENDING_TRANSACTIONS: purchases paid from savings are left out of spending. */
     /** The Spent card's graph, ending at [budgetFor]'s total ([sampleSpendingDays]); null for the other months. */
     internal fun spendingDaysFor(m: YearMonth): SpendingDays? =
         if (m == data.month) sampleSpendingDays(budgetFor(m).totalSpent.cents, data.today.day) else null
 
+    /** [spendingDaysFor] for one category: ends at its line's `spent`. Empty for months and categories with none. */
+    internal fun categoryDaysFor(m: YearMonth, categoryId: String): SpendingDays {
+        val spent = budgetFor(m).lines.firstOrNull { it.categoryId == categoryId }?.spent?.cents ?: 0L
+        return if (spent == 0L) SpendingDays(emptyList(), emptyList()) else sampleSpendingDays(spent, data.today.day, previousCents = spent * 9 / 10)
+    }
+
+    /** The rows a list with [f]'s account scope starts from. */
+    internal fun txnsFor(f: TransactionFilter): List<Transaction> = if (f.overviewOnly || f.spendingOnly) overviewTxns() else visibleTxns()
+
+    /** Like the server's SPENDING_TRANSACTIONS: purchases paid from savings are left out of spending. */
     internal fun spendingTxns(): List<Transaction> = overviewTxns().filter { it.countsInSpending }
 
     /**

@@ -18,7 +18,8 @@
       "rule"
     ],
     "search": "coffee",
-    "overview": false
+    "overview": false,
+    "spending": false
   },
   "categoryId": "cat-dining",
   "addLabelIds": [

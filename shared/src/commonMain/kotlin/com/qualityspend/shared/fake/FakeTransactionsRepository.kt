@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.map
 internal class FakePager(private val b: FakeBackend, override val filter: TransactionFilter) : TransactionPager {
     private val flow = MutableStateFlow(compute())
     override val state: StateFlow<PagedState> = flow.asStateFlow()
-    private fun compute() = PagedState(items = (if (filter.overviewOnly) b.overviewTxns() else b.visibleTxns()).filter { t -> filter.matches(t) { id -> b.labels.value.firstOrNull { it.id == id }?.name } }, endReached = true, loaded = true)
+    private fun compute() = PagedState(items = b.txnsFor(filter).filter { t -> filter.matches(t) { id -> b.labels.value.firstOrNull { it.id == id }?.name } }, endReached = true, loaded = true)
     fun publish() { flow.value = compute() }
     override suspend fun refresh() = publish()
     override suspend fun loadMore() {}
@@ -50,7 +50,7 @@ internal class FakeTransactionsRepository(private val b: FakeBackend) : Transact
     override suspend fun summary(filter: TransactionFilter): ApiResult<TransactionSummary> {
         b.takeFailure()?.let { return ApiResult.Err(it) }
         // Like the server: every match (no paging); excluded rows counted, not added.
-        val rows = (if (filter.overviewOnly) b.overviewTxns() else b.visibleTxns())
+        val rows = b.txnsFor(filter)
             .filter { t -> filter.matches(t) { id -> b.labels.value.firstOrNull { it.id == id }?.name } }
         return ok(TransactionSummary(rows.size, Money(rows.filterNot { it.excluded }.sumOf { it.amount.cents }), rows.count { it.excluded }))
     }
