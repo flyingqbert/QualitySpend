@@ -1,0 +1,5 @@
+/* A reading width on a desktop, as Edit budgets; the split pane's list is narrower still. */
+.column { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; max-width: 45rem; }
+.pane { padding: var(--s-1) 0 var(--s-4); }
+.caption { margin: 0; font-size: var(--t-caption); color: var(--muted); }
+.muted { color: var(--muted); }

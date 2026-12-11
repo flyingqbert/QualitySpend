@@ -30,6 +30,11 @@ export interface TxnFilter {
   excluded: boolean | null;
   /** How the category was set; a row matching any. */
   source: CategorySource[];
+  /**
+   * Only what budgets count (`spending=true`): with a month and a category, the rows add up to that budget line. Set by
+   * the screens that show a budget's purchases, never from the URL.
+   */
+  spending: boolean;
   sort: SortKey;
   /** null = the server's default for the sort (desc for date and amount, asc for merchant). */
   order: SortOrder | null;
@@ -47,6 +52,7 @@ export const EMPTY_FILTER: TxnFilter = {
   pending: false,
   excluded: null,
   source: [],
+  spending: false,
   sort: "date",
   order: null,
 };
@@ -78,6 +84,7 @@ export function filterFromParams(p: URLSearchParams): TxnFilter {
     pending: p.get("pending") === "1",
     excluded: excluded === "1" ? true : excluded === "0" ? false : null,
     source: uniqSorted(p.getAll("source")).filter((s): s is CategorySource => (CATEGORY_SOURCES as readonly string[]).includes(s)),
+    spending: false,
     sort: sort && SORTS.includes(sort) ? sort : "date",
     order: order === "asc" || order === "desc" ? order : null,
   };
@@ -108,7 +115,7 @@ export const effectiveOrder = (f: TxnFilter): SortOrder => f.order ?? defaultOrd
 
 /** The same filter, normalized (query keys: two filters that mean the same share a cache entry). */
 export function normalizeFilter(f: TxnFilter): TxnFilter {
-  return filterFromParams(filterToParams(f));
+  return { ...filterFromParams(filterToParams(f)), spending: f.spending };
 }
 
 type ListQuery = NonNullable<operations["getTransactions"]["parameters"]["query"]>;
@@ -129,6 +136,7 @@ export function toQuery(f: TxnFilter): ListQuery {
   if (f.pending) q.pending = true;
   if (f.excluded !== null) q.excluded = f.excluded;
   if (f.source.length) q.categorySource = f.source;
+  if (f.spending) q.spending = true;
   if (f.sort !== "date") q.sort = f.sort;
   if (f.order) q.order = f.order;
   return q;
@@ -152,6 +160,7 @@ export function toBulkFilter(f: TxnFilter): BulkFilter {
     categorySource: q.categorySource ?? [],
     search: q.search ?? null,
     overview: false,
+    spending: f.spending,
   };
 }
 
@@ -204,6 +213,7 @@ export function stillMatches(t: Txn, f: TxnFilter): boolean {
   if (f.review && !t.needsReview) return false;
   if (f.pending && !t.pending) return false;
   if (f.excluded !== null && t.excluded !== f.excluded) return false;
+  if (f.spending && (t.excluded || t.paidFromGoal !== null)) return false;
   if (f.account && t.accountId !== f.account) return false;
   if (f.label && !t.labelIds.includes(f.label)) return false;
   if (f.source.length && !f.source.includes(t.categorySource)) return false;

@@ -21,10 +21,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Accounts", href: "/accounts/", icon: "Accounts", tab: true },
 ];
 
-/** "/accounts/" and "/accounts" are the same page; "/" only matches itself. */
+/** "/accounts/" and "/accounts" are the same page; "/" matches itself and Year in review (opened from Overview). */
 export function isActive(pathname: string, href: string): boolean {
   const norm = (p: string) => (p.length > 1 ? p.replace(/\/+$/, "") : p);
   const path = norm(pathname);
   const target = norm(href);
-  return target === "/" ? path === "/" : path === target || path.startsWith(`${target}/`);
+  return target === "/" ? path === "/" || path === "/year" : path === target || path.startsWith(`${target}/`);
 }

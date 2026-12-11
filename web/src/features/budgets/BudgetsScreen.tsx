@@ -6,13 +6,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBudgets, useMonthOverride, type BudgetLine } from "@/data/budgets";
 import { useOverview } from "@/data/overview";
 import { useCategories, useTransactions } from "@/data/transactions";
-import { EMPTY_FILTER } from "@/data/txnFilter";
+import { useAllCategories } from "@/data/categories";
 import {
   budgetLineDisplay,
   budgetStatusLine,
   budgetSummary,
   budgetSummaryLine,
   categoriesSpentText,
+  categoryRowPart,
   formatMoney,
   formatMoneyShort,
   linesBySpent,
@@ -21,7 +22,6 @@ import {
   monthTitle,
   moneyPlain,
   parseBudgetInput,
-  recentMonths,
   restoreBudgetLabel,
   segmentKey,
   spendingSegments,
@@ -54,17 +54,19 @@ import {
 import { SavingView, useSavingOverlay } from "../goals/SavingView";
 import { GOALS } from "../goals/strings";
 import { localToday } from "@/data/today";
+import { isMonth, monthOptions } from "../overview/month";
+import { lookups } from "../transactions/rowModel";
 import { Bills } from "./Bills";
+import { categoryFilter, categoryMonthHref } from "./categoryMonth";
 import { SpendingBar } from "./SpendingBar";
 import { BUDGETS } from "./strings";
 import styles from "./BudgetsScreen.module.css";
 
-const MONTH = /^\d{4}-\d{2}$/;
 const VIEWS = ["spending", "saving", "bills"] as const;
 type View = (typeof VIEWS)[number];
-/** How far back the month switcher goes (Android steps back without a limit; the web's picker shows three years). */
+/** How far back the month switcher goes, further on an older month (Android steps back without a limit; the web's picker shows three years). */
 const MONTHS_BACK = 36;
-/** The category panel's transactions (the rest are one click away in Transactions). */
+/** The category panel's purchases (the rest are one click away on the category's page). */
 const PANEL_ROWS = 5;
 
 /** The month after [ym] (Budgets goes one month ahead, as Android's `canGoNext`). */
@@ -74,14 +76,12 @@ export function nextMonth(ym: string): string {
   return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
 }
 
-const transactionsHref = (month: string, categoryId: string) => `/transactions/?month=${month}&category=${encodeURIComponent(categoryId)}`;
-
 /**
  * Budgets (PLAN §3, wireframe 5; Android `feature/budgets`): `?view=spending|saving|bills` is Android's switch and
  * `?month=` the month (this month by default; up to next month, as Android). Spending: the spending bar (+ its table),
  * Uncategorized, and every category most spent first. From 1024px the categories are a table; selecting one opens its
- * panel beside it (`?category=`) with the month override and its transactions. Below 1024px a row opens that
- * category's transactions, as on Android. Bills: the month's bill cards (Bills.tsx). Saving: savings goals (`?goal=` opens one; goals/SavingView.tsx).
+ * panel beside it (`?category=`) with the month override and its latest purchases. Below 1024px a row opens
+ * that category's month (CategoryMonthScreen.tsx), as on Android. Bills: the month's bill cards (Bills.tsx). Saving: savings goals (`?goal=` opens one; goals/SavingView.tsx).
  */
 export function BudgetsScreen() {
   const params = useSearchParams();
@@ -89,9 +89,9 @@ export function BudgetsScreen() {
   const pathname = usePathname();
   const today = localToday();
   const thisMonth = today.slice(0, 7);
-  const options = useMemo(() => [nextMonth(thisMonth), ...recentMonths(today, MONTHS_BACK)], [today, thisMonth]);
   const monthParam = params.get("month");
-  const month = monthParam && MONTH.test(monthParam) && monthParam <= options[0]! ? monthParam : thisMonth;
+  const month = isMonth(monthParam) && monthParam <= nextMonth(thisMonth) ? monthParam : thisMonth;
+  const options = useMemo(() => [nextMonth(thisMonth), ...monthOptions(today, MONTHS_BACK, month)], [today, thisMonth, month]);
   const viewParam = params.get("view");
   const view: View = (VIEWS as readonly string[]).includes(viewParam ?? "") ? (viewParam as View) : "spending";
 
@@ -259,7 +259,7 @@ function UncategorizedCard({ cents, count }: { cents: number; count: number | nu
   );
 }
 
-/** Phone and tablet: Android's list. Each row opens that category's transactions for the month. */
+/** Phone and tablet: Android's list. Each row opens that category's month. */
 function CategoryList({ month, lines, piece }: { month: string; lines: readonly BudgetLine[]; piece: string | null }) {
   return (
     <ListCard as="ul" aria-label={BUDGETS.categoryList} className={styles.list}>
@@ -269,7 +269,7 @@ function CategoryList({ month, lines, piece }: { month: string; lines: readonly 
           <li key={l.categoryId} data-category={l.categoryId} className={piece !== null && piece !== segmentKey(l) ? styles.faded : undefined}>
             <BudgetProgressRow
               model={{ ...d, rollsOver: l.rollover && d.ofText !== null, swatchSlot: l.colorSlot, caption: d.ofText === null ? BUDGETS.trackOnly : undefined }}
-              href={transactionsHref(month, l.categoryId)}
+              href={categoryMonthHref(month, l.categoryId)}
             />
           </li>
         );
@@ -383,8 +383,8 @@ function CategoryPanel({ month, line, onClose }: { month: string; line: BudgetLi
         <p className={`${styles.small} num`}>{d.over ? <OverByText>{budgetStatusLine(d)}</OverByText> : <span className={styles.muted}>{budgetStatusLine(d)}</span>}</p>
         <MonthOverride key={`${line.budgetCents}`} month={month} monthName={monthName} line={line} />
         <div>
-          <ButtonLink href={transactionsHref(month, line.categoryId)} variant="text" trailingIcon="ChevronRight" className={styles.pullLeft}>
-            {BUDGETS.openInTransactions}
+          <ButtonLink href={categoryMonthHref(month, line.categoryId)} variant="text" trailingIcon="ChevronRight" className={styles.pullLeft}>
+            {BUDGETS.allPurchases}
           </ButtonLink>
         </div>
       </div>
@@ -463,8 +463,10 @@ function MonthOverride({ month, monthName, line }: { month: string; monthName: s
   );
 }
 
+/** The latest of what the budget line counts; a split shows only its part here, as on the category's page. */
 function PanelTransactions({ month, categoryId }: { month: string; categoryId: string }) {
-  const filter = useMemo(() => ({ ...EMPTY_FILTER, month, category: [categoryId] }), [month, categoryId]);
+  const filter = useMemo(() => categoryFilter(month, categoryId), [month, categoryId]);
+  const { categoryName } = lookups(useAllCategories().data, undefined, undefined);
   const txns = useTransactions(filter);
   const rows = txns.data?.pages.flatMap((p) => p.items).slice(0, PANEL_ROWS) ?? null;
   return (
@@ -479,17 +481,21 @@ function PanelTransactions({ month, categoryId }: { month: string; categoryId: s
         <p className={styles.panelNote}>{BUDGETS.noTransactions}</p>
       ) : (
         <ul className={styles.panelRows}>
-          {rows.map((t) => (
-            <li key={t.id}>
-              <Link href={`${transactionsHref(month, categoryId)}&tx=${encodeURIComponent(t.id)}`} className={styles.panelRow}>
-                <span className={styles.panelRowText}>
-                  <span className={styles.merchant}>{t.merchant}</span>
-                  <span className={styles.caption}>{weekdayDate(t.date)}</span>
-                </span>
-                <span className={`${styles.amount} num ${t.pending ? styles.muted : ""}`}>{formatMoney(t.amountCents)}</span>
-              </Link>
-            </li>
-          ))}
+          {rows.map((t) => {
+            const part = categoryRowPart(t, categoryId, categoryName);
+            return (
+              <li key={t.id}>
+                <Link href={categoryMonthHref(month, categoryId, t.id)} className={styles.panelRow}>
+                  <span className={styles.panelRowText}>
+                    <span className={styles.merchant}>{t.merchant}</span>
+                    <span className={styles.caption}>{weekdayDate(t.date)}</span>
+                    {part ? <span className={styles.caption}>{part.partOf}</span> : null}
+                  </span>
+                  <span className={`${styles.amount} num ${t.pending ? styles.muted : ""}`}>{part?.amount ?? formatMoney(t.amountCents)}</span>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

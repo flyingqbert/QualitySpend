@@ -1,4 +1,4 @@
-export { formatMoney, formatMoneyShort, moneyPlain, parseMoney } from "./money";
+export { formatMoney, formatMoneyShort, formatMoneyWhole, moneyPlain, parseMoney } from "./money";
 export { monthTitle, monthShort, shortDate, weekdayDate, dateRange, dayHeader, daysLeftText, ago, count } from "./dates";
 export {
   DEVICE_POLICY,
@@ -348,3 +348,15 @@ export {
   type SpendingDaysLike,
   type SpendingGraph,
 } from "./spendingChart";
+export {
+  CATEGORY_TRACK_ONLY,
+  amountIn,
+  categoryMonthSummary,
+  categoryRowPart,
+  categoryEmptyTitle,
+  categoryEmptyBody,
+  type CategoryMonthLike,
+  type CategoryMonthSummary,
+  type SplittableLike,
+} from "./categoryMonth";
+export { YEAR_REVIEW, yearReview, yearSwitcher, type SpendingYearLike, type YearMonthCard, type YearReview, type YearSwitcherDisplay } from "./yearReview";

@@ -19,6 +19,7 @@ describe("filter ⇄ URL", () => {
       pending: true,
       excluded: false,
       source: ["rule", "plaid"],
+      spending: false,
       sort: "amount",
       order: "asc",
     };
@@ -63,6 +64,13 @@ describe("query params", () => {
     });
     expect(toQuery(EMPTY_FILTER)).toEqual({});
   });
+  it("spending (what a budget counts) is asked for, kept in the cache key, and never comes from or goes in the URL", () => {
+    const f = { ...EMPTY_FILTER, month: "2026-11", category: ["cat-dining"], spending: true };
+    expect(toQuery(f)).toEqual({ month: "2026-11", category: ["cat-dining"], spending: true });
+    expect(normalizeFilter(f)).toEqual(f);
+    expect(filterToParams(f).toString()).toBe("month=2026-11&category=cat-dining");
+    expect(filterFromParams(new URLSearchParams("spending=1")).spending).toBe(false);
+  });
 });
 
 describe("date filter", () => {
@@ -102,6 +110,14 @@ describe("membership after an edit", () => {
     expect(stillMatches({ ...byId("txn-wps"), labelIds: [] }, kids)).toBe(false);
     expect(stillMatches({ ...byId("txn-costco"), excluded: true }, { ...EMPTY_FILTER, excluded: false })).toBe(false);
     expect(stillMatches({ ...byId("txn-costco"), categorySource: "manual" }, { ...EMPTY_FILTER, source: ["rule"] })).toBe(false);
+  });
+  it("spending leaves out what budgets don't count: excluded, paid from savings, a split filed elsewhere", () => {
+    const f = { ...EMPTY_FILTER, category: ["cat-dining"], spending: true };
+    const t = byId("txn-chipotle");
+    expect(stillMatches(t, f)).toBe(true);
+    expect(stillMatches({ ...t, excluded: true }, f)).toBe(false);
+    expect(stillMatches({ ...t, paidFromGoal: { goalId: "g", goalName: "Couch", entryId: "e", amountCents: 1 } }, f)).toBe(false);
+    expect(stillMatches({ ...t, splits: [{ categoryId: "cat-kids", amountCents: 1000 }, { categoryId: "cat-gas", amountCents: 1385 }] }, f)).toBe(false);
   });
   it("search and dates are left to the server", () => {
     expect(stillMatches(byId("txn-costco"), { ...EMPTY_FILTER, q: "nothing like it", month: "2020-01" })).toBe(true);

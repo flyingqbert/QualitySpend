@@ -4,7 +4,7 @@ import { useState } from "react";
 import { SPENDING_CHART, SPENDING_GRAPHS, type SpendingChartDisplay, type SpendingGraph } from "@/display";
 import { IconButton, LineMark, OptionGroup, OptionRow, Sheet, SpendingChart } from "@/ui";
 import { setSpendingGraph } from "./spendingGraph";
-import styles from "./OverviewScreen.module.css";
+import styles from "./Spent.module.css";
 
 /** The Spent card's graph (Android `SpentGraph`): its headline (the day pointed at, while scrubbing), the chart, its key. */
 export function SpentGraph({ chart, graph }: { chart: SpendingChartDisplay; graph: Exclude<SpendingGraph, "none"> }) {

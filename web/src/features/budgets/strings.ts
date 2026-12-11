@@ -42,10 +42,22 @@ export const BUDGETS = {
   // Category panel (desktop): the month override and the category's transactions.
   panelLabel: (name: string) => `${name} budget`,
   close: "Close",
-  openInTransactions: "Open in Transactions",
+  allPurchases: "All purchases",
   recent: "This month's transactions",
   noTransactions: "No transactions in this category this month.",
   amountError: "Enter an amount like 250 or 49.99.",
+} as const;
+
+/** One category's month; its figures' words are src/display/categoryMonth.ts (golden-tested). */
+export const CATEGORY_MONTH = {
+  back: "Back to budgets",
+  loading: "Loading purchases",
+  details: "Transaction details",
+  /** The heading until the category's name loads. */
+  untitled: "Category",
+  thisCategory: "this category",
+  notFoundTitle: "Category not found",
+  notFoundBody: "It may have been deleted. Pick another one in Budgets.",
 } as const;
 
 export const BUDGET_EDIT = {

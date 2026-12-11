@@ -1,5 +1,5 @@
 import { ago, daysLeftText } from "./dates";
-import { formatMoney, formatMoneyShort } from "./money";
+import { formatMoney, formatMoneyShort, formatMoneyWhole } from "./money";
 import { accountDisplayName } from "./transactions";
 import { HIDDEN_AMOUNTS, type AmountVisibility } from "./hiddenAmounts";
 
@@ -184,11 +184,7 @@ export function goalRowDisplay(g: GoalLike): GoalRowDisplay {
 }
 
 /** `RetirementDisplay.dollars`: whole dollars, rounded ("$12,751"); under 50¢ either way reads "$0". */
-export function retirementDollars(cents: number): string {
-  const d = Math.trunc((Math.abs(cents) + 50) / 100);
-  if (d === 0) return "$0";
-  return formatMoneyShort((cents < 0 ? -d : d) * 100);
-}
+export const retirementDollars = formatMoneyWhole;
 
 /** The wire `RetirementProjectionDto` fields the Overview card reads. */
 export interface RetirementProjectionLike {

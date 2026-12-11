@@ -27,6 +27,12 @@ export function formatMoneyShort(cents: number): string {
   return cents % 100 === 0 ? `${sign(cents)}$${group(dollars(cents))}` : formatMoney(cents);
 }
 
+/** `Money.formatWhole`: rounded to whole dollars, "$2,219"; under 50¢ either way reads "$0". */
+export function formatMoneyWhole(cents: number): string {
+  const d = Math.trunc((Math.abs(cents) + 50) / 100);
+  return d === 0 ? "$0" : `${sign(cents)}$${group(d)}`;
+}
+
 /** "23.85": an amount as typed into a field. */
 export function moneyPlain(cents: number): string {
   return `${sign(cents)}${dollars(cents)}.${centsPart(cents)}`;

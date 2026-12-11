@@ -15,6 +15,9 @@ import com.qualityspend.shared.api.DeviceDto
 import com.qualityspend.shared.api.LabelDto
 import com.qualityspend.shared.api.PaidFromGoalDto
 import com.qualityspend.shared.api.RuleDto
+import com.qualityspend.shared.api.SpendingDaysDto
+import com.qualityspend.shared.api.SpendingMonthDto
+import com.qualityspend.shared.api.SpendingYearDto
 import com.qualityspend.shared.api.SplitDto
 import com.qualityspend.shared.api.TransactionDto
 import com.qualityspend.shared.api.TransactionPage
@@ -29,6 +32,16 @@ import com.qualityspend.shared.display.BudgetStatus
 import com.qualityspend.shared.display.AccountGroup
 import com.qualityspend.shared.display.AccountsDisplay
 import com.qualityspend.shared.display.BankLogoModel
+import com.qualityspend.shared.display.CategoryMonthDisplay
+import com.qualityspend.shared.display.YearReviewDisplay
+import com.qualityspend.shared.display.amountIn
+import com.qualityspend.shared.display.formatWhole
+import com.qualityspend.shared.display.nameLookup
+import com.qualityspend.shared.display.toCategoryRowModel
+import com.qualityspend.shared.fake.FakeBackend
+import com.qualityspend.shared.model.SpendingMonth
+import com.qualityspend.shared.model.SpendingYear
+import com.qualityspend.shared.model.Split
 import com.qualityspend.shared.prefs.BanksExpandedStore
 import com.qualityspend.shared.prefs.BanksScreen
 import com.qualityspend.shared.display.group
@@ -160,6 +173,10 @@ object WebGolden {
         "web/test/golden/overview.json" to pretty(overviewDisplay()),
         "web/test/golden/accounts.json" to pretty(accountsDisplay()),
         "web/test/golden/budgets.json" to pretty(budgetsDisplay()),
+        "web/test/golden/category-month.json" to pretty(categoryMonthDisplay()),
+        "web/test/fixtures/category-days-2026-11.json" to pretty(categoryDaysWire()),
+        "web/test/golden/year-review.json" to pretty(yearReviewDisplay()),
+        "web/test/fixtures/spending-years.json" to pretty(QualitySpendJson.encodeToJsonElement(listOf(2025, 2026).map { spendingYear(it).toWire() })),
         "web/test/fixtures/bills-2026-11.json" to pretty(QualitySpendJson.encodeToJsonElement(FakeBills.november.toWire().withTotals())),
         "web/test/golden/bills.json" to pretty(billsDisplay()),
         "web/test/golden/split.json" to pretty(splitDisplay()),
@@ -787,6 +804,136 @@ object WebGolden {
                     put("rows", buildJsonArray { rows.forEach { r -> add(buildJsonObject { put("amountText", r.amountText); put("rollover", r.rollover) }) } })
                     put("totalCents", t.total.cents); put("totalText", t.totalText); put("budgetedCount", t.budgetedCount); put("rolloverCount", t.rolloverCount)
                 })
+            }
+        })
+    }
+
+    // ---------- One category's month (a Budgets row, opened): its card, its rows and the empty words ----------
+
+    /** `GET /v1/budgets/2026-11/{categoryId}/days` per category: each one's last total is its `spentCents`. */
+    private fun categoryDaysWire(): JsonObject {
+        val budgets = FakeBackend(data).budgets
+        return buildJsonObject {
+            data.budget.lines.forEach { l ->
+                val d = budgets.categoryDays(data.month, l.categoryId).value.value!!
+                put(l.categoryId, QualitySpendJson.encodeToJsonElement(SpendingDaysDto(d.totals, d.previousTotals)))
+            }
+        }
+    }
+
+    private fun categoryMonthDisplay(): JsonObject = buildJsonObject {
+        val today = data.today
+        val nov = data.budget
+        val first = nov.lines.first()
+        fun one(budget: Long?, carry: Long, spent: Long) = nov.copy(
+            lines = listOf(first.copy(categoryId = "cat-pets", categoryName = "Pets", budget = budget?.let(::Money), carryIn = Money(carry),
+                spent = Money(spent), remaining = budget?.let { Money(it + carry - spent) }, rollover = carry != 0L)),
+        )
+        data class Case(val case: String, val budget: BudgetMonth, val categoryId: String, val name: String, val today: LocalDate = data.today)
+        val cases = nov.lines.map { Case(it.categoryName, nov, it.categoryId, it.categoryName) } + listOf(
+            Case("track only", one(null, 0, 5_500), "cat-pets", "Pets"),
+            Case("carried over", one(10_000, 5_000, 5_500), "cat-pets", "Pets"),
+            Case("carried overspend", one(10_000, -2_000, 5_500), "cat-pets", "Pets"),
+            Case("a $0 budget", one(0, 0, 1_200), "cat-pets", "Pets"),
+            Case("a refund", one(10_000, 0, -1_200), "cat-pets", "Pets"),
+            Case("the last day", nov, FakeQualitySpendData.CAT_DINING, "Dining out", LocalDate(2026, 11, 30)),
+            Case("a past month", nov, FakeQualitySpendData.CAT_DINING, "Dining out", LocalDate(2026, 12, 1)),
+            Case("no line (archived, nothing spent)", nov, "cat-gone", "Old"),
+        )
+        put("trackOnly", CategoryMonthDisplay.TRACK_ONLY)
+        put("summaries", buildJsonArray {
+            cases.forEach { c ->
+                val dto = c.budget.toWire().withFigures(c.today)
+                val s = CategoryMonthDisplay.summary(dto.toDomain(), c.categoryId, c.name, c.today)
+                add(buildJsonObject {
+                    put("case", c.case); put("budget", QualitySpendJson.encodeToJsonElement(dto)); put("categoryId", c.categoryId); put("name", c.name)
+                    put("summary", buildJsonObject {
+                        put("heading", s.heading); put("daysLeft", s.daysLeft); put("spent", s.spent); put("caption", s.caption)
+                        put("hasBudget", s.hasBudget); put("over", s.over); put("percentText", s.percentText); put("status", s.status)
+                        put("carryIn", s.carryIn); put("barLabel", s.barLabel); put("barState", s.barState)
+                    })
+                })
+            }
+        })
+        val target = data.target
+        val kids = FakeQualitySpendData.CAT_KIDS
+        val household = FakeQualitySpendData.CAT_HOUSEHOLD
+        val rows = listOf(
+            data.chipotle to FakeQualitySpendData.CAT_DINING,
+            target to household,
+            target to kids,
+            // Two lines in one category are one part; every line in it is the whole purchase; three categories.
+            target.copy(id = "txn-twice", splits = listOf(Split(kids, Money(1_000)), Split(household, Money(4_419)), Split(kids, Money(1_000)))) to kids,
+            target.copy(id = "txn-all", splits = listOf(Split(kids, Money(6_000)), Split(kids, Money(419)))) to kids,
+            target.copy(id = "txn-three", splits = listOf(Split(kids, Money(1_000)), Split(household, Money(4_419)), Split(FakeQualitySpendData.CAT_GAS, Money(1_000)))) to kids,
+        )
+        put("rows", buildJsonArray {
+            rows.forEach { (t, categoryId) ->
+                val m = t.toCategoryRowModel(categoryId, data.categories.nameLookup()) { null }
+                add(buildJsonObject {
+                    put("transaction", QualitySpendJson.encodeToJsonElement(t.toWire())); put("categoryId", categoryId)
+                    put("amountInCents", t.amountIn(categoryId).cents); put("amount", m.amount); put("splitCategories", m.splitCategories)
+                })
+            }
+        })
+        put("empty", buildJsonArray {
+            listOf(YearMonth(2026, 10), YearMonth(2026, 11), YearMonth(2026, 12)).forEach { m ->
+                add(buildJsonObject {
+                    put("month", m.toString()); put("today", today.toString()); put("name", "Dining out")
+                    put("title", CategoryMonthDisplay.emptyTitle(m, today)); put("body", CategoryMonthDisplay.emptyBody("Dining out", m))
+                })
+            }
+        })
+    }
+
+    // ---------- Year in review: the year's total, its month cards and the year arrows ----------
+
+    private fun spendingYear(year: Int): SpendingYear = FakeBackend(data).overview.spendingYear(year).value.value!!
+
+    private fun SpendingYear.toWire() = SpendingYearDto(year, months.map { SpendingMonthDto(it.month.toString(), it.total.cents) }, total.cents, firstYear)
+
+    private fun yearReviewDisplay(): JsonObject = buildJsonObject {
+        val today = data.today
+        put("title", YearReviewDisplay.TITLE); put("backLabel", YearReviewDisplay.BACK_LABEL); put("loadingLabel", YearReviewDisplay.LOADING_LABEL)
+        val nothing = SpendingYear(2024, (1..12).map { SpendingMonth(YearMonth(2024, it), Money.ZERO) }, Money.ZERO, firstYear = 2025)
+        // December hasn't started but a purchase is dated in it: no amount on its card, and it counts in the server's total.
+        val dated = spendingYear(2026).let { y ->
+            y.copy(months = y.months.map { if (it.month == YearMonth(2026, 12)) it.copy(total = Money(5_000)) else it }, total = y.total + Money(5_000))
+        }
+        val refund = nothing.copy(months = nothing.months.mapIndexed { i, m -> if (i == 2) m.copy(total = Money(-1_250)) else m }, total = Money(-1_250))
+        put("years", buildJsonArray {
+            listOf("this year" to spendingYear(2026), "a past year" to spendingYear(2025), "nothing spent" to nothing, "only a refund" to refund, "a future-dated purchase" to dated).forEach { (name, y) ->
+                val m = YearReviewDisplay.model(y, today)
+                add(buildJsonObject {
+                    put("case", name); put("today", today.toString()); put("year", QualitySpendJson.encodeToJsonElement(y.toWire()))
+                    put("heading", m.heading); put("total", m.total); put("emptyText", m.emptyText)
+                    put("months", buildJsonArray {
+                        // Without `openLabel`: TalkBack's "double tap to …"; on the web a card is a link.
+                        m.months.forEach { c ->
+                            add(buildJsonObject {
+                                put("month", c.month.toString()); put("name", c.name); put("amount", c.amount); put("note", c.note)
+                                put("canOpen", c.canOpen); put("accessibilityText", c.accessibilityText)
+                            })
+                        }
+                    })
+                })
+            }
+        })
+        put("switchers", buildJsonArray {
+            listOf(2026 to 2024, 2025 to 2024, 2024 to 2024, 2023 to 2024, 2025 to null, 2026 to 2026).forEach { (year, firstYear) ->
+                val s = YearReviewDisplay.switcher(year, firstYear, today)
+                add(buildJsonObject {
+                    put("year", year); put("firstYear", firstYear); put("today", today.toString())
+                    put("switcher", buildJsonObject {
+                        put("title", s.title); put("previousYear", s.previousYear); put("nextYear", s.nextYear)
+                        put("previousLabel", s.previousLabel); put("nextLabel", s.nextLabel)
+                    })
+                })
+            }
+        })
+        put("wholeDollars", buildJsonArray {
+            listOf(0L, 49L, 50L, -49L, -50L, -1_250L, 221_949L, 221_950L, 123_456_789L).forEach { c ->
+                add(buildJsonObject { put("cents", c); put("text", Money(c).formatWhole()) })
             }
         })
     }

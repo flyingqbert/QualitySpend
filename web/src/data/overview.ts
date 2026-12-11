@@ -15,6 +15,8 @@ export type SyncTotals = { added: number; modified: number; removed: number };
 export const overviewKeys = {
   all: ["overview"] as const,
   month: (month: string) => ["overview", month] as const,
+  /** Under `['overview']`: each month equals its Overview total, so whatever refetches Overview refetches the years. */
+  year: (year: number) => ["overview", "year", year] as const,
   retirement: ["retirement"] as const,
 };
 
@@ -28,6 +30,15 @@ export function useOverview(month: string) {
     queryKey: overviewKeys.month(month),
     queryFn: ({ signal }) => unwrap(api.GET("/v1/overview", { params: { query: { month } }, signal })),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** `GET /v1/spending/years/{year}` (shared `OverviewRepository.spendingYear`): what each month of a calendar year spent. */
+export function useSpendingYear(year: number) {
+  const api = useApi();
+  return useQuery({
+    queryKey: overviewKeys.year(year),
+    queryFn: ({ signal }) => unwrap(api.GET("/v1/spending/years/{year}", { params: { path: { year } }, signal })),
   });
 }
 

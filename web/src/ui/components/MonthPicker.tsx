@@ -124,3 +124,27 @@ export function MonthSwitcher({ month, options, onChange }: MonthSwitcherProps) 
     </div>
   );
 }
+
+export interface YearSwitcherProps {
+  /** "2026". */
+  title: string;
+  /** "Previous year, 2025". */
+  previousLabel: string;
+  nextLabel: string;
+  /** null = that arrow is off. */
+  onPrevious: (() => void) | null;
+  onNext: (() => void) | null;
+}
+
+/** [MonthSwitcher] for years (Year in review): ‹ 2026 ›, the year read out when it changes. */
+export function YearSwitcher({ title, previousLabel, nextLabel, onPrevious, onNext }: YearSwitcherProps) {
+  return (
+    <div className={styles.switcher}>
+      <IconButton icon="ChevronLeft" outlined label={previousLabel} disabled={!onPrevious} onClick={() => onPrevious?.()} />
+      <span className={`${styles.year} num`} aria-live="polite">
+        {title}
+      </span>
+      <IconButton icon="ChevronRight" outlined label={nextLabel} disabled={!onNext} onClick={() => onNext?.()} />
+    </div>
+  );
+}

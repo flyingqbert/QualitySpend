@@ -15,6 +15,8 @@ type CategoryUpdate = components["schemas"]["UpdateCategoryRequest"];
 export const budgetKeys = {
   all: ["budgets"] as const,
   month: setupKeys.budget,
+  /** Under `['budgets', month]`, so whatever refetches the budgets refetches the graph. */
+  days: (month: string, categoryId: string) => ["budgets", month, categoryId, "days"] as const,
 };
 
 /**
@@ -28,6 +30,18 @@ export function useBudgets(month: string) {
     queryKey: budgetKeys.month(month),
     queryFn: ({ signal }) => unwrap(api.GET("/v1/budgets/{month}", { params: { path: { month } }, signal })),
     placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * `GET /v1/budgets/{month}/{categoryId}/days` (shared `BudgetsRepository.categoryDays`): one category's running totals by
+ * day, the last one its line's `spentCents`, and the month before's.
+ */
+export function useCategoryDays(month: string, categoryId: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: budgetKeys.days(month, categoryId),
+    queryFn: ({ signal }) => unwrap(api.GET("/v1/budgets/{month}/{categoryId}/days", { params: { path: { month, categoryId } }, signal })),
   });
 }
 

@@ -6,6 +6,8 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import budget from "../test/fixtures/budget-2026-11.json" with { type: "json" };
 import billsFixture from "../test/fixtures/bills-2026-11.json" with { type: "json" };
 import billsGolden from "../test/golden/bills.json" with { type: "json" };
+import categoryDays from "../test/fixtures/category-days-2026-11.json" with { type: "json" };
+import spendingYears from "../test/fixtures/spending-years.json" with { type: "json" };
 import budgetsGolden from "../test/golden/budgets.json" with { type: "json" };
 import categories from "../test/fixtures/categories.json" with { type: "json" };
 import connections from "../test/fixtures/connections.json" with { type: "json" };
@@ -220,6 +222,11 @@ export async function mockApi(
     if (q.get("pending") === "true" && !t.pending) return false;
     const cats = q.getAll("category");
     if (cats.length && !cats.some((c) => (c === "uncategorized" ? t.categoryId === null && !t.splits.length : t.categoryId === c || t.splits.some((s) => s.categoryId === c)))) return false;
+    if (q.get("spending") === "true") {
+      // What budgets count, in the month asked for; a split by its lines only.
+      if (t.excluded || t.paidFromGoal || !t.date.startsWith(q.get("month") ?? "")) return false;
+      if (t.splits.length && !t.splits.some((s) => cats.includes(s.categoryId))) return false;
+    }
     const s = q.get("search")?.toLowerCase();
     if (s && !t.merchant.toLowerCase().includes(s)) return false;
     return true;
@@ -457,6 +464,18 @@ export async function mockApi(
     }
     const budgetPath = /^\/v1\/budgets\/(\d{4}-\d{2})(?:\/([^/]+))?$/.exec(path);
     if (budgetPath && get) return json(200, budgetMonth(budgetPath[1]!));
+    const daysPath = /^\/v1\/budgets\/(\d{4}-\d{2})\/([^/]+)\/days$/.exec(path);
+    if (daysPath && get) {
+      const days = (categoryDays as Record<string, components["schemas"]["SpendingDaysDto"]>)[daysPath[2]!];
+      if (!days && !cats.some((c) => c.id === daysPath[2])) return json(404, { code: "not_found", message: "Not found", field: null });
+      return json(200, daysPath[1] === "2026-11" && days ? days : { totalsCents: [], previousTotalsCents: [] });
+    }
+    const yearPath = /^\/v1\/spending\/years\/(\d{4})$/.exec(path);
+    if (yearPath && get) {
+      const year = Number(yearPath[1]);
+      const months = Array.from({ length: 12 }, (_, i) => ({ month: `${year}-${String(i + 1).padStart(2, "0")}`, totalSpentCents: 0 }));
+      return json(200, spendingYears.find((y) => y.year === year) ?? { year, months, totalSpentCents: 0, firstYear: spendingYears[0]!.firstYear });
+    }
     if (budgetPath && budgetPath[2] && (req.method() === "PUT" || req.method() === "DELETE")) {
       const delay = options.delayMs?.(req.method(), path, body) ?? 0;
       if (delay > 0) await new Promise((r) => setTimeout(r, delay));

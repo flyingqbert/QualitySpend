@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Account, Category, Label } from "@/data/transactions";
-import { dateFilterOf, isNarrowed, withDateFilter, type CategorySource, type TxnFilter } from "@/data/txnFilter";
+import { EMPTY_FILTER, dateFilterOf, isNarrowed, withDateFilter, type CategorySource, type TxnFilter } from "@/data/txnFilter";
 import {
   accountDisplayName,
   dateFilterLabel,
@@ -150,7 +150,7 @@ export function TransactionFilters({ filter: f, onChange, reviewCount, categorie
 
 /** Clear filters keeps the view (All / Needs review) and the sort, like Android. */
 function emptyKeeping(f: TxnFilter): TxnFilter {
-  return { q: "", month: null, from: null, to: null, category: [], account: null, label: null, review: f.review, pending: false, excluded: null, source: [], sort: f.sort, order: f.order };
+  return { ...EMPTY_FILTER, review: f.review, sort: f.sort, order: f.order };
 }
 
 function DatePicker({ current, today, onPick }: { current: DateFilter | null; today: string; onPick: (d: DateFilter | null) => void }) {

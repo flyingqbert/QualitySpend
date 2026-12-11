@@ -47,7 +47,7 @@ function setup(ui: ReactNode, { script = () => undefined, wide = true, params = 
   holder.replace.mockReset();
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("min-width: 1024px") ? wide : false, addEventListener() {}, removeEventListener() {} }));
-  const requests: { method: string; path: string; body: unknown }[] = [];
+  const requests: { method: string; path: string; query: string; body: unknown }[] = [];
   holder.api = createClient<ApiPaths>({
     baseUrl: "http://api.test",
     Request: class extends Request {
@@ -60,7 +60,7 @@ function setup(ui: ReactNode, { script = () => undefined, wide = true, params = 
       const path = url.pathname;
       const text = await req.text();
       const body = text ? JSON.parse(text) : undefined;
-      requests.push({ method: req.method, path, body });
+      requests.push({ method: req.method, path, query: url.searchParams.toString(), body });
       const get = req.method === "GET";
       const reply: Reply = (await script(req.method, path, body)) ??
         (get && path === "/v1/budgets/2026-11"
@@ -117,12 +117,12 @@ describe("Budgets › Spending, November 2026", () => {
     expect(await screen.findByText(golden.uncategorizedCaptions[1]!.text)).toBeInTheDocument();
   });
 
-  it("phone: Android's rows, most spent first, each one link to that category's transactions", async () => {
+  it("phone: Android's rows, most spent first, each one link to that category's month", async () => {
     setup(<BudgetsScreen />, { wide: false });
     const list = await screen.findByRole("list", { name: "Category budgets" });
     const links = within(list).getAllByRole("link");
     expect(links.map((a) => a.getAttribute("aria-label"))).toEqual(NOV.linesBySpent.map((id) => NOV.lines.find((l) => l.categoryId === id)!.accessibilityText));
-    expect(links[1]).toHaveAttribute("href", "/transactions/?month=2026-11&category=cat-dining");
+    expect(links[1]).toHaveAttribute("href", "/budgets/category/?month=2026-11&category=cat-dining");
   });
 
   it("a bar piece finds its rows (the rest fade) and the table alternative lists every piece", async () => {
@@ -153,6 +153,34 @@ describe("Budgets › Spending, November 2026", () => {
   it("a failed load shows the read message with Try again", async () => {
     setup(<BudgetsScreen />, { script: (m, p) => (m === "GET" && p === "/v1/budgets/2026-11" ? { status: 500, body: { code: "internal", message: "Boom", field: null } } : undefined) });
     expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+});
+
+describe("Category panel: the month's latest purchases", () => {
+  it("asks for what the budget counts, and its links open the category's month", async () => {
+    const { requests } = setup(<BudgetsScreen />, { params: "category=cat-dining" });
+    const panel = await screen.findByRole("complementary", { name: "Dining out budget" });
+    const row = await within(panel).findByRole("link", { name: /Chipotle/ });
+    expect(row).toHaveAttribute("href", "/budgets/category/?month=2026-11&category=cat-dining&tx=txn-chipotle");
+    expect(within(panel).getByRole("link", { name: "All purchases" })).toHaveAttribute("href", "/budgets/category/?month=2026-11&category=cat-dining");
+    const asked = requests.filter((r) => r.path === "/v1/transactions").map((r) => r.query);
+    expect(asked).toEqual(["month=2026-11&category=cat-dining&spending=true&limit=50"]);
+  });
+
+  it("a split shows only this category's part", async () => {
+    setup(<BudgetsScreen />, { params: "category=cat-household" });
+    const panel = await screen.findByRole("complementary", { name: "Household budget" });
+    const row = await within(panel).findByRole("link", { name: /Target/ });
+    await waitFor(() => expect(row).toHaveTextContent("Part of $64.19 · rest in Kids & school"));
+    expect(row).toHaveTextContent("$38.20");
+  });
+});
+
+describe("The month switcher on an older month", () => {
+  it("still steps back and forward, through January of that year", async () => {
+    setup(<BudgetsScreen />, { params: "month=2021-02", script: (m, p) => (m === "GET" && p === "/v1/budgets/2021-02" ? { status: 200, body: { ...budget, month: "2021-02", daysLeft: null } } : undefined) });
+    expect(await screen.findByRole("button", { name: "Previous month, January 2021" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Next month, March 2021" })).toBeEnabled();
   });
 });
 

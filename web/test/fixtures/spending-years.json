@@ -1,0 +1,112 @@
+[
+  {
+    "year": 2025,
+    "months": [
+      {
+        "month": "2025-01",
+        "totalSpentCents": 0
+      },
+      {
+        "month": "2025-02",
+        "totalSpentCents": 0
+      },
+      {
+        "month": "2025-03",
+        "totalSpentCents": 148215
+      },
+      {
+        "month": "2025-04",
+        "totalSpentCents": 231940
+      },
+      {
+        "month": "2025-05",
+        "totalSpentCents": 205577
+      },
+      {
+        "month": "2025-06",
+        "totalSpentCents": 264308
+      },
+      {
+        "month": "2025-07",
+        "totalSpentCents": 318862
+      },
+      {
+        "month": "2025-08",
+        "totalSpentCents": 279145
+      },
+      {
+        "month": "2025-09",
+        "totalSpentCents": 222690
+      },
+      {
+        "month": "2025-10",
+        "totalSpentCents": 240033
+      },
+      {
+        "month": "2025-11",
+        "totalSpentCents": 251918
+      },
+      {
+        "month": "2025-12",
+        "totalSpentCents": 402756
+      }
+    ],
+    "totalSpentCents": 2565444,
+    "firstYear": 2025
+  },
+  {
+    "year": 2026,
+    "months": [
+      {
+        "month": "2026-01",
+        "totalSpentCents": 238104
+      },
+      {
+        "month": "2026-02",
+        "totalSpentCents": 197360
+      },
+      {
+        "month": "2026-03",
+        "totalSpentCents": 226915
+      },
+      {
+        "month": "2026-04",
+        "totalSpentCents": 210448
+      },
+      {
+        "month": "2026-05",
+        "totalSpentCents": 283072
+      },
+      {
+        "month": "2026-06",
+        "totalSpentCents": 254687
+      },
+      {
+        "month": "2026-07",
+        "totalSpentCents": 341250
+      },
+      {
+        "month": "2026-08",
+        "totalSpentCents": 296533
+      },
+      {
+        "month": "2026-09",
+        "totalSpentCents": 219874
+      },
+      {
+        "month": "2026-10",
+        "totalSpentCents": 258012
+      },
+      {
+        "month": "2026-11",
+        "totalSpentCents": 221936
+      },
+      {
+        "month": "2026-12",
+        "totalSpentCents": 0
+      }
+    ],
+    "totalSpentCents": 2748191,
+    "firstYear": 2025
+  }
+]

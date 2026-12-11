@@ -431,14 +431,14 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   `categoryUsage`), `display/TransactionFilters` (`TxnView`, `TxnFilters.toFilter()`, `narrowed`) and
   `display/SplitText` (amount text ↔ cents, `balance`, `autoAmount` for the auto line, `line` → `Split`).
   `Formatters.money(cents)` is for Swift, where `Money` is a bare Int64.
-- One category's month (a Budgets › Spending row, opened; Android and iOS, web later): `display/CategoryMonthDisplay`:
+- One category's month (a Budgets › Spending row, opened; Android and iOS; web ports it in `web/src/display/categoryMonth.ts`): `display/CategoryMonthDisplay`:
   `filter(categoryId, month)` for the pager (`spendingOnly`, so list, graph and budget line agree), `summary(budget, …)` →
   `CategoryMonthSummary` (spent, "of $350" / "Track only · no budget", percent, status, carried over, bar's spoken name and
   state), `dayRows` and `emptyTitle` / `emptyBody`. A split purchase shows only the part filed there
   (`Transaction.amountIn`, `toCategoryRowModel`: "$38.20", "Part of $64.19 · rest in Kids & school"). The graph is
   `SpendingChartDisplay.chart(categoryDays, …)` with the same `SpendingGraphStore` choice as Overview's.
   Reload the list when the days' totals change: an edit elsewhere can add a purchase the pager never loaded.
-- Year in review (Overview's calendar button; Android and iOS, web later): `SpendingYear(year, months: List<SpendingMonth(month,
+- Year in review (Overview's calendar button; Android and iOS; web ports it in `web/src/display/yearReview.ts`): `SpendingYear(year, months: List<SpendingMonth(month,
   total)>, total, firstYear)` and `display/YearReviewDisplay`: `switcher(year, firstYear, today)` → `YearSwitcherModel` (the
   years the arrows go to, null = off: never past this year or before `firstYear`, and no going back until a year has loaded;
   keep the last known `firstYear` while the next year loads), `model(year, today)` → `YearReviewModel` (heading "Spent in

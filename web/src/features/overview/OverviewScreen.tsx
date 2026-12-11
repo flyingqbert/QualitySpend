@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
 import { familyOwnerName, useCapabilities } from "@/data/family";
 import { useOverview, useRetirement, useSyncAll, type Overview, type Retirement } from "@/data/overview";
@@ -19,22 +19,21 @@ import {
   overviewSpentCardLink,
   overviewSpentIn as spentIn,
   overviewSyncOutcome as syncMessage,
-  recentMonths,
   retirementOverview,
   savingTotalText,
   spendingChart,
   topCategories,
+  YEAR_REVIEW,
 } from "@/display";
 import { AccountCard } from "./AccountCard";
-import { GraphPicker, SpentGraph } from "./SpentGraph";
-import { useSpendingGraph } from "./spendingGraph";
+import { SpentCard as MonthSpentCard } from "../spent/SpentCard";
+import { yearHref } from "../year/yearHref";
 import { isPreparing, usePlaidLink } from "@/features/plaid/PlaidLinkProvider";
 import { ACCOUNTS } from "@/features/accounts/strings";
 import { FAMILY } from "@/features/family/strings";
 import { PageHeader } from "@/shell/AppShell";
 import { useAmountPeek, useHideBalances } from "@/shell/hideBalances";
 import {
-  BudgetProgressBar,
   BudgetProgressRow,
   Button,
   ButtonLink,
@@ -43,9 +42,9 @@ import {
   LinkBankCard,
   ErrorState,
   Icon,
+  IconLink,
   InlineErrorBanner,
   MonthSwitcher,
-  OverByText,
   PeekButton,
   SkeletonBlock,
   useMediaQuery,
@@ -53,11 +52,11 @@ import {
   type BudgetRowModel,
 } from "@/ui";
 import { localToday } from "@/data/today";
-import { overviewMonth } from "./month";
+import { monthOptions, overviewHref, overviewMonth } from "./month";
 import { OVERVIEW } from "./strings";
 import styles from "./OverviewScreen.module.css";
 
-/** The month picker's range: this month and the 11 before (Android's month sheet). */
+/** The month picker's range: this month and the 11 before (Android's month sheet); further back on an older month, from Year in review. */
 const MONTH_OPTIONS = 12;
 
 type Connection = Overview["connections"][number];
@@ -72,11 +71,10 @@ type Goal = Overview["goalsSummary"]["goals"][number];
 export function OverviewScreen() {
   const params = useSearchParams();
   const router = useRouter();
-  const pathname = usePathname();
   const today = localToday();
   const thisMonth = today.slice(0, 7);
-  const options = useMemo(() => recentMonths(today, MONTH_OPTIONS), [today]);
-  const month = overviewMonth(params.get("month"), options, thisMonth);
+  const month = overviewMonth(params.get("month"), thisMonth);
+  const options = useMemo(() => monthOptions(today, MONTH_OPTIONS, month), [today, month]);
   const wide = useMediaQuery("(min-width: 1024px)");
 
   const overview = useOverview(month);
@@ -88,11 +86,7 @@ export function OverviewScreen() {
   const { capabilities: caps, me } = useCapabilities();
   const ownerName = familyOwnerName(me, undefined) ?? FAMILY.ownerFallback;
 
-  const pickMonth = useCallback(
-    (m: string) => router.push(m === thisMonth ? pathname : `${pathname}?month=${m}`, { scroll: false }),
-    [router, pathname, thisMonth],
-  );
-
+  const pickMonth = useCallback((m: string) => router.push(overviewHref(m, thisMonth), { scroll: false }), [router, thisMonth]);
 
   const runSync = () =>
     sync.mutate(undefined, {
@@ -184,6 +178,7 @@ export function OverviewScreen() {
         actions={
           <>
             <MonthSwitcher month={month} options={options} onChange={pickMonth} />
+            <IconLink icon="Calendar" label={YEAR_REVIEW.title} outlined href={yearHref(Number(month.slice(0, 4)), month, thisMonth)} />
             <Button icon="Sync" onClick={runSync} loading={sync.isPending} loadingText={OVERVIEW.syncing}>
               {OVERVIEW.syncNow}
             </Button>
@@ -202,35 +197,32 @@ function SpentCard({ data, current }: { data: Overview; current: boolean }) {
   const monthName = monthTitle(data.month).split(" ")[0]!;
   const link = overviewSpentCardLink(data.needsReviewCount, current);
   const chart = spendingChart(data.spendingDays, data.month, current);
-  const graph = useSpendingGraph();
   return (
-    <Card as="section" className={styles.spent} aria-labelledby="overview-spent">
-      <div className={styles.spentTop}>
-        <div className={styles.spentHead}>
-          <h2 id="overview-spent" className={styles.eyebrow}>
-            {spentIn(monthName)}
-          </h2>
-          {s.daysLeftText ? <span className={styles.caption}>{s.daysLeftText}</span> : null}
-        </div>
-        {/* Nothing to draw: no gear either. "No graph" keeps it, so a graph can come back. */}
-        {chart ? <GraphPicker graph={graph} /> : null}
-      </div>
-      <p className={styles.hero}>
-        <span className={`${styles.heroAmount} num`}>{s.totalSpentText}</span> <span className={styles.caption}>{s.totalCaption}</span>
-      </p>
-      {/* Keyed, so another month or graph never shows the last one's scrubbed day. */}
-      {chart && graph !== "none" ? <SpentGraph key={`${data.month}-${graph}`} chart={chart} graph={graph} /> : null}
-      {s.hasBudgets ? (
-        <>
-          <BudgetProgressBar percent={s.percent} over={s.over} size="large" label={budgetBarLabel(monthName)} valueText={budgetBarState(s.percent, s.leftText)} />
-          <p className={styles.budgetLine}>
-            <span className="num">
-              <strong>{s.spentText}</strong> <span className={styles.muted}>{s.ofText}</span>
-            </span>
-            {s.over ? <OverByText>{s.leftText}</OverByText> : <span className={`${styles.muted} num`}>{s.leftText}</span>}
-          </p>
-        </>
-      ) : null}
+    <MonthSpentCard
+      id="overview-spent"
+      heading={spentIn(monthName)}
+      daysLeft={s.daysLeftText}
+      amount={s.totalSpentText}
+      caption={s.totalCaption}
+      chart={chart}
+      chartKey={data.month}
+      budget={
+        s.hasBudgets
+          ? {
+              percent: s.percent,
+              over: s.over,
+              barLabel: budgetBarLabel(monthName),
+              barState: budgetBarState(s.percent, s.leftText),
+              line: (
+                <>
+                  <strong>{s.spentText}</strong> <span className={styles.muted}>{s.ofText}</span>
+                </>
+              ),
+              status: s.leftText,
+            }
+          : null
+      }
+    >
       {link ? (
         <div>
           {/* "3 transactions need review" opens Transactions › Needs review for this month; else the recent list. */}
@@ -245,7 +237,7 @@ function SpentCard({ data, current }: { data: Overview; current: boolean }) {
           </ButtonLink>
         </div>
       ) : null}
-    </Card>
+    </MonthSpentCard>
   );
 }
 

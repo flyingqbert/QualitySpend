@@ -73,7 +73,7 @@ screen-reader keys are never taken.
 
 | Nav | Route | Contents (Android source) |
 |---|---|---|
-| Overview | `/?month=2026-11` | Spent hero (its link: "N transactions need review" → Transactions › Needs review, else Recent transactions), Top categories, Saving card, Retirement card (above the account card), account card (`feature/overview`) |
+| Overview | `/?month=2026-11` (any month that has started) | Calendar button → Year in review, Spent hero (its link: "N transactions need review" → Transactions › Needs review, else Recent transactions), Top categories, Saving card, Retirement card (above the account card), account card (`feature/overview`) |
 | Review `6` | `/review?id=` | Needs-review queue + detail pane; "All caught up" (`TransactionsRoute(needsReview)` + detail `fromReview`) |
 | Transactions | `/transactions?q=&month=&from=&to=&category=&account=&label=&review=&pending=&sort=&tx=` | Table/list, filters, bulk; `tx` opens the detail pane |
 | Budgets | `/budgets?view=spending\|saving\|bills&month=&goal=` | Spending, Saving (goals), Bills (`feature/budgets`, `goals`, `bills`) |
@@ -83,6 +83,8 @@ screen-reader keys are never taken.
 
 Secondary: `/sign-in` (also the Firebase email-link continue URL), `/transaction?id=` (phone detail),
 `/transaction/split?id=` (phone; dialog on desktop), `/budgets/edit?month=`, `/categories`, `/retirement/add`,
+`/budgets/category?month=&category=&tx=` (one category's month: budget, graph, purchases; from a Budgets row below 1024px
+and from the desktop panel), `/year?year=&month=` (Year in review; `month` is the Overview month Back returns to),
 `/plaid/oauth` (Plaid OAuth return). Ids are query params, so static export needs no `generateStaticParams`.
 URL is state (filters, month, selected row, open panel), so back/forward, reload and links work.
 

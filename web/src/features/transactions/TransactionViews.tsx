@@ -30,6 +30,8 @@ export interface TransactionViewProps {
   onOpen: (id: string) => void;
   /** Bulk selection (checkboxes); none = no checkboxes. */
   selection?: ViewSelection;
+  /** One category's purchases: a split shows only its part there. */
+  inCategory?: string;
 }
 
 /** What the views need to draw and change the bulk selection. */
@@ -61,7 +63,7 @@ function groups(rows: readonly Txn[], f: TxnFilter, today: string) {
 }
 
 /** Phone, tablet and the split pane: day-grouped rows in cards (Android's list), roving tabindex. */
-export const TransactionList = forwardRef<ViewHandle, TransactionViewProps>(function TransactionList({ rows, filter, lookups, today, openId, onOpen, selection }, ref) {
+export const TransactionList = forwardRef<ViewHandle, TransactionViewProps>(function TransactionList({ rows, filter, lookups, today, openId, onOpen, selection, inCategory }, ref) {
   const roving = useRovingList<HTMLDivElement>({ currentId: openId, onOpen });
   useImperativeHandle(ref, () => ({ get container() { return roving.ref.current; } }), [roving.ref]);
   const gs = useMemo(() => groups(rows, filter, today), [rows, filter, today]);
@@ -80,7 +82,7 @@ export const TransactionList = forwardRef<ViewHandle, TransactionViewProps>(func
               {g.items.map((t) => (
                 <TransactionRow
                   key={t.id}
-                  model={toRowModel(t, lookups)}
+                  model={toRowModel(t, lookups, { inCategory })}
                   current={t.id === openId}
                   onOpen={onOpen}
                   selection={

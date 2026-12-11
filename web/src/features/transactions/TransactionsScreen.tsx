@@ -2,15 +2,16 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { useAccounts, useCategories, useLabels, useTransaction, useTransactionSummary, useTransactions } from "@/data/transactions";
+import { useAccounts, useCategories, useLabels, useTransactionSummary, useTransactions } from "@/data/transactions";
 import { localToday } from "@/data/today";
 import { defaultOrder, EMPTY_FILTER, effectiveOrder, filterFromParams, filterToParams, isNarrowed, type SortKey, type TxnFilter } from "@/data/txnFilter";
 import { count, formatMoney } from "@/display";
 import { PageHeader } from "@/shell/AppShell";
-import { EmptyState, ErrorState, focusRow, InlineErrorBanner, Sheet, SkeletonList, Spinner, SplitPane, TextField, useMediaQuery } from "@/ui";
+import { EmptyState, ErrorState, focusRow, InlineErrorBanner, SkeletonList, SplitPane, TextField, useMediaQuery } from "@/ui";
 import { inShortcutScope, matchShortcut, SEARCH_SHORTCUT, selectionKey } from "@/ui/keys";
 import { useShortcuts } from "@/ui/shortcuts";
 import { BulkActions } from "./BulkActions";
+import { DetailSheet, LoadMore } from "./listParts";
 import { categoryUsage, lookups } from "./rowModel";
 import { TransactionDetail } from "./TransactionDetail";
 import { TransactionFilters } from "./TransactionFilters";
@@ -211,16 +212,6 @@ export function TransactionsScreen() {
   );
 }
 
-/** Below 1200px the detail is a sheet: a right drawer from 640px, a bottom sheet on phones. */
-function DetailSheet({ id, usage, onClose }: { id: string; usage: ReadonlyMap<string, number>; onClose: () => void }) {
-  const t = useTransaction(id).data;
-  return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={t?.merchant ?? "Transaction"} variant="panel">
-      <TransactionDetail id={id} usage={usage} onClose={onClose} inSheet />
-    </Sheet>
-  );
-}
-
 /** Search box; `/` focuses it. Typing applies after a short pause (Android: 300ms). */
 function SearchField({ value, onSearch }: { value: string; onSearch: (q: string) => void }) {
   const [text, setText] = useState(value);
@@ -261,30 +252,6 @@ function SearchField({ value, onSearch }: { value: string; onSearch: (q: string)
         }, v ? SEARCH_DEBOUNCE_MS : 0);
       }}
     />
-  );
-}
-
-/** Infinite scroll: loads the next page when the end of the list comes into view. */
-function LoadMore({ hasMore, loading, onMore }: { hasMore: boolean; loading: boolean; onMore: () => void }) {
-  const sentinel = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = sentinel.current;
-    if (!el || !hasMore || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) onMore();
-    }, { rootMargin: "400px 0px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [hasMore, onMore]);
-  if (!hasMore) return null;
-  return (
-    <div ref={sentinel} className={styles.loadMore} role="status">
-      {loading ? (
-        <>
-          <Spinner /> Loading more
-        </>
-      ) : null}
-    </div>
   );
 }
 

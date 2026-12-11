@@ -1,0 +1,919 @@
+{
+  "title": "Year in review",
+  "backLabel": "Back to Overview",
+  "loadingLabel": "Loading year",
+  "years": [
+    {
+      "case": "this year",
+      "today": "2026-11-28",
+      "year": {
+        "year": 2026,
+        "months": [
+          {
+            "month": "2026-01",
+            "totalSpentCents": 238104
+          },
+          {
+            "month": "2026-02",
+            "totalSpentCents": 197360
+          },
+          {
+            "month": "2026-03",
+            "totalSpentCents": 226915
+          },
+          {
+            "month": "2026-04",
+            "totalSpentCents": 210448
+          },
+          {
+            "month": "2026-05",
+            "totalSpentCents": 283072
+          },
+          {
+            "month": "2026-06",
+            "totalSpentCents": 254687
+          },
+          {
+            "month": "2026-07",
+            "totalSpentCents": 341250
+          },
+          {
+            "month": "2026-08",
+            "totalSpentCents": 296533
+          },
+          {
+            "month": "2026-09",
+            "totalSpentCents": 219874
+          },
+          {
+            "month": "2026-10",
+            "totalSpentCents": 258012
+          },
+          {
+            "month": "2026-11",
+            "totalSpentCents": 221936
+          },
+          {
+            "month": "2026-12",
+            "totalSpentCents": 0
+          }
+        ],
+        "totalSpentCents": 2748191,
+        "firstYear": 2025
+      },
+      "heading": "Spent in 2026 so far",
+      "total": "$27,481.91",
+      "emptyText": null,
+      "months": [
+        {
+          "month": "2026-01",
+          "name": "January",
+          "amount": "$2,381",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "January 2026, $2,381.04 spent"
+        },
+        {
+          "month": "2026-02",
+          "name": "February",
+          "amount": "$1,974",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "February 2026, $1,973.60 spent"
+        },
+        {
+          "month": "2026-03",
+          "name": "March",
+          "amount": "$2,269",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "March 2026, $2,269.15 spent"
+        },
+        {
+          "month": "2026-04",
+          "name": "April",
+          "amount": "$2,104",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "April 2026, $2,104.48 spent"
+        },
+        {
+          "month": "2026-05",
+          "name": "May",
+          "amount": "$2,831",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "May 2026, $2,830.72 spent"
+        },
+        {
+          "month": "2026-06",
+          "name": "June",
+          "amount": "$2,547",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "June 2026, $2,546.87 spent"
+        },
+        {
+          "month": "2026-07",
+          "name": "July",
+          "amount": "$3,413",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "July 2026, $3,412.50 spent"
+        },
+        {
+          "month": "2026-08",
+          "name": "August",
+          "amount": "$2,965",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "August 2026, $2,965.33 spent"
+        },
+        {
+          "month": "2026-09",
+          "name": "September",
+          "amount": "$2,199",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "September 2026, $2,198.74 spent"
+        },
+        {
+          "month": "2026-10",
+          "name": "October",
+          "amount": "$2,580",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "October 2026, $2,580.12 spent"
+        },
+        {
+          "month": "2026-11",
+          "name": "November",
+          "amount": "$2,219",
+          "note": "so far",
+          "canOpen": true,
+          "accessibilityText": "November 2026, $2,219.36 spent so far"
+        },
+        {
+          "month": "2026-12",
+          "name": "December",
+          "amount": null,
+          "note": null,
+          "canOpen": false,
+          "accessibilityText": "December 2026, not started yet"
+        }
+      ]
+    },
+    {
+      "case": "a past year",
+      "today": "2026-11-28",
+      "year": {
+        "year": 2025,
+        "months": [
+          {
+            "month": "2025-01",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2025-02",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2025-03",
+            "totalSpentCents": 148215
+          },
+          {
+            "month": "2025-04",
+            "totalSpentCents": 231940
+          },
+          {
+            "month": "2025-05",
+            "totalSpentCents": 205577
+          },
+          {
+            "month": "2025-06",
+            "totalSpentCents": 264308
+          },
+          {
+            "month": "2025-07",
+            "totalSpentCents": 318862
+          },
+          {
+            "month": "2025-08",
+            "totalSpentCents": 279145
+          },
+          {
+            "month": "2025-09",
+            "totalSpentCents": 222690
+          },
+          {
+            "month": "2025-10",
+            "totalSpentCents": 240033
+          },
+          {
+            "month": "2025-11",
+            "totalSpentCents": 251918
+          },
+          {
+            "month": "2025-12",
+            "totalSpentCents": 402756
+          }
+        ],
+        "totalSpentCents": 2565444,
+        "firstYear": 2025
+      },
+      "heading": "Spent in 2025",
+      "total": "$25,654.44",
+      "emptyText": null,
+      "months": [
+        {
+          "month": "2025-01",
+          "name": "January",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "January 2025, $0.00 spent"
+        },
+        {
+          "month": "2025-02",
+          "name": "February",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "February 2025, $0.00 spent"
+        },
+        {
+          "month": "2025-03",
+          "name": "March",
+          "amount": "$1,482",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "March 2025, $1,482.15 spent"
+        },
+        {
+          "month": "2025-04",
+          "name": "April",
+          "amount": "$2,319",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "April 2025, $2,319.40 spent"
+        },
+        {
+          "month": "2025-05",
+          "name": "May",
+          "amount": "$2,056",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "May 2025, $2,055.77 spent"
+        },
+        {
+          "month": "2025-06",
+          "name": "June",
+          "amount": "$2,643",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "June 2025, $2,643.08 spent"
+        },
+        {
+          "month": "2025-07",
+          "name": "July",
+          "amount": "$3,189",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "July 2025, $3,188.62 spent"
+        },
+        {
+          "month": "2025-08",
+          "name": "August",
+          "amount": "$2,791",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "August 2025, $2,791.45 spent"
+        },
+        {
+          "month": "2025-09",
+          "name": "September",
+          "amount": "$2,227",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "September 2025, $2,226.90 spent"
+        },
+        {
+          "month": "2025-10",
+          "name": "October",
+          "amount": "$2,400",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "October 2025, $2,400.33 spent"
+        },
+        {
+          "month": "2025-11",
+          "name": "November",
+          "amount": "$2,519",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "November 2025, $2,519.18 spent"
+        },
+        {
+          "month": "2025-12",
+          "name": "December",
+          "amount": "$4,028",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "December 2025, $4,027.56 spent"
+        }
+      ]
+    },
+    {
+      "case": "nothing spent",
+      "today": "2026-11-28",
+      "year": {
+        "year": 2024,
+        "months": [
+          {
+            "month": "2024-01",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2024-02",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2024-03",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2024-04",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2024-05",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2024-06",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2024-07",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2024-08",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2024-09",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2024-10",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2024-11",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2024-12",
+            "totalSpentCents": 0
+          }
+        ],
+        "totalSpentCents": 0,
+        "firstYear": 2025
+      },
+      "heading": "Spent in 2024",
+      "total": "$0.00",
+      "emptyText": "No spending in 2024.",
+      "months": [
+        {
+          "month": "2024-01",
+          "name": "January",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "January 2024, $0.00 spent"
+        },
+        {
+          "month": "2024-02",
+          "name": "February",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "February 2024, $0.00 spent"
+        },
+        {
+          "month": "2024-03",
+          "name": "March",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "March 2024, $0.00 spent"
+        },
+        {
+          "month": "2024-04",
+          "name": "April",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "April 2024, $0.00 spent"
+        },
+        {
+          "month": "2024-05",
+          "name": "May",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "May 2024, $0.00 spent"
+        },
+        {
+          "month": "2024-06",
+          "name": "June",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "June 2024, $0.00 spent"
+        },
+        {
+          "month": "2024-07",
+          "name": "July",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "July 2024, $0.00 spent"
+        },
+        {
+          "month": "2024-08",
+          "name": "August",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "August 2024, $0.00 spent"
+        },
+        {
+          "month": "2024-09",
+          "name": "September",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "September 2024, $0.00 spent"
+        },
+        {
+          "month": "2024-10",
+          "name": "October",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "October 2024, $0.00 spent"
+        },
+        {
+          "month": "2024-11",
+          "name": "November",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "November 2024, $0.00 spent"
+        },
+        {
+          "month": "2024-12",
+          "name": "December",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "December 2024, $0.00 spent"
+        }
+      ]
+    },
+    {
+      "case": "only a refund",
+      "today": "2026-11-28",
+      "year": {
+        "year": 2024,
+        "months": [
+          {
+            "month": "2024-01",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2024-02",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2024-03",
+            "totalSpentCents": -1250
+          },
+          {
+            "month": "2024-04",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2024-05",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2024-06",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2024-07",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2024-08",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2024-09",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2024-10",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2024-11",
+            "totalSpentCents": 0
+          },
+          {
+            "month": "2024-12",
+            "totalSpentCents": 0
+          }
+        ],
+        "totalSpentCents": -1250,
+        "firstYear": 2025
+      },
+      "heading": "Spent in 2024",
+      "total": "-$12.50",
+      "emptyText": null,
+      "months": [
+        {
+          "month": "2024-01",
+          "name": "January",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "January 2024, $0.00 spent"
+        },
+        {
+          "month": "2024-02",
+          "name": "February",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "February 2024, $0.00 spent"
+        },
+        {
+          "month": "2024-03",
+          "name": "March",
+          "amount": "-$13",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "March 2024, -$12.50 spent"
+        },
+        {
+          "month": "2024-04",
+          "name": "April",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "April 2024, $0.00 spent"
+        },
+        {
+          "month": "2024-05",
+          "name": "May",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "May 2024, $0.00 spent"
+        },
+        {
+          "month": "2024-06",
+          "name": "June",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "June 2024, $0.00 spent"
+        },
+        {
+          "month": "2024-07",
+          "name": "July",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "July 2024, $0.00 spent"
+        },
+        {
+          "month": "2024-08",
+          "name": "August",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "August 2024, $0.00 spent"
+        },
+        {
+          "month": "2024-09",
+          "name": "September",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "September 2024, $0.00 spent"
+        },
+        {
+          "month": "2024-10",
+          "name": "October",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "October 2024, $0.00 spent"
+        },
+        {
+          "month": "2024-11",
+          "name": "November",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "November 2024, $0.00 spent"
+        },
+        {
+          "month": "2024-12",
+          "name": "December",
+          "amount": "$0",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "December 2024, $0.00 spent"
+        }
+      ]
+    },
+    {
+      "case": "a future-dated purchase",
+      "today": "2026-11-28",
+      "year": {
+        "year": 2026,
+        "months": [
+          {
+            "month": "2026-01",
+            "totalSpentCents": 238104
+          },
+          {
+            "month": "2026-02",
+            "totalSpentCents": 197360
+          },
+          {
+            "month": "2026-03",
+            "totalSpentCents": 226915
+          },
+          {
+            "month": "2026-04",
+            "totalSpentCents": 210448
+          },
+          {
+            "month": "2026-05",
+            "totalSpentCents": 283072
+          },
+          {
+            "month": "2026-06",
+            "totalSpentCents": 254687
+          },
+          {
+            "month": "2026-07",
+            "totalSpentCents": 341250
+          },
+          {
+            "month": "2026-08",
+            "totalSpentCents": 296533
+          },
+          {
+            "month": "2026-09",
+            "totalSpentCents": 219874
+          },
+          {
+            "month": "2026-10",
+            "totalSpentCents": 258012
+          },
+          {
+            "month": "2026-11",
+            "totalSpentCents": 221936
+          },
+          {
+            "month": "2026-12",
+            "totalSpentCents": 5000
+          }
+        ],
+        "totalSpentCents": 2753191,
+        "firstYear": 2025
+      },
+      "heading": "Spent in 2026 so far",
+      "total": "$27,531.91",
+      "emptyText": null,
+      "months": [
+        {
+          "month": "2026-01",
+          "name": "January",
+          "amount": "$2,381",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "January 2026, $2,381.04 spent"
+        },
+        {
+          "month": "2026-02",
+          "name": "February",
+          "amount": "$1,974",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "February 2026, $1,973.60 spent"
+        },
+        {
+          "month": "2026-03",
+          "name": "March",
+          "amount": "$2,269",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "March 2026, $2,269.15 spent"
+        },
+        {
+          "month": "2026-04",
+          "name": "April",
+          "amount": "$2,104",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "April 2026, $2,104.48 spent"
+        },
+        {
+          "month": "2026-05",
+          "name": "May",
+          "amount": "$2,831",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "May 2026, $2,830.72 spent"
+        },
+        {
+          "month": "2026-06",
+          "name": "June",
+          "amount": "$2,547",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "June 2026, $2,546.87 spent"
+        },
+        {
+          "month": "2026-07",
+          "name": "July",
+          "amount": "$3,413",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "July 2026, $3,412.50 spent"
+        },
+        {
+          "month": "2026-08",
+          "name": "August",
+          "amount": "$2,965",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "August 2026, $2,965.33 spent"
+        },
+        {
+          "month": "2026-09",
+          "name": "September",
+          "amount": "$2,199",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "September 2026, $2,198.74 spent"
+        },
+        {
+          "month": "2026-10",
+          "name": "October",
+          "amount": "$2,580",
+          "note": null,
+          "canOpen": true,
+          "accessibilityText": "October 2026, $2,580.12 spent"
+        },
+        {
+          "month": "2026-11",
+          "name": "November",
+          "amount": "$2,219",
+          "note": "so far",
+          "canOpen": true,
+          "accessibilityText": "November 2026, $2,219.36 spent so far"
+        },
+        {
+          "month": "2026-12",
+          "name": "December",
+          "amount": null,
+          "note": null,
+          "canOpen": false,
+          "accessibilityText": "December 2026, not started yet"
+        }
+      ]
+    }
+  ],
+  "switchers": [
+    {
+      "year": 2026,
+      "firstYear": 2024,
+      "today": "2026-11-28",
+      "switcher": {
+        "title": "2026",
+        "previousYear": 2025,
+        "nextYear": null,
+        "previousLabel": "Previous year, 2025",
+        "nextLabel": "Next year"
+      }
+    },
+    {
+      "year": 2025,
+      "firstYear": 2024,
+      "today": "2026-11-28",
+      "switcher": {
+        "title": "2025",
+        "previousYear": 2024,
+        "nextYear": 2026,
+        "previousLabel": "Previous year, 2024",
+        "nextLabel": "Next year, 2026"
+      }
+    },
+    {
+      "year": 2024,
+      "firstYear": 2024,
+      "today": "2026-11-28",
+      "switcher": {
+        "title": "2024",
+        "previousYear": null,
+        "nextYear": 2025,
+        "previousLabel": "Previous year",
+        "nextLabel": "Next year, 2025"
+      }
+    },
+    {
+      "year": 2023,
+      "firstYear": 2024,
+      "today": "2026-11-28",
+      "switcher": {
+        "title": "2023",
+        "previousYear": null,
+        "nextYear": 2024,
+        "previousLabel": "Previous year",
+        "nextLabel": "Next year, 2024"
+      }
+    },
+    {
+      "year": 2025,
+      "firstYear": null,
+      "today": "2026-11-28",
+      "switcher": {
+        "title": "2025",
+        "previousYear": null,
+        "nextYear": 2026,
+        "previousLabel": "Previous year",
+        "nextLabel": "Next year, 2026"
+      }
+    },
+    {
+      "year": 2026,
+      "firstYear": 2026,
+      "today": "2026-11-28",
+      "switcher": {
+        "title": "2026",
+        "previousYear": null,
+        "nextYear": null,
+        "previousLabel": "Previous year",
+        "nextLabel": "Next year"
+      }
+    }
+  ],
+  "wholeDollars": [
+    {
+      "cents": 0,
+      "text": "$0"
+    },
+    {
+      "cents": 49,
+      "text": "$0"
+    },
+    {
+      "cents": 50,
+      "text": "$1"
+    },
+    {
+      "cents": -49,
+      "text": "$0"
+    },
+    {
+      "cents": -50,
+      "text": "-$1"
+    },
+    {
+      "cents": -1250,
+      "text": "-$13"
+    },
+    {
+      "cents": 221949,
+      "text": "$2,219"
+    },
+    {
+      "cents": 221950,
+      "text": "$2,220"
+    },
+    {
+      "cents": 123456789,
+      "text": "$1,234,568"
+    }
+  ]
+}

@@ -10,7 +10,7 @@ import { useSession } from "@/auth/SessionProvider";
 import { useMe } from "@/data/account";
 import { useReviewCount } from "@/data/transactions";
 import { reviewQueueCount } from "@/display";
-import { BankLogoBase, Button, Card, Icon, Kbd, SkeletonList } from "@/ui";
+import { BankLogoBase, Button, ButtonLink, Card, Icon, Kbd, SkeletonList } from "@/ui";
 import { chordText, HELP_SHORTCUT, PALETTE_SHORTCUT } from "@/ui/keys";
 import { useShortcuts } from "@/ui/shortcuts";
 import { CommandsProvider, useCommands } from "./commands";
@@ -210,5 +210,14 @@ export function PageHeader({ title, actions, fill = false }: { title: string; ac
       <h1 className={styles.pageTitle}>{title}</h1>
       {actions ? <div className={`${styles.pageActions} ${fill ? styles.fill : ""}`}>{actions}</div> : null}
     </header>
+  );
+}
+
+/** A page's way back, first in its header's actions ("Back to budgets"): its text lines up with the page's edge. */
+export function BackLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <ButtonLink href={href} variant="text" icon="ChevronLeft" className={styles.back}>
+      {children}
+    </ButtonLink>
   );
 }

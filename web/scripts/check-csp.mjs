@@ -4,7 +4,7 @@
 import { chromium } from "@playwright/test";
 
 const base = (process.argv[2] ?? "http://127.0.0.1:3200").replace(/\/$/, "");
-const PAGES = ["/", "/sign-in/", "/transactions/", "/review/", "/budgets/", "/budgets/edit/", "/categories/", "/rules/",
+const PAGES = ["/", "/sign-in/", "/transactions/", "/review/", "/budgets/", "/budgets/edit/", "/budgets/category/", "/year/", "/categories/", "/rules/",
   "/accounts/", "/retirement/", "/retirement/add/", "/transaction/split/", "/plaid/oauth/", "/no-such-page/"];
 
 const browser = await chromium.launch();

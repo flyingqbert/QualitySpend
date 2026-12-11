@@ -250,8 +250,8 @@ test.describe("overview", () => {
     expect(names).toEqual(["Checking ••0000 needs re-auth", "Spent in November", "Top categories", "Saving", "Retirement", "Bank sync status"]);
   });
 
-  test("?month= that isn't a month the picker offers falls back to this month", async ({ page }) => {
-    for (const bad of ["2026-13", "2026-00", "2026-1", "2024-11", "2027-01"]) {
+  test("?month= that isn't a month that has started falls back to this month", async ({ page }) => {
+    for (const bad of ["2026-13", "2026-00", "2026-1", "0001-01", "2027-01"]) {
       const sent = await open(page, `/?month=${bad}`);
       await expect(page.getByRole("button", { name: "Next month" })).toBeDisabled();
       expect(sent.some((s) => s.path === "/v1/overview" && s.query.get("month") !== "2026-11")).toBe(false);

@@ -2,6 +2,7 @@ import type { Account, Category, Label } from "@/data/transactions";
 import type { Txn } from "@/data/txnFilter";
 import {
   accountDisplayName,
+  categoryRowPart,
   formatMoney,
   isSplit,
   isUncategorized,
@@ -34,20 +35,22 @@ export function lookups(categories: readonly Category[] | undefined, labels: rea
 /**
  * Android's `Transaction.toRowModel`: what a row shows, plus its one accessible sentence. [opts.suggestion] (the review
  * queue): a rule's or the bank's pick reads "Suggested: Dining out" in the neutral Suggested chip, not as filed.
+ * [opts.inCategory] (one category's purchases, `toCategoryRowModel`): a split shows only its part there.
  */
-export function toRowModel(t: Txn, lk: Lookups, opts: { suggestion?: boolean } = {}): TransactionRowModel {
+export function toRowModel(t: Txn, lk: Lookups, opts: { suggestion?: boolean; inCategory?: string } = {}): TransactionRowModel {
   const split = isSplit(t);
   const suggestedId = opts.suggestion && !split ? suggestedCategoryId(t) : null;
+  const part = opts.inCategory ? categoryRowPart(t, opts.inCategory, lk.categoryName) : null;
   const m: Omit<TransactionRowModel, "accessibleName"> = {
     id: t.id,
     merchant: t.merchant,
-    amount: formatMoney(t.amountCents),
+    amount: part?.amount ?? formatMoney(t.amountCents),
     category: lk.categoryName(t.categoryId),
     suggestion: suggestedId !== null ? reviewSuggestion(lk.categoryName(suggestedId)) : null,
     uncategorized: isUncategorized(t),
     pending: t.pending,
     needsReview: t.needsReview,
-    splitCategories: split ? t.splits.map((s) => lk.categoryName(s.categoryId)).join(" · ") : null,
+    splitCategories: part ? part.partOf : split ? t.splits.map((s) => lk.categoryName(s.categoryId)).join(" · ") : null,
     splitCount: t.splits.length,
     labels: t.labelIds.flatMap((id) => lk.labelName(id) ?? []),
     paidFrom: t.paidFromGoal ? paidFromText(t.paidFromGoal) : null,

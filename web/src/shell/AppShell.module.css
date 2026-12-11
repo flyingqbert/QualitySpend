@@ -197,6 +197,9 @@
 }
 .pageTitle { font-size: var(--t-screen-title); line-height: 1.2; }
 .pageActions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+/* A text button's own padding, pulled back: on the left once the actions wrap under the title, else on the right. */
+@media (max-width: 639px) { .back { margin-inline-start: calc(-1 * var(--s-2)); } }
+@media (min-width: 640px) { .back:last-child { margin-inline-end: calc(-1 * var(--s-2)); } }
 @media (max-width: 639px) {
   /* Only once they wrap: then the group is the line's width and its buttons grow to share each line. */
   .fill > * { flex: 1 1 auto; }

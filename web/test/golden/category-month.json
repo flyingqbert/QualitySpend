@@ -1,0 +1,1602 @@
+{
+  "trackOnly": "Track only · no budget",
+  "summaries": [
+    {
+      "case": "Groceries",
+      "budget": {
+        "month": "2026-11",
+        "lines": [
+          {
+            "categoryId": "cat-groceries",
+            "categoryName": "Groceries",
+            "budgetCents": 90000,
+            "carryInCents": 0,
+            "spentCents": 74218,
+            "remainingCents": 15782,
+            "rollover": true,
+            "colorSlot": 0,
+            "status": "under",
+            "percent": 82
+          },
+          {
+            "categoryId": "cat-dining",
+            "categoryName": "Dining out",
+            "budgetCents": 35000,
+            "carryInCents": 0,
+            "spentCents": 38940,
+            "remainingCents": -3940,
+            "rollover": false,
+            "colorSlot": 1,
+            "status": "over",
+            "percent": 111
+          },
+          {
+            "categoryId": "cat-gas",
+            "categoryName": "Gas & transit",
+            "budgetCents": 25000,
+            "carryInCents": 0,
+            "spentCents": 16822,
+            "remainingCents": 8178,
+            "rollover": false,
+            "colorSlot": 5,
+            "status": "under",
+            "percent": 67
+          },
+          {
+            "categoryId": "cat-household",
+            "categoryName": "Household",
+            "budgetCents": 30000,
+            "carryInCents": 0,
+            "spentCents": 21105,
+            "remainingCents": 8895,
+            "rollover": true,
+            "colorSlot": 4,
+            "status": "under",
+            "percent": 70
+          },
+          {
+            "categoryId": "cat-kids",
+            "categoryName": "Kids & school",
+            "budgetCents": 40000,
+            "carryInCents": 0,
+            "spentCents": 28690,
+            "remainingCents": 11310,
+            "rollover": true,
+            "colorSlot": 3,
+            "status": "under",
+            "percent": 72
+          },
+          {
+            "categoryId": "cat-entertainment",
+            "categoryName": "Entertainment",
+            "budgetCents": 15000,
+            "carryInCents": 0,
+            "spentCents": 9748,
+            "remainingCents": 5252,
+            "rollover": false,
+            "colorSlot": null,
+            "status": "under",
+            "percent": 65
+          },
+          {
+            "categoryId": "cat-shopping",
+            "categoryName": "Shopping",
+            "budgetCents": 45000,
+            "carryInCents": 0,
+            "spentCents": 28914,
+            "remainingCents": 16086,
+            "rollover": false,
+            "colorSlot": 2,
+            "status": "under",
+            "percent": 64
+          }
+        ],
+        "totalBudgetCents": 280000,
+        "totalSpentCents": 221936,
+        "uncategorizedCents": 3499,
+        "spentInBudgetedCents": 218437,
+        "leftCents": 61563,
+        "percent": 78,
+        "asOf": "2026-11-28",
+        "daysLeft": 2
+      },
+      "categoryId": "cat-groceries",
+      "name": "Groceries",
+      "summary": {
+        "heading": "Spent in November 2026",
+        "daysLeft": "2 days left",
+        "spent": "$742.18",
+        "caption": "of $900",
+        "hasBudget": true,
+        "over": false,
+        "percentText": "82% of budget",
+        "status": "$157.82 left",
+        "carryIn": null,
+        "barLabel": "Groceries budget",
+        "barState": "82% of budget used, $157.82 left"
+      }
+    },
+    {
+      "case": "Dining out",
+      "budget": {
+        "month": "2026-11",
+        "lines": [
+          {
+            "categoryId": "cat-groceries",
+            "categoryName": "Groceries",
+            "budgetCents": 90000,
+            "carryInCents": 0,
+            "spentCents": 74218,
+            "remainingCents": 15782,
+            "rollover": true,
+            "colorSlot": 0,
+            "status": "under",
+            "percent": 82
+          },
+          {
+            "categoryId": "cat-dining",
+            "categoryName": "Dining out",
+            "budgetCents": 35000,
+            "carryInCents": 0,
+            "spentCents": 38940,
+            "remainingCents": -3940,
+            "rollover": false,
+            "colorSlot": 1,
+            "status": "over",
+            "percent": 111
+          },
+          {
+            "categoryId": "cat-gas",
+            "categoryName": "Gas & transit",
+            "budgetCents": 25000,
+            "carryInCents": 0,
+            "spentCents": 16822,
+            "remainingCents": 8178,
+            "rollover": false,
+            "colorSlot": 5,
+            "status": "under",
+            "percent": 67
+          },
+          {
+            "categoryId": "cat-household",
+            "categoryName": "Household",
+            "budgetCents": 30000,
+            "carryInCents": 0,
+            "spentCents": 21105,
+            "remainingCents": 8895,
+            "rollover": true,
+            "colorSlot": 4,
+            "status": "under",
+            "percent": 70
+          },
+          {
+            "categoryId": "cat-kids",
+            "categoryName": "Kids & school",
+            "budgetCents": 40000,
+            "carryInCents": 0,
+            "spentCents": 28690,
+            "remainingCents": 11310,
+            "rollover": true,
+            "colorSlot": 3,
+            "status": "under",
+            "percent": 72
+          },
+          {
+            "categoryId": "cat-entertainment",
+            "categoryName": "Entertainment",
+            "budgetCents": 15000,
+            "carryInCents": 0,
+            "spentCents": 9748,
+            "remainingCents": 5252,
+            "rollover": false,
+            "colorSlot": null,
+            "status": "under",
+            "percent": 65
+          },
+          {
+            "categoryId": "cat-shopping",
+            "categoryName": "Shopping",
+            "budgetCents": 45000,
+            "carryInCents": 0,
+            "spentCents": 28914,
+            "remainingCents": 16086,
+            "rollover": false,
+            "colorSlot": 2,
+            "status": "under",
+            "percent": 64
+          }
+        ],
+        "totalBudgetCents": 280000,
+        "totalSpentCents": 221936,
+        "uncategorizedCents": 3499,
+        "spentInBudgetedCents": 218437,
+        "leftCents": 61563,
+        "percent": 78,
+        "asOf": "2026-11-28",
+        "daysLeft": 2
+      },
+      "categoryId": "cat-dining",
+      "name": "Dining out",
+      "summary": {
+        "heading": "Spent in November 2026",
+        "daysLeft": "2 days left",
+        "spent": "$389.40",
+        "caption": "of $350",
+        "hasBudget": true,
+        "over": true,
+        "percentText": "111% of budget",
+        "status": "Over by $39.40",
+        "carryIn": null,
+        "barLabel": "Dining out budget",
+        "barState": "Over by $39.40, 111% of budget"
+      }
+    },
+    {
+      "case": "Gas & transit",
+      "budget": {
+        "month": "2026-11",
+        "lines": [
+          {
+            "categoryId": "cat-groceries",
+            "categoryName": "Groceries",
+            "budgetCents": 90000,
+            "carryInCents": 0,
+            "spentCents": 74218,
+            "remainingCents": 15782,
+            "rollover": true,
+            "colorSlot": 0,
+            "status": "under",
+            "percent": 82
+          },
+          {
+            "categoryId": "cat-dining",
+            "categoryName": "Dining out",
+            "budgetCents": 35000,
+            "carryInCents": 0,
+            "spentCents": 38940,
+            "remainingCents": -3940,
+            "rollover": false,
+            "colorSlot": 1,
+            "status": "over",
+            "percent": 111
+          },
+          {
+            "categoryId": "cat-gas",
+            "categoryName": "Gas & transit",
+            "budgetCents": 25000,
+            "carryInCents": 0,
+            "spentCents": 16822,
+            "remainingCents": 8178,
+            "rollover": false,
+            "colorSlot": 5,
+            "status": "under",
+            "percent": 67
+          },
+          {
+            "categoryId": "cat-household",
+            "categoryName": "Household",
+            "budgetCents": 30000,
+            "carryInCents": 0,
+            "spentCents": 21105,
+            "remainingCents": 8895,
+            "rollover": true,
+            "colorSlot": 4,
+            "status": "under",
+            "percent": 70
+          },
+          {
+            "categoryId": "cat-kids",
+            "categoryName": "Kids & school",
+            "budgetCents": 40000,
+            "carryInCents": 0,
+            "spentCents": 28690,
+            "remainingCents": 11310,
+            "rollover": true,
+            "colorSlot": 3,
+            "status": "under",
+            "percent": 72
+          },
+          {
+            "categoryId": "cat-entertainment",
+            "categoryName": "Entertainment",
+            "budgetCents": 15000,
+            "carryInCents": 0,
+            "spentCents": 9748,
+            "remainingCents": 5252,
+            "rollover": false,
+            "colorSlot": null,
+            "status": "under",
+            "percent": 65
+          },
+          {
+            "categoryId": "cat-shopping",
+            "categoryName": "Shopping",
+            "budgetCents": 45000,
+            "carryInCents": 0,
+            "spentCents": 28914,
+            "remainingCents": 16086,
+            "rollover": false,
+            "colorSlot": 2,
+            "status": "under",
+            "percent": 64
+          }
+        ],
+        "totalBudgetCents": 280000,
+        "totalSpentCents": 221936,
+        "uncategorizedCents": 3499,
+        "spentInBudgetedCents": 218437,
+        "leftCents": 61563,
+        "percent": 78,
+        "asOf": "2026-11-28",
+        "daysLeft": 2
+      },
+      "categoryId": "cat-gas",
+      "name": "Gas & transit",
+      "summary": {
+        "heading": "Spent in November 2026",
+        "daysLeft": "2 days left",
+        "spent": "$168.22",
+        "caption": "of $250",
+        "hasBudget": true,
+        "over": false,
+        "percentText": "67% of budget",
+        "status": "$81.78 left",
+        "carryIn": null,
+        "barLabel": "Gas & transit budget",
+        "barState": "67% of budget used, $81.78 left"
+      }
+    },
+    {
+      "case": "Household",
+      "budget": {
+        "month": "2026-11",
+        "lines": [
+          {
+            "categoryId": "cat-groceries",
+            "categoryName": "Groceries",
+            "budgetCents": 90000,
+            "carryInCents": 0,
+            "spentCents": 74218,
+            "remainingCents": 15782,
+            "rollover": true,
+            "colorSlot": 0,
+            "status": "under",
+            "percent": 82
+          },
+          {
+            "categoryId": "cat-dining",
+            "categoryName": "Dining out",
+            "budgetCents": 35000,
+            "carryInCents": 0,
+            "spentCents": 38940,
+            "remainingCents": -3940,
+            "rollover": false,
+            "colorSlot": 1,
+            "status": "over",
+            "percent": 111
+          },
+          {
+            "categoryId": "cat-gas",
+            "categoryName": "Gas & transit",
+            "budgetCents": 25000,
+            "carryInCents": 0,
+            "spentCents": 16822,
+            "remainingCents": 8178,
+            "rollover": false,
+            "colorSlot": 5,
+            "status": "under",
+            "percent": 67
+          },
+          {
+            "categoryId": "cat-household",
+            "categoryName": "Household",
+            "budgetCents": 30000,
+            "carryInCents": 0,
+            "spentCents": 21105,
+            "remainingCents": 8895,
+            "rollover": true,
+            "colorSlot": 4,
+            "status": "under",
+            "percent": 70
+          },
+          {
+            "categoryId": "cat-kids",
+            "categoryName": "Kids & school",
+            "budgetCents": 40000,
+            "carryInCents": 0,
+            "spentCents": 28690,
+            "remainingCents": 11310,
+            "rollover": true,
+            "colorSlot": 3,
+            "status": "under",
+            "percent": 72
+          },
+          {
+            "categoryId": "cat-entertainment",
+            "categoryName": "Entertainment",
+            "budgetCents": 15000,
+            "carryInCents": 0,
+            "spentCents": 9748,
+            "remainingCents": 5252,
+            "rollover": false,
+            "colorSlot": null,
+            "status": "under",
+            "percent": 65
+          },
+          {
+            "categoryId": "cat-shopping",
+            "categoryName": "Shopping",
+            "budgetCents": 45000,
+            "carryInCents": 0,
+            "spentCents": 28914,
+            "remainingCents": 16086,
+            "rollover": false,
+            "colorSlot": 2,
+            "status": "under",
+            "percent": 64
+          }
+        ],
+        "totalBudgetCents": 280000,
+        "totalSpentCents": 221936,
+        "uncategorizedCents": 3499,
+        "spentInBudgetedCents": 218437,
+        "leftCents": 61563,
+        "percent": 78,
+        "asOf": "2026-11-28",
+        "daysLeft": 2
+      },
+      "categoryId": "cat-household",
+      "name": "Household",
+      "summary": {
+        "heading": "Spent in November 2026",
+        "daysLeft": "2 days left",
+        "spent": "$211.05",
+        "caption": "of $300",
+        "hasBudget": true,
+        "over": false,
+        "percentText": "70% of budget",
+        "status": "$88.95 left",
+        "carryIn": null,
+        "barLabel": "Household budget",
+        "barState": "70% of budget used, $88.95 left"
+      }
+    },
+    {
+      "case": "Kids & school",
+      "budget": {
+        "month": "2026-11",
+        "lines": [
+          {
+            "categoryId": "cat-groceries",
+            "categoryName": "Groceries",
+            "budgetCents": 90000,
+            "carryInCents": 0,
+            "spentCents": 74218,
+            "remainingCents": 15782,
+            "rollover": true,
+            "colorSlot": 0,
+            "status": "under",
+            "percent": 82
+          },
+          {
+            "categoryId": "cat-dining",
+            "categoryName": "Dining out",
+            "budgetCents": 35000,
+            "carryInCents": 0,
+            "spentCents": 38940,
+            "remainingCents": -3940,
+            "rollover": false,
+            "colorSlot": 1,
+            "status": "over",
+            "percent": 111
+          },
+          {
+            "categoryId": "cat-gas",
+            "categoryName": "Gas & transit",
+            "budgetCents": 25000,
+            "carryInCents": 0,
+            "spentCents": 16822,
+            "remainingCents": 8178,
+            "rollover": false,
+            "colorSlot": 5,
+            "status": "under",
+            "percent": 67
+          },
+          {
+            "categoryId": "cat-household",
+            "categoryName": "Household",
+            "budgetCents": 30000,
+            "carryInCents": 0,
+            "spentCents": 21105,
+            "remainingCents": 8895,
+            "rollover": true,
+            "colorSlot": 4,
+            "status": "under",
+            "percent": 70
+          },
+          {
+            "categoryId": "cat-kids",
+            "categoryName": "Kids & school",
+            "budgetCents": 40000,
+            "carryInCents": 0,
+            "spentCents": 28690,
+            "remainingCents": 11310,
+            "rollover": true,
+            "colorSlot": 3,
+            "status": "under",
+            "percent": 72
+          },
+          {
+            "categoryId": "cat-entertainment",
+            "categoryName": "Entertainment",
+            "budgetCents": 15000,
+            "carryInCents": 0,
+            "spentCents": 9748,
+            "remainingCents": 5252,
+            "rollover": false,
+            "colorSlot": null,
+            "status": "under",
+            "percent": 65
+          },
+          {
+            "categoryId": "cat-shopping",
+            "categoryName": "Shopping",
+            "budgetCents": 45000,
+            "carryInCents": 0,
+            "spentCents": 28914,
+            "remainingCents": 16086,
+            "rollover": false,
+            "colorSlot": 2,
+            "status": "under",
+            "percent": 64
+          }
+        ],
+        "totalBudgetCents": 280000,
+        "totalSpentCents": 221936,
+        "uncategorizedCents": 3499,
+        "spentInBudgetedCents": 218437,
+        "leftCents": 61563,
+        "percent": 78,
+        "asOf": "2026-11-28",
+        "daysLeft": 2
+      },
+      "categoryId": "cat-kids",
+      "name": "Kids & school",
+      "summary": {
+        "heading": "Spent in November 2026",
+        "daysLeft": "2 days left",
+        "spent": "$286.90",
+        "caption": "of $400",
+        "hasBudget": true,
+        "over": false,
+        "percentText": "72% of budget",
+        "status": "$113.10 left",
+        "carryIn": null,
+        "barLabel": "Kids & school budget",
+        "barState": "72% of budget used, $113.10 left"
+      }
+    },
+    {
+      "case": "Entertainment",
+      "budget": {
+        "month": "2026-11",
+        "lines": [
+          {
+            "categoryId": "cat-groceries",
+            "categoryName": "Groceries",
+            "budgetCents": 90000,
+            "carryInCents": 0,
+            "spentCents": 74218,
+            "remainingCents": 15782,
+            "rollover": true,
+            "colorSlot": 0,
+            "status": "under",
+            "percent": 82
+          },
+          {
+            "categoryId": "cat-dining",
+            "categoryName": "Dining out",
+            "budgetCents": 35000,
+            "carryInCents": 0,
+            "spentCents": 38940,
+            "remainingCents": -3940,
+            "rollover": false,
+            "colorSlot": 1,
+            "status": "over",
+            "percent": 111
+          },
+          {
+            "categoryId": "cat-gas",
+            "categoryName": "Gas & transit",
+            "budgetCents": 25000,
+            "carryInCents": 0,
+            "spentCents": 16822,
+            "remainingCents": 8178,
+            "rollover": false,
+            "colorSlot": 5,
+            "status": "under",
+            "percent": 67
+          },
+          {
+            "categoryId": "cat-household",
+            "categoryName": "Household",
+            "budgetCents": 30000,
+            "carryInCents": 0,
+            "spentCents": 21105,
+            "remainingCents": 8895,
+            "rollover": true,
+            "colorSlot": 4,
+            "status": "under",
+            "percent": 70
+          },
+          {
+            "categoryId": "cat-kids",
+            "categoryName": "Kids & school",
+            "budgetCents": 40000,
+            "carryInCents": 0,
+            "spentCents": 28690,
+            "remainingCents": 11310,
+            "rollover": true,
+            "colorSlot": 3,
+            "status": "under",
+            "percent": 72
+          },
+          {
+            "categoryId": "cat-entertainment",
+            "categoryName": "Entertainment",
+            "budgetCents": 15000,
+            "carryInCents": 0,
+            "spentCents": 9748,
+            "remainingCents": 5252,
+            "rollover": false,
+            "colorSlot": null,
+            "status": "under",
+            "percent": 65
+          },
+          {
+            "categoryId": "cat-shopping",
+            "categoryName": "Shopping",
+            "budgetCents": 45000,
+            "carryInCents": 0,
+            "spentCents": 28914,
+            "remainingCents": 16086,
+            "rollover": false,
+            "colorSlot": 2,
+            "status": "under",
+            "percent": 64
+          }
+        ],
+        "totalBudgetCents": 280000,
+        "totalSpentCents": 221936,
+        "uncategorizedCents": 3499,
+        "spentInBudgetedCents": 218437,
+        "leftCents": 61563,
+        "percent": 78,
+        "asOf": "2026-11-28",
+        "daysLeft": 2
+      },
+      "categoryId": "cat-entertainment",
+      "name": "Entertainment",
+      "summary": {
+        "heading": "Spent in November 2026",
+        "daysLeft": "2 days left",
+        "spent": "$97.48",
+        "caption": "of $150",
+        "hasBudget": true,
+        "over": false,
+        "percentText": "65% of budget",
+        "status": "$52.52 left",
+        "carryIn": null,
+        "barLabel": "Entertainment budget",
+        "barState": "65% of budget used, $52.52 left"
+      }
+    },
+    {
+      "case": "Shopping",
+      "budget": {
+        "month": "2026-11",
+        "lines": [
+          {
+            "categoryId": "cat-groceries",
+            "categoryName": "Groceries",
+            "budgetCents": 90000,
+            "carryInCents": 0,
+            "spentCents": 74218,
+            "remainingCents": 15782,
+            "rollover": true,
+            "colorSlot": 0,
+            "status": "under",
+            "percent": 82
+          },
+          {
+            "categoryId": "cat-dining",
+            "categoryName": "Dining out",
+            "budgetCents": 35000,
+            "carryInCents": 0,
+            "spentCents": 38940,
+            "remainingCents": -3940,
+            "rollover": false,
+            "colorSlot": 1,
+            "status": "over",
+            "percent": 111
+          },
+          {
+            "categoryId": "cat-gas",
+            "categoryName": "Gas & transit",
+            "budgetCents": 25000,
+            "carryInCents": 0,
+            "spentCents": 16822,
+            "remainingCents": 8178,
+            "rollover": false,
+            "colorSlot": 5,
+            "status": "under",
+            "percent": 67
+          },
+          {
+            "categoryId": "cat-household",
+            "categoryName": "Household",
+            "budgetCents": 30000,
+            "carryInCents": 0,
+            "spentCents": 21105,
+            "remainingCents": 8895,
+            "rollover": true,
+            "colorSlot": 4,
+            "status": "under",
+            "percent": 70
+          },
+          {
+            "categoryId": "cat-kids",
+            "categoryName": "Kids & school",
+            "budgetCents": 40000,
+            "carryInCents": 0,
+            "spentCents": 28690,
+            "remainingCents": 11310,
+            "rollover": true,
+            "colorSlot": 3,
+            "status": "under",
+            "percent": 72
+          },
+          {
+            "categoryId": "cat-entertainment",
+            "categoryName": "Entertainment",
+            "budgetCents": 15000,
+            "carryInCents": 0,
+            "spentCents": 9748,
+            "remainingCents": 5252,
+            "rollover": false,
+            "colorSlot": null,
+            "status": "under",
+            "percent": 65
+          },
+          {
+            "categoryId": "cat-shopping",
+            "categoryName": "Shopping",
+            "budgetCents": 45000,
+            "carryInCents": 0,
+            "spentCents": 28914,
+            "remainingCents": 16086,
+            "rollover": false,
+            "colorSlot": 2,
+            "status": "under",
+            "percent": 64
+          }
+        ],
+        "totalBudgetCents": 280000,
+        "totalSpentCents": 221936,
+        "uncategorizedCents": 3499,
+        "spentInBudgetedCents": 218437,
+        "leftCents": 61563,
+        "percent": 78,
+        "asOf": "2026-11-28",
+        "daysLeft": 2
+      },
+      "categoryId": "cat-shopping",
+      "name": "Shopping",
+      "summary": {
+        "heading": "Spent in November 2026",
+        "daysLeft": "2 days left",
+        "spent": "$289.14",
+        "caption": "of $450",
+        "hasBudget": true,
+        "over": false,
+        "percentText": "64% of budget",
+        "status": "$160.86 left",
+        "carryIn": null,
+        "barLabel": "Shopping budget",
+        "barState": "64% of budget used, $160.86 left"
+      }
+    },
+    {
+      "case": "track only",
+      "budget": {
+        "month": "2026-11",
+        "lines": [
+          {
+            "categoryId": "cat-pets",
+            "categoryName": "Pets",
+            "budgetCents": null,
+            "carryInCents": 0,
+            "spentCents": 5500,
+            "remainingCents": null,
+            "rollover": false,
+            "colorSlot": 0,
+            "status": "no_budget",
+            "percent": null
+          }
+        ],
+        "totalBudgetCents": 280000,
+        "totalSpentCents": 221936,
+        "uncategorizedCents": 3499,
+        "spentInBudgetedCents": 0,
+        "leftCents": 280000,
+        "percent": 0,
+        "asOf": "2026-11-28",
+        "daysLeft": 2
+      },
+      "categoryId": "cat-pets",
+      "name": "Pets",
+      "summary": {
+        "heading": "Spent in November 2026",
+        "daysLeft": "2 days left",
+        "spent": "$55.00",
+        "caption": "Track only · no budget",
+        "hasBudget": false,
+        "over": false,
+        "percentText": "0% of budget",
+        "status": "No budget",
+        "carryIn": null,
+        "barLabel": "Pets budget",
+        "barState": "0% of budget used, No budget"
+      }
+    },
+    {
+      "case": "carried over",
+      "budget": {
+        "month": "2026-11",
+        "lines": [
+          {
+            "categoryId": "cat-pets",
+            "categoryName": "Pets",
+            "budgetCents": 10000,
+            "carryInCents": 5000,
+            "spentCents": 5500,
+            "remainingCents": 9500,
+            "rollover": true,
+            "colorSlot": 0,
+            "status": "under",
+            "percent": 37
+          }
+        ],
+        "totalBudgetCents": 280000,
+        "totalSpentCents": 221936,
+        "uncategorizedCents": 3499,
+        "spentInBudgetedCents": 5500,
+        "leftCents": 274500,
+        "percent": 2,
+        "asOf": "2026-11-28",
+        "daysLeft": 2
+      },
+      "categoryId": "cat-pets",
+      "name": "Pets",
+      "summary": {
+        "heading": "Spent in November 2026",
+        "daysLeft": "2 days left",
+        "spent": "$55.00",
+        "caption": "of $100",
+        "hasBudget": true,
+        "over": false,
+        "percentText": "37% of budget",
+        "status": "$95.00 left",
+        "carryIn": "Includes $50.00 carried over",
+        "barLabel": "Pets budget",
+        "barState": "37% of budget used, $95.00 left"
+      }
+    },
+    {
+      "case": "carried overspend",
+      "budget": {
+        "month": "2026-11",
+        "lines": [
+          {
+            "categoryId": "cat-pets",
+            "categoryName": "Pets",
+            "budgetCents": 10000,
+            "carryInCents": -2000,
+            "spentCents": 5500,
+            "remainingCents": 2500,
+            "rollover": true,
+            "colorSlot": 0,
+            "status": "under",
+            "percent": 69
+          }
+        ],
+        "totalBudgetCents": 280000,
+        "totalSpentCents": 221936,
+        "uncategorizedCents": 3499,
+        "spentInBudgetedCents": 5500,
+        "leftCents": 274500,
+        "percent": 2,
+        "asOf": "2026-11-28",
+        "daysLeft": 2
+      },
+      "categoryId": "cat-pets",
+      "name": "Pets",
+      "summary": {
+        "heading": "Spent in November 2026",
+        "daysLeft": "2 days left",
+        "spent": "$55.00",
+        "caption": "of $100",
+        "hasBudget": true,
+        "over": false,
+        "percentText": "69% of budget",
+        "status": "$25.00 left",
+        "carryIn": "Includes -$20.00 from last month's overspend",
+        "barLabel": "Pets budget",
+        "barState": "69% of budget used, $25.00 left"
+      }
+    },
+    {
+      "case": "a $0 budget",
+      "budget": {
+        "month": "2026-11",
+        "lines": [
+          {
+            "categoryId": "cat-pets",
+            "categoryName": "Pets",
+            "budgetCents": 0,
+            "carryInCents": 0,
+            "spentCents": 1200,
+            "remainingCents": -1200,
+            "rollover": false,
+            "colorSlot": 0,
+            "status": "over",
+            "percent": 100
+          }
+        ],
+        "totalBudgetCents": 280000,
+        "totalSpentCents": 221936,
+        "uncategorizedCents": 3499,
+        "spentInBudgetedCents": 1200,
+        "leftCents": 278800,
+        "percent": 0,
+        "asOf": "2026-11-28",
+        "daysLeft": 2
+      },
+      "categoryId": "cat-pets",
+      "name": "Pets",
+      "summary": {
+        "heading": "Spent in November 2026",
+        "daysLeft": "2 days left",
+        "spent": "$12.00",
+        "caption": "of $0",
+        "hasBudget": true,
+        "over": true,
+        "percentText": "100% of budget",
+        "status": "Over by $12.00",
+        "carryIn": null,
+        "barLabel": "Pets budget",
+        "barState": "Over by $12.00, 100% of budget"
+      }
+    },
+    {
+      "case": "a refund",
+      "budget": {
+        "month": "2026-11",
+        "lines": [
+          {
+            "categoryId": "cat-pets",
+            "categoryName": "Pets",
+            "budgetCents": 10000,
+            "carryInCents": 0,
+            "spentCents": -1200,
+            "remainingCents": 11200,
+            "rollover": false,
+            "colorSlot": 0,
+            "status": "under",
+            "percent": -12
+          }
+        ],
+        "totalBudgetCents": 280000,
+        "totalSpentCents": 221936,
+        "uncategorizedCents": 3499,
+        "spentInBudgetedCents": -1200,
+        "leftCents": 281200,
+        "percent": 0,
+        "asOf": "2026-11-28",
+        "daysLeft": 2
+      },
+      "categoryId": "cat-pets",
+      "name": "Pets",
+      "summary": {
+        "heading": "Spent in November 2026",
+        "daysLeft": "2 days left",
+        "spent": "-$12.00",
+        "caption": "of $100",
+        "hasBudget": true,
+        "over": false,
+        "percentText": "-12% of budget",
+        "status": "$112.00 left",
+        "carryIn": null,
+        "barLabel": "Pets budget",
+        "barState": "-12% of budget used, $112.00 left"
+      }
+    },
+    {
+      "case": "the last day",
+      "budget": {
+        "month": "2026-11",
+        "lines": [
+          {
+            "categoryId": "cat-groceries",
+            "categoryName": "Groceries",
+            "budgetCents": 90000,
+            "carryInCents": 0,
+            "spentCents": 74218,
+            "remainingCents": 15782,
+            "rollover": true,
+            "colorSlot": 0,
+            "status": "under",
+            "percent": 82
+          },
+          {
+            "categoryId": "cat-dining",
+            "categoryName": "Dining out",
+            "budgetCents": 35000,
+            "carryInCents": 0,
+            "spentCents": 38940,
+            "remainingCents": -3940,
+            "rollover": false,
+            "colorSlot": 1,
+            "status": "over",
+            "percent": 111
+          },
+          {
+            "categoryId": "cat-gas",
+            "categoryName": "Gas & transit",
+            "budgetCents": 25000,
+            "carryInCents": 0,
+            "spentCents": 16822,
+            "remainingCents": 8178,
+            "rollover": false,
+            "colorSlot": 5,
+            "status": "under",
+            "percent": 67
+          },
+          {
+            "categoryId": "cat-household",
+            "categoryName": "Household",
+            "budgetCents": 30000,
+            "carryInCents": 0,
+            "spentCents": 21105,
+            "remainingCents": 8895,
+            "rollover": true,
+            "colorSlot": 4,
+            "status": "under",
+            "percent": 70
+          },
+          {
+            "categoryId": "cat-kids",
+            "categoryName": "Kids & school",
+            "budgetCents": 40000,
+            "carryInCents": 0,
+            "spentCents": 28690,
+            "remainingCents": 11310,
+            "rollover": true,
+            "colorSlot": 3,
+            "status": "under",
+            "percent": 72
+          },
+          {
+            "categoryId": "cat-entertainment",
+            "categoryName": "Entertainment",
+            "budgetCents": 15000,
+            "carryInCents": 0,
+            "spentCents": 9748,
+            "remainingCents": 5252,
+            "rollover": false,
+            "colorSlot": null,
+            "status": "under",
+            "percent": 65
+          },
+          {
+            "categoryId": "cat-shopping",
+            "categoryName": "Shopping",
+            "budgetCents": 45000,
+            "carryInCents": 0,
+            "spentCents": 28914,
+            "remainingCents": 16086,
+            "rollover": false,
+            "colorSlot": 2,
+            "status": "under",
+            "percent": 64
+          }
+        ],
+        "totalBudgetCents": 280000,
+        "totalSpentCents": 221936,
+        "uncategorizedCents": 3499,
+        "spentInBudgetedCents": 218437,
+        "leftCents": 61563,
+        "percent": 78,
+        "asOf": "2026-11-30",
+        "daysLeft": 0
+      },
+      "categoryId": "cat-dining",
+      "name": "Dining out",
+      "summary": {
+        "heading": "Spent in November 2026",
+        "daysLeft": "Last day",
+        "spent": "$389.40",
+        "caption": "of $350",
+        "hasBudget": true,
+        "over": true,
+        "percentText": "111% of budget",
+        "status": "Over by $39.40",
+        "carryIn": null,
+        "barLabel": "Dining out budget",
+        "barState": "Over by $39.40, 111% of budget"
+      }
+    },
+    {
+      "case": "a past month",
+      "budget": {
+        "month": "2026-11",
+        "lines": [
+          {
+            "categoryId": "cat-groceries",
+            "categoryName": "Groceries",
+            "budgetCents": 90000,
+            "carryInCents": 0,
+            "spentCents": 74218,
+            "remainingCents": 15782,
+            "rollover": true,
+            "colorSlot": 0,
+            "status": "under",
+            "percent": 82
+          },
+          {
+            "categoryId": "cat-dining",
+            "categoryName": "Dining out",
+            "budgetCents": 35000,
+            "carryInCents": 0,
+            "spentCents": 38940,
+            "remainingCents": -3940,
+            "rollover": false,
+            "colorSlot": 1,
+            "status": "over",
+            "percent": 111
+          },
+          {
+            "categoryId": "cat-gas",
+            "categoryName": "Gas & transit",
+            "budgetCents": 25000,
+            "carryInCents": 0,
+            "spentCents": 16822,
+            "remainingCents": 8178,
+            "rollover": false,
+            "colorSlot": 5,
+            "status": "under",
+            "percent": 67
+          },
+          {
+            "categoryId": "cat-household",
+            "categoryName": "Household",
+            "budgetCents": 30000,
+            "carryInCents": 0,
+            "spentCents": 21105,
+            "remainingCents": 8895,
+            "rollover": true,
+            "colorSlot": 4,
+            "status": "under",
+            "percent": 70
+          },
+          {
+            "categoryId": "cat-kids",
+            "categoryName": "Kids & school",
+            "budgetCents": 40000,
+            "carryInCents": 0,
+            "spentCents": 28690,
+            "remainingCents": 11310,
+            "rollover": true,
+            "colorSlot": 3,
+            "status": "under",
+            "percent": 72
+          },
+          {
+            "categoryId": "cat-entertainment",
+            "categoryName": "Entertainment",
+            "budgetCents": 15000,
+            "carryInCents": 0,
+            "spentCents": 9748,
+            "remainingCents": 5252,
+            "rollover": false,
+            "colorSlot": null,
+            "status": "under",
+            "percent": 65
+          },
+          {
+            "categoryId": "cat-shopping",
+            "categoryName": "Shopping",
+            "budgetCents": 45000,
+            "carryInCents": 0,
+            "spentCents": 28914,
+            "remainingCents": 16086,
+            "rollover": false,
+            "colorSlot": 2,
+            "status": "under",
+            "percent": 64
+          }
+        ],
+        "totalBudgetCents": 280000,
+        "totalSpentCents": 221936,
+        "uncategorizedCents": 3499,
+        "spentInBudgetedCents": 218437,
+        "leftCents": 61563,
+        "percent": 78,
+        "asOf": "2026-12-01",
+        "daysLeft": null
+      },
+      "categoryId": "cat-dining",
+      "name": "Dining out",
+      "summary": {
+        "heading": "Spent in November 2026",
+        "daysLeft": null,
+        "spent": "$389.40",
+        "caption": "of $350",
+        "hasBudget": true,
+        "over": true,
+        "percentText": "111% of budget",
+        "status": "Over by $39.40",
+        "carryIn": null,
+        "barLabel": "Dining out budget",
+        "barState": "Over by $39.40, 111% of budget"
+      }
+    },
+    {
+      "case": "no line (archived, nothing spent)",
+      "budget": {
+        "month": "2026-11",
+        "lines": [
+          {
+            "categoryId": "cat-groceries",
+            "categoryName": "Groceries",
+            "budgetCents": 90000,
+            "carryInCents": 0,
+            "spentCents": 74218,
+            "remainingCents": 15782,
+            "rollover": true,
+            "colorSlot": 0,
+            "status": "under",
+            "percent": 82
+          },
+          {
+            "categoryId": "cat-dining",
+            "categoryName": "Dining out",
+            "budgetCents": 35000,
+            "carryInCents": 0,
+            "spentCents": 38940,
+            "remainingCents": -3940,
+            "rollover": false,
+            "colorSlot": 1,
+            "status": "over",
+            "percent": 111
+          },
+          {
+            "categoryId": "cat-gas",
+            "categoryName": "Gas & transit",
+            "budgetCents": 25000,
+            "carryInCents": 0,
+            "spentCents": 16822,
+            "remainingCents": 8178,
+            "rollover": false,
+            "colorSlot": 5,
+            "status": "under",
+            "percent": 67
+          },
+          {
+            "categoryId": "cat-household",
+            "categoryName": "Household",
+            "budgetCents": 30000,
+            "carryInCents": 0,
+            "spentCents": 21105,
+            "remainingCents": 8895,
+            "rollover": true,
+            "colorSlot": 4,
+            "status": "under",
+            "percent": 70
+          },
+          {
+            "categoryId": "cat-kids",
+            "categoryName": "Kids & school",
+            "budgetCents": 40000,
+            "carryInCents": 0,
+            "spentCents": 28690,
+            "remainingCents": 11310,
+            "rollover": true,
+            "colorSlot": 3,
+            "status": "under",
+            "percent": 72
+          },
+          {
+            "categoryId": "cat-entertainment",
+            "categoryName": "Entertainment",
+            "budgetCents": 15000,
+            "carryInCents": 0,
+            "spentCents": 9748,
+            "remainingCents": 5252,
+            "rollover": false,
+            "colorSlot": null,
+            "status": "under",
+            "percent": 65
+          },
+          {
+            "categoryId": "cat-shopping",
+            "categoryName": "Shopping",
+            "budgetCents": 45000,
+            "carryInCents": 0,
+            "spentCents": 28914,
+            "remainingCents": 16086,
+            "rollover": false,
+            "colorSlot": 2,
+            "status": "under",
+            "percent": 64
+          }
+        ],
+        "totalBudgetCents": 280000,
+        "totalSpentCents": 221936,
+        "uncategorizedCents": 3499,
+        "spentInBudgetedCents": 218437,
+        "leftCents": 61563,
+        "percent": 78,
+        "asOf": "2026-11-28",
+        "daysLeft": 2
+      },
+      "categoryId": "cat-gone",
+      "name": "Old",
+      "summary": {
+        "heading": "Spent in November 2026",
+        "daysLeft": "2 days left",
+        "spent": "$0.00",
+        "caption": "Track only · no budget",
+        "hasBudget": false,
+        "over": false,
+        "percentText": "0% of budget",
+        "status": "No budget",
+        "carryIn": null,
+        "barLabel": "Old budget",
+        "barState": "0% of budget used, No budget"
+      }
+    }
+  ],
+  "rows": [
+    {
+      "transaction": {
+        "id": "txn-chipotle",
+        "accountId": "acc-bcu-4417",
+        "date": "2026-11-27",
+        "merchant": "Chipotle",
+        "amountCents": 2385,
+        "pending": false,
+        "categoryId": "cat-dining",
+        "categorySource": "plaid",
+        "plaidCategory": "FOOD_AND_DRINK_FAST_FOOD",
+        "excluded": false,
+        "needsReview": true,
+        "note": null,
+        "labelIds": [],
+        "splits": [],
+        "paidFromGoal": null,
+        "ruleId": null
+      },
+      "categoryId": "cat-dining",
+      "amountInCents": 2385,
+      "amount": "$23.85",
+      "splitCategories": null
+    },
+    {
+      "transaction": {
+        "id": "txn-target",
+        "accountId": "acc-bcu-4417",
+        "date": "2026-11-26",
+        "merchant": "Target",
+        "amountCents": 6419,
+        "pending": false,
+        "categoryId": "cat-household",
+        "categorySource": "manual",
+        "plaidCategory": "GENERAL_MERCHANDISE_SUPERSTORES",
+        "excluded": false,
+        "needsReview": false,
+        "note": null,
+        "labelIds": [
+          "label-kids"
+        ],
+        "splits": [
+          {
+            "categoryId": "cat-household",
+            "amountCents": 3820
+          },
+          {
+            "categoryId": "cat-kids",
+            "amountCents": 2599
+          }
+        ],
+        "paidFromGoal": null,
+        "ruleId": null
+      },
+      "categoryId": "cat-household",
+      "amountInCents": 3820,
+      "amount": "$38.20",
+      "splitCategories": "Part of $64.19 · rest in Kids & school"
+    },
+    {
+      "transaction": {
+        "id": "txn-target",
+        "accountId": "acc-bcu-4417",
+        "date": "2026-11-26",
+        "merchant": "Target",
+        "amountCents": 6419,
+        "pending": false,
+        "categoryId": "cat-household",
+        "categorySource": "manual",
+        "plaidCategory": "GENERAL_MERCHANDISE_SUPERSTORES",
+        "excluded": false,
+        "needsReview": false,
+        "note": null,
+        "labelIds": [
+          "label-kids"
+        ],
+        "splits": [
+          {
+            "categoryId": "cat-household",
+            "amountCents": 3820
+          },
+          {
+            "categoryId": "cat-kids",
+            "amountCents": 2599
+          }
+        ],
+        "paidFromGoal": null,
+        "ruleId": null
+      },
+      "categoryId": "cat-kids",
+      "amountInCents": 2599,
+      "amount": "$25.99",
+      "splitCategories": "Part of $64.19 · rest in Household"
+    },
+    {
+      "transaction": {
+        "id": "txn-twice",
+        "accountId": "acc-bcu-4417",
+        "date": "2026-11-26",
+        "merchant": "Target",
+        "amountCents": 6419,
+        "pending": false,
+        "categoryId": "cat-household",
+        "categorySource": "manual",
+        "plaidCategory": "GENERAL_MERCHANDISE_SUPERSTORES",
+        "excluded": false,
+        "needsReview": false,
+        "note": null,
+        "labelIds": [
+          "label-kids"
+        ],
+        "splits": [
+          {
+            "categoryId": "cat-kids",
+            "amountCents": 1000
+          },
+          {
+            "categoryId": "cat-household",
+            "amountCents": 4419
+          },
+          {
+            "categoryId": "cat-kids",
+            "amountCents": 1000
+          }
+        ],
+        "paidFromGoal": null,
+        "ruleId": null
+      },
+      "categoryId": "cat-kids",
+      "amountInCents": 2000,
+      "amount": "$20.00",
+      "splitCategories": "Part of $64.19 · rest in Household"
+    },
+    {
+      "transaction": {
+        "id": "txn-all",
+        "accountId": "acc-bcu-4417",
+        "date": "2026-11-26",
+        "merchant": "Target",
+        "amountCents": 6419,
+        "pending": false,
+        "categoryId": "cat-household",
+        "categorySource": "manual",
+        "plaidCategory": "GENERAL_MERCHANDISE_SUPERSTORES",
+        "excluded": false,
+        "needsReview": false,
+        "note": null,
+        "labelIds": [
+          "label-kids"
+        ],
+        "splits": [
+          {
+            "categoryId": "cat-kids",
+            "amountCents": 6000
+          },
+          {
+            "categoryId": "cat-kids",
+            "amountCents": 419
+          }
+        ],
+        "paidFromGoal": null,
+        "ruleId": null
+      },
+      "categoryId": "cat-kids",
+      "amountInCents": 6419,
+      "amount": "$64.19",
+      "splitCategories": "Kids & school · Kids & school"
+    },
+    {
+      "transaction": {
+        "id": "txn-three",
+        "accountId": "acc-bcu-4417",
+        "date": "2026-11-26",
+        "merchant": "Target",
+        "amountCents": 6419,
+        "pending": false,
+        "categoryId": "cat-household",
+        "categorySource": "manual",
+        "plaidCategory": "GENERAL_MERCHANDISE_SUPERSTORES",
+        "excluded": false,
+        "needsReview": false,
+        "note": null,
+        "labelIds": [
+          "label-kids"
+        ],
+        "splits": [
+          {
+            "categoryId": "cat-kids",
+            "amountCents": 1000
+          },
+          {
+            "categoryId": "cat-household",
+            "amountCents": 4419
+          },
+          {
+            "categoryId": "cat-gas",
+            "amountCents": 1000
+          }
+        ],
+        "paidFromGoal": null,
+        "ruleId": null
+      },
+      "categoryId": "cat-kids",
+      "amountInCents": 1000,
+      "amount": "$10.00",
+      "splitCategories": "Part of $64.19 · rest in Household, Gas & transit"
+    }
+  ],
+  "empty": [
+    {
+      "month": "2026-10",
+      "today": "2026-11-28",
+      "name": "Dining out",
+      "title": "No purchases",
+      "body": "Nothing in Dining out for October 2026."
+    },
+    {
+      "month": "2026-11",
+      "today": "2026-11-28",
+      "name": "Dining out",
+      "title": "No purchases yet",
+      "body": "Nothing in Dining out for November 2026."
+    },
+    {
+      "month": "2026-12",
+      "today": "2026-11-28",
+      "name": "Dining out",
+      "title": "No purchases yet",
+      "body": "Nothing in Dining out for December 2026."
+    }
+  ]
+}

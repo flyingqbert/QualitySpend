@@ -91,7 +91,7 @@ for (const mode of MODES) {
     });
 
     test("the category panel with the month override (desktop)", async ({ page }, info) => {
-      test.skip(info.project.name === "phone", "Below 1024px a row opens Transactions, as on Android (no panel).");
+      test.skip(info.project.name === "phone", "Below 1024px a row opens the category's month, as on Android (no panel).");
       await open(page, "/budgets/?category=cat-dining", mode);
       const panel = page.getByRole("complementary", { name: "Dining out budget" });
       await expect(panel.getByRole("textbox", { name: "November budget" })).toHaveValue("350.00");
@@ -100,7 +100,7 @@ for (const mode of MODES) {
     });
 
     test("the category panel with a November-only budget (desktop)", async ({ page }, info) => {
-      test.skip(info.project.name === "phone", "Below 1024px a row opens Transactions, as on Android (no panel).");
+      test.skip(info.project.name === "phone", "Below 1024px a row opens the category's month, as on Android (no panel).");
       await open(page, "/budgets/?category=cat-dining", mode);
       const panel = page.getByRole("complementary", { name: "Dining out budget" });
       const field = panel.getByRole("textbox", { name: "November budget" });
@@ -371,11 +371,11 @@ test.describe("budgets", () => {
     await expect(page.getByRole("button", { name: "About the colors" })).toBeFocused();
   });
 
-  test("phone: a row opens that category's transactions, as on Android", async ({ page }, info) => {
+  test("phone: a row opens that category's month, as on Android", async ({ page }, info) => {
     test.skip(info.project.name !== "phone", "Desktop rows open the panel.");
     await open(page, "/budgets/");
     await page.getByRole("link", { name: line("cat-dining").accessibilityText }).click();
-    await expect(page).toHaveURL(/\/transactions\/\?month=2026-11&category=cat-dining$/);
+    await expect(page).toHaveURL(/\/budgets\/category\/\?month=2026-11&category=cat-dining$/);
   });
 
   test("month override: Enter saves November only; Restore puts $350 back", async ({ page }, info) => {
