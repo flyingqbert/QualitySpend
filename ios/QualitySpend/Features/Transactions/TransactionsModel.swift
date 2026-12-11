@@ -239,12 +239,17 @@ final class TransactionsModel {
     func markReviewed(_ id: String, reviewed: Bool = true) {
         let merchant = paged.items.first { $0.id == id }?.merchant
             ?? transactions.reviewQueue.value.items.first { $0.id == id }?.merchant ?? ""
-        Task { [weak self, transactions] in
-            guard let r = try? await transactions.markReviewed(id: id, reviewed: reviewed), let self else { return }
+        Self.markReviewed(id, merchant: merchant, reviewed: reviewed, in: transactions, toasts: toasts)
+    }
+
+    /// Marks reviewed and says so, with Undo (here and in a category's month).
+    static func markReviewed(_ id: String, merchant: String, reviewed: Bool = true, in transactions: TransactionsRepository, toasts: ToastCenter) {
+        Task {
+            guard let r = try? await transactions.markReviewed(id: id, reviewed: reviewed) else { return }
             switch onEnum(of: r) {
-            case .err(let e): self.toasts.show(e.error.writeMessage)
+            case .err(let e): toasts.show(e.error.writeMessage)
             case .ok where reviewed:
-                self.toasts.show("\(merchant) marked reviewed.", undo: { [weak self] in self?.markReviewed(id, reviewed: false) })
+                toasts.show("\(merchant) marked reviewed.", undo: { markReviewed(id, merchant: merchant, reviewed: false, in: transactions, toasts: toasts) })
             case .ok: break
             }
         }

@@ -165,7 +165,7 @@ private struct FilterChips: View {
     }
 }
 
-/// Day groups of rows; asks for the next page when the end comes into view.
+/// The whole list: what's stale, the review intro, then the days.
 private struct TransactionList: View {
     let state: TransactionsUiState
     let actions: TransactionsActions
@@ -176,37 +176,57 @@ private struct TransactionList: View {
             if state.reviewing {
                 HelperText(text: "New or uncategorized. Open one to confirm its category (the next one opens after it), or swipe left to mark it reviewed.")
             }
-            ForEach(state.groups, id: \.header) { group in
-                VStack(alignment: .leading, spacing: QsSpacing.s) {
-                    SectionHeader(text: group.header)
-                    QsListCard {
-                        ForEach(Array(group.rows.enumerated()), id: \.element.id) { i, row in
-                            SwipeableRow(row: row, onMarkReviewed: { actions.markReviewed(row.id) })
-                            if i < group.rows.count - 1 { QsDivider() }
-                        }
-                    }
-                }
-                .onAppear {
-                    if group.header == state.groups.last?.header, !state.endReached, !state.loadingMore { actions.loadMore() }
-                }
-            }
-            if state.loadingMore {
-                ProgressView().tint(QsColors.accent).frame(maxWidth: .infinity).padding(QsSpacing.s).accessibilityLabel("Loading more")
-            }
+            TransactionDays(
+                groups: state.groups, endReached: state.endReached, loadingMore: state.loadingMore,
+                onMarkReviewed: actions.markReviewed, onLoadMore: actions.loadMore
+            )
         }
         .animation(.easeOut(duration: 0.2), value: state.groups.map(\.rows.count))
+    }
+}
+
+/// Day groups of rows inside a lazy stack (Transactions and a category's month); asks for the next page when the end
+/// comes into view.
+struct TransactionDays: View {
+    let groups: [TransactionDayRows]
+    let endReached: Bool
+    let loadingMore: Bool
+    /// Needs-review rows open as part of the queue (Mark reviewed then advances to the next one).
+    var reviewQueue = true
+    let onMarkReviewed: (String) -> Void
+    let onLoadMore: () -> Void
+
+    var body: some View {
+        ForEach(groups, id: \.header) { group in
+            VStack(alignment: .leading, spacing: QsSpacing.s) {
+                SectionHeader(text: group.header)
+                QsListCard {
+                    ForEach(Array(group.rows.enumerated()), id: \.element.id) { i, row in
+                        SwipeableRow(row: row, reviewQueue: reviewQueue, onMarkReviewed: { onMarkReviewed(row.id) })
+                        if i < group.rows.count - 1 { QsDivider() }
+                    }
+                }
+            }
+            .onAppear {
+                if group.header == groups.last?.header, !endReached, !loadingMore { onLoadMore() }
+            }
+        }
+        if loadingMore {
+            ProgressView().tint(QsColors.accent).frame(maxWidth: .infinity).padding(QsSpacing.s).accessibilityLabel("Loading more")
+        }
     }
 }
 
 /// A row that opens its detail; needs-review rows also swipe left to mark reviewed (and offer it as a VoiceOver action).
 struct SwipeableRow: View {
     let row: TransactionRowModel
+    var reviewQueue = true
     let onMarkReviewed: () -> Void
     @State private var offset: CGFloat = 0
     private static let threshold: CGFloat = 120
 
     var body: some View {
-        let link = NavigationLink(value: TransactionRoute(id: row.id, fromReview: row.needsReview)) {
+        let link = NavigationLink(value: TransactionRoute(id: row.id, fromReview: reviewQueue && row.needsReview)) {
             TransactionRow(model: row, onTap: nil, showsChevron: true)
         }
         .buttonStyle(QsPressStyle())

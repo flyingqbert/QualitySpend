@@ -9,6 +9,8 @@ final class AppContainer {
     let auth: AuthManager
     let toasts = ToastCenter()
     let router = AppRouter()
+    /// Overview's and a category's graph, from one saved choice.
+    let graphs: SpendingGraphChoice
     private(set) var repos: SharedRepositories
     private(set) var session: SessionController
     private(set) var shell: AppShellModel
@@ -20,6 +22,7 @@ final class AppContainer {
     private init(prefs: AppPreferences, auth: AuthManager, baseUrl: String, fake: FakeBackend?) {
         self.prefs = prefs
         self.auth = auth
+        graphs = SpendingGraphChoice(prefs: prefs)
         self.baseUrl = baseUrl
         if let fake {
             IosKoinKt.startQualitySpendFake(backend: fake)

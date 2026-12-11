@@ -155,6 +155,12 @@ final class BudgetsModel {
         update { $0.view = view }
     }
 
+    /// Overview's "See all budgets" (Spending, on its month) or "All goals" (Saving): wins over the side shown last.
+    func open(_ r: BudgetsRequest) {
+        show(r.view)
+        if let m = r.month, !m.isEqual(month) { go(to: m) }
+    }
+
     /// A piece of the spending bar: select it (its rows stay, the rest fade), or clear it when tapped again.
     func selectSegment(_ key: String?) { update { $0.selectedSegment = $0.selectedSegment == key ? nil : key } }
 
@@ -162,6 +168,4 @@ final class BudgetsModel {
     func closeColorsInfo() { update { $0.colorsInfoOpen = false } }
 
     func reviewUncategorized() { router.openTransactions(TransactionsRequest(view: .needsReview)) }
-
-    func openCategory(_ id: String) { router.openTransactions(TransactionsRequest(view: .all, categoryId: id, month: month)) }
 }

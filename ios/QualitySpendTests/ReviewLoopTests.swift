@@ -148,6 +148,8 @@ func waitUntil(timeout: TimeInterval = 3, _ condition: @MainActor () -> Bool, fi
     }
 }
 
+func ym(_ year: Int32, _ month: Int32) -> Kotlinx_datetimeYearMonth { Kotlinx_datetimeYearMonth(year: year, month: month) }
+
 /// I3: Overview against FakeBackend (sample November 2026, a re-auth bank).
 @MainActor
 final class OverviewTests: XCTestCase {
@@ -211,6 +213,32 @@ final class OverviewTests: XCTestCase {
         let october = try XCTUnwrap(model.state.monthOptions.first { $0.title == "October 2026" })
         model.pickMonth(october.month)
         XCTAssertNil(model.state.spendingChart, "nothing spent: nothing to draw")
+    }
+
+    func testSeeAllBudgetsOpensSpendingOnTheMonthShownWithNothingPushed() throws {
+        app.prefs.budgetsView = "bills"
+        app.router.budgetsPath.append(BudgetsDestination.manageCategories)
+        model.pickMonth(ym(2026, 10))
+        model.openBudgets()
+        XCTAssertEqual(app.router.tab, .budgets)
+        XCTAssertTrue(app.router.budgetsPath.isEmpty)
+        let r = try XCTUnwrap(app.router.budgetsRequest)
+        XCTAssertEqual(r.view, .spending)
+        XCTAssertEqual(r.month, ym(2026, 10))
+        // "All goals" still opens Saving, on whatever month Budgets shows.
+        model.openSaving()
+        XCTAssertEqual(app.router.budgetsRequest?.view, .saving)
+        XCTAssertNil(app.router.budgetsRequest?.month)
+    }
+
+    func testAMonthOnYearInReviewComesBackToOverviewOnIt() async throws {
+        model.pickMonth(ym(2025, 12))
+        model.openYear()
+        XCTAssertEqual(model.destination, .yearInReview(2025))
+        model.showMonth(ym(2025, 4))
+        XCTAssertNil(model.destination)
+        XCTAssertEqual(model.state.monthTitle, "April 2025")
+        try await waitUntil { self.model.state.summary?.monthName == "April" }
     }
 
     func testPickingAMonthLoadsIt() async throws {

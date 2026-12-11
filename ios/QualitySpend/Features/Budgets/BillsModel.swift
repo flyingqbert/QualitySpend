@@ -87,10 +87,25 @@ final class BillsModel {
         balanceDraft = nil
         balanceError = false
         monthTask?.cancel()
+        watch(m)
+        Task { [repo] in _ = try? await repo.refresh(month: m) }
+    }
+
+    /// Budgets went off screen (another tab, or a screen pushed on it).
+    func stop() {
+        monthTask?.cancel()
+        monthTask = nil
+    }
+
+    /// Budgets is back on screen on the same month: watch it again (an edit meanwhile may have changed it).
+    func resume() {
+        if let month, monthTask == nil { watch(month) }
+    }
+
+    private func watch(_ m: Kotlinx_datetimeYearMonth) {
         let flow = repo.month(month: m)
         source = flow.value
         remap()
-        Task { [repo] in _ = try? await repo.refresh(month: m) }
         monthTask = Task { [weak self] in
             await flow.observe { [weak self] in
                 self?.source = $0
@@ -98,8 +113,6 @@ final class BillsModel {
             }
         }
     }
-
-    func stop() { monthTask?.cancel() }
 
     private var isPast: Bool {
         guard let month else { return false }

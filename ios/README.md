@@ -31,8 +31,9 @@ Snapshots: `QualitySpendSnapshotTests/__Snapshots__/`, light / dark / Dynamic Ty
 | `QualitySpend/App` | `@main`, `AppContainer` (wiring: prefs, auth, Koin start, repositories, toasts), `AppRoot` (sign-in gate), `MainTabs`, `AppShellModel` (badges) |
 | `QualitySpend/Core/Auth` | `AuthManager` (state; `TokenSource` is the shared `AuthProvider`), `FirebaseAuthGateway`, `SessionController` |
 | `QualitySpend/Core/Settings` | `AppConfig` (Info.plist build settings), `AppPreferences` (UserDefaults) |
-| `QualitySpend/Core/Shared` | Swift helpers over SKIE (`SkieSwiftStateFlow.observe`, `AppError.endsSession`) |
+| `QualitySpend/Core/Shared` | Swift helpers over SKIE (`SkieSwiftStateFlow.observe`, `AppError.endsSession`); `Observers` (tasks that live as long as a pushed screen's model) |
 | `QualitySpend/DesignSystem` | `Theme` (QsColors, QsType, spacing/radii, QsIcon), `Components`, `Catalog` |
+| `QualitySpend/Features/Common` | Pieces two features share (`SpentGraph`, its gear, picker and saved choice) |
 | `QualitySpend/Features/<Name>` | `XModel` (`@Observable`, `@MainActor`) + stateless `XScreen(state:onAction:)` + sheets |
 
 Screens follow Android's pattern (`android/ARCHITECTURE.md` › How a screen is built): repositories → model →

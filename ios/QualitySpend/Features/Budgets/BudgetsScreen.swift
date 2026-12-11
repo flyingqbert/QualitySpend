@@ -5,6 +5,8 @@ import SwiftUI
 enum BudgetsDestination: Hashable {
     case editBudgets
     case manageCategories
+    /// A category row: that category's purchases for the shown month.
+    case category(id: String, month: Kotlinx_datetimeYearMonth)
 }
 
 /// The Budgets tab: owns its model for as long as the tab lives.
@@ -13,27 +15,24 @@ struct BudgetsRoute: View {
     @State private var model: BudgetsModel?
     @State private var bills: BillsModel?
     @State private var goals: GoalsModel?
-    @State private var destination: BudgetsDestination?
 
     var body: some View {
         Group {
             if let model, let bills, let goals {
                 BudgetsContentView(
-                    state: model.state, actions: .init(model, open: { destination = $0 }),
+                    state: model.state, actions: .init(model, open: { app.router.budgetsPath.append($0) }),
                     bills: AnyView(BillsContentView(state: bills.state, actions: .init(bills))),
                     saving: AnyView(SavingSection(state: goals.state, model: goals))
                 )
                     .task { await model.run() }
                     .task { await goals.run() }
                     .goalSheets(goals)
-                    // Overview's "All goals" opens the Saving side.
-                    .onChange(of: app.router.budgetsRequest, initial: true) { _, view in
-                        guard let view else { return }
-                        app.router.budgetsRequest = nil
-                        model.show(view)
-                    }
+                    // Overview's "See all budgets" and "All goals" open their side.
+                    .onChange(of: app.router.budgetsRequest, initial: true) { consumeRequest(model) }
+                    .onAppear { consumeRequest(model) }
                     // Bills follows the month switcher.
                     .onChange(of: model.state.monthTitle, initial: true) { if let m = model.state.month { bills.setMonth(m) } }
+                    .onAppear { bills.resume() }
                     .onDisappear { bills.stop() }
                     .sheet(isPresented: Binding(get: { bills.state.sheet != nil }, set: { if !$0 { bills.closeSheet() } })) {
                         if let sheet = bills.state.sheet { BillSheetView(sheet: sheet, state: bills.state, model: bills) }
@@ -41,12 +40,15 @@ struct BudgetsRoute: View {
                     .sheet(isPresented: Binding(get: { model.state.colorsInfoOpen }, set: { if !$0 { model.closeColorsInfo() } })) {
                         ColorsInfoSheet(onClose: model.closeColorsInfo)
                     }
-                    .navigationDestination(item: $destination) { d in
+                    .navigationDestination(for: BudgetsDestination.self) { d in
                         switch d {
                         case .editBudgets: BudgetEditRoute(month: model.month)
                         case .manageCategories: ManageCategoriesRoute()
+                        case let .category(id, month): CategoryTransactionsRoute(categoryId: id, month: month)
                         }
                     }
+                    .navigationDestination(for: TransactionRoute.self) { TransactionDetailRoute(id: $0.id, fromReview: $0.fromReview) }
+                    .navigationDestination(for: SplitRoute.self) { SplitRouteView(id: $0.id) }
             } else {
                 Color.clear
             }
@@ -56,6 +58,12 @@ struct BudgetsRoute: View {
             if bills == nil { bills = BillsModel(app: app) }
             if goals == nil { goals = GoalsModel(app: app) }
         }
+    }
+
+    private func consumeRequest(_ model: BudgetsModel) {
+        guard let r = app.router.budgetsRequest else { return }
+        app.router.budgetsRequest = nil
+        model.open(r)
     }
 }
 
@@ -83,7 +91,7 @@ struct BudgetsActions {
         selectSegment = m.selectSegment
         openColorsInfo = m.openColorsInfo
         reviewUncategorized = m.reviewUncategorized
-        openCategory = m.openCategory
+        openCategory = { open(.category(id: $0, month: m.month)) }
         editBudgets = { open(.editBudgets) }
         manageCategories = { open(.manageCategories) }
     }
@@ -188,26 +196,6 @@ struct MonthSwitcher: View {
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .combine)
             StepButton(icon: .chevronRight, label: "Next month, \(state.nextTitle)", enabled: state.canGoNext, action: actions.nextMonth)
-        }
-    }
-
-    private struct StepButton: View {
-        let icon: QsIcon
-        let label: String
-        let enabled: Bool
-        let action: () -> Void
-
-        var body: some View {
-            Button(action: action) {
-                QsIconView(icon, size: 22)
-                    .foregroundStyle(enabled ? QsColors.ink : QsColors.hairline)
-                    .frame(width: QsSpacing.touchTarget + 8, height: QsSpacing.touchTarget + 8)
-                    .background(QsColors.surface, in: RoundedRectangle(cornerRadius: QsRadius.control))
-                    .overlay { RoundedRectangle(cornerRadius: QsRadius.control).strokeBorder(QsColors.hairline) }
-            }
-            .buttonStyle(QsPressStyle())
-            .disabled(!enabled)
-            .accessibilityLabel(label)
         }
     }
 }

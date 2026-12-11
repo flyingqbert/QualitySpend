@@ -64,13 +64,28 @@ final class BudgetsTests: XCTestCase {
         XCTAssertEqual(BudgetsModel(app: app).state.view, .bills)
     }
 
-    func testCategoryRowOpensItsTransactionsForTheMonth() async throws {
+    func testCategoryRowPushesItsMonthAndStaysOnBudgets() async throws {
         let m = try await budgets()
-        let id = try XCTUnwrap(m.state.content?.lines.first?.categoryId)
-        m.openCategory(id)
-        XCTAssertEqual(app.router.tab, .transactions)
-        XCTAssertEqual(app.router.transactionsRequest?.categoryId, id)
-        XCTAssertEqual(app.router.transactionsRequest?.month.map { Formatters.shared.monthShort(ym: $0) }, "Nov 2026")
+        m.prevMonth()
+        app.router.tab = .budgets
+        var pushed: [BudgetsDestination] = []
+        BudgetsActions(m, open: { pushed.append($0) }).openCategory("cat-x")
+        XCTAssertEqual(pushed, [.category(id: "cat-x", month: ym(2026, 10))])
+        XCTAssertEqual(app.router.tab, .budgets)
+        XCTAssertNil(app.router.transactionsRequest)
+        XCTAssertEqual(m.state.monthTitle, "October 2026", "back shows the same month")
+    }
+
+    func testARequestWinsOverTheSideAndMonthShownLast() async throws {
+        let m = try await budgets()
+        m.show(.bills)
+        m.open(BudgetsRequest(view: .spending, month: ym(2026, 9)))
+        XCTAssertEqual(m.state.view, .spending)
+        XCTAssertEqual(m.state.monthTitle, "September 2026")
+        // "All goals" has no month: the side changes, the month stays.
+        m.open(BudgetsRequest(view: .saving))
+        XCTAssertEqual(m.state.view, .saving)
+        XCTAssertEqual(m.state.monthTitle, "September 2026")
     }
 
     // MARK: Edit budgets
@@ -163,6 +178,23 @@ final class BudgetsTests: XCTestCase {
         m.saveBalance()
         try await waitUntil { m.state.content?.balanceBefore == "$5,000.00" }
         XCTAssertNotNil(m.state.content?.left)
+    }
+
+    func testComingBackToBudgetsShowsWhatChangedMeanwhile() async throws {
+        let m = try await bills()
+        m.stop()
+        let other = try await bills()
+        other.editBalance("5000")
+        other.saveBalance()
+        try await waitUntil { other.state.content?.balanceBefore == "$5,000.00" }
+        XCTAssertNotEqual(m.state.content?.balanceBefore, "$5,000.00")
+
+        m.resume()
+        try await waitUntil { m.state.content?.balanceBefore == "$5,000.00" }
+        // And it keeps watching.
+        other.editBalance("6000")
+        other.saveBalance()
+        try await waitUntil { m.state.content?.balanceBefore == "$6,000.00" }
     }
 
     func testPastMonthsAreLockedUntilTappedOpen() async throws {

@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 @preconcurrency import Shared
 
 /// Where another screen sends Transactions (Overview's "3 need review" and its category rows).
@@ -6,6 +6,16 @@ struct TransactionsRequest: Equatable {
     let id = UUID()
     var view: TxnView = .all
     var categoryId: String?
+    var month: Kotlinx_datetimeYearMonth?
+
+    static func == (a: Self, b: Self) -> Bool { a.id == b.id }
+}
+
+/// Where Overview sends Budgets: a side, whatever was shown last, and (See all budgets) its month.
+struct BudgetsRequest: Equatable {
+    let id = UUID()
+    var view: BudgetsView
+    /// Nil: the month Budgets is on.
     var month: Kotlinx_datetimeYearMonth?
 
     static func == (a: Self, b: Self) -> Bool { a.id == b.id }
@@ -24,8 +34,10 @@ final class AppRouter {
     /// Read and cleared by the Transactions tab.
     var transactionsRequest: TransactionsRequest?
 
-    /// The side of Budgets to show next (Overview's "All goals"); read and cleared by the Budgets tab.
-    var budgetsRequest: BudgetsView?
+    /// What Budgets shows next; read and cleared by the Budgets tab.
+    var budgetsRequest: BudgetsRequest?
+    /// The screens pushed on the Budgets tab; a request starts from none.
+    var budgetsPath = NavigationPath()
 
     /// The Join a family sheet is open (code from an invite link, or nil to type or scan one).
     var joinFamily: JoinFamilyRequest?
@@ -37,6 +49,7 @@ final class AppRouter {
 
     func familyLeftOrJoined() {
         familyChanges += 1
+        budgetsPath = NavigationPath()
         tab = .overview
     }
 
@@ -47,8 +60,10 @@ final class AppRouter {
         return true
     }
 
-    func openBudgets(_ view: BudgetsView) {
-        budgetsRequest = view
+    /// Budgets on `view` (and `month`), with nothing pushed on top of it.
+    func openBudgets(_ view: BudgetsView, month: Kotlinx_datetimeYearMonth? = nil) {
+        budgetsRequest = BudgetsRequest(view: view, month: month)
+        budgetsPath = NavigationPath()
         tab = .budgets
     }
 

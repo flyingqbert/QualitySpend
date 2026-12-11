@@ -114,12 +114,20 @@ struct OverviewUiState {
 /// Overview (Android `OverviewViewModel`): `/v1/overview` for the month on screen, pull to refresh = Sync now.
 @MainActor @Observable
 final class OverviewModel {
-    private(set) var state = OverviewUiState()
+    private var content = OverviewUiState()
+    var state: OverviewUiState {
+        var s = content
+        s.spendingGraph = graphs.graph
+        return s
+    }
+    /// The screen pushed from here.
+    var destination: OverviewDestination?
 
     private let repos: SharedRepositories
     private let toasts: ToastCenter
     private let prefs: AppPreferences
     private let router: AppRouter
+    private let graphs: SpendingGraphChoice
     private let plaid: PlaidLinkController
     private var month: Kotlinx_datetimeYearMonth
     private var source: Loadable<Overview>
@@ -139,13 +147,13 @@ final class OverviewModel {
         toasts = app.toasts
         prefs = app.prefs
         router = app.router
+        graphs = app.graphs
         plaid = app.plaid
         let m = app.repos.clock.currentMonth()
         month = m
         source = app.repos.overview.overview(month: m).value
         me = app.repos.session.me.value.value
         retirement = app.repos.retirement.retirement.value.value
-        local.spendingGraph = prefs.spendingGraph
         local.banksExpanded = prefs.banksExpanded(BanksScreen.overview.id)
         remap()
     }
@@ -186,8 +194,8 @@ final class OverviewModel {
     }
 
     private func remap() {
-        state = OverviewUiState.map(source: source, month: month, today: repos.clock.today(), now: repos.clock.now(), me: me, goals: goals, local: local)
-        state.retirement = RetirementCardState.of(retirement, today: repos.clock.today(), hideBalances: prefs.hideBalances, peeking: peeking)
+        content = OverviewUiState.map(source: source, month: month, today: repos.clock.today(), now: repos.clock.now(), me: me, goals: goals, local: local)
+        content.retirement = RetirementCardState.of(retirement, today: repos.clock.today(), hideBalances: prefs.hideBalances, peeking: peeking)
     }
 
     // MARK: Hide balances (the Retirement card)
@@ -244,17 +252,23 @@ final class OverviewModel {
         observeMonth(refresh: true)
     }
 
+    /// The top bar's calendar: Year in review, on the year of the month shown.
+    func openYear() { destination = .yearInReview(Int(month.year)) }
+
+    /// A month tapped on Year in review: back here, on that month.
+    func showMonth(_ m: Kotlinx_datetimeYearMonth) {
+        destination = nil
+        pickMonth(m)
+    }
+
     /// The Spent card's gear.
     func openGraphPicker() { update { $0.graphPickerOpen = true } }
     func closeGraphPicker() { update { $0.graphPickerOpen = false } }
 
-    /// Shows `graph` on the Spent card (remembered on this device) and closes the sheet.
+    /// Shows `graph` here and on a category's month (remembered on this device) and closes the sheet.
     func pickGraph(_ graph: SpendingGraph) {
-        prefs.spendingGraph = graph
-        update {
-            $0.spendingGraph = graph
-            $0.graphPickerOpen = false
-        }
+        graphs.pick(graph)
+        update { $0.graphPickerOpen = false }
     }
 
     func toggleBanks() {
@@ -271,7 +285,8 @@ final class OverviewModel {
 
     func openAccounts() { router.tab = .accounts }
     func joinFamily() { router.openJoinFamily() }
-    func openBudgets() { router.tab = .budgets }
+    /// "See all budgets": always the Spending side, on the month shown here.
+    func openBudgets() { router.openBudgets(.spending, month: month) }
     func openSaving() { router.openBudgets(.saving) }
 
     /// The Spent card's link: Transactions › Needs review for this month, or the recent sheet.

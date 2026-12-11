@@ -32,7 +32,7 @@ struct MainTabs: View {
         let shell = app.shell
         TabView(selection: Bindable(app.router).tab) {
             ForEach(AppTab.allCases, id: \.self) { tab in
-                NavigationStack { root(for: tab) }
+                stack(for: tab)
                     .tabItem { Label { Text(tab.title) } icon: { tab.icon.image } }
                     .tag(tab)
                     .badge(badge(for: tab, shell: shell))
@@ -44,6 +44,15 @@ struct MainTabs: View {
         .id(app.router.familyChanges)
         .task(id: ObjectIdentifier(shell)) { await shell.run() }
         .qsSheet(item: Bindable(app.router).joinFamily) { JoinFamilyRoute(request: $0) }
+    }
+
+    /// Budgets' path is the router's: Overview's "See all budgets" clears what's pushed there.
+    @ViewBuilder private func stack(for tab: AppTab) -> some View {
+        if tab == .budgets {
+            NavigationStack(path: Bindable(app.router).budgetsPath) { root(for: tab) }
+        } else {
+            NavigationStack { root(for: tab) }
+        }
     }
 
     @ViewBuilder private func root(for tab: AppTab) -> some View {

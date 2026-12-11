@@ -112,6 +112,8 @@ struct QsIconButton: View {
     let icon: QsIcon
     let accessibilityLabel: String
     var outlined = false
+    /// Outlined as a filled 12pt square instead of a circle, to match a dropdown button beside it (Overview's month).
+    var squared = false
     var tint: Color = QsColors.ink
     let action: () -> Void
 
@@ -119,14 +121,40 @@ struct QsIconButton: View {
         Button(action: action) {
             QsIconView(icon, size: 22)
                 .frame(width: QsSpacing.touchTarget, height: QsSpacing.touchTarget)
+                .background { if squared { RoundedRectangle(cornerRadius: QsRadius.control).fill(QsColors.surface) } }
                 .overlay {
-                    if outlined { Circle().strokeBorder(QsColors.hairline, lineWidth: 1) }
+                    if squared {
+                        RoundedRectangle(cornerRadius: QsRadius.control).strokeBorder(QsColors.hairline, lineWidth: 1)
+                    } else if outlined {
+                        Circle().strokeBorder(QsColors.hairline, lineWidth: 1)
+                    }
                 }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .foregroundStyle(tint)
         .accessibilityLabel(accessibilityLabel)
+    }
+}
+
+/// ‹ or › beside a month or year title: a 56pt outlined square; off at either end (the chevron fades to the hairline).
+struct StepButton: View {
+    let icon: QsIcon
+    let label: String
+    let enabled: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            QsIconView(icon, size: 22)
+                .foregroundStyle(enabled ? QsColors.ink : QsColors.hairline)
+                .frame(width: QsSpacing.touchTarget + 8, height: QsSpacing.touchTarget + 8)
+                .background(QsColors.surface, in: RoundedRectangle(cornerRadius: QsRadius.control))
+                .overlay { RoundedRectangle(cornerRadius: QsRadius.control).strokeBorder(QsColors.hairline) }
+        }
+        .buttonStyle(QsPressStyle())
+        .disabled(!enabled)
+        .accessibilityLabel(label)
     }
 }
 

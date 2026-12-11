@@ -7,7 +7,8 @@ CategoryOptions, TransactionFilters, SplitText), I3's to `display/OverviewRows`,
 no snapshot change. **Still to check for I5:** linking a Sandbox bank end to end from the simulator (Matt accepts Plaid's
 terms and signs in to the Sandbox bank), and a real universal join link, which needs a signing team and an associated
 domain on the `.dev` app (code, scan and link parsing work without them).
-**Parity gap since I6:** the Spent card's graph (running total, daily bars, gear; commit `9977438`) is on Android and web only.
+**Parity since I6 (2026-12-11):** the Spent card's graph, a budget row's own month (`Features/Budgets/CategoryTransactions*`),
+"See all budgets" always on Spending and Overview's month, and Year in review (`Features/YearReview`) are on iOS too.
 Next: I7a's privacy manifest and upload script, then I7b. Built on the §10 recommendations (iOS 17, XcodeGen,
 mapper move, TestFlight); say if any should change.
 
