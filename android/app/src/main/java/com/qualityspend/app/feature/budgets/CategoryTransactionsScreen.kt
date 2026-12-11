@@ -57,6 +57,8 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun CategoryTransactionsRoute(
     onBack: () -> Unit,
+    /** Opened from Overview's Top categories: back returns there, and says so. */
+    fromOverview: Boolean = false,
     onOpenTransaction: (id: String) -> Unit,
     vm: CategoryTransactionsViewModel = koinViewModel(),
 ) {
@@ -66,7 +68,7 @@ fun CategoryTransactionsRoute(
         onShown = { vm.onAction(CategoryTransactionsAction.MessageShown) },
         onUndo = { vm.onAction(CategoryTransactionsAction.Undo(it)) },
     )
-    CategoryTransactionsScreen(state, vm::onAction, onBack, onOpenTransaction)
+    CategoryTransactionsScreen(state, vm::onAction, onBack, onOpenTransaction, fromOverview = fromOverview)
     if (state.graphPickerOpen) {
         GraphPickerSheet(
             state.graph,
@@ -84,9 +86,11 @@ fun CategoryTransactionsScreen(
     onBack: () -> Unit,
     onOpenTransaction: (String) -> Unit,
     modifier: Modifier = Modifier,
+    fromOverview: Boolean = false,
 ) {
     Column(modifier.fillMaxSize()) {
-        QsTopBar(state.categoryName, onBack = onBack, backLabel = stringResource(R.string.budgets_category_back))
+        val back = if (fromOverview) R.string.budgets_category_back_overview else R.string.budgets_category_back
+        QsTopBar(state.categoryName, onBack = onBack, backLabel = stringResource(back))
         SyncRefreshBox(syncing = state.syncing, onSync = { onAction(CategoryTransactionsAction.Sync) }, modifier = Modifier.weight(1f)) {
             when {
                 state.error != null -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {

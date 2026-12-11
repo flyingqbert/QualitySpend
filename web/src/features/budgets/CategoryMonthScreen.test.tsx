@@ -147,6 +147,13 @@ describe("a category's month", () => {
     expect(screen.getByRole("link", { name: "Back to budgets" })).toHaveAttribute("href", "/budgets/?month=2026-10");
   });
 
+  it("from Overview's Top categories, back goes to Overview on the same month", async () => {
+    setup("month=2026-10&category=cat-dining&from=overview");
+    expect(await screen.findByRole("heading", { name: "No purchases" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to Overview" })).toHaveAttribute("href", "/?month=2026-10");
+    expect(screen.queryByRole("link", { name: "Back to budgets" })).toBeNull();
+  });
+
   it("a month to come: its budget, no graph or gear, nothing yet", async () => {
     setup("month=2026-12&category=cat-dining");
     expect(await screen.findByRole("heading", { name: "No purchases yet" })).toBeInTheDocument();

@@ -8,6 +8,7 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import com.qualityspend.app.feature.accounts.AccountsRoute as AccountsScreenRoute
 import com.qualityspend.app.feature.budgets.BudgetEditRoute as BudgetEditScreenRoute
 import com.qualityspend.app.feature.budgets.BudgetsRoute as BudgetsScreenRoute
@@ -63,10 +64,8 @@ fun AppNavHost(
                 onOpenRetirement = { navController.navigate(RetirementRoute) },
                 // Before setup: straight to the wizard (Cancel comes back here; Save lands on Retirement).
                 onAddRetirementPerson = { navController.navigate(AddRetirementPersonRoute) },
-                // Arguments must win over the Transactions tab's saved filters, like the review card.
-                onOpenCategory = { id, month ->
-                    navController.navigateToTab(TransactionsRoute(categoryId = id, month = month.toArg()), restore = false)
-                },
+                // A top category: its month, pushed here (back returns to Overview), as from a Budgets row.
+                onOpenCategory = { id, month -> navController.navigate(CategoryTransactionsRoute(id, month.toArg(), fromOverview = true)) },
                 onJoinFamily = onJoinFamily,
             )
         }
@@ -98,8 +97,9 @@ fun AppNavHost(
                 onOpenMonth = navController::returnToOverview,
             )
         }
-        composable<CategoryTransactionsRoute> {
+        composable<CategoryTransactionsRoute> { entry ->
             CategoryTransactionsScreenRoute(
+                fromOverview = entry.toRoute<CategoryTransactionsRoute>().fromOverview,
                 onBack = { navController.popBackStack() },
                 onOpenTransaction = { id -> navController.navigate(TransactionDetailRoute(id)) },
             )

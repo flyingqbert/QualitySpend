@@ -20,6 +20,7 @@
     <string name="budgets_track_only">Track only · no budget</string>
     <string name="budgets_show_transactions">Show %1$s transactions</string>
     <string name="budgets_category_back">Back to budgets</string>
+    <string name="budgets_category_back_overview">Back to Overview</string>
     <string name="budgets_manage_categories">Manage categories</string>
     <string name="budgets_empty_title">No budgets yet</string>
     <string name="budgets_empty_body">Give a category a monthly amount to track it here.</string>

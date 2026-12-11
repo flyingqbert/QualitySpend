@@ -294,7 +294,7 @@ test.describe("overview", () => {
     await expect(page.getByRole("link", { name: /^6 transactions need review/ })).toHaveAttribute("href", "/transactions/?month=2026-11&review=1");
     await expect(page.getByRole("link", { name: /^Dining out, \$389\.40 of \$350, over by \$39\.40/ })).toHaveAttribute(
       "href",
-      "/transactions/?month=2026-11&category=cat-dining",
+      "/budgets/category/?month=2026-11&category=cat-dining&from=overview",
     );
     await expect(page.getByRole("link", { name: /^Couch, / })).toHaveAttribute("href", "/budgets/?view=saving&goal=goal-couch");
   });

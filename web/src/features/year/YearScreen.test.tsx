@@ -171,10 +171,10 @@ describe("Overview", () => {
     expect(holder.push).toHaveBeenLastCalledWith("/?month=2025-04", { scroll: false });
   });
 
-  it("See all budgets opens Spending on the month shown; a top category still opens Transactions", async () => {
+  it("See all budgets opens Spending on the month shown; a top category opens its month, back to Overview", async () => {
     setup(<OverviewScreen />, "month=2026-10");
     // No ?view=: Budgets shows Spending.
     await waitFor(() => expect(screen.getByRole("link", { name: "See all budgets" })).toHaveAttribute("href", "/budgets/?month=2026-10"));
-    expect(screen.getByRole("link", { name: /^Dining out, / })).toHaveAttribute("href", "/transactions/?month=2026-10&category=cat-dining");
+    expect(screen.getByRole("link", { name: /^Dining out, / })).toHaveAttribute("href", "/budgets/category/?month=2026-10&category=cat-dining&from=overview");
   });
 });

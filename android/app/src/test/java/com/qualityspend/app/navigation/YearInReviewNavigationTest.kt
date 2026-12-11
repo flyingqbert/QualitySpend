@@ -11,7 +11,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.navigation.NavHostController
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import androidx.test.core.app.ApplicationProvider
 import com.qualityspend.app.RobolectricTest
 import com.qualityspend.app.di.appModule
@@ -31,9 +33,14 @@ import org.koin.core.context.stopKoin
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
-/** The real nav graph on the sample data: Overview's calendar → Year in review → a month → Overview on that month. */
+/**
+ * The real nav graph on the sample data: Overview's calendar → Year in review → a month → Overview on that month, and a
+ * top category → its month → back to Overview.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Category(RobolectricTest::class)
 @Config(sdk = [36], application = Application::class)
@@ -80,5 +87,25 @@ class YearInReviewNavigationTest {
         described("Next year, 2026").performClick()
         described("November 2026, ").performScrollTo().performClick()
         described("Month: November 2026").assertExists()
+    }
+
+    @Test fun `a top category opens its month on Overview, and back returns there`() {
+        lateinit var nav: NavHostController
+        compose.setContent {
+            QualitySpendTheme {
+                nav = rememberNavController()
+                AppNavHost(nav)
+            }
+        }
+        described("Groceries, ").performScrollTo().performClick()
+        described("Back to Overview").assertExists()
+        compose.runOnIdle {
+            val route = nav.currentBackStackEntry!!.toRoute<CategoryTransactionsRoute>()
+            assertEquals(CategoryTransactionsRoute(route.categoryId, "2026-11", fromOverview = true), route)
+            assertTrue(nav.previousBackStackEntry!!.destination.hasRoute(OverviewRoute::class))
+        }
+        described("Back to Overview").performClick()
+        described("Month: November 2026").assertExists()
+        compose.runOnIdle { assertNull(nav.previousBackStackEntry) }
     }
 }

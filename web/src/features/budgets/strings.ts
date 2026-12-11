@@ -51,6 +51,7 @@ export const BUDGETS = {
 /** One category's month; its figures' words are src/display/categoryMonth.ts (golden-tested). */
 export const CATEGORY_MONTH = {
   back: "Back to budgets",
+  backOverview: "Back to Overview",
   loading: "Loading purchases",
   details: "Transaction details",
   /** The heading until the category's name loads. */

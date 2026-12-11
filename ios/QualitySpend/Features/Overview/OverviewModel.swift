@@ -299,9 +299,8 @@ final class OverviewModel {
         }
     }
 
-    func openCategory(_ id: String) {
-        router.openTransactions(TransactionsRequest(view: .all, categoryId: id, month: month))
-    }
+    /// A top category: its month, pushed on Overview (the screen a Budgets row opens).
+    func openCategory(_ id: String) { destination = .category(id: id, month: month) }
 
     /// Plaid Link arrives on iPhone with Accounts (I5).
     func linkBank() { plaid.link() }

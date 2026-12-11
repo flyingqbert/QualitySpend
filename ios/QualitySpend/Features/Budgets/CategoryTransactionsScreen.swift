@@ -1,10 +1,11 @@
 import SwiftUI
 @preconcurrency import Shared
 
-/// One category's month, pushed from its Budgets row.
+/// One category's month, pushed from its Budgets row or, with `fromOverview`, from Overview's Top categories.
 struct CategoryTransactionsRoute: View {
     let categoryId: String
     let month: Kotlinx_datetimeYearMonth
+    var fromOverview = false
     @Environment(AppContainer.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var model: CategoryTransactionsModel?
@@ -12,7 +13,7 @@ struct CategoryTransactionsRoute: View {
     var body: some View {
         Group {
             if let model {
-                CategoryTransactionsContent(state: model.state, actions: .init(model, onBack: { dismiss() }))
+                CategoryTransactionsContent(state: model.state, actions: .init(model, onBack: { dismiss() }), fromOverview: fromOverview)
                     .sheet(isPresented: Binding(get: { model.state.graphPickerOpen }, set: { if !$0 { model.closeGraphPicker() } })) {
                         GraphPickerSheet(selected: model.state.graph, onPick: model.pickGraph, onClose: model.closeGraphPicker)
                     }
@@ -48,12 +49,16 @@ struct CategoryTransactionsActions {
 struct CategoryTransactionsContent: View {
     let state: CategoryTransactionsUiState
     var actions = CategoryTransactionsActions()
+    /// Back returns to Overview, and says so.
+    var fromOverview = false
 
     var body: some View {
         VStack(spacing: 0) {
             QsTopBar(
                 title: state.categoryName, onBack: actions.back,
-                backLabel: String(localized: "budgets_category_back", defaultValue: "Back to budgets")
+                backLabel: fromOverview
+                    ? String(localized: "budgets_category_back_overview", defaultValue: "Back to Overview")
+                    : String(localized: "budgets_category_back", defaultValue: "Back to budgets")
             )
             ScrollView {
                 Group {

@@ -25,7 +25,11 @@ struct OverviewRoute: View {
     }
 }
 
-enum OverviewDestination: Hashable { case transaction(String), retirement, addRetirementPerson, yearInReview(Int) }
+enum OverviewDestination: Hashable {
+    case transaction(String), retirement, addRetirementPerson, yearInReview(Int)
+    /// A top category: its month, as from a Budgets row (back returns here).
+    case category(id: String, month: Kotlinx_datetimeYearMonth)
+}
 
 /// m-home.
 struct OverviewScreen: View {
@@ -61,6 +65,7 @@ struct OverviewScreen: View {
                 case .retirement: RetirementRoute()
                 case .addRetirementPerson: AddRetirementPersonRoute(onSaved: { model.destination = .retirement })
                 case .yearInReview(let year): YearInReviewRoute(year: year, onOpenMonth: model.showMonth)
+                case let .category(id, month): CategoryTransactionsRoute(categoryId: id, month: month, fromOverview: true)
                 }
             }
             .onAppear { model.mask() }

@@ -53,6 +53,7 @@ import {
 } from "@/ui";
 import { localToday } from "@/data/today";
 import { monthOptions, overviewHref, overviewMonth } from "./month";
+import { categoryMonthHref } from "../budgets/categoryMonth";
 import { OVERVIEW } from "./strings";
 import styles from "./OverviewScreen.module.css";
 
@@ -262,7 +263,7 @@ function TopCategoriesCard({ data }: { data: Overview }) {
             const model: BudgetRowModel = { ...d, rollsOver: l.rollover };
             return (
               <li key={l.categoryId}>
-                <BudgetProgressRow model={model} showRollover={false} href={`/transactions/?month=${data.month}&category=${encodeURIComponent(l.categoryId)}`} />
+                <BudgetProgressRow model={model} showRollover={false} href={categoryMonthHref(data.month, l.categoryId, undefined, "overview")} />
               </li>
             );
           })}

@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBudgets, useCategoryDays } from "@/data/budgets";
 import { useAllCategories } from "@/data/categories";
@@ -9,13 +9,13 @@ import { useAccounts, useLabels, useTransactions } from "@/data/transactions";
 import { categoryEmptyBody, categoryEmptyTitle, categoryMonthSummary, spendingChart, type CategoryMonthSummary, type SpendingChartDisplay } from "@/display";
 import { BackLink, PageHeader } from "@/shell/AppShell";
 import { EmptyState, ErrorState, focusRow, InlineErrorBanner, SkeletonList, SplitPane, useMediaQuery } from "@/ui";
-import { isMonth } from "../overview/month";
+import { isMonth, overviewHref } from "../overview/month";
 import { SpentCard } from "../spent/SpentCard";
 import { DetailSheet, LoadMore } from "../transactions/listParts";
 import { categoryUsage, lookups } from "../transactions/rowModel";
 import { TransactionDetail } from "../transactions/TransactionDetail";
 import { TransactionList, type ViewHandle } from "../transactions/TransactionViews";
-import { categoryFilter } from "./categoryMonth";
+import { categoryFilter, categoryMonthHref, type CategoryMonthFrom } from "./categoryMonth";
 import { CATEGORY_MONTH } from "./strings";
 import styles from "./CategoryMonthScreen.module.css";
 
@@ -31,33 +31,43 @@ export function CategoryMonthScreen() {
   const monthParam = params.get("month");
   const month = isMonth(monthParam) ? monthParam : thisMonth;
   const categoryId = params.get("category");
-  const back = month === thisMonth ? "/budgets/" : `/budgets/?month=${month}`;
-  if (!categoryId) return <NotFound back={back} onBack={() => router.push(back)} />;
+  // Opened from Overview's Top categories: back returns there, on the same month.
+  const from: CategoryMonthFrom = params.get("from") === "overview" ? "overview" : "budgets";
+  const back: Back =
+    from === "overview"
+      ? { href: overviewHref(month, thisMonth), label: CATEGORY_MONTH.backOverview }
+      : { href: month === thisMonth ? "/budgets/" : `/budgets/?month=${month}`, label: CATEGORY_MONTH.back };
+  if (!categoryId) return <NotFound back={back} onBack={() => router.push(back.href)} />;
   // Keyed: another category or month (back / forward) never shows this one's figures while it loads.
-  return <CategoryMonth key={`${month}:${categoryId}`} month={month} categoryId={categoryId} back={back} openId={params.get("tx")} />;
+  return <CategoryMonth key={`${month}:${categoryId}`} month={month} categoryId={categoryId} from={from} back={back} openId={params.get("tx")} />;
 }
 
-function Header({ title, back }: { title: string; back: string }) {
+/** The page's way back and its words. */
+interface Back {
+  href: string;
+  label: string;
+}
+
+function Header({ title, back }: { title: string; back: Back }) {
   return (
     <PageHeader
       title={title}
-      actions={<BackLink href={back}>{CATEGORY_MONTH.back}</BackLink>}
+      actions={<BackLink href={back.href}>{back.label}</BackLink>}
     />
   );
 }
 
-function NotFound({ back, onBack }: { back: string; onBack: () => void }) {
+function NotFound({ back, onBack }: { back: Back; onBack: () => void }) {
   return (
     <>
       <Header title={CATEGORY_MONTH.untitled} back={back} />
-      <EmptyState icon="Budgets" title={CATEGORY_MONTH.notFoundTitle} body={CATEGORY_MONTH.notFoundBody} actionLabel={CATEGORY_MONTH.back} onAction={onBack} />
+      <EmptyState icon="Budgets" title={CATEGORY_MONTH.notFoundTitle} body={CATEGORY_MONTH.notFoundBody} actionLabel={back.label} onAction={onBack} />
     </>
   );
 }
 
-function CategoryMonth({ month, categoryId, back, openId }: { month: string; categoryId: string; back: string; openId: string | null }) {
+function CategoryMonth({ month, categoryId, from, back, openId }: { month: string; categoryId: string; from: CategoryMonthFrom; back: Back; openId: string | null }) {
   const router = useRouter();
-  const pathname = usePathname();
   const today = localToday();
   const split = useMediaQuery("(min-width: 1200px)");
 
@@ -84,11 +94,9 @@ function CategoryMonth({ month, categoryId, back, openId }: { month: string; cat
 
   const navigate = useCallback(
     (tx: string | null) => {
-      const next = new URLSearchParams({ month, category: categoryId });
-      if (tx) next.set("tx", tx);
-      router.replace(`${pathname}?${next}`, { scroll: false });
+      router.replace(categoryMonthHref(month, categoryId, tx ?? undefined, from), { scroll: false });
     },
-    [router, pathname, month, categoryId],
+    [router, month, categoryId, from],
   );
 
   // Closing the pane puts focus back on the row, or on the first one when the purchase left this category (the sheet
@@ -102,7 +110,7 @@ function CategoryMonth({ month, categoryId, back, openId }: { month: string; cat
     setReturnTo(null);
   }, [returnTo, openId]);
 
-  if (days.error?.kind === "not_found") return <NotFound back={back} onBack={() => router.push(back)} />;
+  if (days.error?.kind === "not_found") return <NotFound back={back} onBack={() => router.push(back.href)} />;
 
   const name = budgets.data?.lines.find((l) => l.categoryId === categoryId)?.categoryName ?? categories.data?.find((c) => c.id === categoryId)?.name ?? "";
   const retry = () => {

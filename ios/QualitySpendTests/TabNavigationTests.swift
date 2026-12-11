@@ -69,4 +69,19 @@ final class TabNavigationTests: XCTestCase {
         try await waitUntil { self.depth() == 1 }
         XCTAssertEqual(model.state.monthTitle, "March 2026")
     }
+
+    func testATopCategoryPushesItsMonthOnOverview() async throws {
+        let model = OverviewModel(app: app)
+        let goals = GoalsModel(app: app, loadOnStart: false)
+        window.rootViewController = UIHostingController(rootView: NavigationStack { OverviewScreen(model: model, goals: goals) }.environment(app))
+        try await waitUntil { self.depth() == 1 }
+        let dining = FakeQualitySpendData.companion.CAT_DINING
+        model.openCategory(dining)
+        try await waitUntil { self.depth() == 2 }
+        XCTAssertEqual(model.destination, .category(id: dining, month: model.state.month!))
+        XCTAssertNil(app.router.transactionsRequest)
+        XCTAssertEqual(app.router.tab, .overview)
+        model.destination = nil
+        try await waitUntil { self.depth() == 1 }
+    }
 }

@@ -185,11 +185,12 @@ final class OverviewTests: XCTestCase {
         XCTAssertEqual(r.month.map { Formatters.shared.monthShort(ym: $0) }, "Nov 2026")
     }
 
-    func testCategoryRowOpensItsTransactions() throws {
+    func testCategoryRowOpensItsMonthOnOverview() throws {
         let id = try XCTUnwrap(model.state.topCategories.first?.categoryId)
         model.openCategory(id)
-        XCTAssertEqual(app.router.transactionsRequest?.categoryId, id)
-        XCTAssertEqual(app.router.transactionsRequest?.view, .all)
+        XCTAssertEqual(model.destination, .category(id: id, month: try XCTUnwrap(model.state.month)))
+        XCTAssertNil(app.router.transactionsRequest)
+        XCTAssertEqual(app.router.tab, .overview)
     }
 
     func testBanksSummaryOpenIsRememberedOnThisDevice() {

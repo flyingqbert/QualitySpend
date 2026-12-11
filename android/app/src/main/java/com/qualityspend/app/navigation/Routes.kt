@@ -15,7 +15,8 @@ import kotlin.reflect.KClass
 @Serializable data object OverviewRoute
 /**
  * [needsReview] opens the list on the "Needs review" filter (Overview's review card).
- * [categoryId] + [month] ("YYYY-MM") open it filtered to one category's month (an Overview top category).
+ * [categoryId] + [month] ("YYYY-MM") open it filtered to one category's month (no caller today: Budgets rows and Overview's
+ * top categories open [CategoryTransactionsRoute]).
  */
 @Serializable data class TransactionsRoute(val needsReview: Boolean = false, val categoryId: String? = null, val month: String? = null)
 /**
@@ -31,8 +32,11 @@ import kotlin.reflect.KClass
 @Serializable data class SplitRoute(val transactionId: String)
 /** Every month of [year] with what it spent, from Overview's calendar button; a month opens Overview on it. */
 @Serializable data class YearInReviewRoute(val year: Int)
-/** One category's purchases and graph for [month] ("YYYY-MM"), from its row on Budgets. */
-@Serializable data class CategoryTransactionsRoute(val categoryId: String, val month: String)
+/**
+ * One category's purchases and graph for [month] ("YYYY-MM"), from its row on Budgets or, with [fromOverview], from
+ * Overview's Top categories (pushed on Overview, so back says "Back to Overview").
+ */
+@Serializable data class CategoryTransactionsRoute(val categoryId: String, val month: String, val fromOverview: Boolean = false)
 /** [month] is "YYYY-MM". */
 @Serializable data class BudgetEditRoute(val month: String)
 @Serializable data object RulesRoute
