@@ -1037,6 +1037,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/upcoming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recurring series with their next date, usual amount, status and section as of the client's today, the next 30 days' total and hidden merchants */
+        get: operations["getUpcoming"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/upcoming/{id}/charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A listed or hidden series' newest 6 charges (404 once it's gone) */
+        get: operations["getUpcomingByIdCharges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/upcoming/{id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Not recurring: hide the merchant from Upcoming and from new Recurring labels (idempotent) */
+        post: operations["postUpcomingByIdDismiss"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/upcoming/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bring a hidden merchant back and label its charges that came meanwhile (idempotent) */
+        post: operations["postUpcomingByIdRestore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1443,6 +1511,10 @@ export interface components {
             platform: string;
             lastActiveAt: string;
             current: boolean;
+        };
+        DismissedSeriesDto: {
+            id: string;
+            merchant: string;
         };
         ErrorResponse: {
             code: string;
@@ -2146,6 +2218,69 @@ export interface components {
             labelIds?: string[] | null;
             reviewed?: boolean | null;
             excluded?: boolean | null;
+        };
+        UpcomingDismissResult: {
+            id: string;
+            dismissed: boolean;
+        };
+        UpcomingItemDto: {
+            id: string;
+            merchant: string;
+            /** @enum {string} */
+            status: "upcoming" | "late" | "unknown";
+            /** @enum {string} */
+            section: "late" | "next30" | "later" | "unknown";
+            onCard: boolean;
+            /** @enum {string|null} */
+            cadence: "weekly" | "biweekly" | "monthly" | "quarterly" | "yearly" | null;
+            /** Format: int32 */
+            stepDays: number | null;
+            expectedOn: string | null;
+            earliest: string | null;
+            latest: string | null;
+            /** @enum {string} */
+            dateKind: "single" | "range" | "around" | "by" | "unknown";
+            dropAfter: string | null;
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            usualCents: number;
+            amountVaries: boolean;
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            minCents: number | null;
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            maxCents: number | null;
+            /** Format: int32 */
+            recentCount: number;
+            lastChargedOn: string;
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            lastCents: number;
+            lastPending: boolean;
+            /** @enum {string} */
+            source: "detected" | "labeled";
+        };
+        UpcomingListDto: {
+            today: string;
+            /** Format: int32 */
+            horizonDays: number;
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            totalCents: number;
+            totalApprox: boolean;
+            items: components["schemas"]["UpcomingItemDto"][];
+            dismissed: components["schemas"]["DismissedSeriesDto"][];
         };
         UpdateCategoryRequest: {
             name?: string | null;
@@ -5434,6 +5569,165 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransactionDto"];
+                };
+            };
+            400: components["responses"]["E400"];
+            401: components["responses"]["E401"];
+            404: components["responses"]["E404"];
+            426: components["responses"]["E426"];
+        };
+    };
+    getUpcoming: {
+        parameters: {
+            query?: {
+                /** @description The client's local date. Used when within 2 days of the server's UTC date, else the server's; the response echoes the one used. */
+                today?: string;
+            };
+            header: {
+                /** @description A random id the app makes once per install and keeps (8-128 characters). */
+                "X-Device-Id": components["parameters"]["XDeviceId"];
+                /** @description Shown in Signed-in devices, e.g. "Matt's iPhone". */
+                "X-Device-Name"?: components["parameters"]["XDeviceName"];
+                /** @description ios, android or web. */
+                "X-Device-Platform"?: components["parameters"]["XDevicePlatform"];
+                /** @description IANA zone id (America/Chicago); decides which month "now" is. */
+                "X-Time-Zone"?: components["parameters"]["XTimeZone"];
+                /** @description The app's version name (0.1.0). */
+                "X-Client-Version"?: components["parameters"]["XClientVersion"];
+                /** @description ios, android or web; with X-Client-Version, checked against that platform's minimum client version (MIN_CLIENT_VERSION_IOS/ANDROID/WEB). The server accepts any other value as "other" (never checked, never rejected); without this header and X-Device-Platform nothing is checked. */
+                "X-Client-Platform"?: components["parameters"]["XClientPlatform"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpcomingListDto"];
+                };
+            };
+            400: components["responses"]["E400"];
+            401: components["responses"]["E401"];
+            426: components["responses"]["E426"];
+        };
+    };
+    getUpcomingByIdCharges: {
+        parameters: {
+            query?: {
+                /** @description As for GET /v1/upcoming. */
+                today?: string;
+            };
+            header: {
+                /** @description A random id the app makes once per install and keeps (8-128 characters). */
+                "X-Device-Id": components["parameters"]["XDeviceId"];
+                /** @description Shown in Signed-in devices, e.g. "Matt's iPhone". */
+                "X-Device-Name"?: components["parameters"]["XDeviceName"];
+                /** @description ios, android or web. */
+                "X-Device-Platform"?: components["parameters"]["XDevicePlatform"];
+                /** @description IANA zone id (America/Chicago); decides which month "now" is. */
+                "X-Time-Zone"?: components["parameters"]["XTimeZone"];
+                /** @description The app's version name (0.1.0). */
+                "X-Client-Version"?: components["parameters"]["XClientVersion"];
+                /** @description ios, android or web; with X-Client-Version, checked against that platform's minimum client version (MIN_CLIENT_VERSION_IOS/ANDROID/WEB). The server accepts any other value as "other" (never checked, never rejected); without this header and X-Device-Platform nothing is checked. */
+                "X-Client-Platform"?: components["parameters"]["XClientPlatform"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionDto"][];
+                };
+            };
+            400: components["responses"]["E400"];
+            401: components["responses"]["E401"];
+            404: components["responses"]["E404"];
+            426: components["responses"]["E426"];
+        };
+    };
+    postUpcomingByIdDismiss: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A random id the app makes once per install and keeps (8-128 characters). */
+                "X-Device-Id": components["parameters"]["XDeviceId"];
+                /** @description Shown in Signed-in devices, e.g. "Matt's iPhone". */
+                "X-Device-Name"?: components["parameters"]["XDeviceName"];
+                /** @description ios, android or web. */
+                "X-Device-Platform"?: components["parameters"]["XDevicePlatform"];
+                /** @description IANA zone id (America/Chicago); decides which month "now" is. */
+                "X-Time-Zone"?: components["parameters"]["XTimeZone"];
+                /** @description The app's version name (0.1.0). */
+                "X-Client-Version"?: components["parameters"]["XClientVersion"];
+                /** @description ios, android or web; with X-Client-Version, checked against that platform's minimum client version (MIN_CLIENT_VERSION_IOS/ANDROID/WEB). The server accepts any other value as "other" (never checked, never rejected); without this header and X-Device-Platform nothing is checked. */
+                "X-Client-Platform"?: components["parameters"]["XClientPlatform"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpcomingDismissResult"];
+                };
+            };
+            400: components["responses"]["E400"];
+            401: components["responses"]["E401"];
+            404: components["responses"]["E404"];
+            426: components["responses"]["E426"];
+        };
+    };
+    postUpcomingByIdRestore: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A random id the app makes once per install and keeps (8-128 characters). */
+                "X-Device-Id": components["parameters"]["XDeviceId"];
+                /** @description Shown in Signed-in devices, e.g. "Matt's iPhone". */
+                "X-Device-Name"?: components["parameters"]["XDeviceName"];
+                /** @description ios, android or web. */
+                "X-Device-Platform"?: components["parameters"]["XDevicePlatform"];
+                /** @description IANA zone id (America/Chicago); decides which month "now" is. */
+                "X-Time-Zone"?: components["parameters"]["XTimeZone"];
+                /** @description The app's version name (0.1.0). */
+                "X-Client-Version"?: components["parameters"]["XClientVersion"];
+                /** @description ios, android or web; with X-Client-Version, checked against that platform's minimum client version (MIN_CLIENT_VERSION_IOS/ANDROID/WEB). The server accepts any other value as "other" (never checked, never rejected); without this header and X-Device-Platform nothing is checked. */
+                "X-Client-Platform"?: components["parameters"]["XClientPlatform"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpcomingDismissResult"];
                 };
             };
             400: components["responses"]["E400"];

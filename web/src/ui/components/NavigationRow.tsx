@@ -18,8 +18,14 @@ interface NavigationRowBase {
    * top-aligns the leading content and the chevron on the title's first line, as Android's ExpandableNavigationRow at 1.5×.
    */
   supporting?: ReactNode;
-  /** Muted value at the end ("3", "System"). */
+  /** Muted value at the end ("3", "System"). Never money: use [amount]. */
   trailing?: string;
+  /**
+   * Money the row is about ("$15.49", "about $84"; Upcoming's rows): ink and tabular like a transaction's amount,
+   * before the chevron. At large text (root font ≥ 20px) it moves under the subtitle, so the title keeps the width.
+   * Twin of Android's `NavigationRow(amount)`.
+   */
+  amount?: string;
   showChevron?: boolean;
   trailingIcon?: IconName;
   /** Action rows ("New category"): accent icon and title. */
@@ -61,7 +67,7 @@ export type NavigationRowProps = NavigationRowBase &
  * visual order ("Rules 3"). With [expanded] it is ExpandableNavigationRow's twin (see the props).
  */
 export function NavigationRow(props: NavigationRowProps) {
-  const { title, subtitle, icon, leading, supporting, trailing, showChevron = true, accent, destructive, shortcut, className, accessibilityLabel, expanded } = props;
+  const { title, subtitle, icon, leading, supporting, trailing, amount, showChevron = true, accent, destructive, shortcut, className, accessibilityLabel, expanded } = props;
   const trailingIcon = expanded === undefined ? (props.trailingIcon ?? "ChevronRight") : expanded ? "ChevronUp" : "ChevronDown";
   const tone = destructive ? styles.destructive : accent ? styles.accent : undefined;
   // A group heading only when it expands (an accordion header); otherwise the prop is ignored.
@@ -69,13 +75,15 @@ export function NavigationRow(props: NavigationRowProps) {
   // Large text with a supporting line: the leading content and the chevron sit on the title's first line.
   // A group heading at large text: its trailing count moves under the title, the chevron stays on line 1.
   const { probeRef, large } = useLargeText();
-  const probe = Boolean(supporting) || heading !== undefined;
+  const probe = Boolean(supporting) || heading !== undefined || amount !== undefined;
   const stackTrailing = heading !== undefined && large && Boolean(trailing);
+  const stackAmount = amount !== undefined && large;
   const { titleRef, wraps } = useTitleWraps(heading !== undefined);
   const classes = [
     styles.row,
     tone,
     supporting ? styles.withSupporting : null,
+    amount !== undefined ? styles.withAmount : null,
     heading !== undefined ? styles.groupHeading : null,
     (supporting || stackTrailing) && large ? styles.topAligned : null,
     stackTrailing || wraps ? styles.padEnd : null,
@@ -99,10 +107,12 @@ export function NavigationRow(props: NavigationRowProps) {
         </span>
         {supporting ? <span className={styles.supporting}>{supporting}</span> : subtitle ? <span className={styles.subtitle}>{subtitle}</span> : null}
         {stackTrailing ? <span className={styles.trailing}>{trailing}</span> : null}
+        {stackAmount ? <span className={`${styles.amount} ${styles.amountStacked} num`}>{amount}</span> : null}
       </span>
-      {(trailing && !stackTrailing) || showChevron || shortcut ? (
+      {(trailing && !stackTrailing) || (amount !== undefined && !stackAmount) || showChevron || shortcut ? (
         <span className={styles.end}>
           {trailing && !stackTrailing ? <span className={styles.trailing}>{trailing}</span> : null}
+          {amount !== undefined && !stackAmount ? <span className={`${styles.amount} num`}>{amount}</span> : null}
           {shortcut ? <Kbd>{shortcut}</Kbd> : null}
           {showChevron ? <Icon name={trailingIcon} size={18} className={styles.chevron} /> : null}
         </span>

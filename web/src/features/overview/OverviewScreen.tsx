@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
 import { familyOwnerName, useCapabilities } from "@/data/family";
 import { useOverview, useRetirement, useSyncAll, type Overview, type Retirement } from "@/data/overview";
+import { useUpcoming } from "@/data/upcoming";
 import {
   budgetLineDisplay,
   budgetSummary,
@@ -23,11 +24,14 @@ import {
   savingTotalText,
   spendingChart,
   topCategories,
+  upcomingCard,
   YEAR_REVIEW,
 } from "@/display";
 import { AccountCard } from "./AccountCard";
 import { SpentCard as MonthSpentCard } from "../spent/SpentCard";
 import { yearHref } from "../year/yearHref";
+import { UpcomingCard } from "../upcoming/UpcomingCard";
+import { UpcomingSeriesSheet, useUpcomingSeries } from "../upcoming/UpcomingSheet";
 import { isPreparing, usePlaidLink } from "@/features/plaid/PlaidLinkProvider";
 import { ACCOUNTS } from "@/features/accounts/strings";
 import { FAMILY } from "@/features/family/strings";
@@ -65,9 +69,10 @@ type Goal = Overview["goalsSummary"]["goals"][number];
 
 /**
  * Overview (PLAN §3, wireframe 1; Android `feature/overview`): `?month=` picks the month (this month by default). Every
- * Android card in Android's order: re-auth first, Spent (its link says how many need review), Top categories, Saving,
- * Retirement (directly above the account card, Matt's call), the account card. From 1024px Saving, Retirement and the
- * account card take the right column. Every number is the server's; the screen only words it.
+ * Android card in Android's order: re-auth first, Spent (its link says how many need review), Top categories, Upcoming
+ * (this month only; hidden when nothing recurs), Saving, Retirement (directly above the account card, Matt's call), the
+ * account card. From 1024px Upcoming stays under Top categories and Saving, Retirement and the account card take the
+ * right column. Every number is the server's; the screen only words it.
  */
 export function OverviewScreen() {
   const params = useSearchParams();
@@ -80,6 +85,9 @@ export function OverviewScreen() {
 
   const overview = useOverview(month);
   const retirement = useRetirement();
+  // Upcoming is about today: fetched and shown on the current month only (plan §0).
+  const upcoming = useUpcoming(month === thisMonth);
+  const series = useUpcomingSeries(upcoming.query.data);
   const sync = useSyncAll();
   const plaid = usePlaidLink();
   const toast = useToast();
@@ -125,9 +133,23 @@ export function OverviewScreen() {
     const current = data.month === thisMonth;
     const reauth = data.connections.filter((c) => c.status === "needs_reauth");
     const goals = current ? data.goalsSummary.goals : [];
+    const upcomingModel = upcomingCard(
+      current ? { value: upcoming.query.data, readError: upcoming.query.error?.readMessage ?? null } : null,
+      upcoming.today,
+      current,
+    );
     const cards = {
       spent: <SpentCard key="spent" data={data} current={current} />,
       top: <TopCategoriesCard key="top" data={data} />,
+      upcoming: upcomingModel ? (
+        <UpcomingCard
+          key="upcoming"
+          card={upcomingModel}
+          onOpen={series.open}
+          onRetry={() => void upcoming.query.refetch()}
+          retrying={upcoming.query.isFetching}
+        />
+      ) : null,
       saving: goals.length ? <SavingCard key="saving" goals={goals} total={savingTotalText(data.goalsSummary)} /> : null,
       retirement: retirement.data ? <RetirementCard key="retirement" plan={retirement.data} /> : null,
       account: (
@@ -152,6 +174,7 @@ export function OverviewScreen() {
             <div className={styles.column}>
               {cards.spent}
               {cards.top}
+              {cards.upcoming}
             </div>
             <div className={styles.column}>
               {cards.saving}
@@ -163,6 +186,7 @@ export function OverviewScreen() {
           <div className={styles.column}>
             {cards.spent}
             {cards.top}
+            {cards.upcoming}
             {cards.saving}
             {cards.retirement}
             {cards.account}
@@ -187,6 +211,7 @@ export function OverviewScreen() {
         }
       />
       {body}
+      <UpcomingSeriesSheet list={upcoming.query.data} today={upcoming.today} id={series.openId} onClose={series.close} onNotRecurring={series.notRecurring} />
     </>
   );
 }

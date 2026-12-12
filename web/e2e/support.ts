@@ -28,6 +28,8 @@ import retirementPreviews from "../test/fixtures/retirement-previews.json" with 
 import retirementGolden from "../test/golden/retirement.json" with { type: "json" };
 import rules from "../test/fixtures/rules.json" with { type: "json" };
 import page1 from "../test/fixtures/transactions.json" with { type: "json" };
+import upcomingFixture from "../test/fixtures/upcoming.json" with { type: "json" };
+import upcomingCharges from "../test/fixtures/upcoming-charges.json" with { type: "json" };
 
 /**
  * Shared by the Transactions and Review specs: a tiny in-memory backend built from :shared's November 2026 fixtures,
@@ -57,6 +59,16 @@ type Budget = components["schemas"]["BudgetMonthDto"];
 type GoalDto = components["schemas"]["SavingsGoalDto"];
 type GoalEntryDto = components["schemas"]["SavingsEntryDto"];
 type BillMonth = components["schemas"]["BillMonthDto"];
+type UpcomingListDto = components["schemas"]["UpcomingListDto"];
+type UpcomingItemDto = components["schemas"]["UpcomingItemDto"];
+/** What each sample series adds to the next 30 days (shared `FakeUpcoming`: the daycare falls in it 5 times). */
+const UPCOMING_WINDOW_CENTS: Record<string, number> = {
+  s_sampleDaycare00: 5 * 31000,
+  s_sampleNetflix00: 1549,
+  s_sampleXcel00000: 8400,
+  s_sampleATT000000: 9500,
+  s_sampleStateFarm: 61200,
+};
 /** An archived category: only `?includeArchived=true` (Manage categories) sees it. */
 export const ARCHIVED_CATEGORY: Cat = { id: "cat-pets", name: "Pets", position: 7, monthlyBudgetCents: null, rollover: false, archived: true };
 /** A month with November's budgets and nothing spent (the golden "empty" shape). */
@@ -107,6 +119,11 @@ export async function mockApi(
     me?: "owner" | "member";
     /** `GET /v1/family` to start with: Matt's (Kelly joined, Sam invited; the default), Kelly's member view, or Matt alone. */
     family?: "owner" | "member" | "solo";
+    /**
+     * `GET /v1/upcoming` to start with: the sample (Sat, Nov 28: Spotify late, Daycare tomorrow, …; Venmo and YMCA
+     * hidden) or nothing recurring (the default: Overview shows no Upcoming card). Not recurring and Bring back work.
+     */
+    upcoming?: "sample" | "empty";
     /** Answers first: a status + body, "hang" (never answers: a loading state), or undefined for the default. */
     override?: (method: string, path: string, query: URLSearchParams) => { status: number; body?: unknown } | "hang" | undefined;
   } = {},
@@ -136,6 +153,24 @@ export async function mockApi(
       ...base,
       settings: { ...base.settings, ...retirementEdits.settings },
       people: base.people.map((p) => ({ ...p, ...retirementEdits.people[p.id] })),
+    };
+  };
+  /**
+   * Upcoming, as the server would plan it for the fixture's day: hiding a series drops it (and its share of the total)
+   * and moves it to the hidden list; the card rows are picked again (at most 1 late, then Next 30 days, 4 in all).
+   */
+  const upcomingAll = structuredClone(upcomingFixture) as UpcomingListDto;
+  const upcomingHidden = new Set<string>();
+  let upcomingDismissed = options.upcoming === "sample" ? structuredClone(upcomingAll.dismissed) : [];
+  const upcomingList = (): UpcomingListDto => {
+    if (options.upcoming !== "sample") return { ...upcomingAll, items: [], totalCents: 0, totalApprox: false, dismissed: [] };
+    const shown = upcomingAll.items.filter((i) => !upcomingHidden.has(i.id));
+    const card = new Set([...shown.filter((i) => i.section === "late").slice(0, 1), ...shown.filter((i) => i.section === "next30")].slice(0, 4).map((i) => i.id));
+    return {
+      ...upcomingAll,
+      items: shown.map((i): UpcomingItemDto => ({ ...i, onCard: card.has(i.id) })),
+      totalCents: shown.reduce((t, i) => t + (UPCOMING_WINDOW_CENTS[i.id] ?? 0), 0),
+      dismissed: [...upcomingDismissed].sort((a, b) => a.merchant.toLowerCase().localeCompare(b.merchant.toLowerCase())),
     };
   };
   let deviceList = structuredClone(devices);
@@ -289,6 +324,27 @@ export async function mockApi(
       meNow = { ...structuredClone(meMember), role: "owner", familyOwnerName: null };
       family = { role: "owner", owner: { id: meNow.userId, name: meNow.displayName, email: meNow.email, isYou: true }, members: [], invites: [] };
       return json(204);
+    }
+    if (get && path === "/v1/upcoming") return json(200, upcomingList());
+    const upcomingPath = /^\/v1\/upcoming\/([^/]+)\/(charges|dismiss|restore)$/.exec(path);
+    if (upcomingPath) {
+      const [, id, what] = upcomingPath as unknown as [string, string, string];
+      const known = upcomingAll.items.some((i) => i.id === id) || upcomingDismissed.some((d) => d.id === id);
+      if (!known || options.upcoming !== "sample") return json(404, { code: "not_found", message: "Not found", field: null });
+      if (get && what === "charges") return json(200, (upcomingCharges as Record<string, unknown[]>)[id] ?? []);
+      if (req.method() === "POST" && what === "dismiss") {
+        const item = upcomingAll.items.find((i) => i.id === id);
+        if (item && !upcomingHidden.has(id)) {
+          upcomingHidden.add(id);
+          upcomingDismissed = [...upcomingDismissed.filter((d) => d.id !== id), { id, merchant: item.merchant }];
+        }
+        return json(200, { id, dismissed: true });
+      }
+      if (req.method() === "POST" && what === "restore") {
+        upcomingHidden.delete(id);
+        upcomingDismissed = upcomingDismissed.filter((d) => d.id !== id);
+        return json(200, { id, dismissed: false });
+      }
     }
     if (get && path === "/v1/retirement") return json(200, retirementPlan());
     if (req.method() === "POST" && path === "/v1/retirement/preview") {

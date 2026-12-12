@@ -6,6 +6,7 @@ describe("nav", () => {
     expect(isActive("/", "/")).toBe(true);
     expect(isActive("/accounts/", "/")).toBe(false);
     expect(isActive("/year/", "/")).toBe(true);
+    expect(isActive("/upcoming/", "/")).toBe(true);
     expect(isActive("/budgets/category/", "/budgets/")).toBe(true);
     expect(isActive("/accounts", "/accounts/")).toBe(true);
     expect(isActive("/accounts/", "/accounts/")).toBe(true);

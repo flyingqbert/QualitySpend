@@ -23,6 +23,10 @@
 .subtitle { font-size: var(--t-caption); color: var(--muted); }
 .end { display: inline-flex; align-items: center; gap: var(--s-2); margin-inline-start: auto; }
 .trailing { font-size: var(--t-caption); color: var(--muted); }
+/* Money (Upcoming's rows): ink, like a transaction row's amount; under the subtitle at large text. */
+.withAmount { position: relative; flex-wrap: nowrap; }
+.amount { font-size: var(--t-body); font-weight: 600; color: var(--ink); white-space: nowrap; }
+.amountStacked { margin-top: 2px; }
 .chevron { color: var(--muted); flex: none; }
 .accent { color: var(--accent); }
 .accent .title { font-weight: 600; }

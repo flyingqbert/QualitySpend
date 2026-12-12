@@ -465,8 +465,33 @@ security header test passes against the chosen host's config; Lighthouse JS < 25
   screenshot tolerance (Budgets' Manage categories card, goal-list hairlines, Review's Split card).
 
 
+**Upcoming expenses** (design/upcoming-expenses/plan.md phase 5; Android 9d03472, iOS 2dd3e1e are the reference).
+*As built, where the web differs from Android:*
+- Overview's Upcoming card sits under Top categories (the left column from 1024px; before Saving on narrower screens),
+  current month only, hidden when nothing recurs; Retirement stays directly above the account card. `/upcoming/` is one
+  column (720px at most) with Late, Next 30 days (its total), Later, Date unknown, "Not recurring · N" (opens in place,
+  Bring back per merchant) and the info note. Sync now in the page header stands in for pull to refresh.
+- The series is `Sheet variant="panel"`: a right-hand panel from 640px, a bottom sheet below. A charge opens
+  `/transactions/?tx=`. Not recurring closes it and shows a toast with Undo; failures toast `AppError.message`.
+- Words are `src/display/upcomingWords.ts` (port of shared `UpcomingDisplay`); the card's and page's state picks
+  (hidden, refetching placeholder, error, stale) are `upcomingViews.ts` (port of shared `UpcomingViews.kt`). Both are
+  golden-tested (`test/golden-upcoming.test.ts`); `UpcomingGolden.kt` now also exports `views` cases and
+  `fixtures/upcoming-charges.json`. Status, sections, card rows and totals are the server's.
+- `src/data/upcoming.ts` mirrors `UpcomingRepositoryImpl`: query `['overview','upcoming']` (so a sync, label or rule
+  change refetches it), sends the browser's `today`, refetches once the local date passes the list's (`useLocalToday`:
+  `visibilitychange`, focus and a midnight timer) and on focus; optimistic dismiss/restore with rollback, written one at
+  a time, a list fetched during a write dropped. Restore also refetches transactions (it relabels charges).
+- `NavigationRow` gained `amount` (ink, tabular; under the subtitle at large text), shown in the catalog.
+- e2e: `e2e/upcoming.spec.ts` on the fixture's day (Sat, Nov 28, 2026; the plan's Dec 11 is the shared word cases'
+  day): card, card with nothing due, card error, Overview with the card, page, empty, error, stale (after midnight,
+  refetch failing), panel/sheet for a varying and a late series, light/dark/150% at 1280 and 390. The mock's
+  `/v1/upcoming` defaults to nothing recurring, so the other Overview snapshots are unchanged.
+- Not built: row collapse animation (rows just leave) and the haptic; "Show details" as an action hint (rows carry the
+  shared spoken sentence as their name).
+
 Parity checklist: Sign in P0/P2 · Overview, Transactions, Detail, Review P1 · Accounts, devices, delete, dev reset P2 ·
-Budgets, Edit budgets, Bills, Categories, Split P3 · Rules, Goals, Pay from savings P4 · Retirement + wizard P5.
+Budgets, Edit budgets, Bills, Categories, Split P3 · Rules, Goals, Pay from savings P4 · Retirement + wizard P5 ·
+Upcoming expenses (card, page, series panel).
 
 ## 11. Hosting (undecided; the plan works on all three)
 

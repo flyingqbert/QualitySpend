@@ -590,7 +590,7 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   included; draft edits `withName` / `withBirth` / `withStop` / `withWithdrawalAge` / `withYears`. Add person
   (`display/RetirementWizardDisplay.kt`): `retirementWizardView(answers, settings, today)` → the step's title, content and button.
 - Upcoming (`UpcomingDisplay`; web port `upcomingWords.ts` against `web/test/golden/upcoming.json` +
-  `web/test/fixtures/upcoming.json`): **words only**, see § Upcoming below for what the server decides. `dateText(item, today,
+  `web/test/fixtures/upcoming.json`; the views below have their own web port, `upcomingViews.ts`, see § Upcoming): **words only**, see § Upcoming below for what the server decides. `dateText(item, today,
   fresh)`, `cadenceText` ("Every 2 weeks", "Every 28 days"; null without a cadence), `amountText` ("$15.49" / "about $84"),
   `subtitle(item, today, fresh, onCard)` (late: "Late · expected Dec 3" on the card, "Expected Dec 3 · Monthly" on the screen;
   unknown: "Last charged Feb 9 · labeled Recurring"), `accessibilityText` (dates spelled out, "about 84 dollars"),
@@ -897,7 +897,15 @@ Matt (born Sep 1979, stops Sep 2035) and Kelly (born Jul 1981, stops Jul 2037), 
   `upcomingSheet(list, id, localToday, charges, categoryName, labelName)` → `UpcomingSheetView?` (summary from
   `UpcomingDisplay.sheetModel`, charges as `TransactionRowModel`s, `chargesLoading` / `chargesError`); null once the
   series left the list (close the sheet). Rows are `UpcomingRowModel` (`upcomingRow`: subtitle, amount, spoken text).
-  `localToday` is the device's date (`LocalDateTicker`). The web reads the response and ports words only (`upcomingWords.ts`).
+  `localToday` is the device's date (`LocalDateTicker`). The web reads the response as-is and ports the words
+  (`upcomingWords.ts`) and these views (`web/src/display/upcomingViews.ts`: `upcomingCard`, `upcomingScreen`, `upcomingRow`;
+  its sheet picks the item and charges itself). There `UpcomingSource { value, readError }` stands in for
+  `Loadable<UpcomingList>`: the query's data (kept across a failed refetch) and the last error's `readMessage` (or null);
+  `upcomingCard(null, …)` is shared's null source. Both ports are tested against `web/test/golden/upcoming.json`:
+  `views.lists` (`sample`, `nothingDue`, `empty` as wire lists), `views.cards` / `views.screens` (each case's list,
+  offline error or none, `localToday`, current month, and shared's model; `views.errorKind` is `offline`).
+  `web/test/fixtures/upcoming-charges.json` is `GET /v1/upcoming/{id}/charges` per sample series (`FakeUpcoming.charges`
+  mapped to `TransactionDto` in `UpcomingGolden.kt`: no splits, rule or paid-from) for the e2e mock.
 - `charges(id)`: the sheet's newest 6 charges (not cached; they go into the shared transaction cache so the detail screen
   opens at once). `NotFound` once the series is gone.
 - Fake data (`FakeUpcoming`, `FakeQualitySpendData.upcoming`): the mockup's series moved to Sat, Nov 28: Spotify late

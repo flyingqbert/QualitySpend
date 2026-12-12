@@ -415,6 +415,903 @@
   },
   "dismissedMessage": "Xcel Energy won't show as upcoming.",
   "restoredMessage": "Xcel Energy is back in Upcoming.",
+  "views": {
+    "errorKind": "offline",
+    "lists": {
+      "sample": {
+        "today": "2026-11-28",
+        "horizonDays": 30,
+        "totalCents": 235649,
+        "totalApprox": true,
+        "items": [
+          {
+            "id": "s_sampleSpotify00",
+            "merchant": "Spotify",
+            "status": "late",
+            "section": "late",
+            "onCard": true,
+            "cadence": "monthly",
+            "stepDays": null,
+            "expectedOn": "2026-11-20",
+            "earliest": "2026-11-20",
+            "latest": "2026-11-20",
+            "dateKind": "single",
+            "dropAfter": "2026-12-20",
+            "usualCents": 1199,
+            "amountVaries": false,
+            "minCents": 1199,
+            "maxCents": 1199,
+            "recentCount": 6,
+            "lastChargedOn": "2026-10-20",
+            "lastCents": 1199,
+            "lastPending": false,
+            "source": "detected"
+          },
+          {
+            "id": "s_sampleDaycare00",
+            "merchant": "Little Sprouts Daycare",
+            "status": "upcoming",
+            "section": "next30",
+            "onCard": true,
+            "cadence": "weekly",
+            "stepDays": null,
+            "expectedOn": "2026-11-29",
+            "earliest": "2026-11-29",
+            "latest": "2026-11-29",
+            "dateKind": "single",
+            "dropAfter": null,
+            "usualCents": 31000,
+            "amountVaries": false,
+            "minCents": 31000,
+            "maxCents": 31000,
+            "recentCount": 6,
+            "lastChargedOn": "2026-11-22",
+            "lastCents": 31000,
+            "lastPending": false,
+            "source": "detected"
+          },
+          {
+            "id": "s_sampleNetflix00",
+            "merchant": "Netflix",
+            "status": "upcoming",
+            "section": "next30",
+            "onCard": true,
+            "cadence": "monthly",
+            "stepDays": null,
+            "expectedOn": "2026-12-01",
+            "earliest": "2026-12-01",
+            "latest": "2026-12-01",
+            "dateKind": "single",
+            "dropAfter": null,
+            "usualCents": 1549,
+            "amountVaries": false,
+            "minCents": 1549,
+            "maxCents": 1549,
+            "recentCount": 6,
+            "lastChargedOn": "2026-11-01",
+            "lastCents": 1549,
+            "lastPending": false,
+            "source": "detected"
+          },
+          {
+            "id": "s_sampleXcel00000",
+            "merchant": "Xcel Energy",
+            "status": "upcoming",
+            "section": "next30",
+            "onCard": true,
+            "cadence": "monthly",
+            "stepDays": null,
+            "expectedOn": "2026-12-04",
+            "earliest": "2026-12-03",
+            "latest": "2026-12-06",
+            "dateKind": "range",
+            "dropAfter": null,
+            "usualCents": 8400,
+            "amountVaries": true,
+            "minCents": 7140,
+            "maxCents": 9712,
+            "recentCount": 6,
+            "lastChargedOn": "2026-11-04",
+            "lastCents": 9112,
+            "lastPending": false,
+            "source": "detected"
+          },
+          {
+            "id": "s_sampleATT000000",
+            "merchant": "AT&T",
+            "status": "upcoming",
+            "section": "next30",
+            "onCard": false,
+            "cadence": "monthly",
+            "stepDays": null,
+            "expectedOn": "2026-12-09",
+            "earliest": "2026-12-03",
+            "latest": "2026-12-14",
+            "dateKind": "around",
+            "dropAfter": null,
+            "usualCents": 9500,
+            "amountVaries": false,
+            "minCents": 9500,
+            "maxCents": 9500,
+            "recentCount": 6,
+            "lastChargedOn": "2026-11-09",
+            "lastCents": 9500,
+            "lastPending": false,
+            "source": "detected"
+          },
+          {
+            "id": "s_sampleStateFarm",
+            "merchant": "State Farm",
+            "status": "upcoming",
+            "section": "next30",
+            "onCard": false,
+            "cadence": "quarterly",
+            "stepDays": null,
+            "expectedOn": "2026-12-21",
+            "earliest": "2026-12-21",
+            "latest": "2026-12-21",
+            "dateKind": "single",
+            "dropAfter": null,
+            "usualCents": 61200,
+            "amountVaries": false,
+            "minCents": 61200,
+            "maxCents": 61200,
+            "recentCount": 4,
+            "lastChargedOn": "2026-09-21",
+            "lastCents": 61200,
+            "lastPending": false,
+            "source": "detected"
+          },
+          {
+            "id": "s_sampleAmazonPri",
+            "merchant": "Amazon Prime",
+            "status": "upcoming",
+            "section": "later",
+            "onCard": false,
+            "cadence": "yearly",
+            "stepDays": null,
+            "expectedOn": "2027-02-17",
+            "earliest": "2027-02-17",
+            "latest": "2027-02-17",
+            "dateKind": "around",
+            "dropAfter": null,
+            "usualCents": 13900,
+            "amountVaries": false,
+            "minCents": 13900,
+            "maxCents": 13900,
+            "recentCount": 2,
+            "lastChargedOn": "2026-02-17",
+            "lastCents": 13900,
+            "lastPending": false,
+            "source": "detected"
+          },
+          {
+            "id": "s_sampleCostco000",
+            "merchant": "Costco Membership",
+            "status": "unknown",
+            "section": "unknown",
+            "onCard": false,
+            "cadence": null,
+            "stepDays": null,
+            "expectedOn": null,
+            "earliest": null,
+            "latest": null,
+            "dateKind": "unknown",
+            "dropAfter": null,
+            "usualCents": 6500,
+            "amountVaries": false,
+            "minCents": 6500,
+            "maxCents": 6500,
+            "recentCount": 1,
+            "lastChargedOn": "2026-02-09",
+            "lastCents": 6500,
+            "lastPending": false,
+            "source": "labeled"
+          }
+        ],
+        "dismissed": [
+          {
+            "id": "s_sampleVenmo0000",
+            "merchant": "Venmo"
+          },
+          {
+            "id": "s_sampleYmca00000",
+            "merchant": "YMCA"
+          }
+        ]
+      },
+      "nothingDue": {
+        "today": "2026-11-28",
+        "horizonDays": 30,
+        "totalCents": 0,
+        "totalApprox": false,
+        "items": [
+          {
+            "id": "s_sampleSpotify00",
+            "merchant": "Spotify",
+            "status": "late",
+            "section": "late",
+            "onCard": true,
+            "cadence": "monthly",
+            "stepDays": null,
+            "expectedOn": "2026-11-20",
+            "earliest": "2026-11-20",
+            "latest": "2026-11-20",
+            "dateKind": "single",
+            "dropAfter": "2026-12-20",
+            "usualCents": 1199,
+            "amountVaries": false,
+            "minCents": 1199,
+            "maxCents": 1199,
+            "recentCount": 6,
+            "lastChargedOn": "2026-10-20",
+            "lastCents": 1199,
+            "lastPending": false,
+            "source": "detected"
+          },
+          {
+            "id": "s_sampleAmazonPri",
+            "merchant": "Amazon Prime",
+            "status": "upcoming",
+            "section": "later",
+            "onCard": false,
+            "cadence": "yearly",
+            "stepDays": null,
+            "expectedOn": "2027-02-17",
+            "earliest": "2027-02-17",
+            "latest": "2027-02-17",
+            "dateKind": "around",
+            "dropAfter": null,
+            "usualCents": 13900,
+            "amountVaries": false,
+            "minCents": 13900,
+            "maxCents": 13900,
+            "recentCount": 2,
+            "lastChargedOn": "2026-02-17",
+            "lastCents": 13900,
+            "lastPending": false,
+            "source": "detected"
+          },
+          {
+            "id": "s_sampleCostco000",
+            "merchant": "Costco Membership",
+            "status": "unknown",
+            "section": "unknown",
+            "onCard": false,
+            "cadence": null,
+            "stepDays": null,
+            "expectedOn": null,
+            "earliest": null,
+            "latest": null,
+            "dateKind": "unknown",
+            "dropAfter": null,
+            "usualCents": 6500,
+            "amountVaries": false,
+            "minCents": 6500,
+            "maxCents": 6500,
+            "recentCount": 1,
+            "lastChargedOn": "2026-02-09",
+            "lastCents": 6500,
+            "lastPending": false,
+            "source": "labeled"
+          }
+        ],
+        "dismissed": [
+          {
+            "id": "s_sampleVenmo0000",
+            "merchant": "Venmo"
+          },
+          {
+            "id": "s_sampleYmca00000",
+            "merchant": "YMCA"
+          }
+        ]
+      },
+      "empty": {
+        "today": "2026-11-28",
+        "horizonDays": 30,
+        "totalCents": 0,
+        "totalApprox": false,
+        "items": [],
+        "dismissed": []
+      }
+    },
+    "cards": [
+      {
+        "name": "fresh",
+        "list": "sample",
+        "error": false,
+        "localToday": "2026-11-28",
+        "currentMonth": true,
+        "card": {
+          "total": "About $2,356 in the next 30 days",
+          "rows": [
+            {
+              "id": "s_sampleSpotify00",
+              "merchant": "Spotify",
+              "subtitle": "Late · expected Nov 20",
+              "amount": "$11.99",
+              "accessibilityText": "Spotify, late, expected November 20, $11.99, monthly"
+            },
+            {
+              "id": "s_sampleDaycare00",
+              "merchant": "Little Sprouts Daycare",
+              "subtitle": "Tomorrow · Weekly",
+              "amount": "$310.00",
+              "accessibilityText": "Little Sprouts Daycare, $310.00, expected tomorrow, weekly"
+            },
+            {
+              "id": "s_sampleNetflix00",
+              "merchant": "Netflix",
+              "subtitle": "Tue, Dec 1 · Monthly",
+              "amount": "$15.49",
+              "accessibilityText": "Netflix, $15.49, expected Tuesday, December 1, monthly"
+            },
+            {
+              "id": "s_sampleXcel00000",
+              "merchant": "Xcel Energy",
+              "subtitle": "Dec 3–6 · Monthly",
+              "amount": "about $84",
+              "accessibilityText": "Xcel Energy, about 84 dollars, expected between December 3 and 6, monthly"
+            }
+          ],
+          "emptyText": null,
+          "refetching": false,
+          "error": null
+        }
+      },
+      {
+        "name": "past month",
+        "list": "sample",
+        "error": false,
+        "localToday": "2026-11-28",
+        "currentMonth": false,
+        "card": null
+      },
+      {
+        "name": "loading, nothing cached",
+        "list": null,
+        "error": false,
+        "localToday": "2026-11-28",
+        "currentMonth": true,
+        "card": null
+      },
+      {
+        "name": "load error, nothing cached",
+        "list": null,
+        "error": true,
+        "localToday": "2026-11-28",
+        "currentMonth": true,
+        "card": {
+          "total": null,
+          "rows": [],
+          "emptyText": null,
+          "refetching": false,
+          "error": "You're offline. Try again."
+        }
+      },
+      {
+        "name": "nothing recurring",
+        "list": "empty",
+        "error": false,
+        "localToday": "2026-11-28",
+        "currentMonth": true,
+        "card": null
+      },
+      {
+        "name": "refresh failed, cache from today",
+        "list": "sample",
+        "error": true,
+        "localToday": "2026-11-28",
+        "currentMonth": true,
+        "card": {
+          "total": "About $2,356 in the next 30 days",
+          "rows": [
+            {
+              "id": "s_sampleSpotify00",
+              "merchant": "Spotify",
+              "subtitle": "Late · expected Nov 20",
+              "amount": "$11.99",
+              "accessibilityText": "Spotify, late, expected November 20, $11.99, monthly"
+            },
+            {
+              "id": "s_sampleDaycare00",
+              "merchant": "Little Sprouts Daycare",
+              "subtitle": "Tomorrow · Weekly",
+              "amount": "$310.00",
+              "accessibilityText": "Little Sprouts Daycare, $310.00, expected tomorrow, weekly"
+            },
+            {
+              "id": "s_sampleNetflix00",
+              "merchant": "Netflix",
+              "subtitle": "Tue, Dec 1 · Monthly",
+              "amount": "$15.49",
+              "accessibilityText": "Netflix, $15.49, expected Tuesday, December 1, monthly"
+            },
+            {
+              "id": "s_sampleXcel00000",
+              "merchant": "Xcel Energy",
+              "subtitle": "Dec 3–6 · Monthly",
+              "amount": "about $84",
+              "accessibilityText": "Xcel Energy, about 84 dollars, expected between December 3 and 6, monthly"
+            }
+          ],
+          "emptyText": null,
+          "refetching": false,
+          "error": null
+        }
+      },
+      {
+        "name": "stale, refetching",
+        "list": "sample",
+        "error": false,
+        "localToday": "2026-11-29",
+        "currentMonth": true,
+        "card": {
+          "total": null,
+          "rows": [],
+          "emptyText": null,
+          "refetching": true,
+          "error": null
+        }
+      },
+      {
+        "name": "stale, refetch failed",
+        "list": "sample",
+        "error": true,
+        "localToday": "2026-11-29",
+        "currentMonth": true,
+        "card": {
+          "total": null,
+          "rows": [],
+          "emptyText": null,
+          "refetching": false,
+          "error": "You're offline. Try again."
+        }
+      },
+      {
+        "name": "nothing due in 30 days",
+        "list": "nothingDue",
+        "error": false,
+        "localToday": "2026-11-28",
+        "currentMonth": true,
+        "card": {
+          "total": null,
+          "rows": [
+            {
+              "id": "s_sampleSpotify00",
+              "merchant": "Spotify",
+              "subtitle": "Late · expected Nov 20",
+              "amount": "$11.99",
+              "accessibilityText": "Spotify, late, expected November 20, $11.99, monthly"
+            }
+          ],
+          "emptyText": "Nothing due in the next 30 days.",
+          "refetching": false,
+          "error": null
+        }
+      }
+    ],
+    "screens": [
+      {
+        "name": "fresh",
+        "list": "sample",
+        "error": false,
+        "localToday": "2026-11-28",
+        "screen": {
+          "loading": false,
+          "error": null,
+          "staleError": null,
+          "empty": false,
+          "sections": [
+            {
+              "section": "late",
+              "title": "Late",
+              "rows": [
+                {
+                  "id": "s_sampleSpotify00",
+                  "merchant": "Spotify",
+                  "subtitle": "Expected Nov 20 · Monthly",
+                  "amount": "$11.99",
+                  "accessibilityText": "Spotify, late, expected November 20, $11.99, monthly"
+                }
+              ]
+            },
+            {
+              "section": "next30",
+              "title": "Next 30 days · about $2,356",
+              "rows": [
+                {
+                  "id": "s_sampleDaycare00",
+                  "merchant": "Little Sprouts Daycare",
+                  "subtitle": "Tomorrow · Weekly",
+                  "amount": "$310.00",
+                  "accessibilityText": "Little Sprouts Daycare, $310.00, expected tomorrow, weekly"
+                },
+                {
+                  "id": "s_sampleNetflix00",
+                  "merchant": "Netflix",
+                  "subtitle": "Tue, Dec 1 · Monthly",
+                  "amount": "$15.49",
+                  "accessibilityText": "Netflix, $15.49, expected Tuesday, December 1, monthly"
+                },
+                {
+                  "id": "s_sampleXcel00000",
+                  "merchant": "Xcel Energy",
+                  "subtitle": "Dec 3–6 · Monthly",
+                  "amount": "about $84",
+                  "accessibilityText": "Xcel Energy, about 84 dollars, expected between December 3 and 6, monthly"
+                },
+                {
+                  "id": "s_sampleATT000000",
+                  "merchant": "AT&T",
+                  "subtitle": "Around Dec 9 · Monthly",
+                  "amount": "$95.00",
+                  "accessibilityText": "AT&T, $95.00, expected around December 9, monthly"
+                },
+                {
+                  "id": "s_sampleStateFarm",
+                  "merchant": "State Farm",
+                  "subtitle": "Dec 21 · Every 3 months",
+                  "amount": "$612.00",
+                  "accessibilityText": "State Farm, $612.00, expected December 21, every 3 months"
+                }
+              ]
+            },
+            {
+              "section": "later",
+              "title": "Later",
+              "rows": [
+                {
+                  "id": "s_sampleAmazonPri",
+                  "merchant": "Amazon Prime",
+                  "subtitle": "Around Feb 17 · Yearly",
+                  "amount": "$139.00",
+                  "accessibilityText": "Amazon Prime, $139.00, expected around February 17, yearly"
+                }
+              ]
+            },
+            {
+              "section": "unknown",
+              "title": "Date unknown",
+              "rows": [
+                {
+                  "id": "s_sampleCostco000",
+                  "merchant": "Costco Membership",
+                  "subtitle": "Last charged Feb 9 · labeled Recurring",
+                  "amount": "$65.00",
+                  "accessibilityText": "Costco Membership, $65.00, date unknown, last charged February 9"
+                }
+              ]
+            }
+          ],
+          "dismissed": [
+            {
+              "id": "s_sampleVenmo0000",
+              "merchant": "Venmo"
+            },
+            {
+              "id": "s_sampleYmca00000",
+              "merchant": "YMCA"
+            }
+          ]
+        }
+      },
+      {
+        "name": "loading",
+        "list": null,
+        "error": false,
+        "localToday": "2026-11-28",
+        "screen": {
+          "loading": true,
+          "error": null,
+          "staleError": null,
+          "empty": false,
+          "sections": [],
+          "dismissed": []
+        }
+      },
+      {
+        "name": "load error, nothing cached",
+        "list": null,
+        "error": true,
+        "localToday": "2026-11-28",
+        "screen": {
+          "loading": false,
+          "error": "You're offline. Try again.",
+          "staleError": null,
+          "empty": false,
+          "sections": [],
+          "dismissed": []
+        }
+      },
+      {
+        "name": "refresh failed, cache from today",
+        "list": "sample",
+        "error": true,
+        "localToday": "2026-11-28",
+        "screen": {
+          "loading": false,
+          "error": null,
+          "staleError": "You're offline. Try again.",
+          "empty": false,
+          "sections": [
+            {
+              "section": "late",
+              "title": "Late",
+              "rows": [
+                {
+                  "id": "s_sampleSpotify00",
+                  "merchant": "Spotify",
+                  "subtitle": "Expected Nov 20 · Monthly",
+                  "amount": "$11.99",
+                  "accessibilityText": "Spotify, late, expected November 20, $11.99, monthly"
+                }
+              ]
+            },
+            {
+              "section": "next30",
+              "title": "Next 30 days · about $2,356",
+              "rows": [
+                {
+                  "id": "s_sampleDaycare00",
+                  "merchant": "Little Sprouts Daycare",
+                  "subtitle": "Tomorrow · Weekly",
+                  "amount": "$310.00",
+                  "accessibilityText": "Little Sprouts Daycare, $310.00, expected tomorrow, weekly"
+                },
+                {
+                  "id": "s_sampleNetflix00",
+                  "merchant": "Netflix",
+                  "subtitle": "Tue, Dec 1 · Monthly",
+                  "amount": "$15.49",
+                  "accessibilityText": "Netflix, $15.49, expected Tuesday, December 1, monthly"
+                },
+                {
+                  "id": "s_sampleXcel00000",
+                  "merchant": "Xcel Energy",
+                  "subtitle": "Dec 3–6 · Monthly",
+                  "amount": "about $84",
+                  "accessibilityText": "Xcel Energy, about 84 dollars, expected between December 3 and 6, monthly"
+                },
+                {
+                  "id": "s_sampleATT000000",
+                  "merchant": "AT&T",
+                  "subtitle": "Around Dec 9 · Monthly",
+                  "amount": "$95.00",
+                  "accessibilityText": "AT&T, $95.00, expected around December 9, monthly"
+                },
+                {
+                  "id": "s_sampleStateFarm",
+                  "merchant": "State Farm",
+                  "subtitle": "Dec 21 · Every 3 months",
+                  "amount": "$612.00",
+                  "accessibilityText": "State Farm, $612.00, expected December 21, every 3 months"
+                }
+              ]
+            },
+            {
+              "section": "later",
+              "title": "Later",
+              "rows": [
+                {
+                  "id": "s_sampleAmazonPri",
+                  "merchant": "Amazon Prime",
+                  "subtitle": "Around Feb 17 · Yearly",
+                  "amount": "$139.00",
+                  "accessibilityText": "Amazon Prime, $139.00, expected around February 17, yearly"
+                }
+              ]
+            },
+            {
+              "section": "unknown",
+              "title": "Date unknown",
+              "rows": [
+                {
+                  "id": "s_sampleCostco000",
+                  "merchant": "Costco Membership",
+                  "subtitle": "Last charged Feb 9 · labeled Recurring",
+                  "amount": "$65.00",
+                  "accessibilityText": "Costco Membership, $65.00, date unknown, last charged February 9"
+                }
+              ]
+            }
+          ],
+          "dismissed": [
+            {
+              "id": "s_sampleVenmo0000",
+              "merchant": "Venmo"
+            },
+            {
+              "id": "s_sampleYmca00000",
+              "merchant": "YMCA"
+            }
+          ]
+        }
+      },
+      {
+        "name": "stale, refetch failed",
+        "list": "sample",
+        "error": true,
+        "localToday": "2026-11-29",
+        "screen": {
+          "loading": false,
+          "error": null,
+          "staleError": "You're offline. Try again.",
+          "empty": false,
+          "sections": [
+            {
+              "section": "late",
+              "title": "Late",
+              "rows": [
+                {
+                  "id": "s_sampleSpotify00",
+                  "merchant": "Spotify",
+                  "subtitle": "Expected Nov 20 · Monthly",
+                  "amount": "$11.99",
+                  "accessibilityText": "Spotify, late, expected November 20, $11.99, monthly"
+                }
+              ]
+            },
+            {
+              "section": "next30",
+              "title": "Next 30 days",
+              "rows": [
+                {
+                  "id": "s_sampleDaycare00",
+                  "merchant": "Little Sprouts Daycare",
+                  "subtitle": "Sun, Nov 29 · Weekly",
+                  "amount": "$310.00",
+                  "accessibilityText": "Little Sprouts Daycare, $310.00, expected Sunday, November 29, weekly"
+                },
+                {
+                  "id": "s_sampleNetflix00",
+                  "merchant": "Netflix",
+                  "subtitle": "Tue, Dec 1 · Monthly",
+                  "amount": "$15.49",
+                  "accessibilityText": "Netflix, $15.49, expected Tuesday, December 1, monthly"
+                },
+                {
+                  "id": "s_sampleXcel00000",
+                  "merchant": "Xcel Energy",
+                  "subtitle": "Dec 3–6 · Monthly",
+                  "amount": "about $84",
+                  "accessibilityText": "Xcel Energy, about 84 dollars, expected between December 3 and 6, monthly"
+                },
+                {
+                  "id": "s_sampleATT000000",
+                  "merchant": "AT&T",
+                  "subtitle": "Around Dec 9 · Monthly",
+                  "amount": "$95.00",
+                  "accessibilityText": "AT&T, $95.00, expected around December 9, monthly"
+                },
+                {
+                  "id": "s_sampleStateFarm",
+                  "merchant": "State Farm",
+                  "subtitle": "Mon, Dec 21 · Every 3 months",
+                  "amount": "$612.00",
+                  "accessibilityText": "State Farm, $612.00, expected Monday, December 21, every 3 months"
+                }
+              ]
+            },
+            {
+              "section": "later",
+              "title": "Later",
+              "rows": [
+                {
+                  "id": "s_sampleAmazonPri",
+                  "merchant": "Amazon Prime",
+                  "subtitle": "Around Feb 17 · Yearly",
+                  "amount": "$139.00",
+                  "accessibilityText": "Amazon Prime, $139.00, expected around February 17, yearly"
+                }
+              ]
+            },
+            {
+              "section": "unknown",
+              "title": "Date unknown",
+              "rows": [
+                {
+                  "id": "s_sampleCostco000",
+                  "merchant": "Costco Membership",
+                  "subtitle": "Last charged Feb 9 · labeled Recurring",
+                  "amount": "$65.00",
+                  "accessibilityText": "Costco Membership, $65.00, date unknown, last charged February 9"
+                }
+              ]
+            }
+          ],
+          "dismissed": [
+            {
+              "id": "s_sampleVenmo0000",
+              "merchant": "Venmo"
+            },
+            {
+              "id": "s_sampleYmca00000",
+              "merchant": "YMCA"
+            }
+          ]
+        }
+      },
+      {
+        "name": "nothing recurring",
+        "list": "empty",
+        "error": false,
+        "localToday": "2026-11-28",
+        "screen": {
+          "loading": false,
+          "error": null,
+          "staleError": null,
+          "empty": true,
+          "sections": [],
+          "dismissed": []
+        }
+      },
+      {
+        "name": "nothing due in 30 days",
+        "list": "nothingDue",
+        "error": false,
+        "localToday": "2026-11-28",
+        "screen": {
+          "loading": false,
+          "error": null,
+          "staleError": null,
+          "empty": false,
+          "sections": [
+            {
+              "section": "late",
+              "title": "Late",
+              "rows": [
+                {
+                  "id": "s_sampleSpotify00",
+                  "merchant": "Spotify",
+                  "subtitle": "Expected Nov 20 · Monthly",
+                  "amount": "$11.99",
+                  "accessibilityText": "Spotify, late, expected November 20, $11.99, monthly"
+                }
+              ]
+            },
+            {
+              "section": "later",
+              "title": "Later",
+              "rows": [
+                {
+                  "id": "s_sampleAmazonPri",
+                  "merchant": "Amazon Prime",
+                  "subtitle": "Around Feb 17 · Yearly",
+                  "amount": "$139.00",
+                  "accessibilityText": "Amazon Prime, $139.00, expected around February 17, yearly"
+                }
+              ]
+            },
+            {
+              "section": "unknown",
+              "title": "Date unknown",
+              "rows": [
+                {
+                  "id": "s_sampleCostco000",
+                  "merchant": "Costco Membership",
+                  "subtitle": "Last charged Feb 9 · labeled Recurring",
+                  "amount": "$65.00",
+                  "accessibilityText": "Costco Membership, $65.00, date unknown, last charged February 9"
+                }
+              ]
+            }
+          ],
+          "dismissed": [
+            {
+              "id": "s_sampleVenmo0000",
+              "merchant": "Venmo"
+            },
+            {
+              "id": "s_sampleYmca00000",
+              "merchant": "YMCA"
+            }
+          ]
+        }
+      }
+    ]
+  },
   "casesToday": "2026-12-11",
   "cases": [
     {

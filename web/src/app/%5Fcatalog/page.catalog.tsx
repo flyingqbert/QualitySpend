@@ -192,6 +192,8 @@ function Catalog() {
             <NavigationRow icon="Categories" title="Manage categories" subtitle="12 categories, 2 archived" href="#rows-h" />
             <NavigationRow icon="Devices" title="Signed-in devices" trailing="2" trailingIcon="ChevronDown" onClick={() => {}} />
             <NavigationRow title="Web" subtitle="4 browsers · active now" expanded={false} onClick={() => {}} />
+            {/* An amount (Upcoming's rows): ink and tabular before the chevron; under the subtitle at large text. */}
+            <NavigationRow title="Xcel Energy" subtitle="Dec 16–19 · Monthly" amount="about $84" onClick={() => {}} />
             <NavigationRow icon="Plus" title="New category" accent showChevron={false} onClick={() => {}} />
             <NavigationRow icon="Trash" title="Delete account" destructive showChevron={false} onClick={() => setConfirm(true)} />
           </ListCard>

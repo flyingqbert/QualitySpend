@@ -360,3 +360,38 @@ export {
   type SplittableLike,
 } from "./categoryMonth";
 export { YEAR_REVIEW, yearReview, yearSwitcher, type SpendingYearLike, type YearMonthCard, type YearReview, type YearSwitcherDisplay } from "./yearReview";
+export {
+  UPCOMING,
+  UPCOMING_SECTIONS,
+  upcomingAccessibilityText,
+  upcomingAmountText,
+  upcomingCadenceText,
+  upcomingCardEmptyText,
+  upcomingDateText,
+  upcomingDismissedMessage,
+  upcomingRestoredMessage,
+  upcomingSection,
+  upcomingSectionItems,
+  upcomingSections,
+  upcomingSectionTitle,
+  upcomingSheetModel,
+  upcomingStatus,
+  upcomingSubtitle,
+  upcomingTotalText,
+  type UpcomingItemLike,
+  type UpcomingListLike,
+  type UpcomingSection,
+  type UpcomingSheetModel,
+  type UpcomingStatus,
+} from "./upcomingWords";
+export {
+  upcomingCard,
+  upcomingIsFresh,
+  upcomingRow,
+  upcomingScreen,
+  type UpcomingCardModel,
+  type UpcomingRowModel,
+  type UpcomingScreenModel,
+  type UpcomingSectionModel,
+  type UpcomingSource,
+} from "./upcomingViews";

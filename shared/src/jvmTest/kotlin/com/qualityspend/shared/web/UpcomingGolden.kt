@@ -1,9 +1,19 @@
 package com.qualityspend.shared.web
 
 import com.qualityspend.shared.api.QualitySpendJson
+import com.qualityspend.shared.api.TransactionDto
+import com.qualityspend.shared.core.AppError
+import com.qualityspend.shared.core.Loadable
+import com.qualityspend.shared.display.UpcomingCardModel
 import com.qualityspend.shared.display.UpcomingDisplay
+import com.qualityspend.shared.display.UpcomingRowModel
+import com.qualityspend.shared.display.UpcomingScreenModel
+import com.qualityspend.shared.display.upcomingCard
+import com.qualityspend.shared.display.upcomingScreen
+import com.qualityspend.shared.fake.FakeUpcoming
 import com.qualityspend.shared.fake.FakeQualitySpendData
 import com.qualityspend.shared.model.Money
+import com.qualityspend.shared.model.Transaction
 import com.qualityspend.shared.model.UpcomingCadence
 import com.qualityspend.shared.model.UpcomingCharge
 import com.qualityspend.shared.model.UpcomingDateKind
@@ -26,7 +36,9 @@ import kotlinx.serialization.json.put
  * Upcoming's golden file and fixture (design/upcoming-expenses/plan.md §8: the web's `upcomingWords.ts` mirrors
  * `UpcomingDisplay` word for word). `fixtures/upcoming.json` is `GET /v1/upcoming` for the sample data (today Sat,
  * Nov 28, 2026); `golden/upcoming.json` has every sample row's words, fresh and stale, plus date cases as of the
- * mockup's day (Fri, Dec 11, 2026) given as wire items. [WebGolden.files] includes [files].
+ * mockup's day (Fri, Dec 11, 2026) given as wire items, and `views`: what shared `upcomingCard` / `upcomingScreen`
+ * (UpcomingViews.kt) pick in each state, so the web's port makes the same card and stale decisions.
+ * `fixtures/upcoming-charges.json` is `GET /v1/upcoming/{id}/charges` per sample series. [WebGolden.files] includes [files].
  */
 object UpcomingGolden {
     private val data = FakeQualitySpendData()
@@ -34,6 +46,14 @@ object UpcomingGolden {
     fun files(): Map<String, String> = linkedMapOf(
         "web/test/golden/upcoming.json" to pretty(upcoming()),
         "web/test/fixtures/upcoming.json" to pretty(QualitySpendJson.encodeToJsonElement(data.upcoming.toDto())),
+        "web/test/fixtures/upcoming-charges.json" to pretty(buildJsonObject {
+            FakeUpcoming.charges.forEach { (id, list) -> put(id, QualitySpendJson.encodeToJsonElement(list.map { it.toWire() })) }
+        }),
+    )
+
+    private fun Transaction.toWire() = TransactionDto(
+        id, accountId, date.toString(), merchant, amount.cents, pending, categoryId, categorySource.wire, plaidCategory,
+        excluded, needsReview, note, labelIds, emptyList(),
     )
 
     private fun upcoming(): JsonObject = buildJsonObject {
@@ -52,6 +72,7 @@ object UpcomingGolden {
         put("sample", list(data.upcoming, data.today))
         put("dismissedMessage", UpcomingDisplay.dismissedMessage("Xcel Energy"))
         put("restoredMessage", UpcomingDisplay.restoredMessage("Xcel Energy"))
+        put("views", views())
 
         val today = LocalDate(2026, 12, 11)
         put("casesToday", today.toString())
@@ -69,6 +90,90 @@ object UpcomingGolden {
                 })
             }
         })
+    }
+
+    /**
+     * The card's and screen's state picks (UpcomingViews.kt). Lists: "sample" (the fixture, made for Sat, Nov 28),
+     * "nothingDue" (only Late, Later and Date unknown) and "empty" (nothing recurring). The error is always offline.
+     */
+    private fun views(): JsonObject = buildJsonObject {
+        val sample = data.upcoming
+        val lists = linkedMapOf(
+            "sample" to sample,
+            "nothingDue" to sample.copy(items = sample.items.filter { it.section != UpcomingSection.Next30 }, total = Money(0), totalApprox = false),
+            "empty" to sample.copy(items = emptyList(), total = Money(0), totalApprox = false, dismissed = emptyList()),
+        )
+        val day = data.today
+        val next = LocalDate(2026, 11, 29)
+        put("errorKind", "offline")
+        put("lists", buildJsonObject { lists.forEach { (k, v) -> put(k, QualitySpendJson.encodeToJsonElement(v.toDto())) } })
+        data class Case(val name: String, val list: String?, val error: Boolean, val localToday: LocalDate, val currentMonth: Boolean = true)
+        fun source(c: Case) = Loadable(c.list?.let { lists.getValue(it) }, error = if (c.error) AppError.Offline else null)
+        val cardCases = listOf(
+            Case("fresh", "sample", false, day),
+            Case("past month", "sample", false, day, currentMonth = false),
+            Case("loading, nothing cached", null, false, day),
+            Case("load error, nothing cached", null, true, day),
+            Case("nothing recurring", "empty", false, day),
+            Case("refresh failed, cache from today", "sample", true, day),
+            Case("stale, refetching", "sample", false, next),
+            Case("stale, refetch failed", "sample", true, next),
+            Case("nothing due in 30 days", "nothingDue", false, day),
+        )
+        put("cards", buildJsonArray {
+            cardCases.forEach { c ->
+                add(buildJsonObject {
+                    put("name", c.name); put("list", c.list); put("error", c.error); put("localToday", c.localToday.toString()); put("currentMonth", c.currentMonth)
+                    val m = upcomingCard(if (c.list == null && !c.error) null else source(c), c.localToday, c.currentMonth)
+                    put("card", m?.let(::cardJson) ?: kotlinx.serialization.json.JsonNull)
+                })
+            }
+        })
+        val screenCases = listOf(
+            Case("fresh", "sample", false, day),
+            Case("loading", null, false, day),
+            Case("load error, nothing cached", null, true, day),
+            Case("refresh failed, cache from today", "sample", true, day),
+            Case("stale, refetch failed", "sample", true, next),
+            Case("nothing recurring", "empty", false, day),
+            Case("nothing due in 30 days", "nothingDue", false, day),
+        )
+        put("screens", buildJsonArray {
+            screenCases.forEach { c ->
+                add(buildJsonObject {
+                    put("name", c.name); put("list", c.list); put("error", c.error); put("localToday", c.localToday.toString())
+                    put("screen", screenJson(upcomingScreen(source(c), c.localToday)))
+                })
+            }
+        })
+    }
+
+    private fun rowJson(r: UpcomingRowModel) = buildJsonObject {
+        put("id", r.id); put("merchant", r.merchant); put("subtitle", r.subtitle); put("amount", r.amount); put("accessibilityText", r.accessibilityText)
+    }
+
+    private fun cardJson(m: UpcomingCardModel) = buildJsonObject {
+        put("total", m.total)
+        put("rows", buildJsonArray { m.rows.forEach { add(rowJson(it)) } })
+        put("emptyText", m.emptyText)
+        put("refetching", m.refetching)
+        put("error", m.error)
+    }
+
+    private fun screenJson(m: UpcomingScreenModel) = buildJsonObject {
+        put("loading", m.loading)
+        put("error", m.error)
+        put("staleError", m.staleError)
+        put("empty", m.empty)
+        put("sections", buildJsonArray {
+            m.sections.forEach { s ->
+                add(buildJsonObject {
+                    put("section", s.section.wire); put("title", s.title)
+                    put("rows", buildJsonArray { s.rows.forEach { add(rowJson(it)) } })
+                })
+            }
+        })
+        put("dismissed", buildJsonArray { m.dismissed.forEach { d -> add(buildJsonObject { put("id", d.id); put("merchant", d.merchant) }) } })
     }
 
     private fun list(l: UpcomingList, today: LocalDate): JsonObject = buildJsonObject {
