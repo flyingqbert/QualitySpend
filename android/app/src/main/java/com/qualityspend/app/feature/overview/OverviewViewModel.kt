@@ -41,6 +41,14 @@ import com.qualityspend.shared.prefs.BanksScreen
 import com.qualityspend.shared.prefs.MemoryBanksExpandedStore
 import com.qualityspend.shared.prefs.MemorySpendingGraphStore
 import com.qualityspend.shared.prefs.SpendingGraphStore
+import com.qualityspend.app.feature.upcoming.UpcomingSeriesController
+import com.qualityspend.app.feature.upcoming.UpcomingSheetUiState
+import com.qualityspend.shared.core.Loadable
+import com.qualityspend.shared.model.UpcomingList
+import com.qualityspend.shared.repo.LocalDateTicker
+import com.qualityspend.shared.repo.UpcomingRepository
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.datetime.LocalDate
 
 /**
  * Overview (m-home): `/v1/overview` in one call: the month's spending (its link says how many need
@@ -70,10 +78,19 @@ class OverviewViewModel(
     private val banksStore: BanksExpandedStore = MemoryBanksExpandedStore(),
     /** Which graph the Spent card shows, on this device. */
     private val graphStore: SpendingGraphStore = MemorySpendingGraphStore(),
+    /** The Upcoming card (current month only) and its series sheet, hosted here. */
+    private val upcoming: UpcomingRepository,
+    /** The device's date as it changes: a list from another day shows no rows on the card until a refetch succeeds. */
+    ticker: LocalDateTicker,
 ) : ViewModel() {
 
     /** Hide balances: the Retirement card's peek; cleared on stop and on a switch flip. */
     private val peek = AmountPeekController<OverviewPeek>(viewModelScope, prefs.hideBalances)
+
+    private val localDate = ticker.dates.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The Upcoming series sheet, Not recurring, Undo (messages: [UpcomingSeriesController.message]). */
+    val upcomingSeries = UpcomingSeriesController(upcoming, viewModelScope)
 
     private val month = MutableStateFlow(clock.currentMonth())
     private val local = MutableStateFlow(OverviewUiState())
@@ -85,10 +102,13 @@ class OverviewViewModel(
         combine(local, banksStore.isExpanded(BanksScreen.Overview), graphStore.spendingGraph) { l, open, graph ->
             l.copy(banksExpanded = open, spendingGraph = graph)
         },
-        combine(plaid.state, goals.goals, retirement.retirement, session.me, combine(peek.hideBalances, peek.peeking, ::Pair)) { p, g, r, me, hp ->
-            Extras(p, g.value, r.value, me.value, hp.first, hp.second)
+        combine(
+            plaid.state, goals.goals, retirement.retirement, session.me,
+            combine(peek.hideBalances, peek.peeking, upcoming.list, localDate, ::PeekAndUpcoming),
+        ) { p, g, r, me, pu ->
+            Extras(p, g.value, r.value, me.value, pu)
         },
-    ) { o, m, _, l, (p, g, r, me, hide, peeking) ->
+    ) { o, m, _, l, (p, g, r, me, pu) ->
         val caps = FamilyCapabilities.of(me)
         val member = me?.role == FamilyRole.Member
         overviewUiState(
@@ -102,8 +122,10 @@ class OverviewViewModel(
             ),
             goals = g,
             retirement = r,
-            hideBalances = hide,
-            peeking = peeking,
+            hideBalances = pu.hideBalances,
+            peeking = pu.peeking,
+            upcoming = pu.upcoming.takeIf { pu.today != null },
+            upcomingToday = pu.today ?: clock.today(),
         )
     }
         .stateIn(
@@ -124,13 +146,24 @@ class OverviewViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    val upcomingSheet: StateFlow<UpcomingSheetUiState?> = upcomingSeries.sheet(
+        localDate.filterNotNull(), categories::nameOf, labels::nameOf, categories.categories, labels.labels,
+    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     private data class Extras(
         val plaid: com.qualityspend.app.core.plaid.PlaidLinkState,
         val goals: List<com.qualityspend.shared.model.SavingsGoal>?,
         val retirement: com.qualityspend.shared.model.Retirement?,
         val me: com.qualityspend.shared.model.Me?,
+        val more: PeekAndUpcoming,
+    )
+
+    private data class PeekAndUpcoming(
         val hideBalances: Boolean?,
         val peeking: OverviewPeek?,
+        val upcoming: Loadable<UpcomingList>,
+        /** Null until the ticker's first date: no Upcoming card yet. */
+        val today: LocalDate?,
     )
 
     init {
@@ -139,6 +172,7 @@ class OverviewViewModel(
         if (session.me.value.value == null) viewModelScope.launch { session.refreshMe() }
         viewModelScope.launch { retirement.refresh() }
         viewModelScope.launch { categories.refresh() }
+        viewModelScope.launch { upcoming.refreshIfStale() }
     }
 
     private fun refresh() {
@@ -183,6 +217,12 @@ class OverviewViewModel(
                 viewModelScope.launch { banksStore.setExpanded(BanksScreen.Overview, open) }
             }
             OverviewAction.ManageBanks -> viewModelScope.launch { banksStore.setExpanded(BanksScreen.Accounts, true) }
+            is OverviewAction.OpenUpcoming -> {
+                upcomingSeries.open(action.id)
+                viewModelScope.launch { labels.refresh() }
+            }
+            OverviewAction.RetryUpcoming -> viewModelScope.launch { upcoming.refresh() }
+            OverviewAction.Resumed -> viewModelScope.launch { upcoming.refreshIfStale() }
         }
     }
 
@@ -204,6 +244,8 @@ class OverviewViewModel(
             if (goals.goals.value.value != null) goals.refresh()
             // Typed in by hand, but another device may have changed it.
             retirement.refresh()
+            // New charges can start, move or end a series.
+            upcoming.refresh()
             local.update { it.copy(syncing = false, message = r.syncMessage()) }
         }
     }

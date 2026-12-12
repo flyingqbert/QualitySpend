@@ -23,7 +23,7 @@ class OverviewGraphTest : VmTest() {
         val vm = OverviewViewModel(
             b.overview, b.transactions, b.connectionsRepo, b.categories, b.labelsRepo,
             PlaidLinkController(b.connectionsRepo, CoroutineScope(Dispatchers.Main)), b.clock, b.goals, b.retirement, b.session,
-            FakeHideBalances(false), graphStore = store,
+            FakeHideBalances(false), graphStore = store, upcoming = b.upcoming, ticker = b.dateTicker,
         ).also { collect(it.state) }
         assertNotNull(vm.state.value.spendingChart)
         assertEquals(SpendingGraph.Total, vm.state.value.spendingGraph)

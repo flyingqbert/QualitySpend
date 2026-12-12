@@ -48,6 +48,9 @@ import com.qualityspend.shared.display.toRowModel
 import com.qualityspend.shared.display.monthSummary
 import com.qualityspend.shared.display.syncRows
 import com.qualityspend.shared.display.toOverviewRow
+import com.qualityspend.app.feature.upcoming.UpcomingCardModel
+import com.qualityspend.shared.display.upcomingCard
+import com.qualityspend.shared.model.UpcomingList
 
 /** Month header card (m-home "Spent in November"); shared with iOS. */
 typealias MonthSummaryModel = com.qualityspend.shared.display.MonthSummaryModel
@@ -130,6 +133,11 @@ data class OverviewUiState(
     /** The amounts in [savingTotal], for its count-up. */
     val savingSaved: Money = Money.ZERO,
     val savingGoal: Money = Money.ZERO,
+    /**
+     * Upcoming charges (after Top categories, before Saving): current month only; null hides the card (loading with
+     * nothing cached, a past month, or nothing recurring).
+     */
+    val upcoming: UpcomingCardModel? = null,
     /** Not tied to the month on screen ("today"); null hides the card (still loading, or the load failed). */
     val retirement: RetirementCardModel? = null,
     /** Every bank, re-auth first (`AccountsDisplay.sortConnections`). */
@@ -189,6 +197,12 @@ sealed interface OverviewAction {
     data object ToggleBanks : OverviewAction
     /** The summary's "Manage banks": open Accounts' Banks summary (the screen then navigates there). */
     data object ManageBanks : OverviewAction
+    /** An Upcoming card row: its series sheet. */
+    data class OpenUpcoming(val id: String) : OverviewAction
+    /** The Upcoming card's "Try again". */
+    data object RetryUpcoming : OverviewAction
+    /** Overview resumed (back from a screen, app foreground): refetch Upcoming if its list is from another day. */
+    data object Resumed : OverviewAction
 }
 
 /** Pure mapper: the `/v1/overview` payload → screen state. */
@@ -206,6 +220,10 @@ fun overviewUiState(
     /** Hide balances: null = not read yet (the Retirement card is masked). */
     hideBalances: Boolean? = false,
     peeking: OverviewPeek? = null,
+    /** The Upcoming list (null = no card). */
+    upcoming: Loadable<UpcomingList>? = null,
+    /** The device's date for Upcoming (the ticker's; a list from another day is stale). */
+    upcomingToday: LocalDate = today,
 ): OverviewUiState {
     val o = source.value
     val base = local.copy(
@@ -234,6 +252,7 @@ fun overviewUiState(
         savingSaved = saving.totalSaved,
         savingGoal = saving.totalGoal,
         retirement = retirementCard(retirement, today, hideBalances, peeking == OverviewPeek.Retirement),
+        upcoming = upcomingCard(upcoming, upcomingToday, isCurrentMonth = month == today.yearMonth),
         banks = AccountsDisplay.banksSummary(o.connections, local.canManageBanks, syncing = false, now = now),
         connections = syncRows(o.connections, now),
     )

@@ -34,6 +34,15 @@ class DesignSystemSnapshotTest {
     @Test fun rowsLargeFont() = paparazzi.snap("ds_rows", Look.LargeFont) { CatalogRows() }
     @Test fun chipsLargeFont() = paparazzi.snap("ds_chips", Look.LargeFont) { CatalogChips() }
 
+    /** NavigationRow(amount): money before the chevron; under the subtitle at 1.5×. */
+    @Test fun navigationRowAmount() {
+        for (look in Look.entries) paparazzi.snap("ds_navigation_row_amount", look) {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
+                com.qualityspend.app.ui.designsystem.catalog.CatalogAmountRows()
+            }
+        }
+    }
+
     /** ExpandableNavigationRow's leading + supporting slots (the connected banks summary header). */
     @Test fun expandableSlots() {
         for (look in Look.entries) paparazzi.snap("ds_expandable_slots", look) {

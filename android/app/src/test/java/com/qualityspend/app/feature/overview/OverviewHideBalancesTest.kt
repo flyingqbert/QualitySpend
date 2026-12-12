@@ -24,7 +24,7 @@ class OverviewHideBalancesTest : VmTest() {
     private fun TestScope.started() = OverviewViewModel(
         backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, backend.labelsRepo,
         PlaidLinkController(backend.connectionsRepo, CoroutineScope(Dispatchers.Main)), backend.clock, backend.goals,
-        backend.retirement, backend.session, prefs,
+        backend.retirement, backend.session, prefs, upcoming = backend.upcoming, ticker = backend.dateTicker,
     ).also { collect(it.state) }
 
     private val OverviewViewModel.card get() = assertIs<RetirementCardModel.Summary>(state.value.retirement).overview

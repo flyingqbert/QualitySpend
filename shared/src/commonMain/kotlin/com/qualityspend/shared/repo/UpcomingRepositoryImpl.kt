@@ -94,7 +94,7 @@ internal class UpcomingRepositoryImpl(
         }
     }
 
-    override fun isStale(localToday: LocalDate): Boolean = state.value.value?.let { it.today != localToday } ?: false
+    override fun isStale(localToday: LocalDate): Boolean = state.value.value?.let { !it.isFreshFor(localToday) } ?: false
 
     override suspend fun refresh(): ApiResult<UpcomingList> = fetch()
 

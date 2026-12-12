@@ -60,6 +60,22 @@ class OverviewSnapshotTest {
         for (look in Look.entries) paparazzi.snap("overview_retirement", look, tall(look)) { OverviewScreen(state, {}, {}, {}, {}, {}) }
     }
 
+    /**
+     * The Upcoming card in place: after Top categories, before Saving; Retirement still sits directly above the account
+     * card.
+     */
+    @Test fun upcoming() {
+        val state = previewOverviewState(
+            withAccountForGoals, withGoals = true, retirement = FakeQualitySpendData().retirement,
+            upcoming = com.qualityspend.shared.core.Loadable(withAccountForGoals.upcoming),
+        )
+        for (look in Look.entries) {
+            paparazzi.snap("overview_upcoming", look, tall(look).copy(screenHeight = if (look == Look.LargeFont) 7800 else 4600)) {
+                OverviewScreen(state, {}, {}, {}, {}, {})
+            }
+        }
+    }
+
     /** Before anyone is added: "Retirement", one line, "Add a person". */
     @Test fun retirementSetUp() {
         val state = previewOverviewState(retirement = Retirement())

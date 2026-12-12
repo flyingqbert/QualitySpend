@@ -57,6 +57,11 @@ import com.qualityspend.shared.fake.FakeQualitySpendData
 import com.qualityspend.shared.model.Retirement
 import com.qualityspend.app.feature.common.rememberAmountPeek
 import org.koin.compose.viewmodel.koinViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.qualityspend.app.feature.upcoming.UpcomingCard
+import com.qualityspend.app.feature.upcoming.UpcomingSeriesSheet
+import com.qualityspend.shared.model.UpcomingList
 import com.qualityspend.shared.repo.PagedState
 
 @Composable
@@ -72,6 +77,10 @@ fun OverviewRoute(
     onOpenSaving: () -> Unit = {},
     /** The Retirement card. */
     onOpenRetirement: () -> Unit = {},
+    /** The Upcoming card's "See all": the Upcoming screen. */
+    onOpenUpcoming: () -> Unit = {},
+    /** A charge in the Upcoming series sheet: its purchase. */
+    onOpenCharge: (id: String) -> Unit = {},
     /** The Retirement card before setup: "Add a person" (the wizard). */
     onAddRetirementPerson: () -> Unit = {},
     /** "Have an invite code?" on the no-bank card: the shell's Join a family sheet. */
@@ -100,6 +109,10 @@ fun OverviewRoute(
         }
     }
     MessageEffect(state.message, onShown = { vm.onAction(OverviewAction.MessageShown) })
+    // Upcoming: "Not recurring" with Undo, and failed writes.
+    val upcomingMessage by vm.upcomingSeries.message.collectAsStateWithLifecycle()
+    MessageEffect(upcomingMessage, onShown = vm.upcomingSeries::messageShown, onUndo = vm.upcomingSeries::undo)
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onAction(OverviewAction.Resumed) }
     // Goal sheets (from the Saving card). Their link flow is the one above: Overview launches it and shows its result.
     MessageEffect(goals.message, onShown = { goalsVm.onAction(GoalsAction.MessageShown) }, onUndo = { goalsVm.onAction(GoalsAction.Undo(it)) })
     OverviewScreen(
@@ -110,8 +123,22 @@ fun OverviewRoute(
         onAddRetirementPerson = onAddRetirementPerson,
         onJoinFamily = onJoinFamily,
         onOpenYear = onOpenYear,
+        onOpenUpcoming = onOpenUpcoming,
     )
     GoalSheets(goals, goalsVm::onAction)
+    val upcomingSheet by vm.upcomingSheet.collectAsStateWithLifecycle()
+    upcomingSheet?.let { sheet ->
+        UpcomingSeriesSheet(
+            sheet,
+            onDismiss = vm.upcomingSeries::close,
+            onOpenCharge = { id ->
+                vm.upcomingSeries.close()
+                onOpenCharge(id)
+            },
+            onRetryCharges = vm.upcomingSeries::retryCharges,
+            onNotRecurring = vm.upcomingSeries::notRecurring,
+        )
+    }
     if (state.monthPickerOpen) MonthPickerSheet(state, vm::onAction)
     if (state.graphPickerOpen) {
         GraphPickerSheet(
@@ -155,6 +182,8 @@ fun OverviewScreen(
     /** "Have an invite code?": the shell's Join a family sheet. */
     onJoinFamily: () -> Unit = {},
     onOpenYear: (Int) -> Unit = {},
+    /** The Upcoming card's "See all". */
+    onOpenUpcoming: () -> Unit = {},
 ) {
     val ownerName = state.familyOwnerName ?: stringResource(R.string.family_owner_fallback)
     // Hide balances: the Retirement card's peek ends when this screen stops (background, rotation, navigating on).
@@ -192,6 +221,13 @@ fun OverviewScreen(
                             }
                         }
                         TopCategoriesCard(state, onOpenBudgets, onOpenCategory)
+                        state.upcoming?.let {
+                            UpcomingCard(
+                                it, onSeeAll = onOpenUpcoming,
+                                onOpenSeries = { id -> onAction(OverviewAction.OpenUpcoming(id)) },
+                                onRetry = { onAction(OverviewAction.RetryUpcoming) },
+                            )
+                        }
                         if (state.goals.isNotEmpty()) SavingCard(state.goals, state.savingTotal, onOpenSaving, onOpenGoal, state.savingSaved, state.savingGoal)
                         state.retirement?.let {
                             RetirementCard(it, onOpenRetirement, onAddRetirementPerson, onTogglePeek = { onAction(OverviewAction.TogglePeek(OverviewPeek.Retirement, peekMillis)) })
@@ -259,6 +295,8 @@ fun previewOverviewState(
     withGoals: Boolean = false,
     /** The Retirement card (null = no card, as while it loads). */
     retirement: Retirement? = null,
+    /** The Upcoming card (null = no card, as while it loads). */
+    upcoming: Loadable<UpcomingList>? = null,
     /** Screen-local bits the mapper reads (role, the banks summary open, Fix preparing). */
     local: OverviewUiState = OverviewUiState(spendingGraph = SpendingGraph.Default),
 ): OverviewUiState {
@@ -271,6 +309,7 @@ fun previewOverviewState(
         data.month, data.today, data.now, backend.categories::nameOf,
         local = local,
         retirement = retirement,
+        upcoming = upcoming,
     )
 }
 

@@ -116,6 +116,12 @@ data class UpcomingList(
     fun section(section: UpcomingSection): List<UpcomingCharge> = items.filter { it.section == section }
 
     fun item(id: String): UpcomingCharge? = items.firstOrNull { it.id == id }
+
+    /**
+     * The one stale rule (§2.6): the list was made for the device's date [localToday]. A list that isn't fresh shows
+     * absolute dates and no totals until a refetch succeeds; `UpcomingRepository.isStale` is its negation.
+     */
+    fun isFreshFor(localToday: LocalDate): Boolean = today == localToday
 }
 
 internal fun UpcomingListDto.toDomain() = UpcomingList(

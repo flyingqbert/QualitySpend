@@ -39,6 +39,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModelOf
+import com.qualityspend.app.feature.upcoming.UpcomingViewModel
 import com.qualityspend.app.feature.goals.GoalsViewModel
 import com.qualityspend.app.feature.retirement.RetirementViewModel
 import com.qualityspend.app.feature.retirement.wizard.AddRetirementPersonViewModel
@@ -95,6 +96,7 @@ val viewModelsModule = module {
     viewModelOf(::AccountsViewModel)
     viewModelOf(::OverviewViewModel)
     viewModelOf(::YearInReviewViewModel)
+    viewModelOf(::UpcomingViewModel)
     viewModelOf(::TransactionsViewModel)
     viewModelOf(::TransactionDetailViewModel)
     viewModelOf(::SplitViewModel)

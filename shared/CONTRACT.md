@@ -873,7 +873,7 @@ Matt (born Sep 1979, stops Sep 2035) and Kelly (born Jul 1981, stops Jul 2037), 
   can't drift; `api/openapi.yaml` lists them.
 - **Today tolerance.** The server uses the client's `today` when it parses and is within ±2 days of its UTC date (else its
   own) and echoes the one it used in `UpcomingList.today`.
-- **Stale.** `isStale(localToday)` = a list is cached and `list.today != localToday` (nothing cached is never stale). Show a
+- **Stale.** `isStale(localToday)` = a list is cached and not `list.isFreshFor(localToday)` (the one stale rule; nothing cached is never stale). Show a
   stale list with `fresh = false` (absolute dates, no totals) and the load error until a refetch succeeds. The repository
   refetches on a date change while `list` is collected (`LocalDateTicker.dates`: `ClockDateTicker` reads the clock every
   30 s and emits on change; the fakes' `FixedDateTicker` never moves) and on any data change (sync, labels, rules, via the
@@ -887,6 +887,17 @@ Matt (born Sep 1979, stops Sep 2035) and Kelly (born Jul 1981, stops Jul 2037), 
   back where it was; a merchant hidden earlier just leaves `dismissed` until the refetch shows it. Both are idempotent on the
   server (last write wins between family members) and refetch on success for the server's new total and card rows; a fetch
   that started before an edit doesn't overwrite it. Restore also marks cached transactions stale (it labels charges).
+- **Views (`display/UpcomingViews.kt`, Android and iOS):** which parts show in each state, so apps only draw.
+  `upcomingCard(source, localToday, isCurrentMonth)` → `UpcomingCardModel?`: null unless it's the current month and the list
+  has series (also null while loading with nothing cached); a fresh list gives the total, the server's card rows and
+  `emptyText`; a refresh error over a fresh list changes nothing; a stale list gives no rows and no total, with `error`
+  (refetch failed: readMessage + Try again) or `refetching` (one placeholder row, never a header-only card); nothing cached
+  + error gives `error` only. `upcomingScreen(source, localToday)` → `UpcomingScreenModel` (`loading` / `error` with nothing
+  cached, `staleError` over cached rows, `empty`, non-empty `sections` with titles and rows, `dismissed`).
+  `upcomingSheet(list, id, localToday, charges, categoryName, labelName)` → `UpcomingSheetView?` (summary from
+  `UpcomingDisplay.sheetModel`, charges as `TransactionRowModel`s, `chargesLoading` / `chargesError`); null once the
+  series left the list (close the sheet). Rows are `UpcomingRowModel` (`upcomingRow`: subtitle, amount, spoken text).
+  `localToday` is the device's date (`LocalDateTicker`). The web reads the response and ports words only (`upcomingWords.ts`).
 - `charges(id)`: the sheet's newest 6 charges (not cached; they go into the shared transaction cache so the detail screen
   opens at once). `NotFound` once the series is gone.
 - Fake data (`FakeUpcoming`, `FakeQualitySpendData.upcoming`): the mockup's series moved to Sat, Nov 28: Spotify late

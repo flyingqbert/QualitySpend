@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
 
 class OverviewViewModelTest : VmTest() {
     private val backend = FakeBackend()
-    private fun vm() = OverviewViewModel(backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, backend.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), backend.clock, backend.goals, backend.retirement, backend.session, com.qualityspend.app.feature.common.FakeHideBalances(false))
+    private fun vm() = OverviewViewModel(backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, backend.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), backend.clock, backend.goals, backend.retirement, backend.session, com.qualityspend.app.feature.common.FakeHideBalances(false), upcoming = backend.upcoming, ticker = backend.dateTicker)
 
     @Test fun `maps the November sample like m-home`() = runVm {
         val vm = vm(); collect(vm.state)
@@ -91,7 +91,7 @@ class OverviewViewModelTest : VmTest() {
         val data = FakeQualitySpendData(includeReauthExample = false)
         val b = FakeBackend(data)
         b.connectionsRepo.remove(FakeQualitySpendData.ITEM_BCU)
-        val vm = OverviewViewModel(b.overview, b.transactions, b.connectionsRepo, b.categories, b.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(b.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), b.clock, b.goals, b.retirement, b.session, com.qualityspend.app.feature.common.FakeHideBalances(false)); collect(vm.state)
+        val vm = OverviewViewModel(b.overview, b.transactions, b.connectionsRepo, b.categories, b.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(b.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), b.clock, b.goals, b.retirement, b.session, com.qualityspend.app.feature.common.FakeHideBalances(false), upcoming = b.upcoming, ticker = b.dateTicker); collect(vm.state)
         b.overview.refresh(data.month)
         assertTrue(vm.state.value.noConnections)
     }
@@ -141,11 +141,66 @@ class OverviewViewModelTest : VmTest() {
         val unknownMe = object : com.qualityspend.shared.repo.SessionRepository by backend.session {
             override val me = kotlinx.coroutines.flow.MutableStateFlow(com.qualityspend.shared.core.Loadable<com.qualityspend.shared.model.Me>())
         }
-        val vm = OverviewViewModel(backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, backend.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), backend.clock, backend.goals, backend.retirement, unknownMe, com.qualityspend.app.feature.common.FakeHideBalances(false))
+        val vm = OverviewViewModel(backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, backend.labelsRepo, com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), backend.clock, backend.goals, backend.retirement, unknownMe, com.qualityspend.app.feature.common.FakeHideBalances(false), upcoming = backend.upcoming, ticker = backend.dateTicker)
         collect(vm.state)
         assertFalse(vm.state.value.canManageBanks)
         vm.onAction(OverviewAction.LinkBank)
         assertNull(vm.state.value.linkPreparing)
         assertNull(vm.state.value.pendingPlaidLink)
+    }
+
+    // ---------- Upcoming card and its series sheet
+
+    private fun upcomingVm(
+        upcoming: com.qualityspend.shared.repo.UpcomingRepository = backend.upcoming,
+        ticker: com.qualityspend.shared.repo.LocalDateTicker = backend.dateTicker,
+    ) = OverviewViewModel(
+        backend.overview, backend.transactions, backend.connectionsRepo, backend.categories, backend.labelsRepo,
+        com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)),
+        backend.clock, backend.goals, backend.retirement, backend.session, com.qualityspend.app.feature.common.FakeHideBalances(false),
+        upcoming = upcoming, ticker = ticker,
+    )
+
+    @Test fun `Upcoming card shows the server's rows on the current month and hides on a past month`() = runVm {
+        val vm = upcomingVm(); collect(vm.state)
+        val card = assertNotNull(vm.state.value.upcoming)
+        assertEquals(listOf("Spotify", "Little Sprouts Daycare", "Netflix", "Xcel Energy"), card.rows.map { it.merchant })
+        assertEquals("About \$2,356 in the next 30 days", card.total)
+        // A past month: the mapper drops the card (it's about today).
+        val data = backend.data
+        val past = overviewUiState(
+            com.qualityspend.shared.core.Loadable(backend.overview.overview(data.month).value.value), kotlinx.datetime.YearMonth(2026, 10),
+            data.today, data.now, backend.categories::nameOf, upcoming = com.qualityspend.shared.core.Loadable(data.upcoming),
+        )
+        assertNull(past.upcoming)
+        vm.onAction(OverviewAction.PickMonth(kotlinx.datetime.YearMonth(2026, 10)))
+        assertNull(vm.state.value.upcoming)
+    }
+
+    @Test fun `no Upcoming card until the date ticker has said what day it is`() = runVm {
+        val ticker = com.qualityspend.app.feature.upcoming.TestDateTicker(null)
+        val vm = upcomingVm(ticker = ticker); collect(vm.state)
+        assertNull(vm.state.value.upcoming)
+        ticker.date.value = backend.data.today
+        assertNotNull(vm.state.value.upcoming)
+    }
+
+    @Test fun `resume asks Upcoming to refetch only if its list is from another day`() = runVm {
+        val upcoming = com.qualityspend.app.feature.upcoming.CountingUpcoming(backend.upcoming)
+        val vm = upcomingVm(upcoming); collect(vm.state)
+        val before = upcoming.refreshIfStaleCalls
+        vm.onAction(OverviewAction.Resumed)
+        assertEquals(before + 1, upcoming.refreshIfStaleCalls)
+        assertEquals(0, upcoming.refreshCalls)
+    }
+
+    @Test fun `a card row opens its sheet, and Not recurring closes it and drops the row with Undo`() = runVm {
+        val vm = upcomingVm(); collect(vm.state); collect(vm.upcomingSheet)
+        vm.onAction(OverviewAction.OpenUpcoming(com.qualityspend.shared.fake.FakeUpcoming.NETFLIX))
+        assertEquals("Netflix", vm.upcomingSheet.value?.summary?.title)
+        vm.upcomingSeries.notRecurring(com.qualityspend.shared.fake.FakeUpcoming.NETFLIX)
+        assertNull(vm.upcomingSheet.value)
+        assertFalse("Netflix" in assertNotNull(vm.state.value.upcoming).rows.map { it.merchant })
+        assertNotNull(vm.upcomingSeries.message.value?.undo)
     }
 }

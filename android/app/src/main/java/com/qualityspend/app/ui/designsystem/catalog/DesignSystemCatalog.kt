@@ -244,6 +244,8 @@ fun CatalogRows() = CatalogPage("Rows") {
         QsDivider()
         NavigationRow("Delete account", {}, icon = QsIcons.Trash, showChevron = false, destructive = true)
     }
+    Caption("Navigation rows with an amount (Upcoming; the amount goes under the subtitle at 1.5×)")
+    CatalogAmountRows()
     Caption("Nested expandable rows (subtitle, title under the parent's)")
     QsListCard {
         ExpandableNavigationRow("Signed-in devices", expanded = true, onToggle = {}, icon = QsIcons.Devices, trailing = "8") {
@@ -269,6 +271,18 @@ fun CatalogRows() = CatalogPage("Rows") {
         listOf(PickerOption("dining", "Dining out", suggested = true), PickerOption("groceries", "Groceries", selected = true), PickerOption("gas", "Gas")),
         onPick = {},
     )
+}
+
+/** NavigationRow(amount): ink, tabular money before the chevron (Overview's Upcoming card, the Upcoming screen). */
+@Composable
+fun CatalogAmountRows() {
+    QsListCard {
+        NavigationRow("Netflix", {}, subtitle = "Mon, Dec 14 · Monthly", amount = "$15.49")
+        QsDivider()
+        NavigationRow("Xcel Energy", {}, subtitle = "Dec 16–19 · Monthly", amount = "about $84")
+        QsDivider()
+        NavigationRow("Little Sprouts Daycare", {}, subtitle = "Tomorrow · Weekly", amount = "$310.00")
+    }
 }
 
 @Composable

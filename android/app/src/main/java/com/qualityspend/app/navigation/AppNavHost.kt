@@ -26,6 +26,7 @@ import com.qualityspend.app.feature.retirement.wizard.AddRetirementPersonRoute a
 import com.qualityspend.app.feature.rules.RulesRoute as RulesScreenRoute
 import com.qualityspend.app.feature.split.SplitRoute as SplitScreenRoute
 import com.qualityspend.app.feature.transactions.TransactionsRoute as TransactionsScreenRoute
+import com.qualityspend.app.feature.upcoming.UpcomingRoute as UpcomingScreenRoute
 import com.qualityspend.app.feature.yearreview.YearInReviewRoute as YearInReviewScreenRoute
 import kotlinx.datetime.YearMonth
 
@@ -62,6 +63,9 @@ fun AppNavHost(
                 onOpenSaving = { navController.navigateToTab(BudgetsRoute(view = BudgetsView.Saving.name), restore = false) },
                 onOpenAccounts = { navController.navigateToTab(AccountsRoute) },
                 onOpenRetirement = { navController.navigate(RetirementRoute) },
+                onOpenUpcoming = { navController.navigate(UpcomingRoute) },
+                // A charge in the Upcoming series sheet: its purchase (not the review queue).
+                onOpenCharge = { id -> navController.navigate(TransactionDetailRoute(id)) },
                 // Before setup: straight to the wizard (Cancel comes back here; Save lands on Retirement).
                 onAddRetirementPerson = { navController.navigate(AddRetirementPersonRoute) },
                 // A top category: its month, pushed here (back returns to Overview), as from a Budgets row.
@@ -95,6 +99,12 @@ fun AppNavHost(
             YearInReviewScreenRoute(
                 onBack = { navController.popBackStack() },
                 onOpenMonth = navController::returnToOverview,
+            )
+        }
+        composable<UpcomingRoute> {
+            UpcomingScreenRoute(
+                onBack = { navController.popBackStack() },
+                onOpenTransaction = { id -> navController.navigate(TransactionDetailRoute(id)) },
             )
         }
         composable<CategoryTransactionsRoute> { entry ->

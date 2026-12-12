@@ -134,7 +134,7 @@ object FakeUpcoming {
 internal class FakeUpcomingRepository(private val b: FakeBackend) : UpcomingRepository {
     override val list: StateFlow<Loadable<UpcomingList>> = b.upcomingState.asStateFlow()
 
-    override fun isStale(localToday: LocalDate): Boolean = list.value.value?.let { it.today != localToday } ?: false
+    override fun isStale(localToday: LocalDate): Boolean = list.value.value?.let { !it.isFreshFor(localToday) } ?: false
     override suspend fun refresh(): ApiResult<UpcomingList> = list.value.value?.let { ok(it) } ?: ApiResult.Err(list.value.error ?: AppError.Offline)
     override suspend fun refreshIfStale(): ApiResult<UpcomingList>? = if (isStale(b.clock.today())) refresh() else null
 

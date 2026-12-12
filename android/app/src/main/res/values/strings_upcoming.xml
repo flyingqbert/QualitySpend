@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Upcoming expenses (design/upcoming-expenses/plan.md §5). Words iOS and the web also show (titles, dates, amounts,
+  section names, notes, snackbars) come from shared UpcomingDisplay; these are Android's own (TalkBack labels).
+-->
+<resources>
+    <string name="upcoming_back">Back to Overview</string>
+    <string name="upcoming_loading">Loading upcoming charges</string>
+    <string name="upcoming_charges_loading">Loading recent charges</string>
+    <string name="upcoming_bring_back_a11y">Bring back %1$s</string>
+    <string name="upcoming_retry_a11y">Try loading upcoming charges again</string>
+    <string name="upcoming_charges_retry_a11y">Try loading recent charges again</string>
+    <plurals name="upcoming_hidden_a11y">
+        <item quantity="one">Not recurring, %d merchant hidden</item>
+        <item quantity="other">Not recurring, %d merchants hidden</item>
+    </plurals>
+</resources>

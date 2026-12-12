@@ -47,6 +47,8 @@ import kotlin.reflect.KClass
 @Serializable data object RetirementRoute
 /** Accounts › Family: members, invites, leave. */
 @Serializable data object FamilyRoute
+/** Upcoming expenses (Overview's Upcoming card "See all"): every recurring series by section; the tab bar stays. */
+@Serializable data object UpcomingRoute
 /** Retirement's Add person wizard (5 steps + review); Save returns to Retirement. */
 @Serializable data object AddRetirementPersonRoute
 

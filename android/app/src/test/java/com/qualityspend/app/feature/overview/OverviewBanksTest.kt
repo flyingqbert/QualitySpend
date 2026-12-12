@@ -28,7 +28,7 @@ class OverviewBanksTest : VmTest() {
     private fun TestScope.started(b: FakeBackend, connections: ConnectionsRepository = b.connectionsRepo) = OverviewViewModel(
         b.overview, b.transactions, connections, b.categories, b.labelsRepo,
         PlaidLinkController(connections, CoroutineScope(Dispatchers.Main)), b.clock, b.goals, b.retirement, b.session,
-        FakeHideBalances(false), store,
+        FakeHideBalances(false), store, upcoming = b.upcoming, ticker = b.dateTicker,
     ).also { collect(it.state) }
 
     @Test fun `2 banks show the summary, collapsed, with the re-auth bank pinned`() = runVm {

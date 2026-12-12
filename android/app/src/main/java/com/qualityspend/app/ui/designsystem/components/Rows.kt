@@ -117,6 +117,10 @@ fun TransactionRow(
 /**
  * Settings-style navigation row (Accounts: "Rules 3 >", "Manage categories", "Sign out of this device").
  * 48dp min height, leading icon, optional trailing value, chevron when [showChevron].
+ *
+ * [amount]: money the row is about ("$15.49", "about $84"; Upcoming's rows), drawn like a transaction's amount (ink,
+ * tabular, `MoneyText`) before the chevron. At large text ([isLargeFontScale]) it moves under the subtitle, left-aligned,
+ * so the title keeps the width. [trailing] stays a muted caption (counts, values), never money.
  */
 @Composable
 fun NavigationRow(
@@ -134,8 +138,10 @@ fun NavigationRow(
     destructive: Boolean = false,
     /** What TalkBack says the tap does ("Edit"), when it isn't obvious from the title. */
     onClickLabel: String? = null,
+    amount: String? = null,
 ) {
     val c = QsTheme.colors
+    val stackAmount = amount != null && isLargeFontScale()
     val tint = when {
         destructive -> c.danger
         accent -> c.accent
@@ -155,8 +161,10 @@ fun NavigationRow(
         Column(Modifier.weight(1f)) {
             Text(title, style = if (accent && !destructive) QsTheme.type.bodyStrong else QsTheme.type.bodyMedium, color = tint)
             if (subtitle != null) Text(subtitle, style = QsTheme.type.caption, color = c.muted)
+            if (stackAmount) MoneyText(amount!!, Modifier.padding(top = 2.dp))
         }
         if (trailing != null) Text(trailing, style = QsTheme.type.caption, color = c.muted)
+        if (amount != null && !stackAmount) MoneyText(amount)
         if (showChevron) Icon(trailingIcon, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
     }
 }
