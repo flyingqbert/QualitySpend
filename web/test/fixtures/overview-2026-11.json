@@ -116,7 +116,8 @@
       "labelIds": [],
       "splits": [],
       "paidFromGoal": null,
-      "ruleId": null
+      "ruleId": null,
+      "bankOrder": 0
     },
     {
       "id": "txn-amazon",
@@ -134,7 +135,8 @@
       "labelIds": [],
       "splits": [],
       "paidFromGoal": null,
-      "ruleId": null
+      "ruleId": null,
+      "bankOrder": 0
     },
     {
       "id": "txn-caribou",
@@ -152,7 +154,8 @@
       "labelIds": [],
       "splits": [],
       "paidFromGoal": null,
-      "ruleId": null
+      "ruleId": null,
+      "bankOrder": 0
     },
     {
       "id": "txn-walgreens",
@@ -170,7 +173,8 @@
       "labelIds": [],
       "splits": [],
       "paidFromGoal": null,
-      "ruleId": null
+      "ruleId": null,
+      "bankOrder": 0
     },
     {
       "id": "txn-speedway",
@@ -188,7 +192,8 @@
       "labelIds": [],
       "splits": [],
       "paidFromGoal": null,
-      "ruleId": null
+      "ruleId": null,
+      "bankOrder": 0
     }
   ],
   "connections": [

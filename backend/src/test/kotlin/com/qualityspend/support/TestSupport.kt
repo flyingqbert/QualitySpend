@@ -128,11 +128,13 @@ fun txn(
     pending: Boolean = false,
     pendingId: String? = null,
     account: String = "acc-bcu",
+    authorized: String? = null,
 ) = PlaidTransaction(
     transactionId = id,
     accountId = account,
     amount = amount,
     date = date,
+    authorizedDate = authorized,
     name = merchant.uppercase(),
     merchantName = merchant,
     pending = pending,

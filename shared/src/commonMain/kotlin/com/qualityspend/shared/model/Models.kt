@@ -31,6 +31,8 @@ data class Transaction(
     val splits: List<Split>,
     /** Paid from a savings goal: left out of budgets and Overview spending in full. */
     val paidFromGoal: PaidFromGoal? = null,
+    /** Place within its day in the bank's list (higher = nearer the top); 0 from an older server. */
+    val bankOrder: Long = 0,
 ) {
     val isSplit: Boolean get() = splits.isNotEmpty()
 

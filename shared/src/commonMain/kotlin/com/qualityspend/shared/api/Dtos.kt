@@ -216,6 +216,11 @@ data class TransactionDto(
      * it back in a [TransactionSnapshotDto], so a restored row keeps its rule link.
      */
     val ruleId: String? = null,
+    /**
+     * Its place within its day in the bank's list (higher = nearer the top): lists sort by [date], then this. [date] is
+     * the day of the purchase when the bank reports one (what the bank's list shows), else the day Plaid gives.
+     */
+    val bankOrder: Long = 0,
 )
 
 /** A purchase paid from savings: which goal, and what the goal's `paid` ledger entry took (at most what was saved). */

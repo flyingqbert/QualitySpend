@@ -4512,7 +4512,7 @@ components:
           format: int32
     TransactionDto:
       type: object
-      required: [id, accountId, date, merchant, amountCents, pending, categoryId, categorySource, plaidCategory, excluded, needsReview, note, labelIds, splits, paidFromGoal, ruleId]
+      required: [id, accountId, date, merchant, amountCents, pending, categoryId, categorySource, plaidCategory, excluded, needsReview, note, labelIds, splits, paidFromGoal, ruleId, bankOrder]
       properties:
         id:
           type: string
@@ -4555,6 +4555,9 @@ components:
             - type: "null"
         ruleId:
           type: [string, "null"]
+        bankOrder:
+          type: integer
+          format: int64
     TransactionFilterDto:
       type: object
       properties:

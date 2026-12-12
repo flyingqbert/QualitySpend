@@ -78,10 +78,10 @@ class SyncService(
 
     /** One fetch-and-apply pass; null when another sync committed first and the fetched pages were dropped. */
     private suspend fun syncOnce(itemId: UUID): SyncResultDto? {
-        data class Item(val userId: UUID, val token: String, val cursor: String?)
+        data class Item(val userId: UUID, val token: String, val cursor: String?, val backfill: Boolean)
         val item = db.tx {
-            one("SELECT user_id, access_token_enc, sync_cursor FROM plaid_items WHERE id = ?", itemId) {
-                Item(it.uuid("user_id"), cipher.decrypt(it.getBytes("access_token_enc")), it.getString("sync_cursor"))
+            one("SELECT user_id, access_token_enc, sync_cursor, dates_backfilled FROM plaid_items WHERE id = ?", itemId) {
+                Item(it.uuid("user_id"), cipher.decrypt(it.getBytes("access_token_enc")), it.getString("sync_cursor"), !it.getBoolean("dates_backfilled"))
             }
         } ?: throw notFound("Connection")
 
@@ -89,7 +89,9 @@ class SyncService(
         val added = mutableListOf<PlaidTransaction>()
         val modified = mutableListOf<PlaidTransaction>()
         val removed = mutableListOf<String>()
-        var cursor = item.cursor
+        // Linked before V25: read the whole history again once (from no cursor) to give stored rows their purchase date
+        // and the bank's order. Rows already stored only get those; nothing the person did to them changes.
+        var cursor = if (item.backfill) null else item.cursor
         var restarts = 0
         while (true) {
             val page = try {
@@ -98,7 +100,7 @@ class SyncService(
                 when (e.errorCode) {
                     "TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION" -> {
                         if (++restarts > 3) throw e
-                        added.clear(); modified.clear(); removed.clear(); cursor = item.cursor
+                        added.clear(); modified.clear(); removed.clear(); cursor = if (item.backfill) null else item.cursor
                         continue
                     }
                     "ITEM_LOGIN_REQUIRED" -> {
@@ -124,16 +126,22 @@ class SyncService(
         }
 
         // Every page of this sync is applied in this one transaction, under the item's lock.
+        var newCount = 0
         val applied = db.tx {
             lockItem(itemId)
             val stored = one("SELECT sync_cursor FROM plaid_items WHERE id = ?", itemId) { it.getString("sync_cursor") }
             if (stored != item.cursor) return@tx false // another sync got here first: these pages are stale
 
             val accounts = accountIds(item.userId)
-            val ctx = ApplyContext(item.userId, loadRules(item.userId), categorizer.starterIds(this, item.userId), accounts)
+            // Plaid sends each account's charges oldest first (checked against Sandbox, 2026-12-12): number them in
+            // that order, each sync above the last, so within a day the newest sits on top as in the bank's list.
+            val base = one("SELECT nextval('transactions_bank_order') AS n") { it.getLong("n") }!!
+            one("SELECT setval('transactions_bank_order', ?)", base + added.size) { }
+            val order = added.withIndex().associate { (i, t) -> t.transactionId to base + i }
+            val ctx = ApplyContext(item.userId, loadRules(item.userId), categorizer.starterIds(this, item.userId), accounts, order, item.backfill)
             // Order matters: a posted charge (in "added") inherits from its pending version before
             // the pending version is deleted (in "removed").
-            added.forEach { applyAdded(ctx, it) }
+            newCount = added.count { applyAdded(ctx, it) }
             modified.forEach { applyModified(ctx, it) }
             if (removed.isNotEmpty()) {
                 val removedIds = texts(removed.distinct())
@@ -148,7 +156,7 @@ class SyncService(
             update(
                 """UPDATE plaid_items SET sync_cursor = ?, last_synced_at = now(),
                        status = CASE WHEN status = '${ItemStatus.PendingDisconnect.db}' THEN status ELSE '${ItemStatus.Connected.db}' END,
-                       history_ready = history_ready OR ?
+                       history_ready = history_ready OR ?, dates_backfilled = true
                    WHERE id = ?""",
                 cursor, added.isNotEmpty(), itemId,
             )
@@ -160,8 +168,9 @@ class SyncService(
         if (!applied) return null
         // After the sync has committed: a savings problem must never undo a sync (runForUser never throws).
         savings.runForUser(item.userId)
-        log.info("Synced item {}: +{} ~{} -{}", itemId, added.size, modified.size, removed.size)
-        return SyncResultDto(added.size, modified.size, removed.size)
+        log.info("Synced item {}: +{} ~{} -{}", itemId, newCount, modified.size, removed.size)
+        // Only rows that are new: a retried page, or the one-time re-read of the history, reports what really arrived.
+        return SyncResultDto(newCount, modified.size, removed.size)
     }
 
     /**
@@ -186,6 +195,10 @@ class SyncService(
         val rules: List<Rule>,
         val starters: Map<String, UUID>,
         val accounts: Map<String, AccountInfo>,
+        /** Each added charge's place in the bank's list (higher = nearer the top). */
+        val bankOrder: Map<String, Long> = emptyMap(),
+        /** The one-time re-read of the history: stored rows only get their dates and order. */
+        val backfill: Boolean = false,
     )
 
     private fun Tx.accountIds(userId: UUID): Map<String, AccountInfo> =
@@ -193,11 +206,19 @@ class SyncService(
             it.getString("plaid_account_id") to AccountInfo(it.uuid("id"), it.getString("name"), it.getString("mask"), it.getBoolean("pending_reversed"))
         }.toMap()
 
-    private fun Tx.applyAdded(ctx: ApplyContext, t: PlaidTransaction) {
-        val account = ctx.accounts[t.accountId] ?: return
+    /** True when it stored a new row. */
+    private fun Tx.applyAdded(ctx: ApplyContext, t: PlaidTransaction): Boolean {
+        val account = ctx.accounts[t.accountId] ?: return false
         if (exists("SELECT 1 FROM transactions WHERE plaid_txn_id = ?", t.transactionId)) {
-            applyModified(ctx, t) // already stored (a retried sync); treat as an update
-            return
+            if (ctx.backfill) {
+                update(
+                    "UPDATE transactions SET date = ?, posted_date = ?, bank_order = ? WHERE plaid_txn_id = ? AND user_id = ?",
+                    t.shownDate(), t.postedDate(), ctx.bankOrder[t.transactionId] ?: 0L, t.transactionId, ctx.userId,
+                )
+            } else {
+                applyModified(ctx, t) // already stored (a retried sync); treat as an update
+            }
+            return false
         }
         val amount = account.cents(t)
         val merchant = merchantOf(t)
@@ -233,12 +254,13 @@ class SyncService(
         }
 
         val newId = one(
-            """INSERT INTO transactions (user_id, account_id, plaid_txn_id, pending_txn_id, date, merchant, amount_cents,
-                   pending, plaid_category_primary, plaid_category_detailed, category_id, category_source, rule_id,
+            """INSERT INTO transactions (user_id, account_id, plaid_txn_id, pending_txn_id, date, posted_date, bank_order, merchant,
+                   amount_cents, pending, plaid_category_primary, plaid_category_detailed, category_id, category_source, rule_id,
                    excluded, needs_review, reviewed_at, note, recurring_tagged, pending_amount_cents)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? THEN NULL ELSE now() END, ?, ?, ?)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? THEN NULL ELSE now() END, ?, ?, ?)
                RETURNING id""",
-            ctx.userId, account.id, t.transactionId, t.pendingTransactionId, LocalDate.parse(t.date), merchant, amount,
+            ctx.userId, account.id, t.transactionId, t.pendingTransactionId, t.shownDate(), t.postedDate(),
+            ctx.bankOrder[t.transactionId] ?: 0L, merchant, amount,
             t.pending, pfc?.primary, pfc?.detailed, categoryId, source.wire, ruleId,
             prior?.excluded ?: excluded, needsReview, needsReview, prior?.note, prior?.recurringTagged ?: false,
             // Breadcrumb (V20): the pending amount this posted row replaced, as Plaid sent it (unflipped), to compare
@@ -256,6 +278,7 @@ class SyncService(
             update("DELETE FROM transactions WHERE id = ?", prior.id)
         }
         decision?.labelIds?.let { ids -> addTransactionLabels(ids.map { newId to it }) }
+        return true
     }
 
     private fun Tx.applyModified(ctx: ApplyContext, t: PlaidTransaction) {
@@ -272,9 +295,9 @@ class SyncService(
         val pfc = t.personalFinanceCategory
         val amount = account.cents(t)
         update(
-            """UPDATE transactions SET account_id = ?, date = ?, merchant = ?, amount_cents = ?, pending = ?,
+            """UPDATE transactions SET account_id = ?, date = ?, posted_date = ?, merchant = ?, amount_cents = ?, pending = ?,
                    plaid_category_primary = ?, plaid_category_detailed = ?, updated_at = now() WHERE id = ?""",
-            account.id, LocalDate.parse(t.date), merchantOf(t), amount, t.pending, pfc?.primary, pfc?.detailed, existing.id,
+            account.id, t.shownDate(), t.postedDate(), merchantOf(t), amount, t.pending, pfc?.primary, pfc?.detailed, existing.id,
         )
         // Paid from savings: the goal never gives more than the purchase now costs.
         fitPaidToAmount(existing.id, amount, userToday(ctx.userId, savings.clock))
@@ -344,3 +367,9 @@ class InProcessSyncScheduler(private val sync: SyncService) : SyncScheduler {
         }
     }
 }
+
+/** The day the app shows and counts it on, as the bank's list does: the purchase, else the day Plaid gives. */
+internal fun PlaidTransaction.shownDate(): LocalDate = LocalDate.parse(authorizedDate ?: date)
+
+/** The day it posted; null while pending. */
+internal fun PlaidTransaction.postedDate(): LocalDate? = if (pending) null else LocalDate.parse(date)

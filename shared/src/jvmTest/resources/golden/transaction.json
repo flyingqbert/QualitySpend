@@ -30,5 +30,6 @@
     "entryId": "entry-9",
     "amountCents": -4217
   },
-  "ruleId": null
+  "ruleId": null,
+  "bankOrder": 0
 }

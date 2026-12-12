@@ -118,7 +118,10 @@ data class PlaidTransaction(
     @SerialName("account_id") val accountId: String,
     /** Positive = money out (a purchase); negative = money in (refund, payment). */
     val amount: Double,
+    /** The day it posted (for a pending charge, the day of the purchase). */
     val date: String,
+    /** The day of the purchase, when the bank reports it: what its own list shows. */
+    @SerialName("authorized_date") val authorizedDate: String? = null,
     val name: String,
     @SerialName("merchant_name") val merchantName: String? = null,
     val pending: Boolean,

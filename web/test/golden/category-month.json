@@ -1385,7 +1385,8 @@
         "labelIds": [],
         "splits": [],
         "paidFromGoal": null,
-        "ruleId": null
+        "ruleId": null,
+        "bankOrder": 0
       },
       "categoryId": "cat-dining",
       "amountInCents": 2385,
@@ -1420,7 +1421,8 @@
           }
         ],
         "paidFromGoal": null,
-        "ruleId": null
+        "ruleId": null,
+        "bankOrder": 0
       },
       "categoryId": "cat-household",
       "amountInCents": 3820,
@@ -1455,7 +1457,8 @@
           }
         ],
         "paidFromGoal": null,
-        "ruleId": null
+        "ruleId": null,
+        "bankOrder": 0
       },
       "categoryId": "cat-kids",
       "amountInCents": 2599,
@@ -1494,7 +1497,8 @@
           }
         ],
         "paidFromGoal": null,
-        "ruleId": null
+        "ruleId": null,
+        "bankOrder": 0
       },
       "categoryId": "cat-kids",
       "amountInCents": 2000,
@@ -1529,7 +1533,8 @@
           }
         ],
         "paidFromGoal": null,
-        "ruleId": null
+        "ruleId": null,
+        "bankOrder": 0
       },
       "categoryId": "cat-kids",
       "amountInCents": 6419,
@@ -1568,7 +1573,8 @@
           }
         ],
         "paidFromGoal": null,
-        "ruleId": null
+        "ruleId": null,
+        "bankOrder": 0
       },
       "categoryId": "cat-kids",
       "amountInCents": 1000,

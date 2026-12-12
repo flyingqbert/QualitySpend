@@ -2169,6 +2169,8 @@ export interface components {
             splits: components["schemas"]["SplitDto"][];
             paidFromGoal: components["schemas"]["PaidFromGoalDto"] | null;
             ruleId: string | null;
+            /** Format: int64 */
+            bankOrder: number;
         };
         TransactionFilterDto: {
             month?: string | null;

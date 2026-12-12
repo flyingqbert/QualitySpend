@@ -231,7 +231,7 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
             val (where, params) = whereFor(userId, f)
             params += BULK_MAX + 1
             val found = query(
-                "SELECT t.id FROM ${sourceFor(f)} t WHERE $where ORDER BY t.date DESC, t.id DESC LIMIT ?",
+                "SELECT t.id FROM ${sourceFor(f)} t WHERE $where ORDER BY t.date DESC, t.bank_order DESC, t.id DESC LIMIT ?",
                 *params.toTypedArray(),
             ) { it.uuid("id") }
             if (found.size > BULK_MAX) {
@@ -416,9 +416,9 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
 
     /** ORDER BY keys for [sort]: the sort key, then date and id as tiebreaks (newest first; date sort keeps its direction). */
     private fun sortKeys(sort: TransactionSort, desc: Boolean): List<Pair<String, Boolean>> = when (sort) {
-        TransactionSort.Date -> listOf("t.date" to desc, "t.id" to desc)
-        TransactionSort.Amount -> listOf("t.amount_cents" to desc, "t.date" to true, "t.id" to true)
-        TransactionSort.Merchant -> listOf("lower(t.merchant)" to desc, "t.date" to true, "t.id" to true)
+        TransactionSort.Date -> listOf("t.date" to desc, "t.bank_order" to desc, "t.id" to desc)
+        TransactionSort.Amount -> listOf("t.amount_cents" to desc, "t.date" to true, "t.bank_order" to true, "t.id" to true)
+        TransactionSort.Merchant -> listOf("lower(t.merchant)" to desc, "t.date" to true, "t.bank_order" to true, "t.id" to true)
     }
 
     /** "Comes after the cursor row" for keys with mixed directions: k1 beyond v1, or k1 = v1 and the rest beyond. */
@@ -437,28 +437,32 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
      */
     private fun encodeCursor(sort: TransactionSort, desc: Boolean, r: TxnRow, sortMerchant: String): String = b64(
         when (sort) {
-            TransactionSort.Date -> if (desc) "${r.date}|${r.id}" else "${tag(sort, desc)}|${r.date}|${r.id}"
-            TransactionSort.Amount -> "${tag(sort, desc)}|${r.amountCents}|${r.date}|${r.id}"
-            TransactionSort.Merchant -> "${tag(sort, desc)}|${b64(sortMerchant)}|${r.date}|${r.id}"
+            TransactionSort.Date -> if (desc) "${r.date}|${r.bankOrder}|${r.id}" else "${tag(sort, desc)}|${r.date}|${r.bankOrder}|${r.id}"
+            TransactionSort.Amount -> "${tag(sort, desc)}|${r.amountCents}|${r.date}|${r.bankOrder}|${r.id}"
+            TransactionSort.Merchant -> "${tag(sort, desc)}|${b64(sortMerchant)}|${r.date}|${r.bankOrder}|${r.id}"
         },
     )
 
     private fun decodeCursor(s: String, sort: TransactionSort, desc: Boolean): List<Any> = runCatching {
         val parts = String(Base64.getUrlDecoder().decode(s)).split('|')
         val legacy = sort == TransactionSort.Date && desc
-        val values = if (legacy) parts else parts.also { check(it.first() == tag(sort, desc)) }.drop(1)
+        val tagged = if (legacy) parts else parts.also { check(it.first() == tag(sort, desc)) }.drop(1)
+        // A cursor from before bank_order (V25): `…|date|id`. Carry on from the next day rather than repeat rows.
+        val values = if (tagged.size == (if (sort == TransactionSort.Date) 2 else 3)) {
+            tagged.dropLast(1) + (if (desc) Long.MIN_VALUE else Long.MAX_VALUE).toString() + tagged.last()
+        } else tagged
         when (sort) {
             TransactionSort.Date -> {
-                check(values.size == 2)
-                listOf(LocalDate.parse(values[0]), UUID.fromString(values[1]))
+                check(values.size == 3)
+                listOf(LocalDate.parse(values[0]), values[1].toLong(), UUID.fromString(values[2]))
             }
             TransactionSort.Amount -> {
-                check(values.size == 3)
-                listOf(values[0].toLong(), LocalDate.parse(values[1]), UUID.fromString(values[2]))
+                check(values.size == 4)
+                listOf(values[0].toLong(), LocalDate.parse(values[1]), values[2].toLong(), UUID.fromString(values[3]))
             }
             TransactionSort.Merchant -> {
-                check(values.size == 3)
-                listOf(String(Base64.getUrlDecoder().decode(values[0])), LocalDate.parse(values[1]), UUID.fromString(values[2]))
+                check(values.size == 4)
+                listOf(String(Base64.getUrlDecoder().decode(values[0])), LocalDate.parse(values[1]), values[2].toLong(), UUID.fromString(values[3]))
             }
         }
     }.getOrElse { throw badRequest("Invalid cursor", field = "cursor") }
@@ -502,6 +506,8 @@ internal data class TxnRow(
     val id: UUID,
     val accountId: UUID,
     val date: LocalDate,
+    /** Place within the day in the bank's list (higher = nearer the top). */
+    val bankOrder: Long = 0,
     val merchant: String,
     val amountCents: Long,
     val pending: Boolean,
@@ -519,6 +525,7 @@ internal fun java.sql.ResultSet.toRow() = TxnRow(
     id = uuid("id"),
     accountId = uuid("account_id"),
     date = date("date"),
+    bankOrder = getLong("bank_order"),
     merchant = getString("merchant"),
     amountCents = getLong("amount_cents"),
     pending = getBoolean("pending"),
@@ -591,6 +598,7 @@ internal fun Tx.toDtos(rows: List<TxnRow>): List<TransactionDto> {
             paidFromGoal = paid[r.id],
             // Only while the rule still owns the category (rule_id is cleared whenever the category is set otherwise).
             ruleId = r.ruleId?.takeIf { r.categorySource == CategorySource.Rule.wire }?.toString(),
+            bankOrder = r.bankOrder,
         )
     }
 }

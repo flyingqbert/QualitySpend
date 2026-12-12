@@ -39,6 +39,7 @@ internal fun TransactionDto.toDomain() = Transaction(
     labelIds = labelIds,
     splits = splits.map { Split(it.categoryId, Money(it.amountCents)) },
     paidFromGoal = paidFromGoal?.let { PaidFromGoal(it.goalId, it.goalName, it.entryId, Money(it.amountCents)) },
+    bankOrder = bankOrder,
 )
 
 internal fun Split.toDto() = SplitDto(categoryId, amount.cents)
