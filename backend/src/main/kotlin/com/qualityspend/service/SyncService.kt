@@ -133,8 +133,8 @@ class SyncService(
             if (stored != item.cursor) return@tx false // another sync got here first: these pages are stale
 
             val accounts = accountIds(item.userId)
-            // Plaid sends each account's charges oldest first (checked against Sandbox, 2026-12-12): number them in
-            // that order, each sync above the last, so within a day the newest sits on top as in the bank's list.
+            // The bank lists a day's charges in the order Plaid sends them (checked against the real card, 2026-12-12):
+            // number them in that order, each sync after the last; lists put the lowest number on top within a day.
             val base = one("SELECT nextval('transactions_bank_order') AS n") { it.getLong("n") }!!
             one("SELECT setval('transactions_bank_order', ?)", base + added.size) { }
             val order = added.withIndex().associate { (i, t) -> t.transactionId to base + i }
@@ -195,7 +195,7 @@ class SyncService(
         val rules: List<Rule>,
         val starters: Map<String, UUID>,
         val accounts: Map<String, AccountInfo>,
-        /** Each added charge's place in the bank's list (higher = nearer the top). */
+        /** Each added charge's place in the bank's list (lower = nearer the top within a day). */
         val bankOrder: Map<String, Long> = emptyMap(),
         /** The one-time re-read of the history: stored rows only get their dates and order. */
         val backfill: Boolean = false,

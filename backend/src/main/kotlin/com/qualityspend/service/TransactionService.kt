@@ -231,7 +231,7 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
             val (where, params) = whereFor(userId, f)
             params += BULK_MAX + 1
             val found = query(
-                "SELECT t.id FROM ${sourceFor(f)} t WHERE $where ORDER BY t.date DESC, t.bank_order DESC, t.id DESC LIMIT ?",
+                "SELECT t.id FROM ${sourceFor(f)} t WHERE $where ORDER BY t.date DESC, t.bank_order ASC, t.id DESC LIMIT ?",
                 *params.toTypedArray(),
             ) { it.uuid("id") }
             if (found.size > BULK_MAX) {
@@ -416,9 +416,10 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
 
     /** ORDER BY keys for [sort]: the sort key, then date and id as tiebreaks (newest first; date sort keeps its direction). */
     private fun sortKeys(sort: TransactionSort, desc: Boolean): List<Pair<String, Boolean>> = when (sort) {
-        TransactionSort.Date -> listOf("t.date" to desc, "t.bank_order" to desc, "t.id" to desc)
-        TransactionSort.Amount -> listOf("t.amount_cents" to desc, "t.date" to true, "t.bank_order" to true, "t.id" to true)
-        TransactionSort.Merchant -> listOf("lower(t.merchant)" to desc, "t.date" to true, "t.bank_order" to true, "t.id" to true)
+        // Within a day the bank lists charges in Plaid's order: lowest bank_order on top when newest first.
+        TransactionSort.Date -> listOf("t.date" to desc, "t.bank_order" to !desc, "t.id" to desc)
+        TransactionSort.Amount -> listOf("t.amount_cents" to desc, "t.date" to true, "t.bank_order" to false, "t.id" to true)
+        TransactionSort.Merchant -> listOf("lower(t.merchant)" to desc, "t.date" to true, "t.bank_order" to false, "t.id" to true)
     }
 
     /** "Comes after the cursor row" for keys with mixed directions: k1 beyond v1, or k1 = v1 and the rest beyond. */
@@ -449,7 +450,9 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
         val tagged = if (legacy) parts else parts.also { check(it.first() == tag(sort, desc)) }.drop(1)
         // A cursor from before bank_order (V25): `…|date|id`. Carry on from the next day rather than repeat rows.
         val values = if (tagged.size == (if (sort == TransactionSort.Date) 2 else 3)) {
-            tagged.dropLast(1) + (if (desc) Long.MIN_VALUE else Long.MAX_VALUE).toString() + tagged.last()
+            // bank_order runs ascending except in the oldest-first date order: past its end means the next day.
+            val ascending = !(sort == TransactionSort.Date && !desc)
+            tagged.dropLast(1) + (if (ascending) Long.MAX_VALUE else Long.MIN_VALUE).toString() + tagged.last()
         } else tagged
         when (sort) {
             TransactionSort.Date -> {
@@ -506,7 +509,7 @@ internal data class TxnRow(
     val id: UUID,
     val accountId: UUID,
     val date: LocalDate,
-    /** Place within the day in the bank's list (higher = nearer the top). */
+    /** Place within the day in the bank's list (lower = nearer the top). */
     val bankOrder: Long = 0,
     val merchant: String,
     val amountCents: Long,

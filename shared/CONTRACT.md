@@ -124,10 +124,10 @@ DTOs are in `shared.api` (`QualitySpendApi.bulkUpdate` / `restoreTransactions`).
   case-insensitive); ties go newest first (date, then `bankOrder`, then id), and the opaque cursor carries the order (a
   cursor from another order is 400 `field = "cursor"`; one from before V25 carries on from the next day).
 - **Dates match the bank's list** (V25): a transaction's `date` is the day of the purchase (Plaid's `authorized_date`) when
-  the bank reports one, else Plaid's `date`; so posting no longer moves a charge. `bankOrder` (higher = nearer the top)
-  keeps the bank's order within a day: Plaid sends each account's charges oldest first, numbered in that order, each sync
-  above the last. A bank linked before V25 re-reads its history once on its next sync (dates and order only).
-- **Review queue** = `needsReview=true` in the default order, `limit=200` (the max page): date desc, `bankOrder` desc, id desc, which is
+  the bank reports one, else Plaid's `date`; so posting no longer moves a charge. `bankOrder` (lower = nearer the top)
+  keeps the bank's order within a day: the bank lists a day's charges in the order Plaid sends them (checked against
+  the real card), numbered in that order, each sync after the last. A bank linked before V25 re-reads its history once on its next sync (dates and order only).
+- **Review queue** = `needsReview=true` in the default order, `limit=200` (the max page): date desc, `bankOrder` asc, id desc, which is
   exactly `transactionOrder` here (date, `bankOrder`, then id; UUID text order = Postgres uuid order). `ReviewQueue.count` is the loaded rows; the
   true total is `/summary?needsReview=true`. Overview's `needsReviewCount` counts only the month on screen on accounts
   with Count in Overview on (the Spent card's "6 transactions need review" link, `OverviewDisplay.spentCardLink`); its

@@ -101,7 +101,7 @@ internal fun TransactionFilter.matches(t: Transaction, labelName: ((String) -> S
 }
 
 /** Newest first, the server's order. */
-internal val transactionOrder = compareByDescending<Transaction> { it.date }.thenByDescending { it.bankOrder }.thenByDescending { it.id }
+internal val transactionOrder = compareByDescending<Transaction> { it.date }.thenBy { it.bankOrder }.thenByDescending { it.id }
 
 internal fun <T> MutableStateFlow<Loadable<T>>.startLoading() = update { it.copy(loading = true, error = null) }
 internal fun <T> MutableStateFlow<Loadable<T>>.loaded(value: T) { this.value = Loadable(value) }
