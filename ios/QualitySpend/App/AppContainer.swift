@@ -9,6 +9,8 @@ final class AppContainer {
     let auth: AuthManager
     let toasts = ToastCenter()
     let router = AppRouter()
+    /// Upcoming's Not recurring / Undo / Bring back, in order, outliving the screen that started them.
+    let upcomingWrites = UpcomingWrites()
     /// Overview's and a category's graph, from one saved choice.
     let graphs: SpendingGraphChoice
     private(set) var repos: SharedRepositories

@@ -26,7 +26,7 @@ struct OverviewRoute: View {
 }
 
 enum OverviewDestination: Hashable {
-    case transaction(String), retirement, addRetirementPerson, yearInReview(Int)
+    case transaction(String), retirement, addRetirementPerson, yearInReview(Int), upcoming
     /// A top category: its month, as from a Budgets row (back returns here).
     case category(id: String, month: Kotlinx_datetimeYearMonth)
 }
@@ -65,10 +65,16 @@ struct OverviewScreen: View {
                 case .retirement: RetirementRoute()
                 case .addRetirementPerson: AddRetirementPersonRoute(onSaved: { model.destination = .retirement })
                 case .yearInReview(let year): YearInReviewRoute(year: year, onOpenMonth: model.showMonth)
+                case .upcoming: UpcomingRoute()
                 case let .category(id, month): CategoryTransactionsRoute(categoryId: id, month: month, fromOverview: true)
                 }
             }
-            .onAppear { model.mask() }
+            .upcomingSeriesSheet(model.upcomingSeries, toasts: app.toasts) { model.destination = .transaction($0) }
+            .onAppear {
+                model.mask()
+                model.checkUpcomingDay()
+            }
+            .onUpcomingDayCheck(model.checkUpcomingDay)
             .onDisappear { model.mask() }
             .onChange(of: scenePhase) { _, phase in if phase != .active { model.mask() } }
     }
@@ -94,6 +100,9 @@ struct OverviewActions {
     var openRetirement: () -> Void = {}
     var addRetirementPerson: () -> Void = {}
     var togglePeek: () -> Void = {}
+    var seeAllUpcoming: () -> Void = {}
+    var openUpcoming: (String) -> Void = { _ in }
+    var retryUpcoming: () -> Void = {}
 
     init() {}
 
@@ -117,6 +126,9 @@ struct OverviewActions {
         linkBank = m.linkBank
         fix = m.fix
         joinFamily = m.joinFamily
+        seeAllUpcoming = m.openUpcomingScreen
+        openUpcoming = m.openUpcoming
+        retryUpcoming = m.retryUpcoming
     }
 }
 
@@ -162,6 +174,9 @@ struct OverviewContent: View {
                 )
             }
             TopCategoriesCard(rows: state.topCategories, onOpenBudgets: actions.openBudgets, onOpenCategory: actions.openCategory)
+            if let upcoming = state.upcoming {
+                UpcomingCard(card: upcoming, onSeeAll: actions.seeAllUpcoming, onOpenSeries: actions.openUpcoming, onRetry: actions.retryUpcoming)
+            }
             if !state.goals.isEmpty { SavingCard(rows: state.goals, total: state.savingTotal, onOpenSaving: actions.openSaving, onOpenGoal: actions.openGoal) }
             if let card = state.retirement { RetirementCard(card: card, onOpen: actions.openRetirement, onAddPerson: actions.addRetirementPerson, onTogglePeek: actions.togglePeek) }
             if !state.connections.isEmpty { SyncCard(state: state, actions: actions) }

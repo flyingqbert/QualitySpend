@@ -27,11 +27,13 @@ private struct StaticChip: View {
         .padding(.vertical, 2)
         // Min height (not fixed) so the label never clips at large text sizes.
         .frame(minHeight: minHeight)
-        .background(background, in: Capsule())
+        // Fill and border are the same circular capsule. `.background(_, in: Capsule())` draws a flatter pill than the
+        // stroked one on iOS 27, which left thin slivers past the border at both ends.
+        .background { Capsule(style: .circular).fill(background) }
         .overlay {
             switch border {
-            case .solid: Capsule().strokeBorder(borderColor, lineWidth: 1)
-            case .dashed: Capsule().strokeBorder(borderColor, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            case .solid: Capsule(style: .circular).strokeBorder(borderColor, lineWidth: 1)
+            case .dashed: Capsule(style: .circular).strokeBorder(borderColor, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
             case .none: EmptyView()
             }
         }
@@ -116,8 +118,8 @@ struct QsFilterChip: View {
             .foregroundStyle(selected ? QsColors.accent : QsColors.ink)
             .padding(.horizontal, 12)
             .frame(minHeight: 36)
-            .background(selected ? QsColors.accentSoft : QsColors.surface, in: Capsule())
-            .overlay { Capsule().strokeBorder(selected ? QsColors.accentSoft : QsColors.hairline, lineWidth: 1) }
+            .background { Capsule(style: .circular).fill(selected ? QsColors.accentSoft : QsColors.surface) }
+            .overlay { Capsule(style: .circular).strokeBorder(selected ? QsColors.accentSoft : QsColors.hairline, lineWidth: 1) }
             .frame(minHeight: QsSpacing.touchTarget)
             .contentShape(Rectangle())
         }
@@ -187,8 +189,8 @@ struct QsToggleChip: View {
             .foregroundStyle(checked ? QsColors.accent : QsColors.ink)
             .padding(.horizontal, 12)
             .frame(minHeight: QsSpacing.touchTarget)
-            .background(checked ? QsColors.accentSoft : QsColors.surface, in: Capsule())
-            .overlay { Capsule().strokeBorder(checked ? QsColors.accent : QsColors.hairline, lineWidth: 1) }
+            .background { Capsule(style: .circular).fill(checked ? QsColors.accentSoft : QsColors.surface) }
+            .overlay { Capsule(style: .circular).strokeBorder(checked ? QsColors.accent : QsColors.hairline, lineWidth: 1) }
             .contentShape(Capsule())
         }
         .buttonStyle(QsPressStyle())
@@ -211,7 +213,7 @@ struct QsAddChip: View {
             .foregroundStyle(QsColors.accent)
             .padding(.horizontal, 12)
             .frame(minHeight: QsSpacing.touchTarget)
-            .overlay { Capsule().strokeBorder(QsColors.muted, style: StrokeStyle(lineWidth: 1, dash: [3, 3])) }
+            .overlay { Capsule(style: .circular).strokeBorder(QsColors.muted, style: StrokeStyle(lineWidth: 1, dash: [3, 3])) }
             .contentShape(Capsule())
         }
         .buttonStyle(QsPressStyle())

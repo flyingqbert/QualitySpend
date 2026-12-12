@@ -63,8 +63,8 @@ struct MonthGridPicker: View {
             }
             .padding(.horizontal, QsSpacing.xs)
             .frame(maxWidth: .infinity, minHeight: QsSpacing.touchTarget)
-            .background(on ? QsColors.accentSoft : QsColors.surface, in: Capsule())
-            .overlay { Capsule().strokeBorder(on || hinted ? QsColors.accent : QsColors.hairline, lineWidth: hinted ? 2 : 1) }
+            .background { Capsule(style: .circular).fill(on ? QsColors.accentSoft : QsColors.surface) }
+            .overlay { Capsule(style: .circular).strokeBorder(on || hinted ? QsColors.accent : QsColors.hairline, lineWidth: hinted ? 2 : 1) }
             .contentShape(Capsule())
         }
         .buttonStyle(QsPressStyle())

@@ -143,11 +143,14 @@ struct OptionRow: View {
 }
 
 /// A navigation or action row ("More categories…", "+ New category"): 48pt, optional icon, trailing value, chevron.
+/// `amount` is money in ink (tabular) before the chevron (Android `NavigationRow(amount)`); at large text it moves
+/// under the subtitle, left-aligned.
 struct NavigationRow: View {
     let title: String
     var subtitle: String? = nil
     var icon: QsIcon? = nil
     var trailing: String? = nil
+    var amount: String? = nil
     var showChevron = true
     /// In place of the chevron (a pencil on a review row).
     var trailingIcon: QsIcon? = nil
@@ -156,18 +159,22 @@ struct NavigationRow: View {
     /// Only for what can't be undone (Delete account): danger icon and title.
     var destructive = false
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let tint = destructive ? QsColors.danger : accent ? QsColors.accent : nil
+        let stackAmount = typeSize.isLargeFontScale
         Button(action: action) {
             HStack(spacing: QsSpacing.m) {
                 if let icon { QsIconView(icon).foregroundStyle(tint ?? QsColors.muted) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).qsStyle(QsType.bodyMedium).foregroundStyle(tint ?? QsColors.ink)
                     if let subtitle { Text(subtitle).qsStyle(QsType.caption).foregroundStyle(QsColors.muted) }
+                    if let amount, stackAmount { MoneyText(text: amount).padding(.top, 2) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let trailing { Text(trailing).qsStyle(QsType.body).foregroundStyle(QsColors.muted) }
+                if let amount, !stackAmount { MoneyText(text: amount) }
                 if let trailingIcon { QsIconView(trailingIcon, size: 18).foregroundStyle(QsColors.muted) } else if showChevron { QsIconView(.chevronRight, size: 18).foregroundStyle(QsColors.muted) }
             }
             .padding(.horizontal, QsSpacing.l)

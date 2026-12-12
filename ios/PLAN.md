@@ -9,6 +9,11 @@ terms and signs in to the Sandbox bank), and a real universal join link, which n
 domain on the `.dev` app (code, scan and link parsing work without them).
 **Parity since I6 (2026-12-11):** the Spent card's graph, a budget row's own month (`Features/Budgets/CategoryTransactions*`),
 "See all budgets" always on Spending and Overview's month, and Year in review (`Features/YearReview`) are on iOS too.
+**Upcoming expenses (2026-12-11):** Overview's Upcoming card (after Top categories; current month only), the Upcoming
+screen and the series sheet with Not recurring + Undo and Bring back (`Features/Upcoming`), all words and states from
+shared `UpcomingViews`; refetch on foreground and `NSCalendarDayChanged`; `NavigationRow(amount:)`. Swift doesn't collect `LocalDateTicker`
+(a 30-second poll): the models read `clock.today()` on each redraw and on those two events, and the repository's own
+ticker still refetches a stale list while the list is watched.
 Next: I7a's privacy manifest and upload script, then I7b. Built on the §10 recommendations (iOS 17, XcodeGen,
 mapper move, TestFlight); say if any should change.
 

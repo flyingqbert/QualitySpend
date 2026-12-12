@@ -32,7 +32,7 @@ struct QsSegmentedControl: View {
             }
         }
         .animation(.spring(duration: 0.3), value: selected)
-        .background(QsColors.surface, in: Capsule())
-        .overlay { Capsule().strokeBorder(QsColors.hairline) }
+        .background { Capsule(style: .circular).fill(QsColors.surface) }
+        .overlay { Capsule(style: .circular).strokeBorder(QsColors.hairline) }
     }
 }

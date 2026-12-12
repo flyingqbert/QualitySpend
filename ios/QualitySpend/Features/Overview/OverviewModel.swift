@@ -45,6 +45,9 @@ struct OverviewUiState {
     var goals: [GoalRow] = []
     var savingTotal: String?
     var retirement: RetirementCardState?
+    /// Upcoming charges (after Top categories, before Saving): current month only; nil hides the card (loading with
+    /// nothing cached, nothing recurring, a past month). Shared `upcomingCard`.
+    var upcoming: UpcomingCardModel?
     /// Every bank, re-auth first.
     var connections: [SyncRowModel] = []
     /// 2+ banks: one summary header; nil = today's rows.
@@ -134,6 +137,9 @@ final class OverviewModel {
     private var me: Me?
     private var goals: [SavingsGoal]?
     private var retirement: Retirement?
+    private var upcoming: Loadable<UpcomingList>
+    /// The Upcoming card's series sheet, Not recurring, Undo.
+    let upcomingSeries: UpcomingSeriesController
     /// Hide balances: the Retirement card shows its amounts for a few seconds.
     private var peeking = false
     private var peekTimer: Task<Void, Never>?
@@ -154,6 +160,8 @@ final class OverviewModel {
         source = app.repos.overview.overview(month: m).value
         me = app.repos.session.me.value.value
         retirement = app.repos.retirement.retirement.value.value
+        upcoming = app.repos.upcoming.list.value
+        upcomingSeries = UpcomingSeriesController(app: app)
         local.banksExpanded = prefs.banksExpanded(BanksScreen.overview.id)
         remap()
     }
@@ -163,6 +171,11 @@ final class OverviewModel {
         if me == nil { Task { [repos] in _ = try? await repos.session.refreshMe() } }
         Task { [repos] in _ = try? await repos.categories.refresh() }
         Task { [repos] in _ = try? await repos.retirement.refresh() }
+        Task { [repos] in _ = try? await repos.upcoming.refreshIfStale() }
+        async let u: Void = repos.upcoming.list.observe { [weak self] in
+            self?.upcoming = $0
+            self?.remap()
+        }
         async let r: Void = repos.retirement.retirement.observe { [weak self] in
             self?.retirement = $0.value
             self?.remap()
@@ -175,7 +188,7 @@ final class OverviewModel {
             self?.goals = $0.value as? [SavingsGoal]
             self?.remap()
         }
-        _ = await (m, g, r)
+        _ = await (m, g, r, u)
         overviewTask?.cancel()
         recentTask?.cancel()
     }
@@ -196,6 +209,11 @@ final class OverviewModel {
     private func remap() {
         content = OverviewUiState.map(source: source, month: month, today: repos.clock.today(), now: repos.clock.now(), me: me, goals: goals, local: local)
         content.retirement = RetirementCardState.of(retirement, today: repos.clock.today(), hideBalances: prefs.hideBalances, peeking: peeking)
+        // The device's date: a list made for another day shows no rows until a refetch succeeds.
+        let today = repos.clock.today()
+        content.upcoming = UpcomingViewsKt.upcomingCard(source: upcoming, localToday: today, isCurrentMonth: content.isCurrentMonth)
+        upcomingSeries.list = upcoming.value
+        upcomingSeries.today = today
     }
 
     // MARK: Hide balances (the Retirement card)
@@ -236,6 +254,8 @@ final class OverviewModel {
         // A sync also sets savings contributions aside; loaded goals win over the Overview's, so refresh them too.
         if goals != nil { _ = try? await repos.goals.refresh() }
         _ = try? await repos.retirement.refresh()
+        // New charges can start, move or end a series.
+        _ = try? await repos.upcoming.refresh()
         update { $0.syncing = false }
         toasts.show(TransactionsModel.syncMessage(r))
     }
@@ -284,6 +304,20 @@ final class OverviewModel {
     }
 
     func openAccounts() { router.tab = .accounts }
+
+    // MARK: Upcoming
+
+    /// "See all": the Upcoming screen.
+    func openUpcomingScreen() { destination = .upcoming }
+    /// A card row: its series sheet.
+    func openUpcoming(_ id: String) { upcomingSeries.open(id) }
+    func retryUpcoming() { Task { [repos] in _ = try? await repos.upcoming.refresh() } }
+
+    /// Foreground, the day changed, or back on Overview: refetch a list made for another day, and redraw with today's date.
+    func checkUpcomingDay() {
+        remap()
+        Task { [repos] in _ = try? await repos.upcoming.refreshIfStale() }
+    }
     func joinFamily() { router.openJoinFamily() }
     /// "See all budgets": always the Spending side, on the month shown here.
     func openBudgets() { router.openBudgets(.spending, month: month) }
