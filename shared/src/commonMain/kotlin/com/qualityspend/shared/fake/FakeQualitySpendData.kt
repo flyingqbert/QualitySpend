@@ -267,6 +267,9 @@ class FakeQualitySpendData(
         invites = emptyList(),
     )
     /** Matt alone: nobody joined, nothing pending. */
+    /** Upcoming (Overview card, Upcoming screen, series sheet): [FakeUpcoming]'s series as of [today]. */
+    val upcoming: com.qualityspend.shared.model.UpcomingList by lazy { FakeUpcoming.list(today) }
+
     val soloFamily = Family(FamilyRole.Owner, FamilyPerson(me.userId, "Matt", "matt@example.com", isYou = true), emptyList(), emptyList())
 
     companion object {

@@ -12,6 +12,11 @@ import com.qualityspend.shared.model.GoalStatusKey
 import com.qualityspend.shared.model.IncreaseKind
 import com.qualityspend.shared.model.RuleField
 import com.qualityspend.shared.model.RuleOp
+import com.qualityspend.shared.model.UpcomingCadence
+import com.qualityspend.shared.model.UpcomingDateKind
+import com.qualityspend.shared.model.UpcomingSection
+import com.qualityspend.shared.model.UpcomingSource
+import com.qualityspend.shared.model.UpcomingStatus
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.PolymorphicKind
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -109,6 +114,11 @@ object OpenApi {
         put("TransactionSnapshotDto.categorySource", CategorySource.entries.map { it.wire })
         put("LinkTokenRequest.platform", CLIENT_PLATFORMS)
         put("SignOutOthersRequest.platform", CLIENT_PLATFORMS)
+        put("UpcomingItemDto.status", UpcomingStatus.entries.map { it.wire })
+        put("UpcomingItemDto.section", UpcomingSection.entries.map { it.wire })
+        put("UpcomingItemDto.cadence", UpcomingCadence.entries.map { it.wire })
+        put("UpcomingItemDto.dateKind", UpcomingDateKind.entries.map { it.wire })
+        put("UpcomingItemDto.source", UpcomingSource.entries.map { it.wire })
     }
 
     fun generate(endpoints: List<Endpoint> = API_ENDPOINTS): String {

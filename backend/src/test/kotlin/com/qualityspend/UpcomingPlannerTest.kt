@@ -4,9 +4,9 @@ import com.qualityspend.service.RecurringDetector
 import com.qualityspend.service.RecurringDetector.Cadence
 import com.qualityspend.service.RecurringDetector.Charge
 import com.qualityspend.service.UpcomingPlanner
-import com.qualityspend.service.UpcomingPlanner.DateKind
-import com.qualityspend.service.UpcomingPlanner.Section
-import com.qualityspend.service.UpcomingPlanner.Status
+import com.qualityspend.shared.model.UpcomingDateKind as DateKind
+import com.qualityspend.shared.model.UpcomingSection as Section
+import com.qualityspend.shared.model.UpcomingStatus as Status
 import java.time.LocalDate
 import java.util.UUID
 import kotlin.test.Test
@@ -146,6 +146,7 @@ class UpcomingPlannerTest {
         assertEquals(1_799L, h.usualCents)
         assertFalse(h.amountVaries) // measured from the change on: exact $17.99, not "about $18"
         assertEquals(1_799L to 1_799L, h.minCents to h.maxCents)
+        assertEquals(2, h.recentCount) // only the charges since the change
         // A real spread after a change still varies: $10 x3, then $18.00-$21.99 around a usual $20.
         val changed = charges("Gas Co", listOf("2026-05-05", "2026-06-05", "2026-07-05", "2026-08-05", "2026-09-05", "2026-10-05", "2026-11-05"), listOf(1_000, 1_000, 1_000, 1_800, 2_199, 2_000, 2_000))
         val spread = RecurringDetector.Series("gas co", "Gas Co", changed.reversed(), Cadence.Monthly, 31, taught = false, detected = true)
@@ -153,12 +154,14 @@ class UpcomingPlannerTest {
         assertEquals(2_000L, g.usualCents)
         assertTrue(g.amountVaries)
         assertEquals(1_800L to 2_199L, g.minCents to g.maxCents)
+        assertEquals(4, g.recentCount)
         val power = RecurringDetector.series(
             charges("Xcel Energy", listOf("2026-08-17", "2026-09-17", "2026-10-17", "2026-11-17"), listOf(7_140, 9_712, 8_400, 9_112)),
         ).single()
         val x = item(power, "2026-12-11")!!
         assertTrue(x.amountVaries)
         assertEquals(7_140L to 9_712L, x.minCents to x.maxCents)
+        assertEquals(4, x.recentCount) // a 4-charge series: "over the last 4 charges"
         assertEquals(9_112L, x.lastCents)
         assertFalse(item(netflix, "2026-11-20")!!.amountVaries)
         // Under max(10% of usual, $2): steady.

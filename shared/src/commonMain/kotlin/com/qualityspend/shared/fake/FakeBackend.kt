@@ -70,6 +70,10 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
     internal val retirementState = MutableStateFlow(Loadable(data.retirement))
     /** Starts with [FakeQualitySpendData.family] (Matt owns it; Kelly joined; one pending invite). */
     internal val familyState = MutableStateFlow(Loadable(data.family))
+    /** Upcoming as the fake server plans it: [upcomingBase] with [upcomingHidden] taken out ("Not recurring"). */
+    internal var upcomingBase: com.qualityspend.shared.model.UpcomingList? = data.upcoming
+    internal var upcomingHidden: Set<String> = emptySet()
+    internal val upcomingState = MutableStateFlow(Loadable(data.upcoming))
     /** Who's signed in; its role follows [setFamily]. */
     internal val meState = MutableStateFlow(Loadable(data.me))
     /** One-month budget overrides; a null value is "No budget" that month. */
@@ -178,6 +182,18 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
     val goals: GoalsRepository = FakeGoalsRepository(this)
     val retirement: RetirementRepository = FakeRetirementRepository(this)
     val family: FamilyRepository = FakeFamilyRepository(this)
+    val upcoming: com.qualityspend.shared.repo.UpcomingRepository = FakeUpcomingRepository(this)
+    val dateTicker: com.qualityspend.shared.repo.LocalDateTicker = com.qualityspend.shared.repo.FixedDateTicker(clock)
+
+    /**
+     * Replaces Upcoming for previews and snapshots: `Loadable(list)` (e.g. a list whose `today` is a day behind for the
+     * stale state, or one with no items), `Loadable(loading = true)`, `Loadable(error = AppError.Offline)`.
+     */
+    fun setUpcoming(state: Loadable<com.qualityspend.shared.model.UpcomingList>) {
+        upcomingBase = state.value
+        upcomingHidden = emptySet()
+        upcomingState.value = state
+    }
 
     /** Replaces the retirement plan (empty state, one person, edge cases) for previews and snapshots. */
     fun setRetirement(r: Retirement) { retirementState.value = Loadable(r) }

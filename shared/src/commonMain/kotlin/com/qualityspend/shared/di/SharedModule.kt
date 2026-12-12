@@ -29,6 +29,10 @@ import com.qualityspend.shared.repo.SessionRepositoryImpl
 import com.qualityspend.shared.repo.TransactionStore
 import com.qualityspend.shared.repo.TransactionsRepository
 import com.qualityspend.shared.repo.TransactionsRepositoryImpl
+import com.qualityspend.shared.repo.ClockDateTicker
+import com.qualityspend.shared.repo.LocalDateTicker
+import com.qualityspend.shared.repo.UpcomingRepository
+import com.qualityspend.shared.repo.UpcomingRepositoryImpl
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -79,4 +83,6 @@ fun sharedModule(engine: (() -> HttpClientEngine)? = null): Module = module {
     single<BillsRepository> { BillsRepositoryImpl(get(), get(), get(SharedScope)) }
     single<RetirementRepository> { RetirementRepositoryImpl(get(), get(), get()) }
     single<FamilyRepository> { FamilyRepositoryImpl(get(), get(), get()) }
+    single<LocalDateTicker> { ClockDateTicker(get()) }
+    single<UpcomingRepository> { UpcomingRepositoryImpl(get(), get(), get(), get(), get(), get(SharedScope)) }
 }

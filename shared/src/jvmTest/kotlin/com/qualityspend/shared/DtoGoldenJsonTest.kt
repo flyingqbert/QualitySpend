@@ -37,6 +37,7 @@ import com.qualityspend.shared.api.SplitDto
 import com.qualityspend.shared.api.TransactionDto
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.toDomain
+import com.qualityspend.shared.model.toDto
 import com.qualityspend.shared.model.RetirementMath
 import com.qualityspend.shared.model.RetirementPerson
 import com.qualityspend.shared.model.RetirementSettings
@@ -88,6 +89,8 @@ class DtoGoldenJsonTest {
     @Test fun restoreRequest() = golden("restore-request", RestoreTransactionsRequest(listOf(snapshot)))
     @Test fun restoreResponse() = golden("restore-response", RestoreTransactionsResponse(restored = 1, skipped = 2, items = listOf(transaction)))
     @Test fun linkTokenRequest() = golden("link-token-request", LinkTokenRequest(platform = "web"))
+    @Test fun upcoming() = golden("upcoming", com.qualityspend.shared.fake.FakeQualitySpendData().upcoming.toDto())
+    @Test fun upcomingDismissResult() = golden("upcoming-dismiss-result", com.qualityspend.shared.api.UpcomingDismissResult("s_sampleXcel00000", dismissed = true))
     @Test fun error() = golden("error", ErrorResponse("bad_request", "Goal must be more than $0", field = "goalCents"))
     @Test fun account529() = golden(
         "account-529",

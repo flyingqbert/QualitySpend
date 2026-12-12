@@ -409,3 +409,36 @@ interface FamilyRepository {
 
 /** [total] = purchases minus refunds; card payments, transfers and income ([excludedCount]) aren't added. */
 data class TransactionSummary(val count: Int, val total: Money, val excludedCount: Int)
+
+/**
+ * The device's local date as it changes: emits today's date on collection, then again each time the local date moves
+ * (midnight, a time zone or clock change). Collect it only while a screen is shown.
+ */
+interface LocalDateTicker {
+    val dates: kotlinx.coroutines.flow.Flow<LocalDate>
+}
+
+/**
+ * Upcoming expenses (`GET /v1/upcoming`): recurring series as of the device's date. The server decides every status,
+ * section, card row and total; format with `UpcomingDisplay`. The list is **stale** when the device's date isn't the
+ * list's `today`: show it with `fresh = false` (absolute dates, no totals) until a refetch succeeds. While [list] is
+ * collected, a date change ([LocalDateTicker]) refetches; it also reloads after data changes (sync, labels, rules).
+ */
+interface UpcomingRepository {
+    val list: StateFlow<Loadable<com.qualityspend.shared.model.UpcomingList>>
+    /** A list is cached and was made for another day than [localToday]. False with nothing cached. */
+    fun isStale(localToday: LocalDate): Boolean
+    /** Fetches for the device's date (`?today=`). Failures keep the cached list (`Loadable.error`: show `readMessage`). */
+    suspend fun refresh(): ApiResult<com.qualityspend.shared.model.UpcomingList>
+    /** App foreground and screen resume: fetches when nothing is cached or the list is stale; otherwise null (no request). */
+    suspend fun refreshIfStale(): ApiResult<com.qualityspend.shared.model.UpcomingList>?
+    /** A series' newest 6 charges for its sheet, newest first. Not cached. `NotFound` once the series is gone. */
+    suspend fun charges(id: String): ApiResult<List<Transaction>>
+    /**
+     * "Not recurring": optimistic, the row leaves the list and the merchant joins `dismissed` at once; it comes back if
+     * the call fails (show `.message`). On success the list is refetched for the server's new total and card rows.
+     */
+    suspend fun dismiss(id: String): ApiResult<Unit>
+    /** "Bring back" / Undo: optimistic (Undo puts the row back where it was); rolled back on failure; then refetched. */
+    suspend fun restore(id: String): ApiResult<Unit>
+}

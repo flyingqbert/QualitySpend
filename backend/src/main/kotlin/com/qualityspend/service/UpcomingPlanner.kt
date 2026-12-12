@@ -3,6 +3,11 @@ package com.qualityspend.service
 import com.qualityspend.service.RecurringDetector.Cadence
 import com.qualityspend.service.RecurringDetector.Charge
 import com.qualityspend.service.RecurringDetector.Series
+import com.qualityspend.shared.model.UpcomingCadence
+import com.qualityspend.shared.model.UpcomingDateKind
+import com.qualityspend.shared.model.UpcomingSection
+import com.qualityspend.shared.model.UpcomingSource
+import com.qualityspend.shared.model.UpcomingStatus
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -27,15 +32,23 @@ object UpcomingPlanner {
     /** Spread, amount range and the usual day/weekday look at this many newest posted charges. */
     const val RECENT = 6
 
-    enum class Status(val wire: String) { Upcoming("upcoming"), Late("late"), Unknown("unknown") }
-    enum class Section(val wire: String) { Late("late"), Next30("next30"), Later("later"), Unknown("unknown") }
-    enum class DateKind(val wire: String) { Single("single"), Range("range"), Around("around"), By("by"), Unknown("unknown") }
+    // Status, section, date kind, cadence and source are the shared enums (`shared.model.Upcoming*`), whose `wire`
+    // values are the API's, so the server and the apps read the same set.
+
+    /** The detector's cadence as the API's. */
+    fun upcomingCadence(c: Cadence): UpcomingCadence = when (c) {
+        Cadence.Weekly -> UpcomingCadence.Weekly
+        Cadence.Biweekly -> UpcomingCadence.Biweekly
+        Cadence.Monthly -> UpcomingCadence.Monthly
+        Cadence.Quarterly -> UpcomingCadence.Quarterly
+        Cadence.Yearly -> UpcomingCadence.Yearly
+    }
 
     data class Item(
         val id: String,
         val merchant: String,
-        val status: Status,
-        val section: Section,
+        val status: UpcomingStatus,
+        val section: UpcomingSection,
         val onCard: Boolean,
         val cadence: Cadence?,
         /** Day-step monthly only ("Every 28 days"); null for calendar cadences and weekly/biweekly. */
@@ -43,18 +56,22 @@ object UpcomingPlanner {
         val expectedOn: LocalDate?,
         val earliest: LocalDate?,
         val latest: LocalDate?,
-        val dateKind: DateKind,
+        val dateKind: UpcomingDateKind,
         val dropAfter: LocalDate?,
         val usualCents: Long,
         val amountVaries: Boolean,
         val minCents: Long?,
         val maxCents: Long?,
+        /** How many posted charges [minCents]..[maxCents] cover. */
+        val recentCount: Int,
         val lastChargedOn: LocalDate,
         val lastCents: Long,
         val lastPending: Boolean,
         /** True when the merchant's history repeats on its own; false when only a hand label makes it a series. */
         val detected: Boolean,
-    )
+    ) {
+        val source: UpcomingSource get() = if (detected) UpcomingSource.Detected else UpcomingSource.Labeled
+    }
 
     data class Plan(val today: LocalDate, val items: List<Item>, val totalCents: Long, val totalApprox: Boolean)
 
@@ -63,18 +80,18 @@ object UpcomingPlanner {
         val planned = series.mapNotNull { (id, s) -> planOne(id, s, today) }
         var total = 0L
         var approx = false
-        planned.filter { it.item.status == Status.Upcoming }.forEach { p ->
+        planned.filter { it.item.status == UpcomingStatus.Upcoming }.forEach { p ->
             val n = p.chargesInWindow(today)
             if (n > 0) {
                 total += n * p.item.usualCents
-                if (p.item.amountVaries || p.item.dateKind != DateKind.Single) approx = true
+                if (p.item.amountVaries || p.item.dateKind != UpcomingDateKind.Single) approx = true
             }
         }
         val items = planned.map { it.item }
-        val late = items.filter { it.section == Section.Late }.sortedWith(compareByDescending<Item> { it.latest }.thenBy { it.merchant.lowercase() })
-        val next = items.filter { it.section == Section.Next30 }.sortedWith(compareBy<Item> { it.expectedOn }.thenBy { it.merchant.lowercase() })
-        val later = items.filter { it.section == Section.Later }.sortedWith(compareBy<Item> { it.expectedOn }.thenBy { it.merchant.lowercase() })
-        val unknown = items.filter { it.section == Section.Unknown }.sortedWith(compareByDescending<Item> { it.lastChargedOn }.thenBy { it.merchant.lowercase() })
+        val late = items.filter { it.section == UpcomingSection.Late }.sortedWith(compareByDescending<Item> { it.latest }.thenBy { it.merchant.lowercase() })
+        val next = items.filter { it.section == UpcomingSection.Next30 }.sortedWith(compareBy<Item> { it.expectedOn }.thenBy { it.merchant.lowercase() })
+        val later = items.filter { it.section == UpcomingSection.Later }.sortedWith(compareBy<Item> { it.expectedOn }.thenBy { it.merchant.lowercase() })
+        val unknown = items.filter { it.section == UpcomingSection.Unknown }.sortedWith(compareByDescending<Item> { it.lastChargedOn }.thenBy { it.merchant.lowercase() })
         val card = (late.take(CARD_LATE) + next).take(CARD_ROWS).map { it.id }.toSet()
         return Plan(today, (late + next + later + unknown).map { it.copy(onCard = it.id in card) }, total, approx)
     }
@@ -127,15 +144,15 @@ object UpcomingPlanner {
         val min = measured.minOfOrNull { it.amountCents }
         val max = measured.maxOfOrNull { it.amountCents }
         val varies = min != null && max != null && max - min > tolerance
-        fun item(status: Status, section: Section, sc: Schedule?, expected: LocalDate?, earliest: LocalDate?, latest: LocalDate?, kind: DateKind, drop: LocalDate?) = Item(
+        fun item(status: UpcomingStatus, section: UpcomingSection, sc: Schedule?, expected: LocalDate?, earliest: LocalDate?, latest: LocalDate?, kind: UpcomingDateKind, drop: LocalDate?) = Item(
             id = id, merchant = s.merchant, status = status, section = section, onCard = false,
             cadence = s.cadence, stepDays = sc?.stepDays, expectedOn = expected, earliest = earliest, latest = latest,
-            dateKind = kind, dropAfter = drop, usualCents = usual, amountVaries = varies, minCents = min, maxCents = max,
+            dateKind = kind, dropAfter = drop, usualCents = usual, amountVaries = varies, minCents = min, maxCents = max, recentCount = measured.size,
             lastChargedOn = newest.date, lastCents = newest.amountCents, lastPending = newest.pending, detected = s.detected,
         )
 
         val sc = schedule(s)
-            ?: return Planned(item(Status.Unknown, Section.Unknown, null, null, null, null, DateKind.Unknown, null), null, 0, 0)
+            ?: return Planned(item(UpcomingStatus.Unknown, UpcomingSection.Unknown, null, null, null, null, UpcomingDateKind.Unknown, null), null, 0, 0)
         val devs = sc.deviations
         val lo = maxOf(minOf(0L, devs.minOrNull() ?: 0L), -MAX_SIDE_DAYS.toLong())
         val hi = minOf(maxOf(0L, devs.maxOrNull() ?: 0L), MAX_SIDE_DAYS.toLong())
@@ -145,25 +162,25 @@ object UpcomingPlanner {
         val spread = hi - lo
         val weekly = s.cadence == Cadence.Weekly || s.cadence == Cadence.Biweekly
         val baseKind = when {
-            weekly && posted.size < 4 -> DateKind.Around
-            weekly -> when (spread) { 0L -> DateKind.Single; in 1L..2L -> DateKind.Range; else -> DateKind.Around }
-            posted.size < 3 -> DateKind.Around
-            else -> when (spread) { in 0L..1L -> DateKind.Single; in 2L..4L -> DateKind.Range; else -> DateKind.Around }
+            weekly && posted.size < 4 -> UpcomingDateKind.Around
+            weekly -> when (spread) { 0L -> UpcomingDateKind.Single; in 1L..2L -> UpcomingDateKind.Range; else -> UpcomingDateKind.Around }
+            posted.size < 3 -> UpcomingDateKind.Around
+            else -> when (spread) { in 0L..1L -> UpcomingDateKind.Single; in 2L..4L -> UpcomingDateKind.Range; else -> UpcomingDateKind.Around }
         }
         // Today inside the bounds: "By Dec 19", so the row never shows a date that has passed.
         val kind = when {
             today > latest || today < earliest -> baseKind
-            baseKind == DateKind.Single -> if (today > expected) DateKind.By else baseKind
-            else -> DateKind.By
+            baseKind == UpcomingDateKind.Single -> if (today > expected) UpcomingDateKind.By else baseKind
+            else -> UpcomingDateKind.By
         }
         val gap = (s.gapDays ?: MAX_LATE_GRACE_DAYS).coerceAtMost(MAX_LATE_GRACE_DAYS)
         val drop = latest.plusDays(gap.toLong())
         val (status, section) = when {
             today <= latest -> {
                 val inWindow = earliest <= today.plusDays(HORIZON_DAYS - 1L)
-                Status.Upcoming to (if (inWindow) Section.Next30 else Section.Later)
+                UpcomingStatus.Upcoming to (if (inWindow) UpcomingSection.Next30 else UpcomingSection.Later)
             }
-            today <= drop -> Status.Late to Section.Late
+            today <= drop -> UpcomingStatus.Late to UpcomingSection.Late
             else -> return null
         }
         return Planned(item(status, section, sc, expected, earliest, latest, kind, drop), sc, lo, hi)

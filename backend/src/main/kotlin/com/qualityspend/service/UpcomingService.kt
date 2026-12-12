@@ -7,7 +7,11 @@ import com.qualityspend.db.uuid
 import com.qualityspend.db.uuidOrNull
 import com.qualityspend.notFound
 import com.qualityspend.service.RecurringDetector.Series
+import com.qualityspend.shared.api.DismissedSeriesDto
 import com.qualityspend.shared.api.TransactionDto
+import com.qualityspend.shared.api.UpcomingDismissResult
+import com.qualityspend.shared.api.UpcomingItemDto
+import com.qualityspend.shared.api.UpcomingListDto
 import java.security.MessageDigest
 import java.time.Clock
 import java.time.LocalDate
@@ -128,12 +132,12 @@ class UpcomingService(private val db: Db, private val clock: Clock, private val 
 
     private fun UpcomingPlanner.Item.toDto() = UpcomingItemDto(
         id = id, merchant = merchant, status = status.wire, section = section.wire, onCard = onCard,
-        cadence = cadence?.name?.lowercase(), stepDays = stepDays,
+        cadence = cadence?.let { UpcomingPlanner.upcomingCadence(it).wire }, stepDays = stepDays,
         expectedOn = expectedOn?.toString(), earliest = earliest?.toString(), latest = latest?.toString(),
         dateKind = dateKind.wire, dropAfter = dropAfter?.toString(),
-        usualCents = usualCents, amountVaries = amountVaries, minCents = minCents, maxCents = maxCents,
+        usualCents = usualCents, amountVaries = amountVaries, minCents = minCents, maxCents = maxCents, recentCount = recentCount,
         lastChargedOn = lastChargedOn.toString(), lastCents = lastCents, lastPending = lastPending,
-        source = if (detected) "detected" else "labeled",
+        source = source.wire,
     )
 
     companion object {

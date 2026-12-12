@@ -239,6 +239,15 @@ class QualitySpendApi(
     suspend fun joinFamily(code: String): ApiResult<FamilyDto> = send(HttpMethod.Post, "/v1/family/join", JoinFamilyRequest(code))
     suspend fun leaveFamily(): ApiResult<Unit> = send(HttpMethod.Post, "/v1/family/leave")
 
+    // ---------- Upcoming ----------
+    /** [today] is the device's local date (YYYY-MM-DD); the server uses it when within 2 days of its own and echoes it. */
+    suspend fun upcoming(today: String): ApiResult<UpcomingListDto> = get("/v1/upcoming") { parameter("today", today) }
+    /** A series' newest 6 charges, newest first. 404 once the series is gone (or the id is stale). */
+    suspend fun upcomingCharges(id: String, today: String): ApiResult<List<TransactionDto>> =
+        get("/v1/upcoming/${id.p}/charges") { parameter("today", today) }
+    suspend fun dismissUpcoming(id: String): ApiResult<UpcomingDismissResult> = send(HttpMethod.Post, "/v1/upcoming/${id.p}/dismiss")
+    suspend fun restoreUpcoming(id: String): ApiResult<UpcomingDismissResult> = send(HttpMethod.Post, "/v1/upcoming/${id.p}/restore")
+
     // ---------- plumbing ----------
 
     private val String.p get() = encodeURLPathPart()

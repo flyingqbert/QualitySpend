@@ -13,6 +13,8 @@ import com.qualityspend.shared.repo.RetirementRepository
 import com.qualityspend.shared.repo.RulesRepository
 import com.qualityspend.shared.repo.SessionRepository
 import com.qualityspend.shared.repo.TransactionsRepository
+import com.qualityspend.shared.repo.LocalDateTicker
+import com.qualityspend.shared.repo.UpcomingRepository
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -32,4 +34,6 @@ fun fakeSharedModule(backend: FakeBackend = FakeBackend()): Module = module {
     single<GoalsRepository> { backend.goals }
     single<RetirementRepository> { backend.retirement }
     single<FamilyRepository> { backend.family }
+    single<UpcomingRepository> { backend.upcoming }
+    single<LocalDateTicker> { backend.dateTicker }
 }

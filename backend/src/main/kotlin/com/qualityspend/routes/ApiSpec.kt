@@ -71,8 +71,8 @@ import com.qualityspend.shared.api.UpdateCategoryRequest
 import com.qualityspend.shared.api.UpdateGoalRequest
 import com.qualityspend.shared.api.UpdateRetirementPersonRequest
 import com.qualityspend.shared.api.UpdateRetirementSettingsRequest
-import com.qualityspend.service.UpcomingDismissResult
-import com.qualityspend.service.UpcomingListDto
+import com.qualityspend.shared.api.UpcomingDismissResult
+import com.qualityspend.shared.api.UpcomingListDto
 import kotlinx.serialization.serializer
 
 /*

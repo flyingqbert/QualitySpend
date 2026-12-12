@@ -15,6 +15,8 @@ import com.qualityspend.shared.repo.GoalsRepository
 import com.qualityspend.shared.repo.LabelsRepository
 import com.qualityspend.shared.repo.OverviewRepository
 import com.qualityspend.shared.repo.RetirementRepository
+import com.qualityspend.shared.repo.LocalDateTicker
+import com.qualityspend.shared.repo.UpcomingRepository
 import com.qualityspend.shared.repo.RulesRepository
 import com.qualityspend.shared.repo.SessionRepository
 import com.qualityspend.shared.repo.TransactionsRepository
@@ -66,4 +68,6 @@ class SharedRepositories : KoinComponent {
     val bills: BillsRepository by inject()
     val retirement: RetirementRepository by inject()
     val family: FamilyRepository by inject()
+    val upcoming: UpcomingRepository by inject()
+    val dateTicker: LocalDateTicker by inject()
 }

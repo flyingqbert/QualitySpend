@@ -4663,7 +4663,7 @@ components:
           type: boolean
     UpcomingItemDto:
       type: object
-      required: [id, merchant, status, section, onCard, cadence, stepDays, expectedOn, earliest, latest, dateKind, dropAfter, usualCents, amountVaries, minCents, maxCents, lastChargedOn, lastCents, lastPending, source]
+      required: [id, merchant, status, section, onCard, cadence, stepDays, expectedOn, earliest, latest, dateKind, dropAfter, usualCents, amountVaries, minCents, maxCents, recentCount, lastChargedOn, lastCents, lastPending, source]
       properties:
         id:
           type: string
@@ -4671,12 +4671,15 @@ components:
           type: string
         status:
           type: string
+          enum: [upcoming, late, unknown]
         section:
           type: string
+          enum: [late, next30, later, unknown]
         onCard:
           type: boolean
         cadence:
           type: [string, "null"]
+          enum: [weekly, biweekly, monthly, quarterly, yearly, null]
         stepDays:
           type: [integer, "null"]
           format: int32
@@ -4688,6 +4691,7 @@ components:
           type: [string, "null"]
         dateKind:
           type: string
+          enum: [single, range, around, by, unknown]
         dropAfter:
           type: [string, "null"]
         usualCents:
@@ -4704,6 +4708,9 @@ components:
           type: [integer, "null"]
           format: int64
           description: Integer cents.
+        recentCount:
+          type: integer
+          format: int32
         lastChargedOn:
           type: string
         lastCents:
@@ -4714,6 +4721,7 @@ components:
           type: boolean
         source:
           type: string
+          enum: [detected, labeled]
     UpcomingListDto:
       type: object
       required: [today, horizonDays, totalCents, totalApprox, items, dismissed]

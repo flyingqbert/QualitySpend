@@ -2,8 +2,8 @@ package com.qualityspend
 
 import com.qualityspend.plaid.PlaidAccount
 import com.qualityspend.service.RecurringDetector
-import com.qualityspend.service.UpcomingDismissResult
-import com.qualityspend.service.UpcomingListDto
+import com.qualityspend.shared.api.UpcomingDismissResult
+import com.qualityspend.shared.api.UpcomingListDto
 import com.qualityspend.service.UpcomingService
 import com.qualityspend.service.rekeyRecurringDismissals
 import com.qualityspend.shared.api.BulkTransactionUpdate

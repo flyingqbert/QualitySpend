@@ -16,7 +16,8 @@ startKoin { modules(appModule, sharedModule) }        // real network
 startKoin { modules(fakeSharedModule()) }             // previews / Paparazzi / UI tests: no network
 ```
 
-- `sharedModule: Module` (`shared.di`) — `QualitySpendApi`, all repositories (incl. `FamilyRepository`; iOS `SharedRepositories().family`) as singletons, and
+- `sharedModule: Module` (`shared.di`) — `QualitySpendApi`, all repositories (incl. `FamilyRepository`; iOS `SharedRepositories().family`,
+  and `UpcomingRepository` + `LocalDateTicker`; iOS `.upcoming`, `.dateTicker`) as singletons, and
   `AppClock` (`now()`, `today()`, `currentMonth()`; `SystemAppClock` = device time zone). Override `AppClock` in your
   module if needed. `sharedModule(engine = { MockEngine(...) })` for instrumented tests.
 - `fakeSharedModule(backend: FakeBackend = FakeBackend())` (`shared.fake`) — the same repository interfaces
@@ -103,7 +104,7 @@ every property as required (the server writes defaults and nulls); request schem
   `/v1` route isn't in `ApiSpec.kt` (or the table lists one the server doesn't have).
 - **Golden JSON** (`shared/src/jvmTest/resources/golden/`): `DtoGoldenJsonTest` (`:shared:jvmTest`) serializes fixture
   overview, transaction, goal (with `derived`), goal-entries page, goal and retirement preview requests, bulk request/response,
-  restore request/response, link-token request and error DTOs and compares them to the checked-in files (and decodes them
+  restore request/response, link-token request, Upcoming list and dismiss result, and error DTOs and compares them to the checked-in files (and decodes them
   back), so a rename or removal fails loudly. For an intended change: `UPDATE_GOLDEN=1 ./gradlew :shared:jvmTest --tests
   '*DtoGoldenJsonTest*'`, review the diff, and regenerate the spec.
 - **Web types**: `web/src/api/schema.d.ts` is generated from the spec (`pnpm api:types` in web/, openapi-typescript) and
@@ -588,6 +589,18 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
 - Retirement sheets (`display/RetirementSheets.kt`): `retirementSheetUi(...)` → what each open sheet draws, person settings
   included; draft edits `withName` / `withBirth` / `withStop` / `withWithdrawalAge` / `withYears`. Add person
   (`display/RetirementWizardDisplay.kt`): `retirementWizardView(answers, settings, today)` → the step's title, content and button.
+- Upcoming (`UpcomingDisplay`; web port `upcomingWords.ts` against `web/test/golden/upcoming.json` +
+  `web/test/fixtures/upcoming.json`): **words only**, see § Upcoming below for what the server decides. `dateText(item, today,
+  fresh)`, `cadenceText` ("Every 2 weeks", "Every 28 days"; null without a cadence), `amountText` ("$15.49" / "about $84"),
+  `subtitle(item, today, fresh, onCard)` (late: "Late · expected Dec 3" on the card, "Expected Dec 3 · Monthly" on the screen;
+  unknown: "Last charged Feb 9 · labeled Recurring"), `accessibilityText` (dates spelled out, "about 84 dollars"),
+  `totalText(list, fresh)` / `sectionTitle(section, list, fresh)` (no total when stale or zero), `cardEmptyText`, `sections`,
+  `sheetModel` (next charge, usually, how often, the range note "over the last N charges" from the server's `recentCount`, the late / unknown / pending notes, one spoken summary),
+  `dismissedMessage` / `restoredMessage` and the copy constants (`TITLE`, `SEE_ALL`, `NOT_RECURRING`, `INFO_NOTE`, …).
+  Date words on a fresh list: single = "Today" / "Tomorrow" / weekday within 6 days ("Mon, Dec 14") / "Dec 14"; range =
+  "Dec 16–19", "Dec 30–Jan 2", "Tomorrow–Dec 19" when it starts tomorrow; around = "Around Dec 22"; by (today is inside the
+  range) = "By Dec 19", "By tomorrow", "Today" when it ends today. A date 183+ days away in another year adds the year
+  ("Mar 2, 2028"). `fresh = false` (stale): no relative words ("Fri, Dec 11", "By Dec 19"), no totals.
 - Family (`FamilyDisplay.kt`): `InviteCodes.normalize(raw)` (any case, dashes/spaces dropped; null unless 8 characters from
   `ALPHABET`, which has no 0/O/1/I/L: the server's rule), `format(code)` → `"K7MP-2QXR"`, `typed(raw)` (the code field as you
   type: `"abcde"` → `"ABCD-E"`, other characters dropped, 8 max), `fromPayload(scanned)` (a QR/link `…/join?code=K7MP2QXR`, any
@@ -848,6 +861,39 @@ typed answers not saved yet: the pay editor's live sum), `earliestWithdrawalAge(
 turns `withdrawalAge`, never before the stop month (or today); the employer match is capped at the contribution %. Fake data:
 Matt (born Sep 1979, stops Sep 2035) and Kelly (born Jul 1981, stops Jul 2037), 7% / 5%, 28% tax (`PERSON_MATT`,
 `PERSON_KELLY`); `FakeBackend.setRetirement(...)` for the empty and one-person states.
+
+### Upcoming
+`UpcomingRepository.list: StateFlow<Loadable<UpcomingList>>` (`GET /v1/upcoming?today=<device's local date>`).
+- **The server decides, apps format.** Status (`upcoming` / `late` / `unknown`), section (`late` / `next30` / `later` /
+  `unknown`), date bounds and `dateKind`, `onCard` (Overview card's rows: ≤ 4, ≤ 1 late, in `items` order: `cardItems`),
+  `dropAfter`, and the next 30 days' `total` / `totalApprox` all come from `UpcomingPlanner` on the server. Shared never
+  recomputes them; `UpcomingList.section(s)` / `cardItems` only filter. Unknown wire values read as `Unknown` status, `Later`
+  section, `Unknown` date kind, no cadence, `Detected` source. The enums (`UpcomingStatus`, `UpcomingSection`,
+  `UpcomingDateKind`, `UpcomingCadence`, `UpcomingSource`, `shared.model`) are also the server's, so their `wire` values
+  can't drift; `api/openapi.yaml` lists them.
+- **Today tolerance.** The server uses the client's `today` when it parses and is within ±2 days of its UTC date (else its
+  own) and echoes the one it used in `UpcomingList.today`.
+- **Stale.** `isStale(localToday)` = a list is cached and `list.today != localToday` (nothing cached is never stale). Show a
+  stale list with `fresh = false` (absolute dates, no totals) and the load error until a refetch succeeds. The repository
+  refetches on a date change while `list` is collected (`LocalDateTicker.dates`: `ClockDateTicker` reads the clock every
+  30 s and emits on change; the fakes' `FixedDateTicker` never moves) and on any data change (sync, labels, rules, via the
+  cache coordinator). Apps also call `refreshIfStale()` on foreground and resume (fetches when nothing is cached or stale;
+  null = no request). Failed loads keep the cached list with `Loadable.error`: show `AppError.readMessage`.
+- **Ids are opaque** (`s_` + 16 characters, from the owner and merchant key): never parse them. A stale id answers 404
+  (the merchant key was re-keyed or the series is gone): the repository refetches and the series reappears with its new id.
+- **Not recurring = a hide flag only.** `dismiss(id)` hides the merchant from Upcoming and stops the server labeling its new
+  charges Recurring; existing labels are untouched. Optimistic: the row leaves `items` and joins `dismissed` at once, and comes
+  back in place if the call fails (show `.message`). `restore(id)` (Undo / Bring back) is optimistic too: Undo puts the row
+  back where it was; a merchant hidden earlier just leaves `dismissed` until the refetch shows it. Both are idempotent on the
+  server (last write wins between family members) and refetch on success for the server's new total and card rows; a fetch
+  that started before an edit doesn't overwrite it. Restore also marks cached transactions stale (it labels charges).
+- `charges(id)`: the sheet's newest 6 charges (not cached; they go into the shared transaction cache so the detail screen
+  opens at once). `NotFound` once the series is gone.
+- Fake data (`FakeUpcoming`, `FakeQualitySpendData.upcoming`): the mockup's series moved to Sat, Nov 28: Spotify late
+  (expected Nov 20), Little Sprouts Daycare tomorrow (weekly), Netflix Tue, Dec 1, Xcel Energy Dec 3–6 (about $84), AT&T
+  around Dec 9, State Farm Dec 21, Amazon Prime later, Costco Membership date unknown; Venmo and YMCA hidden; "About $2,356 in
+  the next 30 days". `FakeBackend.setUpcoming(Loadable(...))` for the empty, loading, error and stale states; `failNext` makes
+  the next dismiss or restore fail.
 
 ### Review queue (the "≤ 2 taps" flow)
 `reviewQueue.items` = transactions with `needsReview`, newest first. `categorize(id, cat)` marks reviewed by

@@ -180,7 +180,7 @@ object WebGolden {
         "web/test/fixtures/bills-2026-11.json" to pretty(QualitySpendJson.encodeToJsonElement(FakeBills.november.toWire().withTotals())),
         "web/test/golden/bills.json" to pretty(billsDisplay()),
         "web/test/golden/split.json" to pretty(splitDisplay()),
-    ) + RulesGolden.files() + GoalsGolden.files() + RetirementGolden.files() + FamilyGolden.files() + Plan529Golden.files()
+    ) + RulesGolden.files() + GoalsGolden.files() + RetirementGolden.files() + FamilyGolden.files() + Plan529Golden.files() + UpcomingGolden.files()
 
     // ---------- Wire forms of the fake data (what the server would send) ----------
 
