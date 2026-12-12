@@ -1,6 +1,8 @@
 package com.qualityspend.app.ui.designsystem.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -61,6 +63,7 @@ private fun QsButtonBase(
     loadingText: String? = null,
     disabledAlpha: Float = 0.45f,
     textAlign: TextAlign = TextAlign.Center,
+    logo: Painter? = null,
 ) {
     val alpha = if (enabled) 1f else disabledAlpha
     Surface(
@@ -86,13 +89,20 @@ private fun QsButtonBase(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ButtonContent(loading, icon, if (loading && loadingText != null) loadingText else text, textStyle, textAlign)
+            ButtonContent(loading, icon, if (loading && loadingText != null) loadingText else text, textStyle, textAlign, logo)
         }
     }
 }
 
 @Composable
-private fun RowScope.ButtonContent(loading: Boolean, icon: ImageVector?, text: String, textStyle: TextStyle, textAlign: TextAlign = TextAlign.Center) {
+private fun RowScope.ButtonContent(
+    loading: Boolean,
+    icon: ImageVector?,
+    text: String,
+    textStyle: TextStyle,
+    textAlign: TextAlign = TextAlign.Center,
+    logo: Painter? = null,
+) {
     if (loading) {
         if (LocalInspectionMode.current || LocalStaticVisuals.current) {
             // Previews/Paparazzi: a determinate frame (the indeterminate one renders as a stray arc).
@@ -100,6 +110,9 @@ private fun RowScope.ButtonContent(loading: Boolean, icon: ImageVector?, text: S
         } else {
             CircularProgressIndicator(Modifier.size(18.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
         }
+    } else if (logo != null) {
+        // A brand mark in its own colors (Google's G): never tinted, and faded like the rest when disabled.
+        Image(logo, contentDescription = null, modifier = Modifier.size(20.dp), alpha = LocalContentColor.current.alpha)
     } else if (icon != null) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
     }
@@ -146,6 +159,8 @@ fun QsSecondaryButton(
     accessibilityLabel: String? = null,
     /** Replaces [text] while [loading] ("Syncing…", "Opening Plaid…"); also announced. */
     loadingText: String? = null,
+    /** A multicolor brand mark drawn as is, in place of [icon] ("Continue with Google"'s G). */
+    logo: Painter? = null,
 ) {
     val c = QsTheme.colors
     val style = when (size) {
@@ -155,7 +170,7 @@ fun QsSecondaryButton(
     }
     QsButtonBase(
         onClick, modifier, enabled, loading, c.surface, if (emphasis) c.accent else c.ink,
-        BorderStroke(1.dp, c.hairline), size, style, icon, text, accessibilityLabel, loadingText,
+        BorderStroke(1.dp, c.hairline), size, style, icon, text, accessibilityLabel, loadingText, logo = logo,
     )
 }
 

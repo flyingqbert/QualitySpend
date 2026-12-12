@@ -1,7 +1,10 @@
 package com.qualityspend.app.feature.signin
 
 import com.qualityspend.app.R
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -134,20 +137,19 @@ private fun ColumnScope.SignInButtons(
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // TODO(brand): Apple and Google require their official marks on these buttons. Matt adds the
-        // assets from Apple's / Google's sign-in kits as 20dp leading icons (and the Mail icon then
-        // returns on email). Until then all three are text-only so the labels align.
+        // Apple's and Google's official marks, from their sign-in kits (res/drawable*/logo_*; never redrawn).
         QsInkButton(
-            stringResource(R.string.signin_apple), onApple, Modifier.fillMaxWidth(),
+            stringResource(R.string.signin_apple), onApple, Modifier.fillMaxWidth(), icon = ImageVector.vectorResource(R.drawable.logo_apple),
             enabled = idle || state.busy == SignInMethod.Apple, loading = state.busy == SignInMethod.Apple,
         )
         QsSecondaryButton(
             stringResource(R.string.signin_google), onGoogle, Modifier.fillMaxWidth(), size = QsButtonSize.Large,
+            logo = painterResource(R.drawable.logo_google),
             enabled = idle || state.busy == SignInMethod.Google, loading = state.busy == SignInMethod.Google,
         )
         QsSecondaryButton(
             stringResource(R.string.signin_email), { onAction(SignInAction.OpenEmail) }, Modifier.fillMaxWidth(),
-            size = QsButtonSize.Large, enabled = idle,
+            size = QsButtonSize.Large, enabled = idle, icon = QsIcons.Mail,
         )
     }
     Row(

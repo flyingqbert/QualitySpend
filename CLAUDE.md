@@ -104,7 +104,7 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
 - He prefers concise updates and keeping token use low: read only the files a change touches.
 
 ## Open items
-- Official Apple/Google sign-in logos (from their brand kits; never redraw them) and Terms/Privacy URLs.
+- Terms/Privacy URLs (the Apple/Google sign-in logos are in, from their kits).
 - Design polish not yet done: empty "Signed-in devices" row.
 - iOS app: I0–I6 built (every Android screen; two I5 checks are open and the Spent card's graph is missing, see the status in `ios/PLAN.md`); next is I7a, then I7b (`ios/PLAN.md` §7). Steps that
   lock the app to an Apple team (gates G1–G4, `ios/PLAN.md` §7a) each need Matt's explicit "Are you sure?" yes.

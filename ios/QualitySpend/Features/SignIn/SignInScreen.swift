@@ -73,15 +73,14 @@ struct SignInScreen: View {
                 .padding(.bottom, QsSpacing.l)
             }
             VStack(spacing: QsSpacing.m) {
-                // TODO(brand): Apple and Google require their official marks on these buttons (from their brand kits;
-                // never redrawn). Until Matt adds them, all three are text-only so the labels align, as on Android.
+                // Apple's and Google's official marks, from their sign-in kits (Assets › Logos; never redrawn).
                 if state.showApple {
-                    QsInkButton(text: Strings.apple, loading: state.busy == .apple) { onAction(.apple) }
+                    QsInkButton(text: Strings.apple, logo: Image("Logos/AppleLogo"), loading: state.busy == .apple) { onAction(.apple) }
                         .disabled(!idle && state.busy != .apple)
                 }
-                QsSecondaryButton(text: Strings.google, size: .large, loading: state.busy == .google) { onAction(.google) }
+                QsSecondaryButton(text: Strings.google, logo: Image("Logos/GoogleLogo"), size: .large, loading: state.busy == .google) { onAction(.google) }
                     .disabled(!idle && state.busy != .google)
-                QsSecondaryButton(text: Strings.email, size: .large) { onAction(.openEmail) }
+                QsSecondaryButton(text: Strings.email, icon: .mail, size: .large) { onAction(.openEmail) }
                     .disabled(!idle)
             }
             HStack(spacing: QsSpacing.s) {

@@ -28,5 +28,5 @@ Matt's running list. Bigger plans live in `ios/PLAN.md`, `web/PLAN.md` and `depl
   If pending amounts are reliably reversed, add a per-card "Pending amounts come in reversed" setting.
 
 ## Store / release
-- **Official Apple and Google sign-in logos** from their brand kits (never redrawn), plus Terms and
-  Privacy URLs.
+- **Terms and Privacy URLs.** Drafts exist as Docs (filled-in blanks, family/retirement/goals updates and a
+  lawyer's read still to do); then set `Legal.kt` and `web/.../signin/legal.ts`. (Apple/Google logos: done.)

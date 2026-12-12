@@ -18,6 +18,8 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   variant?: ButtonVariant;
   size?: ButtonSize;
   icon?: IconName;
+  /** A brand mark in place of [icon] ("Continue with Google"'s G); decorative, the label names the button. */
+  logo?: ReactNode;
   /** Secondary: accent text ("Link another account"). */
   emphasis?: boolean;
   /** Text: muted ink instead of accent ("Remove split"). */
@@ -37,6 +39,7 @@ export function Button({
   variant = "secondary",
   size = "medium",
   icon,
+  logo,
   emphasis,
   muted,
   fullWidth,
@@ -76,7 +79,7 @@ export function Button({
       }}
       {...rest}
     >
-      {loading ? <Spinner /> : icon ? <Icon name={icon} size={size === "small" ? 16 : 18} /> : null}
+      {loading ? <Spinner /> : logo ? <span className={styles.logo}>{logo}</span> : icon ? <Icon name={icon} size={size === "small" ? 16 : 18} /> : null}
       <span className={styles.label} aria-live={loadingText ? "polite" : undefined}>
         {label}
       </span>

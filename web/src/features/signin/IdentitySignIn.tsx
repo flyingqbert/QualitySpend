@@ -14,6 +14,7 @@ import {
 } from "@/auth/identity";
 import { Button, Card, Icon, InfoNote, Sheet, Spinner, TextField } from "@/ui";
 import { SIGN_IN } from "./strings";
+import { AppleLogo, GoogleLogo } from "./BrandLogos";
 import styles from "./SignInScreen.module.css";
 
 function storage(): Storage | null {
@@ -108,11 +109,11 @@ export function IdentitySignIn({ identity }: { identity: Identity }) {
             </InfoNote>
           ) : null}
         </div>
-        {/* TODO(brand): Apple's and Google's official marks go here as leading icons (from their kits; never redrawn). */}
         <Button
           variant="ink"
           size="large"
           fullWidth
+          logo={<AppleLogo />}
           disabled={busy !== null && busy !== "apple"}
           loading={busy === "apple"}
           loadingText={SIGN_IN.openingApple}
@@ -123,6 +124,7 @@ export function IdentitySignIn({ identity }: { identity: Identity }) {
         <Button
           size="large"
           fullWidth
+          logo={<GoogleLogo />}
           disabled={busy !== null && busy !== "google"}
           loading={busy === "google"}
           loadingText={SIGN_IN.openingGoogle}
@@ -130,7 +132,7 @@ export function IdentitySignIn({ identity }: { identity: Identity }) {
         >
           {SIGN_IN.google}
         </Button>
-        <Button size="large" fullWidth disabled={busy !== null} onClick={() => setEmailOpen(true)}>
+        <Button size="large" fullWidth icon="Mail" disabled={busy !== null} onClick={() => setEmailOpen(true)}>
           {SIGN_IN.email}
         </Button>
       </div>

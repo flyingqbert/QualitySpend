@@ -53,3 +53,7 @@
 /* ButtonLink: a link drawn as a button. */
 .link { text-decoration: none; }
 .link.text { gap: 2px; }
+
+/* A brand mark (sign-in): 20px, never tinted except by currentColor where the mark is one color. */
+.logo { display: inline-flex; flex: none; width: 20px; height: 20px; }
+.logo > * { width: 20px; height: 20px; }

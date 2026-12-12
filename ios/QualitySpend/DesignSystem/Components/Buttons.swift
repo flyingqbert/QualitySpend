@@ -44,6 +44,8 @@ struct QsPrimaryButton: View {
 struct QsSecondaryButton: View {
     let text: String
     var icon: QsIcon? = nil
+    /// A brand mark from the asset catalog, drawn in its own colors ("Continue with Google"'s G), in place of `icon`.
+    var logo: Image? = nil
     var emphasis = false
     var size: QsButtonSize = .medium
     var loading = false
@@ -58,7 +60,7 @@ struct QsSecondaryButton: View {
         case .small: QsType.label
         }
         QsButtonBase(
-            text: text, icon: icon, size: size, loading: loading, loadingText: loadingText,
+            text: text, icon: icon, logo: logo, size: size, loading: loading, loadingText: loadingText,
             container: QsColors.surface, content: emphasis ? QsColors.accent : QsColors.ink,
             border: QsColors.hairline, style: style, accessibilityLabel: accessibilityLabel, action: action
         )
@@ -69,6 +71,8 @@ struct QsSecondaryButton: View {
 struct QsInkButton: View {
     let text: String
     var icon: QsIcon? = nil
+    /// A brand mark from the asset catalog (Apple's logo, a template image: it takes the button's text color).
+    var logo: Image? = nil
     var loading = false
     var loadingText: String? = nil
     var accessibilityLabel: String? = nil
@@ -76,7 +80,7 @@ struct QsInkButton: View {
 
     var body: some View {
         QsButtonBase(
-            text: text, icon: icon, size: .large, loading: loading, loadingText: loadingText,
+            text: text, icon: icon, logo: logo, size: .large, loading: loading, loadingText: loadingText,
             container: QsColors.inverse, content: QsColors.onInverse, border: nil,
             style: QsType.button, accessibilityLabel: accessibilityLabel, action: action
         )
@@ -161,6 +165,7 @@ struct StepButton: View {
 private struct QsButtonBase: View {
     let text: String
     let icon: QsIcon?
+    var logo: Image? = nil
     let size: QsButtonSize
     let loading: Bool
     let loadingText: String?
@@ -185,6 +190,8 @@ private struct QsButtonBase: View {
             HStack(spacing: QsSpacing.s) {
                 if loading {
                     QsSpinner(size: 18, lineWidth: 2, still: staticVisuals)
+                } else if let logo {
+                    logo.resizable().scaledToFit().frame(width: 20, height: 20).accessibilityHidden(true)
                 } else if let icon {
                     QsIconView(icon, size: 20)
                 }
