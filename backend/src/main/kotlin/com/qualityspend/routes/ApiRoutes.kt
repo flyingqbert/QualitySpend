@@ -79,6 +79,7 @@ fun Route.apiRoutes(s: Services) {
             budgetRoutes(s)
             goalRoutes(s)
             retirementRoutes(s)
+            upcomingRoutes(s)
             // LOCAL ONLY: dev sign-in is never on unless APP_ENV=local, so elsewhere this is a 404.
             if (s.devAuthEnabled) {
                 post("/dev/reset") { call.respond(s.dev.resetAndResync(call.ctx.userId, call.receive<DevResetRequest>())) }
@@ -382,6 +383,20 @@ private fun Route.retirementRoutes(s: Services) {
         s.retirement.delete(call.ctx.userId, call.idParam())
         call.respond(HttpStatusCode.NoContent)
     }
+}
+
+// Upcoming: the data owner's recurring series. Both roles read, hide and bring back (labels and review are shared).
+// `today` is the client's date; one more than 2 days from the server's UTC date (or malformed) falls back to the server's.
+private fun Route.upcomingRoutes(s: Services) {
+    get("/upcoming") {
+        call.respond(s.upcoming.list(call.ctx.userId, s.upcoming.today(call.request.queryParameters["today"])))
+    }
+    get("/upcoming/{id}/charges") {
+        val today = s.upcoming.today(call.request.queryParameters["today"])
+        call.respond(s.upcoming.charges(call.ctx.userId, call.parameters["id"]!!, today))
+    }
+    post("/upcoming/{id}/dismiss") { call.respond(s.upcoming.dismiss(call.ctx.userId, call.ctx.personId, call.parameters["id"]!!)) }
+    post("/upcoming/{id}/restore") { call.respond(s.upcoming.restore(call.ctx.userId, call.parameters["id"]!!)) }
 }
 
 /** The previews' per-user rate ([Services.previewLimiter]): 429 `rate_limited` with Retry-After past it. */

@@ -200,8 +200,13 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
             }
             req.labelIds?.let { ids ->
                 val labels = requireAllOwned(Owned.LABEL, ids, userId, "labelIds")
+                // Labeling a charge Recurring by hand teaches its merchant, so it also brings it back to Upcoming.
+                val recurring = recurringLabelId(userId)?.takeIf { it in labels }
+                val hadRecurring = recurring != null &&
+                    exists("SELECT 1 FROM transaction_labels WHERE transaction_id = ? AND label_id = ?", id, recurring)
                 update("DELETE FROM transaction_labels WHERE transaction_id = ?", id)
                 labels.forEach { addTransactionLabel(id, it) }
+                if (recurring != null && !hadRecurring) clearDismissalsFor(userId, listOf(id))
             }
             if (req.excluded == true && exists("SELECT 1 FROM savings_entries WHERE transaction_id = ? AND kind = 'paid' AND removed_at IS NULL", id)) {
                 // Excluded rows aren't spending, so they can't be paid from savings: undo that first.
@@ -266,7 +271,16 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
 
         val previous = snapshots(ids)
         category?.let { c -> ids.forEach { id -> setManualCategory(id, c) } }
+        // Rows gaining the Recurring label by hand bring their merchant back to Upcoming (as for one row).
+        val recurring = recurringLabelId(userId)?.takeIf { it in add }
+        val newlyRecurring = recurring?.let { label ->
+            val had = query("SELECT transaction_id FROM transaction_labels WHERE label_id = ? AND transaction_id = ANY(?)", label, uuids(ids)) {
+                it.uuid("transaction_id")
+            }.toSet()
+            ids.filter { it !in had }
+        }.orEmpty()
         addTransactionLabels(ids.flatMap { id -> add.map { id to it } })
+        clearDismissalsFor(userId, newlyRecurring)
         if (remove.isNotEmpty()) {
             update("DELETE FROM transaction_labels WHERE transaction_id = ANY(?) AND label_id = ANY(?)", uuids(ids), uuids(remove))
         }

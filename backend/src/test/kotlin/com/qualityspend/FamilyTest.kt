@@ -380,7 +380,7 @@ class FamilyTest {
             ) { it.getString("table_name") }
         }.toSet()
         // Devices are the person's own and stay.
-        assertEquals(withUserId - "devices", FamilyService.JOINER_TABLES.toSet() - "family_invites")
+        assertEquals(withUserId - "devices", FamilyService.JOINER_TABLES.toSet() - FamilyService.OWNER_KEYED.keys)
         // Tables tied to users by any other column must be listed here on purpose, so none is missed.
         val otherUserKeyed = TestDb.db.tx {
             query(
@@ -396,6 +396,8 @@ class FamilyTest {
                 "family_invites.owner_id", // the joiner's own invites: in JOINER_TABLES
                 "family_invites.used_by", // who used someone's invite: kept as history
                 "family_members.member_id", "family_members.owner_id", // join refuses anyone already in a family
+                "recurring_dismissals.owner_id", // the joiner's hidden Upcoming merchants: in JOINER_TABLES
+                "recurring_dismissals.dismissed_by", // who hid a merchant: audit only, SET NULL when they're deleted
             ),
             otherUserKeyed,
         )

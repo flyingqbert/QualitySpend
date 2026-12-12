@@ -71,6 +71,8 @@ import com.qualityspend.shared.api.UpdateCategoryRequest
 import com.qualityspend.shared.api.UpdateGoalRequest
 import com.qualityspend.shared.api.UpdateRetirementPersonRequest
 import com.qualityspend.shared.api.UpdateRetirementSettingsRequest
+import com.qualityspend.service.UpcomingDismissResult
+import com.qualityspend.service.UpcomingListDto
 import kotlinx.serialization.serializer
 
 /*
@@ -123,6 +125,9 @@ private val paging = listOf(
     Param("limit", ParamType.Int, description = "Page size."),
     Param("cursor", ParamType.String, description = "The previous page's nextCursor (opaque)."),
 )
+
+/** Upcoming series ids are opaque strings (`s_` + 16 base64url characters), not UUIDs. */
+private val seriesId = mapOf("id" to mapOf<String, Any?>("type" to "string", "pattern" to "^s_[A-Za-z0-9_-]{16}$", "examples" to listOf("s_9f2cQx1LmZ0aB3cD")))
 
 val API_ENDPOINTS: List<Endpoint> = listOf(
     // ---------- Account & devices
@@ -341,6 +346,26 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
         "POST", "/v1/retirement/preview", "The plan and projection with settings and people overrides applied, without saving",
         request = serializer<RetirementPreviewRequest>(), response = serializer<RetirementDto>(), notFound = true, rateLimited = true,
     ),
+
+    // ---------- Upcoming (recurring series; both roles)
+    Endpoint(
+        "GET", "/v1/upcoming",
+        "Recurring series with their next date, usual amount, status and section as of the client's today, the next 30 days' total and hidden merchants",
+        response = serializer<UpcomingListDto>(),
+        query = listOf(
+            Param(
+                "today", ParamType.Date,
+                description = "The client's local date. Used when within 2 days of the server's UTC date, else the server's; the response echoes the one used.",
+            ),
+        ),
+    ),
+    Endpoint(
+        "GET", "/v1/upcoming/{id}/charges", "A listed or hidden series' newest 6 charges (404 once it's gone)",
+        response = serializer<List<TransactionDto>>(),
+        query = listOf(Param("today", ParamType.Date, description = "As for GET /v1/upcoming.")), pathSchemas = seriesId,
+    ),
+    Endpoint("POST", "/v1/upcoming/{id}/dismiss", "Not recurring: hide the merchant from Upcoming and from new Recurring labels (idempotent)", response = serializer<UpcomingDismissResult>(), pathSchemas = seriesId),
+    Endpoint("POST", "/v1/upcoming/{id}/restore", "Bring a hidden merchant back and label its charges that came meanwhile (idempotent)", response = serializer<UpcomingDismissResult>(), pathSchemas = seriesId),
 
     // ---------- Local only
     Endpoint(

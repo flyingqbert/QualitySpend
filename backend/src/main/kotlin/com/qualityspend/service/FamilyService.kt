@@ -145,7 +145,7 @@ class FamilyService(private val db: Db, private val clock: Clock = Clock.systemU
         query("SELECT id FROM users WHERE id = ANY(?) ORDER BY id FOR UPDATE", uuids(ids.distinct())) { it.uuid("id") }.size
 
     private fun Tx.deleteOwnData(userId: UUID) {
-        for (table in JOINER_TABLES) update("DELETE FROM $table WHERE ${if (table == "family_invites") "owner_id" else "user_id"} = ?", userId)
+        for (table in JOINER_TABLES) update("DELETE FROM $table WHERE ${OWNER_KEYED[table] ?: "user_id"} = ?", userId)
     }
 
     private fun Tx.family(ownerId: UUID, personId: UUID): FamilyDto {
@@ -183,8 +183,11 @@ class FamilyService(private val db: Db, private val clock: Clock = Clock.systemU
          */
         val JOINER_TABLES = listOf(
             "transactions", "rules", "savings_goals", "bill_types", "bill_months", "labels", "categories",
-            "accounts", "plaid_items", "retirement_people", "retirement_settings", "family_invites",
+            "accounts", "plaid_items", "retirement_people", "retirement_settings", "family_invites", "recurring_dismissals",
         )
+
+        /** [JOINER_TABLES] keyed by a column other than `user_id`. */
+        val OWNER_KEYED = mapOf("family_invites" to "owner_id", "recurring_dismissals" to "owner_id")
 
         private val EMAIL = Regex("""[^\s@]+@[^\s@]+\.[^\s@]+""")
         private val random = SecureRandom()

@@ -30,7 +30,9 @@ import com.qualityspend.service.SyncScheduler
 import com.qualityspend.routes.internalRoutes
 import com.qualityspend.service.SyncService
 import com.qualityspend.service.TransactionService
+import com.qualityspend.service.UpcomingService
 import com.qualityspend.service.UserService
+import com.qualityspend.service.rekeyRecurringDismissalsOnStart
 import com.qualityspend.shared.api.ErrorResponse
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
@@ -94,6 +96,7 @@ class Services(
     val savingsJob = savingsJobFactory(db, clock)
     val savings = SavingsService(db, savingsJob, clock)
     val retirement = RetirementService(db, clock)
+    val upcoming = UpcomingService(db, clock)
     val sync = SyncService(db, plaid, cipher, categorizer, savingsJob, institutions = institutions)
     val savingsTicker = SavingsTicker(savingsJob)
     val scheduler = schedulerFactory(sync)
@@ -123,6 +126,8 @@ fun main() {
     val config = AppConfig.load()
     val db = Db.connect(config.databaseUrl, config.databaseUser, config.databasePassword, config.databasePoolSize)
     Db.migrate(db.dataSource)
+    // Upcoming's hidden merchants follow RecurringDetector.merchantKey: re-key them after its normalization changes.
+    db.txBlocking { rekeyRecurringDismissalsOnStart(this) }
     val cloud = config.cloud
     // Google Cloud: background syncs become Cloud Tasks, authorized with this service's own service account.
     val schedulerFactory: (SyncService) -> SyncScheduler = if (cloud != null) {

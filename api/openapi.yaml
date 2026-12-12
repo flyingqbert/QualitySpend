@@ -2740,6 +2740,149 @@ paths:
           "$ref": "#/components/responses/E404"
         "426":
           "$ref": "#/components/responses/E426"
+  "/v1/upcoming":
+    get:
+      operationId: getUpcoming
+      summary: Recurring series with their next date, usual amount, status and section as of the client's today, the next 30 days' total and hidden merchants
+      tags: [upcoming]
+      parameters:
+        - name: today
+          in: query
+          required: false
+          description: "The client's local date. Used when within 2 days of the server's UTC date, else the server's; the response echoes the one used."
+          schema:
+            type: string
+            format: date
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/UpcomingListDto"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "426":
+          "$ref": "#/components/responses/E426"
+  "/v1/upcoming/{id}/charges":
+    get:
+      operationId: getUpcomingByIdCharges
+      summary: A listed or hidden series' newest 6 charges (404 once it's gone)
+      tags: [upcoming]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^s_[A-Za-z0-9_-]{16}$"
+            examples: [s_9f2cQx1LmZ0aB3cD]
+        - name: today
+          in: query
+          required: false
+          description: As for GET /v1/upcoming.
+          schema:
+            type: string
+            format: date
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/TransactionDto"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "426":
+          "$ref": "#/components/responses/E426"
+  "/v1/upcoming/{id}/dismiss":
+    post:
+      operationId: postUpcomingByIdDismiss
+      summary: "Not recurring: hide the merchant from Upcoming and from new Recurring labels (idempotent)"
+      tags: [upcoming]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^s_[A-Za-z0-9_-]{16}$"
+            examples: [s_9f2cQx1LmZ0aB3cD]
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/UpcomingDismissResult"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "426":
+          "$ref": "#/components/responses/E426"
+  "/v1/upcoming/{id}/restore":
+    post:
+      operationId: postUpcomingByIdRestore
+      summary: Bring a hidden merchant back and label its charges that came meanwhile (idempotent)
+      tags: [upcoming]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^s_[A-Za-z0-9_-]{16}$"
+            examples: [s_9f2cQx1LmZ0aB3cD]
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/UpcomingDismissResult"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "426":
+          "$ref": "#/components/responses/E426"
 components:
   securitySchemes:
     bearer:
@@ -3385,6 +3528,14 @@ components:
           type: string
         current:
           type: boolean
+    DismissedSeriesDto:
+      type: object
+      required: [id, merchant]
+      properties:
+        id:
+          type: string
+        merchant:
+          type: string
     ErrorResponse:
       type: object
       required: [code, message, field]
@@ -4502,6 +4653,90 @@ components:
           type: [boolean, "null"]
         excluded:
           type: [boolean, "null"]
+    UpcomingDismissResult:
+      type: object
+      required: [id, dismissed]
+      properties:
+        id:
+          type: string
+        dismissed:
+          type: boolean
+    UpcomingItemDto:
+      type: object
+      required: [id, merchant, status, section, onCard, cadence, stepDays, expectedOn, earliest, latest, dateKind, dropAfter, usualCents, amountVaries, minCents, maxCents, lastChargedOn, lastCents, lastPending, source]
+      properties:
+        id:
+          type: string
+        merchant:
+          type: string
+        status:
+          type: string
+        section:
+          type: string
+        onCard:
+          type: boolean
+        cadence:
+          type: [string, "null"]
+        stepDays:
+          type: [integer, "null"]
+          format: int32
+        expectedOn:
+          type: [string, "null"]
+        earliest:
+          type: [string, "null"]
+        latest:
+          type: [string, "null"]
+        dateKind:
+          type: string
+        dropAfter:
+          type: [string, "null"]
+        usualCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        amountVaries:
+          type: boolean
+        minCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
+        maxCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
+        lastChargedOn:
+          type: string
+        lastCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        lastPending:
+          type: boolean
+        source:
+          type: string
+    UpcomingListDto:
+      type: object
+      required: [today, horizonDays, totalCents, totalApprox, items, dismissed]
+      properties:
+        today:
+          type: string
+        horizonDays:
+          type: integer
+          format: int32
+        totalCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        totalApprox:
+          type: boolean
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/UpcomingItemDto"
+        dismissed:
+          type: array
+          items:
+            "$ref": "#/components/schemas/DismissedSeriesDto"
     UpdateCategoryRequest:
       type: object
       properties:
