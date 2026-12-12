@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upcoming expenses: mockups</title>
+<!-- Low-fidelity mockups for plan.md (rev 1), in QualitySpend's tokens. Layout and copy follow plan.md (rev 2);
+     exact spacing, type and components come from the design system at build time. Today = Fri, Dec 11, 2026. -->
+<style>
+:root{--ground:#F6F6F3;--surface:#FFFFFF;--ink:#17181A;--muted:#55575C;--hairline:#DADBD6;--strong:#B9BAB4;--accent:#2153C4;--accent-soft:#E6ECFA;--frame:#E9E9E4}
+.dark{--ground:#111214;--surface:#1B1C1F;--ink:#ECECEA;--muted:#A4A6AB;--hairline:#35373B;--strong:#55575C;--accent:#8FADF2;--accent-soft:#1F2B4A;--frame:#2A2B2E}
+body{margin:24px;background:#F6F6F3;color:#17181A;font-family:Inter,system-ui,sans-serif}
+h1{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:22px;margin:0 0 4px}
+.intro{color:#55575C;font-size:13px;margin:0 0 16px;max-width:760px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,340px));gap:20px}
+.lab{font-size:13px;font-weight:600;margin:0 0 6px}
+.ph{background:var(--frame);border-radius:18px;padding:10px;color:var(--ink)}
+.scr{background:var(--ground);border-radius:14px;padding:10px}
+.top{display:flex;align-items:center;gap:8px;font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:18px;margin:2px 2px 10px}
+.cd{background:var(--surface);border:1px solid var(--hairline);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.ch{display:flex;align-items:flex-start;justify-content:space-between;padding:10px 6px 4px 12px}
+.ch b{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:16px;display:block}
+.ch .t{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tb{color:var(--accent);font-weight:600;font-size:12px;padding:6px}
+.r{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 10px 6px 12px;border-top:1px solid var(--hairline)}
+.r .m{flex:1;min-width:0}.r .m div:first-child{font-size:13px;font-weight:500}
+.r .s{font-size:11px;color:var(--muted)}
+.r .a{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.r .cv{color:var(--muted);font-size:14px}
+.ch+.r{border-top:1px solid var(--hairline)}
+.sec{font-size:11px;font-weight:600;color:var(--muted);margin:8px 4px 4px}
+.empty{font-size:11px;color:var(--muted);padding:4px 12px 12px}
+.note{font-size:11px;color:var(--muted);margin:4px 2px;display:flex;gap:6px}
+.sheet{background:var(--surface);border-radius:14px 14px 0 0;padding:12px;border:1px solid var(--hairline)}
+.grab{width:32px;height:4px;border-radius:2px;background:var(--strong);margin:0 auto 10px}
+.sh{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:17px;margin:0 0 10px}
+.kv{display:flex;justify-content:space-between;font-size:12px;padding:5px 12px}.kv span:last-child{font-weight:600;font-variant-numeric:tabular-nums}
+.help{font-size:11px;color:var(--muted);padding:2px 12px 10px}
+.info{display:flex;gap:6px;font-size:11px;color:var(--muted);padding:4px 12px 10px}
+.chip{display:inline-block;font-size:10px;border:1px solid var(--hairline);border-radius:999px;padding:1px 6px;margin-top:3px;color:var(--muted)}
+.sk{height:10px;border-radius:999px;background:var(--hairline);margin:6px 0}
+.err{padding:10px 12px;font-size:12px}
+.err .tb{padding:6px 0}
+.ic{width:40px;height:40px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;margin:0 auto 8px;font-size:18px}
+.big .r .m div:first-child,.big .r .a{font-size:17px}.big .r .s,.big .ch .t{font-size:15px}.big .ch b{font-size:22px}.big .tb{font-size:16px}
+.big .r{align-items:flex-start}
+.snack{background:var(--ink);color:var(--surface);border-radius:8px;font-size:12px;padding:10px 12px;display:flex;justify-content:space-between;margin-top:8px}
+.snack b{color:#8FADF2}
+svg{vertical-align:-2px}
+</style>
+</head>
+<body>
+<h1>Upcoming expenses: mockups</h1>
+<p class="intro">Low-fidelity, phone width; today is Fri, Dec 11, 2026. Layout and copy follow <code>plan.md</code> (rev 2).
+No warning, success or series colors anywhere: "Late" is a word, not a color. Frames: A card (light), B card (dark),
+C Upcoming screen, D series sheet (varying amount), E sheet (date unknown), F sheet (late) + Not recurring snackbar,
+G card at 150%, H empty, I loading, J errors (no cache / offline with cache), K screen at 150% (Late subtitle wraps),
+L sheet at 150%, M sheet (dark), N stale list after midnight. Dark screen and the remaining dark/150% combinations
+are snapshot-time checks (plan §9). [R1-11]</p>
+<div class="g">
+
+<!-- A -->
+<div><p class="lab">A. Overview › Upcoming card, light (§3.1)</p><div class="ph"><div class="scr">
+<p class="sec">… Spent · Top categories above</p>
+<div class="cd">
+ <div class="ch"><div><b>Upcoming</b><span class="t">About $2,356 in the next 30 days</span></div><span class="tb">See all</span></div>
+ <div class="r"><div class="m"><div>Spotify</div><div class="s">Late · expected Dec 3</div></div><span class="a">$11.99</span><span class="cv">›</span></div>
+ <div class="r"><div class="m"><div>Little Sprouts Daycare</div><div class="s">Tomorrow · Weekly</div></div><span class="a">$310.00</span><span class="cv">›</span></div>
+ <div class="r"><div class="m"><div>Netflix</div><div class="s">Mon, Dec 14 · Monthly</div></div><span class="a">$15.49</span><span class="cv">›</span></div>
+ <div class="r"><div class="m"><div>Xcel Energy</div><div class="s">Dec 16–19 · Monthly</div></div><span class="a">about $84</span><span class="cv">›</span></div>
+</div>
+<p class="sec">Saving · Retirement · account card below (Retirement stays on the account card)</p>
+</div></div></div>
+
+<!-- B -->
+<div class="dark"><p class="lab">B. Same card, dark</p><div class="ph"><div class="scr">
+<div class="cd">
+ <div class="ch"><div><b>Upcoming</b><span class="t">About $2,356 in the next 30 days</span></div><span class="tb">See all</span></div>
+ <div class="r"><div class="m"><div>Spotify</div><div class="s">Late · expected Dec 3</div></div><span class="a">$11.99</span><span class="cv">›</span></div>
+ <div class="r"><div class="m"><div>Little Sprouts Daycare</div><div class="s">Tomorrow · Weekly</div></div><span class="a">$310.00</span><span class="cv">›</span></div>
+ <div class="r"><div class="m"><div>Netflix</div><div class="s">Mon, Dec 14 · Monthly</div></div><span class="a">$15.49</span><span class="cv">›</span></div>
+ <div class="r"><div class="m"><div>Xcel Energy</div><div class="s">Dec 16–19 · Monthly</div></div><span class="a">about $84</span><span class="cv">›</span></div>
+</div>
+</div></div></div>
+
+<!-- C -->
+<div><p class="lab">C. Upcoming screen: approximate and date-unknown rows (§3.2)</p><div class="ph"><div class="scr">
+<div class="top"><span>‹</span>Upcoming</div>
+<p class="sec">Late</p>
+<div class="cd"><div class="r" style="border:0"><div class="m"><div>Spotify</div><div class="s">Expected Dec 3 · Monthly</div></div><span class="a">$11.99</span><span class="cv">›</span></div></div>
+<p class="sec">Next 30 days · about $2,356</p>
+<div class="cd">
+ <div class="r" style="border:0"><div class="m"><div>Little Sprouts Daycare</div><div class="s">Tomorrow · Weekly</div></div><span class="a">$310.00</span><span class="cv">›</span></div>
+ <div class="r"><div class="m"><div>Netflix</div><div class="s">Mon, Dec 14 · Monthly</div></div><span class="a">$15.49</span><span class="cv">›</span></div>
+ <div class="r"><div class="m"><div>Xcel Energy</div><div class="s">Dec 16–19 · Monthly</div></div><span class="a">about $84</span><span class="cv">›</span></div>
+ <div class="r"><div class="m"><div>AT&amp;T</div><div class="s">Around Dec 22 · Monthly</div></div><span class="a">$95.00</span><span class="cv">›</span></div>
+ <div class="r"><div class="m"><div>State Farm</div><div class="s">Sun, Jan 3 · Every 3 months</div></div><span class="a">$612.00</span><span class="cv">›</span></div>
+</div>
+<p class="sec">Later</p>
+<div class="cd"><div class="r" style="border:0"><div class="m"><div>Amazon Prime</div><div class="s">Around Mar 2 · Yearly</div></div><span class="a">$139.00</span><span class="cv">›</span></div></div>
+<p class="sec">Date unknown</p>
+<div class="cd"><div class="r" style="border:0"><div class="m"><div>Costco Membership</div><div class="s">Last charged Feb 9 · labeled Recurring</div></div><span class="a">$65.00</span><span class="cv">›</span></div></div>
+<div class="cd"><div class="r" style="border:0"><div class="m"><div>Not recurring</div></div><span class="s">2</span><span class="cv">⌄</span></div></div>
+<p class="note"><span>⌗</span>Found from charges that repeat. Label a purchase Recurring to add its merchant.</p>
+</div></div></div>
+
+<!-- D -->
+<div><p class="lab">D. Series sheet: varying amount, date range (§3.3)</p><div class="ph"><div class="sheet">
+<div class="grab"></div><p class="sh">Xcel Energy</p>
+<div class="cd" style="padding-top:6px">
+ <div class="kv"><span>Next charge</span><span>Dec 16–19</span></div>
+ <div class="kv"><span>Usually</span><span>about $84</span></div>
+ <div class="kv"><span>How often</span><span>Monthly</span></div>
+ <div class="help">Between $71.40 and $97.12 over the last 6 charges.</div>
+</div>
+<p class="sec">Recent charges</p>
+<div class="cd">
+ <div class="r" style="border:0"><div class="m"><div>Xcel Energy</div><span class="chip">Utilities</span> <span class="chip">Recurring</span></div><span class="a">$91.12</span><span class="cv">›</span></div>
+ <div class="r"><div class="m"><div>Xcel Energy</div><span class="chip">Utilities</span> <span class="chip">Recurring</span></div><span class="a">$71.40</span><span class="cv">›</span></div>
+ <div class="r"><div class="m"><div>Xcel Energy</div><span class="chip">Utilities</span> <span class="chip">Recurring</span></div><span class="a">$76.85</span><span class="cv">›</span></div>
+</div>
+<div class="cd"><div class="r" style="border:0"><span>✕</span><div class="m"><div>Not recurring</div><div class="s">Stop showing it here and stop labeling new charges Recurring</div></div></div></div>
+</div></div></div>
+
+<!-- E -->
+<div><p class="lab">E. Series sheet: date unknown (labeled by hand)</p><div class="ph"><div class="sheet">
+<div class="grab"></div><p class="sh">Costco Membership</p>
+<div class="cd" style="padding-top:6px">
+ <div class="kv"><span>Next charge</span><span>Date unknown</span></div>
+ <div class="kv"><span>Usually</span><span>$65.00</span></div>
+ <div class="info"><span>▦</span>Not enough charges yet to tell when it repeats.</div>
+</div>
+<p class="sec">Recent charges</p>
+<div class="cd"><div class="r" style="border:0"><div class="m"><div>Costco Membership</div><span class="chip">Shopping</span> <span class="chip">Recurring</span></div><span class="a">$65.00</span><span class="cv">›</span></div></div>
+<div class="cd"><div class="r" style="border:0"><span>✕</span><div class="m"><div>Not recurring</div><div class="s">Stop showing it here and stop labeling new charges Recurring</div></div></div></div>
+</div></div></div>
+
+<!-- F -->
+<div><p class="lab">F. Series sheet: late; after Not recurring</p><div class="ph"><div class="sheet">
+<div class="grab"></div><p class="sh">Spotify</p>
+<div class="cd" style="padding-top:6px">
+ <div class="kv"><span>Next charge</span><span>Late</span></div>
+ <div class="kv"><span>Usually</span><span>$11.99</span></div>
+ <div class="kv"><span>How often</span><span>Monthly</span></div>
+ <div class="info"><span>◷</span>Expected Dec 3, no charge yet. It leaves this list if nothing comes by Jan 2.</div>
+</div>
+<p class="note">… Recent charges, Not recurring as in D</p>
+</div>
+<div class="snack"><span>Spotify won't show as upcoming.</span><b>Undo</b></div>
+</div></div>
+
+<!-- G -->
+<div><p class="lab">G. Card at 150% font: header and rows stack</p><div class="ph"><div class="scr big">
+<div class="cd">
+ <div class="ch" style="display:block"><b>Upcoming</b><span class="t" style="display:block">About $2,356 in the next 30 days</span><span class="tb" style="display:inline-block;padding:10px 0">See all</span></div>
+ <div class="r"><div class="m"><div>Little Sprouts Daycare</div><div class="s">Tomorrow · Weekly</div><div class="a" style="margin-top:2px">$310.00</div></div><span class="cv">›</span></div>
+ <div class="r"><div class="m"><div>Xcel Energy</div><div class="s">Dec 16–19 · Monthly</div><div class="a" style="margin-top:2px">about $84</div></div><span class="cv">›</span></div>
+</div>
+<p class="note">At 1.5× the amount moves under the subtitle (NavigationRow amount, isLargeFontScale) and See all goes under the total, as on the Saving card.</p>
+</div></div></div>
+
+<!-- H -->
+<div><p class="lab">H. Empty: nothing in 30 days (card); no series (screen)</p><div class="ph"><div class="scr">
+<div class="cd"><div class="ch"><div><b>Upcoming</b></div><span class="tb">See all</span></div><div class="empty">Nothing due in the next 30 days.</div></div>
+<div class="cd" style="padding:16px 14px;text-align:center"><div class="ic">▦</div><div style="font-size:13px;font-weight:600">No recurring charges yet</div>
+<div style="font-size:11px;color:var(--muted);margin-top:6px">Subscriptions and bills show up here after they've been charged a few times. To add one now, label a purchase Recurring.</div></div>
+<p class="note">With no series at all the Overview card is hidden (Q4).</p>
+</div></div></div>
+
+<!-- I -->
+<div><p class="lab">I. Loading: screen skeleton; sheet charges loading</p><div class="ph"><div class="scr">
+<div class="top"><span>‹</span>Upcoming</div>
+<div class="cd" style="padding:8px 12px">
+ <div class="sk" style="width:60%"></div><div class="sk" style="width:35%;opacity:.6"></div>
+ <div style="border-top:1px solid var(--hairline);margin:8px 0"></div>
+ <div class="sk" style="width:70%"></div><div class="sk" style="width:40%;opacity:.6"></div>
+ <div style="border-top:1px solid var(--hairline);margin:8px 0"></div>
+ <div class="sk" style="width:50%"></div><div class="sk" style="width:30%;opacity:.6"></div>
+</div>
+<p class="note">Overview: the card stays hidden until loaded (like Retirement); Overview's own skeleton covers first load.</p>
+</div></div></div>
+
+<!-- J -->
+<div><p class="lab">J. Errors [R1-10]: card, nothing cached; screen, offline with today's cache</p><div class="ph"><div class="scr">
+<p class="sec">Overview card: load failed, nothing cached</p>
+<div class="cd"><div class="ch"><div><b>Upcoming</b></div></div>
+ <div class="err">{AppError.readMessage}<br><span class="tb">Try again</span></div></div>
+<p class="sec">Upcoming screen: refresh failed, cached list from today</p>
+<div class="cd" style="padding:10px 12px;font-size:12px;display:flex;justify-content:space-between;align-items:center"><span>{AppError.readMessage}</span><span class="tb">Try again</span></div>
+<div class="cd"><div class="r" style="border:0"><div class="m"><div>Netflix</div><div class="s">Mon, Dec 14 · Monthly</div></div><span class="a">$15.49</span><span class="cv">›</span></div></div>
+<p class="note">InlineErrorBanner on the screen only. With today's cache the Overview card shows its rows and no banner or Try again (Overview's own banner covers sync errors). Not recurring failing rolls back and shows AppError.message.</p>
+</div></div></div>
+
+<!-- K -->
+<div><p class="lab">K. Upcoming screen at 150%: Late subtitle wraps [R1-11]</p><div class="ph"><div class="scr big">
+<div class="top" style="font-size:24px"><span>‹</span>Upcoming</div>
+<p class="sec" style="font-size:15px">Late</p>
+<div class="cd"><div class="r" style="border:0"><div class="m"><div>Spotify</div><div class="s">Expected Dec 3 · Monthly</div><div class="a" style="margin-top:2px">$11.99</div></div><span class="cv">›</span></div></div>
+<p class="sec" style="font-size:15px">Next 30 days · about $2,356</p>
+<div class="cd">
+ <div class="r" style="border:0"><div class="m"><div>Little Sprouts Daycare</div><div class="s">Tomorrow · Weekly</div><div class="a" style="margin-top:2px">$310.00</div></div><span class="cv">›</span></div>
+ <div class="r"><div class="m"><div>State Farm</div><div class="s">Sun, Jan 3 · Every 3 months</div><div class="a" style="margin-top:2px">$612.00</div></div><span class="cv">›</span></div>
+</div>
+<p class="sec">Card at 150% with its Late row:</p>
+<div class="cd"><div class="r" style="border:0"><div class="m"><div>Spotify</div><div class="s">Late · expected Dec 3</div><div class="a" style="margin-top:2px">$11.99</div></div><span class="cv">›</span></div></div>
+<p class="note">Subtitles wrap (never ellipsize); the amount sits under them; the chevron stays on the first line.</p>
+</div></div></div>
+
+<!-- L -->
+<div><p class="lab">L. Series sheet at 150%: labels stack over values [R1-11]</p><div class="ph"><div class="sheet big">
+<div class="grab"></div><p class="sh" style="font-size:22px">Spotify</p>
+<div class="cd" style="padding-top:6px">
+ <div class="kv" style="display:block;font-size:16px"><div>Next charge</div><span>Late</span></div>
+ <div class="kv" style="display:block;font-size:16px"><div>Usually</div><span>$11.99</span></div>
+ <div class="kv" style="display:block;font-size:16px"><div>How often</div><span>Monthly</span></div>
+ <div class="info" style="font-size:15px"><span>◷</span>Expected Dec 3, no charge yet. It leaves this list if nothing comes by Jan 2.</div>
+</div>
+<div class="cd"><div class="r" style="border:0"><span>✕</span><div class="m"><div>Not recurring</div><div class="s">Stop showing it here and stop labeling new charges Recurring</div></div></div></div>
+</div></div></div>
+
+<!-- M -->
+<div class="dark"><p class="lab">M. Series sheet, dark [R1-11]</p><div class="ph"><div class="sheet">
+<div class="grab"></div><p class="sh">Xcel Energy</p>
+<div class="cd" style="padding-top:6px">
+ <div class="kv"><span>Next charge</span><span>Dec 16–19</span></div>
+ <div class="kv"><span>Usually</span><span>about $84</span></div>
+ <div class="kv"><span>How often</span><span>Monthly</span></div>
+ <div class="help">Between $71.40 and $97.12 over the last 6 charges.</div>
+</div>
+<p class="sec">Recent charges</p>
+<div class="cd">
+ <div class="r" style="border:0"><div class="m"><div>Xcel Energy</div><span class="chip">Utilities</span> <span class="chip">Recurring</span></div><span class="a">$91.12</span><span class="cv">›</span></div>
+ <div class="r"><div class="m"><div>Xcel Energy</div><span class="chip">Utilities</span> <span class="chip">Recurring</span></div><span class="a">$71.40</span><span class="cv">›</span></div>
+</div>
+<div class="cd"><div class="r" style="border:0"><span>✕</span><div class="m"><div>Not recurring</div><div class="s">Stop showing it here and stop labeling new charges Recurring</div></div></div></div>
+</div></div></div>
+
+<!-- N -->
+<div><p class="lab">N. Stale list: it's Dec 12, refetch failing (plan §2.6)</p><div class="ph"><div class="scr">
+<p class="sec">Overview card: rows hidden, never a stale "Today" or total</p>
+<div class="cd"><div class="ch"><div><b>Upcoming</b></div></div>
+ <div class="err">{AppError.readMessage}<br><span class="tb">Try again</span></div></div>
+<p class="sec">Upcoming screen: banner, absolute dates, no totals</p>
+<div class="cd" style="padding:10px 12px;font-size:12px;display:flex;justify-content:space-between;align-items:center"><span>{AppError.readMessage}</span><span class="tb">Try again</span></div>
+<p class="sec">Next 30 days</p>
+<div class="cd">
+ <div class="r" style="border:0"><div class="m"><div>Little Sprouts Daycare</div><div class="s">Sat, Dec 12 · Weekly</div></div><span class="a">$310.00</span><span class="cv">›</span></div>
+ <div class="r"><div class="m"><div>Netflix</div><div class="s">Mon, Dec 14 · Monthly</div></div><span class="a">$15.49</span><span class="cv">›</span></div>
+</div>
+</div></div></div>
+
+</div>
+</body>
+</html>
