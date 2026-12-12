@@ -3,16 +3,6 @@
 Matt's running list. Bigger plans live in `ios/PLAN.md`, `web/PLAN.md` and `deploy/PLAN.md`.
 
 ## Features
-- **Upcoming expenses from recurring costs.** List what's due next (merchant, expected date, usual amount),
-  built on what the backend already finds: `RecurringDetector` (`backend/.../service/Recurring.kt`) groups
-  charges by merchant and spots a steady cadence (weekly, biweekly, monthly, quarterly, yearly), and
-  `RecurringTagger` gives those charges the "Recurring" label after every sync (once per charge,
-  `recurring_tagged`; labeling one by hand teaches it the merchant). Next date = last charge + cadence;
-  amount = the series' usual amount. Decide where it shows (Overview card, Budgets/Bills).
-  - Dates are approximate: show the usual day of the month, or a short range when it moves around.
-  - A charge labeled "Recurring" by hand with no cadence yet is "date unknown", not guessed.
-  - A yearly charge needs two charges (over a year of history) before it has a date.
-  - When the amount varies (utilities), say it's approximate ("about $84").
 - **Push notifications.** Not started (Android + iOS).
 - **Pull retirement balances from Plaid.** Retirement is typed in by hand today; link investment/retirement
   accounts and fill each person's balance.
