@@ -36,10 +36,21 @@ class AccountDeletionService(
                 if (e.errorCode != "ITEM_NOT_FOUND") throw e
             }
         }
+        // A member joining or leaving between reading the members and locking them changes the set: start over.
+        repeat(LOCK_ATTEMPTS) { if (deleteRows(userId, auth)) return }
+        throw IllegalStateException("Family changed during account deletion $LOCK_ATTEMPTS times")
+    }
+
+    /** False when the family's members changed before they were locked (the transaction is rolled back). */
+    private suspend fun deleteRows(userId: UUID, auth: AuthUser): Boolean = try {
         db.tx {
-            // Lock the person first (FamilyService.join locks users rows the same way), so nobody joins between
-            // reading the members below and the delete.
-            query("SELECT id FROM users WHERE id = ? FOR UPDATE", userId) { it.uuid("id") }
+            // Lock the person and their members in id order, the order every family transaction uses
+            // (FamilyService.lockUsers): seeding a member's starter categories below takes a key lock on their users
+            // row, so locking only the owner here deadlocked against a member leaving (who locks both in id order).
+            val members = query("SELECT member_id FROM family_members WHERE owner_id = ?", userId) { it.uuid("member_id") }.toSet()
+            query("SELECT id FROM users WHERE id = ANY(?) ORDER BY id FOR UPDATE", uuids((members + userId).toList())) { it.uuid("id") }
+            val locked = query("SELECT member_id FROM family_members WHERE owner_id = ?", userId) { it.uuid("member_id") }.toSet()
+            if (locked != members) throw MembersChanged()
             update("DELETE FROM deleted_accounts WHERE deleted_at < now() - interval '30 days'")
             // Dev users (local only) have no auth_time to compare, so they get no marker and can sign in again at once.
             if (!auth.isDevUser) {
@@ -50,9 +61,17 @@ class AccountDeletionService(
                 )
             }
             // Members' family_members rows cascade with the owner; give each a fresh account of their own first.
-            query("SELECT member_id FROM family_members WHERE owner_id = ?", userId) { it.uuid("member_id") }
-                .forEach { seedStarterCategories(it) }
+            locked.forEach { seedStarterCategories(it) }
             update("DELETE FROM users WHERE id = ?", userId)
         }
+        true
+    } catch (_: MembersChanged) {
+        false
+    }
+
+    private class MembersChanged : RuntimeException()
+
+    private companion object {
+        const val LOCK_ATTEMPTS = 3
     }
 }
