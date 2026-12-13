@@ -409,19 +409,22 @@ struct RetirementCard: View {
     private func summary(_ group: Masked<RetirementOverview>) -> some View {
         let o = group.value
         return QsCard {
+            // The chevron is centered on the whole card; the Eye ends the balance line, left of it.
             HStack(spacing: QsSpacing.s) {
-                Text(o.title).qsStyle(QsType.captionMedium).foregroundStyle(QsColors.muted).frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(o.title).qsStyle(QsType.captionMedium).foregroundStyle(QsColors.muted)
+                    HStack(spacing: 0) {
+                        MoneyText(text: o.balance, style: QsType.detailTitle).frame(maxWidth: .infinity, alignment: .leading)
+                        if group.peekable { PeekButton(hidden: group.hidden, label: peekLabel(group), action: onTogglePeek).padding(.trailing, -14) }
+                    }
+                    .padding(.top, 2)
+                    (Text(o.monthly).font(QsType.labelStrong.font).foregroundStyle(QsColors.ink) + Text(" \(o.rest)").foregroundStyle(QsColors.muted))
+                        .qsStyle(QsType.small).monospacedDigit()
+                        .padding(.top, group.peekable ? 0 : QsSpacing.xs)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 QsIconView(.chevronRight).foregroundStyle(QsColors.muted)
             }
-            HStack(spacing: 0) {
-                MoneyText(text: o.balance, style: QsType.detailTitle).frame(maxWidth: .infinity, alignment: .leading)
-                // The Eye's icon lines up under the chevron.
-                if group.peekable { PeekButton(hidden: group.hidden, label: peekLabel(group), action: onTogglePeek).padding(.trailing, -14) }
-            }
-            .padding(.top, 2)
-            (Text(o.monthly).font(QsType.labelStrong.font).foregroundStyle(QsColors.ink) + Text(" \(o.rest)").foregroundStyle(QsColors.muted))
-                .qsStyle(QsType.small).monospacedDigit()
-                .padding(.top, group.peekable ? 0 : QsSpacing.xs)
         }
         // A tap gesture, not a Button: the Eye inside takes its own taps. VoiceOver gets one button, the Eye as an action.
         .contentShape(Rectangle())

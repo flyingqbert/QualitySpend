@@ -50,8 +50,8 @@
 /* ---- Retirement ---- */
 .retirement {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: var(--s-2);
   padding: var(--s-4);
   background: var(--surface);
   border: 1px solid var(--hairline);
@@ -69,7 +69,8 @@
 .retirementBalanceLine { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
 /* 48px beside the balance line; pulled into the padding so the line grows as little as possible. */
 .retirementEye { position: relative; z-index: 1; margin-block: calc(-1 * var(--s-2)); margin-inline-end: calc(-1 * var(--s-2)); }
-.retirementHead { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.retirementBody { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.retirementChevron { flex: none; }
 .retirementAmount { font-family: var(--font-heading); font-size: var(--t-detail-title); font-weight: 600; line-height: 1.25; }
 .retirement .small { margin-top: 2px; }
 .retirement strong { font-weight: 600; }

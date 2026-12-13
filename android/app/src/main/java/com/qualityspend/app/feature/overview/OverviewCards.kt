@@ -290,28 +290,29 @@ internal fun RetirementCard(card: RetirementCardModel, onOpen: () -> Unit, onAdd
             ) {
                 // The card reads as one sentence (the shared description); the parts below are visual only (the Eye is
                 // folded into the card's custom action, and still takes its own taps).
-                Column(Modifier.clearAndSetSemantics {}) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(item.value.title, style = QsTheme.type.captionMedium, color = c.muted, modifier = Modifier.weight(1f))
-                        Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
-                    }
-                    PeekFade(item) { o ->
-                        Column {
-                            Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                MoneyText(o.balance, style = QsTheme.type.detailTitle, modifier = Modifier.weight(1f))
-                                // The Eye's icon lines up under the chevron.
-                                if (item.peekable) PeekButton(item.hidden, peekLabel, onTogglePeek, Modifier.offset(x = 12.dp))
+                // The chevron is centered on the whole card; the Eye ends the balance line, left of it.
+                Row(Modifier.clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(item.value.title, style = QsTheme.type.captionMedium, color = c.muted)
+                        PeekFade(item) { o ->
+                            Column {
+                                Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    MoneyText(o.balance, style = QsTheme.type.detailTitle, modifier = Modifier.weight(1f))
+                                    // Pulled right by the button's own 12dp padding so its icon ends the line.
+                                    if (item.peekable) PeekButton(item.hidden, peekLabel, onTogglePeek, Modifier.offset(x = 12.dp))
+                                }
+                                Text(
+                                    buildAnnotatedString {
+                                        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = c.ink)) { append(o.monthly) }
+                                        withStyle(SpanStyle(color = c.muted)) { append(" ${o.rest}") }
+                                    },
+                                    style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers),
+                                    modifier = Modifier.padding(top = if (item.peekable) 0.dp else 4.dp),
+                                )
                             }
-                            Text(
-                                buildAnnotatedString {
-                                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = c.ink)) { append(o.monthly) }
-                                    withStyle(SpanStyle(color = c.muted)) { append(" ${o.rest}") }
-                                },
-                                style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers),
-                                modifier = Modifier.padding(top = if (item.peekable) 0.dp else 4.dp),
-                            )
                         }
                     }
+                    Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
                 }
             }
         }

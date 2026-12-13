@@ -361,19 +361,22 @@ function RetirementCard({ plan }: { plan: Retirement }) {
   const peeking = peek.peeking === "retirement";
   return (
     <div className={styles.retirement}>
-      <Link href="/retirement/" className={`${styles.retirementHead} ${styles.retirementLink}`} aria-label={o.description}>
-        <span className={styles.eyebrow}>{o.title}</span>
-        <Icon name="ChevronRight" size={20} className={styles.mutedIcon} />
-      </Link>
-      <span className={styles.retirementBalanceLine}>
-        <span className={`${styles.retirementAmount} num`} aria-hidden="true">
-          {o.balance}
+      {/* The chevron is centered on the whole card; the Eye ends the balance line, left of it. */}
+      <div className={styles.retirementBody}>
+        <Link href="/retirement/" className={styles.retirementLink} aria-label={o.description}>
+          <span className={styles.eyebrow}>{o.title}</span>
+        </Link>
+        <span className={styles.retirementBalanceLine}>
+          <span className={`${styles.retirementAmount} num`} aria-hidden="true">
+            {o.balance}
+          </span>
+          {peek.masked ? <PeekButton peeking={peeking} onClick={() => peek.toggle("retirement")} className={styles.retirementEye} /> : null}
         </span>
-        {peek.masked ? <PeekButton peeking={peeking} onClick={() => peek.toggle("retirement")} className={styles.retirementEye} /> : null}
-      </span>
-      <span className={`${styles.small} num`} aria-hidden="true">
-        <strong>{o.monthly}</strong> <span className={styles.muted}>{o.rest}</span>
-      </span>
+        <span className={`${styles.small} num`} aria-hidden="true">
+          <strong>{o.monthly}</strong> <span className={styles.muted}>{o.rest}</span>
+        </span>
+      </div>
+      <Icon name="ChevronRight" size={20} className={`${styles.mutedIcon} ${styles.retirementChevron}`} />
       {peek.masked ? (
         <span className="visually-hidden" aria-live="polite">
           {peeking ? o.description : ""}
