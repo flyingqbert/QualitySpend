@@ -65,7 +65,7 @@ class ConnectionService(
                 institutionName = it.getString("institution_name"),
                 status = ItemStatus.parse(it.getString("status")).connectionStatus.wire,
                 lastSyncedAt = it.instantOrNull("last_synced_at")?.toString(),
-                historyPending = !it.getBoolean("history_ready"),
+                historyPending = !it.getBoolean("history_ready") && !investmentOnly(byItem[id].orEmpty()),
                 accounts = byItem[id].orEmpty(),
                 logoUrl = logoUrl,
                 brandColor = if (logoUrl != null) it.getString("primary_color") else null,
@@ -344,6 +344,10 @@ class ConnectionService(
  * The connections list. Joins only the logo's version and color (never `logo_png`); items with no institution id,
  * no institutions row yet or no logo get null for both. Only Plaid-shaped ids (`ins_` + digits) get a logo URL.
  */
+/** Plaid's Transactions product has no history for investment accounts (529s, brokerage): nothing to wait for. */
+internal fun investmentOnly(accounts: List<AccountDto>): Boolean =
+    accounts.isNotEmpty() && accounts.all { it.type == "investment" }
+
 internal const val CONNECTIONS_SQL =
     """SELECT i.id, i.institution_name, i.status, i.last_synced_at, i.history_ready, i.institution_id,
               ins.logo_version, ins.primary_color

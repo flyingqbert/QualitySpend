@@ -89,6 +89,7 @@ class SyncService(
         val added = mutableListOf<PlaidTransaction>()
         val modified = mutableListOf<PlaidTransaction>()
         val removed = mutableListOf<String>()
+        var historyComplete = false
         // Linked before V25: read the whole history again once (from no cursor) to give stored rows their purchase date
         // and the bank's order. Rows already stored only get those; nothing the person did to them changes.
         var cursor = if (item.backfill) null else item.cursor
@@ -114,7 +115,10 @@ class SyncService(
             modified += page.modified
             removed += page.removed.map { it.transactionId }
             cursor = page.nextCursor
-            if (!page.hasMore) break
+            if (!page.hasMore) {
+                historyComplete = page.historyComplete
+                break
+            }
         }
 
         // Every sync refreshes balances (Plaid's cached ones; free with Transactions) and picks up
@@ -158,7 +162,8 @@ class SyncService(
                        status = CASE WHEN status = '${ItemStatus.PendingDisconnect.db}' THEN status ELSE '${ItemStatus.Connected.db}' END,
                        history_ready = history_ready OR ?, dates_backfilled = true
                    WHERE id = ?""",
-                cursor, added.isNotEmpty(), itemId,
+                // Plaid's status settles it even when its webhook never comes (a bank with nothing to sync).
+                cursor, added.isNotEmpty() || historyComplete, itemId,
             )
             // New charges can complete a series (the third monthly Netflix), and hand labels teach it new
             // merchants: label what's recurring now. One query over the person's history; cheap.

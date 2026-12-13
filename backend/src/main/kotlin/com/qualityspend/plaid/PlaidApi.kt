@@ -107,7 +107,11 @@ data class TransactionsSyncResponse(
     val removed: List<RemovedTransaction>,
     @SerialName("next_cursor") val nextCursor: String,
     @SerialName("has_more") val hasMore: Boolean,
-)
+    /** `HISTORICAL_UPDATE_COMPLETE` once Plaid has the item's whole history (also when it has none to give). */
+    @SerialName("transactions_update_status") val transactionsUpdateStatus: String? = null,
+) {
+    val historyComplete: Boolean get() = transactionsUpdateStatus == "HISTORICAL_UPDATE_COMPLETE"
+}
 
 @Serializable
 data class RemovedTransaction(@SerialName("transaction_id") val transactionId: String)

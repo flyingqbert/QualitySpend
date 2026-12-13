@@ -113,8 +113,9 @@ class FakePlaid : PlaidApi {
         removed: List<String> = emptyList(),
         cursor: String = "c${++counter}",
         hasMore: Boolean = false,
+        status: String? = null,
     ) {
-        syncPages += TransactionsSyncResponse(added, modified, removed.map(::RemovedTransaction), cursor, hasMore)
+        syncPages += TransactionsSyncResponse(added, modified, removed.map(::RemovedTransaction), cursor, hasMore, status)
     }
 }
 

@@ -524,6 +524,40 @@ class ApiFlowTest {
         }
     }
 
+    @Test fun `history is ready when the last sync page says so, even with nothing added`() {
+        val plaid = FakePlaid()
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            val item: ConnectionDto = matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub1")) }.body()
+            assertTrue(item.historyPending)
+            // An earlier page's status doesn't count: only the last page's.
+            plaid.page(cursor = "c1", hasMore = true, status = "HISTORICAL_UPDATE_COMPLETE")
+            plaid.page(cursor = "c2", status = "INITIAL_UPDATE_COMPLETE")
+            matt.post("/v1/connections/${item.id}/sync")
+            assertTrue(matt.get("/v1/connections").body<List<ConnectionDto>>().single().historyPending)
+            plaid.page(cursor = "c3", status = "HISTORICAL_UPDATE_COMPLETE")
+            matt.post("/v1/connections/${item.id}/sync")
+            assertFalse(matt.get("/v1/connections").body<List<ConnectionDto>>().single().historyPending)
+        }
+    }
+
+    @Test fun `a bank with only investment accounts never waits for history`() {
+        val plaid = FakePlaid()
+        plaid.accounts = listOf(
+            PlaidAccount("acc-529-a", "529 College Savings A", null, "0001", "investment", "529"),
+            PlaidAccount("acc-529-b", "529 College Savings B", null, "0002", "investment", "529"),
+        )
+        apiTest(plaid) { _ ->
+            val matt = clientFor("matt")
+            val item: ConnectionDto = matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub1")) }.body()
+            assertFalse(item.historyPending)
+            // A checking account showing up on the same login brings the wait back until its history arrives.
+            plaid.accounts += PlaidAccount("acc-chk", "Checking", null, "0003", "depository", "checking")
+            matt.post("/v1/connections/${item.id}/sync")
+            assertTrue(matt.get("/v1/connections").body<List<ConnectionDto>>().single().historyPending)
+        }
+    }
+
     @Test fun `history-ready webhook and unlinking`() {
         val plaid = FakePlaid()
         apiTest(plaid) { _ ->
