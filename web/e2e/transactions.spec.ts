@@ -96,6 +96,19 @@ for (const mode of MODES) {
 }
 
 test.describe("transactions behavior", () => {
+  test("the total stays in view at the bottom of the screen, above a phone's tab bar", async ({ page }, info) => {
+    await page.setViewportSize({ width: page.viewportSize()!.width, height: 600 });
+    await open(page, "/transactions/");
+    const total = page.getByText("12 transactions");
+    await expect(total).toBeInViewport({ ratio: 1 });
+    const footer = (await total.boundingBox())!;
+    const bar = await page.locator("[data-tab-bar]").boundingBox();
+    const limit = bar && bar.height > 0 ? bar.y : 600;
+    expect(footer.y + footer.height).toBeLessThanOrEqual(limit);
+    await page.screenshot({ path: info.outputPath(`sticky-total-${info.project.name}.png`) });
+    if (process.env.QS_SHOT_DIR) await page.screenshot({ path: `${process.env.QS_SHOT_DIR}/sticky-total-${info.project.name}.png` });
+  });
+
   test("filters and sort live in the URL and in the request", async ({ page }, info) => {
     const sent = await open(page, "/transactions/");
     await page.getByRole("button", { name: "Needs review (6)" }).click();

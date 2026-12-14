@@ -39,12 +39,18 @@
 }
 
 /* ---- Footer, load more ---- */
+/* The total stays in view at the bottom of the screen (above a phone's tab bar), like the apps' footer. */
 .footer {
+  position: sticky;
+  bottom: var(--tab-bar-h);
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--s-2) var(--s-4);
   padding: var(--s-2) var(--s-1);
+  border-top: 1px solid var(--hairline);
+  background: var(--ground);
   font-size: var(--t-label);
 }
 .loadMore { display: flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: var(--s-6); color: var(--muted); font-size: var(--t-label); }
