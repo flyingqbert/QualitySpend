@@ -21,8 +21,8 @@ for key in API_KEY AUTH_DOMAIN PROJECT_ID APP_ID; do
 done
 
 pnpm check
-# Same origin as the site: Hosting sends /v1/** to Cloud Run, so no CORS and connect-src 'self'.
-NEXT_PUBLIC_API_BASE_URL="$SITE" pnpm build
+# Same origin as the page (web.app or a custom domain): Hosting sends /v1/** to Cloud Run, so no CORS and connect-src 'self'.
+NEXT_PUBLIC_API_BASE_URL=same-origin pnpm build
 node scripts/hosting-config.mjs
 
 node scripts/serve-static.mjs out "$PORT" firebase.json >/dev/null &
