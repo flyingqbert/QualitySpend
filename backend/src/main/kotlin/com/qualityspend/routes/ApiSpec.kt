@@ -414,4 +414,11 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
         "POST", "/v1/dev/reset", "LOCAL ONLY (dev sign-in on, else 404): delete transactions and sync again",
         request = serializer<DevResetRequest>(), response = serializer<DevResetResult>(), localOnly = true, plaid = true,
     ),
+    Endpoint(
+        "POST", "/v1/dev/notifications/test",
+        "LOCAL ONLY (dev sign-in on, else 404): one sample notification of `type` (or of every type) to your devices through the configured push sender",
+        request = serializer<com.qualityspend.shared.api.DevNotificationTestRequest>(),
+        response = serializer<com.qualityspend.shared.api.DevNotificationTestResult>(),
+        localOnly = true, requestOptional = true, conflicts = listOf("push_off"),
+    ),
 )

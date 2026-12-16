@@ -108,6 +108,17 @@ class UpcomingService(private val db: Db, private val clock: Clock, private val 
             ?: all.dismissed.entries.firstOrNull { seriesId(ownerId, it.key) == id }?.let { it.key to it.value }
     }
 
+    /**
+     * The planner's items for [ownerId] as of [today], each with its series' merchant key (what notification rows and
+     * muted series are keyed by). The same items `/v1/upcoming` lists. For the E3 notification evaluator.
+     */
+    internal fun planned(tx: Tx, ownerId: UUID, today: LocalDate): List<Pair<String, UpcomingPlanner.Item>> = with(tx) {
+        val all = load(ownerId)
+        val listed = all.listed()
+        val keys = listed.associate { all.id(it) to it.key }
+        UpcomingPlanner.plan(listed.map { all.id(it) to it }, today).items.mapNotNull { item -> keys[item.id]?.let { it to item } }
+    }
+
     private class Loaded(
         val ownerId: UUID,
         val series: List<Series>,

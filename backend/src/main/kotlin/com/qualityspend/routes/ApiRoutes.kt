@@ -87,6 +87,14 @@ fun Route.apiRoutes(s: Services) {
             // LOCAL ONLY: dev sign-in is never on unless APP_ENV=local, so elsewhere this is a 404.
             if (s.devAuthEnabled) {
                 post("/dev/reset") { call.respond(s.dev.resetAndResync(call.ctx.userId, call.receive<DevResetRequest>())) }
+                // One sample of each notification type to the caller's devices, through the configured sender.
+                post("/dev/notifications/test") {
+                    val req = call.receiveText().takeIf { it.isNotBlank() }
+                        ?.let { apiJson.decodeFromString(com.qualityspend.shared.api.DevNotificationTestRequest.serializer(), it) }
+                    val type = req?.type?.let { com.qualityspend.shared.model.PushType.parse(it) ?: throw badRequest("Unknown notification type", field = "type") }
+                    val push = s.push ?: throw ApiException(HttpStatusCode.Conflict, "push_off", "Push notifications are off (PUSH_SENDER=off)")
+                    call.respond(com.qualityspend.shared.api.DevNotificationTestResult(push.sendSamples(call.ctx.personId, type)))
+                }
             }
             get("/overview") {
                 // The client says which month: "this month" depends on its time zone, not the server's.
@@ -258,11 +266,11 @@ private fun Route.transactionRoutes(s: Services) {
     get("/transactions/summary") { call.respond(s.transactions.summary(call.ctx.userId, call.transactionFilter())) }
     get("/transactions/{id}") { call.respond(s.transactions.get(call.ctx.userId, call.idParam())) }
     patch("/transactions/{id}") {
-        call.respond(s.transactions.update(call.ctx.userId, call.idParam(), call.receive<TransactionUpdate>()))
+        call.respond(s.transactions.update(call.ctx.userId, call.idParam(), call.receive<TransactionUpdate>(), actor = call.ctx.personId))
     }
-    post("/transactions/bulk") { call.respond(s.transactions.bulkUpdate(call.ctx.userId, call.receive<BulkTransactionUpdate>())) }
+    post("/transactions/bulk") { call.respond(s.transactions.bulkUpdate(call.ctx.userId, call.receive<BulkTransactionUpdate>(), actor = call.ctx.personId)) }
     // Undo for bulk: ownership is checked per row; others' or hidden rows are skipped and counted.
-    post("/transactions/restore") { call.respond(s.transactions.restore(call.ctx.userId, call.receive<RestoreTransactionsRequest>())) }
+    post("/transactions/restore") { call.respond(s.transactions.restore(call.ctx.userId, call.receive<RestoreTransactionsRequest>(), actor = call.ctx.personId)) }
     // Paid from savings: the purchase is left out of budgets; DELETE undoes it.
     post("/transactions/{id}/paid-from-goal") {
         val goalId = call.receive<PayFromGoalRequest>().goalId.toUuidOr400("goalId")
@@ -272,7 +280,7 @@ private fun Route.transactionRoutes(s: Services) {
         call.respond(s.savings.unpayFromGoal(call.ctx.userId, call.idParam(), call.ctx.zone))
     }
     put("/transactions/{id}/splits") {
-        call.respond(s.transactions.setSplits(call.ctx.userId, call.idParam(), call.receive<SplitsRequest>().splits))
+        call.respond(s.transactions.setSplits(call.ctx.userId, call.idParam(), call.receive<SplitsRequest>().splits, actor = call.ctx.personId))
     }
 }
 
@@ -339,11 +347,11 @@ private fun Route.labelRoutes(s: Services) {
 private fun Route.ruleRoutes(s: Services) {
     get("/rules") { call.respond(s.rules.list(call.ctx.userId)) }
     post("/rules") {
-        val (rule, applied) = s.rules.create(call.ctx.userId, call.receive<RuleRequest>())
+        val (rule, applied) = s.rules.create(call.ctx.userId, call.receive<RuleRequest>(), actor = call.ctx.personId)
         call.respond(HttpStatusCode.Created, RuleWithResult(rule, applied))
     }
     put("/rules/{id}") {
-        val (rule, applied) = s.rules.update(call.ctx.userId, call.idParam(), call.receive<RuleRequest>())
+        val (rule, applied) = s.rules.update(call.ctx.userId, call.idParam(), call.receive<RuleRequest>(), actor = call.ctx.personId)
         call.respond(RuleWithResult(rule, applied))
     }
     delete("/rules/{id}") {
@@ -354,8 +362,8 @@ private fun Route.ruleRoutes(s: Services) {
         s.rules.reorder(call.ctx.userId, call.receive<ReorderRequest>().ids)
         call.respond(HttpStatusCode.NoContent)
     }
-    post("/rules/apply") { call.respond(s.rules.applyAll(call.ctx.userId)) }
-    post("/rules/{id}/apply") { call.respond(s.rules.applyToPast(call.ctx.userId, call.idParam())) }
+    post("/rules/apply") { call.respond(s.rules.applyAll(call.ctx.userId, actor = call.ctx.personId)) }
+    post("/rules/{id}/apply") { call.respond(s.rules.applyToPast(call.ctx.userId, call.idParam(), actor = call.ctx.personId)) }
 }
 
 private fun Route.budgetRoutes(s: Services) {

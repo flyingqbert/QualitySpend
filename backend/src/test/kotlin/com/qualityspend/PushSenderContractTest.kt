@@ -1,0 +1,96 @@
+package com.qualityspend
+
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
+import com.qualityspend.service.notify.LogPushSender
+import com.qualityspend.service.notify.Person
+import com.qualityspend.service.notify.PushDevice
+import com.qualityspend.service.notify.PushMessage
+import com.qualityspend.service.notify.PushSender
+import com.qualityspend.service.notify.SendOutcome
+import com.qualityspend.shared.model.PushPayload
+import com.qualityspend.shared.model.PushType
+import com.qualityspend.support.RecordingPushSender
+import kotlinx.coroutines.runBlocking
+import org.slf4j.LoggerFactory
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+
+/**
+ * delivery.md §9's sender contract: every [PushSender] answers with a [SendOutcome] and never throws (FCM's own run of
+ * it comes with build N3); [LogPushSender] always accepts and never logs a token. Plus the zone rules the tick relies
+ * on (events.md §3.2, §4.1: quiet hours across midnight, DST).
+ */
+class PushSenderContractTest {
+    private val device = PushDevice(UUID.randomUUID(), "android", "secret-fcm-token-value")
+    private val message = PushMessage(
+        PushPayload(PushType.OverBudget, UUID.randomUUID().toString(), device.id.toString(), "over_budget", "Groceries is over by $1.00", "b", "Over budget", sentAt = 0),
+        highPriority = true, ttl = 1.hours,
+    )
+
+    private fun contract(sender: PushSender, expected: SendOutcome) = runBlocking { assertEquals(expected, sender.send(device, message)) }
+
+    @Test fun `the recording sender answers each scripted outcome`() {
+        val outcomes = listOf(
+            SendOutcome.Accepted, SendOutcome.TokenDead, SendOutcome.BadPayload("message.data"),
+            SendOutcome.Transient("QUOTA_EXCEEDED", retryAfter = 10.minutes), SendOutcome.Transient("UNAVAILABLE"),
+            SendOutcome.Transient("timeout"), SendOutcome.Transient("THIRD_PARTY_AUTH_ERROR"),
+        )
+        for (o in outcomes) contract(RecordingPushSender(default = o), o)
+        val scripted = RecordingPushSender().apply { script(device.token, SendOutcome.Transient("UNAVAILABLE"), SendOutcome.Accepted) }
+        contract(scripted, SendOutcome.Transient("UNAVAILABLE"))
+        contract(scripted, SendOutcome.Accepted)
+        contract(scripted, SendOutcome.Accepted)
+    }
+
+    @Test fun `the log sender accepts and never logs the token`() {
+        val logger = LoggerFactory.getLogger(LogPushSender::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        logger.addAppender(appender)
+        try {
+            contract(LogPushSender(), SendOutcome.Accepted)
+        } finally {
+            logger.detachAppender(appender)
+        }
+        val line = appender.list.single().formattedMessage
+        assertFalse(device.token in line, line)
+        assertFalse(device.tokenPrefix.isEmpty())
+        assertEquals(true, "Groceries is over by $1.00" in line && device.id.toString() in line)
+    }
+
+    private fun person(zone: String, quietStart: String = "22:00", quietEnd: String = "07:00", quiet: Boolean = true) = Person(
+        id = UUID.randomUUID(), ownerId = UUID.randomUUID(), zone = ZoneId.of(zone), overBudget = true, warnPercent = null,
+        reauth = true, upcoming = true, daysBefore = 2, minCents = 2500, includeWeekly = false, upcomingTime = LocalTime.of(9, 0),
+        digest = false, digestTime = LocalTime.of(19, 0), quiet = quiet, quietStart = LocalTime.parse(quietStart),
+        quietEnd = LocalTime.parse(quietEnd), upcomingRanOn = null, digestRanOn = null, lastDigestAt = null,
+    )
+
+    @Test fun `quiet hours cross midnight, end at the local wall-clock time, and can be off`() {
+        val chicago = person("America/Chicago")
+        assertEquals(Instant.parse("2026-12-17T13:00:00Z"), chicago.quietUntil(Instant.parse("2026-12-17T05:00:00Z"))) // 23:00
+        assertEquals(Instant.parse("2026-12-17T13:00:00Z"), chicago.quietUntil(Instant.parse("2026-12-17T09:00:00Z"))) // 03:00
+        assertNull(chicago.quietUntil(Instant.parse("2026-12-17T13:00:00Z"))) // 07:00: over
+        assertNull(chicago.quietUntil(Instant.parse("2026-12-17T03:59:00Z"))) // 21:59
+        assertNull(person("America/Chicago", quiet = false).quietUntil(Instant.parse("2026-12-17T05:00:00Z")))
+        val afternoon = person("Asia/Tokyo", "13:00", "15:00")
+        assertEquals(Instant.parse("2026-12-17T06:00:00Z"), afternoon.quietUntil(Instant.parse("2026-12-17T05:00:00Z"))) // 14:00 → 15:00
+        // Quiet hours that end across the spring-forward night still end at 07:00 local (now CDT, UTC−5).
+        assertEquals(Instant.parse("2027-03-14T12:00:00Z"), chicago.quietUntil(Instant.parse("2027-03-14T05:00:00Z")))
+    }
+
+    @Test fun `a time in the spring-forward gap moves forward, and fall-back resolves once`() {
+        val chicago = person("America/Chicago")
+        assertEquals(Instant.parse("2027-03-14T08:00:00Z"), chicago.at(LocalDate.of(2027, 3, 14), LocalTime.of(2, 30))) // 03:00 CDT
+        assertEquals(Instant.parse("2026-11-01T06:30:00Z"), chicago.at(LocalDate.of(2026, 11, 1), LocalTime.of(1, 30))) // the first 01:30
+    }
+}

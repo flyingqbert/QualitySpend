@@ -20,6 +20,11 @@ How it's built and why: `deploy/PLAN.md`. This file is the runbook. Run everythi
 Settings (env vars, secrets, sizes, IAM, Scheduler jobs) live in `./deploy/setup.sh`; rerun it after changing them.
 Alerts live in `./deploy/alerts.sh`.
 
+**Push notifications:** the API runs with push `off` until the dark launch (design/push-notifications N2). Before
+setting `PUSH_SENDER` to anything else, the `notifications-tick` Cloud Scheduler job (every minute →
+`/internal/notifications/tick`) must exist. `setup.sh` creates it and sets `NOTIFICATIONS_TICK_SCHEDULED=true` together
+with it. Without that flag the API refuses to start with push on, because nothing else releases or retries notifications.
+
 After a deploy that touches the API, do the smoke check below. Migrations must stay compatible with the previous
 revision (add columns, don't rename or drop in the same release), or a rollback breaks.
 

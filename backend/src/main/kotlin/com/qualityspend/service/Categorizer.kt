@@ -90,9 +90,10 @@ class Categorizer {
     /**
      * Re-runs categorization over every transaction not categorized by hand (hidden accounts are left alone).
      * A transaction a rule files is trusted, so it leaves Needs review. [matched] counts rows filed or
-     * labeled by [onlyRuleId], or by any rule when it's null ("Run all rules").
+     * labeled by [onlyRuleId], or by any rule when it's null ("Run all rules"). [touched] collects the category-months
+     * whose spending a new category moved between (for the E1 notification evaluator).
      */
-    fun recategorizeAll(tx: Tx, userId: UUID, onlyRuleId: UUID? = null): ApplyRuleResult {
+    fun recategorizeAll(tx: Tx, userId: UUID, onlyRuleId: UUID? = null, touched: MutableSet<SpendingKey>? = null): ApplyRuleResult {
         val rules = tx.loadRules(userId)
         val starters = starterIds(tx, userId)
         val rows = rows(tx, userId, "t.category_source <> '${CategorySource.Manual.wire}'", visibleOnly = true)
@@ -122,10 +123,14 @@ class Categorizer {
                 tx.uuids(clearReview),
             )
         }
+        val before = rows.associate { it.id to it.categoryId }
+        val moved = recategorize.filter { (id, d) -> before[id] != d.categoryId }.map { it.first }
+        touched?.addAll(tx.spendingKeys(moved))
         tx.batch(
             "UPDATE transactions SET category_id = ?, category_source = ?, rule_id = ?, updated_at = now() WHERE id = ?",
             recategorize.map { (id, d) -> listOf(d.categoryId, d.source.wire, d.ruleId, id) },
         )
+        touched?.addAll(tx.spendingKeys(moved))
         changed += tx.addTransactionLabels(labelPairs)
         val updated = changed.size
         return ApplyRuleResult(matched = matched, updated = updated)

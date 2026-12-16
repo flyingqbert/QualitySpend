@@ -186,6 +186,14 @@ data class DevResetRequest(val removeRules: Boolean = false, val removeLabels: B
 @Serializable
 data class DevResetResult(val removed: Int, val added: Int, val failedConnections: Int = 0)
 
+/** LOCAL ONLY: `POST /v1/dev/notifications/test`. [type]: one `PushType` wire value; null sends one of every type. */
+@Serializable
+data class DevNotificationTestRequest(val type: String? = null)
+
+/** How many sends the configured push sender accepted (one per type per device). */
+@Serializable
+data class DevNotificationTestResult(val sent: Int)
+
 // ---------- Transactions ----------
 
 @Serializable

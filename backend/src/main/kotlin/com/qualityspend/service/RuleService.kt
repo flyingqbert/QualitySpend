@@ -12,11 +12,16 @@ import com.qualityspend.shared.api.RuleRequest
 import com.qualityspend.toUuidOr400
 import java.util.UUID
 
-class RuleService(private val db: Db, private val categorizer: Categorizer) {
+class RuleService(
+    private val db: Db,
+    private val categorizer: Categorizer,
+    /** Told after apply-to-past and Run all rules commit which category-months they moved spending in (E1). */
+    private val notifications: NotificationHooks = NotificationHooks.None,
+) {
 
     suspend fun list(userId: UUID): List<RuleDto> = db.tx { loadRules(userId).map { it.toDto() } }
 
-    suspend fun create(userId: UUID, req: RuleRequest): Pair<RuleDto, ApplyRuleResult?> {
+    suspend fun create(userId: UUID, req: RuleRequest, actor: UUID? = null): Pair<RuleDto, ApplyRuleResult?> {
         val value = RuleEngine.validate(req.field, req.op, req.value)
         val id = db.tx {
             requireNotDuplicate(userId, req.field, req.op, value, exceptId = null)
@@ -32,11 +37,11 @@ class RuleService(private val db: Db, private val categorizer: Categorizer) {
             setLabels(id, labelIds)
             id
         }
-        val applied = if (req.applyToPast) applyToPast(userId, id) else null
+        val applied = if (req.applyToPast) applyToPast(userId, id, actor) else null
         return get(userId, id) to applied
     }
 
-    suspend fun update(userId: UUID, id: UUID, req: RuleRequest): Pair<RuleDto, ApplyRuleResult?> {
+    suspend fun update(userId: UUID, id: UUID, req: RuleRequest, actor: UUID? = null): Pair<RuleDto, ApplyRuleResult?> {
         val value = RuleEngine.validate(req.field, req.op, req.value)
         db.tx {
             requireOwned(Owned.RULE, id, userId)
@@ -50,7 +55,7 @@ class RuleService(private val db: Db, private val categorizer: Categorizer) {
             )
             setLabels(id, labelIds)
         }
-        val applied = if (req.applyToPast) applyToPast(userId, id) else null
+        val applied = if (req.applyToPast) applyToPast(userId, id, actor) else null
         return get(userId, id) to applied
     }
 
@@ -74,13 +79,32 @@ class RuleService(private val db: Db, private val categorizer: Categorizer) {
      * "Apply to past transactions": re-runs the whole rule list (so first-match-wins still holds)
      * over every transaction not categorized by hand, and reports how many this rule matched.
      */
-    suspend fun applyToPast(userId: UUID, ruleId: UUID): ApplyRuleResult = db.tx {
-        requireOwned(Owned.RULE, ruleId, userId)
-        categorizer.recategorizeAll(this, userId, onlyRuleId = ruleId)
+    suspend fun applyToPast(userId: UUID, ruleId: UUID, actor: UUID? = null): ApplyRuleResult {
+        val touched = HashSet<SpendingKey>()
+        val result = db.tx {
+            requireOwned(Owned.RULE, ruleId, userId)
+            categorizer.recategorizeAll(this, userId, onlyRuleId = ruleId, touched = touched)
+        }
+        spendingChanged(userId, touched, actor)
+        return result
     }
 
     /** "Run all rules": re-runs the whole rule list over every transaction not categorized by hand. */
-    suspend fun applyAll(userId: UUID): ApplyRuleResult = db.tx { categorizer.recategorizeAll(this, userId) }
+    suspend fun applyAll(userId: UUID, actor: UUID? = null): ApplyRuleResult {
+        val touched = HashSet<SpendingKey>()
+        val result = db.tx { categorizer.recategorizeAll(this, userId, touched = touched) }
+        spendingChanged(userId, touched, actor)
+        return result
+    }
+
+    /** After commit; never throws into the rule run. */
+    private suspend fun spendingChanged(userId: UUID, touched: Set<SpendingKey>, actor: UUID?) {
+        if (touched.isEmpty()) return
+        runCatching { notifications.spendingChanged(userId, touched, actor) }.onFailure {
+            if (it is kotlinx.coroutines.CancellationException) throw it
+            org.slf4j.LoggerFactory.getLogger(RuleService::class.java).error("Spending notification hook failed", it)
+        }
+    }
 
     private suspend fun get(userId: UUID, id: UUID): RuleDto = db.tx { loadRules(userId).first { it.id == id }.toDto() }
 

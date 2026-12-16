@@ -799,6 +799,44 @@ paths:
           "$ref": "#/components/responses/E426"
         "502":
           "$ref": "#/components/responses/E502"
+  "/v1/dev/notifications/test":
+    post:
+      operationId: postDevNotificationsTest
+      summary: "LOCAL ONLY (dev sign-in on, else 404): one sample notification of `type` (or of every type) to your devices through the configured push sender"
+      tags: [dev]
+      x-local-only: true
+      parameters:
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      requestBody:
+        required: false
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/DevNotificationTestRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/DevNotificationTestResult"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "409":
+          description: "Conflict: push_off"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        "426":
+          "$ref": "#/components/responses/E426"
   "/v1/dev/reset":
     post:
       operationId: postDevReset
@@ -3795,6 +3833,18 @@ components:
           type: string
         expiresAt:
           type: string
+    DevNotificationTestRequest:
+      type: object
+      properties:
+        type:
+          type: [string, "null"]
+    DevNotificationTestResult:
+      type: object
+      required: [sent]
+      properties:
+        sent:
+          type: integer
+          format: int32
     DevResetRequest:
       type: object
       properties:

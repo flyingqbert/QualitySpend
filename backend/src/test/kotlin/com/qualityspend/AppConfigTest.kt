@@ -1,6 +1,7 @@
 package com.qualityspend
 
 import com.qualityspend.config.AppConfig
+import com.qualityspend.config.PushSenderKind
 import java.io.File
 import java.util.Base64
 import kotlin.test.Test
@@ -68,5 +69,33 @@ class AppConfigTest {
         val e = assertFailsWith<IllegalStateException> { AppConfig.load(cloudRun, noFile) }
         assertTrue("ALLOWED_EMAILS" in e.message.orEmpty())
         assertEquals(setOf("matt@example.com"), AppConfig.load(cloudRun + ("ALLOWED_EMAILS" to "matt@example.com"), noFile).allowedEmails)
+    }
+
+    @Test fun `PUSH_SENDER is log locally by default, off in production unless dark-launched, and fcm isn't built yet`() {
+        val prod = base + prodDb + mapOf("APP_ENV" to "production")
+        assertEquals(PushSenderKind.Log, load("APP_ENV" to "local").pushSender)
+        assertEquals(PushSenderKind.Off, load("APP_ENV" to "local", "PUSH_SENDER" to "off").pushSender)
+        assertEquals(PushSenderKind.Off, AppConfig.load(prod, noFile).pushSender)
+        assertFailsWith<IllegalStateException> { AppConfig.load(prod + ("PUSH_SENDER" to "log"), noFile) }
+        assertEquals(PushSenderKind.Log, AppConfig.load(prod + mapOf("PUSH_SENDER" to "log", "PUSH_DARK_LAUNCH" to "true"), noFile).pushSender)
+        assertFailsWith<IllegalStateException> { load("APP_ENV" to "local", "PUSH_SENDER" to "fcm") }
+        assertFailsWith<IllegalStateException> { load("APP_ENV" to "local", "PUSH_SENDER" to "apns") }
+    }
+
+    @Test fun `on Google Cloud, push other than off needs the notification tick scheduled`() {
+        val cloud = base + prodDb + mapOf(
+            "APP_ENV" to "production",
+            "CLOUD_TASKS_QUEUE" to "projects/p/locations/l/queues/q",
+            "INTERNAL_BASE_URL" to "https://api.example.test",
+            "INTERNAL_INVOKER" to "tasks@p.iam.gserviceaccount.com",
+        )
+        val dark = cloud + mapOf("PUSH_SENDER" to "log", "PUSH_DARK_LAUNCH" to "true")
+        assertEquals(PushSenderKind.Off, AppConfig.load(cloud, noFile).pushSender) // off needs no tick
+        val e = assertFailsWith<IllegalStateException> { AppConfig.load(dark, noFile) }
+        assertTrue("NOTIFICATIONS_TICK_SCHEDULED" in e.message.orEmpty())
+        assertFailsWith<IllegalStateException> { AppConfig.load(dark + ("NOTIFICATIONS_TICK_SCHEDULED" to "false"), noFile) }
+        assertEquals(PushSenderKind.Log, AppConfig.load(dark + ("NOTIFICATIONS_TICK_SCHEDULED" to "true"), noFile).pushSender)
+        // Locally the in-process ticker runs it.
+        assertEquals(PushSenderKind.Log, load("APP_ENV" to "local").pushSender)
     }
 }

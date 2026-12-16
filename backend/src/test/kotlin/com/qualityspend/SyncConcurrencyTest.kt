@@ -200,10 +200,12 @@ class SyncConcurrencyTest {
             db = TestDb.db, plaid = FakePlaid(), cipher = AesGcmTokenCipher(testKey), plaidWebhookUrl = null,
             verifyWebhooks = false, firebaseProjectId = "qualityspend-test", devAuthEnabled = false, corsOrigins = emptyList(),
             schedulerFactory = { com.qualityspend.support.RecordingScheduler() },
+            pushSender = com.qualityspend.support.RecordingPushSender(),
         )
         io.ktor.server.testing.testApplication {
             application { module(services) }
             assertEquals(HttpStatusCode.NotFound, client.post("/v1/dev/reset").status)
+            assertEquals(HttpStatusCode.NotFound, client.post("/v1/dev/notifications/test").status)
         }
     }
 }

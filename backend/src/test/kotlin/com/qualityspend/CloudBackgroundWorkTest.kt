@@ -118,6 +118,17 @@ class CloudBackgroundWorkTest {
         assertEquals(HttpStatusCode.NoContent, internalPost("/internal/savings/run", token()).status)
     }
 
+    @Test fun `the notification tick answers 204, with push on or off, and only to the invoker`() {
+        apiTest(internalAuth = internal) { _ ->
+            assertEquals(HttpStatusCode.NoContent, internalPost("/internal/notifications/tick", token()).status)
+            assertEquals(HttpStatusCode.Unauthorized, internalPost("/internal/notifications/tick", null).status)
+            assertEquals(HttpStatusCode.Unauthorized, internalPost("/internal/notifications/tick", "dev-matt").status)
+        }
+        apiTest(internalAuth = internal, pushSender = com.qualityspend.support.RecordingPushSender()) { _ ->
+            assertEquals(HttpStatusCode.NoContent, internalPost("/internal/notifications/tick", token()).status)
+        }
+    }
+
     @Test fun `only the invoker's Google-signed token for this audience opens internal, and it opens nothing else`() = apiTest(internalAuth = internal) { _ ->
         val path = "/internal/savings/run"
         assertEquals(HttpStatusCode.Unauthorized, internalPost(path, null).status)

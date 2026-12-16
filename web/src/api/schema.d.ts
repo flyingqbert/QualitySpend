@@ -313,6 +313,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/dev/notifications/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** LOCAL ONLY (dev sign-in on, else 404): one sample notification of `type` (or of every type) to your devices through the configured push sender */
+        post: operations["postDevNotificationsTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/dev/reset": {
         parameters: {
             query?: never;
@@ -1582,6 +1599,13 @@ export interface components {
             code: string;
             joinUrl: string;
             expiresAt: string;
+        };
+        DevNotificationTestRequest: {
+            type?: string | null;
+        };
+        DevNotificationTestResult: {
+            /** Format: int32 */
+            sent: number;
         };
         DevResetRequest: {
             removeRules?: boolean;
@@ -3496,6 +3520,55 @@ export interface operations {
             };
             426: components["responses"]["E426"];
             502: components["responses"]["E502"];
+        };
+    };
+    postDevNotificationsTest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A random id the app makes once per install and keeps (8-128 characters). */
+                "X-Device-Id": components["parameters"]["XDeviceId"];
+                /** @description Shown in Signed-in devices, e.g. "Matt's iPhone". */
+                "X-Device-Name"?: components["parameters"]["XDeviceName"];
+                /** @description ios, android or web. */
+                "X-Device-Platform"?: components["parameters"]["XDevicePlatform"];
+                /** @description IANA zone id (America/Chicago); decides which month "now" is. */
+                "X-Time-Zone"?: components["parameters"]["XTimeZone"];
+                /** @description The app's version name (0.1.0). */
+                "X-Client-Version"?: components["parameters"]["XClientVersion"];
+                /** @description ios, android or web; with X-Client-Version, checked against that platform's minimum client version (MIN_CLIENT_VERSION_IOS/ANDROID/WEB). The server accepts any other value as "other" (never checked, never rejected); without this header and X-Device-Platform nothing is checked. */
+                "X-Client-Platform"?: components["parameters"]["XClientPlatform"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DevNotificationTestRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevNotificationTestResult"];
+                };
+            };
+            400: components["responses"]["E400"];
+            401: components["responses"]["E401"];
+            /** @description Conflict: push_off */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            426: components["responses"]["E426"];
         };
     };
     postDevReset: {

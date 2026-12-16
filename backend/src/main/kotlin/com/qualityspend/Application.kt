@@ -82,23 +82,41 @@ class Services(
     allowedEmails: Set<String> = emptySet(),
     /** How long a link or sync waits on Plaid for a bank's logo before giving up (tests shorten it). */
     logoFetchTimeout: kotlin.time.Duration = kotlin.time.Duration.parse("3s"),
-    /** Push notifications' triggers (N1b's evaluator); nothing yet. Tests record them. */
-    val notificationHooks: com.qualityspend.service.NotificationHooks = com.qualityspend.service.NotificationHooks.None,
+    /** More listeners on push notifications' triggers, besides the pipeline (tests record them). */
+    extraNotificationHooks: com.qualityspend.service.NotificationHooks = com.qualityspend.service.NotificationHooks.None,
+    /** Where notifications go (PUSH_SENDER); null: push is off, so nothing is evaluated or sent. */
+    pushSender: com.qualityspend.service.notify.PushSender? = null,
+    /** Push delivery's timeouts and backoff (tests shorten them). */
+    pushTimings: com.qualityspend.service.notify.PushTimings = com.qualityspend.service.notify.PushTimings(),
+    /** The notification tick every minute in-process; off in tests (they run it directly) and in Google Cloud (Cloud Scheduler). */
+    val runNotificationTicker: Boolean = false,
 ) {
+    val budgets = BudgetService(db, clock)
+    val upcoming = UpcomingService(db, clock)
+    /** Push notifications' evaluator, sender and tick (design/push-notifications); null when push is off. */
+    val push: com.qualityspend.service.notify.NotificationPipeline? =
+        pushSender?.let { com.qualityspend.service.notify.NotificationPipeline(db, clock, budgets, upcoming, it, pushTimings) }
+    /** Every data change's notification triggers, called after commit. */
+    val notificationHooks: com.qualityspend.service.NotificationHooks =
+        listOfNotNull(push, extraNotificationHooks.takeIf { it !== com.qualityspend.service.NotificationHooks.None }).let {
+            when (it.size) {
+                0 -> com.qualityspend.service.NotificationHooks.None
+                1 -> it.single()
+                else -> com.qualityspend.service.NotificationHooks.All(it)
+            }
+        }
     val institutions = com.qualityspend.service.InstitutionService(db, plaid, clock, logoFetchTimeout)
     val categorizer = Categorizer()
     val users = UserService(db, allowedEmails, clock)
     val family = com.qualityspend.service.FamilyService(db, clock, notificationHooks)
     val categories = CategoryService(db)
     val labels = LabelService(db)
-    val rules = RuleService(db, categorizer)
-    val transactions = TransactionService(db, categorizer)
-    val budgets = BudgetService(db, clock)
+    val rules = RuleService(db, categorizer, notificationHooks)
+    val transactions = TransactionService(db, categorizer, notificationHooks)
     val bills = BillsService(db)
     val savingsJob = savingsJobFactory(db, clock)
     val savings = SavingsService(db, savingsJob, clock)
     val retirement = RetirementService(db, clock)
-    val upcoming = UpcomingService(db, clock)
     val sync = SyncService(db, plaid, cipher, categorizer, savingsJob, institutions = institutions, notifications = notificationHooks)
     val savingsTicker = SavingsTicker(savingsJob)
     val scheduler = schedulerFactory(sync)
@@ -160,11 +178,17 @@ fun main() {
         runSavingsTicker = cloud == null,
         internalAuth = cloud?.let { com.qualityspend.cloud.InternalAuth(audience = it.baseUrl, invoker = it.invoker) },
         allowedEmails = config.allowedEmails,
+        pushSender = when (config.pushSender) {
+            com.qualityspend.config.PushSenderKind.Log -> com.qualityspend.service.notify.LogPushSender()
+            com.qualityspend.config.PushSenderKind.Off -> null
+        },
+        runNotificationTicker = cloud == null,
     )
     val log = LoggerFactory.getLogger("QualitySpend")
     log.info(
-        "Starting on port {} (Plaid {}, dev sign-in {}, background work {})",
+        "Starting on port {} (Plaid {}, dev sign-in {}, background work {}, push {})",
         config.port, config.plaidEnv, if (config.devAuthEnabled) "ON" else "off", if (cloud != null) "Cloud Tasks" else "in-process",
+        config.pushSender.name.lowercase(),
     )
     embeddedServer(Netty, port = config.port) { module(services) }.start(wait = true)
 }
@@ -218,6 +242,8 @@ fun Application.module(services: Services) {
     installAuth(services.firebaseProjectId, services.devAuthEnabled, services.internalAuth)
     // Monthly savings contributions, hourly; launched in the Application's scope, so it stops with the server.
     if (services.runSavingsTicker) services.savingsTicker.start(this)
+    // Push notifications' tick, every minute (deferred releases, retries, the daily Upcoming and digest runs).
+    if (services.runNotificationTicker) services.push?.let { com.qualityspend.service.notify.NotificationTicker(it.tick).start(this) }
     // Background syncs live in their own scope; cancel it when the server stops.
     monitor.subscribe(ApplicationStopping) { services.scheduler.close() }
 

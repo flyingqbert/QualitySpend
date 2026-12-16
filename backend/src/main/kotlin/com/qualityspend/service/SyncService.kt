@@ -40,7 +40,7 @@ class SyncService(
     private val recurring: RecurringTagger = RecurringTagger(),
     /** Bank logos: checked after every sync, once its lock is released (this is also the backfill for old items). */
     private val institutions: InstitutionService? = null,
-    /** Push notifications: told when an item breaks (connected to needs re-auth), after commit. */
+    /** Push notifications: told when an item breaks (connected to needs re-auth) and what spending a sync touched, after commit. */
     private val notifications: NotificationHooks = NotificationHooks.None,
 ) {
     private val log = LoggerFactory.getLogger(SyncService::class.java)
@@ -133,10 +133,15 @@ class SyncService(
 
         // Every page of this sync is applied in this one transaction, under the item's lock.
         var newCount = 0
+        val touched = HashSet<SpendingKey>()
+        var historyReady = true
         val applied = db.tx {
             lockItem(itemId)
             val stored = one("SELECT sync_cursor FROM plaid_items WHERE id = ?", itemId) { it.getString("sync_cursor") }
             if (stored != item.cursor) return@tx false // another sync got here first: these pages are stale
+            // E1: the category-months this sync touches, before (rows it changes or removes, pending rows that post)...
+            historyReady = one("SELECT history_ready FROM plaid_items WHERE id = ?", itemId) { it.getBoolean(1) } ?: true
+            touched += spendingKeysByPlaid(item.userId, modified.map { it.transactionId } + removed + added.mapNotNull { it.pendingTransactionId })
 
             val accounts = accountIds(item.userId)
             // The bank lists a day's charges in the order Plaid sends them (checked against the real card, 2026-12-12):
@@ -159,6 +164,8 @@ class SyncService(
                 releasePaychecks(gone, today)
                 update("DELETE FROM transactions WHERE plaid_txn_id = ANY(?) AND user_id = ?", removedIds, item.userId)
             }
+            // ... and after (rows it stored or changed).
+            touched += spendingKeysByPlaid(item.userId, added.map { it.transactionId } + modified.map { it.transactionId })
             update(
                 """UPDATE plaid_items SET sync_cursor = ?, last_synced_at = now(),
                        history_ready = history_ready OR ?, dates_backfilled = true
@@ -176,6 +183,11 @@ class SyncService(
         if (!applied) return null
         // After the sync has committed: a savings problem must never undo a sync (runForUser never throws).
         savings.runForUser(item.userId)
+        // No actor: the bank's data changed, not a person's choice. Back-dated history (not ready yet) is baselined.
+        if (touched.isNotEmpty()) {
+            runCatching { notifications.spendingChanged(item.userId, touched, actor = null, historyReady = historyReady) }
+                .onFailure { log.error("Spending notification hook failed for item {}", itemId, it) }
+        }
         log.info("Synced item {}: +{} ~{} -{}", itemId, newCount, modified.size, removed.size)
         // Only rows that are new: a retried page, or the one-time re-read of the history, reports what really arrived.
         return SyncResultDto(newCount, modified.size, removed.size)

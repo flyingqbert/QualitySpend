@@ -643,7 +643,7 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   "2 banks need reconnecting" when every bank needs re-auth; golden `overview.json` › `words.syncOutcomes`). The caller
   aggregates per bank (sync every bank not already `needs_reauth`; a `needs_reauth` answer counts as re-auth, not failure).
 
-## Notifications (push; design/push-notifications, build N1a: data and API only)
+## Notifications (push; design/push-notifications, builds N1a–N1b: data, API, copy and payload)
 
 - `QualitySpendApi`: `registerPushToken(token)` / `clearPushToken()` (the **current** device only; 409
   `push_token_conflict` means retry later; 400 `push_unsupported` from the web), `notificationSettings()`,
@@ -662,8 +662,20 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
 - Errors a client will meet: `month_closed` (400, the mute's month is older than last month: treat it as "already
   ended", not as a failure), `not_found` (404, the category or series is gone or not the family's: drop that row),
   `owner_only` (403). These map to `AppError.Server(code)`, `NotFound` and `OwnerOnly`.
-- Not built yet: `NotificationSettingsRepository`, `PushTokenStore`, `PushPayload`, `NotificationCopy`,
-  `NotificationRoute` (builds N1b–N4).
+- `display/NotificationCopy` (N1b): every notification string (events.md §2, §4.4; delivery.md §5), built on the server
+  from current data and used by the apps for local notifications and registration: `overBudget`, `budgetWarn`,
+  `budgetMany`, `reauth` (+ `endingIn`), `upcoming(entries, today)` (absolute dates, full weekdays, "to" not "–"; ≤ 6
+  `lines`), `reviewDigest`; each returns `NotificationText(title, body, publicTitle, publicBody, lines, action)`. Action
+  labels: `muteAction(name)` (short label past 14 characters), `muteActionIos(many)`, `MUTE_ALL`, `FIX_CONNECTION`,
+  `UNDO`; the mute flow's `muteDone`, `muteAllDone`, `muteFailed`, `muteAllFailed`, `muting`, `mutingAll`, `unmuting`,
+  `UNDO_FAILED`; Android `channelNames` and iOS `iosCategories` (placeholder, summary format). Spending amounts only:
+  nothing takes a balance.
+- `model/PushPayload` (N1b): the push data map, `build()` on the server and `PushPayload.parse(map)` in the apps (null for
+  an unknown `v` or `type`, an unknown channel or a missing key). `KEYS` is the allowlist (events.md §7), `CHANNELS` the
+  Android channel ids; `PushType` carries each type's iOS category, thread id and passive level; `PushActionKind` is
+  `mute` / `mute_all` / `fix`. `nid` is the notification id (the same on every device and resend); `to` is the recipient
+  device row id (the apps' recipient guard). Worst case stays under `MAX_BYTES` (2 KB).
+- Not built yet: `NotificationSettingsRepository`, `PushTokenStore`, `NotificationRoute` (builds N2–N4).
 
 ## Preferences (`shared.prefs`)
 

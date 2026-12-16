@@ -3,6 +3,12 @@ package com.qualityspend.config
 import java.io.File
 import java.util.Base64
 
+/**
+ * PUSH_SENDER (design/push-notifications/delivery.md §7): `log` writes each push to the log instead of sending it
+ * (the local default); `off` evaluates and sends nothing. `fcm` comes with build N3.
+ */
+enum class PushSenderKind { Log, Off }
+
 enum class PlaidEnv(val baseUrl: String) {
     SANDBOX("https://sandbox.plaid.com"),
     PRODUCTION("https://production.plaid.com"),
@@ -45,6 +51,8 @@ data class AppConfig(
      * Tasks, the hourly savings run comes from Cloud Scheduler, both through `/internal/`). Unset locally.
      */
     val cloud: com.qualityspend.cloud.CloudSettings? = null,
+    /** PUSH_SENDER: see [PushSenderKind]. */
+    val pushSender: PushSenderKind = PushSenderKind.Off,
 ) {
     companion object {
         /** The web app's dev server (`pnpm dev` in web/), allowed by CORS when APP_ENV=local and CORS_ORIGINS is unset. */
@@ -84,6 +92,14 @@ data class AppConfig(
             val key = Base64.getDecoder().decode(keyB64)
             require(key.size == 32) { "TOKEN_ENCRYPTION_KEY must be 32 bytes (base64 of 32 random bytes)" }
 
+            val pushSender = pushSender(opt("PUSH_SENDER"), isLocal, opt("PUSH_DARK_LAUNCH")?.toBoolean() == true)
+            // In Google Cloud only Cloud Scheduler runs the notification tick (releases, retries, daily runs): without
+            // it, deferred and failed sends would sit forever. N2's setup.sh creates the job and sets this flag with it.
+            check(cloud == null || pushSender == PushSenderKind.Off || opt("NOTIFICATIONS_TICK_SCHEDULED")?.toBoolean() == true) {
+                "PUSH_SENDER=${pushSender.name.lowercase()} on Google Cloud needs the notifications-tick Scheduler job: create it " +
+                    "(deploy/setup.sh) and set NOTIFICATIONS_TICK_SCHEDULED=true"
+            }
+
             return AppConfig(
                 port = opt("PORT")?.toInt() ?: 8080,
                 isLocal = isLocal,
@@ -113,7 +129,23 @@ data class AppConfig(
                 plaidWebRedirectUris = redirectUris(opt("PLAID_WEB_REDIRECT_URIS"), isLocal),
                 allowedEmails = allowedEmails,
                 cloud = cloud,
+                pushSender = pushSender,
             )
+        }
+
+        /**
+         * PUSH_SENDER: `log` (the local default) or `off`. Outside local, `log` needs PUSH_DARK_LAUNCH=true (the N2 dark
+         * launch) and unset means `off`: nothing is evaluated or sent until FCM ships (`fcm`, build N3).
+         */
+        internal fun pushSender(raw: String?, isLocal: Boolean, darkLaunch: Boolean): PushSenderKind = when (raw?.lowercase()) {
+            null -> if (isLocal) PushSenderKind.Log else PushSenderKind.Off
+            "off" -> PushSenderKind.Off
+            "log" -> {
+                check(isLocal || darkLaunch) { "PUSH_SENDER=log outside local needs PUSH_DARK_LAUNCH=true (the dark launch)" }
+                PushSenderKind.Log
+            }
+            "fcm" -> throw IllegalStateException("PUSH_SENDER=fcm isn't built yet (push notifications build N3); use log or off")
+            else -> throw IllegalStateException("PUSH_SENDER must be log or off")
         }
 
         /**

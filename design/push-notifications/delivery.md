@@ -646,3 +646,21 @@ the next free number at that time; no migration is reserved for a later phase.
 
 - `POST` / `DELETE /v1/devices/push-token` are rate-limited to 3 a second per device, and refuse `web` on both
   (`push_unsupported`). A unique-index collision retries once, then 409 `push_token_conflict`.
+
+## As built (N1b, Dec 16 2026)
+
+- `PUSH_SENDER` takes `log` or `off` until FCM ships (`fcm` refuses to start: "not built yet, N3"). Outside local, unset
+  means `off` (nothing evaluated or sent) so N1b deploys without setting it; `log` there needs `PUSH_DARK_LAUNCH=true`.
+  N3 adds `fcm` and the "production must be `fcm`" rule.
+- On Google Cloud (cloud settings present), any `PUSH_SENDER` but `off` refuses to start unless
+  `NOTIFICATIONS_TICK_SCHEDULED=true`: nothing else runs `/internal/notifications/tick` there. The `notifications-tick`
+  Scheduler job must exist before the N2 dark launch, and N2's `deploy/setup.sh` sets that flag together with the job.
+- A daily time in the spring-forward gap is resolved to the transition (02:30 → 03:00, as events.md §3.2 says);
+  `ZonedDateTime.of` alone would give 03:30.
+- `RecordingPushSender` lives in the backend's test sources; the contract test runs it and `LogPushSender` (FCM joins in N3).
+- Pieces are `service/notify/`: `NotificationEvaluator`, `NotificationDispatcher`, `NotificationTick` (+ `NotificationTicker`),
+  `PushSender`, and `NotificationPipeline` (the `NotificationHooks` implementation; `spendingChanged(owner, touched
+  category-months, actor, historyReady)` is the hook every spending write and sync calls after commit).
+- E1 with "Over budget" switched off still writes the over row, as `silent` (the same as its baseline would).
+- `NotificationCopy` has no `locale` parameter yet (English only; nothing to pass).
+- events.md §2.1's "longest label is 29 characters" is off: `Mute <14 characters> for this month` is 34.

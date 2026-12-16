@@ -69,7 +69,21 @@ enum class TransactionSort(val wire: String, val defaultDescending: Boolean) {
     }
 }
 
-class TransactionService(private val db: Db, private val categorizer: Categorizer = Categorizer()) {
+class TransactionService(
+    private val db: Db,
+    private val categorizer: Categorizer = Categorizer(),
+    /** Told after each edit commits which category-months it touched (E1, design/push-notifications/events.md §2.1). */
+    private val notifications: NotificationHooks = NotificationHooks.None,
+) {
+    /** After commit: [touched] by [actor]'s edit of [userId]'s data. Never throws into the edit. */
+    private suspend fun spendingChanged(userId: UUID, touched: Set<SpendingKey>, actor: UUID?) {
+        if (touched.isEmpty()) return
+        runCatching { notifications.spendingChanged(userId, touched, actor) }.onFailure {
+            if (it is kotlinx.coroutines.CancellationException) throw it
+            org.slf4j.LoggerFactory.getLogger(TransactionService::class.java).error("Spending notification hook failed", it)
+        }
+    }
+
 
     /** The WHERE clause (and its parameters) for [f]'s filters, shared by [list] and [summary]. Cursor and limit aren't in it. */
     private fun whereFor(userId: UUID, f: TransactionFilter): Pair<StringBuilder, MutableList<Any?>> {
@@ -181,9 +195,10 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
         toDtos(listOf(row)).single()
     }
 
-    suspend fun update(userId: UUID, id: UUID, req: TransactionUpdate): TransactionDto {
-        db.tx {
+    suspend fun update(userId: UUID, id: UUID, req: TransactionUpdate, actor: UUID? = null): TransactionDto {
+        val touched = db.tx {
             requireOwned(Owned.TRANSACTION, id, userId)
+            val before = spendingKeys(listOf(id))
             val newCategory = req.categoryId
             when {
                 req.clearCategory -> setManualCategory(id, null)
@@ -214,7 +229,9 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
             }
             req.excluded?.let { update("UPDATE transactions SET excluded = ?, updated_at = now() WHERE id = ?", it, id) }
             req.reviewed?.let { setReviewed(listOf(id), it) }
+            if (req.clearCategory || req.categoryId != null || req.autoCategory || req.excluded != null) before + spendingKeys(listOf(id)) else emptySet()
         }
+        spendingChanged(userId, touched, actor)
         return get(userId, id)
     }
 
@@ -223,7 +240,13 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
      * most [BULK_MAX]), set a category (by hand), add or remove labels, mark reviewed or back to Needs review, and/or set
      * excluded. Returns each row as it was before, for Undo ([restore]).
      */
-    suspend fun bulkUpdate(userId: UUID, req: BulkTransactionUpdate): BulkUpdateResponse = db.tx {
+    suspend fun bulkUpdate(userId: UUID, req: BulkTransactionUpdate, actor: UUID? = null): BulkUpdateResponse {
+        val (result, touched) = db.tx { bulk(userId, req) }
+        spendingChanged(userId, touched, actor)
+        return result
+    }
+
+    private fun Tx.bulk(userId: UUID, req: BulkTransactionUpdate): Pair<BulkUpdateResponse, Set<SpendingKey>> {
         val filter = req.filter
         if (filter != null && req.ids.isNotEmpty()) throw badRequest("Send ids or filter, not both", field = "filter")
         val ids = if (filter != null) {
@@ -256,7 +279,7 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
         val add = requireAllOwned(Owned.LABEL, req.addLabelIds, userId, "addLabelIds")
         val remove = requireAllOwned(Owned.LABEL, req.removeLabelIds, userId, "removeLabelIds")
         if (add.any { it in remove }) throw badRequest("A label can't be added and removed at once", field = "removeLabelIds")
-        if (ids.isEmpty()) return@tx BulkUpdateResponse(0)
+        if (ids.isEmpty()) return BulkUpdateResponse(0) to emptySet()
 
         if (req.excluded == true) {
             val paid = one(
@@ -270,6 +293,7 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
         }
 
         val previous = snapshots(ids)
+        val before = if (category != null || req.excluded != null) spendingKeys(ids) else emptySet()
         category?.let { c -> ids.forEach { id -> setManualCategory(id, c) } }
         // Rows gaining the Recurring label by hand bring their merchant back to Upcoming (as for one row).
         val recurring = recurringLabelId(userId)?.takeIf { it in add }
@@ -287,7 +311,8 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
         val reviewed = if (req.markReviewed) true else req.reviewed
         reviewed?.let { setReviewed(ids, it) }
         req.excluded?.let { update("UPDATE transactions SET excluded = ?, updated_at = now() WHERE id = ANY(?)", it, uuids(ids)) }
-        BulkUpdateResponse(ids.size, previous)
+        val touched = if (category != null || req.excluded != null) before + spendingKeys(ids) else emptySet()
+        return BulkUpdateResponse(ids.size, previous) to touched
     }
 
     /**
@@ -297,7 +322,8 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
      * are rows whose category is gone, or that are now paid from savings while the snapshot says excluded. Labels that
      * no longer exist are dropped; a rule that no longer exists leaves `rule_id` empty.
      */
-    suspend fun restore(userId: UUID, req: RestoreTransactionsRequest): RestoreTransactionsResponse {
+    suspend fun restore(userId: UUID, req: RestoreTransactionsRequest, actor: UUID? = null): RestoreTransactionsResponse {
+        val touched = HashSet<SpendingKey>()
         if (req.items.size > BULK_MAX) throw badRequest("At most $BULK_MAX_TEXT transactions at a time", field = "items")
         val sources = CategorySource.entries.map { it.wire }
         req.items.firstOrNull { it.categorySource !in sources }?.let {
@@ -322,6 +348,7 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
                 uuids(ids),
             ) { it.uuid("transaction_id") }.toSet()
 
+            touched += spendingKeys(ids.filter { it in visible })
             val done = mutableListOf<UUID>()
             for ((id, item) in items) {
                 if (id !in visible) continue
@@ -339,11 +366,13 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
                 item.labelIds.mapNotNull(::parse).filter { it in labels }.distinct().forEach { addTransactionLabel(id, it) }
                 done += id
             }
+            touched += spendingKeys(done)
             val byId = if (done.isEmpty()) emptyMap() else {
                 query("SELECT * FROM transactions WHERE id = ANY(?)", uuids(done)) { it.toRow() }.associateBy { it.id }
             }
             toDtos(done.mapNotNull { byId[it] })
         }
+        spendingChanged(userId, touched, actor)
         return RestoreTransactionsResponse(restored = restored.size, skipped = req.items.size - restored.size, items = restored)
     }
 
@@ -369,9 +398,10 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
     }
 
     /** Replaces a transaction's split lines. Lines must add up to the transaction amount; an empty list un-splits it. */
-    suspend fun setSplits(userId: UUID, id: UUID, splits: List<SplitDto>): TransactionDto {
-        db.tx {
+    suspend fun setSplits(userId: UUID, id: UUID, splits: List<SplitDto>, actor: UUID? = null): TransactionDto {
+        val touched = db.tx {
             requireOwned(Owned.TRANSACTION, id, userId)
+            val before = spendingKeys(listOf(id))
             if (splits.isNotEmpty()) {
                 if (splits.size < 2) throw badRequest("A split needs at least two lines")
                 if (splits.size > 20) throw badRequest("A split can have at most 20 lines")
@@ -390,7 +420,9 @@ class TransactionService(private val db: Db, private val categorizer: Categorize
                 )
             }
             update("UPDATE transactions SET updated_at = now() WHERE id = ?", id)
+            before + spendingKeys(listOf(id))
         }
+        spendingChanged(userId, touched, actor)
         return get(userId, id)
     }
 

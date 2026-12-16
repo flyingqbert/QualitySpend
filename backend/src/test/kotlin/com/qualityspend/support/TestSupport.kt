@@ -173,6 +173,8 @@ fun testServices(
     allowedEmails: Set<String> = emptySet(),
     logoFetchTimeout: kotlin.time.Duration = kotlin.time.Duration.parse("3s"),
     notificationHooks: com.qualityspend.service.NotificationHooks = com.qualityspend.service.NotificationHooks.None,
+    pushSender: com.qualityspend.service.notify.PushSender? = null,
+    pushTimings: com.qualityspend.service.notify.PushTimings = com.qualityspend.service.notify.PushTimings(),
 ) = Services(
     db = TestDb.db,
     plaid = plaid,
@@ -190,7 +192,9 @@ fun testServices(
     internalAuth = internalAuth,
     allowedEmails = allowedEmails,
     logoFetchTimeout = logoFetchTimeout,
-    notificationHooks = notificationHooks,
+    extraNotificationHooks = notificationHooks,
+    pushSender = pushSender,
+    pushTimings = pushTimings,
 )
 
 /** Runs [block] against the real app with a fake Plaid. */
@@ -205,6 +209,8 @@ fun apiTest(
     allowedEmails: Set<String> = emptySet(),
     logoFetchTimeout: kotlin.time.Duration = kotlin.time.Duration.parse("3s"),
     notificationHooks: com.qualityspend.service.NotificationHooks = com.qualityspend.service.NotificationHooks.None,
+    pushSender: com.qualityspend.service.notify.PushSender? = null,
+    pushTimings: com.qualityspend.service.notify.PushTimings = com.qualityspend.service.notify.PushTimings(),
     block: suspend ApplicationTestBuilder.(Services) -> Unit,
 ) {
     TestDb.reset()
@@ -212,6 +218,7 @@ fun apiTest(
         plaid, clock = clock, savingsJobFactory = savingsJobFactory, minClientVersions = minClientVersions,
         plaidWebRedirectUris = plaidWebRedirectUris, corsOrigins = corsOrigins, internalAuth = internalAuth,
         allowedEmails = allowedEmails, logoFetchTimeout = logoFetchTimeout, notificationHooks = notificationHooks,
+        pushSender = pushSender, pushTimings = pushTimings,
     )
     testApplication {
         application { module(services) }
@@ -238,4 +245,32 @@ class RecordingHooks : com.qualityspend.service.NotificationHooks {
     override suspend fun reauthStarted(itemId: UUID) { calls += "reauth:$itemId" }
     override suspend fun joinedFamily(personId: UUID) { calls += "joined:$personId" }
     override suspend fun settingsEnabled(personId: UUID, events: Set<String>) { calls += "enabled:${events.sorted().joinToString(",")}" }
+}
+
+/**
+ * The test [com.qualityspend.service.notify.PushSender] (delivery.md §5): records every send and answers with a
+ * scripted outcome per token ([outcomes], else [default]); [delayMs] makes each call slow (for the timeout tests).
+ */
+class RecordingPushSender(
+    var default: com.qualityspend.service.notify.SendOutcome = com.qualityspend.service.notify.SendOutcome.Accepted,
+) : com.qualityspend.service.notify.PushSender {
+    data class Sent(val deviceId: UUID, val token: String, val message: com.qualityspend.service.notify.PushMessage) {
+        val payload get() = message.payload
+    }
+    val sent: MutableList<Sent> = java.util.Collections.synchronizedList(mutableListOf())
+    /** Per token: the outcomes of its next calls, in order (the last one repeats). */
+    val outcomes: MutableMap<String, ArrayDeque<com.qualityspend.service.notify.SendOutcome>> = java.util.concurrent.ConcurrentHashMap()
+    @Volatile var delayMs: Long = 0
+
+    fun script(token: String, vararg next: com.qualityspend.service.notify.SendOutcome) { outcomes[token] = ArrayDeque(next.toList()) }
+
+    override suspend fun send(device: com.qualityspend.service.notify.PushDevice, message: com.qualityspend.service.notify.PushMessage): com.qualityspend.service.notify.SendOutcome {
+        sent += Sent(device.id, device.token, message)
+        if (delayMs > 0) kotlinx.coroutines.delay(delayMs)
+        val queue = outcomes[device.token] ?: return default
+        return if (queue.size > 1) queue.removeFirst() else queue.firstOrNull() ?: default
+    }
+
+    fun titles(): List<String> = sent.map { it.payload.title }
+    fun clear() = sent.clear()
 }
