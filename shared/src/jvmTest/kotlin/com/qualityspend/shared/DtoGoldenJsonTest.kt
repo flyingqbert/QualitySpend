@@ -91,6 +91,21 @@ class DtoGoldenJsonTest {
     @Test fun linkTokenRequest() = golden("link-token-request", LinkTokenRequest(platform = "web"))
     @Test fun upcoming() = golden("upcoming", com.qualityspend.shared.fake.FakeQualitySpendData().upcoming.toDto())
     @Test fun upcomingDismissResult() = golden("upcoming-dismiss-result", com.qualityspend.shared.api.UpcomingDismissResult("s_sampleXcel00000", dismissed = true))
+    @Test fun notificationSettings() = golden(
+        "notification-settings",
+        com.qualityspend.shared.api.NotificationSettingsDto(
+            overBudgetEnabled = true, warnPercent = 80, reauthEnabled = null, upcomingEnabled = true, upcomingDaysBefore = 2,
+            upcomingMinCents = 2500, upcomingIncludeWeekly = false, upcomingTime = "09:00", reviewDigestEnabled = false,
+            reviewDigestTime = "19:00", quietHoursEnabled = true, quietStart = "22:00", quietEnd = "07:00",
+            offCategoryIds = listOf("cat-dining"), mutesMonth = "2026-12", mutedCategoryIds = listOf("cat-groceries"),
+            mutedSeries = listOf(com.qualityspend.shared.api.MutedSeriesDto("s_sampleXcel00000", "Xcel Energy")),
+        ),
+    )
+    @Test fun notificationSettingsUpdate() = golden(
+        "notification-settings-update",
+        com.qualityspend.shared.api.NotificationSettingsUpdate(warnPercent = 85, quietStart = "23:00"),
+    )
+    @Test fun pushTokenRequest() = golden("push-token-request", com.qualityspend.shared.api.PushTokenRequest("fcm-token-sample"))
     @Test fun error() = golden("error", ErrorResponse("bad_request", "Goal must be more than $0", field = "goalCents"))
     @Test fun account529() = golden(
         "account-529",

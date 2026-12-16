@@ -172,6 +172,7 @@ fun testServices(
     internalAuth: com.qualityspend.cloud.InternalAuth? = null,
     allowedEmails: Set<String> = emptySet(),
     logoFetchTimeout: kotlin.time.Duration = kotlin.time.Duration.parse("3s"),
+    notificationHooks: com.qualityspend.service.NotificationHooks = com.qualityspend.service.NotificationHooks.None,
 ) = Services(
     db = TestDb.db,
     plaid = plaid,
@@ -189,6 +190,7 @@ fun testServices(
     internalAuth = internalAuth,
     allowedEmails = allowedEmails,
     logoFetchTimeout = logoFetchTimeout,
+    notificationHooks = notificationHooks,
 )
 
 /** Runs [block] against the real app with a fake Plaid. */
@@ -202,13 +204,14 @@ fun apiTest(
     internalAuth: com.qualityspend.cloud.InternalAuth? = null,
     allowedEmails: Set<String> = emptySet(),
     logoFetchTimeout: kotlin.time.Duration = kotlin.time.Duration.parse("3s"),
+    notificationHooks: com.qualityspend.service.NotificationHooks = com.qualityspend.service.NotificationHooks.None,
     block: suspend ApplicationTestBuilder.(Services) -> Unit,
 ) {
     TestDb.reset()
     val services = testServices(
         plaid, clock = clock, savingsJobFactory = savingsJobFactory, minClientVersions = minClientVersions,
         plaidWebRedirectUris = plaidWebRedirectUris, corsOrigins = corsOrigins, internalAuth = internalAuth,
-        allowedEmails = allowedEmails, logoFetchTimeout = logoFetchTimeout,
+        allowedEmails = allowedEmails, logoFetchTimeout = logoFetchTimeout, notificationHooks = notificationHooks,
     )
     testApplication {
         application { module(services) }
@@ -226,4 +229,13 @@ fun ApplicationTestBuilder.clientFor(user: String, device: String = "$user-phone
         header("X-Device-Platform", "ios")
         contentType(ContentType.Application.Json)
     }
+}
+
+/** Records every [com.qualityspend.service.NotificationHooks] call, in order ("event:id"). */
+class RecordingHooks : com.qualityspend.service.NotificationHooks {
+    val calls: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
+    override suspend fun firstDeviceRegistered(personId: UUID) { calls += "firstDevice:$personId" }
+    override suspend fun reauthStarted(itemId: UUID) { calls += "reauth:$itemId" }
+    override suspend fun joinedFamily(personId: UUID) { calls += "joined:$personId" }
+    override suspend fun settingsEnabled(personId: UUID, events: Set<String>) { calls += "enabled:${events.sorted().joinToString(",")}" }
 }

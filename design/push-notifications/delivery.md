@@ -641,3 +641,8 @@ the next free number at that time; no migration is reserved for a later phase.
 5. From tasks 1 and 2, nothing here changes: no `reauth_reminder` event (one E2 per episode), the Upcoming minimum
    defaults to `$25` (a settings-row default, no delivery change), and the permission ask lives only on the
    Notifications screen (no Overview card ships in N3/N4).
+
+## As built (N1a, Dec 16 2026)
+
+- `POST` / `DELETE /v1/devices/push-token` are rate-limited to 3 a second per device, and refuse `web` on both
+  (`push_unsupported`). A unique-index collision retries once, then 409 `push_token_conflict`.

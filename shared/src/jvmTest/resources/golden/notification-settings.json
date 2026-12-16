@@ -1,0 +1,28 @@
+{
+  "overBudgetEnabled": true,
+  "warnPercent": 80,
+  "reauthEnabled": null,
+  "upcomingEnabled": true,
+  "upcomingDaysBefore": 2,
+  "upcomingMinCents": 2500,
+  "upcomingIncludeWeekly": false,
+  "upcomingTime": "09:00",
+  "reviewDigestEnabled": false,
+  "reviewDigestTime": "19:00",
+  "quietHoursEnabled": true,
+  "quietStart": "22:00",
+  "quietEnd": "07:00",
+  "offCategoryIds": [
+    "cat-dining"
+  ],
+  "mutesMonth": "2026-12",
+  "mutedCategoryIds": [
+    "cat-groceries"
+  ],
+  "mutedSeries": [
+    {
+      "id": "s_sampleXcel00000",
+      "merchant": "Xcel Energy"
+    }
+  ]
+}

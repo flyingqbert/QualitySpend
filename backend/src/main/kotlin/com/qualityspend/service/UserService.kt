@@ -132,10 +132,10 @@ class UserService(
             ) { it.uuid("id") }
 
             signedOutAt != null && (authTime == null || !authTime.isAfter(signedOutAt)) -> {
-                // Idle and not yet marked: record it, at the moment it became idle.
+                // Idle and not yet marked: record it, at the moment it became idle (signed out: no push token).
                 if (existing.revokedAt == null) {
                     update(
-                        """UPDATE devices SET revoked_at = last_active_at + make_interval(hours => ?)
+                        """UPDATE devices SET revoked_at = last_active_at + make_interval(hours => ?), push_token = NULL
                            WHERE id = ? AND revoked_at IS NULL""",
                         idleHours, existing.id,
                     )
@@ -145,11 +145,13 @@ class UserService(
 
             else -> {
                 // A fresh sign-in after a sign-out re-admits the device. Activity is written at most every ACTIVE_NOW.
+                // Re-admitted, it has no push token (an idle row may still hold one): the app registers again.
                 update(
-                    """UPDATE devices SET revoked_at = NULL, display_name = ?, platform = ?, last_active_at = now()
+                    """UPDATE devices SET revoked_at = NULL, display_name = ?, platform = ?, last_active_at = now(),
+                           push_token = CASE WHEN ? THEN NULL ELSE push_token END
                        WHERE id = ? AND (revoked_at IS NOT NULL OR last_active_at < now() - make_interval(secs => ?)
                                          OR display_name <> ?)""",
-                    name, platform, existing.id, DevicePolicy.ACTIVE_NOW.inWholeSeconds.toDouble(), name,
+                    name, platform, signedOutAt != null, existing.id, DevicePolicy.ACTIVE_NOW.inWholeSeconds.toDouble(), name,
                 )
                 existing.id
             }
@@ -162,7 +164,7 @@ class UserService(
      */
     suspend fun listDevices(userId: UUID, currentDeviceId: UUID): List<DeviceDto> = db.tx {
         update(
-            """UPDATE devices SET revoked_at = last_active_at + make_interval(hours => ?)
+            """UPDATE devices SET revoked_at = last_active_at + make_interval(hours => ?), push_token = NULL
                WHERE user_id = ? AND id <> ? AND revoked_at IS NULL
                  AND last_active_at <= now() - make_interval(hours => ?)""",
             idleHours, userId, currentDeviceId, idleHours,
@@ -192,7 +194,7 @@ class UserService(
 
     suspend fun revokeDevice(userId: UUID, deviceId: UUID) = db.tx {
         val n = update(
-            "UPDATE devices SET revoked_at = now() WHERE id = ? AND user_id = ? AND revoked_at IS NULL",
+            "UPDATE devices SET revoked_at = now(), push_token = NULL WHERE id = ? AND user_id = ? AND revoked_at IS NULL",
             deviceId, userId,
         )
         if (n == 0) throw notFound("Device")
@@ -205,17 +207,73 @@ class UserService(
     suspend fun revokeOtherDevices(userId: UUID, currentDeviceId: UUID, platform: ClientPlatform? = null): Int = db.tx {
         if (platform == null) {
             update(
-                "UPDATE devices SET revoked_at = now() WHERE user_id = ? AND id <> ? AND revoked_at IS NULL",
+                "UPDATE devices SET revoked_at = now(), push_token = NULL WHERE user_id = ? AND id <> ? AND revoked_at IS NULL",
                 userId, currentDeviceId,
             )
         } else {
             update(
-                "UPDATE devices SET revoked_at = now() WHERE user_id = ? AND id <> ? AND revoked_at IS NULL AND platform = ?",
+                "UPDATE devices SET revoked_at = now(), push_token = NULL WHERE user_id = ? AND id <> ? AND revoked_at IS NULL AND platform = ?",
                 userId, currentDeviceId, platform.wire,
             )
         }
     }
 
+    /**
+     * Sets [deviceId]'s push token (delivery.md §4.2), in one transaction:
+     *  1. any other row holding [token] loses it, and if that row is someone else's it's signed out too (the install
+     *     now belongs to the caller, so the old person's alerts can never reach it);
+     *  2. the caller's device gets it.
+     * Two registrations moving one token at once can collide on `devices_push_token`: the loser is retried once (it
+     * then clears the winner's row, so the latest caller wins); a second collision is 409 `push_token_conflict`.
+     * Returns true when no device of the person's had a token before (N1b runs the "first device" baselines).
+     */
+    suspend fun registerPushToken(personId: UUID, deviceId: UUID, token: String): Boolean {
+        repeat(PUSH_TOKEN_ATTEMPTS) {
+            try {
+                return db.tx {
+                    requirePushPlatform(deviceId)
+                    val hadToken = exists("SELECT 1 FROM devices WHERE user_id = ? AND push_token IS NOT NULL", personId)
+                    update(
+                        """UPDATE devices SET push_token = NULL, push_token_updated_at = now(),
+                               revoked_at = CASE WHEN user_id <> ? THEN COALESCE(revoked_at, now()) ELSE revoked_at END
+                           WHERE push_token = ? AND id <> ?""",
+                        personId, token, deviceId,
+                    )
+                    update("UPDATE devices SET push_token = ?, push_token_updated_at = now() WHERE id = ?", token, deviceId)
+                    !hadToken
+                }.also { log.info("Push token {} registered on device {}", tokenTag(token), deviceId) }
+            } catch (e: java.sql.SQLException) {
+                if (e.sqlState != UNIQUE_VIOLATION) throw e
+                log.info("Push token {} collided on device {}; retrying", tokenTag(token), deviceId)
+            }
+        }
+        throw ApiException(HttpStatusCode.Conflict, "push_token_conflict", "This device's notifications are being set up elsewhere. Try again.")
+    }
+
+    /** Clears [deviceId]'s push token; idempotent. */
+    suspend fun clearPushToken(deviceId: UUID) = db.tx {
+        requirePushPlatform(deviceId)
+        update("UPDATE devices SET push_token = NULL, push_token_updated_at = now() WHERE id = ? AND push_token IS NOT NULL", deviceId)
+    }
+
+    /** Browsers get no push (web is out of scope): 400 `push_unsupported`. */
+    private fun Tx.requirePushPlatform(deviceId: UUID) {
+        val platform = one("SELECT platform FROM devices WHERE id = ?", deviceId) { it.getString("platform") }
+        if (platform == com.qualityspend.ClientPlatform.Web.wire) {
+            throw ApiException(HttpStatusCode.BadRequest, "push_unsupported", "Notifications aren't available on the web")
+        }
+    }
+
+    private val log = org.slf4j.LoggerFactory.getLogger(UserService::class.java)
+
+    companion object {
+        private const val PUSH_TOKEN_ATTEMPTS = 2
+        private const val UNIQUE_VIOLATION = "23505"
+
+        /** What logs carry instead of a token: the first 8 hex characters of its SHA-256. */
+        fun tokenTag(token: String): String =
+            java.security.MessageDigest.getInstance("SHA-256").digest(token.toByteArray()).joinToString("") { "%02x".format(it) }.take(8)
+    }
 }
 
 /** A new (or freshly emptied) account's starting categories. */

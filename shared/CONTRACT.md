@@ -643,6 +643,28 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   "2 banks need reconnecting" when every bank needs re-auth; golden `overview.json` › `words.syncOutcomes`). The caller
   aggregates per bank (sync every bank not already `needs_reauth`; a `needs_reauth` answer counts as re-auth, not failure).
 
+## Notifications (push; design/push-notifications, build N1a: data and API only)
+
+- `QualitySpendApi`: `registerPushToken(token)` / `clearPushToken()` (the **current** device only; 409
+  `push_token_conflict` means retry later; 400 `push_unsupported` from the web), `notificationSettings()`,
+  `updateNotificationSettings(NotificationSettingsUpdate)` (scalar fields only, null = unchanged, `clearWarnPercent`
+  turns the warning off; a member sending `reauthEnabled` gets `AppError.OwnerOnly`), `setCategoryAlertsOff(categoryId,
+  off)`, `setSeriesMuted(seriesId, muted)` and `setCategoryMuted(categoryId, month, muted)`. All per-item calls are
+  idempotent 204s; one key per call, never a whole list.
+- `NotificationSettingsDto`: every scalar setting (times are `"HH:mm"`, 30-minute steps), `reauthEnabled` (null for a
+  member, always), `offCategoryIds`, `mutesMonth` (the server's idea of the caller's month: label mutes with it and send
+  it to unmute; never the device's month), `mutedCategoryIds` (that month only) and `mutedSeries` (`MutedSeriesDto(id,
+  merchant)`; the id round-trips to the muted-series calls). Golden files `notification-settings*.json`,
+  `push-token-request.json`.
+- `model/NotificationSettingsRules`: the defaults and allowed values both apps' pickers read and the server validates
+  with (`warnRange` 50–95 step 5, `WARN_PRESELECTED` 80, `daysBeforeRange` 0–7, `upcomingMinChoices` with default 2500,
+  `halfHourTimes`, `check(update)` → the first bad `(field, message)`, `quietHoursProblem(start, end)`).
+- Errors a client will meet: `month_closed` (400, the mute's month is older than last month: treat it as "already
+  ended", not as a failure), `not_found` (404, the category or series is gone or not the family's: drop that row),
+  `owner_only` (403). These map to `AppError.Server(code)`, `NotFound` and `OwnerOnly`.
+- Not built yet: `NotificationSettingsRepository`, `PushTokenStore`, `PushPayload`, `NotificationCopy`,
+  `NotificationRoute` (builds N1b–N4).
+
 ## Preferences (`shared.prefs`)
 
 Per-device UI state whose contract is shared; each platform supplies only the storage.

@@ -35,6 +35,9 @@ import com.qualityspend.shared.api.RuleRequest
 import com.qualityspend.shared.api.RuleWithResult
 import com.qualityspend.shared.api.SetBudgetRequest
 import com.qualityspend.shared.api.SignOutOthersRequest
+import com.qualityspend.shared.api.NotificationSettingsUpdate
+import com.qualityspend.shared.api.PushTokenRequest
+import com.qualityspend.shared.model.NotificationSettingsRules
 import com.qualityspend.shared.api.SignOutOthersResponse
 import com.qualityspend.shared.api.SplitsRequest
 import com.qualityspend.shared.api.TransactionUpdate
@@ -80,6 +83,7 @@ fun Route.apiRoutes(s: Services) {
             goalRoutes(s)
             retirementRoutes(s)
             upcomingRoutes(s)
+            notificationRoutes(s)
             // LOCAL ONLY: dev sign-in is never on unless APP_ENV=local, so elsewhere this is a 404.
             if (s.devAuthEnabled) {
                 post("/dev/reset") { call.respond(s.dev.resetAndResync(call.ctx.userId, call.receive<DevResetRequest>())) }
@@ -128,6 +132,66 @@ private fun Route.accountRoutes(s: Services) {
         }
         val n = s.users.revokeOtherDevices(call.ctx.personId, call.ctx.deviceId, platform)
         call.respond(SignOutOthersResponse(n))
+    }
+    // Push tokens: always the caller's current device (no id in the path, so nobody else's can be named).
+    post("/devices/push-token") {
+        call.limitPushTokens(s)
+        val token = call.receive<PushTokenRequest>().token
+        if (token.isBlank() || token.length > NotificationSettingsRules.PUSH_TOKEN_MAX_LENGTH) {
+            throw badRequest("token must be 1 to ${NotificationSettingsRules.PUSH_TOKEN_MAX_LENGTH} characters", field = "token")
+        }
+        val first = s.users.registerPushToken(call.ctx.personId, call.ctx.deviceId, token)
+        // After commit. N1b: the first device's baselines (E1, E2, E3), so registering never replays history.
+        if (first) {
+            runCatching { s.notificationHooks.firstDeviceRegistered(call.ctx.personId) }
+                .onFailure { call.application.environment.log.error("First-device notification hook failed", it) }
+        }
+        call.respond(HttpStatusCode.NoContent)
+    }
+    delete("/devices/push-token") {
+        call.limitPushTokens(s)
+        s.users.clearPushToken(call.ctx.deviceId)
+        call.respond(HttpStatusCode.NoContent)
+    }
+}
+
+// Notification settings: the caller's own (personId); ids are checked against the data owner (userId).
+private fun Route.notificationRoutes(s: Services) {
+    get("/notifications/settings") { call.respond(s.notifications.get(call.ctx)) }
+    patch("/notifications/settings") { call.respond(s.notifications.update(call.ctx, call.receive<NotificationSettingsUpdate>())) }
+    put("/notifications/off-categories/{categoryId}") {
+        s.notifications.setCategoryOff(call.ctx, call.categoryIdParam(), off = true)
+        call.respond(HttpStatusCode.NoContent)
+    }
+    delete("/notifications/off-categories/{categoryId}") {
+        s.notifications.setCategoryOff(call.ctx, call.categoryIdParam(), off = false)
+        call.respond(HttpStatusCode.NoContent)
+    }
+    put("/notifications/muted-series/{seriesId}") {
+        s.notifications.setSeriesMuted(call.ctx, call.parameters["seriesId"]!!, muted = true)
+        call.respond(HttpStatusCode.NoContent)
+    }
+    delete("/notifications/muted-series/{seriesId}") {
+        s.notifications.setSeriesMuted(call.ctx, call.parameters["seriesId"]!!, muted = false)
+        call.respond(HttpStatusCode.NoContent)
+    }
+    put("/notifications/mutes/{categoryId}/{month}") {
+        s.notifications.setCategoryMuted(call.ctx, call.categoryIdParam(), parseMonth(call.parameters["month"]!!), muted = true)
+        call.respond(HttpStatusCode.NoContent)
+    }
+    delete("/notifications/mutes/{categoryId}/{month}") {
+        s.notifications.setCategoryMuted(call.ctx, call.categoryIdParam(), parseMonth(call.parameters["month"]!!), muted = false)
+        call.respond(HttpStatusCode.NoContent)
+    }
+}
+
+private fun ApplicationCall.categoryIdParam(): UUID = parameters["categoryId"]!!.toUuidOr400("categoryId")
+
+/** Push-token calls' per-person rate ([Services.pushTokenLimiter]): 429 `rate_limited` with Retry-After past it. */
+private fun ApplicationCall.limitPushTokens(s: Services) {
+    if (!s.pushTokenLimiter.tryAcquire(ctx.personId)) {
+        response.header(HttpHeaders.RetryAfter, "1")
+        throw ApiException(HttpStatusCode.TooManyRequests, "rate_limited", "Too many tries. Wait a moment and try again.")
     }
 }
 

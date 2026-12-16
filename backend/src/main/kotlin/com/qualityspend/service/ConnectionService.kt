@@ -266,7 +266,7 @@ class ConnectionService(
     suspend fun reauthComplete(userId: UUID, itemId: UUID): ConnectionDto {
         db.tx {
             requireOwned(Owned.ITEM, itemId, userId)
-            update("UPDATE plaid_items SET status = ? WHERE id = ?", ItemStatus.Connected.db, itemId)
+            sync.markStatus(this, itemId, ItemStatus.Connected)
         }
         scheduler.schedule(itemId)
         return list(userId).first { it.id == itemId.toString() }

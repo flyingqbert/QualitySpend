@@ -82,11 +82,13 @@ class Services(
     allowedEmails: Set<String> = emptySet(),
     /** How long a link or sync waits on Plaid for a bank's logo before giving up (tests shorten it). */
     logoFetchTimeout: kotlin.time.Duration = kotlin.time.Duration.parse("3s"),
+    /** Push notifications' triggers (N1b's evaluator); nothing yet. Tests record them. */
+    val notificationHooks: com.qualityspend.service.NotificationHooks = com.qualityspend.service.NotificationHooks.None,
 ) {
     val institutions = com.qualityspend.service.InstitutionService(db, plaid, clock, logoFetchTimeout)
     val categorizer = Categorizer()
     val users = UserService(db, allowedEmails, clock)
-    val family = com.qualityspend.service.FamilyService(db, clock)
+    val family = com.qualityspend.service.FamilyService(db, clock, notificationHooks)
     val categories = CategoryService(db)
     val labels = LabelService(db)
     val rules = RuleService(db, categorizer)
@@ -97,22 +99,26 @@ class Services(
     val savings = SavingsService(db, savingsJob, clock)
     val retirement = RetirementService(db, clock)
     val upcoming = UpcomingService(db, clock)
-    val sync = SyncService(db, plaid, cipher, categorizer, savingsJob, institutions = institutions)
+    val sync = SyncService(db, plaid, cipher, categorizer, savingsJob, institutions = institutions, notifications = notificationHooks)
     val savingsTicker = SavingsTicker(savingsJob)
     val scheduler = schedulerFactory(sync)
     val connections = ConnectionService(db, plaid, cipher, scheduler, sync, plaidWebhookUrl, clock, plaidWebRedirectUris, institutions)
     val overview = OverviewService(db, budgets, transactions, connections, savings)
     val dev = DevService(db, sync)
     val accountDeletion = AccountDeletionService(db, plaid, cipher)
+    val notifications = com.qualityspend.service.NotificationService(db, clock, upcoming, notificationHooks)
     val webhookVerifier = WebhookVerifier(plaid)
     /** POST /v1/goals/preview and /v1/retirement/preview, together: about 10 a second per user. */
     val previewLimiter = com.qualityspend.routes.RateLimiter(PREVIEWS_PER_SECOND, clock)
     /** POST /v1/family/join: a few tries a second per person, so a code can't be guessed by brute force. */
     val joinLimiter = com.qualityspend.routes.RateLimiter(JOINS_PER_SECOND, clock)
+    /** POST and DELETE /v1/devices/push-token: an app registers on start and on token refresh, so a few a second is plenty. */
+    val pushTokenLimiter = com.qualityspend.routes.RateLimiter(PUSH_TOKENS_PER_SECOND, clock)
 
     companion object {
         const val PREVIEWS_PER_SECOND = 10
         const val JOINS_PER_SECOND = 3
+        const val PUSH_TOKENS_PER_SECOND = 3
     }
 }
 

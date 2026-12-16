@@ -860,6 +860,63 @@ paths:
           "$ref": "#/components/responses/E401"
         "426":
           "$ref": "#/components/responses/E426"
+  "/v1/devices/push-token":
+    post:
+      operationId: postDevicesPushToken
+      summary: "Set this device's push token (1–4096 characters; never returned). A token held by another device row moves here, and that row is signed out when it's someone else's. 400 `push_unsupported` from the web"
+      tags: [devices]
+      parameters:
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/PushTokenRequest"
+      responses:
+        "204":
+          description: No content
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "409":
+          description: "Conflict: push_token_conflict"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        "426":
+          "$ref": "#/components/responses/E426"
+        "429":
+          "$ref": "#/components/responses/E429"
+    delete:
+      operationId: deleteDevicesPushToken
+      summary: "Clear this device's push token (idempotent); 400 `push_unsupported` from the web"
+      tags: [devices]
+      parameters:
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "204":
+          description: No content
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "426":
+          "$ref": "#/components/responses/E426"
+        "429":
+          "$ref": "#/components/responses/E429"
   "/v1/devices/sign-out-others":
     post:
       operationId: postDevicesSignOutOthers
@@ -1672,6 +1729,250 @@ paths:
           "$ref": "#/components/responses/E400"
         "401":
           "$ref": "#/components/responses/E401"
+        "426":
+          "$ref": "#/components/responses/E426"
+  "/v1/notifications/muted-series/{seriesId}":
+    put:
+      operationId: putNotificationsMutedSeriesBySeriesId
+      summary: "Mute an Upcoming series' reminders (idempotent; stored by merchant)"
+      tags: [notifications]
+      parameters:
+        - name: seriesId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^s_[A-Za-z0-9_-]{16}$"
+            examples: [s_9f2cQx1LmZ0aB3cD]
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "204":
+          description: No content
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "426":
+          "$ref": "#/components/responses/E426"
+    delete:
+      operationId: deleteNotificationsMutedSeriesBySeriesId
+      summary: "Unmute an Upcoming series' reminders (idempotent: an unmuted id is a no-op)"
+      tags: [notifications]
+      parameters:
+        - name: seriesId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^s_[A-Za-z0-9_-]{16}$"
+            examples: [s_9f2cQx1LmZ0aB3cD]
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "204":
+          description: No content
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "426":
+          "$ref": "#/components/responses/E426"
+  "/v1/notifications/mutes/{categoryId}/{month}":
+    put:
+      operationId: putNotificationsMutesByCategoryIdByMonth
+      summary: "Mute a category's budget alerts until the caller's month ends. The current month mutes; the previous month changes nothing; older is 400 `month_closed`"
+      tags: [notifications]
+      parameters:
+        - name: categoryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: month
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^\\d{4}-\\d{2}$"
+            examples: ["2026-11"]
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "204":
+          description: No content
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "426":
+          "$ref": "#/components/responses/E426"
+    delete:
+      operationId: deleteNotificationsMutesByCategoryIdByMonth
+      summary: "Unmute a category for the month. The current month unmutes; the previous month changes nothing; older is 400 `month_closed`"
+      tags: [notifications]
+      parameters:
+        - name: categoryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: month
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^\\d{4}-\\d{2}$"
+            examples: ["2026-11"]
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "204":
+          description: No content
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "426":
+          "$ref": "#/components/responses/E426"
+  "/v1/notifications/off-categories/{categoryId}":
+    put:
+      operationId: putNotificationsOffCategoriesByCategoryId
+      summary: "Never send budget alerts for this category (idempotent; archived is fine)"
+      tags: [notifications]
+      parameters:
+        - name: categoryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "204":
+          description: No content
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "426":
+          "$ref": "#/components/responses/E426"
+    delete:
+      operationId: deleteNotificationsOffCategoriesByCategoryId
+      summary: Send budget alerts for this category again (idempotent)
+      tags: [notifications]
+      parameters:
+        - name: categoryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "204":
+          description: No content
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "426":
+          "$ref": "#/components/responses/E426"
+  "/v1/notifications/settings":
+    get:
+      operationId: getNotificationsSettings
+      summary: "The caller's notification settings (defaults on first read), `mutesMonth` (their current month) with its muted categories, off categories and muted series. `reauthEnabled` is null for a family member"
+      tags: [notifications]
+      parameters:
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/NotificationSettingsDto"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "426":
+          "$ref": "#/components/responses/E426"
+    patch:
+      operationId: patchNotificationsSettings
+      summary: "Change scalar settings (send only what changes; `clearWarnPercent` turns the warning off). A member sending `reauthEnabled` gets 403 `owner_only`"
+      tags: [notifications]
+      parameters:
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/NotificationSettingsUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/NotificationSettingsDto"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
         "426":
           "$ref": "#/components/responses/E426"
   "/v1/overview":
@@ -3793,6 +4094,14 @@ components:
           type: integer
           format: int64
           description: Integer cents.
+    MutedSeriesDto:
+      type: object
+      required: [id, merchant]
+      properties:
+        id:
+          type: string
+        merchant:
+          type: string
     NextContributionDto:
       type: object
       required: [date, amountCents, paychecksAway, text]
@@ -3808,6 +4117,89 @@ components:
           format: int32
         text:
           type: string
+    NotificationSettingsDto:
+      type: object
+      required: [overBudgetEnabled, warnPercent, reauthEnabled, upcomingEnabled, upcomingDaysBefore, upcomingMinCents, upcomingIncludeWeekly, upcomingTime, reviewDigestEnabled, reviewDigestTime, quietHoursEnabled, quietStart, quietEnd, offCategoryIds, mutesMonth, mutedCategoryIds, mutedSeries]
+      properties:
+        overBudgetEnabled:
+          type: boolean
+        warnPercent:
+          type: [integer, "null"]
+          format: int32
+        reauthEnabled:
+          type: [boolean, "null"]
+        upcomingEnabled:
+          type: boolean
+        upcomingDaysBefore:
+          type: integer
+          format: int32
+        upcomingMinCents:
+          type: integer
+          format: int64
+          description: Integer cents.
+        upcomingIncludeWeekly:
+          type: boolean
+        upcomingTime:
+          type: string
+        reviewDigestEnabled:
+          type: boolean
+        reviewDigestTime:
+          type: string
+        quietHoursEnabled:
+          type: boolean
+        quietStart:
+          type: string
+        quietEnd:
+          type: string
+        offCategoryIds:
+          type: array
+          items:
+            type: string
+        mutesMonth:
+          type: string
+        mutedCategoryIds:
+          type: array
+          items:
+            type: string
+        mutedSeries:
+          type: array
+          items:
+            "$ref": "#/components/schemas/MutedSeriesDto"
+    NotificationSettingsUpdate:
+      type: object
+      properties:
+        overBudgetEnabled:
+          type: [boolean, "null"]
+        warnPercent:
+          type: [integer, "null"]
+          format: int32
+        clearWarnPercent:
+          type: boolean
+        reauthEnabled:
+          type: [boolean, "null"]
+        upcomingEnabled:
+          type: [boolean, "null"]
+        upcomingDaysBefore:
+          type: [integer, "null"]
+          format: int32
+        upcomingMinCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
+        upcomingIncludeWeekly:
+          type: [boolean, "null"]
+        upcomingTime:
+          type: [string, "null"]
+        reviewDigestEnabled:
+          type: [boolean, "null"]
+        reviewDigestTime:
+          type: [string, "null"]
+        quietHoursEnabled:
+          type: [boolean, "null"]
+        quietStart:
+          type: [string, "null"]
+        quietEnd:
+          type: [string, "null"]
     OverviewDto:
       type: object
       required: [month, budget, needsReviewCount, uncategorizedCount, reviewPreview, connections, goalsSummary, needsReviewElsewhereCount, spendingDays]
@@ -3928,6 +4320,12 @@ components:
         drawYears:
           type: integer
           format: int32
+    PushTokenRequest:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
     ReorderRequest:
       type: object
       required: [ids]

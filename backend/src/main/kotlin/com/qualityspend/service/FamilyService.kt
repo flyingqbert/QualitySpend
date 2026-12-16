@@ -29,7 +29,12 @@ import java.util.UUID
  * Codes are 8 characters from an unambiguous alphabet, shown `ABCD-EFGH`; only their SHA-256 is stored. A bad,
  * expired, used or someone else's code all get the same 404, so a code can't be probed.
  */
-class FamilyService(private val db: Db, private val clock: Clock = Clock.systemUTC()) {
+class FamilyService(
+    private val db: Db,
+    private val clock: Clock = Clock.systemUTC(),
+    /** Told after a join commits, so the joiner's notifications start from the owner's present (N1b baselines). */
+    private val notifications: NotificationHooks = NotificationHooks.None,
+) {
 
     suspend fun get(ctx: UserContext): FamilyDto = db.tx { family(ctx.userId, ctx.personId) }
 
@@ -88,6 +93,8 @@ class FamilyService(private val db: Db, private val clock: Clock = Clock.systemU
         val n = update("DELETE FROM family_members WHERE member_id = ? AND owner_id = ?", memberId, ctx.userId)
         if (n == 0) throw notFound("Member")
         seedStarterCategories(memberId)
+        // Their mutes and log were about the owner's data: gone, and settings back to the defaults (events.md §3.4).
+        resetNotifications(memberId)
     }
 
     /** A member leaves: back to a fresh, empty account of their own. */
@@ -96,6 +103,7 @@ class FamilyService(private val db: Db, private val clock: Clock = Clock.systemU
         val n = update("DELETE FROM family_members WHERE member_id = ?", ctx.personId)
         if (n == 0) throw conflict("You aren't in someone else's family", "not_member")
         seedStarterCategories(ctx.personId)
+        resetNotifications(ctx.personId)
     }
 
     /**
@@ -107,7 +115,7 @@ class FamilyService(private val db: Db, private val clock: Clock = Clock.systemU
         val person = ctx.personId
         val code = normalize(rawCode)
         val email = ctx.auth.email?.trim()?.lowercase()?.takeIf { ctx.auth.emailVerified }
-        return db.tx {
+        val family = db.tx {
             if (code == null || email == null) throw invalidCode()
             data class Invite(val id: UUID, val ownerId: UUID)
             fun findInvite(lock: String) = one(
@@ -134,10 +142,16 @@ class FamilyService(private val db: Db, private val clock: Clock = Clock.systemU
                 throw conflict("Remove your linked banks before joining a family.", "has_banks")
             }
             deleteOwnData(person)
+            // Notifications are the person's own, but their mutes, log and settings start over with the owner's data.
+            resetNotifications(person)
             update("INSERT INTO family_members (member_id, owner_id, joined_at) VALUES (?, ?, ?)", person, invite.ownerId, clock.instant())
             update("UPDATE family_invites SET used_at = ?, used_by = ? WHERE id = ?", clock.instant(), person, invite.id)
             family(invite.ownerId, person)
         }
+        runCatching { notifications.joinedFamily(person) }.onFailure {
+            org.slf4j.LoggerFactory.getLogger(FamilyService::class.java).error("Family join notification hook failed", it)
+        }
+        return family
     }
 
     /** Locks these users rows in id order (the order every family transaction uses); returns how many exist. */

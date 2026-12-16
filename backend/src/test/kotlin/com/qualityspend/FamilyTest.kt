@@ -151,6 +151,10 @@ class FamilyTest {
                 "POST /v1/family/invites" to { kim.post("/v1/family/invites") { setBody(CreateInviteRequest("bo@example.dev")) } },
                 "DELETE /v1/family/invites/{id}" to { kim.delete("/v1/family/invites/${pending.id}") },
                 "DELETE /v1/family/members/{personId}" to { kim.delete("/v1/family/members/${kim.me().userId}") },
+                // Only when it touches the owner-only field (bank re-auth alerts).
+                "PATCH /v1/notifications/settings" to {
+                    kim.patch("/v1/notifications/settings") { setBody(com.qualityspend.shared.api.NotificationSettingsUpdate(reauthEnabled = false)) }
+                },
             )
             val ownerOnly = API_ENDPOINTS.filter { it.ownerOnly }
             assertEquals(ownerOnly.map { it.key }.toSet(), calls.keys)
@@ -398,6 +402,10 @@ class FamilyTest {
                 "family_members.member_id", "family_members.owner_id", // join refuses anyone already in a family
                 "recurring_dismissals.owner_id", // the joiner's hidden Upcoming merchants: in JOINER_TABLES
                 "recurring_dismissals.dismissed_by", // who hid a merchant: audit only, SET NULL when they're deleted
+                // Notifications are per person: join, leave and removal reset them (resetNotifications), not JOINER_TABLES.
+                "notification_settings.person_id", "notification_off_categories.person_id", "notification_mutes.person_id",
+                "notification_muted_series.person_id", "notification_log.person_id",
+                "notification_muted_series.owner_id", // the series' family: cascades with the owner
             ),
             otherUserKeyed,
         )

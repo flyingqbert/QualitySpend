@@ -61,7 +61,11 @@ class AccountDeletionService(
                 )
             }
             // Members' family_members rows cascade with the owner; give each a fresh account of their own first.
-            locked.forEach { seedStarterCategories(it) }
+            // Like a removal: their notification rows were about this family's data (events.md §3.4).
+            locked.forEach {
+                seedStarterCategories(it)
+                resetNotifications(it)
+            }
             update("DELETE FROM users WHERE id = ?", userId)
         }
         true

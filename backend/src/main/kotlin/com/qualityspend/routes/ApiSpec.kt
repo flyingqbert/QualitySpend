@@ -58,6 +58,9 @@ import com.qualityspend.shared.api.SavingsEntryPage
 import com.qualityspend.shared.api.SavingsGoalDto
 import com.qualityspend.shared.api.SetBudgetRequest
 import com.qualityspend.shared.api.SignOutOthersRequest
+import com.qualityspend.shared.api.NotificationSettingsDto
+import com.qualityspend.shared.api.NotificationSettingsUpdate
+import com.qualityspend.shared.api.PushTokenRequest
 import com.qualityspend.shared.api.SignOutOthersResponse
 import com.qualityspend.shared.api.SpendingDaysDto
 import com.qualityspend.shared.api.SpendingYearDto
@@ -142,6 +145,45 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
         "POST", "/v1/devices/sign-out-others",
         "Sign out every other device, or only one platform's (optional body `{platform}`; no body, `{}` or a null platform: all others)",
         request = serializer<SignOutOthersRequest>(), response = serializer<SignOutOthersResponse>(), requestOptional = true,
+    ),
+    Endpoint(
+        "POST", "/v1/devices/push-token",
+        "Set this device's push token (1–4096 characters; never returned). A token held by another device row moves here, " +
+            "and that row is signed out when it's someone else's. 400 `push_unsupported` from the web",
+        request = serializer<PushTokenRequest>(), conflicts = listOf("push_token_conflict"), rateLimited = true,
+    ),
+    Endpoint("DELETE", "/v1/devices/push-token", "Clear this device's push token (idempotent); 400 `push_unsupported` from the web", rateLimited = true),
+
+    // ---------- Notifications (the caller's own settings; ids checked against the family's data)
+    Endpoint(
+        "GET", "/v1/notifications/settings",
+        "The caller's notification settings (defaults on first read), `mutesMonth` (their current month) with its muted categories, " +
+            "off categories and muted series. `reauthEnabled` is null for a family member",
+        response = serializer<NotificationSettingsDto>(),
+    ),
+    Endpoint(
+        "PATCH", "/v1/notifications/settings",
+        "Change scalar settings (send only what changes; `clearWarnPercent` turns the warning off). A member sending `reauthEnabled` gets 403 `owner_only`",
+        request = serializer<NotificationSettingsUpdate>(), response = serializer<NotificationSettingsDto>(), ownerOnly = true,
+    ),
+    Endpoint("PUT", "/v1/notifications/off-categories/{categoryId}", "Never send budget alerts for this category (idempotent; archived is fine)"),
+    Endpoint("DELETE", "/v1/notifications/off-categories/{categoryId}", "Send budget alerts for this category again (idempotent)"),
+    Endpoint(
+        "PUT", "/v1/notifications/muted-series/{seriesId}", "Mute an Upcoming series' reminders (idempotent; stored by merchant)",
+        pathSchemas = mapOf("seriesId" to seriesId.getValue("id")),
+    ),
+    Endpoint(
+        "DELETE", "/v1/notifications/muted-series/{seriesId}", "Unmute an Upcoming series' reminders (idempotent: an unmuted id is a no-op)",
+        pathSchemas = mapOf("seriesId" to seriesId.getValue("id")),
+    ),
+    Endpoint(
+        "PUT", "/v1/notifications/mutes/{categoryId}/{month}",
+        "Mute a category's budget alerts until the caller's month ends. The current month mutes; the previous month changes nothing; " +
+            "older is 400 `month_closed`",
+    ),
+    Endpoint(
+        "DELETE", "/v1/notifications/mutes/{categoryId}/{month}",
+        "Unmute a category for the month. The current month unmutes; the previous month changes nothing; older is 400 `month_closed`",
     ),
 
     // ---------- Bank logos (public: no sign-in; Plaid's public brand assets, not user data)

@@ -40,6 +40,8 @@ class SyncService(
     private val recurring: RecurringTagger = RecurringTagger(),
     /** Bank logos: checked after every sync, once its lock is released (this is also the backfill for old items). */
     private val institutions: InstitutionService? = null,
+    /** Push notifications: told when an item breaks (connected to needs re-auth), after commit. */
+    private val notifications: NotificationHooks = NotificationHooks.None,
 ) {
     private val log = LoggerFactory.getLogger(SyncService::class.java)
     /** The clock savings dates use (injected in tests). */
@@ -159,12 +161,13 @@ class SyncService(
             }
             update(
                 """UPDATE plaid_items SET sync_cursor = ?, last_synced_at = now(),
-                       status = CASE WHEN status = '${ItemStatus.PendingDisconnect.db}' THEN status ELSE '${ItemStatus.Connected.db}' END,
                        history_ready = history_ready OR ?, dates_backfilled = true
                    WHERE id = ?""",
-                // Plaid's status settles it even when its webhook never comes (a bank with nothing to sync).
                 cursor, added.isNotEmpty() || historyComplete, itemId,
             )
+            // A sync that worked means the login works: Connected, unless Plaid warned it will stop (only re-auth clears
+            // that). Plaid's status settles it even when its webhook never comes (a bank with nothing to sync).
+            markStatus(this, itemId, ItemStatus.Connected, keepPendingDisconnect = true)
             // New charges can complete a series (the third monthly Netflix), and hand labels teach it new
             // merchants: label what's recurring now. One query over the person's history; cheap.
             recurring.tag(this, item.userId)
@@ -186,9 +189,36 @@ class SyncService(
         one("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", "plaid_item_sync:$itemId") { }
     }
 
-    suspend fun markStatus(itemId: UUID, status: ItemStatus) = db.tx {
-        update("UPDATE plaid_items SET status = ? WHERE id = ?", status.db, itemId)
+    /**
+     * The only writer of `plaid_items.status` (webhooks, sync, re-auth complete). Its own transaction; a move from
+     * connected to needs re-auth tells [notifications] after commit. Returns the status before (null: no such item).
+     */
+    suspend fun markStatus(itemId: UUID, status: ItemStatus): ItemStatus? {
+        val before = db.tx { markStatus(this, itemId, status) }
+        if (before == ItemStatus.Connected && status != ItemStatus.Connected) {
+            runCatching { notifications.reauthStarted(itemId) }.onFailure { log.error("Re-auth notification hook failed for item {}", itemId, it) }
+        }
+        return before
     }
+
+    /**
+     * [markStatus] inside [tx] (no hook: callers in a transaction only ever mark Connected). In the same UPDATE,
+     * `reauth_since` (the re-auth episode's start, events.md §2.2) is set, to whole seconds, only when it's null and
+     * cleared only on Connected. [keepPendingDisconnect]: leave a `pending_disconnect` item as it is (a sync working
+     * doesn't fix a login that's about to expire). Returns the status before (null: no such item).
+     */
+    fun markStatus(tx: Tx, itemId: UUID, status: ItemStatus, keepPendingDisconnect: Boolean = false): ItemStatus? = tx.one(
+        """UPDATE plaid_items p
+           SET status = n.status,
+               reauth_since = CASE WHEN n.status = '${ItemStatus.Connected.db}' THEN NULL
+                                   ELSE COALESCE(p.reauth_since, date_trunc('second', now())) END
+           FROM (SELECT id, status AS before,
+                        CASE WHEN ? AND status = '${ItemStatus.PendingDisconnect.db}' THEN status ELSE ? END AS status
+                 FROM plaid_items WHERE id = ? FOR UPDATE) n
+           WHERE p.id = n.id
+           RETURNING n.before""",
+        keepPendingDisconnect, status.db, itemId,
+    ) { ItemStatus.parse(it.getString("before")) }
 
     private data class AccountInfo(val id: UUID, val name: String, val mask: String?, val pendingReversed: Boolean = false) {
         /** Plaid's amount in our cents, a pending one flipped when this card reports pending charges reversed (V23). */

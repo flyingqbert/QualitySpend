@@ -667,3 +667,14 @@ only when a digest is sent, to the moment its text was built).
 6. **Mute one of several:** "Mute all for this month" plus the per-category switches in settings is enough; no
    "Mute alerts this month" row on the category screen.
 7. **Permission** (from task 2): the app asks only from the Notifications settings screen, never from Overview (§6).
+
+## As built (N1a, Dec 16 2026)
+
+Where the build differs from the text above, the build wins (both council reviewers agreed):
+- Every per-item `PUT` / `DELETE` (mutes, off-categories, muted series) returns **204**, not 200; a previous-month
+  mute is still accepted and changes nothing.
+- A **later** month on a mute → 400 `bad_request`; an **older** month → 400 `month_closed`.
+- PATCH turns the warning off with `clearWarnPercent: true` (null means "unchanged"); sending it with `warnPercent`
+  is rejected.
+- `reauth_since` is stored to whole seconds, so the E2 log `period` is identical from Kotlin and from V29's backfill.
+- When an owner deletes their account, members' notification settings reset, as on removal and leave.

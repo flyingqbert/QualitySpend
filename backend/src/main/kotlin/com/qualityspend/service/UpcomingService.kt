@@ -98,6 +98,16 @@ class UpcomingService(private val db: Db, private val clock: Clock, private val 
         UpcomingDismissResult(id, dismissed = false)
     }
 
+    /**
+     * The merchant key and stored name behind [id], one of [ownerId]'s series: detected (listed or not) or hidden.
+     * Null when the id maps to neither. For notification mutes, which are stored by merchant key.
+     */
+    internal fun findSeries(tx: Tx, ownerId: UUID, id: String): Pair<String, String>? = with(tx) {
+        val all = load(ownerId)
+        all.series.firstOrNull { all.id(it) == id }?.let { it.key to it.merchant }
+            ?: all.dismissed.entries.firstOrNull { seriesId(ownerId, it.key) == id }?.let { it.key to it.value }
+    }
+
     private class Loaded(
         val ownerId: UUID,
         val series: List<Series>,
@@ -185,5 +195,33 @@ internal fun Tx.rekeyRecurringDismissals(
     return rows.size
 }
 
-/** Startup: [rekeyRecurringDismissals] at the current [RecurringDetector.MERCHANT_KEY_VERSION]. */
-fun rekeyRecurringDismissalsOnStart(tx: Tx): Int = tx.rekeyRecurringDismissals()
+/**
+ * [rekeyRecurringDismissals] for notification_muted_series (muted Upcoming reminders): the same re-keying, per person
+ * and owner, so a key change never silently un-mutes a series. When two rows collapse into one, the older one is kept.
+ */
+internal fun Tx.rekeyMutedSeries(
+    version: Int = RecurringDetector.MERCHANT_KEY_VERSION,
+    key: (String) -> String = RecurringDetector::merchantKey,
+): Int {
+    data class Row(val person: UUID, val owner: UUID, val merchant: String, val at: java.sql.Timestamp)
+    val rows = query(
+        "SELECT person_id, owner_id, merchant, created_at FROM notification_muted_series WHERE key_version < ? ORDER BY created_at",
+        version,
+    ) { Row(it.uuid("person_id"), it.uuid("owner_id"), it.getString("merchant"), it.getTimestamp("created_at")) }
+    if (rows.isEmpty()) return 0
+    update("DELETE FROM notification_muted_series WHERE key_version < ?", version)
+    rows.forEach { r ->
+        update(
+            """INSERT INTO notification_muted_series (person_id, owner_id, merchant_key, merchant, key_version, created_at)
+               VALUES (?, ?, ?, ?, ?, ?)
+               ON CONFLICT (person_id, owner_id, merchant_key) DO UPDATE SET merchant = excluded.merchant,
+                   key_version = excluded.key_version, created_at = excluded.created_at
+               WHERE notification_muted_series.created_at > excluded.created_at""",
+            r.person, r.owner, key(r.merchant), r.merchant, version, r.at,
+        )
+    }
+    return rows.size
+}
+
+/** Startup: [rekeyRecurringDismissals] and [rekeyMutedSeries] at the current [RecurringDetector.MERCHANT_KEY_VERSION]. */
+fun rekeyRecurringDismissalsOnStart(tx: Tx): Int = tx.rekeyRecurringDismissals() + tx.rekeyMutedSeries()

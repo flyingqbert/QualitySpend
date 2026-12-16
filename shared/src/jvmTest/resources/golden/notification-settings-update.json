@@ -1,0 +1,16 @@
+{
+  "overBudgetEnabled": null,
+  "warnPercent": 85,
+  "clearWarnPercent": false,
+  "reauthEnabled": null,
+  "upcomingEnabled": null,
+  "upcomingDaysBefore": null,
+  "upcomingMinCents": null,
+  "upcomingIncludeWeekly": null,
+  "upcomingTime": null,
+  "reviewDigestEnabled": null,
+  "reviewDigestTime": null,
+  "quietHoursEnabled": null,
+  "quietStart": "23:00",
+  "quietEnd": null
+}

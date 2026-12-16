@@ -95,6 +95,28 @@ class QualitySpendApi(
     suspend fun signOutOtherDevices(platform: DevicePlatform? = null): ApiResult<SignOutOthersResponse> =
         if (platform == null) send(HttpMethod.Post, "/v1/devices/sign-out-others")
         else send(HttpMethod.Post, "/v1/devices/sign-out-others", SignOutOthersRequest(platform.header))
+    /** Sets this device's push token (moving it off any other device row). 409 `push_token_conflict`: retry later. */
+    suspend fun registerPushToken(token: String): ApiResult<Unit> = send(HttpMethod.Post, "/v1/devices/push-token", PushTokenRequest(token))
+    /** Clears this device's push token (idempotent). */
+    suspend fun clearPushToken(): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/devices/push-token")
+
+    // ---------- Notification settings (the caller's own) ----------
+    suspend fun notificationSettings(): ApiResult<NotificationSettingsDto> = get("/v1/notifications/settings")
+    /** Scalar fields only; a member sending `reauthEnabled` gets [com.qualityspend.shared.core.AppError.OwnerOnly]. */
+    suspend fun updateNotificationSettings(update: NotificationSettingsUpdate): ApiResult<NotificationSettingsDto> =
+        send(HttpMethod.Patch, "/v1/notifications/settings", update)
+    /** Budget alerts for one category: [off] true adds it to "never alert", false removes it. Idempotent. */
+    suspend fun setCategoryAlertsOff(categoryId: String, off: Boolean): ApiResult<Unit> =
+        send(if (off) HttpMethod.Put else HttpMethod.Delete, "/v1/notifications/off-categories/${categoryId.p}")
+    /** Mutes ([muted] true) or unmutes one Upcoming series' reminders. Idempotent. */
+    suspend fun setSeriesMuted(seriesId: String, muted: Boolean): ApiResult<Unit> =
+        send(if (muted) HttpMethod.Put else HttpMethod.Delete, "/v1/notifications/muted-series/${seriesId.p}")
+    /**
+     * Mutes ([muted] true) or unmutes one category's budget alerts for [month] ("YYYY-MM": the current month, or the
+     * previous one, which changes nothing). An older month is 400 `month_closed`: that mute has already ended.
+     */
+    suspend fun setCategoryMuted(categoryId: String, month: String, muted: Boolean): ApiResult<Unit> =
+        send(if (muted) HttpMethod.Put else HttpMethod.Delete, "/v1/notifications/mutes/${categoryId.p}/${month.p}")
 
     // ---------- Connections ----------
     suspend fun linkToken(req: LinkTokenRequest): ApiResult<LinkTokenResponse> = send(HttpMethod.Post, "/v1/plaid/link-token", req)

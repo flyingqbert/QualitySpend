@@ -1176,3 +1176,65 @@ data class DismissedSeriesDto(val id: String, val merchant: String)
 /** POST /v1/upcoming/{id}/dismiss and /restore. */
 @Serializable
 data class UpcomingDismissResult(val id: String, val dismissed: Boolean)
+
+// ---------- Notifications (design/push-notifications/events.md §5, delivery.md §4) ----------
+
+/**
+ * `GET /v1/notifications/settings` (and the PATCH's answer): the caller's own settings. Times are local wall-clock
+ * `"HH:mm"` in 30-minute steps; ranges and defaults are in [com.qualityspend.shared.model.NotificationSettingsRules].
+ */
+@Serializable
+data class NotificationSettingsDto(
+    val overBudgetEnabled: Boolean,
+    /** The "nearing" warning's percent (50–95, step 5); null = off. */
+    val warnPercent: Int?,
+    /** Bank re-auth alerts: null for a family member, always (owners only). */
+    val reauthEnabled: Boolean?,
+    val upcomingEnabled: Boolean,
+    val upcomingDaysBefore: Int,
+    val upcomingMinCents: Long,
+    val upcomingIncludeWeekly: Boolean,
+    val upcomingTime: String,
+    val reviewDigestEnabled: Boolean,
+    val reviewDigestTime: String,
+    val quietHoursEnabled: Boolean,
+    val quietStart: String,
+    val quietEnd: String,
+    /** Categories with budget alerts turned off for good. */
+    val offCategoryIds: List<String>,
+    /** The caller's current month in their time zone ("YYYY-MM"): label mutes with it and send it to unmute. */
+    val mutesMonth: String,
+    /** Categories muted for [mutesMonth] only. */
+    val mutedCategoryIds: List<String>,
+    val mutedSeries: List<MutedSeriesDto>,
+)
+
+/** An Upcoming series whose reminders are muted; [id] round-trips to `/v1/notifications/muted-series/{id}`. */
+@Serializable
+data class MutedSeriesDto(val id: String, val merchant: String)
+
+/**
+ * `PATCH /v1/notifications/settings`: scalar fields only; null leaves a field as it is. [clearWarnPercent] turns the
+ * warning off. A member sending [reauthEnabled] gets 403 `owner_only`.
+ */
+@Serializable
+data class NotificationSettingsUpdate(
+    val overBudgetEnabled: Boolean? = null,
+    val warnPercent: Int? = null,
+    val clearWarnPercent: Boolean = false,
+    val reauthEnabled: Boolean? = null,
+    val upcomingEnabled: Boolean? = null,
+    val upcomingDaysBefore: Int? = null,
+    val upcomingMinCents: Long? = null,
+    val upcomingIncludeWeekly: Boolean? = null,
+    val upcomingTime: String? = null,
+    val reviewDigestEnabled: Boolean? = null,
+    val reviewDigestTime: String? = null,
+    val quietHoursEnabled: Boolean? = null,
+    val quietStart: String? = null,
+    val quietEnd: String? = null,
+)
+
+/** `POST /v1/devices/push-token`: this device's FCM registration token (1–4096 characters). Never returned. */
+@Serializable
+data class PushTokenRequest(val token: String)
