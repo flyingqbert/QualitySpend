@@ -322,6 +322,7 @@ true)`, over `TransactionsRoute(needsReview = true)`.
 | `period` | `YYYY-MM` (E1), the `reauth_since` ISO instant (E2), `lastChargedOn` (E3), or the local date (E4) |
 | `status` | `pending`, `deferred`, `sent`, `silent`, `dropped`, `failed` |
 | `send_after`, `claimed_at`, `attempts`, `sent_at`, `created_at` | Scheduling and the claim |
+| `batch_id`, `claim_token`, `delivered_to`, `last_error` [T3] | Added by task 3 (delivery.md §3.2): the notification a row was sent in (its id is the notification id), the claim fence, how many devices accepted it, the last send error code. `attempts` counts claims that lead to a send (delivery.md §3.3) |
 
 Unique key: `(person_id, event, ref_id, period)`.
 
@@ -471,6 +472,10 @@ defaults on first read):
 | `quietHoursEnabled` | Boolean | `true` | | |
 | `quietStart` / `quietEnd` | LocalTime | `22:00` / `07:00` | 30-min steps, start ≠ end | |
 
+Server-only columns on the same row [T3] (never in the API; delivery.md §3.2, §3.4): `upcoming_ran_on date` and
+`digest_ran_on date` (the per-day claims for E3 and E4), and `last_digest_at timestamptz` (§2.4's "new since"; moves
+only when a digest is sent, to the moment its text was built).
+
 **Child tables** (every one has `person_id` FK `users` `ON DELETE CASCADE`):
 
 | Table | Columns | On delete / archive |
@@ -586,13 +591,15 @@ defaults on first read):
 |---|---|---|
 | `notification_settings` | table | §5 |
 | `notification_off_categories`, `notification_mutes`, `notification_muted_series` | tables | §5. They cascade on person and category |
-| `notification_log` | table | §3.1. Unique `(person_id, event, ref_id, period)`, plus an index on `(status, send_after)` for the sweeper |
+| `notification_log` | table | §3.1. Unique `(person_id, event, ref_id, period)`, plus an index on `(status, send_after)` for the sweeper. Task 3 adds `batch_id`, `claim_token`, `delivered_to`, `last_error` and indexes on `batch_id` and `created_at` [T3] |
+| `notification_settings.upcoming_ran_on`, `digest_ran_on`, `last_digest_at` | columns | Server-only [T3] (§5) |
 | `plaid_items.reauth_since timestamptz` | column | Additive and nullable. Backfilled to `now()` for broken items, with `silent` E2 rows (§2.2) |
 | Every `status` write goes through `SyncService.markStatus` (including `reauth-complete`) | backend refactor | §2.2 |
 | `GET` / `PATCH /v1/notifications/settings`; `PUT` / `DELETE` on `/v1/notifications/off-categories/{categoryId}`, `/v1/notifications/muted-series/{seriesId}` and `/v1/notifications/mutes/{categoryId}/{month}` | endpoints | §5. Added to README and `ApiSpec` |
-| Device push tokens (`POST /v1/devices/push-token`, removed on sign-out) | endpoint + column | Task 3 |
+| Device push tokens: `devices.push_token`, `push_token_updated_at`; `POST` / `DELETE /v1/devices/push-token`, cleared on every sign-out path | endpoint + columns | Task 3, delivery.md §4. README and `ApiSpec` in build N1 |
 | A post-commit evaluation hook after every spending-changing write and sync, carrying the actor (null for syncs) and the item's `history_ready` | backend | Task 3. Recomputes only the touched category-months |
-| A scheduler (each minute) for E3, E4, deferred releases and reclaims, by local time | backend | Task 3 |
+| A scheduler (each minute) for E3, E4, deferred releases and reclaims, by local time | backend | Task 3: Cloud Scheduler `notifications-tick` → `POST /internal/notifications/tick` (delivery.md §3.4) |
+| Shared `PushPayload` (payload keys, build/parse, the allowlist of §7) and `NotificationCopy` additions: `muteActionIos` (iOS can't set an action title per notification, so iOS shows `Mute for this month` / `Mute all for this month`), `muteAllDone`, `muteAllFailed`, `muting`, `mutingAll`, `unmuting`, `undoFailed` | shared | Task 3 [T3], delivery.md §2.3, §5 |
 | `UpcomingRoute(seriesId: String? = null)`, `AccountsRoute(fixConnectionId: String? = null)` | app routes | `AccountsRoute` becomes a data class. The tab tap passes no arguments |
 
 ## 11. Tests (the rules to pin)

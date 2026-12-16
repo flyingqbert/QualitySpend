@@ -3,7 +3,7 @@
 Matt's running list. Bigger plans live in `ios/PLAN.md`, `web/PLAN.md` and `deploy/PLAN.md`.
 
 ## Features
-- **Push notifications.** Not started (Android + iOS).
+- **Push notifications.** Designed, not built: `design/push-notifications/` (events, settings, delivery; build phases N1–N4 in delivery.md §10).
 - **Pull retirement balances from Plaid.** Retirement is typed in by hand today; link investment/retirement
   accounts and fill each person's balance.
 

@@ -484,6 +484,12 @@ anything read aloud.
     apps only collect the raw inputs; shared decides the state, the banner and the rows.
   - `display/NotificationPrompt.shouldShow` (§2.7) [R1-6].
   - `prefs/NotificationPromptStore` (`dismissed`, `requestedOnce`; `MemoryNotificationPromptStore` for tests) [R1-5].
+  - From task 3 (delivery.md §5) [T3]: `prefs/PushTokenStore` (`registeredToken`, `registeredAt`,
+    `registeredDeviceId`; excluded from backup; cleared at sign-out, unlike `NotificationPromptStore`'s
+    `requestedOnce`), `model/PushPayload` (payload keys, build/parse, allowlist), `QualitySpendApi.registerPushToken` /
+    `clearPushToken`, and the `NotificationCopy` additions there (iOS's fixed `Mute for this month` label, the
+    Mute all and "Muting…" strings). `shared/CONTRACT.md` gains `PushTokenStore` and the register-on-start rule in
+    build N1 (the README API table and `ApiSpec` get the token endpoints in the same build).
   - **`shared/CONTRACT.md` is updated in the build** [R1-7]: `NotificationSettingsRepository` joins the Repositories
     list (with the per-key ordering rule and the 404 / `month_closed` handling), and `NotificationPromptStore` joins the
     Preferences section beside `BanksExpandedStore` and `SpendingGraphStore`: its two keys, that sign-out clears only

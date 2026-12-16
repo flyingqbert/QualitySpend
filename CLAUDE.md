@@ -109,7 +109,7 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
 - iOS app: I0–I6 built (every Android screen; two I5 checks are open and the Spent card's graph is missing, see the status in `ios/PLAN.md`); next is I7a, then I7b (`ios/PLAN.md` §7). Steps that
   lock the app to an Apple team (gates G1–G4, `ios/PLAN.md` §7a) each need Matt's explicit "Are you sure?" yes.
   Must-haves before iOS is done: `ios/PLAN.md` §7b (Sign in with Apple, hidden until G3).
-- Not started: push notifications. Deploy CI (GitHub Actions, deploy/PLAN.md D6) comes later.
+- Push notifications: designed (`design/push-notifications/`, phases N1–N4), not built. Deploy CI (GitHub Actions, deploy/PLAN.md D6) comes later.
 - Plaid production (real BCU card) uses the free Trial plan; switching to paid Production ends Trial.
 - Changing one category's budget for a single month is desktop web only (wireframe 5), on purpose: phone web and
   Android open the category's transactions instead.
