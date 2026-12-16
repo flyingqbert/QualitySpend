@@ -60,7 +60,8 @@ class LogPushSender : PushSender {
 
     override suspend fun send(device: PushDevice, message: PushMessage): SendOutcome {
         val p = message.payload
-        log.info("Push (log only) {} nid={} device={} ({}): {}", p.type.wire, p.nid, device.id, device.platform, p.title)
+        // Type and ids only: titles carry categories and amounts, and in a Cloud dark launch these lines land in Cloud Logging.
+        log.info("Push (log only) {} nid={} device={} ({})", p.type.wire, p.nid, device.id, device.platform)
         return SendOutcome.Accepted
     }
 }

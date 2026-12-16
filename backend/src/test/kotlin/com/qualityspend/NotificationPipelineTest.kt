@@ -398,6 +398,23 @@ class NotificationPipelineTest {
         assertEquals(1, sender.sent.size)
     }
 
+    @Test fun `turning over-budget back on settles a dropped alert, so the next purchase doesn't send it`() = test { s ->
+        val f = family(s)
+        clock.set("2026-12-17T05:00:00Z")
+        plaid.page(added = listOf(grocery("g1", 700.0, date = "2026-12-16")))
+        f.sync()
+        f.matt.patch("/v1/notifications/settings") { setBody(NotificationSettingsUpdate(overBudgetEnabled = false)) }
+        clock.set("2026-12-17T13:00:00Z")
+        tick(s)
+        assertEquals("dropped", rows(s, f.mattId).single().status)
+
+        f.matt.patch("/v1/notifications/settings") { setBody(NotificationSettingsUpdate(overBudgetEnabled = true)) }
+        assertEquals("silent", rows(s, f.mattId).single().status)
+        plaid.page(added = listOf(grocery("g2", 5.0, date = "2026-12-17")))
+        f.sync()
+        assertEquals(emptyList(), sender.sent)
+    }
+
     @Test fun `an alert deferred past the month's end is dropped`() = test { s ->
         val f = family(s)
         clock.set("2027-01-01T05:00:00Z") // 23:00 Dec 31 in Chicago

@@ -53,7 +53,7 @@ class PushSenderContractTest {
         contract(scripted, SendOutcome.Accepted)
     }
 
-    @Test fun `the log sender accepts and never logs the token`() {
+    @Test fun `the log sender accepts and logs only the type and ids, never the token or the text`() {
         val logger = LoggerFactory.getLogger(LogPushSender::class.java) as Logger
         val appender = ListAppender<ILoggingEvent>().apply { start() }
         logger.addAppender(appender)
@@ -65,7 +65,8 @@ class PushSenderContractTest {
         val line = appender.list.single().formattedMessage
         assertFalse(device.token in line, line)
         assertFalse(device.tokenPrefix.isEmpty())
-        assertEquals(true, "Groceries is over by $1.00" in line && device.id.toString() in line)
+        assertFalse("Groceries" in line || "$" in line, line)
+        assertEquals(true, device.id.toString() in line, line)
     }
 
     private fun person(zone: String, quietStart: String = "22:00", quietEnd: String = "07:00", quiet: Boolean = true) = Person(

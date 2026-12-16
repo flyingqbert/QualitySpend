@@ -81,6 +81,16 @@ internal class LogWriter(private val tx: Tx, private val now: Instant) {
                WHERE person_id = ? AND event = ? AND ref_id = ? AND period = ? AND status = '${LogStatus.DROPPED}' RETURNING 1""",
             status, sendAfter, claimedAt, attempts, claim?.batchId, claim?.token, key.personId, key.event, key.refId, key.period,
         ) { true } == true)
+        // A silent write (a baseline, the actor's own change, a muted or switched-off alert) settles a key whose earlier
+        // alert was dropped unseen, so a later change can't revive that old alert.
+        if (!inserted && decision == Decision.Silent) {
+            tx.update(
+                """UPDATE notification_log SET status = '${LogStatus.SILENT}', send_after = NULL, claimed_at = NULL, batch_id = NULL,
+                       claim_token = NULL, last_error = NULL
+                   WHERE person_id = ? AND event = ? AND ref_id = ? AND period = ? AND status = '${LogStatus.DROPPED}'""",
+                key.personId, key.event, key.refId, key.period,
+            )
+        }
         if (owned && claim != null) used += claim.batchId
         return owned && decision != Decision.Silent
     }
