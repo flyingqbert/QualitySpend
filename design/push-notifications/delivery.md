@@ -9,7 +9,7 @@ Status: plan, not built. Android and iOS; web has no push [M]. Task 3 of 3:
 
 Additions to task 1's model are marked **[T3]**; each is additive (a column, a field, a string), never a change to a
 rule, and each is back-written into events.md (§3.1, §5, §10) and settings.md (§6). Rev 2 answers review round 1; its
-fixes are marked **[R1-n]**.
+fixes are marked **[R1-n]**. Matt's answers to the open questions (Dec 16 2026) are marked **[M2]** and recorded in §11.
 
 ## 0. Decision summary
 
@@ -127,11 +127,11 @@ payload: aps { alert { title, body }, category, thread-id, interruption-level, s
 - **Constraint [T3]:** iOS action titles are fixed when the category is registered, so the per-name label
   `Mute Groceries for this month` can't be sent per notification. iOS uses `Mute for this month` /
   `Mute all for this month` (the title already names the category; task 1 already uses the short label for names
-  over 14 characters). See Q1.
+  over 14 characters). Decided: the short label on iOS [M2] (§11).
 
 **Why no Notification Service Extension:** copy is built on the server, there are no images, the lock screen is handled
 by category placeholders, and replacement is handled by `apns-collapse-id`. An NSE would only be needed for per-message
-action titles (Q1) or for suppressing a push to a signed-out phone, which iOS doesn't allow without Apple's filtering
+action titles (declined [M2], §11) or for suppressing a push to a signed-out phone, which iOS doesn't allow without Apple's filtering
 entitlement anyway (§6.2).
 
 ### 2.4 Priority, TTL, collapse
@@ -410,7 +410,7 @@ would add a key for no gain), deleted with the device or the account, covered by
 | `model/PushPayload.kt` [T3] | The data map's keys, `PushPayload.build(…): Map<String, String>` (backend) and `parse(map): PushPayload?` (apps; unknown `v` or `type` → null). Holds the allowlist (task 1 §7) |
 | `model/NotificationRoute.kt` (task 1) | Parses from `PushPayload` |
 | `api/QualitySpendApi` | `registerPushToken(token)`, `clearPushToken()` |
-| `prefs/PushTokenStore` [T3] | Per device: `registeredToken`, `registeredAt`, `registeredDeviceId`. Excluded from backup like `NotificationPromptStore`; cleared on sign-out |
+| `prefs/PushTokenStore` [T3] | Per device: `registeredToken`, `registeredAt`, `registeredDeviceId`. Excluded from backup like `NotificationPermissionStore` [M2]; cleared on sign-out |
 | `CONTRACT.md` | `PushTokenStore` under Preferences; the register-on-start rule (§6) |
 
 ## 6. Clients
@@ -528,7 +528,7 @@ would add a key for no gain), deleted with the device or the account, covered by
   - `PUSH_SENDER`: `log` (default when `APP_ENV=local`), `fcm`, `off`. `AppConfig` refuses to start in production
     with anything but `fcm`, except `log` together with `PUSH_DARK_LAUNCH=true` during rollout phase N2 (§10). `log` writes one INFO line per device (type, nid, device id, title) and marks the batch
     `sent`, so the whole pipeline runs locally against Sandbox data.
-  - Opt-in real sends locally (Q3): `PUSH_SENDER=fcm` with `FCM_ACCESS_TOKEN_SOURCE=gcloud`, which shells out to
+  - Opt-in real sends locally (decided [M2], §11): `PUSH_SENDER=fcm` with `FCM_ACCESS_TOKEN_SOURCE=gcloud`, which shells out to
     `gcloud auth print-access-token` (cached 50 min). No key file. The recipient guard keeps a phone that also has the
     cloud build from showing local notifications as real ones.
   - Tests: `RecordingPushSender` with scripted per-token outcomes (200, `UNREGISTERED`, 429 with `Retry-After`, 503,
@@ -625,21 +625,19 @@ the next free number at that time; no migration is reserved for a later phase.
 |---|---|---|
 | **N1 Backend core** [R1-9] | V27–V29; settings and mute endpoints (task 1 §5); **token endpoints and the registration rule (§4)**, token clearing on every sign-out path; evaluator, log, claim/fence, tick, `LogPushSender`, `RecordingPushSender`, the dev-test route; README, `ApiSpec` and `shared/CONTRACT.md` updates for all of these | Backend and shared tests green |
 | **N2 Dark launch** [R1-9] | Deploy with `PUSH_SENDER=log` in production (allowed only with `PUSH_DARK_LAUNCH=true`), the Scheduler job and the absence alert. **Android ships token registration only**: `firebase-messaging`, `PushTokenSync`, `PushTokenStore`, sign-out cleanup with `push-token-delete`; no messaging service, channels or display yet (nothing is sent, so nothing would arrive). Matt installs that `cloud` build, so his first registration runs the real baselines | A week of log lines matches what Matt expected: baselines silent at registration, no floods, sensible times and batching |
-| **N3 FCM + Android display** | `FcmPushSender`, IAM role and API in `setup.sh`, `PUSH_SENDER=fcm`; Android messaging service, channels, routes, actions, mute flow, WorkManager; task 2's Android settings and prompt can land in the same phase or next | Matt's phone gets each type via `/v1/dev/notifications/test` locally (Q3), then real ones on `cloud` |
+| **N3 FCM + Android display** | `FcmPushSender`, IAM role and API in `setup.sh`, `PUSH_SENDER=fcm`; Android messaging service, channels, routes, actions, mute flow, WorkManager; task 2's Android settings screen (the only place the app asks for permission [M2]) can land in the same phase or next | Matt's phone gets each type via `/v1/dev/notifications/test` locally (opt-in `gcloud` sends [M2]), then real ones on `cloud` |
 | **N4 iOS** | Messaging SDK, capability and APNs key on `.dev`, categories, actions, routes, iOS token registration; settings screens (task 2). iOS registrations join a person who already has an Android token, so they don't re-baseline (§4.2) | Same checks on Matt's iPhone, plus the two iOS manual checks in §9. The real bundle id's capability waits for G1 |
-| Later | Cross-device dismiss (Q2), locales | |
+| Later | Cross-device dismiss (not in v1 [M2], §11), locales | |
 
-## 11. Open questions for Matt
+## 11. Decisions (Matt, Dec 16 2026) [M2]
 
-1. **iOS mute label:** iOS can't change an action's title per notification, so iOS says `Mute for this month` (the
-   title already names the category) while Android says `Mute Groceries for this month`. The alternative is an NSE
-   that registers a category per category name on the fly (more code, a second target, racy category updates).
-   **Recommend the short label on iOS.**
-2. **Clearing on other devices:** when one phone mutes or acts, the same alert stays on the other phone until
-   dismissed. A data-only "dismiss `nid`" message fixes it on Android, but on iOS only works when the app happens to
-   be running. **Recommend not in v1**; revisit if it annoys you.
-3. **Real sends from a local backend:** off by default. Opt in with `PUSH_SENDER=fcm` using your `gcloud` login (no
-   key file), for testing on the emulator against Sandbox data? **Recommend yes, opt-in only**, so client work doesn't
-   need a deploy.
-4. **Dark launch week (N2):** run the evaluator in production with sends logged, not delivered, before turning FCM on?
-   It costs a week but proves the baselines (nothing old floods in) on your real data. **Recommend yes.**
+1. **iOS mute label:** `Mute for this month` / `Mute all for this month` on iOS (the title already names the category);
+   Android keeps `Mute Groceries for this month`. No Notification Service Extension.
+2. **Clearing on other devices:** not in v1. An alert acted on from one phone stays on the other until dismissed;
+   revisit if it annoys.
+3. **Real sends from a local backend:** yes, opt-in only (`PUSH_SENDER=fcm` with `FCM_ACCESS_TOKEN_SOURCE=gcloud`,
+   Matt's `gcloud` login, no key file). Default stays `log` (§7).
+4. **Dark launch (N2):** yes, one week of logged-only sends in production before FCM is turned on (§10).
+5. From tasks 1 and 2, nothing here changes: no `reauth_reminder` event (one E2 per episode), the Upcoming minimum
+   defaults to `$25` (a settings-row default, no delivery change), and the permission ask lives only on the
+   Notifications screen (no Overview card ships in N3/N4).

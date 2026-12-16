@@ -3,9 +3,9 @@
 Status: plan, not built. Android and iOS; web is out of scope [M]. Task 2 of 3. The settings model (fields,
 defaults, ranges, child tables) is fixed by `events.md` §5. Rev 2 answers review round 1; its fixes are marked
 **[R1-n]**. Round 1 changed the API contract (per-item endpoints, `mutesMonth`), and `events.md` §5 now says so
-[R1-1, R1-2].
+[R1-1, R1-2]. Matt's answers to the open questions (Dec 16 2026) are marked **[M2]** and recorded in §10.
 
-**Mockup:** [`mockups.html`](mockups.html) (open it locally: self-contained, no network). Frames A–Q (Q is the Accounts entry row), light and dark,
+**Mockup:** [`mockups.html`](mockups.html) (open it locally: self-contained, no network). Frames A–I and K–Q (Q is the Accounts entry row; J, the Overview card, was removed [M2]), light and dark,
 150% font, and the key states.
 
 Matt's decisions are marked **[M]**: fine-grained control, so each person makes notifications as noisy or quiet as they
@@ -20,8 +20,8 @@ like; per-person settings; members never see the re-auth row; the daily review d
   and a time sheet (48 half-hour options).
 - **Muting one upcoming charge happens where the charge is:** a `Remind me` switch on Upcoming's series sheet (2 taps
   from Overview). Settings lists what's muted, with Unmute.
-- **Asking for OS permission is contextual, never at launch:** a one-time Overview card once the person has a budget,
-  the banner on the settings screen, and turning on any switch while permission was never asked.
+- **Asking for OS permission happens only on the Notifications screen, never at launch** [M2]: its banner, and turning
+  on any switch (or `Remind me`) while permission was never asked. No Overview card.
 - **One new design-system component**, `QsActionRow` (promoted from Accounts' private device row), plus a `Bell` /
   `BellOff` icon and an `enabled` flag on `PickerOption` / `OptionRow`.
 
@@ -40,7 +40,7 @@ A person decides, once, how loud QualitySpend is for them, and can undo a mute i
 | Unmute that charge | Settings → **Unmute** on its row (3), or its series sheet → switch (2) | 3 or 2 |
 | Change a time (digest, upcoming, quiet hours) | … → the time row → tap a time (sheet closes, saved) | 4 · 4 |
 | Change the smallest upcoming charge | … → **Smallest charge** → tap an amount | 4 · 4 |
-| Grant OS permission, first time | Overview card **Turn on** → system **Allow** | 2 · 2 |
+| Grant OS permission, first time [M2] | Accounts tab → **Notifications** → banner **Turn on** → system **Allow** | 4 · 4 |
 | Re-enable after denying | Settings banner **Open settings** → system toggle → Back | 3 + 2 system · same |
 | Fix one event turned off in Android's channel settings | Its row (opens that channel's system page) → toggle → Back | 3 + 2 system · n/a |
 
@@ -64,6 +64,9 @@ top of it is worse than one pushed screen with sheets (Family and Rules are push
 - `NavigationRow("Notifications", icon = QsIcons.Bell, trailing = …)` → `NotificationsRoute`.
 - `trailing` is the muted caption `Off` only when this device can't show any of them (permission not granted, app
   blocked, or every event switched off). Otherwise no trailing text: "On" on every row is noise.
+- With no Overview card [M2], this `Off` (shown while permission is `NotAsked`, `CanAskAgain` or `Blocked`) is the
+  only cue outside the screen that alerts aren't reaching this phone. It reads the same device state as the banner
+  (§3.2).
 - Next to Hide balances because both are "how the app treats me"; Rules, Categories and Family are data.
 - Shows for owners and members, in every Accounts state (like Hide balances).
 - iOS: the same row in `AccountsScreen.swift`'s settings section, between Hide balances and Rules.
@@ -114,7 +117,7 @@ Upcoming charges
 │ ───────────── (the rest only while it's on) ─────────  │
 │ How early                     (−)  2 days  (+)         │ label + QsStepper
 │ ─────────────────────────────────────────────────────  │
-│ Smallest charge                       Any amount   ›   │ NavigationRow → sheet 2.4
+│ Smallest charge                      $25 or more   ›   │ NavigationRow → sheet 2.4
 │ ─────────────────────────────────────────────────────  │
 │ Weekly charges                                 [off ]  │ QsLabeledSwitch
 │ Also remind about weekly and every-2-weeks charges.    │
@@ -198,7 +201,8 @@ Only categories with a budget can go over.
 
 `FeatureSheet("Smallest charge", subtitle = "Remind me only about charges this size or bigger.")` with a `PickerList`:
 `Any amount`, `$10 or more`, `$25 or more`, `$50 or more`, `$100 or more`, `$250 or more` (the six values of
-`upcomingMinCents`, from shared). Selected row has the accent check. Tap saves and closes.
+`upcomingMinCents`, from shared). The default is `$25 or more` [M2]. Selected row has the accent check. Tap saves and
+closes.
 
 ### 2.5 Time sheet (frames G, H)
 
@@ -240,48 +244,19 @@ One new card above "Not recurring", shown only while the person's Upcoming charg
   works; nothing else changes. No link to settings: the description says where.
 - Sheet hosted by Overview and Upcoming through `UpcomingSeriesController`; it reads the shared settings repository.
 
-### 2.7 Overview: one-time permission card (frame J)
+### 2.7 Permission prefs (per device) [M2]
 
-Shown on Overview, under the pinned re-auth rows and above the Spent card, **once per device**. Whether it shows is
-one shared, unit-tested function [R1-6], in a `NotificationPrompt` object in `shared.display`:
-
-`NotificationPrompt.shouldShow(settings: NotificationSettings?, hasBudgetThisMonth: Boolean, permission:
-NotificationPermission, dismissed: Boolean, requestedOnce: Boolean): Boolean`, true only when all hold:
-- `settings` has loaded (null → false; the card never flickers in before the settings);
-- `permission == NotAsked` and `!requestedOnce` (belt and braces: a request already made never re-prompts);
-- `hasBudgetThisMonth` (so Over budget can actually fire);
-- at least one event is on (`overBudgetEnabled`, `warnPercent != null`, `reauthEnabled == true`, `upcomingEnabled` or
-  `reviewDigestEnabled`);
-- `!dismissed`.
-
-Tests (`shared:jvmTest`, `NotificationPromptTest`): each condition false on its own → false; all true → true; a
-member with everything but `reauthEnabled` (null) on → true; a member with every event off → false.
-
-**Prefs, sign-out and reinstall** [R1-5, R1-6]. Both bits live in one shared store, `NotificationPromptStore`
-(`shared.prefs`): `dismissed` (key `notification_prompt_dismissed`) and `requestedOnce` (key
-`notification_permission_requested`). Android backs it with `AppPreferences` on DataStore; iOS with `UserDefaults`.
-- **Sign-out clears `dismissed`**, so the next person on this phone gets their own chance at the card.
+There's no Overview permission card [M2]: the app asks only from the Notifications screen (§3.2). What's left of the
+old card's plumbing is the one bit the permission mapper needs, in a shared store, `NotificationPermissionStore`
+(`shared.prefs`): `requestedOnce` (key `notification_permission_requested`). Android backs it with `AppPreferences` on
+DataStore; iOS with `UserDefaults`.
 - **Sign-out keeps `requestedOnce`.** It isn't about the person: it records that this install has already asked the
   OS, and the OS permission survives sign-out. Clearing it would turn a denied-for-good Android phone back into
-  `NotAsked` (mapper row 5), and the card would offer a **Turn on** that opens nothing. This is the one place I didn't
-  follow "clear the prompt prefs on sign-out" as written.
+  `NotAsked` (mapper row 5), and the banner would offer a **Turn on** that opens nothing.
 - **Reinstall:** both platforms reset the notification permission on uninstall, and the app's prefs go with it, so
-  both bits start false and the state really is `NotAsked`. That holds only if Android doesn't restore the prefs from
-  a backup, so both keys are excluded from Auto Backup and device transfer (`data_extraction_rules.xml` /
+  the bit starts false and the state really is `NotAsked`. That holds only if Android doesn't restore the prefs from
+  a backup, so the key is excluded from Auto Backup and device transfer (`data_extraction_rules.xml` /
   `full_backup_content`); otherwise a restored `requestedOnce = true` would misread a fresh install as `Blocked`.
-
-```
-┌ QsCard ──────────────────────────────────────────────┐
-│ [Bell] Get budget alerts                             │  bodyStrong, heading
-│        Know when a category goes over, and before    │  caption, muted
-│        a bill is due.                                │
-│ [ Turn on ]   Not now                                │  QsPrimaryButton (Medium) + QsTextButton
-└──────────────────────────────────────────────────────┘
-```
-- `Turn on` → system dialog. Allowed → card gone, snackbar `Notifications are on. Change them in Accounts.`
-  Denied → card gone (no second ask here; settings has the banner).
-- `Not now` → card gone for good on this device.
-- At 1.5× the buttons stack, full width (snapshot `notification_prompt_font150`) [R1-6].
 
 ## 3. States
 
@@ -377,12 +352,14 @@ blockedChannels)` and `PermissionInputs.Ios(status, alertsEnabled)`. Output: `Gr
   set and the state moves to `Blocked`, so it costs one tap and corrects itself.
 - An Android 12 → 13 OS upgrade: the system decides the grant for existing installs; the mapper reads whatever it is.
 
-- **When the app first asks** (never at launch, never on sign-in):
-  1. Overview's one-time card (§2.7), once a budget exists. This is the main path: the moment alerts become useful.
-  2. The settings screen banner, any time.
-  3. Turning **on** any switch in settings, or `Remind me`, while the permission was never asked: the switch saves,
+- **When the app asks** (only from the Notifications screen [M2]; never at launch, never on sign-in, never from
+  Overview):
+  1. The settings screen banner, any time.
+  2. Turning **on** any switch in settings, or `Remind me`, while the permission was never asked: the switch saves,
      then the system dialog shows. Denying it leaves the setting on (it still applies on the person's other phones)
      and the banner switches to `Notifications are off`.
+- Since Over budget and Upcoming are on by default, a person who never opens Notifications gets nothing on Android
+  13+ and iOS until they do; the Accounts row's `Off` (§2.1) is the cue. Accepted [M2].
 - Opening the settings screen does **not** ask by itself: the banner explains first, then the person chooses.
 - The Accounts row's `Off` trailing follows the same device state.
 
@@ -393,7 +370,7 @@ blockedChannels)` and `PermissionInputs.Ios(status, alertsEnabled)`. Output: `Gr
   sent in their PATCH. Everything else is identical: categories and series are the owner's data, but switches and mutes are theirs.
 - Members see the same Categories and series lists (the data owner's), and the Remind me switch on their series sheet.
 
-### 3.4 150% font (`isLargeFontScale()`; frames D, J at 150%)
+### 3.4 150% font (`isLargeFontScale()`; frame D)
 
 - `QsLabeledSwitch`: text wraps beside the switch; the switch stays top-right (already true).
 - Stepper rows (`Warn at`, `How early`): label on its own line, stepper under it, start-aligned (the 529 years-row
@@ -401,7 +378,7 @@ blockedChannels)` and `PermissionInputs.Ios(status, alertsEnabled)`. Output: `Gr
 - `NavigationRow` value rows (`Categories`, `Smallest charge`, `Time`, `From`, `Until`): the value moves from
   `trailing` to `subtitle` (the 529 draw-start pattern), so the title keeps the width.
 - `QsActionRow`: the Unmute button moves under the text, start-aligned, 48dp tall (the device-row pattern).
-- Permission banner and Overview card: buttons full width, stacked.
+- Permission banner: button full width.
 - Top bar title wraps (built in). Time sheet rows are one short line even at 1.5×.
 
 ## 4. Copy
@@ -422,7 +399,7 @@ anything read aloud.
 | Bank | `Bank needs re-auth` / `When a bank stops syncing until you sign in again.` |
 | Upcoming | `Upcoming charges` / `A reminder before a recurring charge is due.` |
 | How early | label `How early`; values `Same day`, `1 day`, `2 days` … `7 days`; spoken `2 days before` / `On the day` |
-| Smallest charge | row `Smallest charge`, trailing `Any amount` / `$25 or more` |
+| Smallest charge | row `Smallest charge`, trailing `$25 or more` (default [M2]) / `Any amount` / … |
 | Weekly | `Weekly charges` / `Also remind about weekly and every-2-weeks charges.` |
 | Time row | `Time`, trailing `9:00 AM` |
 | Muted series row | `Spotify` / `No reminders`; button `Unmute` (TalkBack `Unmute Spotify`) |
@@ -435,10 +412,9 @@ anything read aloud.
 | Amount sheet | `Smallest charge` / `Remind me only about charges this size or bigger.`; options above |
 | Time sheets | §2.5; option subtitles `During quiet hours`, `Quiet hours end then`, `Quiet hours start then` |
 | Series sheet | `Remind me` / `2 days before it's due. Just for you.` / `On the day it's due. Just for you.` / `Weekly charges are off in Notifications.` / `It's under your $25 minimum.` |
-| Overview card | `Get budget alerts` / `Know when a category goes over, and before a bill is due.` / `Turn on` / `Not now` |
 | Permission banners | §3.2 |
 | Channel-off row | subtitle `Off in this phone's settings`, trailing `Off` |
-| Snackbars | `Notifications are on. Change them in Accounts.` · `Groceries alerts are back on for December.` + `Undo` · `Spotify reminders are back on.` + `Undo` · `Only the family owner gets bank alerts.` · save failures: `AppError.message` |
+| Snackbars | `Groceries alerts are back on for December.` + `Undo` · `Spotify reminders are back on.` + `Undo` · `Only the family owner gets bank alerts.` · save failures: `AppError.message` |
 | Load error | `Couldn't load notifications` + `AppError.readMessage` + `Try again` |
 
 "December" is the server's `mutesMonth` (§7), never the device's month [R1-2].
@@ -482,19 +458,18 @@ anything read aloud.
     mapper that both apps render (like `UpcomingViews`).
   - `model/NotificationPermission` + `PermissionInputs` and the mapper `NotificationPermission.from` (§3.2) [R1-5]. The
     apps only collect the raw inputs; shared decides the state, the banner and the rows.
-  - `display/NotificationPrompt.shouldShow` (§2.7) [R1-6].
-  - `prefs/NotificationPromptStore` (`dismissed`, `requestedOnce`; `MemoryNotificationPromptStore` for tests) [R1-5].
+  - `prefs/NotificationPermissionStore` (`requestedOnce`; `MemoryNotificationPermissionStore` for tests) [R1-5, M2].
+    No `NotificationPrompt` and no `dismissed` pref: they only served the removed Overview card [M2].
   - From task 3 (delivery.md §5) [T3]: `prefs/PushTokenStore` (`registeredToken`, `registeredAt`,
-    `registeredDeviceId`; excluded from backup; cleared at sign-out, unlike `NotificationPromptStore`'s
+    `registeredDeviceId`; excluded from backup; cleared at sign-out, unlike `NotificationPermissionStore`'s
     `requestedOnce`), `model/PushPayload` (payload keys, build/parse, allowlist), `QualitySpendApi.registerPushToken` /
     `clearPushToken`, and the `NotificationCopy` additions there (iOS's fixed `Mute for this month` label, the
     Mute all and "Muting…" strings). `shared/CONTRACT.md` gains `PushTokenStore` and the register-on-start rule in
     build N1 (the README API table and `ApiSpec` get the token endpoints in the same build).
   - **`shared/CONTRACT.md` is updated in the build** [R1-7]: `NotificationSettingsRepository` joins the Repositories
-    list (with the per-key ordering rule and the 404 / `month_closed` handling), and `NotificationPromptStore` joins the
-    Preferences section beside `BanksExpandedStore` and `SpendingGraphStore`: its two keys, that sign-out clears only
-    `dismissed`, that Android backs it with `AppPreferences` on DataStore (excluded from backup) and iOS with
-    `UserDefaults`.
+    list (with the per-key ordering rule and the 404 / `month_closed` handling), and `NotificationPermissionStore` joins the
+    Preferences section beside `BanksExpandedStore` and `SpendingGraphStore`: its one key, that sign-out keeps it, that
+    Android backs it with `AppPreferences` on DataStore (excluded from backup) and iOS with `UserDefaults`.
 - **Android:** `feature/notifications/` (`NotificationsUiState`, `NotificationsViewModel`, `NotificationsScreen`,
   `NotificationsSheets`). Permission via `rememberLauncherForActivityResult(RequestPermission())` in the Route;
   `NotificationManagerCompat.areNotificationsEnabled()` and `getNotificationChannel(id).importance == NONE` read on
@@ -504,7 +479,7 @@ anything read aloud.
   channel-off row never appears. Sheets are `.sheet` with `.medium/.large` detents; time sheet uses
   `ScrollViewReader` to center the selection. `Toggle` rows use the existing `QsLabeledToggle` mirror;
   `QsActionRow` gets a SwiftUI twin.
-- **Web:** none [M] (events Q5).
+- **Web:** none [M], no settings page either [M2] (events §12).
 
 ## 7. Data needs
 
@@ -519,17 +494,16 @@ nothing here is an assumption any more:
 | `PUT` / `DELETE /v1/notifications/mutes/{categoryId}/{month}`, 400 `month_closed` for older months | events §2.1, §5 [R1-4] | Unmute and its Undo |
 | `mutesMonth` in the GET response (no device-month fallback) | events §5 [R1-2] | "Muted for December", the `{month}` of Unmute |
 | `reauthEnabled: null` for members | events §5 | No Banks card |
-| Per-device `NotificationPromptStore` (`notification_prompt_dismissed`, `notification_permission_requested`) | §2.7, §3.2 | Prompt card, permission mapper |
+| Per-device `NotificationPermissionStore` (`notification_permission_requested`) | §2.7, §3.2 | Permission mapper [M2] |
 | Categories (order, archived) and Upcoming series (cadence, usual amount) | exist | Sheet lists and the series sheet's eligibility line |
 
 ## 8. Paparazzi snapshots (each light, dark, font150) and iOS twins
 
 | Test class | Cases |
 |---|---|
-| `NotificationsSnapshotTest` (new) | `defaults_owner` (A), `everything_on` (B: warn on, 2 mutes, 1 muted series, quiet hint), `member` (C), `permission_not_asked`, `permission_blocked` (N), `channel_off` (O), `loading` (K), `error` (L), `stale` (M) |
+| `NotificationsSnapshotTest` (new) | `defaults_owner` (A, `$25 or more`), `everything_on` (B: warn on, 2 mutes, 1 muted series, quiet hint), `member` (C), `permission_not_asked`, `permission_blocked` (N), `channel_off` (O), `loading` (K), `error` (L), `stale` (M) |
 | `NotificationSheetsSnapshotTest` (new) | `categories_sheet` (E, one muted, one off), `amount_sheet` (F), `time_sheet_reminder` (G, quiet subtitles), `time_sheet_quiet_start` (H, disabled end time) |
 | `AccountsSnapshotTest` | re-record `accounts` (new row); new `accounts_notifications_off` |
-| `OverviewSnapshotTest` | new `notification_prompt` (J): light, dark and **font150** (buttons stacked) [R1-6] |
 | `UpcomingSheetSnapshotTest` | new `remind_on` (I), `remind_ineligible_weekly` |
 | `DesignSystemSnapshotTest` / catalog | `QsActionRow` (normal and 1.5×), `OptionRow` disabled, `Bell` / `BellOff` icons |
 
@@ -546,13 +520,13 @@ iOS: `NotificationsSnapshotTests` with the same cases, plus `provisional` (P).
 - **`PickerOption.enabled` + `OptionRow(enabled)`**: for the quiet-hours end/start rule. `MonthGridPicker` already
   has `isEnabled`; this is the list equivalent.
 
-## 10. Open questions for Matt
+## 10. Decisions (Matt, Dec 16 2026) [M2]
 
-1. **First permission ask:** the one-time Overview card once a budget exists (§2.7), or only from the settings screen
-   and switches? **Recommend the Overview card.** Over budget and Upcoming are on by default, so without it most people
-   never see an alert, and most never open settings.
-2. **`Remind me` on the Upcoming series sheet** adds a card to an approved screen. Alternative: a "Charges" sheet in
-   settings listing every series with switches (4 taps, and a long list). **Recommend the series sheet:** 2 taps, at
-   the moment you look at the charge.
-3. **Mute a category for this month from settings** (not only the permanent off switch)? Today it's only from the
-   notification. **Recommend not in v1:** the switch covers "stop", the notification covers "this month".
+1. **First permission ask:** only from the Notifications screen (its banner, or turning a switch on). No Overview
+   card: §2.7's card, frame J, its snapshots, `NotificationPrompt.shouldShow` and the `notification_prompt_dismissed`
+   pref are gone. `requestedOnce` and the permission mapper stay (Android needs them).
+2. **`Remind me` on the Upcoming series sheet:** yes (§2.6), not a "Charges" sheet in settings.
+3. **Mute a category for this month from settings:** not in v1. The switch covers "stop", the notification covers
+   "this month".
+4. **Smallest charge default:** `$25 or more` (events §5, §12).
+5. **No web settings page** (events §12).

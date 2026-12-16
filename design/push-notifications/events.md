@@ -7,7 +7,7 @@ Status: plan, not built. Android and iOS; web is out of scope. This is task 1 of
 - Task 3: backend delivery (FCM / APNs, device tokens, the job runner).
 
 Matt's settled decisions are marked **[M]** and aren't reopened here. Rev 2 answers review round 1; its fixes are
-marked **[R1-n]**.
+marked **[R1-n]**. Matt's answers to the open questions (Dec 16 2026) are marked **[M2]** and recorded in §12.
 
 ## 0. Decision summary
 
@@ -29,7 +29,7 @@ marked **[R1-n]**.
   - The bills people care about (Xcel, AT&T, insurance) are recurring card charges and already show up there. So E3
     is "an Upcoming series is coming up", and its user-facing name is **Upcoming charges**, to match the Overview card
     and screen.
-  - Bills paid outside the card (rent by check) aren't in Upcoming. See Q1.
+  - Bills paid outside the card (rent by check) aren't in Upcoming, and Bills cards get no due day in v1 [M2] (§12).
 - **The server writes all notification text**, using shared `NotificationCopy` (the backend already depends on
   `shared`). Android and iOS show the same words even when the app isn't running. The apps write only the mute
   confirmation, the undo and the mute failure (§2.1), and those strings also come from `NotificationCopy`.
@@ -188,7 +188,9 @@ to Budgets. This matches the rule that phone Budgets rows open the category's pu
 - **Fire-once:** one log row per `(owner, reauth, item, reauth_since)`.
   - Sync retries, duplicate webhooks, and Sync now hitting `needs_reauth` again all land on the same row.
   - `pending_disconnect` → `login_required` keeps the same `reauth_since`, so it's the same episode and nothing new is
-    sent. The app's re-auth row is already showing. Whether to remind once is Q3.
+    sent. The app's re-auth row is already showing.
+- **No reminder** [M2]: one alert per episode, however long the bank stays broken. There's no `reauth_reminder`
+  event; the pinned re-auth rows on Overview and Accounts carry it after that.
 - **Flapping:** if the item reconnects and breaks again within 24 hours of the last sent E2 for that item, the new
   episode's row is `silent`.
 - **Baseline** [R1-5, R1-7]:
@@ -464,7 +466,7 @@ defaults on first read):
 | `reauthEnabled` | Boolean? | `true` for the owner, `null` for members | | A member's GET returns `null`. A member's PATCH including it → 403 `owner_only` |
 | `upcomingEnabled` | Boolean | `true` | | E3 |
 | `upcomingDaysBefore` | Int | `2` | 0–7 (0 = on the day) | |
-| `upcomingMinCents` | Long | `0` | `0, 1000, 2500, 5000, 10000, 25000` | "Any amount", "$10 or more", … |
+| `upcomingMinCents` | Long | `2500` [M2] | `0, 1000, 2500, 5000, 10000, 25000` | "Any amount", "$10 or more", … Default "$25 or more" |
 | `upcomingIncludeWeekly` | Boolean | `false` | | Weekly and biweekly series |
 | `upcomingTime` | LocalTime | `09:00` | 00:00–23:30, 30-min steps | |
 | `reviewDigestEnabled` | Boolean | `false` [M] | | E4 |
@@ -521,7 +523,7 @@ only when a digest is sent, to the moment its text was built).
 
 | State | Behavior |
 |---|---|
-| OS permission not granted (Android 13+ `POST_NOTIFICATIONS`, iOS authorization) | The server still writes rows (§3.1), so granting later doesn't replay history. When to ask, and the "Turned off in system settings" row, are task 2. Recommendation: ask when the person first opens notification settings, or with a one-time Overview prompt after their first month with budgets. Never on first launch |
+| OS permission not granted (Android 13+ `POST_NOTIFICATIONS`, iOS authorization) | The server still writes rows (§3.1), so granting later doesn't replay history. The app asks only from the Notifications settings screen (its banner, or turning a switch on) [M2]; no Overview prompt, never on launch. Details and the "Turned off in system settings" row are in task 2 (settings.md §3.2) |
 | Signed out | The token is removed at sign-out. If a notification is tapped while the sign-in gate shows, the destination is kept and opened after sign-in only if it's the same person; otherwise it's dropped |
 | Tapped destination gone | Category archived or deleted → Budgets › Spending for the month. Series gone → Upcoming with a snackbar (§2.3). Item or account removed → Accounts. Purchase reviewed or deleted → Needs review list |
 | Load fails on the destination | That screen's existing error state (`AppError.readMessage` + Try again). Nothing notification-specific |
@@ -583,7 +585,7 @@ only when a digest is sent, to the moment its text was built).
   - After a mute, the app posts a local confirmation with an Undo action. iOS can't edit a delivered remote
     notification from an action, but it can remove it and post a local one, which is what this does.
   - A tap routes through `NotificationRoute` into the SwiftUI path.
-- **Web:** out of scope [M]: no web push. Whether web gets a settings page later is Q5.
+- **Web:** out of scope [M]: no web push, and no web settings page either [M2] (§12).
 
 ## 10. Data needs (none of this exists yet)
 
@@ -633,6 +635,7 @@ only when a digest is sent, to the moment its text was built).
   - A deleted or merged category cascades its mutes and off rows. An archived one is ignored and keeps its rows.
 - **Backend: E2:**
   - One per episode. Duplicate webhooks. `pending_disconnect` → `login_required` stays one.
+  - No reminder [M2]: an item still broken 3 and 7 days later → still exactly one row, nothing new sent.
   - `reauth_since` is set only when null and cleared only on connected, through `markStatus` only.
   - The 24 h flap rule.
   - A member never gets it.
@@ -641,7 +644,7 @@ only when a digest is sent, to the moment its text was built).
 - **Backend: E3:**
   - The window and the catch-up.
   - One row per `lastChargedOn`; an early charge.
-  - Weekly gating, the minimum amount, and muted series surviving a `MERCHANT_KEY_VERSION` re-key.
+  - Weekly gating, the minimum amount (default 2500: a $24.99 series skips, $25.00 sends [M2]), and muted series surviving a `MERCHANT_KEY_VERSION` re-key.
   - The join baseline.
 - **Backend: E4:** off by default; needs a new purchase since the last digest.
 - **Backend: quiet hours:** defer, batch on release, drop when no longer true, and month end.
@@ -653,21 +656,14 @@ only when a digest is sent, to the moment its text was built).
   mute → confirmation → Undo flow. iOS: the local confirmation and Undo. There are no new screens in task 1, so no
   Paparazzi changes.
 
-## 12. Open questions for Matt
+## 12. Decisions (Matt, Dec 16 2026) [M2]
 
-1. **Bills paid outside the card** (rent by check, autopay from an unlinked checking account): should a Bills sheet
-   card get an optional "due day" so E3 can remind about it too? **Recommend: not in v1.** Upcoming covers card charges
-   with real dates; add a due day later if you miss one.
-2. **Upcoming's default minimum:** remind about every recurring charge ($0, so Spotify too), or only $25 and up by
-   default? **Recommend $0**, with weekly off. You choose how quiet it is, and a monthly $11.99 reminder is cheap.
-   Switch to $25 if the first month feels noisy.
-3. **Re-auth reminder:** the rule is one per episode. Should a bank still broken after 3 days get one more reminder,
-   since syncing has stopped and purchases pile up unseen? **Recommend yes: one reminder at day 3, in the same
-   episode (event `reauth_reminder`).** It's an exception to the "no repeat" rule you set, so it needs your OK.
-4. **Whole-month budget:** add an event for the month's total going over (the Overview bar), or only per category?
-   **Recommend per category only in v1.** The month total is the sum of what's already alerted.
-5. **Web settings page:** web has no push, but the settings could be edited there later. **Recommend no.** Settings
-   live where the notifications arrive (phones).
-6. **Mute one of several (new, from R1-10):** when 2+ categories go over at once, the notification offers only "Mute
-   all for this month". Is that enough, or should the category screen get a "Mute alerts this month" row? **Recommend
-   the settings switch is enough for v1.** Two crossings at once is rare.
+1. **Bills paid outside the card:** no "due day" on Bills cards in v1. Upcoming covers card charges with real dates.
+2. **Upcoming's default minimum: $25** (`upcomingMinCents` default `2500`, shown as `$25 or more`). Weekly stays off.
+   A person who wants Spotify-size reminders picks `Any amount`.
+3. **Re-auth: one alert per episode, no reminder.** No day-3 reminder and no `reauth_reminder` event (§2.2).
+4. **Whole-month budget:** per-category alerts only; no event for the month's total.
+5. **Web settings page:** no. Settings live where the notifications arrive (phones).
+6. **Mute one of several:** "Mute all for this month" plus the per-category switches in settings is enough; no
+   "Mute alerts this month" row on the category screen.
+7. **Permission** (from task 2): the app asks only from the Notifications settings screen, never from Overview (§6).
