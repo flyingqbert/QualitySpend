@@ -154,6 +154,9 @@ names are the ones the app already shows.
   - The server accepts the person's current month or the **previous** month. A mute tapped at 23:55 and retried after
     midnight gets 200 and changes nothing, because that month has ended. Any other month → 400.
   - It's idempotent, so two devices muting at once is fine. `DELETE` on the same path undoes it.
+  - `DELETE` takes the same months: current → 204 (unmuted), previous → 204 and no change (the mute already ended),
+    older → 400 `month_closed`. The settings screen treats `month_closed` as "already ended", not as an error
+    (settings.md §3.1) [settings R1-4].
 - **It runs in the background**; no app screen opens.
   - **Android:** `BroadcastReceiver` → expedited `WorkManager` job → PUT. The alert is replaced by a silent
     confirmation (auto-dismissed after 10 s): title `Groceries muted for December`, body
@@ -476,20 +479,38 @@ defaults on first read):
 | `notification_mutes` | `(person_id, category_id, month)` PK; `category_id` FK cascade | Same as above. A row past its month is inert and deleted after 13 months |
 | `notification_muted_series` | `(person_id, owner_id, merchant_key)` PK, `key_version`, `merchant` (display name); `owner_id` FK `users` cascade | Stored by **merchant key, not series id**. The startup re-key step that already updates `recurring_dismissals` on a `MERCHANT_KEY_VERSION` bump updates these rows too. So a key change never silently un-mutes a series, and the API still speaks series ids, mapped at the edge |
 
-**Endpoints** (all scoped to the caller; no person id in any path):
-- `GET` / `PATCH /v1/notifications/settings`:
-  - The response includes `offCategoryIds`, the current month's `mutedCategoryIds` and `mutedSeries`
-    (`[{ id, merchant }]`). PATCH is partial.
-  - Category and series ids are checked against the caller's data owner. Another family's ids → **404**, and
-    nothing reveals that other people's rows exist.
-- `PUT` / `DELETE /v1/notifications/mutes/{categoryId}/{month}`: §2.1. A category from another family → 404.
-- All of these join the README API table and `ApiSpec` (so OpenAPI picks them up) [R1-1].
+**Endpoints** (all scoped to the caller; no person id in any path). Revised by settings.md review round 1
+[settings R1-1, R1-2]:
+- `GET /v1/notifications/settings` returns every scalar field above, plus:
+  - `reauthEnabled`: `null` for a member, always (§3.4);
+  - `offCategoryIds`;
+  - `mutesMonth` (`"YYYY-MM"`): the caller's current month in their time zone (§3.2). The app labels mutes with it
+    ("Muted for December") and sends it as `{month}` when unmuting; it never uses the device's month;
+  - `mutedCategoryIds`: the mutes for `mutesMonth` only;
+  - `mutedSeries` (`[{ id, merchant }]`): `id` is the series id rebuilt from the stored merchant key, so it round-trips
+    to the endpoint below even while the series isn't in the planner's output.
+- `PATCH /v1/notifications/settings`: partial, **scalar fields only**. Lists are never written whole. A member's PATCH
+  including `reauthEnabled` → 403 `owner_only`.
+- `PUT` / `DELETE /v1/notifications/off-categories/{categoryId}`: add or remove one category from the "never alert"
+  list. Idempotent (PUT on an off category or DELETE on an on one → 204, no change). A category that isn't the data
+  owner's (another family's, or deleted / merged away) → 404. An archived category is accepted (its row stays, §5
+  child tables).
+- `PUT` / `DELETE /v1/notifications/muted-series/{seriesId}`: mute or unmute one series' E3 reminders. The id is mapped
+  to `merchant_key` at the edge, and the row is stored by merchant key (child tables above). Idempotent. PUT on an id
+  that doesn't map to the data owner's series → 404. DELETE of an id with no muted row → 204 (nothing to undo).
+- `PUT` / `DELETE /v1/notifications/mutes/{categoryId}/{month}`: §2.1 (current or previous month; older → 400
+  `month_closed`). A category from another family → 404.
+- Every id is checked against the caller's data owner. Another family's ids → **404**, and nothing reveals that other
+  people's rows exist.
+- **All six routes** (settings GET and PATCH; off-categories, muted-series and mutes, each PUT and DELETE) join the
+  README API table and `ApiSpec` (so OpenAPI picks them up) [R1-1].
 
 **Rules:**
 - Turning an event on, or turning the warning on or lowering it, runs that event's baseline (§2) so the change itself
   never sends anything.
 - Raising `upcomingMinCents` or muting a series affects the next run only.
-- Every write is optimistic in the app and rolls back on failure with `AppError.message` (task 2 owns the UI).
+- Every write is optimistic in the app, one key at a time, and rolls back on failure with `AppError.message` only
+  when no newer value for that key is pending (settings.md §3.1).
 
 ## 6. States
 
@@ -568,7 +589,7 @@ defaults on first read):
 | `notification_log` | table | §3.1. Unique `(person_id, event, ref_id, period)`, plus an index on `(status, send_after)` for the sweeper |
 | `plaid_items.reauth_since timestamptz` | column | Additive and nullable. Backfilled to `now()` for broken items, with `silent` E2 rows (§2.2) |
 | Every `status` write goes through `SyncService.markStatus` (including `reauth-complete`) | backend refactor | §2.2 |
-| `GET` / `PATCH /v1/notifications/settings`; `PUT` / `DELETE /v1/notifications/mutes/{categoryId}/{month}` | endpoints | §5. Added to README and `ApiSpec` |
+| `GET` / `PATCH /v1/notifications/settings`; `PUT` / `DELETE` on `/v1/notifications/off-categories/{categoryId}`, `/v1/notifications/muted-series/{seriesId}` and `/v1/notifications/mutes/{categoryId}/{month}` | endpoints | §5. Added to README and `ApiSpec` |
 | Device push tokens (`POST /v1/devices/push-token`, removed on sign-out) | endpoint + column | Task 3 |
 | A post-commit evaluation hook after every spending-changing write and sync, carrying the actor (null for syncs) and the item's `history_ready` | backend | Task 3. Recomputes only the touched category-months |
 | A scheduler (each minute) for E3, E4, deferred releases and reclaims, by local time | backend | Task 3 |
