@@ -3,7 +3,7 @@
 #   1. Uptime: GET <Cloud Run URL>/health every 5 minutes from several regions; email when it fails from 2+ regions
 #      for 5 minutes (a cold start alone doesn't trip it: the check waits 30 s).
 #   2. Errors: email on any ERROR log from the API (unhandled exceptions, 5xx responses, failed Cloud Tasks syncs) or
-#      from Cloud Scheduler (savings run, Plaid webhooks, notification tick); at most one email an hour.
+#      from Cloud Scheduler (savings run, Plaid webhooks, notification tick, retirement refresh); at most one email an hour.
 #   3. Notification tick: email when the API hasn't logged "Notification tick: ..." for 20 minutes (the Scheduler job, every 5 minutes
 #      notifications-tick paused or deleted, which no ERROR shows; design/push-notifications/delivery.md §3.5). Needs
 #      PUSH_SENDER other than off: with push off the tick writes nothing and this alert fires.

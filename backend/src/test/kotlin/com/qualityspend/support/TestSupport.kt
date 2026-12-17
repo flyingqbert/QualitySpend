@@ -152,7 +152,11 @@ fun txn(
 /** Records scheduled syncs instead of running them, so tests control timing with "Sync now". */
 class RecordingScheduler : SyncScheduler {
     val scheduled = mutableListOf<UUID>()
+
+    /** Items whose enqueue throws (a Cloud Tasks outage for that one call). */
+    val failFor = mutableSetOf<UUID>()
     override suspend fun schedule(itemId: UUID) {
+        if (itemId in failFor) error("queue unavailable")
         scheduled += itemId
     }
 }

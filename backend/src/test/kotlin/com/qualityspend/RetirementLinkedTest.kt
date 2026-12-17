@@ -223,6 +223,27 @@ class RetirementLinkedTest {
         assertEquals(c.plan(), seen)
     }
 
+    @Test fun `one person per account is the database's rule too, so account_taken can't be skipped past`() = test { _ ->
+        // link() answers 409 account_taken if its insert finds the account linked; under the household lock that can't
+        // happen through the API, so this checks the constraint that insert relies on.
+        val c = clientFor("matt")
+        val fidelity = c.bank("pub1", "Fidelity")
+        val m = c.add(matt)
+        val k = c.add(kelly)
+        c.link(m.id, fidelity.id("3318"))
+        val err = runCatching {
+            sql("INSERT INTO retirement_person_accounts (person_id, account_id) VALUES (?::uuid, ?::uuid)", k.id, fidelity.id("3318"))
+        }.exceptionOrNull()
+        assertNotNull(err)
+        assertTrue(generateSequence(err) { it.cause }.any { it is java.sql.SQLException && it.sqlState == "23505" }, "unique violation: $err")
+        assertEquals(0, sql(
+            "INSERT INTO retirement_person_accounts (person_id, account_id) VALUES (?::uuid, ?::uuid) ON CONFLICT (account_id) DO NOTHING",
+            k.id, fidelity.id("3318"),
+        ), "the insert link() makes is a no-op, which is what sends it to account_taken")
+        assertEquals(listOf(fidelity.id("3318")), c.person(m.id).accountIds)
+        assertEquals(emptyList(), c.person(k.id).accountIds)
+    }
+
     @Test fun `link and unlink are idempotent`() = test { _ ->
         val c = clientFor("matt")
         val fidelity = c.bank("pub1", "Fidelity")
@@ -700,6 +721,15 @@ class RetirementLinkedTest {
         assertEquals("typed", released.people.single { it.id == m.id }.balanceSource)
         assertEquals(monthAgo.toString(), released.people.single { it.id == m.id }.growsFrom)
         assertEquals(plan.start(0), released.start(0))
+        // A PATCH of anything but the balance (name, salary, ages) keeps it synced data, growing from the same date.
+        val edited: RetirementPersonDto = c.patch("/v1/retirement/people/${m.id}") {
+            setBody(UpdateRetirementPersonRequest(name = "Matthew", salaryCents = 150_000_00, withdrawalAge = 62, retirementYears = 35))
+        }.body()
+        assertEquals("Matthew", edited.name)
+        assertEquals(monthAgo.toString(), edited.growsFrom)
+        assertEquals(mattP.balanceCents, edited.balanceCents)
+        assertEquals(true, read("SELECT balance_synced FROM retirement_people WHERE id = ?::uuid", m.id) { it.getBoolean(1) })
+        assertEquals(monthAgo.toString(), c.person(m.id).growsFrom)
         c.patch("/v1/retirement/people/${m.id}") { setBody(UpdateRetirementPersonRequest(balanceCents = mattP.balanceCents)) }
         val typed = c.plan()
         assertNull(typed.people.single { it.id == m.id }.growsFrom)

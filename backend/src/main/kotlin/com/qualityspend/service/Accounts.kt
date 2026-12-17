@@ -8,6 +8,7 @@ import com.qualityspend.plaid.PlaidAccount
 import com.qualityspend.plaid.plaidDollarsToCents
 import com.qualityspend.shared.api.AccountDto
 import com.qualityspend.shared.api.Plan529Dto
+import org.slf4j.LoggerFactory
 import java.sql.ResultSet
 import java.time.Instant
 import java.util.UUID
@@ -88,6 +89,16 @@ internal fun Tx.upsertAccounts(userId: UUID, itemId: UUID, accounts: List<PlaidA
     )
 }
 
-/** Plaid's ISO-8601 date-time ("2026-12-16T14:02:00Z", or with an offset); null when it can't be read. */
-internal fun plaidInstantOrNull(s: String): Instant? =
-    runCatching { java.time.OffsetDateTime.parse(s).toInstant() }.getOrNull() ?: runCatching { Instant.parse(s) }.getOrNull()
+private val accountsLog = LoggerFactory.getLogger("Accounts")
+
+/**
+ * Plaid's ISO-8601 date-time ("2026-12-16T14:02:00Z", or with an offset); null when it can't be read (debug-logged with
+ * the text only, which is a date: no account id or amount).
+ */
+internal fun plaidInstantOrNull(s: String): Instant? {
+    val parsed = runCatching { java.time.OffsetDateTime.parse(s).toInstant() }.getOrNull() ?: runCatching { Instant.parse(s) }.getOrNull()
+    if (parsed == null) accountsLog.debug("Couldn't read Plaid's balance date-time {}; using none", s.take(MAX_LOGGED_DATE))
+    return parsed
+}
+
+private const val MAX_LOGGED_DATE = 40

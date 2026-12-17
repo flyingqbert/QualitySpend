@@ -310,6 +310,11 @@ object RetirementMath {
     /**
      * Synced balances only: the years from [from] (their snapshot) to [now], on the exact elapsed time (days / 365); 0
      * when there's no date (typed) or it's in the future. A typed balance counts as entered today.
+     *
+     * A fixed 365-day year on purpose, leap years included: the rest of the projection works in calendar months and
+     * whole or fractional years, and the catch-up spans days to weeks. A leap day changes the result by under 0.3% of
+     * the catch-up growth itself (even a year-old snapshot at 7% is off by about 0.02% of the balance). Not worth a
+     * calendar walk that every client would have to mirror.
      */
     fun growthYears(from: Instant?, now: Instant): Double {
         if (from == null || from >= now) return 0.0

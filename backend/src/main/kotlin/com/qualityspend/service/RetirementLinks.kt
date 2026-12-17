@@ -104,8 +104,8 @@ internal fun RetirementPersonDto.overlaid(links: List<LinkRow>): RetirementPerso
  */
 internal object RetirementLinks {
 
-    private const val LINKS_SQL =
-        """SELECT l.person_id, a.id AS account_id, a.item_id, i.institution_name, a.type, a.subtype, a.mask, a.shown, i.status,
+    private val LINKS_SQL =
+        """SELECT l.person_id, a.id AS account_id, a.item_id, i.institution_name, a.type, a.subtype, a.mask, ${accountShown("a")} AS shown, i.status,
                   a.balance_current, a.balance_as_of, a.balance_updated_at, a.missing_since
            FROM retirement_person_accounts l
            JOIN retirement_people p ON p.id = l.person_id

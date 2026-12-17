@@ -238,7 +238,7 @@ lives on `accounts`, so Accounts can use it later.
 
 Investment-only banks rarely get transactions webhooks, so without a refresh a Vanguard IRA could go weeks without a
 sync.
-- **New Cloud Scheduler job** in `deploy/setup.sh`: `qs-retirement-refresh`, daily at 06:00 America/Chicago. It's its
+- **New Cloud Scheduler job** in `deploy/setup.sh`: `retirement-refresh`, daily at 06:00 America/Chicago. It's its
   own job, not the notification tick, and calls `POST /internal/retirement/refresh` (`AUTH_INTERNAL`).
 - **Selection:**
   ```sql

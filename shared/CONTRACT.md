@@ -243,7 +243,9 @@ before-retirement return, `balance × (1 + r)^(days / 365)` on the exact elapsed
 `startBalance`, the one place, used by the server and by device math through `RetirementPerson.growthYears`, which the
 mapper fills from the client's clock). Typed balances (`growsFrom` null) count as entered today, and a future date never
 grows: their projection is unchanged. "Today" (`parts.todayCents`, `balanceTodayCents`) stays the balance as shown; the
-catch-up is part of growth, and the chart starts from the grown value. A daily refresh (06:00 Central) queues the
+catch-up is part of growth, and the chart starts from the grown value. `growthYears` is computed when the plan is read
+(server response, or the mapper with the client's clock), not ticking afterwards: an app left open for hours, or the
+offline fake, projects from a slightly stale value until the next load (hours on a multi-day catch-up: negligible). A daily refresh (06:00 Central) queues the
 ordinary sync for banks holding a linked account that haven't synced in 20 hours.
 
 **Goals (W0.5 gap 3)**: every goal DTO carries `derived` (`GoalDerivedDto`), filled by the server's single goal read

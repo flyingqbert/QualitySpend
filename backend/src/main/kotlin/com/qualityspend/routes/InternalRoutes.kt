@@ -46,6 +46,9 @@ fun Route.internalRoutes(s: Services) {
         }
         // Cloud Scheduler, daily at 06:00 Central: banks holding a linked retirement account that haven't synced in 20
         // hours get the same sync task a webhook queues (one task each, so one failing doesn't stop the rest).
+        // An item may already have a webhook's task queued; a second one is harmless: SyncService.sync serializes per
+        // item (an in-process Mutex plus a Postgres advisory lock) and re-reads the stored cursor under the lock, so the
+        // later run fetches from where the first left off (usually an empty page) and nothing is applied twice.
         post("/internal/retirement/refresh") {
             val items = s.retirement.itemsToRefresh()
             var enqueued = 0

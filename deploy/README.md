@@ -7,7 +7,7 @@ How it's built and why: `deploy/PLAN.md`. This file is the runbook. Run everythi
 | Website | Firebase Hosting, https://qualityspend.web.app | sends `/v1/**` and `/webhooks/**` to Cloud Run |
 | API | Cloud Run `qualityspend-api` (us-central1) | scales to zero; the first request after a quiet spell takes ~10 s |
 | Database | Cloud SQL `qualityspend-db` (Postgres 16) | daily backups at 08:00 UTC, 7 kept; deletion protection on |
-| Background work | Cloud Tasks `plaid-sync`; Scheduler `savings-run` (hourly), `plaid-webhooks` (monthly) | both call `/internal/` with qs-tasks' OIDC token |
+| Background work | Cloud Tasks `plaid-sync`; Scheduler `savings-run` (hourly), `plaid-webhooks` (monthly), `retirement-refresh` (daily, 06:00 Central) | both call `/internal/` with qs-tasks' OIDC token |
 | Secrets | Secret Manager `plaid-secret`, `token-encryption-key`, `database-password` | read by Cloud Run only |
 | Android | `./gradlew :android:app:installCloud` | debug-signed build on the production API |
 

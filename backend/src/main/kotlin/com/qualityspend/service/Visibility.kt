@@ -96,4 +96,11 @@ internal fun retirementEligible(alias: String): String =
  * link write and `eligibleAccounts` reads through this; a linked account hidden since then shows only as its person's
  * `paused` reason. Use it like the transaction views: `FROM $RETIREMENT_ACCOUNTS a`.
  */
-internal val RETIREMENT_ACCOUNTS: String = "(SELECT ra.* FROM accounts ra WHERE ra.shown AND ${retirementEligible("ra")})"
+internal val RETIREMENT_ACCOUNTS: String = "(SELECT ra.* FROM accounts ra WHERE ${accountShown("ra")} AND ${retirementEligible("ra")})"
+
+/**
+ * "Show in QualitySpend" as a condition on an `accounts` row aliased [alias]. Retirement reads use it rather than
+ * spelling out the column: [RETIREMENT_ACCOUNTS] filters on it, and a linked account's `paused` reason (hidden) reads it
+ * as a column (`${accountShown("a")} AS shown`), since a hidden link still counts at its last balance.
+ */
+internal fun accountShown(alias: String): String = "$alias.shown"

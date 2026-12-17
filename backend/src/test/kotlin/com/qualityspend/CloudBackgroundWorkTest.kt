@@ -152,6 +152,58 @@ class CloudBackgroundWorkTest {
         }
     }
 
+    @Test fun `the retirement refresh only answers the invoker, and one failing enqueue doesn't stop the rest`() {
+        val plaid = FakePlaid().apply {
+            accountsByToken["pub1"] = listOf(PlaidAccount("f-401k", "401k", null, "3318", "investment", "401k", PlaidBalances(612_400.12)))
+            accountsByToken["pub2"] = listOf(PlaidAccount("v-ira", "IRA", null, "5521", "investment", "ira", PlaidBalances(416_672.81)))
+        }
+        apiTest(plaid, internalAuth = internal) { s ->
+            val matt = clientFor("matt")
+            val fidelity: ConnectionDto = matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub1", institutionName = "Fidelity")) }.body()
+            val vanguard: ConnectionDto = matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub2", institutionName = "Vanguard")) }.body()
+            val person: com.qualityspend.shared.api.RetirementPersonDto = matt.post("/v1/retirement/people") {
+                setBody(
+                    com.qualityspend.shared.api.CreateRetirementPersonRequest(
+                        name = "Matt", birthMonth = "1979-09", salaryCents = 100, balanceCents = 100, stopWorkMonth = "2035-09",
+                        withdrawalAge = 60, retirementYears = 40,
+                    ),
+                )
+            }.body()
+            for (bank in listOf(fidelity, vanguard)) {
+                assertEquals(HttpStatusCode.OK, matt.put("/v1/retirement/people/${person.id}/accounts/${bank.accounts.single().id}").status)
+            }
+            val scheduler = s.scheduler as com.qualityspend.support.RecordingScheduler
+            scheduler.scheduled.clear()
+
+            // No token, the dev shortcut, or another audience: nothing is queued.
+            assertEquals(HttpStatusCode.Unauthorized, internalPost("/internal/retirement/refresh", null).status)
+            assertEquals(HttpStatusCode.Unauthorized, internalPost("/internal/retirement/refresh", "dev-matt").status)
+            assertEquals(HttpStatusCode.Unauthorized, internalPost("/internal/retirement/refresh", token(aud = "https://elsewhere.example")).status)
+            assertEquals(emptyList(), scheduler.scheduled)
+
+            // Whichever bank comes first fails to enqueue; the other is still queued and the job answers 204 (no retry storm).
+            val ids = listOf(fidelity, vanguard).map { UUID.fromString(it.id) }.sorted()
+            scheduler.failFor += ids.first()
+            assertEquals(HttpStatusCode.NoContent, internalPost("/internal/retirement/refresh", token()).status)
+            assertEquals(listOf(ids.last()), scheduler.scheduled)
+        }
+    }
+
+    @Test fun `a refresh sync on top of a webhook's for the same bank is harmless`() {
+        val plaid = FakePlaid()
+        apiTest(plaid, internalAuth = internal) { _ ->
+            val matt = clientFor("matt")
+            plaid.page(added = listOf(txn("chip", "Chipotle", 23.85, date = "2026-11-27")))
+            val bank: ConnectionDto = matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub1", institutionName = "BCU")) }.body()
+            plaid.syncCursors.clear()
+            // The webhook's task and the refresh's task both run: the second fetches from the cursor the first stored.
+            assertEquals(HttpStatusCode.NoContent, internalPost("/internal/sync/${bank.id}", token()).status)
+            assertEquals(HttpStatusCode.NoContent, internalPost("/internal/sync/${bank.id}", token()).status)
+            assertEquals(listOf(null, "c1"), plaid.syncCursors)
+            assertEquals(listOf("Chipotle"), matt.get("/v1/transactions").body<TransactionPage>().items.map { it.merchant })
+        }
+    }
+
     @Test fun `the hourly savings run answers 204`() = apiTest(internalAuth = internal) { _ ->
         assertEquals(HttpStatusCode.NoContent, internalPost("/internal/savings/run", token()).status)
     }
