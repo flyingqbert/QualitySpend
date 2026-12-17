@@ -118,6 +118,6 @@ val viewModelsModule = module {
     viewModelOf(::NewCategoryViewModel)
     viewModel { FamilyViewModel(get(), get()) }
     viewModelOf(::JoinFamilyViewModel)
-    viewModel { RetirementViewModel(get(), get(), get()) }
-    viewModel { AddRetirementPersonViewModel(get(), get()) }
+    viewModel { RetirementViewModel(get(), get(), get(), get(), get()) }
+    viewModel { AddRetirementPersonViewModel(get(), get(), get()) }
 }

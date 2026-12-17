@@ -33,7 +33,7 @@ class RetirementHideBalancesTest : VmTest() {
     private val backend = FakeBackend()
     private val prefs = FakeHideBalances(true)
 
-    private fun TestScope.started() = RetirementViewModel(backend.retirement, backend.clock, prefs, TimeZone.UTC).also { collect(it.state) }
+    private fun TestScope.started() = RetirementViewModel(backend.retirement, backend.clock, prefs, backend.session, com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)), TimeZone.UTC).also { collect(it.state) }
 
     private val RetirementViewModel.s get() = state.value
     private fun RetirementViewModel.person(id: String) = s.people.first { it.value.id == id }

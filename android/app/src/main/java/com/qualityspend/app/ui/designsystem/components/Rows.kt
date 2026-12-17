@@ -36,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -305,34 +307,63 @@ fun OptionRow(
 /**
  * Checkbox with a label and optional helper line; the whole row toggles (≥ 48dp) and TalkBack reads
  * it as one checkbox ("Always categorize Chipotle as Dining out, checkbox, not checked").
+ *
+ * [amount]: money the row is about ("$612,400.12"), tabular ink after the text; at `isLargeFontScale()` it moves under
+ * the description. [inCard]: list-card padding (the box lines up 16dp in, like other rows in a [QsListCard]).
+ * [onCheckedChange] null: a read-only row with no box (what a family member sees), still one TalkBack stop.
+ * [accessibilityLabel] replaces what TalkBack reads from the texts (the state is still announced); [customActions]
+ * adds TalkBack actions ("Move to Matt").
  */
 @Composable
 fun QsCheckboxRow(
     text: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
+    onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     description: String? = null,
+    amount: String? = null,
+    inCard: Boolean = false,
+    accessibilityLabel: String? = null,
+    customActions: List<CustomAccessibilityAction> = emptyList(),
 ) {
     val c = QsTheme.colors
+    val stackAmount = amount != null && isLargeFontScale()
+    val interaction = if (onCheckedChange != null) {
+        Modifier.toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
+    } else {
+        Modifier
+    }
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .then(interaction)
+            .semantics(mergeDescendants = true) {
+                if (accessibilityLabel != null) contentDescription = accessibilityLabel
+                if (customActions.isNotEmpty()) this.customActions = customActions
+            }
+            .padding(
+                start = if (inCard && onCheckedChange != null) 4.dp else if (inCard) 16.dp else 0.dp,
+                end = if (inCard) 16.dp else 0.dp,
+                top = 4.dp,
+                bottom = 4.dp,
+            ),
+        verticalAlignment = if (stackAmount) Alignment.Top else Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Checkbox(
-            checked = checked,
-            onCheckedChange = null,
-            colors = CheckboxDefaults.colors(checkedColor = c.accent, uncheckedColor = c.muted, checkmarkColor = c.onAccent),
-            modifier = Modifier.padding(12.dp),
-        )
-        Column(Modifier.weight(1f)) {
+        if (onCheckedChange != null) {
+            Checkbox(
+                checked = checked,
+                onCheckedChange = null,
+                colors = CheckboxDefaults.colors(checkedColor = c.accent, uncheckedColor = c.muted, checkmarkColor = c.onAccent),
+                modifier = Modifier.padding(12.dp),
+            )
+        }
+        Column(Modifier.weight(1f).padding(vertical = if (inCard) 8.dp else 0.dp)) {
             Text(text, style = QsTheme.type.bodyMedium, color = c.ink)
             if (description != null) Text(description, style = QsTheme.type.caption, color = c.muted)
+            if (stackAmount) MoneyText(amount!!, Modifier.padding(top = 2.dp))
         }
+        if (amount != null && !stackAmount) MoneyText(amount, Modifier.padding(start = 8.dp))
     }
 }

@@ -8,7 +8,7 @@ import XCTest
 /// Every state comes from shared `upcomingCard` / `upcomingScreen` / `upcomingSheet`, like Android's Paparazzi tests.
 @MainActor
 final class UpcomingSnapshotTests: XCTestCase {
-    private let data = FakeQualitySpendData(includeReauthExample: false, includeBcuChecking: false, include529Example: false, thisDevice: .ios)
+    private let data = FakeQualitySpendData(includeReauthExample: false, includeBcuChecking: false, include529Example: false, includeRetirementExample: false, thisDevice: .ios)
     private lazy var backend = FakeBackend(data: data)
     /// The day after the sample's: yesterday's list is stale.
     private let tomorrow = Kotlinx_datetimeLocalDate(year: 2026, month: 11, day: 29)

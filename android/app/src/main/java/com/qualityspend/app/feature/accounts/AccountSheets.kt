@@ -49,6 +49,12 @@ import com.qualityspend.app.ui.designsystem.theme.TabularNumbers
 import com.qualityspend.shared.display.BreakdownLineKind
 import com.qualityspend.shared.display.SetAsideBreakdown
 import com.qualityspend.app.ui.designsystem.components.OverByText
+import com.qualityspend.app.ui.designsystem.components.NavigationRow
+import com.qualityspend.app.ui.designsystem.components.OptionRow
+import com.qualityspend.app.ui.designsystem.components.QsCheckboxRow
+import com.qualityspend.shared.display.RetirementCountsToward
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.SnackbarHostState
 
 /**
  * One account's settings, from tapping its row: Count in Overview & budgets and (cards and credit lines)
@@ -58,9 +64,23 @@ import com.qualityspend.app.ui.designsystem.components.OverByText
  * no switches at all. [asSheet] = false renders the inside inline for snapshots.
  */
 @Composable
-fun AccountSettingsSheet(model: AccountSettingsModel, onAction: (AccountsAction) -> Unit, asSheet: Boolean = true) {
+fun AccountSettingsSheet(
+    model: AccountSettingsModel,
+    onAction: (AccountsAction) -> Unit,
+    asSheet: Boolean = true,
+    /** "Counts toward retirement" (eligible accounts while Retirement has someone); null hides the row. */
+    countsToward: RetirementCountsToward? = null,
+    /** Its pick-one sheet replaces this one until a tap picks (or it closes). */
+    countsTowardOpen: Boolean = false,
+    /** Messages about what this sheet did (a pick's "Roth IRA ••0912 moved to Kelly." with Undo) show over it. */
+    snackbar: SnackbarHostState? = null,
+) {
     model.plan529?.section?.editor?.let { editor ->
         DrawStartSheet(model.title, editor, onAction, asSheet)
+        return
+    }
+    if (countsToward != null && countsTowardOpen) {
+        CountsTowardSheet(countsToward, onAction, asSheet)
         return
     }
     val close = { onAction(AccountsAction.CloseAccountSettings) }
@@ -69,6 +89,7 @@ fun AccountSettingsSheet(model: AccountSettingsModel, onAction: (AccountsAction)
         onDismiss = close,
         subtitle = model.typeLabel,
         asSheet = asSheet,
+        snackbar = snackbar,
         footer = { QsPrimaryButton(stringResource(R.string.accounts_done), close, Modifier.fillMaxWidth(), size = QsButtonSize.Medium) },
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -101,6 +122,16 @@ fun AccountSettingsSheet(model: AccountSettingsModel, onAction: (AccountsAction)
                     )
                 }
             }
+            countsToward?.let { ct ->
+                QsListCard {
+                    if (ct.canChange) {
+                        NavigationRow(title = ct.title, subtitle = ct.subtitle, onClick = { onAction(AccountsAction.OpenCountsToward) })
+                    } else {
+                        // Read-only (a member): the person, no chevron, doesn't open.
+                        QsCheckboxRow(ct.title, checked = false, onCheckedChange = null, description = ct.subtitle, inCard = true)
+                    }
+                }
+            }
             if (model.canSetLimit) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     QsTextField(
@@ -129,6 +160,24 @@ fun AccountSettingsSheet(model: AccountSettingsModel, onAction: (AccountsAction)
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * "Counts toward retirement" (design/retirement-balances §3.5): the people as plain names (no person squares: their
+ * colors are Retirement's own) and "Not counted". A tap saves and goes back to the account's sheet; no Done.
+ */
+@Composable
+internal fun CountsTowardSheet(model: RetirementCountsToward, onAction: (AccountsAction) -> Unit, asSheet: Boolean = true) {
+    FeatureSheet(
+        title = model.sheetTitle,
+        subtitle = model.sheetSubtitle,
+        onDismiss = { onAction(AccountsAction.CloseCountsToward) },
+        asSheet = asSheet,
+    ) {
+        QsListCard(model.options, Modifier.selectableGroup()) { option ->
+            OptionRow(option.label, selected = option.selected, onClick = { onAction(AccountsAction.PickCountsToward(option.personId)) })
         }
     }
 }

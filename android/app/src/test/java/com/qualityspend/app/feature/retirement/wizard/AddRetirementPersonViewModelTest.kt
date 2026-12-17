@@ -44,7 +44,7 @@ class AddRetirementPersonViewModelTest : VmTest() {
     private val people get() = backend.retirement.retirement.value.value!!.people
 
     private fun TestScope.vm(repo: RetirementRepository = backend.retirement) =
-        AddRetirementPersonViewModel(repo, backend.clock).also { collect(it.state) }
+        AddRetirementPersonViewModel(repo, backend.clock, backend.session, kotlinx.datetime.TimeZone.UTC).also { collect(it.state) }
     private fun AddRetirementPersonViewModel.act(vararg actions: RetirementWizardAction) = actions.forEach(::onAction)
     private val AddRetirementPersonViewModel.s get() = state.value
 
@@ -182,5 +182,76 @@ class AddRetirementPersonViewModelTest : VmTest() {
         assertTrue(amount.containsMatchIn(review.rows.first { it.step == RetirementWizardStep.Pay }.value))
         assertTrue(amount.containsMatchIn(review.projection), review.projection)
         assertTrue(review.rows.none { "•" in it.value } && "•" !in review.projection)
+    }
+
+    @Test fun `the owner ticks accounts on the balance step, and save creates the person, then links each`() = runVm {
+        backend.setRetirement(Retirement(RetirementSettings(), listOf(backend.data.retirementMatt), eligibleAccounts = backend.data.retirementAccounts))
+        val vm = vm()
+        vm.act(
+            NameText("Kelly"), PickBirth(YearMonth(1981, 7)), Next,
+            PayChange(RetirementWizardAnswers.DEFAULT_PAY.copy(salaryText = "102,948")), Next,
+        )
+        val step = assertIs<RetirementWizardContent.Balance>(vm.s.content)
+        assertTrue(step.accountsFirst)
+        assertNull(step.total)
+        vm.act(RetirementWizardAction.ToggleAccount(com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_IRA))
+        assertEquals("$416,672.81", assertIs<RetirementWizardContent.Balance>(vm.s.content).total!!.amount)
+        vm.act(Next, PickStop(YearMonth(2037, 7)), Next, SetYears(40), Next)
+        val review = assertIs<RetirementWizardContent.Review>(vm.s.content)
+        assertEquals("$416,672.81 · synced from IRA ••5521", review.rows.first { it.step == RetirementWizardStep.Balance }.value)
+        vm.act(Next)
+        assertTrue(vm.s.done)
+        val kelly = people.single { it.name == "Kelly" }
+        assertEquals(listOf(com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_IRA), kelly.accountIds)
+        assertEquals(com.qualityspend.shared.model.RetirementBalanceSource.Linked, kelly.balanceSource)
+        assertNull(vm.s.message)
+        assertNull(vm.s.notice, "a plain link says nothing")
+    }
+
+    @Test fun `a link that fails after create keeps the person typed at the ticked sum and says why`() = runVm {
+        backend.setRetirement(Retirement(RetirementSettings(), listOf(backend.data.retirementMatt), eligibleAccounts = backend.data.retirementAccounts))
+        val failing = object : RetirementRepository by backend.retirement {
+            override suspend fun link(personId: String, accountId: String) =
+                com.qualityspend.shared.core.ApiResult.Err(com.qualityspend.shared.core.AppError.Offline)
+        }
+        val vm = vm(failing)
+        vm.act(
+            NameText("Kelly"), PickBirth(YearMonth(1981, 7)), Next,
+            PayChange(RetirementWizardAnswers.DEFAULT_PAY.copy(salaryText = "102,948")), Next,
+            RetirementWizardAction.ToggleAccount(com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_IRA), Next,
+            PickStop(YearMonth(2037, 7)), Next, SetYears(40), Next, Next,
+        )
+        assertTrue(vm.s.done)
+        val kelly = people.single { it.name == "Kelly" }
+        assertEquals(com.qualityspend.shared.model.Money(41_667_281), kelly.balance)
+        assertTrue(kelly.accountIds.isEmpty())
+        // Handed to Retirement (this screen pops), not shown here.
+        assertNull(vm.s.message)
+        assertEquals(com.qualityspend.shared.model.RetirementLinkOutcome(com.qualityspend.shared.core.AppError.Offline.message, null), vm.s.notice)
+    }
+
+    @Test fun `a sync mid-wizard moves the ticked total, it isn't stored`() = runVm {
+        backend.setRetirement(Retirement(RetirementSettings(), listOf(backend.data.retirementMatt), eligibleAccounts = backend.data.retirementAccounts))
+        val vm = vm()
+        vm.act(
+            NameText("Kelly"), PickBirth(YearMonth(1981, 7)), Next,
+            PayChange(RetirementWizardAnswers.DEFAULT_PAY.copy(salaryText = "102,948")), Next,
+            RetirementWizardAction.ToggleAccount(com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_IRA),
+        )
+        backend.setRetirement(Retirement(
+            RetirementSettings(), listOf(backend.data.retirementMatt),
+            eligibleAccounts = backend.data.retirementAccounts.map {
+                if (it.accountId == com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_IRA) it.copy(balance = com.qualityspend.shared.model.Money(50_000_00)) else it
+            },
+        ))
+        assertEquals("$50,000.00", assertIs<RetirementWizardContent.Balance>(vm.s.content).total!!.amount)
+    }
+
+    @Test fun `a member types the balance as before`() = runVm {
+        backend.setRetirement(Retirement(RetirementSettings(), listOf(backend.data.retirementMatt), eligibleAccounts = backend.data.retirementAccounts))
+        backend.setFamily(backend.data.memberFamily)
+        val vm = vm()
+        vm.act(NameText("Kelly"), PickBirth(YearMonth(1981, 7)), Next, PayChange(RetirementWizardAnswers.DEFAULT_PAY.copy(salaryText = "1")), Next)
+        assertFalse(assertIs<RetirementWizardContent.Balance>(vm.s.content).accountsFirst)
     }
 }

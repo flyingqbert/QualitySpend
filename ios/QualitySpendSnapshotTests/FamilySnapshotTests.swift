@@ -11,7 +11,7 @@ final class FamilySnapshotTests: XCTestCase {
     override func tearDown() async throws { run?.cancel() }
 
     private func app(_ family: (FakeQualitySpendData) -> Family) -> AppContainer {
-        let data = FakeQualitySpendData(includeReauthExample: true, includeBcuChecking: false, include529Example: false, thisDevice: .ios)
+        let data = FakeQualitySpendData(includeReauthExample: true, includeBcuChecking: false, include529Example: false, includeRetirementExample: false, thisDevice: .ios)
         let backend = FakeBackend(data: data)
         backend.setFamily(f: family(data))
         return AppContainer.fake(backend: backend)

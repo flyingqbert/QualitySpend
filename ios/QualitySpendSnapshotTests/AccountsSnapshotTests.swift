@@ -23,7 +23,7 @@ final class AccountsSnapshotTests: XCTestCase {
     }
 
     private func oneBank() -> AppContainer {
-        AppContainer.fake(backend: FakeBackend(data: FakeQualitySpendData(includeReauthExample: false, includeBcuChecking: true, include529Example: false, thisDevice: .ios)))
+        AppContainer.fake(backend: FakeBackend(data: FakeQualitySpendData(includeReauthExample: false, includeBcuChecking: true, include529Example: false, includeRetirementExample: false, thisDevice: .ios)))
     }
 
     func testAccountsTwoBanks() async throws {
@@ -82,7 +82,7 @@ final class AccountsSnapshotTests: XCTestCase {
     }
 
     private func plans529(_ accountId: String) async throws -> (AppContainer, AccountsModel) {
-        let app = AppContainer.fake(backend: FakeBackend(data: FakeQualitySpendData(includeReauthExample: false, includeBcuChecking: false, include529Example: true, thisDevice: .ios)))
+        let app = AppContainer.fake(backend: FakeBackend(data: FakeQualitySpendData(includeReauthExample: false, includeBcuChecking: false, include529Example: true, includeRetirementExample: false, thisDevice: .ios)))
         let m = try await model(app)
         m.openSettings(accountId)
         return (app, m)

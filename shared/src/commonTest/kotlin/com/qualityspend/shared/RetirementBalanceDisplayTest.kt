@@ -1,5 +1,6 @@
 package com.qualityspend.shared
 
+import com.qualityspend.shared.repo.addPersonAndLink
 import com.qualityspend.shared.display.AmountVisibility
 import com.qualityspend.shared.display.RetirementBalanceCaption
 import com.qualityspend.shared.display.RetirementBalanceDisplay as D
@@ -327,5 +328,79 @@ class RetirementBalanceDisplayTest {
         assertFalse(D.countsToward(linked, ACCOUNT_EMPOWER, false)!!.canChange)
         assertNull(D.countsToward(linked, "acc-bcu", true), "not eligible")
         assertNull(D.countsToward(linked.copy(people = emptyList()), ACCOUNT_401K, true), "nobody in Retirement")
+    }
+
+    @Test fun `a released person's field reads Or type it in, under the accounts`() {
+        val released = typed.copy(people = typed.people.map {
+            if (it.id == PERSON_MATT) it.copy(released = RetirementReleased(now, RetirementReleaseKind.Unlinked, "Fidelity")) else it
+        })
+        assertEquals("Or type it in", D.sheet(released, PERSON_MATT, true, "Matt", now, zone)!!.fieldLabel)
+        // A member gets the field first, with today's label.
+        assertEquals("All retirement accounts, today", D.sheet(released, PERSON_MATT, false, "Matt", now, zone)!!.fieldLabel)
+    }
+
+    @Test fun `person settings add the suffix to Balance today, after the (masked) amount`() {
+        val p = linked.matt()
+        val settings = com.qualityspend.shared.display.retirementSheetUi(
+            com.qualityspend.shared.display.RetirementSheet.Settings(PERSON_MATT), linked, linked.settings, kotlinx.datetime.YearMonth(2026, 12), zone, hideBalances = true,
+        ) as com.qualityspend.shared.display.RetirementSheetUi.Settings
+        val row = D.settingsWithSuffix(settings, p, now, zone).rows.first()
+        assertEquals("${com.qualityspend.shared.display.HiddenAmounts.TEXT} · synced yesterday", row.value)
+        assertEquals("hidden, synced yesterday", row.spokenValue)
+        val paused = D.settingsWithSuffix(settings, linked.kelly(), now, zone).rows.first()
+        assertTrue(paused.value.endsWith(" · Vanguard needs re-auth"))
+        val typedSettings = com.qualityspend.shared.display.retirementSheetUi(
+            com.qualityspend.shared.display.RetirementSheet.Settings(PERSON_MATT), typed, typed.settings, kotlinx.datetime.YearMonth(2026, 12), zone, hideBalances = false,
+        ) as com.qualityspend.shared.display.RetirementSheetUi.Settings
+        assertEquals(typedSettings, D.settingsWithSuffix(typedSettings, typed.matt(), now, zone), "typed: no suffix")
+    }
+
+    @Test fun `the wizard's total names the one account, or counts them`() {
+        assertNull(D.wizardTotal(typed, emptyList()))
+        assertEquals("From 401(k) ••3318", D.wizardTotal(typed, listOf(ACCOUNT_401K))!!.detail)
+        val two = D.wizardTotal(typed, listOf(ACCOUNT_401K, ACCOUNT_ROTH))!!
+        assertEquals("From 2 accounts", two.detail)
+        assertEquals("$1,007,700.58", two.amount)
+        assertEquals("Balance today, $1,007,700.58, from 2 accounts", two.spoken)
+    }
+
+    @Test fun `link outcomes - a move undoes back to its old person, an untick that typed a balance in links it again`() {
+        val move = linked.withLink(PERSON_MATT, ACCOUNT_IRA, now)!!
+        val o = D.linkOutcome(move.retirement, PERSON_MATT, ACCOUNT_IRA, linked = true, change = move.change)!!
+        assertEquals("IRA ••5521 moved to Matt. Kelly's balance is typed in again.", o.text)
+        assertEquals(com.qualityspend.shared.model.RetirementUndo(PERSON_KELLY, ACCOUNT_IRA), o.undo)
+        val last = linked.withoutLink(PERSON_KELLY, ACCOUNT_IRA, now)!!
+        val untick = D.linkOutcome(last.retirement, PERSON_KELLY, ACCOUNT_IRA, linked = false, change = last.change)!!
+        assertEquals("Kelly's balance is typed in again.", untick.text)
+        assertEquals(com.qualityspend.shared.model.RetirementUndo(PERSON_KELLY, ACCOUNT_IRA), untick.undo)
+        val plain = typed.withLink(PERSON_MATT, ACCOUNT_401K, now)!!
+        assertNull(D.linkOutcome(plain.retirement, PERSON_MATT, ACCOUNT_401K, true, plain.change), "a plain tick says nothing")
+    }
+
+    @Test fun `add person and link - links after create, keeps going past a failure and reports the first`() = kotlinx.coroutines.test.runTest {
+        val b = com.qualityspend.shared.fake.FakeBackend()
+        b.setRetirement(Retirement(typed.settings, listOf(linked.matt()), eligibleAccounts = linked.eligibleAccounts))
+        val draft = data.retirementKelly.copy(name = "Kelly").let {
+            com.qualityspend.shared.model.RetirementPersonDraft(
+                it.name, it.birthMonth, it.salary, balance = Money(41_667_281 + 2_811_500), stopWorkMonth = it.stopWorkMonth,
+                accountIds = listOf(ACCOUNT_IRA, ACCOUNT_401K),
+            )
+        }
+        // ACCOUNT_401K counts for Matt: moving it is the notice, with Undo back to him.
+        val added = (b.retirement.addPersonAndLink(draft) as com.qualityspend.shared.core.ApiResult.Ok).value
+        assertEquals(listOf(ACCOUNT_IRA, ACCOUNT_401K), added.person.accountIds)
+        assertEquals(com.qualityspend.shared.model.RetirementUndo(PERSON_MATT, ACCOUNT_401K), added.notice!!.undo)
+        assertTrue(added.notice!!.text.startsWith("401(k) ••3318 moved to Kelly."))
+
+        // A failing link: the others still go through, the first error is the notice, no Undo.
+        val b2 = com.qualityspend.shared.fake.FakeBackend()
+        b2.setRetirement(Retirement(typed.settings, listOf(data.retirementMatt), eligibleAccounts = typed.eligibleAccounts))
+        val failing = object : com.qualityspend.shared.repo.RetirementRepository by b2.retirement {
+            override suspend fun link(personId: String, accountId: String) =
+                if (accountId == ACCOUNT_IRA) com.qualityspend.shared.core.ApiResult.Err(com.qualityspend.shared.core.AppError.Offline) else b2.retirement.link(personId, accountId)
+        }
+        val partial = (failing.addPersonAndLink(draft) as com.qualityspend.shared.core.ApiResult.Ok).value
+        assertEquals(listOf(ACCOUNT_401K), partial.person.accountIds)
+        assertEquals(com.qualityspend.shared.model.RetirementLinkOutcome(com.qualityspend.shared.core.AppError.Offline.message, null), partial.notice)
     }
 }

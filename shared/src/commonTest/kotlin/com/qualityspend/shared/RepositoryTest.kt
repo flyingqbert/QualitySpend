@@ -539,4 +539,51 @@ class RepositoryTest {
         assertEquals(com.qualityspend.shared.model.RetirementBalanceSource.Typed, repo.person("p1")!!.balanceSource)
         assertEquals(Money(500_00), repo.person("p1")!!.balance)
     }
+
+    @Test fun `ticks run one at a time - a failed first tick rolls back without touching the second`() = test { env ->
+        val settings = com.qualityspend.shared.api.RetirementSettingsDto(700, 500, 2800)
+        val matt = personDto("p1", 0, "Matt", 1_000_00)
+        val accounts = listOf(accountDto("a1", "401(k)", "3318", 612_400_12), accountDto("a3", "IRA", "0912", 300_00))
+        env.server.on("GET /v1/retirement") { ok(json(com.qualityspend.shared.api.RetirementDto(settings, listOf(matt), null, accounts))) }
+        val repo = com.qualityspend.shared.repo.RetirementRepositoryImpl(api = env.api, clock = retirementClock, coordinator = env.coordinator)
+        repo.refresh()
+        val gate = CompletableDeferred<Unit>()
+        env.server.on("PUT /v1/retirement/people/p1/accounts/a1") {
+            gate.await()
+            error(HttpStatusCode.ServiceUnavailable, "internal")
+        }
+        env.server.on("PUT /v1/retirement/people/p1/accounts/a3") {
+            ok(json(com.qualityspend.shared.api.RetirementLinkResultDto(
+                settings, listOf(matt.copy(balanceSource = "linked", accountIds = listOf("a3"), balanceCents = 300_00)), null,
+                accounts.map { if (it.accountId == "a3") it.copy(personId = "p1") else it },
+                com.qualityspend.shared.api.RetirementLinkChangeDto(),
+            )))
+        }
+        val first = async { repo.link("p1", "a1") }
+        val second = async { repo.link("p1", "a3") }
+        repo.retirement.await { it.value!!.person("p1")!!.accountIds == listOf("a1") }
+        gate.complete(Unit)
+        assertIs<ApiResult.Err>(first.await())
+        assertIs<ApiResult.Ok<*>>(second.await())
+        assertEquals(listOf("a3"), repo.person("p1")!!.accountIds, "no phantom a1, and a3 survived the rollback")
+        assertEquals(null, repo.retirement.value.value!!.eligibleAccounts.first { it.accountId == "a1" }.personId)
+    }
+
+    @Test fun `a 409 account_taken says who has it and refetches the plan`() = test { env ->
+        val settings = com.qualityspend.shared.api.RetirementSettingsDto(700, 500, 2800)
+        val people = listOf(personDto("p1", 0, "Matt", 1_000_00), personDto("p2", 1, "Kelly", 2_000_00))
+        var accounts = listOf(accountDto("a1", "401(k)", "3318", 612_400_12))
+        env.server.on("GET /v1/retirement") { ok(json(com.qualityspend.shared.api.RetirementDto(settings, people, null, accounts))) }
+        val repo = com.qualityspend.shared.repo.RetirementRepositoryImpl(api = env.api, clock = retirementClock, coordinator = env.coordinator)
+        repo.refresh()
+        // Kelly's phone linked it a moment ago.
+        accounts = listOf(accountDto("a1", "401(k)", "3318", 612_400_12, personId = "p2"))
+        env.server.on("PUT /v1/retirement/people/p1/accounts/a1") { error(HttpStatusCode.Conflict, "account_taken", "This account was just linked to Kelly.") }
+        val gets = env.server.requests.count { it.url.encodedPath == "/v1/retirement" }
+        val r = repo.link("p1", "a1")
+        assertEquals("This account was just linked to Kelly.", (r as ApiResult.Err).error.message)
+        assertEquals(gets + 1, env.server.requests.count { it.url.encodedPath == "/v1/retirement" })
+        assertEquals("p2", repo.retirement.value.value!!.eligibleAccounts.single().personId)
+        assertEquals(emptyList(), repo.person("p1")!!.accountIds)
+    }
 }

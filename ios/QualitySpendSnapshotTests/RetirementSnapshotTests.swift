@@ -6,13 +6,13 @@ import XCTest
 /// I6: Retirement (Matt and Kelly, Dec 2026 as on the wireframes), its sheets, the Add person wizard and Overview's card.
 @MainActor
 final class RetirementSnapshotTests: XCTestCase {
-    private let data = FakeQualitySpendData(includeReauthExample: false, includeBcuChecking: false, include529Example: false, thisDevice: .ios)
+    private let data = FakeQualitySpendData(includeReauthExample: false, includeBcuChecking: false, include529Example: false, includeRetirementExample: false, thisDevice: .ios)
     private let today = Kotlinx_datetimeYearMonth(year: 2026, month: 12)
     private let zone = Kotlinx_datetimeTimeZone.companion.UTC
     private typealias Local = RetirementUiState.Local
 
     private func plan(_ people: [RetirementPerson]? = nil, before: Int32 = 700, after: Int32 = 500) -> Retirement {
-        Retirement(settings: RetirementSettings(roiBeforeBp: before, roiAfterBp: after, taxRateBp: 2800), people: people ?? data.retirement.people, outlook: nil)
+        Retirement(settings: RetirementSettings(roiBeforeBp: before, roiAfterBp: after, taxRateBp: 2800), people: people ?? data.retirement.people, outlook: nil, eligibleAccounts: [])
     }
 
     private func state(_ r: Retirement? = nil, _ change: (inout Local) -> Void = { _ in }) -> RetirementUiState {

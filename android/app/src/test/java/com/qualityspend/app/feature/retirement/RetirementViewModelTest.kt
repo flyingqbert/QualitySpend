@@ -31,7 +31,8 @@ import kotlin.test.assertTrue
 
 class RetirementViewModelTest : VmTest() {
     private val backend = FakeBackend()
-    private fun vm() = RetirementViewModel(backend.retirement, backend.clock, com.qualityspend.app.feature.common.FakeHideBalances(false), TimeZone.UTC)
+    private fun plaid() = com.qualityspend.app.core.plaid.PlaidLinkController(backend.connectionsRepo, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main))
+    private fun vm() = RetirementViewModel(backend.retirement, backend.clock, com.qualityspend.app.feature.common.FakeHideBalances(false), backend.session, plaid(), TimeZone.UTC)
     private fun person(id: String) = backend.retirement.person(id)!!
     private val settings get() = backend.retirement.retirement.value.value!!.settings
 
@@ -310,7 +311,7 @@ class RetirementViewModelTest : VmTest() {
 
     @Test fun `releasing a slider before anything loaded drops the drag value`() = runVm {
         val repo = NotLoadedRepository()
-        val vm = RetirementViewModel(repo, backend.clock, com.qualityspend.app.feature.common.FakeHideBalances(false), TimeZone.UTC)
+        val vm = RetirementViewModel(repo, backend.clock, com.qualityspend.app.feature.common.FakeHideBalances(false), backend.session, plaid(), TimeZone.UTC)
         collect(vm.state)
         vm.onAction(RetirementAction.DragReturnBefore(900))
         vm.onAction(RetirementAction.ReleaseReturns)

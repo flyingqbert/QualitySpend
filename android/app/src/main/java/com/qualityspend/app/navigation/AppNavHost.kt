@@ -22,6 +22,8 @@ import com.qualityspend.app.feature.family.FamilyRoute as FamilyScreenRoute
 import com.qualityspend.app.feature.detail.TransactionDetailRoute as TransactionDetailScreenRoute
 import com.qualityspend.app.feature.overview.OverviewRoute as OverviewScreenRoute
 import com.qualityspend.app.feature.retirement.RetirementRoute as RetirementScreenRoute
+import com.qualityspend.shared.model.RetirementLinkOutcome
+import com.qualityspend.shared.model.RetirementUndo
 import com.qualityspend.app.feature.retirement.wizard.AddRetirementPersonRoute as AddRetirementPersonScreenRoute
 import com.qualityspend.app.feature.rules.RulesRoute as RulesScreenRoute
 import com.qualityspend.app.feature.split.SplitRoute as SplitScreenRoute
@@ -130,19 +132,38 @@ fun AppNavHost(
         composable<SplitRoute> { SplitScreenRoute(onBack = { navController.popBackStack() }) }
         composable<BudgetEditRoute> { BudgetEditScreenRoute(onBack = { navController.popBackStack() }) }
         composable<RulesRoute> { RulesScreenRoute(onBack = { navController.popBackStack() }) }
-        composable<RetirementRoute> {
+        composable<RetirementRoute> { entry ->
+            // Set by the Add person wizard: what to say once Retirement shows (a failed link, a move with Undo).
+            val noticeText by entry.savedStateHandle.getStateFlow<String?>(NOTICE_TEXT_KEY, null).collectAsState()
+            val notice = noticeText?.let { text ->
+                val undoPerson = entry.savedStateHandle.get<String>(NOTICE_UNDO_PERSON_KEY)
+                val undoAccount = entry.savedStateHandle.get<String>(NOTICE_UNDO_ACCOUNT_KEY)
+                RetirementLinkOutcome(text, if (undoPerson != null && undoAccount != null) RetirementUndo(undoPerson, undoAccount) else null)
+            }
             RetirementScreenRoute(
                 onBack = { navController.popBackStack() },
                 onAddPerson = { navController.navigate(AddRetirementPersonRoute) },
+                notice = notice,
+                onNoticeShown = {
+                    entry.savedStateHandle.remove<String>(NOTICE_UNDO_PERSON_KEY)
+                    entry.savedStateHandle.remove<String>(NOTICE_UNDO_ACCOUNT_KEY)
+                    entry.savedStateHandle[NOTICE_TEXT_KEY] = null
+                },
             )
         }
         composable<AddRetirementPersonRoute> {
             AddRetirementPersonScreenRoute(
                 onClose = { navController.popBackStack() },
                 // Back to Retirement, which shows the new person; from Overview's card, Retirement replaces the wizard.
-                onSaved = {
+                onSaved = { notice ->
                     if (!navController.popBackStack(RetirementRoute, inclusive = false)) {
                         navController.navigate(RetirementRoute) { popUpTo<AddRetirementPersonRoute> { inclusive = true } }
+                    }
+                    if (notice != null) {
+                        val handle = navController.getBackStackEntry<RetirementRoute>().savedStateHandle
+                        handle[NOTICE_UNDO_PERSON_KEY] = notice.undo?.personId
+                        handle[NOTICE_UNDO_ACCOUNT_KEY] = notice.undo?.accountId
+                        handle[NOTICE_TEXT_KEY] = notice.text
                     }
                 },
             )
@@ -171,6 +192,9 @@ fun AppNavHost(
 
 private const val OPEN_CATEGORY_KEY = "openCategoryId"
 private const val OPEN_MONTH_KEY = "openMonth"
+private const val NOTICE_TEXT_KEY = "retirementNotice"
+private const val NOTICE_UNDO_PERSON_KEY = "retirementNoticeUndoPerson"
+private const val NOTICE_UNDO_ACCOUNT_KEY = "retirementNoticeUndoAccount"
 
 /** Back to Overview (always under the pushed screen: it's the start destination), now showing [month]. */
 private fun NavHostController.returnToOverview(month: YearMonth) {

@@ -47,6 +47,7 @@ class AccountsViewModelTest {
         family = backend.family,
         prefs = prefs,
         groupsStore = groups,
+        retirement = backend.retirement,
     )
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -106,6 +107,7 @@ class AccountsViewModelTest {
         family = backend.family,
         prefs = prefs,
         groupsStore = groups,
+        retirement = backend.retirement,
     )
 
     private fun webGroup(vm: AccountsViewModel) =
@@ -429,5 +431,36 @@ class AccountsViewModelTest {
         vm.onAction(AccountsAction.OpenDeleteAccount)
         assertEquals(true, vm.state.value.deleteAccount?.deletesFamilyData)
         assertNull(vm.state.value.deleteAccount?.memberOf)
+    }
+
+    @Test fun `counts toward retirement - the row, the picker, a move with Undo, and Not counted`() = runTest {
+        val b = FakeBackend(com.qualityspend.shared.fake.FakeQualitySpendData(includeRetirementExample = true))
+        b.setRetirement(b.data.retirementLinked)
+        val vm = vm(b)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        val roth = com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_ROTH
+        vm.onAction(AccountsAction.OpenAccountSettings(roth))
+        val row = assertNotNull(vm.state.value.countsToward)
+        assertEquals("Matt", row.subtitle)
+        assertEquals(listOf("Matt", "Kelly", "Not counted"), row.options.map { it.label })
+        vm.onAction(AccountsAction.OpenCountsToward)
+        assertTrue(vm.state.value.countsTowardOpen)
+
+        vm.onAction(AccountsAction.PickCountsToward(com.qualityspend.shared.fake.FakeQualitySpendData.PERSON_KELLY))
+        assertFalse(vm.state.value.countsTowardOpen, "a tap saves and goes back")
+        assertEquals("Kelly", vm.state.value.countsToward!!.subtitle)
+        val message = assertNotNull(vm.state.value.message)
+        assertEquals(com.qualityspend.app.feature.common.UiText.Plain("Roth IRA ••0912 moved to Kelly."), message.text)
+        vm.onAction(AccountsAction.MessageShown)
+        vm.onAction(AccountsAction.Undo(message.undo!!))
+        assertEquals("Matt", vm.state.value.countsToward!!.subtitle)
+
+        vm.onAction(AccountsAction.PickCountsToward(null))
+        assertEquals("No", vm.state.value.countsToward!!.subtitle)
+
+        // Not eligible (the card): no row.
+        vm.onAction(AccountsAction.CloseAccountSettings)
+        vm.onAction(AccountsAction.OpenAccountSettings(com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_BCU))
+        assertNull(vm.state.value.countsToward)
     }
 }

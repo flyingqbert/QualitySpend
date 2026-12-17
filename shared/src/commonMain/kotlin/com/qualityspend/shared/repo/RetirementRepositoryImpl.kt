@@ -24,6 +24,8 @@ import com.qualityspend.shared.model.toCreateRequest
 import com.qualityspend.shared.model.toDomain
 import com.qualityspend.shared.model.toUpdateRequest
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -104,14 +106,21 @@ internal class RetirementRepositoryImpl(
     override suspend fun unlink(personId: String, accountId: String): ApiResult<RetirementLinkChange> =
         changeLink({ it.withoutLink(personId, accountId, clock.now()) }) { api.unlinkRetirementAccount(personId, accountId) }
 
+    /**
+     * Ticks and unticks one at a time: each one's optimistic copy, call and rollback finish before the next starts, so a
+     * failed tick never rolls back over (or under) another one's. After a failure the plan is refetched: someone else may
+     * have linked the account (409 `account_taken`), and a phantom tick never outlives it.
+     */
+    private val linkLock = Mutex()
+
     private suspend fun changeLink(
         optimistic: (Retirement) -> RetirementLinkResult?,
         call: suspend () -> ApiResult<com.qualityspend.shared.api.RetirementLinkResultDto>,
-    ): ApiResult<RetirementLinkChange> {
+    ): ApiResult<RetirementLinkChange> = linkLock.withLock {
         val before = state.value.value
         val mine = before?.let(optimistic)?.retirement
         if (mine != null) state.update { s -> s.copy(value = mine) }
-        return when (val r = call().map { it.toDomain(clock.now()) }) {
+        when (val r = call().map { it.toDomain(clock.now()) }) {
             is ApiResult.Ok -> {
                 state.update { s -> s.copy(value = r.value.retirement) }
                 ApiResult.Ok(r.value.change)
@@ -119,6 +128,7 @@ internal class RetirementRepositoryImpl(
             is ApiResult.Err -> {
                 // Only if nothing newer replaced it.
                 if (mine != null && state.value.value == mine) state.update { s -> s.copy(value = before) }
+                refresh()
                 r
             }
         }

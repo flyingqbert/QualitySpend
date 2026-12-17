@@ -10,7 +10,7 @@ final class FamilyTests: XCTestCase {
     private var runs: [Task<Void, Never>] = []
 
     private func make(family: (FakeQualitySpendData) -> Family = { $0.family }) {
-        let data = FakeQualitySpendData(includeReauthExample: true, includeBcuChecking: false, include529Example: false, thisDevice: .ios)
+        let data = FakeQualitySpendData(includeReauthExample: true, includeBcuChecking: false, include529Example: false, includeRetirementExample: false, thisDevice: .ios)
         backend = FakeBackend(data: data)
         backend.setFamily(f: family(data))
         app = AppContainer.fake(backend: backend)

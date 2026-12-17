@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -34,6 +36,8 @@ import com.qualityspend.app.ui.designsystem.theme.QsTheme
  * then [content]. Sheets save a navigation step: prefer them for pick-one / short forms.
  *
  * [footer] is pinned below the content (e.g. a primary "Save" button).
+ * [snackbar]: a host drawn over the sheet's bottom, for messages about what the sheet just did (a tick's "Roth IRA
+ * ••0912 moved to Matt." with Undo); the app's host sits under the sheet's window and would be covered.
  */
 @Composable
 fun QsBottomSheet(
@@ -45,6 +49,7 @@ fun QsBottomSheet(
     footer: (@Composable ColumnScope.() -> Unit)? = null,
     /** Previews / Paparazzi: render the sheet's content inline (no window) from the same call. */
     inline: Boolean = false,
+    snackbar: SnackbarHostState? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (inline) {
@@ -65,7 +70,17 @@ fun QsBottomSheet(
             Box(Modifier.padding(top = 8.dp, bottom = 4.dp).size(width = 36.dp, height = 4.dp).clip(QsTheme.shapes.pill).background(c.hairline))
         },
     ) {
-        QsSheetContent(title = title, onClose = onDismiss, subtitle = subtitle, footer = footer, content = content)
+        if (snackbar == null) {
+            QsSheetContent(title = title, onClose = onDismiss, subtitle = subtitle, footer = footer, content = content)
+        } else {
+            Box {
+                QsSheetContent(title = title, onClose = onDismiss, subtitle = subtitle, footer = footer, content = content)
+                // The screen's pinned bars are under the sheet: no clearance here.
+                CompositionLocalProvider(LocalSnackbarClearance provides remember { SnackbarClearance() }) {
+                    QsSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+                }
+            }
+        }
     }
 }
 

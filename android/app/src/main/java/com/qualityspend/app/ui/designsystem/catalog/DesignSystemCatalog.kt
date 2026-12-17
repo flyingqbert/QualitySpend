@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import com.qualityspend.app.ui.designsystem.components.IconTile
+import com.qualityspend.app.ui.designsystem.components.QsCheckboxRow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.qualityspend.app.ui.designsystem.components.BottomBarItem
@@ -282,6 +283,21 @@ fun CatalogAmountRows() {
         NavigationRow("Xcel Energy", {}, subtitle = "Dec 16–19 · Monthly", amount = "about $84")
         QsDivider()
         NavigationRow("Little Sprouts Daycare", {}, subtitle = "Tomorrow · Weekly", amount = "$310.00")
+    }
+}
+
+/**
+ * QsCheckboxRow(amount, inCard): the Balance sheet's accounts (Retirement). The amount trails, tabular ink; under the
+ * description at 1.5×. Without onCheckedChange: a read-only row with no box (a family member's view).
+ */
+@Composable
+fun CatalogCheckboxAmountRows() {
+    QsListCard {
+        QsCheckboxRow("401(k) ••3318", checked = true, onCheckedChange = {}, description = "Fidelity · synced 3 hours ago", amount = "$612,400.12", inCard = true)
+        QsDivider()
+        QsCheckboxRow("IRA ••5521", checked = false, onCheckedChange = {}, description = "Vanguard · counted for Kelly", amount = "$416,672.81", inCard = true)
+        QsDivider()
+        QsCheckboxRow("Roth IRA ••0912", checked = true, onCheckedChange = null, description = "Vanguard · balance as of Nov 27", amount = "$395,300.46", inCard = true)
     }
 }
 

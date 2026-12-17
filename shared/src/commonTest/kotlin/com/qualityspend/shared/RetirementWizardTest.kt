@@ -162,4 +162,39 @@ class RetirementWizardTest {
         assertNull(RetirementDisplay.withdrawalFix(kelly.copy(withdrawalAge = 62), today))
         assertNotNull(fix.text)
     }
+
+    @Test fun `ticked accounts replace the typed balance, and the view offers them to the owner`() {
+        val data = FakeQualitySpendData()
+        val r = data.retirement
+        val accounts = r.eligibleAccounts
+        var a = RetirementWizardAnswers().run(NameText("Kelly"), PickBirth(YearMonth(1981, 7)), Next, PayChange(kellyPay), Next, Next)
+        assertEquals(RetirementWizardStep.Balance, a.step, "nothing typed or ticked: stays")
+        a = a.run(RetirementWizardAction.ToggleAccount(FakeQualitySpendData.ACCOUNT_401K), RetirementWizardAction.ToggleAccount(FakeQualitySpendData.ACCOUNT_ROTH))
+        assertNull(a.balanceError)
+        assertEquals(Money(100_770_058), RetirementWizard.tickedTotal(a, accounts))
+        // Worked out from the plan as it is now: a sync mid-wizard moves the total.
+        assertEquals(Money(41_667_281 + 39_530_046), RetirementWizard.tickedTotal(a, accounts.map { if (it.accountId == FakeQualitySpendData.ACCOUNT_401K) it.copy(balance = Money(41_667_281)) else it }))
+        val view = com.qualityspend.shared.display.retirementWizardView(a, r.settings, today, r, canLink = true, now = data.now, zone = kotlinx.datetime.TimeZone.UTC)
+        val balance = view.content as com.qualityspend.shared.display.RetirementWizardContent.Balance
+        assertTrue(balance.accountsFirst)
+        assertEquals("Tick the accounts to sync, or type the total.", balance.body)
+        assertEquals(listOf(true, true, false), balance.sections.first().rows.map { it.checked })
+        assertEquals("$1,007,700.58", balance.total!!.amount)
+        // A member (or no accounts) gets today's step.
+        val member = com.qualityspend.shared.display.retirementWizardView(a, r.settings, today, r, canLink = false, now = data.now, zone = kotlinx.datetime.TimeZone.UTC)
+        assertFalse((member.content as com.qualityspend.shared.display.RetirementWizardContent.Balance).accountsFirst)
+
+        a = a.run(Next, PickStop(YearMonth(2037, 7)), Next, SetYears(40), Next)
+        val draft = assertNotNull(RetirementWizard.readyToSave(a, today, accounts))
+        assertEquals(Money(100_770_058), draft.balance)
+        assertEquals(listOf(FakeQualitySpendData.ACCOUNT_401K, FakeQualitySpendData.ACCOUNT_ROTH), draft.accountIds)
+        val review = com.qualityspend.shared.display.retirementWizardView(a, r.settings, today, r, canLink = true, now = data.now, zone = kotlinx.datetime.TimeZone.UTC)
+        val row = (review.content as com.qualityspend.shared.display.RetirementWizardContent.Review).rows.first { it.step == RetirementWizardStep.Balance }
+        assertEquals("$1,007,700.58 · synced from 2 accounts", row.value)
+
+        // Unticking both brings the typed field back (and its check).
+        val back = a.run(GoTo(RetirementWizardStep.Balance))
+            .run(RetirementWizardAction.ToggleAccount(FakeQualitySpendData.ACCOUNT_401K), RetirementWizardAction.ToggleAccount(FakeQualitySpendData.ACCOUNT_ROTH), Next)
+        assertEquals(RetirementInput.AMOUNT_PROBLEM, back.balanceError)
+    }
 }

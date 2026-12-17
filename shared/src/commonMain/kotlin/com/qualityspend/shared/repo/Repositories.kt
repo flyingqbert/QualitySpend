@@ -394,6 +394,35 @@ interface RetirementRepository {
 }
 
 /**
+ * The Add person wizard's Save (design/retirement-balances §3.3): [RetirementRepository.addPerson] with the ticked, clamped sum, then one
+ * [RetirementRepository.link] per `draft.accountIds`. Failure policy: a failed create is the error; a failed link doesn't stop the others,
+ * the person stays typed at the ticked sum (the Balance sheet can retry), and the first failure's message is the
+ * notice. Otherwise the notice is the last move's snackbar ("IRA ••5521 moved to Kelly. Matt's balance is typed in
+ * again.") with its Undo.
+ * An extension, not a member: a decorator (`by repo`) that overrides `addPerson`/`link` is still the one called.
+ */
+suspend fun RetirementRepository.addPersonAndLink(
+    draft: com.qualityspend.shared.model.RetirementPersonDraft,
+): ApiResult<com.qualityspend.shared.model.RetirementAdded> {
+    val created = when (val r = addPerson(draft)) {
+        is ApiResult.Ok -> r.value
+        is ApiResult.Err -> return r
+    }
+    var failed: AppError? = null
+    var moved: com.qualityspend.shared.model.RetirementLinkOutcome? = null
+    for (accountId in draft.accountIds) {
+        when (val r = link(created.id, accountId)) {
+            is ApiResult.Err -> if (failed == null) failed = r.error
+            is ApiResult.Ok -> retirement.value.value?.let { after ->
+                com.qualityspend.shared.display.RetirementBalanceDisplay.linkOutcome(after, created.id, accountId, true, r.value)
+            }?.let { moved = it }
+        }
+    }
+    val notice = failed?.let { com.qualityspend.shared.model.RetirementLinkOutcome(it.message, null) } ?: moved
+    return ApiResult.Ok(com.qualityspend.shared.model.RetirementAdded(person(created.id) ?: created, notice))
+}
+
+/**
  * Family: who shares this data (`GET /v1/family`). Gate screens on `family.capabilities` / `me.role.capabilities`.
  * Joining or leaving swaps the whole data set, so on success every repository cache is dropped (like sign-out, without
  * [SessionEvent.SignedOut]) and `SessionRepository.me` is reloaded; the app then goes back to Overview, which reloads.

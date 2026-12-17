@@ -5,6 +5,7 @@ import com.qualityspend.shared.display.shownAccountCount
 import com.qualityspend.shared.display.accountGroups
 import com.qualityspend.app.feature.common.UiMessage
 import androidx.compose.runtime.Immutable
+import com.qualityspend.shared.display.RetirementCountsToward
 import com.qualityspend.app.core.plaid.LinkTarget
 import com.qualityspend.app.core.plaid.PendingPlaidLink
 import com.qualityspend.app.ui.designsystem.components.ConnectionState
@@ -125,6 +126,13 @@ data class AccountsUiState(
     val accountSettingsForm: AccountSettingsForm? = null,
     /** The open account settings sheet, built from [accountSettingsForm] and the account. */
     val accountSettings: AccountSettingsModel? = null,
+    /**
+     * The open account's "Counts toward retirement" row and picker (design/retirement-balances §3.5): only for accounts
+     * that can count and while Retirement has someone. From `RetirementRepository` (cached for Overview).
+     */
+    val countsToward: RetirementCountsToward? = null,
+    /** Screen-local: the Counts toward retirement picker replaces the account settings sheet. */
+    val countsTowardOpen: Boolean = false,
     /** Family capabilities (`FamilyCapabilities.of(me)`; all off while `me` loads): Link, Fix connection. */
     val canManageBanks: Boolean = true,
     /** Manage Plaid accounts (show/hide) and each account's settings sheet. */
@@ -200,6 +208,13 @@ sealed interface AccountsAction {
     /** Tap an account row: its settings sheet. */
     data class OpenAccountSettings(val accountId: String) : AccountsAction
     data object CloseAccountSettings : AccountsAction
+    /** "Counts toward retirement": the pick-one sheet (owner only). */
+    data object OpenCountsToward : AccountsAction
+    data object CloseCountsToward : AccountsAction
+    /** A person ([personId]) or "Not counted" (null): saves and goes back to the account settings sheet. */
+    data class PickCountsToward(val personId: String?) : AccountsAction
+    /** The snackbar's Undo after a pick that moved the account or typed a balance in again. */
+    data class Undo(val token: Any) : AccountsAction
     /** Accounts › Settings "Hide balances" switch (this device). */
     data class SetHideBalances(val hide: Boolean) : AccountsAction
     /** A group's Eye: peek for [millis] (accessibility-scaled), or mask it if it's the one showing. */

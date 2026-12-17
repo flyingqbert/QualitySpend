@@ -31,7 +31,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qualityspend.app.R
 import com.qualityspend.shared.display.RetirementWizardContent
 import com.qualityspend.app.feature.common.MessageEffect
+import com.qualityspend.app.feature.retirement.RetirementAccountSections
 import com.qualityspend.app.feature.retirement.RetirementBalanceField
+import com.qualityspend.app.feature.retirement.RetirementTotalCard
+import com.qualityspend.shared.display.RetirementBalanceDisplay
+import com.qualityspend.shared.model.RetirementLinkOutcome
 import com.qualityspend.app.feature.retirement.RetirementBirthField
 import com.qualityspend.app.feature.retirement.RetirementNameField
 import com.qualityspend.app.feature.retirement.RetirementPayFields
@@ -66,10 +70,11 @@ import org.koin.compose.viewmodel.koinViewModel
  * [onSaved] returns to Retirement once the person is created.
  */
 @Composable
-fun AddRetirementPersonRoute(onClose: () -> Unit, onSaved: () -> Unit, vm: AddRetirementPersonViewModel = koinViewModel()) {
+fun AddRetirementPersonRoute(onClose: () -> Unit, onSaved: (notice: RetirementLinkOutcome?) -> Unit, vm: AddRetirementPersonViewModel = koinViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     MessageEffect(state.message, onShown = vm::onMessageShown)
-    LaunchedEffect(state.done) { if (state.done) onSaved() }
+    // Retirement shows the notice once it's on screen (this screen is gone by then).
+    LaunchedEffect(state.done) { if (state.done) onSaved(state.notice) }
     // System back goes a step back; on step 1 it leaves (the default).
     BackHandler(enabled = !state.closes) { vm.onAction(RetirementWizardAction.Back) }
     AddRetirementPersonScreen(state, onAction = { action ->
@@ -152,7 +157,26 @@ private fun ColumnScope.StepContent(content: RetirementWizardContent, onAction: 
 
         is RetirementWizardContent.Pay -> RetirementPayFields(content.form, content.summary, { onAction(RetirementWizardAction.PayChange(it)) })
 
-        is RetirementWizardContent.Balance -> {
+        is RetirementWizardContent.Balance -> if (content.accountsFirst) {
+            // The owner with accounts to offer (plan §3.3): the accounts first, keyboard down; any tick swaps the field
+            // for the read-only total.
+            Text(content.body.orEmpty(), style = QsTheme.type.body, color = c.muted)
+            RetirementAccountSections(content.sections) { accountId, _ -> onAction(RetirementWizardAction.ToggleAccount(accountId)) }
+            val total = content.total
+            if (total != null) {
+                RetirementTotalCard(total)
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FieldLabel(RetirementBalanceDisplay.OR_TYPE_LABEL)
+                    RetirementBalanceField(
+                        content.text,
+                        { onAction(RetirementWizardAction.BalanceText(it)) },
+                        content.error,
+                        onDone = { onAction(RetirementWizardAction.Next) },
+                    )
+                }
+            }
+        } else {
             Text(stringResource(R.string.retirement_wizard_balance_help), style = QsTheme.type.body, color = c.muted)
             // Fewest taps: the keypad is up as soon as the step opens.
             RetirementBalanceField(

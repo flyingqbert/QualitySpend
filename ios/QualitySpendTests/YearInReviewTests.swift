@@ -9,7 +9,7 @@ final class YearInReviewTests: XCTestCase {
     private var app: AppContainer!
 
     override func setUp() async throws {
-        backend = FakeBackend(data: FakeQualitySpendData(includeReauthExample: true, includeBcuChecking: false, include529Example: false, thisDevice: .ios))
+        backend = FakeBackend(data: FakeQualitySpendData(includeReauthExample: true, includeBcuChecking: false, include529Example: false, includeRetirementExample: false, thisDevice: .ios))
         app = AppContainer.fake(backend: backend)
     }
 

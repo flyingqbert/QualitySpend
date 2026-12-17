@@ -35,7 +35,7 @@ class AccountsHideBalancesTest : VmTest() {
         connections = backend.connectionsRepo, session = backend.session, rules = backend.rulesRepo, categories = backend.categories,
         signOut = {}, deleteAccount = { com.qualityspend.shared.core.ApiResult.Ok(Unit) },
         plaid = PlaidLinkController(backend.connectionsRepo, CoroutineScope(Dispatchers.Main)),
-        clock = backend.clock, goals = backend.goals, family = backend.family, prefs = prefs, groupsStore = groups,
+        clock = backend.clock, goals = backend.goals, family = backend.family, prefs = prefs, groupsStore = groups, retirement = backend.retirement,
     )
 
     private fun TestScope.started() = vm().also { collect(it.state) }

@@ -12,7 +12,7 @@ final class UpcomingTests: XCTestCase {
     private let xcel = FakeUpcoming.shared.XCEL
 
     override func setUp() async throws {
-        backend = FakeBackend(data: FakeQualitySpendData(includeReauthExample: false, includeBcuChecking: false, include529Example: false, thisDevice: .ios))
+        backend = FakeBackend(data: FakeQualitySpendData(includeReauthExample: false, includeBcuChecking: false, include529Example: false, includeRetirementExample: false, thisDevice: .ios))
         app = AppContainer.fake(backend: backend)
     }
 

@@ -59,6 +59,11 @@ class FakeQualitySpendData(
      */
     val include529Example: Boolean = false,
     /**
+     * Adds a Vanguard connection holding [ACCOUNT_ROTH] ("Roth IRA ••0912") and [ACCOUNT_IRA] ("IRA ••5521"), the
+     * retirement accounts in [retirementAccounts], so Accounts › account settings shows "Counts toward retirement".
+     */
+    val includeRetirementExample: Boolean = false,
+    /**
      * The platform this app runs on: Android (the default) makes the Pixel 9 "This device"; iOS makes the iPhone it
      * (and the Pixel the one seen 3 hours ago), so iOS previews and snapshots read right.
      */
@@ -119,8 +124,20 @@ class FakeQualitySpendData(
         historyPending = false,
         accounts = listOf(kids529, sam529),
     )
+    val vanguard = Connection(
+        id = ITEM_VANGUARD,
+        institutionName = "Vanguard",
+        status = ConnectionStatus.Connected,
+        lastSyncedAt = now - 3.hours,
+        historyPending = false,
+        accounts = listOf(
+            Account(ACCOUNT_ROTH, "Roth IRA", "0912", "investment", "roth", balance = Money(39_530_046)),
+            Account(ACCOUNT_IRA, "IRA", "5521", "investment", "ira", balance = Money(41_667_281)),
+        ),
+    )
     val connections: List<Connection> =
-        (if (includeReauthExample) listOf(bcu, sampleBank) else listOf(bcu)) + (if (include529Example) listOf(plans529) else emptyList())
+        (if (includeReauthExample) listOf(bcu, sampleBank) else listOf(bcu)) + (if (include529Example) listOf(plans529) else emptyList()) +
+            (if (includeRetirementExample) listOf(vanguard) else emptyList())
 
     // ---------- Transactions ----------
     private fun txn(
@@ -274,7 +291,7 @@ class FakeQualitySpendData(
                 retirementKelly.copy(
                     balanceSource = RetirementBalanceSource.Paused, balanceUpdatedAt = Instant.parse("2026-11-20T15:00:00Z"),
                     growsFrom = Instant.parse("2026-11-20T15:00:00Z"),
-                    paused = RetirementPaused(RetirementPauseReason.Reauth, ACCOUNT_IRA, "item-vanguard", "Vanguard", "IRA ••5521"),
+                    paused = RetirementPaused(RetirementPauseReason.Reauth, ACCOUNT_IRA, ITEM_VANGUARD, "Vanguard", "IRA ••5521"),
                     accountIds = listOf(ACCOUNT_IRA),
                 ),
             ),
@@ -333,6 +350,7 @@ class FakeQualitySpendData(
         const val ACCOUNT_BCU = "acc-bcu-4417"
         const val ACCOUNT_SAMPLE = "acc-sample-0000"
         const val ITEM_529 = "item-529"
+        const val ITEM_VANGUARD = "item-vanguard"
         /** Fake banks' logo URLs (BCU, Sample bank; the 529 plans have none). Snapshot tests preload placeholder monograms. */
         const val LOGO_BCU = "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60"
         const val LOGO_SAMPLE = "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57"

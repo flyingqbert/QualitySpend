@@ -10,7 +10,7 @@ final class AccountsTests: XCTestCase {
     private var runs: [Task<Void, Never>] = []
 
     private func model(reauth: Bool = true, checking: Bool = false, plans529: Bool = false) async throws -> AccountsModel {
-        let backend = FakeBackend(data: FakeQualitySpendData(includeReauthExample: reauth, includeBcuChecking: checking, include529Example: plans529, thisDevice: .ios))
+        let backend = FakeBackend(data: FakeQualitySpendData(includeReauthExample: reauth, includeBcuChecking: checking, include529Example: plans529, includeRetirementExample: false, thisDevice: .ios))
         self.backend = backend
         app = AppContainer.fake(backend: backend)
         let m = AccountsModel(app: app)

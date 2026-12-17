@@ -619,7 +619,13 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   and `RetirementPayForm` (typed pay fields → `validate()` with an error sentence per field, `values()` → `RetirementPay`; `withSalary` … `withPension` type into one field and clear its error).
 - Retirement sheets (`display/RetirementSheets.kt`): `retirementSheetUi(...)` → what each open sheet draws, person settings
   included; draft edits `withName` / `withBirth` / `withStop` / `withWithdrawalAge` / `withYears`. Add person
-  (`display/RetirementWizardDisplay.kt`): `retirementWizardView(answers, settings, today)` → the step's title, content and button.
+  (`display/RetirementWizardDisplay.kt`): `retirementWizardView(answers, settings, today)` → the step's title, content and button;
+  `retirementWizardView(answers, settings, today, retirement, canLink, now, zone)` also offers the plan's accounts on the
+  balance step to the owner (`Balance.accountsFirst`, `body`, `sections`, `total` once any is ticked) and words the review's
+  balance "$1,007,700.58 · synced from 2 accounts". `RetirementWizardAction.ToggleAccount(accountId)` ticks one
+  (`answers.accountIds`); while any is ticked the balance is `RetirementWizard.tickedTotal(answers, accounts)` (clamped sum),
+  worked out from the plan's `eligibleAccounts` each time the view or the draft is built (never stored, so a sync
+  mid-wizard can't stale it): `draft(a, today, accounts)` / `readyToSave(a, today, accounts)`.
 - Retirement balances from Plaid (`display/RetirementBalanceDisplay.kt`): `sheet(retirement, personId, canEdit, ownerName,
   now, zone)` → the Balance sheet per state (title, subtitle "Updated Nov 3, 2026" / "Synced 3 hours ago" / "Balance as of
   Dec 16" / "Last synced Dec 9", `order` FieldFirst or AccountsFirst (released people), `focusField` (keyboard up only for
@@ -627,9 +633,14 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   "Ask {Owner} to fix it in Accounts." for members; else one InfoNote sentence), field label and helper, Linked `total`,
   account `sections` (rows with title "{label} ••{mask}", subtitle "{Bank} · synced 3 hours ago" / "· balance as of Dec 16" /
   "· counted for Kelly" / "· needs re-auth" / "· hidden in Accounts", amount as reported (a real minus), TalkBack, "Move to
-  {Name}" action), helper, Save). Editors show real amounts. Also `caption` (person card; `isReauth` → ConnectionStatusText),
-  `settingsSuffix`, `cardDescription` (TalkBack, masked like the other Retirement amounts), `snackbar(after, personId,
-  accountId, change)`, `releasedNote`, `wizardReview` / `wizardSections` / `tickedTotal` (clamped like the server),
+  {Name}" action), helper, Save; a released person's field reads "Or type it in"). Editors show real amounts. Also `caption`
+  (person card; `isReauth` → ConnectionStatusText), `settingsSuffix` / `settingsWithSuffix(settingsUi, person, now, zone)`
+  (person settings' Balance today row: "$1,007,700.58 · synced 3 hours ago", the amount masked like the card),
+  `wizardTotal`, `cardDescription` (TalkBack, masked like the other Retirement amounts), `snackbar(after, personId,
+  accountId, change)`, `linkOutcome(after, personId, accountId, linked, change)` → `RetirementLinkOutcome(text, undo:
+  RetirementUndo?)` (the snackbar and its Undo for a tick, untick or Accounts' pick: a move undoes to `movedFrom`, an untick
+  that typed the person in again relinks it; Undo is `link(undo.personId, undo.accountId)`, skipped if that person is
+  gone), `releasedNote`, `wizardReview` / `wizardSections` / `tickedTotal` (clamped like the server),
   `countsToward(retirement, accountId, canEdit)` (Accounts' "Counts toward retirement" row and picker: plain names + "Not
   counted"). Dates: `relative` / `syncedText` ("Balance as of" only when the date is Plaid's; never colored).
 - Upcoming (`UpcomingDisplay`; web port `upcomingWords.ts` against `web/test/golden/upcoming.json` +
@@ -947,11 +958,16 @@ Nov 20, Sam's invite (`INVITE_SAM`) "Expires in 6 days"; every fake invite's cod
 newer replaced it; Undo = `updatePerson(id, snapshot.toDraft())`), `setBalance(id, balance)` (always sent, so "updated" moves),
 `addPerson(draft)` (on `Ok`; a third fails locally "Two people max."), `deletePerson(id)` (optimistic, restored on failure),
 `link(personId, accountId)` / `unlink(personId, accountId)` (owner only; optimistic with `Retirement.withLink` /
-`withoutLink`, which work the tick, the move and the totals out like the server; rolled back on failure; the server's plan
-replaces the cache on success; return `RetirementLinkChange(movedFrom, releasedPersonId)` for the snackbar and Undo:
-Undo of a move is `link(movedFrom, accountId)`, of a tick `unlink`). `setBalance` on a Linked person fails locally with
+`withoutLink`, which work the tick, the move and the totals out like the server; serialized by a Mutex, so a tick's
+optimistic copy, call and rollback finish before the next starts; on failure rolled back and the plan refetched, offline
+too (409 `account_taken` then shows who has it); the server's plan replaces the cache on success; return
+`RetirementLinkChange(movedFrom, releasedPersonId)` for `RetirementBalanceDisplay.linkOutcome`). `setBalance` on a Linked person fails locally with
 "This balance syncs from linked accounts." (`AppError.Validation`; the server's 409 `balance_linked`). The wizard's
-`RetirementPersonDraft.accountIds` is client-only: create with the ticked, clamped sum, then one `link` per account.
+`RetirementPersonDraft.accountIds` is client-only: the extension `RetirementRepository.addPersonAndLink(draft)` creates
+with the ticked, clamped sum, then one `link` per account → `RetirementAdded(person, notice: RetirementLinkOutcome?)`.
+Failure policy: a failed create is the `Err`; a failed link doesn't stop the rest, the person stays typed at the ticked
+sum, and the first failure's message is the notice (no Undo); else the notice is the last move's outcome. The app shows
+the notice on Retirement after the wizard closes (Android: a nav result on Retirement's back-stack entry).
 Validation is `RetirementMath.problem(...)`, shared with the server. The math (`RetirementMath`, a port of the reference calc.js
 that reproduces Matt's sheet to the cent) runs on device: `project(person, settings, today)`, `household(...)` (both income
 views, `fullFrom` = when everyone draws, Together sums), `series(...)` / `chart(...)`, `yearlyContribution(...)` (also for

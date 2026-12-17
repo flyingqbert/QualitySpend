@@ -19,6 +19,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.SnackbarHostState
+import com.qualityspend.app.core.plaid.rememberPlaidLinkLauncher
+import com.qualityspend.app.navigation.LocalSnackbarHostState
+import com.qualityspend.shared.display.RetirementSheetUi
+import com.qualityspend.shared.model.RetirementLinkOutcome
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,16 +75,42 @@ import org.koin.compose.viewmodel.koinViewModel
 // ---- Route (stateful): VM, snackbar with Undo, navigation lambdas ----
 
 @Composable
-fun RetirementRoute(onBack: () -> Unit, onAddPerson: () -> Unit, vm: RetirementViewModel = koinViewModel()) {
+fun RetirementRoute(
+    onBack: () -> Unit,
+    onAddPerson: () -> Unit,
+    /** From the Add person wizard: said once here (a failed link, a move with Undo), then [onNoticeShown] clears it. */
+    notice: RetirementLinkOutcome? = null,
+    onNoticeShown: () -> Unit = {},
+    vm: RetirementViewModel = koinViewModel(),
+) {
     val state by vm.state.collectAsStateWithLifecycle()
-    MessageEffect(
-        state.message,
-        onShown = { vm.onAction(RetirementAction.MessageShown) },
-        onUndo = { vm.onAction(RetirementAction.Undo(it)) },
-    )
+    LaunchedEffect(notice) {
+        notice?.let {
+            vm.onAction(RetirementAction.ShowNotice(it))
+            onNoticeShown()
+        }
+    }
+    // A tick's snackbar (with Undo) shows over the Balance sheet; the app's host is under the sheet's window.
+    val sheetSnackbar = remember { SnackbarHostState() }
+    val host = if (state.sheet is RetirementSheetUi.Balance) sheetSnackbar else LocalSnackbarHostState.current
+    CompositionLocalProvider(LocalSnackbarHostState provides host) {
+        MessageEffect(
+            state.message,
+            onShown = { vm.onAction(RetirementAction.MessageShown) },
+            onUndo = { vm.onAction(RetirementAction.Undo(it)) },
+        )
+    }
+    // Fix from a paused Balance sheet: Plaid's update mode, as on Accounts.
+    val openPlaid = rememberPlaidLinkLauncher { vm.onAction(RetirementAction.PlaidFinished(it)) }
+    LaunchedEffect(state.pendingPlaidLink) {
+        state.pendingPlaidLink?.let {
+            vm.onAction(RetirementAction.PlaidLaunched)
+            openPlaid(it.linkToken)
+        }
+    }
     RetirementScreen(state, onBack = onBack, onAction = { action ->
         if (action == RetirementAction.AddPerson) onAddPerson() else vm.onAction(action)
-    })
+    }, sheetSnackbar = sheetSnackbar)
 }
 
 // ---- Screen (stateless) ----
@@ -88,7 +121,14 @@ fun RetirementRoute(onBack: () -> Unit, onAddPerson: () -> Unit, vm: RetirementV
  * right after the title ([traversalIndex]).
  */
 @Composable
-fun RetirementScreen(state: RetirementUiState, onBack: () -> Unit, onAction: (RetirementAction) -> Unit, modifier: Modifier = Modifier, sheetsInline: Boolean = false) {
+fun RetirementScreen(
+    state: RetirementUiState,
+    onBack: () -> Unit,
+    onAction: (RetirementAction) -> Unit,
+    modifier: Modifier = Modifier,
+    sheetsInline: Boolean = false,
+    sheetSnackbar: SnackbarHostState? = null,
+) {
     // Hide balances: a peek ends when this screen stops (background, rotation, navigating on).
     val peekMillis = rememberAmountPeek { onAction(RetirementAction.MaskAll) }
     val peek = { group: RetirementPeek -> onAction(RetirementAction.TogglePeek(group, peekMillis)) }
@@ -142,7 +182,7 @@ fun RetirementScreen(state: RetirementUiState, onBack: () -> Unit, onAction: (Re
         }
     }
     if (!sheetsInline) {
-        state.sheet?.let { RetirementSheetContent(it, onAction) }
+        state.sheet?.let { RetirementSheetContent(it, onAction, balance = state.balance, fixPreparing = state.fixPreparing, snackbar = sheetSnackbar) }
         state.confirmDelete?.let { RetirementDeleteDialog(it, onAction) }
     }
 }

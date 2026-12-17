@@ -86,6 +86,18 @@ data class RetirementLinkChange(
     val releasedPersonId: String? = null,
 )
 
+/** Undo after a link change: count [accountId] for [personId] again (a link; never restores an older typed balance, plan Q7). */
+data class RetirementUndo(val personId: String, val accountId: String)
+
+/** What a tick, untick or "Counts toward retirement" pick says: the snackbar's [text] and its Undo (null: none). */
+data class RetirementLinkOutcome(val text: String, val undo: RetirementUndo?)
+
+/**
+ * A person created with accounts ticked (the wizard): [person] as the plan now has them, and what to say on Retirement
+ * afterwards: the first failed link's message (the person stays typed at the ticked sum), else a move's snackbar.
+ */
+data class RetirementAdded(val person: RetirementPerson, val notice: RetirementLinkOutcome?)
+
 /** A link or unlink's result: the whole plan as the server now has it, and what changed. */
 data class RetirementLinkResult(val retirement: Retirement, val change: RetirementLinkChange)
 

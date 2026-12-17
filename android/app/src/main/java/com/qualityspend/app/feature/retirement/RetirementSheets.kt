@@ -17,6 +17,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.qualityspend.app.R
+import androidx.compose.material3.SnackbarHostState
+import com.qualityspend.shared.display.RetirementBalanceSheet
 import com.qualityspend.shared.display.RetirementDeleteText
 import com.qualityspend.shared.display.RetirementSheetUi
 import com.qualityspend.app.feature.common.FeatureSheet
@@ -34,23 +36,19 @@ import com.qualityspend.app.ui.designsystem.theme.QsTheme
  * previews and Paparazzi.
  */
 @Composable
-fun RetirementSheetContent(sheet: RetirementSheetUi, onAction: (RetirementAction) -> Unit, asSheet: Boolean = true) {
+fun RetirementSheetContent(
+    sheet: RetirementSheetUi,
+    onAction: (RetirementAction) -> Unit,
+    asSheet: Boolean = true,
+    /** The Balance sheet's linked-accounts model ([RetirementUiState.balance]). */
+    balance: RetirementBalanceSheet? = null,
+    fixPreparing: Boolean = false,
+    /** Messages about a tick show over the Balance sheet. */
+    snackbar: SnackbarHostState? = null,
+) {
     val close = { onAction(RetirementAction.CloseSheet) }
     when (sheet) {
-        is RetirementSheetUi.Balance -> FeatureSheet(
-            title = sheet.title,
-            subtitle = sheet.subtitle,
-            onDismiss = close,
-            asSheet = asSheet,
-            footer = { SaveButton { onAction(RetirementAction.SaveBalance) } },
-        ) {
-            Text(stringResource(R.string.retirement_balance_label), style = QsTheme.type.caption, color = QsTheme.colors.muted)
-            // Fewest taps: the keypad is up as soon as the sheet opens.
-            RetirementBalanceField(
-                sheet.text, { onAction(RetirementAction.BalanceText(it)) }, sheet.error,
-                onDone = { onAction(RetirementAction.SaveBalance) }, showFocused = !asSheet, autoFocus = asSheet,
-            )
-        }
+        is RetirementSheetUi.Balance -> RetirementBalanceSheetContent(sheet, balance, onAction, asSheet, fixPreparing, snackbar)
 
         is RetirementSheetUi.Settings -> FeatureSheet(title = sheet.title, onDismiss = close, asSheet = asSheet) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {

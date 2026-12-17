@@ -6,6 +6,8 @@ import com.qualityspend.shared.model.Retirement
 import com.qualityspend.shared.model.RetirementAccount
 import com.qualityspend.shared.model.RetirementBalanceSource
 import com.qualityspend.shared.model.RetirementLinkChange
+import com.qualityspend.shared.model.RetirementLinkOutcome
+import com.qualityspend.shared.model.RetirementUndo
 import com.qualityspend.shared.model.RetirementMath
 import com.qualityspend.shared.model.RetirementPauseReason
 import com.qualityspend.shared.model.RetirementPaused
@@ -108,6 +110,8 @@ data class RetirementCountsOption(val personId: String?, val label: String, val 
 object RetirementBalanceDisplay {
     const val TYPED_FIELD_LABEL = "All retirement accounts, today"
     const val PAUSED_FIELD_LABEL = "Balance until it syncs again"
+    /** The field under the accounts (a released person: accounts first; mockups G and S). */
+    const val OR_TYPE_LABEL = "Or type it in"
     const val SYNC_HEADER = "Sync from your accounts"
     const val SYNCED_HEADER = "Synced accounts"
     const val UNMARKED_HEADER = "Not marked as retirement"
@@ -289,15 +293,16 @@ object RetirementBalanceDisplay {
             RetirementBalanceSource.Typed -> {
                 val released = p.released != null
                 val showAccounts = canEdit && offers
+                val accountsFirst = released && showAccounts
                 RetirementBalanceSheet(
                     title = title,
                     subtitle = "Updated ${RetirementDisplay.balanceUpdatedText(p, zone)}",
                     source = p.balanceSource,
-                    order = if (released && showAccounts) RetirementBalanceOrder.AccountsFirst else RetirementBalanceOrder.FieldFirst,
-                    focusField = !(released && showAccounts),
+                    order = if (accountsFirst) RetirementBalanceOrder.AccountsFirst else RetirementBalanceOrder.FieldFirst,
+                    focusField = !accountsFirst,
                     note = releasedNote(r, p, zone),
                     paused = null,
-                    fieldLabel = TYPED_FIELD_LABEL,
+                    fieldLabel = if (accountsFirst) OR_TYPE_LABEL else TYPED_FIELD_LABEL,
                     fieldHelper = NO_ACCOUNTS_HELPER.takeIf { canEdit && !offers },
                     total = null,
                     sections = if (showAccounts) sections(r, p, SYNC_HEADER, checkable = true, onlyMine = false, now, zone) else emptyList(),
@@ -370,6 +375,23 @@ object RetirementBalanceDisplay {
     }
 
     /**
+     * Person settings with the Balance today row's suffix (plan §3.4): "$1,007,700.58 · synced 3 hours ago". The amount
+     * keeps the card's mask; the suffix has no amount, so it's never masked. Typed people: [settings] as is.
+     */
+    fun settingsWithSuffix(settings: RetirementSheetUi.Settings, p: RetirementPerson, now: Instant, zone: TimeZone): RetirementSheetUi.Settings {
+        val suffix = settingsSuffix(p, now, zone) ?: return settings
+        return settings.copy(
+            rows = settings.rows.map { row ->
+                if (row.field != RetirementField.Balance) {
+                    row
+                } else {
+                    row.copy(value = "${row.value} · $suffix", spokenValue = "${row.spokenValue ?: row.value}, $suffix")
+                }
+            },
+        )
+    }
+
+    /**
      * TalkBack for the card's Balance today row. Typed: [RetirementDisplay.balanceDescription]. Linked: "Matt's balance
      * today $1,007,700.58, synced 3 hours ago from 2 accounts. Open". Paused: "…, Fidelity needs re-auth, last synced
      * Dec 9. Update". Never an amount while masked.
@@ -403,6 +425,23 @@ object RetirementBalanceDisplay {
         return listOfNotNull(moved, released).joinToString(" ")
     }
 
+    /**
+     * The snackbar and Undo after [personId] ticked ([linked]) or unticked [accountId], on the plan [after] it (the
+     * Balance sheet and Accounts' "Counts toward retirement" alike; "Not counted" is an untick by the person it counted
+     * for). A move offers Undo back to the person it came from; an untick that typed [personId]'s balance in again offers
+     * linking it back. Null when there's nothing to say.
+     */
+    fun linkOutcome(after: Retirement, personId: String, accountId: String, linked: Boolean, change: RetirementLinkChange): RetirementLinkOutcome? {
+        val text = snackbar(after, personId, accountId, change) ?: return null
+        val from = change.movedFrom
+        val undo = when {
+            linked && from != null -> RetirementUndo(from, accountId)
+            !linked && change.releasedPersonId == personId -> RetirementUndo(personId, accountId)
+            else -> null
+        }
+        return RetirementLinkOutcome(text, undo)
+    }
+
     // ---------- Wizard step 3 ----------
 
     /** The review line: "$1,007,700.58 · synced from 2 accounts" (one: "· synced from 401(k) ••3318"). */
@@ -414,6 +453,18 @@ object RetirementBalanceDisplay {
             "${accountIds.size} accounts"
         }
         return "$total · synced from $from"
+    }
+
+    /** Wizard step 3 with accounts ticked: "Balance today" / "From 2 accounts" and their clamped sum (null: none ticked). */
+    fun wizardTotal(r: Retirement, accountIds: List<String>): RetirementBalanceTotal? {
+        if (accountIds.isEmpty()) return null
+        val detail = if (accountIds.size == 1) {
+            "From " + (r.eligibleAccounts.firstOrNull { it.accountId == accountIds.single() }?.title ?: "1 account")
+        } else {
+            "From ${accountIds.size} accounts"
+        }
+        val amount = tickedTotal(r.eligibleAccounts, accountIds).format()
+        return RetirementBalanceTotal(TOTAL_LABEL, detail, amount, "$TOTAL_LABEL, $amount, ${detail.replaceFirstChar { it.lowercase() }}")
     }
 
     /** Wizard step 3's accounts (accounts first, nobody's yet): the rows for a person not added yet, ticked by [accountIds]. */

@@ -38,6 +38,12 @@ data class RetirementWizardAnswers(
     /** The withdrawal age was stepped or fixed by hand (a new birth month then keeps it, within range). */
     val withdrawalAgeSet: Boolean = false,
     val years: Int = RetirementMath.DEFAULT_RETIREMENT_YEARS,
+    /**
+     * Accounts ticked to sync on the balance step (design/retirement-balances §3.3): while any are, the balance is their
+     * clamped sum, worked out from the plan's accounts whenever it's needed (never stored, so a sync mid-wizard can't
+     * stale it), and the typed text is ignored. Save creates the person, then links each.
+     */
+    val accountIds: List<String> = emptyList(),
 ) {
     companion object {
         /** Salary blank; contribution, match, its cap and pension 0%. */
@@ -50,6 +56,8 @@ sealed interface RetirementWizardAction {
     data class PickBirth(val month: YearMonth) : RetirementWizardAction
     data class PayChange(val form: RetirementPayForm) : RetirementWizardAction
     data class BalanceText(val text: String) : RetirementWizardAction
+    /** Ticks or unticks [accountId] on the balance step. */
+    data class ToggleAccount(val accountId: String) : RetirementWizardAction
     data class PickStop(val month: YearMonth) : RetirementWizardAction
     data class StepWithdrawalAge(val delta: Int) : RetirementWizardAction
     /** "Start at 62": the youngest withdrawal age that isn't before the stop month. */
@@ -70,7 +78,14 @@ object RetirementWizard {
         a.stop ?: a.birth?.let { RetirementInput.defaultStopMonth(it, a.withdrawalAge, today) }
 
     /** Everything answered so far as a draft; amounts not typed (or not valid) yet count as $0. Null before a birth month. */
-    fun draft(a: RetirementWizardAnswers, today: YearMonth): RetirementPersonDraft? {
+    fun draft(a: RetirementWizardAnswers, today: YearMonth): RetirementPersonDraft? = draft(a, today, emptyList())
+
+    /** The ticked accounts' sum, never below $0 (what the server will compute once they're linked). */
+    fun tickedTotal(a: RetirementWizardAnswers, accounts: List<RetirementAccount>): Money =
+        Money(accounts.filter { it.accountId in a.accountIds }.sumOf { it.balance?.cents ?: 0L }.coerceIn(0L, RetirementMath.MAX_CENTS))
+
+    /** [draft] with the ticked accounts summed from [accounts] (the plan's `eligibleAccounts`, as they are now). */
+    fun draft(a: RetirementWizardAnswers, today: YearMonth, accounts: List<RetirementAccount>): RetirementPersonDraft? {
         val birth = a.birth ?: return null
         val pay = a.pay.values()
         return RetirementPersonDraft(
@@ -85,10 +100,11 @@ object RetirementWizard {
             matchBp = pay?.matchBp ?: 0,
             matchUpToBp = pay?.matchUpToBp ?: 0,
             pensionBp = pay?.pensionBp ?: 0,
-            balance = RetirementInput.parseAmount(a.balanceText) ?: Money.ZERO,
+            balance = if (a.accountIds.isNotEmpty()) tickedTotal(a, accounts) else RetirementInput.parseAmount(a.balanceText) ?: Money.ZERO,
             stopWorkMonth = stopMonth(a, today)!!,
             withdrawalAge = a.withdrawalAge,
             retirementYears = a.years,
+            accountIds = a.accountIds,
         )
     }
 
@@ -100,7 +116,7 @@ object RetirementWizard {
     fun isValid(a: RetirementWizardAnswers, step: RetirementWizardStep, today: YearMonth): Boolean = when (step) {
         RetirementWizardStep.Who -> RetirementInput.nameProblem(a.name) == null && a.birth != null
         RetirementWizardStep.Pay -> a.pay.values() != null
-        RetirementWizardStep.Balance -> RetirementInput.parseAmount(a.balanceText) != null
+        RetirementWizardStep.Balance -> a.accountIds.isNotEmpty() || RetirementInput.parseAmount(a.balanceText) != null
         RetirementWizardStep.Dates -> a.birth != null && withdrawalFixAge(a, today) == null
         RetirementWizardStep.Years, RetirementWizardStep.Review -> true
     }
@@ -116,9 +132,12 @@ object RetirementWizard {
     }
 
     /** The draft to create once every step is valid (Save on the review); null otherwise. */
-    fun readyToSave(a: RetirementWizardAnswers, today: YearMonth): RetirementPersonDraft? {
+    fun readyToSave(a: RetirementWizardAnswers, today: YearMonth): RetirementPersonDraft? = readyToSave(a, today, emptyList())
+
+    /** [readyToSave] with the ticked accounts summed from [accounts] (the plan's `eligibleAccounts`). */
+    fun readyToSave(a: RetirementWizardAnswers, today: YearMonth, accounts: List<RetirementAccount>): RetirementPersonDraft? {
         if (firstInvalid(a, today) != null) return null
-        return draft(a, today)?.takeIf { RetirementMath.problem(it, today) == null }
+        return draft(a, today, accounts)?.takeIf { RetirementMath.problem(it, today) == null }
     }
 
     /** Step 1 with nothing answered (Swift can't call a constructor with defaults). */
@@ -134,6 +153,10 @@ object RetirementWizard {
         }
         is RetirementWizardAction.PayChange -> a.copy(pay = action.form)
         is RetirementWizardAction.BalanceText -> a.copy(balanceText = action.text, balanceError = null)
+        is RetirementWizardAction.ToggleAccount -> a.copy(
+            accountIds = if (action.accountId in a.accountIds) a.accountIds - action.accountId else a.accountIds + action.accountId,
+            balanceError = null,
+        )
         is RetirementWizardAction.PickStop -> a.copy(stop = action.month)
         is RetirementWizardAction.StepWithdrawalAge -> a.birth?.let { birth ->
             a.copy(withdrawalAge = (a.withdrawalAge + action.delta).coerceIn(RetirementInput.wizardAgeRange(birth, today)), withdrawalAgeSet = true)
@@ -148,7 +171,7 @@ object RetirementWizard {
                 )
                 RetirementWizardStep.Pay -> a.copy(pay = a.pay.validate().first)
                 RetirementWizardStep.Balance -> a.copy(
-                    balanceError = if (RetirementInput.parseAmount(a.balanceText) == null) RetirementInput.AMOUNT_PROBLEM else null,
+                    balanceError = if (a.accountIds.isEmpty() && RetirementInput.parseAmount(a.balanceText) == null) RetirementInput.AMOUNT_PROBLEM else null,
                 )
                 else -> a
             }

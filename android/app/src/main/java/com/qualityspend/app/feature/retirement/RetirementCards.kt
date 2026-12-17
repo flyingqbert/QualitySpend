@@ -29,7 +29,10 @@ import com.qualityspend.app.R
 import com.qualityspend.app.feature.common.AmountsPeekButton
 import com.qualityspend.app.feature.common.Hideable
 import com.qualityspend.app.feature.common.PeekFade
+import com.qualityspend.app.ui.designsystem.components.ConnectionState
+import com.qualityspend.app.ui.designsystem.components.ConnectionStatusText
 import com.qualityspend.app.ui.designsystem.components.MoneyText
+import com.qualityspend.shared.display.RetirementBalanceCaption
 import com.qualityspend.app.ui.designsystem.components.PersonSwatch
 import com.qualityspend.app.ui.designsystem.components.QsCard
 import com.qualityspend.app.ui.designsystem.components.QsIconButton
@@ -92,12 +95,16 @@ private fun PersonCardContent(m: PersonCardModel, item: Hideable<PersonCardModel
                     MoneyText(card.balance, style = QsTheme.type.amount.copy(fontSize = 17.sp))
                     Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
                 }
+                m.caption?.let { BalanceCaption(it) }
             }
         } else {
-            Row(balanceRow, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(balanceLabel, style = QsTheme.type.small, color = c.muted, modifier = Modifier.weight(1f))
-                MoneyText(card.balance, style = QsTheme.type.amount.copy(fontSize = 17.sp))
-                Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
+            Column(balanceRow.padding(vertical = if (m.caption != null) 4.dp else 0.dp), verticalArrangement = Arrangement.Center) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(balanceLabel, style = QsTheme.type.small, color = c.muted, modifier = Modifier.weight(1f))
+                    MoneyText(card.balance, style = QsTheme.type.amount.copy(fontSize = 17.sp))
+                    Icon(QsIcons.ChevronRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
+                }
+                m.caption?.let { BalanceCaption(it) }
             }
         }
         RetirementTimeline(
@@ -108,6 +115,19 @@ private fun PersonCardContent(m: PersonCardModel, item: Hideable<PersonCardModel
         AtRow(card.atWithdrawalLabel, null, card.atWithdrawal, card.atWithdrawalSpoken, Modifier.padding(top = 8.dp))
         RetirementPartsBar(card.parts, color, Modifier.padding(top = 8.dp))
         RetirementPartsLegend(card.parts, color, stringResource(R.string.retirement_where_from), Modifier.padding(top = 8.dp))
+    }
+}
+
+/**
+ * Under Balance today when it syncs (plan §3.1): "Synced 3 hours ago · 2 accounts" muted, or "Fidelity needs re-auth"
+ * as the warning status line (icon + words). No amounts, so Hide balances never masks it; part of the row's one stop.
+ */
+@Composable
+private fun BalanceCaption(caption: RetirementBalanceCaption) {
+    if (caption.isReauth) {
+        ConnectionStatusText(ConnectionState.NeedsReauth, Modifier.padding(top = 2.dp), compact = true, label = caption.text)
+    } else {
+        Text(caption.text, style = QsTheme.type.caption.copy(fontSize = 12.sp), color = QsTheme.colors.muted, modifier = Modifier.padding(top = 2.dp))
     }
 }
 

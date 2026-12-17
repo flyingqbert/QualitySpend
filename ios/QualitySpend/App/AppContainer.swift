@@ -51,7 +51,7 @@ final class AppContainer {
     }
 
     /// Previews and tests: the November 2026 sample data in memory (iPhone is "This device"), no network.
-    static func fake(signedIn: Bool = true, backend: FakeBackend = FakeBackend(data: FakeQualitySpendData(includeReauthExample: true, includeBcuChecking: false, include529Example: false, thisDevice: .ios))) -> AppContainer {
+    static func fake(signedIn: Bool = true, backend: FakeBackend = FakeBackend(data: FakeQualitySpendData(includeReauthExample: true, includeBcuChecking: false, include529Example: false, includeRetirementExample: false, thisDevice: .ios))) -> AppContainer {
         let prefs = AppPreferences(defaults: UserDefaults(suiteName: "qs-fake-\(UUID().uuidString)")!)
         if signedIn { prefs.devUser = "matt" }
         let auth = AuthManager(prefs: prefs, firebase: nil, devAuthEnabled: true)

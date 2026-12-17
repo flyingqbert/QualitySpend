@@ -26,6 +26,8 @@ import com.qualityspend.shared.repo.FamilyRepository
 import com.qualityspend.shared.model.FamilyCapabilities
 import com.qualityspend.shared.model.FamilyRole
 import com.qualityspend.shared.repo.RulesRepository
+import com.qualityspend.shared.repo.RetirementRepository
+import com.qualityspend.shared.display.RetirementBalanceDisplay
 import com.qualityspend.shared.repo.SessionRepository
 import com.qualityspend.app.core.settings.AccountGroupsStore
 import com.qualityspend.app.core.settings.HideBalancesStore
@@ -79,6 +81,8 @@ class AccountsViewModel(
     private val prefs: HideBalancesStore,
     /** The account groups closed on this device. */
     private val groupsStore: AccountGroupsStore,
+    /** Account settings' "Counts toward retirement" (design/retirement-balances §3.5). */
+    private val retirement: RetirementRepository,
     /** Whether the connected banks summary (2+ banks) is open on Accounts, on this device. */
     private val banksStore: BanksExpandedStore = MemoryBanksExpandedStore(),
 ) : ViewModel() {
@@ -111,10 +115,11 @@ class AccountsViewModel(
     val state: StateFlow<AccountsUiState> = combine(
         sources,
         combine(local, banksStore.isExpanded(BanksScreen.Accounts)) { l, open -> l.copy(banksExpanded = open) },
-        plaid.state, session.me, family.family,
-    ) { m, l, p, meL, fam ->
+        plaid.state, combine(session.me, retirement.retirement, ::Pair), family.family,
+    ) { m, l, p, meAndPlan, fam ->
         val base = m.base
-        val me = meL.value
+        val me = meAndPlan.first.value
+        val plan = meAndPlan.second.value
         val caps = FamilyCapabilities.of(me)
         val member = me?.role == FamilyRole.Member
         // `local` carries only screen-local bits; the mapped lists come from the repositories.
@@ -150,6 +155,9 @@ class AccountsViewModel(
                     ownerName = me?.familyOwnerName ?: fam.value?.owner?.displayName,
                 )
             },
+            countsToward = l.accountSettingsForm?.takeIf { caps.canEditAccountSettings && !it.readOnly }
+                ?.let { f -> plan?.let { RetirementBalanceDisplay.countsToward(it, f.accountId, caps.canManageBanks) } },
+            countsTowardOpen = l.countsTowardOpen && l.accountSettingsForm != null,
             message = l.message ?: p.message,
         ).withBanks(m.connections, clock.now())
     }.stateIn(
@@ -224,12 +232,26 @@ class AccountsViewModel(
                 val owner = capabilities.canEditAccountSettings
                 // Members open 529 rows only, read-only (projection.md §9.4).
                 if (!owner && account.group != AccountGroup.Plans529) return
-                local.update { it.copy(accountSettingsForm = AccountSettingsForm(account.id, account.manualCreditLimit?.toPlainString().orEmpty(), readOnly = !owner)) }
+                local.update { it.copy(accountSettingsForm = AccountSettingsForm(account.id, account.manualCreditLimit?.toPlainString().orEmpty(), readOnly = !owner), countsTowardOpen = false) }
+                // Usually cached for Overview; Accounts can be opened first.
+                if (owner && retirement.retirement.value.value == null) viewModelScope.launch { retirement.refresh() }
+            }
+            AccountsAction.OpenCountsToward -> if (state.value.countsToward?.canChange == true) local.update { it.copy(countsTowardOpen = true) }
+            AccountsAction.CloseCountsToward -> local.update { it.copy(countsTowardOpen = false) }
+            is AccountsAction.PickCountsToward -> pickCountsToward(action.personId)
+            is AccountsAction.Undo -> {
+                val token = action.token as? com.qualityspend.shared.model.RetirementUndo ?: return
+                if (retirement.person(token.personId) == null) return
+                if (!capabilities.canManageBanks) return
+                viewModelScope.launch {
+                    val r = retirement.link(token.personId, token.accountId)
+                    if (r is ApiResult.Err) local.update { it.copy(message = UiMessage.error(r.error.message)) }
+                }
             }
             AccountsAction.CloseAccountSettings -> {
                 // Closing the sheet blurs the contribution field: a valid typed amount saves, an invalid one is dropped.
                 commitContribution(closing = true)
-                local.update { it.copy(accountSettingsForm = null) }
+                local.update { it.copy(accountSettingsForm = null, countsTowardOpen = false) }
                 // A peeked breakdown or projection hides again with its sheet, so reopening the sheet starts masked.
                 if (peek.peeking.value is AccountsPeek.Breakdown || peek.peeking.value is AccountsPeek.Projection) peek.maskAll()
             }
@@ -267,6 +289,34 @@ class AccountsViewModel(
             AccountsAction.MessageShown -> {
                 local.update { it.copy(message = null) }
                 plaid.messageShown()
+            }
+        }
+    }
+
+    // ---- Counts toward retirement ----
+
+    /**
+     * A person links the open account to them (moving it from the other person); "Not counted" unlinks it. Optimistic in
+     * the repository; the picker closes at once. A move, or a balance typed in again, says so with Undo (plan §2.5).
+     */
+    private fun pickCountsToward(personId: String?) {
+        val accountId = local.value.accountSettingsForm?.accountId ?: return
+        local.update { it.copy(countsTowardOpen = false) }
+        if (!capabilities.canManageBanks) return
+        val plan = retirement.retirement.value.value ?: return
+        val current = plan.eligibleAccounts.firstOrNull { it.accountId == accountId }?.personId
+        if (personId == current) return
+        val target = personId ?: current ?: return
+        viewModelScope.launch {
+            val r = if (personId != null) retirement.link(personId, accountId) else retirement.unlink(target, accountId)
+            when (r) {
+                is ApiResult.Ok -> {
+                    val after = retirement.retirement.value.value ?: return@launch
+                    val outcome = RetirementBalanceDisplay.linkOutcome(after, target, accountId, linked = personId != null, change = r.value) ?: return@launch
+                    local.update { it.copy(message = UiMessage(UiText.Plain(outcome.text), undo = outcome.undo)) }
+                }
+                // The repository rolled back and refetched (409 `account_taken` shows who has it now).
+                is ApiResult.Err -> local.update { it.copy(message = UiMessage.error(r.error.message)) }
             }
         }
     }

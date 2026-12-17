@@ -1,5 +1,13 @@
 package com.qualityspend.app.feature.accounts
 
+import com.qualityspend.app.navigation.LocalSnackbarHostState
+
+import androidx.compose.material3.SnackbarHostState
+
+import androidx.compose.runtime.CompositionLocalProvider
+
+import androidx.compose.runtime.remember
+
 import com.qualityspend.shared.display.AccountsPeek
 
 import com.qualityspend.app.ui.designsystem.components.ExpandableNavigationRow
@@ -97,13 +105,18 @@ fun AccountsRoute(
             openPlaid(it.linkToken)
         }
     }
-    MessageEffect(state.message, onShown = { vm.onAction(AccountsAction.MessageShown) })
+    // With an account's settings open, messages about it (and its Undo) show over the sheet.
+    val sheetSnackbar = remember { SnackbarHostState() }
+    val host = if (state.accountSettings != null) sheetSnackbar else LocalSnackbarHostState.current
+    CompositionLocalProvider(LocalSnackbarHostState provides host) {
+        MessageEffect(state.message, onShown = { vm.onAction(AccountsAction.MessageShown) }, onUndo = { vm.onAction(AccountsAction.Undo(it)) })
+    }
     AccountsScreen(state, vm::onAction, onOpenRules, onOpenCategories, devTools = BuildConfig.DEV_AUTH_ENABLED, onOpenFamily = onOpenFamily)
 
     if (state.manageAccountsOpen) ManageAccountsSheet(state, vm::onAction)
     state.devReset?.let { DevResetSheet(it, vm::onAction) }
     state.deleteAccount?.let { DeleteAccountSheet(it, vm::onAction) }
-    state.accountSettings?.let { AccountSettingsSheet(it, vm::onAction) }
+    state.accountSettings?.let { AccountSettingsSheet(it, vm::onAction, countsToward = state.countsToward, countsTowardOpen = state.countsTowardOpen, snackbar = sheetSnackbar) }
 
     state.confirmSignOut?.let { SignOutConfirmDialog(it, vm::onAction) }
 }

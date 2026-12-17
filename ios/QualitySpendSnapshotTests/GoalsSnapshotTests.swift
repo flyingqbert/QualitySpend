@@ -10,7 +10,7 @@ final class GoalsSnapshotTests: XCTestCase {
     private var app: AppContainer!
 
     override func setUp() async throws {
-        app = AppContainer.fake(backend: FakeBackend(data: FakeQualitySpendData(includeReauthExample: true, includeBcuChecking: false, include529Example: false, thisDevice: .ios)))
+        app = AppContainer.fake(backend: FakeBackend(data: FakeQualitySpendData(includeReauthExample: true, includeBcuChecking: false, include529Example: false, includeRetirementExample: false, thisDevice: .ios)))
     }
 
     override func tearDown() async throws { run?.cancel() }

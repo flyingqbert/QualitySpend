@@ -1,5 +1,7 @@
 package com.qualityspend.shared.display
 
+import com.qualityspend.shared.model.Retirement
+import com.qualityspend.shared.model.RetirementAccount
 import com.qualityspend.shared.model.RetirementInput
 import com.qualityspend.shared.model.RetirementMath
 import com.qualityspend.shared.model.RetirementPayForm
@@ -9,7 +11,9 @@ import com.qualityspend.shared.model.RetirementWizard
 import com.qualityspend.shared.model.RetirementWizardAnswers
 import com.qualityspend.shared.model.RetirementWizardStep
 import com.qualityspend.shared.model.asPerson
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
+import kotlin.time.Instant
 
 /*
  * Add person (wireframe v5, Design A): five steps and a review, as the apps draw them. The answers and step logic are in
@@ -47,7 +51,20 @@ sealed interface RetirementWizardContent {
 
     data class Pay(val form: RetirementPayForm, val summary: String?) : RetirementWizardContent
 
-    data class Balance(val text: String, val error: String?) : RetirementWizardContent
+    /**
+     * The balance step. With accounts to offer (the owner; design/retirement-balances §3.3) the accounts come first under
+     * [body] ("Tick the accounts to sync, or type the total."); ticking any swaps the field for [total] (read-only).
+     */
+    data class Balance(
+        val text: String,
+        val error: String?,
+        val body: String? = null,
+        val sections: List<RetirementAccountSection> = emptyList(),
+        val total: RetirementBalanceTotal? = null,
+    ) : RetirementWizardContent {
+        /** Accounts are offered: they come first and the keyboard stays down. */
+        val accountsFirst: Boolean get() = sections.isNotEmpty()
+    }
 
     data class Dates(
         val stop: YearMonth,
@@ -85,8 +102,12 @@ sealed interface RetirementWizardContent {
 /** A review row; tapping it jumps back to [step]. */
 data class RetirementReviewRow(val step: RetirementWizardStep, val title: String, val value: String)
 
-fun retirementWizardView(a: RetirementWizardAnswers, settings: RetirementSettings, today: YearMonth): RetirementWizardView {
-    val draft = RetirementWizard.draft(a, today)
+fun retirementWizardView(a: RetirementWizardAnswers, settings: RetirementSettings, today: YearMonth): RetirementWizardView =
+    wizardView(a, settings, today, emptyList())
+
+/** [accounts]: the plan's, for the ticked sum (the review's projection uses it). */
+private fun wizardView(a: RetirementWizardAnswers, settings: RetirementSettings, today: YearMonth, accounts: List<RetirementAccount>): RetirementWizardView {
+    val draft = RetirementWizard.draft(a, today, accounts)
     val name = a.name.trim()
     val content: RetirementWizardContent = when (a.step) {
         RetirementWizardStep.Who -> {
@@ -150,6 +171,37 @@ fun retirementWizardView(a: RetirementWizardAnswers, settings: RetirementSetting
         primaryEnabled = (content as? RetirementWizardContent.Dates)?.fix == null,
         content = content,
     )
+}
+
+/**
+ * The wizard with the plan's accounts (design/retirement-balances §3.3): [canLink] (the family's owner) offers [r]'s
+ * `eligibleAccounts` on the balance step, and the review's balance reads "$1,007,700.58 · synced from 2 accounts".
+ */
+fun retirementWizardView(
+    a: RetirementWizardAnswers,
+    settings: RetirementSettings,
+    today: YearMonth,
+    r: Retirement?,
+    canLink: Boolean,
+    now: Instant,
+    zone: TimeZone,
+): RetirementWizardView {
+    val plan = r?.takeIf { canLink && it.eligibleAccounts.isNotEmpty() } ?: return retirementWizardView(a, settings, today)
+    val view = wizardView(a, settings, today, plan.eligibleAccounts)
+    val content = when (val c = view.content) {
+        is RetirementWizardContent.Balance -> c.copy(
+            body = RetirementBalanceDisplay.WIZARD_BODY,
+            sections = RetirementBalanceDisplay.wizardSections(plan, a.name.trim(), a.accountIds, now, zone),
+            total = RetirementBalanceDisplay.wizardTotal(plan, a.accountIds),
+        )
+        is RetirementWizardContent.Review -> if (a.accountIds.isEmpty()) c else c.copy(
+            rows = c.rows.map { row ->
+                if (row.step == RetirementWizardStep.Balance) row.copy(value = RetirementBalanceDisplay.wizardReview(plan, a.accountIds)) else row
+            },
+        )
+        else -> c
+    }
+    return view.copy(content = content)
 }
 
 /** Defensive: a later step without a birth month (can't happen through Next) shows step 1. */

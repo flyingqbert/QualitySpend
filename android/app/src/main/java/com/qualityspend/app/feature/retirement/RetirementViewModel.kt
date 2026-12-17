@@ -6,7 +6,16 @@ import com.qualityspend.app.core.settings.HideBalancesStore
 import com.qualityspend.app.feature.common.AmountPeekController
 import com.qualityspend.app.feature.common.UiMessage
 import com.qualityspend.app.feature.common.UiText
+import com.qualityspend.app.core.plaid.LinkTarget
+import com.qualityspend.app.core.plaid.PlaidLinkController
+import com.qualityspend.app.core.plaid.PlaidLinkOutcome
 import com.qualityspend.shared.core.ApiResult
+import com.qualityspend.shared.model.RetirementLinkOutcome
+import com.qualityspend.shared.model.RetirementUndo
+import com.qualityspend.shared.display.RetirementBalanceDisplay
+import com.qualityspend.shared.model.FamilyCapabilities
+import com.qualityspend.shared.model.Me
+import com.qualityspend.shared.repo.SessionRepository
 import com.qualityspend.shared.display.RetirementDisplay
 import com.qualityspend.shared.display.RetirementField
 import com.qualityspend.shared.display.RetirementPeek
@@ -47,6 +56,10 @@ class RetirementViewModel(
     private val clock: AppClock,
     /** Hide balances (this device). */
     prefs: HideBalancesStore,
+    /** Who's signed in: only the family's owner links accounts and fixes banks. */
+    private val session: SessionRepository,
+    /** Fix from a paused Balance sheet: Plaid's update mode, the same flow as Accounts'. */
+    private val plaid: PlaidLinkController,
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) : ViewModel() {
     private val local = MutableStateFlow(RetirementLocal())
@@ -57,17 +70,44 @@ class RetirementViewModel(
     /** Person saves still on their way (an editor visit's Undo waits for them). */
     private val pendingSaves = mutableListOf<Job>()
 
-    val state: StateFlow<RetirementUiState> = combine(repo.retirement, local, peek.hideBalances, peek.peeking) { r, l, hide, peeking ->
-        retirementUiState(r, clock.currentMonth(), zone, l, hide, peeking)
+    val state: StateFlow<RetirementUiState> = combine(
+        combine(repo.retirement, local, peek.hideBalances, peek.peeking, ::Sources),
+        session.me,
+        plaid.state,
+    ) { src, me, p ->
+        val l = src.local
+        val base = retirementUiState(src.retirement, clock.currentMonth(), zone, l, src.hide, src.peeking, access(me.value), clock.now())
+        // Plaid's flow is shared with Overview and Accounts: only a Fix this screen asked for shows here.
+        base.copy(
+            fixPreparing = l.fixing && p.preparing is LinkTarget.Fix,
+            pendingPlaidLink = p.pending.takeIf { l.fixing },
+            message = base.message ?: p.message.takeIf { l.fixing },
+        )
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
         // Masked until the pref has been read.
-        retirementUiState(repo.retirement.value, clock.currentMonth(), zone, hideBalances = null),
+        retirementUiState(repo.retirement.value, clock.currentMonth(), zone, hideBalances = null, access = access(session.me.value.value), now = clock.now()),
     )
+
+    private class Sources(
+        val retirement: com.qualityspend.shared.core.Loadable<com.qualityspend.shared.model.Retirement>,
+        val local: RetirementLocal,
+        val hide: Boolean?,
+        val peeking: RetirementPeek?,
+    )
+
+    private fun access(me: Me?) = RetirementAccess(
+        canEdit = FamilyCapabilities.of(me).canManageBanks,
+        ownerName = me?.familyOwnerName ?: OWNER_FALLBACK,
+    )
+
+    private val canEdit: Boolean get() = FamilyCapabilities.of(session.me.value.value).canManageBanks
 
     init {
         viewModelScope.launch { repo.refresh() }
+        // Owner-only controls (ticks, Fix) stay off until `me` says who this is.
+        if (session.me.value.value == null) viewModelScope.launch { session.refreshMe() }
     }
 
     fun onAction(action: RetirementAction) {
@@ -94,6 +134,21 @@ class RetirementViewModel(
 
             is RetirementAction.BalanceText -> editSheet<RetirementSheet.Balance> { it.copy(text = action.text, error = null) }
             RetirementAction.SaveBalance -> saveBalance()
+            is RetirementAction.ToggleAccount -> {
+                val personId = (local.value.sheet as? RetirementSheet.Balance)?.personId ?: return
+                if (canEdit) toggleAccount(personId, action.accountId, action.checked)
+            }
+            is RetirementAction.FixConnection -> if (canEdit) {
+                local.update { it.copy(fixing = true) }
+                plaid.fix(action.itemId)
+            }
+            RetirementAction.PlaidLaunched -> plaid.launched()
+            is RetirementAction.ShowNotice -> sayOutcome(action.notice)
+            is RetirementAction.PlaidFinished -> {
+                plaid.finished(action.outcome)
+                // Nothing more comes back from a Link closed without an error.
+                if (action.outcome is PlaidLinkOutcome.Exited && action.outcome.errorMessage == null) local.update { it.copy(fixing = false) }
+            }
             is RetirementAction.NameText -> editSheet<RetirementSheet.Name> { it.copy(text = action.text, error = null) }
             RetirementAction.SaveName -> saveName()
             is RetirementAction.PayChange -> editSheet<RetirementSheet.Pay> { it.copy(form = action.form) }
@@ -171,6 +226,7 @@ class RetirementViewModel(
             }
 
             is RetirementAction.Undo -> {
+                (action.token as? RetirementUndo)?.let { return relink(it) }
                 val token = action.token as? UndoVisit ?: return
                 // The person was deleted since: nothing to restore (and a write would only 404).
                 val now = repo.person(token.personId)?.toDraft() ?: return
@@ -181,8 +237,62 @@ class RetirementViewModel(
                     if (r is ApiResult.Err) say(UiMessage.writeFailed(r.error))
                 }
             }
-            RetirementAction.MessageShown -> local.update { it.copy(message = null) }
+            RetirementAction.MessageShown -> {
+                val fixDone = local.value.message == null && local.value.fixing && plaid.state.value.message != null
+                local.update { it.copy(message = null, fixing = if (fixDone) false else it.fixing) }
+                if (fixDone) {
+                    plaid.messageShown()
+                    // Re-auth is done (or failed): the next read shows the person Linked again once the bank synced.
+                    viewModelScope.launch {
+                        val r = repo.refresh()
+                        if (r is ApiResult.Err) say(UiMessage.readFailed(r.error))
+                    }
+                }
+            }
         }
+    }
+
+    // ---------- linked accounts ----------
+
+    /**
+     * A tick or untick on the Balance sheet: optimistic in the repository (the total and the sheet's state change at
+     * once). A move or a balance typed in again gets a snackbar with Undo; a failure rolls back and says why, then
+     * refetches (someone else may have linked it: 409 `account_taken`).
+     */
+    private fun toggleAccount(personId: String, accountId: String, checked: Boolean) {
+        viewModelScope.launch {
+            val r = if (checked) repo.link(personId, accountId) else repo.unlink(personId, accountId)
+            syncBalanceText(personId)
+            when (r) {
+                is ApiResult.Ok -> {
+                    val after = repo.retirement.value.value ?: return@launch
+                    RetirementBalanceDisplay.linkOutcome(after, personId, accountId, checked, r.value)?.let(::sayOutcome)
+                }
+                // The repository rolled back and refetched (409 `account_taken` shows who has it now).
+                is ApiResult.Err -> say(UiMessage.writeFailed(r.error))
+            }
+        }
+        // The repository's optimistic copy is in already: a field that comes back shows the synced total.
+        syncBalanceText(personId)
+    }
+
+    private fun sayOutcome(o: RetirementLinkOutcome) = say(UiMessage(UiText.Plain(o.text), undo = o.undo))
+
+    private fun relink(token: RetirementUndo) {
+        // The person was deleted since: nothing to link back to (a write would only 404).
+        if (repo.person(token.personId) == null) return
+        viewModelScope.launch {
+            val r = repo.link(token.personId, token.accountId)
+            syncBalanceText(token.personId)
+            if (r is ApiResult.Err) say(UiMessage.writeFailed(r.error))
+        }
+        syncBalanceText(token.personId)
+    }
+
+    /** The open Balance sheet's field shows the balance as it is now (prefilled after a link change). */
+    private fun syncBalanceText(personId: String) {
+        val p = repo.person(personId) ?: return
+        editSheet<RetirementSheet.Balance> { if (it.personId == personId) it.copy(text = RetirementInput.amountText(p.balance), error = null) else it }
     }
 
     // ---------- sheets ----------
@@ -325,4 +435,9 @@ class RetirementViewModel(
     }
 
     private fun say(m: UiMessage) = local.update { it.copy(message = m) }
+
+    private companion object {
+        /** A member's sheet names the owner; `me` always carries it, this is only a fallback. */
+        const val OWNER_FALLBACK = "the family's owner"
+    }
 }

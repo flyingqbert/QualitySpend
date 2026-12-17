@@ -26,8 +26,16 @@ import com.qualityspend.shared.model.Retirement
 import com.qualityspend.shared.model.RetirementPayForm
 import com.qualityspend.shared.model.RetirementPersonDraft
 import com.qualityspend.shared.model.RetirementSettings
+import com.qualityspend.app.core.plaid.PendingPlaidLink
+import com.qualityspend.app.core.plaid.PlaidLinkOutcome
+import com.qualityspend.shared.display.RetirementBalanceCaption
+import com.qualityspend.shared.display.RetirementBalanceDisplay
+import com.qualityspend.shared.display.RetirementBalanceSheet
+import com.qualityspend.shared.model.RetirementLinkOutcome
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 // ---------------------------------------------------------------------------------------------
 // UI state: immutable and already formatted
@@ -57,6 +65,12 @@ data class RetirementUiState(
     val returnsExpanded: Boolean = false,
     val showTable: Boolean = false,
     val sheet: RetirementSheetUi? = null,
+    /** The Balance sheet's linked-accounts model (with [sheet] = [RetirementSheetUi.Balance]): order, notes, accounts. */
+    val balance: RetirementBalanceSheet? = null,
+    /** The Balance sheet's Fix is creating a link token ("Opening Plaid…"). */
+    val fixPreparing: Boolean = false,
+    /** A link token for this screen's Fix is ready: the Route opens Plaid Link once. */
+    val pendingPlaidLink: PendingPlaidLink? = null,
     val confirmDelete: RetirementDeleteText? = null,
     val message: UiMessage? = null,
 )
@@ -93,7 +107,14 @@ data class RetirementChartModel(
 @Immutable data class LaneModel(val working: Float, val waiting: Float, val drawing: Float)
 
 @Immutable
-data class PersonCardModel(val id: String, val slot: Int, val card: RetirementPersonCard, val lane: LaneModel)
+data class PersonCardModel(
+    val id: String,
+    val slot: Int,
+    val card: RetirementPersonCard,
+    val lane: LaneModel,
+    /** Under Balance today when it syncs: "Synced 3 hours ago · 2 accounts" / "Fidelity needs re-auth" (no amounts). */
+    val caption: RetirementBalanceCaption? = null,
+)
 
 @Immutable
 data class TogetherModel(val together: RetirementTogether)
@@ -119,6 +140,9 @@ data class EditorVisit(val personId: String, val before: RetirementPersonDraft)
 /** The snackbar's Undo token after a tap-save visit. */
 data class UndoVisit(val personId: String, val before: RetirementPersonDraft)
 
+/** Who may change links (the family's owner) and whom members are told to ask. */
+data class RetirementAccess(val canEdit: Boolean = true, val ownerName: String = "")
+
 data class RetirementLocal(
     /** A return slider being dragged (recomputed locally; saved on release). */
     val roiBeforeBp: Int? = null,
@@ -128,6 +152,8 @@ data class RetirementLocal(
     val confirmDeleteId: String? = null,
     val returnsExpanded: Boolean = false,
     val showTable: Boolean = false,
+    /** This screen asked for a Plaid Fix (its link token, Link and result belong here). */
+    val fixing: Boolean = false,
     val message: UiMessage? = null,
 )
 
@@ -153,6 +179,14 @@ sealed interface RetirementAction {
     // Typed editors (Save)
     data class BalanceText(val text: String) : RetirementAction
     data object SaveBalance : RetirementAction
+    /** An open Balance sheet's account checkbox: ticking links it to that person (moving it from the other one), unticking unlinks. */
+    data class ToggleAccount(val accountId: String, val checked: Boolean) : RetirementAction
+    /** Paused for re-auth: "Fix Fidelity" opens Plaid's update mode for [itemId]. */
+    data class FixConnection(val itemId: String) : RetirementAction
+    data object PlaidLaunched : RetirementAction
+    /** A notice handed over by the Add person wizard (shown as a snackbar, with its Undo). */
+    data class ShowNotice(val notice: RetirementLinkOutcome) : RetirementAction
+    data class PlaidFinished(val outcome: PlaidLinkOutcome) : RetirementAction
     data class NameText(val text: String) : RetirementAction
     data object SaveName : RetirementAction
     data class PayChange(val form: RetirementPayForm) : RetirementAction
@@ -201,6 +235,10 @@ fun retirementUiState(
     hideBalances: Boolean?,
     /** The group showing its real amounts for a few seconds; ignored unless [hideBalances] is true. */
     peeking: RetirementPeek? = null,
+    /** Who may change linked accounts (the family's owner). */
+    access: RetirementAccess = RetirementAccess(),
+    /** For "synced 3 hours ago". */
+    now: Instant = Clock.System.now(),
 ): RetirementUiState {
     val r = source.value
         ?: return RetirementUiState(loading = source.error == null, error = source.error?.readMessage, message = local.message, hideBalances = hideBalances)
@@ -223,8 +261,11 @@ fun retirementUiState(
         val lane = lanes[i]
         Hideable.of(hideBalances, peeking == RetirementPeek.Person(p.id)) { v ->
             PersonCardModel(
-                p.id, p.position, RetirementDisplay.personCard(p, h.people[i], today, zone, v),
+                p.id, p.position,
+                RetirementDisplay.personCard(p, h.people[i], today, zone, v)
+                    .copy(balanceDescription = RetirementBalanceDisplay.cardDescription(r, p, now, zone, v)),
                 LaneModel(lane.working.toFloat(), lane.waiting.toFloat(), lane.drawing.toFloat()),
+                RetirementBalanceDisplay.caption(r, p, now, zone),
             )
         }
     }
@@ -248,7 +289,12 @@ fun retirementUiState(
         resetReturnsText = if (RetirementScreenDisplay.returnsChanged(r.settings)) {
             UiText.res(R.string.retirement_reset_returns, RetirementDisplay.percent(defaults.roiBeforeBp), RetirementDisplay.percent(defaults.roiAfterBp))
         } else null,
-        sheet = local.sheet?.let { retirementSheetUi(it, r, settings, today, zone, hideBalances, peeking) },
+        sheet = local.sheet?.let { sheet ->
+            val ui = retirementSheetUi(sheet, r, settings, today, zone, hideBalances, peeking)
+            val person = (sheet as? RetirementSheet.Settings)?.let { r.person(it.personId) }
+            if (ui is RetirementSheetUi.Settings && person != null) RetirementBalanceDisplay.settingsWithSuffix(ui, person, now, zone) else ui
+        },
+        balance = (local.sheet as? RetirementSheet.Balance)?.let { RetirementBalanceDisplay.sheet(r, it.personId, access.canEdit, access.ownerName, now, zone) },
         // Reaching Delete isn't a reveal: masked whenever Hide balances is on (or not read yet); it has no Eye.
         confirmDelete = local.confirmDeleteId?.let { id -> retirementDeleteText(r, settings, id, today, HiddenAmounts.visibility(hideBalances)) },
     )
