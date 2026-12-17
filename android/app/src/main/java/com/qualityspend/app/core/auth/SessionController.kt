@@ -1,5 +1,6 @@
 package com.qualityspend.app.core.auth
 
+import com.qualityspend.app.core.push.PushTokenSync
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.repo.SessionEvent
@@ -26,8 +27,10 @@ fun interface DeleteAccount {
  * - when any API call says this device is no longer signed in (401 after refresh, or
  *   `device_signed_out` because it was signed out from another device), drop credentials and
  *   caches and return to Sign in with the reason;
- * - right after sign-in, register this device (`GET /v1/me`);
- * - "Sign out of this device": revoke this device's session on the server, then sign out locally.
+ * - right after sign-in (and on every start while signed in), register this device (`GET /v1/me`), then its push
+ *   token ([PushTokenSync]);
+ * - "Sign out of this device": clear the push token and revoke this device's session on the server, then sign out locally.
+ * - every local sign-out clears the push token store first ([PushTokenSync.signedOut]).
  * - "Delete account": delete everything on the server, then the Firebase user, then sign out locally.
  *
  * Kept separate from AuthManager because SessionRepository itself depends on AuthProvider.
@@ -36,6 +39,7 @@ class SessionController(
     private val auth: AuthManager,
     private val session: SessionRepository,
     private val scope: CoroutineScope,
+    private val pushTokens: PushTokenSync,
 ) : SignOutThisDevice, DeleteAccount {
     fun start() {
         session.events
@@ -49,11 +53,15 @@ class SessionController(
 
     /** Registers this device with the backend; call once after a successful sign-in. */
     fun onSignedIn() {
-        scope.launch { session.refreshMe() }
+        scope.launch {
+            val me = session.refreshMe()
+            if (me is ApiResult.Ok) pushTokens.signedIn(me.value.deviceId)
+        }
     }
 
     override suspend fun signOutThisDevice() {
         val deviceId = session.me.value.value?.deviceId
+        pushTokens.unregister() // best effort and bounded; revoking the device clears the token on the server too
         if (deviceId != null) session.signOutDevice(deviceId) // best effort: offline still signs out locally
         signOutLocally(null)
     }
@@ -68,6 +76,7 @@ class SessionController(
     }
 
     private suspend fun signOutLocally(message: String?) {
+        pushTokens.signedOut() // first: nothing arriving from here on may pass N3's recipient guard
         session.clear()
         auth.signOutLocally(message)
     }

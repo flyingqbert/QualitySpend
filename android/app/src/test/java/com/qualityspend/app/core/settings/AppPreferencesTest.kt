@@ -46,4 +46,15 @@ class AppPreferencesTest {
         withPrefs { it.setExpanded(accounts, false) }
         assertEquals(false, withPrefs { it.isExpanded(accounts).first() })
     }
+
+    @Test fun `push token registration persists, keeps its time to the millisecond, and clears without touching the device id`() {
+        val reg = com.qualityspend.shared.prefs.PushTokenRegistration("tok", kotlin.time.Instant.fromEpochMilliseconds(1_797_000_000_123), "row-1")
+        val deviceId = withPrefs { it.deviceId() }
+        assertEquals(null, withPrefs { it.registration() })
+        withPrefs { it.setRegistration(reg) }
+        assertEquals(reg, withPrefs { it.registration() })
+        withPrefs { it.clearRegistration() }
+        assertEquals(null, withPrefs { it.registration() })
+        assertEquals(deviceId, withPrefs { it.deviceId() })
+    }
 }

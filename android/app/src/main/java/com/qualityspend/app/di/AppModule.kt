@@ -7,6 +7,10 @@ import com.qualityspend.app.BuildConfig
 import com.qualityspend.app.core.auth.AuthManager
 import com.qualityspend.app.core.auth.FirebaseAuthGateway
 import com.qualityspend.app.core.auth.SessionController
+import com.qualityspend.app.core.push.FirebasePushTokenSource
+import com.qualityspend.app.core.push.PushTokenSync
+import com.qualityspend.shared.repo.PushTokenRegistrar
+import com.qualityspend.shared.repo.PushTokenRegistrarImpl
 import com.qualityspend.app.core.auth.SignOutThisDevice
 import com.qualityspend.app.core.device.DeviceNames
 import com.qualityspend.app.core.images.BankLogoLoader
@@ -63,7 +67,10 @@ val appModule = module {
     single<com.qualityspend.shared.prefs.SpendingGraphStore> { get<AppPreferences>() }
     single { AuthManager(get(), FirebaseAuthGateway.create(androidContext()), get(AppScope)) }
     single<AuthProvider> { get<AuthManager>() }
-    single { SessionController(get(), get(), get(AppScope)) }
+    single<com.qualityspend.shared.prefs.PushTokenStore> { get<AppPreferences>() }
+    single<PushTokenRegistrar> { PushTokenRegistrarImpl(get(), get(), get()) }
+    single { PushTokenSync(get(), FirebasePushTokenSource.create(androidContext()), get(AppScope)) }
+    single { SessionController(get(), get(), get(AppScope), get()) }
     single<SignOutThisDevice> { get<SessionController>() }
     single<DeleteAccount> { get<SessionController>() }
     single { PlaidLinkController(get(), get(AppScope)) }

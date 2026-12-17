@@ -23,6 +23,10 @@ import com.qualityspend.shared.prefs.BanksExpandedStore
 import com.qualityspend.shared.prefs.BanksScreen
 import com.qualityspend.shared.prefs.SpendingGraph
 import com.qualityspend.shared.prefs.SpendingGraphStore
+import com.qualityspend.shared.prefs.PushTokenRegistration
+import com.qualityspend.shared.prefs.PushTokenStore
+import androidx.datastore.preferences.core.longPreferencesKey
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 private val Context.qsDataStore: DataStore<Preferences> by preferencesDataStore(name = "qualityspend")
@@ -40,8 +44,10 @@ private val Context.qsDataStore: DataStore<Preferences> by preferencesDataStore(
  * - **Collapsed account groups**: the "Accounts in QualitySpend" groups closed on this device ([AccountGroupsStore]).
  * - **Banks summary open**: the connected banks summary expanded on Overview / Accounts ([BanksExpandedStore], shared contract).
  * - **Spending graph**: which graph Overview's Spent card shows ([SpendingGraphStore], shared contract).
+ * - **Push token registration**: the token, time and device row last registered ([PushTokenStore], shared contract;
+ *   cleared at sign-out).
  */
-class AppPreferences(private val store: DataStore<Preferences>) : BudgetsViewMemory, HideBalancesStore, AccountGroupsStore, BanksExpandedStore, SpendingGraphStore {
+class AppPreferences(private val store: DataStore<Preferences>) : BudgetsViewMemory, HideBalancesStore, AccountGroupsStore, BanksExpandedStore, SpendingGraphStore, PushTokenStore {
     constructor(context: Context) : this(context.applicationContext.qsDataStore)
 
     /** Returns the persisted device id, creating it on first call. */
@@ -91,7 +97,26 @@ class AppPreferences(private val store: DataStore<Preferences>) : BudgetsViewMem
     override val spendingGraph: Flow<SpendingGraph> = store.data.map { SpendingGraph.of(it[SPENDING_GRAPH]) }.distinctUntilChanged()
     override suspend fun setSpendingGraph(graph: SpendingGraph) { store.edit { it[SPENDING_GRAPH] = graph.id } }
 
+    override suspend fun registration(): PushTokenRegistration? {
+        val prefs = store.data.first()
+        val token = prefs[PUSH_TOKEN] ?: return null
+        val at = prefs[PUSH_AT] ?: return null
+        val device = prefs[PUSH_DEVICE] ?: return null
+        return PushTokenRegistration(token, Instant.fromEpochMilliseconds(at), device)
+    }
+    override suspend fun setRegistration(registration: PushTokenRegistration) {
+        store.edit {
+            it[PUSH_TOKEN] = registration.token
+            it[PUSH_AT] = registration.registeredAt.toEpochMilliseconds()
+            it[PUSH_DEVICE] = registration.deviceId
+        }
+    }
+    override suspend fun clearRegistration() { store.edit { it.remove(PUSH_TOKEN); it.remove(PUSH_AT); it.remove(PUSH_DEVICE) } }
+
     private companion object {
+        val PUSH_TOKEN = stringPreferencesKey(PushTokenStore.TOKEN_KEY)
+        val PUSH_AT = longPreferencesKey(PushTokenStore.AT_KEY)
+        val PUSH_DEVICE = stringPreferencesKey(PushTokenStore.DEVICE_KEY)
         val SPENDING_GRAPH = stringPreferencesKey(SpendingGraphStore.PREF_KEY)
         val BANKS_EXPANDED = stringSetPreferencesKey(BanksExpandedStore.PREF_KEY)
         val HIDE_BALANCES = booleanPreferencesKey(HiddenAmounts.PREF_KEY)

@@ -21,6 +21,7 @@ DB_USER="qualityspend"
 REPO="qualityspend"
 QUEUE="plaid-sync"
 SCHEDULER_JOB="savings-run"
+TICK_JOB="notifications-tick"
 SITE="${SITE:-https://qualityspend.web.app}"
 API_SA="qs-api@$PROJECT.iam.gserviceaccount.com"
 TASKS_SA="qs-tasks@$PROJECT.iam.gserviceaccount.com"
@@ -50,7 +51,8 @@ cat <<EOF
 Project $PROJECT ($PROJECT_NUMBER), region $REGION
   Cloud Run      $SERVICE  →  $SERVICE_URL
   Cloud SQL      $SQL_INSTANCE (Postgres 16, db-f1-micro, 10 GB SSD, daily backups x7, deletion protection)  ~\$11-13/month
-  Tasks queue    $QUEUE;  Scheduler job $SCHEDULER_JOB (hourly)
+  Tasks queue    $QUEUE;  Scheduler jobs $SCHEDULER_JOB (hourly), $TICK_JOB (every minute)
+  Push           dark launch: PUSH_SENDER=log (decided and logged, nothing sent)
   Sign-up        invite-only: $(tr ',' '\n' <<<"$ALLOWED_EMAILS" | wc -l | tr -d ' ') email(s)
 Creating the Cloud SQL instance takes about 10 minutes.
 EOF
@@ -146,6 +148,9 @@ ALLOWED_EMAILS: "$ALLOWED_EMAILS"
 CLOUD_TASKS_QUEUE: "projects/$PROJECT/locations/$REGION/queues/$QUEUE"
 INTERNAL_BASE_URL: "$SERVICE_URL"
 INTERNAL_INVOKER: "$TASKS_SA"
+PUSH_SENDER: "log"
+PUSH_DARK_LAUNCH: "true"
+NOTIFICATIONS_TICK_SCHEDULED: "true"
 EOF
 run_flags=(
   --region "$REGION" --service-account "$API_SA"
@@ -171,6 +176,19 @@ if exists g scheduler jobs describe "$SCHEDULER_JOB" --location "$REGION"; then
   g scheduler jobs update http "$SCHEDULER_JOB" "${job_flags[@]}" >/dev/null
 else
   g scheduler jobs create http "$SCHEDULER_JOB" "${job_flags[@]}"
+fi
+
+# Push notifications (design/push-notifications/delivery.md §3.4): the only thing that runs the tick on Cloud Run, which
+# is why NOTIFICATIONS_TICK_SCHEDULED is set above in the same run (the API refuses PUSH_SENDER=log/fcm without it).
+# No retries: the next minute is the retry.
+step "Scheduler job $TICK_JOB (notification tick, every minute)"
+tick_flags=(--location "$REGION" --schedule "* * * * *" --time-zone "Etc/UTC" --uri "$SERVICE_URL/internal/notifications/tick"
+  --http-method POST --oidc-service-account-email "$TASKS_SA" --oidc-token-audience "$SERVICE_URL" --attempt-deadline 60s
+  --max-retry-attempts 0)
+if exists g scheduler jobs describe "$TICK_JOB" --location "$REGION"; then
+  g scheduler jobs update http "$TICK_JOB" "${tick_flags[@]}" >/dev/null
+else
+  g scheduler jobs create http "$TICK_JOB" "${tick_flags[@]}"
 fi
 
 step "Scheduler job plaid-webhooks (points every bank's Plaid webhooks here; monthly, and run by hand after moving data)"

@@ -13,9 +13,10 @@ for the repository interfaces.
 | `di/` | `appModule` (AuthProvider, DeviceInfo, ApiConfig, app services) and `viewModelsModule` |
 | `navigation/` | `Routes.kt` (type-safe routes + the 4 tabs), `AppNavHost`, `AppRoot` (sign-in gate, Scaffold, tab bar, snackbar host), `AppShellViewModel` (review badge) |
 | `core/auth/` | `AuthManager` (Firebase + debug dev user; implements shared `AuthProvider`), `FirebaseAuthGateway`, `SessionController` (server session ↔ local sign-out) |
+| `core/push/` | Push, N2 (token registration only; display, channels and the recipient guard come in N3): `PushTokenSync` (calls shared `PushTokenRegistrar` from `SessionController`: `signedIn(Me.deviceId)` after sign-in and on every start, `unregister()` on "Sign out of this device", `signedOut()` first at every local sign-out, which also deletes the token at FCM), `FirebasePushTokenSource` (`FirebaseMessaging` token; null without `google-services.json`, so everything is skipped), `QsMessagingService` (only `onNewToken`; incoming messages are dropped). The manifest removes the `POST_NOTIFICATIONS` permission firebase-messaging merges in until N3 |
 | `core/images/` | `BankLogoLoader` (bank logos: no-auth OkHttp client + disk and memory caches; see Design system rules) |
 | `core/plaid/` | `rememberPlaidLinkLauncher` (Plaid Link via Activity Result API), `PlaidLinkController` (link/fix flow shared by Overview and Accounts; its result is a `UiMessage`) |
-| `core/settings/`, `core/device/` | DataStore prefs (device id, dev user, server override), device name. Per-device prefs whose contract lives in shared `prefs/` (`BanksExpandedStore`, key "banks_expanded": Overview and Accounts remember the connected banks summary open per screen) get their DataStore backing in `AppPreferences`, bound in `AppModule` |
+| `core/settings/`, `core/device/` | DataStore prefs (device id, dev user, server override), device name. Per-device prefs whose contract lives in shared `prefs/` (`BanksExpandedStore`, key "banks_expanded": Overview and Accounts remember the connected banks summary open per screen; `PushTokenStore`, the registered push token) get their DataStore backing in `AppPreferences`, bound in `AppModule` |
 | `ui/designsystem/theme/` | `QsColors` (light/dark), `QsTypography`, `QsShapes`, `QsSpacing`, `QualitySpendTheme`, `QsTheme.*` accessors |
 | `ui/designsystem/icons/` | `QsIcons`: the wireframes' stroke icons as ImageVectors |
 | `ui/designsystem/components/` | Every reusable piece: buttons, cards, rows, chips, progress, inputs, sheets, states, tab bar, pull-to-refresh. Added for Retirement: `QsSlider` (labeled slider: value on the right, range labels under it, one TalkBack stop; save in `onValueChangeFinished`), `MonthGridPicker` / `MonthGridPickerSheet` (year stepper over a 4 × 3 month grid; tap picks, `isEnabled` dims months), `QsStepper` (− value +, 48dp buttons, each tap saves), `QsStepProgress` (a flow's pill segments, decorative). `BalanceAreaChart` (balance-over-time area chart: stacked `BalanceSeries`, `BalanceMarker` dots, drag-to-scrub index, `xTicksLarge` at 1.5×, `yLabelChars` keeps the plot still when Hide balances blanks the value labels) with `MarkerDot` / `ChartKeyItem` for its key: Retirement and the 529 projection. `MonthGridPicker` also takes a `hint` month (outlined, not selected). `MonthAmountGrid` (+ `MonthAmountGridSkeleton`): a year as neutral month cards with amounts, 3 columns or as many as fit at the person's text size |
@@ -194,7 +195,9 @@ with `koinViewModel()`. Tests/previews don't use Koin: they render the stateless
 - Every request also sends `X-Time-Zone` (from `:shared`), so the server works out "this month" in
   the user's zone.
 - `SessionController` signs out locally when the API reports `Unauthorized`/`DeviceSignedOut`, and
-  revokes this device's server session on "Sign out of this device".
+  revokes this device's server session on "Sign out of this device". After `GET /v1/me` succeeds (sign-in and every
+  start) it registers the push token (`PushTokenSync.signedIn`); every local sign-out clears the push token store
+  before anything else (`PushTokenSync.signedOut`).
 
 ## Build, test, snapshots
 

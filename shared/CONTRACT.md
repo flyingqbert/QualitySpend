@@ -643,7 +643,7 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   "2 banks need reconnecting" when every bank needs re-auth; golden `overview.json` › `words.syncOutcomes`). The caller
   aggregates per bank (sync every bank not already `needs_reauth`; a `needs_reauth` answer counts as re-auth, not failure).
 
-## Notifications (push; design/push-notifications, builds N1a–N1b: data, API, copy and payload)
+## Notifications (push; design/push-notifications, builds N1a–N2: data, API, copy, payload and token registration)
 
 - `QualitySpendApi`: `registerPushToken(token)` / `clearPushToken()` (the **current** device only; 409
   `push_token_conflict` means retry later; 400 `push_unsupported` from the web), `notificationSettings()`,
@@ -675,7 +675,16 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   Android channel ids; `PushType` carries each type's iOS category, thread id and passive level; `PushActionKind` is
   `mute` / `mute_all` / `fix`. `nid` is the notification id (the same on every device and resend); `to` is the recipient
   device row id (the apps' recipient guard). Worst case stays under `MAX_BYTES` (2 KB).
-- Not built yet: `NotificationSettingsRepository`, `PushTokenStore`, `NotificationRoute` (builds N2–N4).
+- `repo/PushTokenRegistrar` (N2; `PushTokenRegistrarImpl(api, store, clock)`): the **register-on-start rule** both apps
+  follow. After sign-in and on every app start while signed in, the app reads its push token and calls
+  `sync(token, Me.deviceId)`: it posts `POST /v1/devices/push-token` only when nothing is stored, the token or the device
+  row changed, or the stored registration is `MAX_AGE` (7 days) old (`needsRegistration`), and stores the registration
+  only after the server accepted it (a failure stores nothing, so the next start retries). Registration doesn't depend
+  on the notification permission. `tokenRefreshed(token)` (the platform's new-token callback) registers only when this
+  install is registered, for the stored device row. `unregister()` sends `DELETE /v1/devices/push-token` when registered
+  ("Sign out of this device", best effort; revoking the device clears it on the server anyway). `signedOut()` runs
+  first at every local sign-out: it clears the store, and an answer still in flight is dropped (`Superseded`).
+- Not built yet: `NotificationSettingsRepository`, `NotificationRoute` (builds N3–N4).
 
 ## Preferences (`shared.prefs`)
 
@@ -691,6 +700,12 @@ Per-device UI state whose contract is shared; each platform supplies only the st
   `None` "none", under `SpendingGraphStore.PREF_KEY` = "spending_graph"; an unknown id is the default.
   `MemorySpendingGraphStore(initial)` for tests and previews. Android: `AppPreferences`; web: `spendingGraph.ts` on
   localStorage (the id in a one-item JSON array); iOS: `AppPreferences.spendingGraph` (`UserDefaults`, same key and ids).
+- `PushTokenStore`: the push token this install last registered, `PushTokenRegistration(token, registeredAt,
+  deviceId)` (`deviceId` is the server's device row, `Me.deviceId`, which push payloads carry as `to` for the recipient
+  guard), or null. `registration()`, `setRegistration(r)`, `clearRegistration()`; keys `push_registered_token`,
+  `push_registered_at` (epoch ms), `push_registered_device_id`. Written only by `PushTokenRegistrar`; cleared at every
+  sign-out; excluded from backup. `MemoryPushTokenStore(value)` for tests. Android: `AppPreferences` (DataStore); iOS
+  later: `UserDefaults`, same keys. No web version (the web has no push).
 
 ## Repositories (`shared.repo`)
 

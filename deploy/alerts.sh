@@ -3,7 +3,10 @@
 #   1. Uptime: GET <Cloud Run URL>/health every 5 minutes from several regions; email when it fails from 2+ regions
 #      for 5 minutes (a cold start alone doesn't trip it: the check waits 30 s).
 #   2. Errors: email on any ERROR log from the API (unhandled exceptions, 5xx responses, failed Cloud Tasks syncs) or
-#      from Cloud Scheduler (savings run, Plaid webhooks); at most one email an hour.
+#      from Cloud Scheduler (savings run, Plaid webhooks, notification tick); at most one email an hour.
+#   3. Notification tick: email when the API hasn't logged "Notification tick: ..." for 15 minutes (the Scheduler job
+#      notifications-tick paused or deleted, which no ERROR shows; design/push-notifications/delivery.md §3.5). Needs
+#      PUSH_SENDER other than off: with push off the tick writes nothing and this alert fires.
 #
 #   ./deploy/alerts.sh                         # alerts go to your gcloud account's email
 #   ALERT_EMAIL=someone@example.com ./deploy/alerts.sh
@@ -19,6 +22,8 @@ ALERT_EMAIL="${ALERT_EMAIL:-$(gcloud config get-value account 2>/dev/null)}"
 UPTIME_NAME="QualitySpend API health"
 UPTIME_POLICY="QualitySpend API down"
 ERROR_POLICY="QualitySpend API errors"
+TICK_POLICY="QualitySpend notification tick stopped"
+TICK_METRIC="notifications_tick_runs"
 
 g() { gcloud --project "$PROJECT" --quiet "$@"; }
 step() { printf '\n== %s\n' "$*"; }
@@ -115,6 +120,38 @@ policy "$ERROR_POLICY" "$(cat <<EOF
     "conditionMatchedLog": {"filter": "$LOG_FILTER"}
   }],
   "alertStrategy": {"notificationRateLimit": {"period": "3600s"}, "autoClose": "1800s"}
+}
+EOF
+)"
+
+step "Log-based metric $TICK_METRIC (one per notification tick pass)"
+TICK_LOG_FILTER="resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"$SERVICE\" AND jsonPayload.message:\"Notification tick: released\""
+tick_metric_flags=(--description "Notification tick passes (deploy/alerts.sh)" --log-filter "$TICK_LOG_FILTER")
+if g logging metrics describe "$TICK_METRIC" >/dev/null 2>&1; then
+  g logging metrics update "$TICK_METRIC" "${tick_metric_flags[@]}" >/dev/null; echo "updated"
+else
+  g logging metrics create "$TICK_METRIC" "${tick_metric_flags[@]}" >/dev/null; echo "created"
+fi
+
+# Summed across revisions, so a deploy (a new revision's series) doesn't look like the tick stopping.
+policy "$TICK_POLICY" "$(cat <<EOF
+{
+  "displayName": "$TICK_POLICY",
+  "combiner": "OR",
+  "notificationChannels": ["$CHANNEL"],
+  "documentation": {"mimeType": "text/markdown", "content":
+    "The API hasn't logged a notification tick for 15 minutes. Check the Scheduler job: \`gcloud scheduler jobs describe notifications-tick --location $REGION\` (paused or deleted? re-run \`./deploy/setup.sh\`). Runbook: deploy/README.md."},
+  "conditions": [{
+    "displayName": "No notification tick for 15 minutes",
+    "conditionAbsent": {
+      "filter": "metric.type=\"logging.googleapis.com/user/$TICK_METRIC\" AND resource.type=\"cloud_run_revision\"",
+      "aggregations": [{"alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_SUM",
+        "crossSeriesReducer": "REDUCE_SUM", "groupByFields": ["resource.label.service_name"]}],
+      "duration": "900s",
+      "trigger": {"count": 1}
+    }
+  }],
+  "alertStrategy": {"autoClose": "1800s"}
 }
 EOF
 )"
