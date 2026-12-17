@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retirement balances from Plaid: mockups</title>
+<!-- Low-fidelity mockups for plan.md (rev 1), in QualitySpend's tokens. Layout and copy follow plan.md (rev 2); exact spacing,
+     type and components come from the design system at build time. Today = Thu, Dec 17, 2026. No network. -->
+<style>
+:root{--ground:#F6F6F3;--surface:#FFFFFF;--ink:#17181A;--muted:#55575C;--hairline:#DADBD6;--strong:#B9BAB4;--accent:#2153C4;--accent-soft:#E6ECFA;--warning:#A9480A;--warning-soft:#FBEBDD;--p0:#6250D6;--p1:#1BAF7A;--frame:#E9E9E4;--on-accent:#FFFFFF}
+.dark{--ground:#111214;--surface:#1B1C1F;--ink:#ECECEA;--muted:#A4A6AB;--hairline:#35373B;--strong:#55575C;--accent:#8FADF2;--accent-soft:#1F2B4A;--warning:#F2A46E;--warning-soft:#3A2416;--p0:#9085E9;--p1:#2DBA86;--frame:#2A2B2E;--on-accent:#0F1A33}
+body{margin:24px;background:#F6F6F3;color:#17181A;font-family:Inter,system-ui,sans-serif}
+h1{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:22px;margin:0 0 4px}
+h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:16px;margin:28px 0 10px}
+.intro{color:#55575C;font-size:13px;margin:0 0 16px;max-width:820px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,340px));gap:20px}
+.lab{font-size:13px;font-weight:600;margin:0 0 6px}
+.ph{background:var(--frame);border-radius:18px;padding:10px;color:var(--ink)}
+.scr{background:var(--ground);border-radius:14px;padding:10px}
+.top{display:flex;align-items:center;gap:8px;font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:18px;margin:2px 2px 10px}
+.cd{background:var(--surface);border:1px solid var(--hairline);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.pad{padding:10px 12px}
+.r{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 10px 6px 12px;border-top:1px solid var(--hairline)}
+.r:first-child{border-top:0}
+.r .m{flex:1;min-width:0}.r .m>div:first-child{font-size:13px;font-weight:500}
+.s{font-size:11px;color:var(--muted)}
+.a{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cv{color:var(--muted);font-size:14px}
+.sec{font-size:11px;font-weight:600;color:var(--muted);margin:10px 4px 4px}
+.note{font-size:11px;color:var(--muted);margin:4px 2px;display:flex;gap:6px}
+.sheet{background:var(--ground);border-radius:14px 14px 0 0;padding:12px;border:1px solid var(--hairline)}
+.grab{width:32px;height:4px;border-radius:2px;background:var(--strong);margin:0 auto 10px}
+.shh{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.sh{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:17px;margin:0}
+.sub{font-size:11px;color:var(--muted);margin-top:2px}
+.x{color:var(--muted);font-size:16px;padding:0 4px}
+.help{font-size:11px;color:var(--muted);margin:4px 4px 8px}
+.info{display:flex;gap:6px;font-size:11px;color:var(--muted);margin:2px 2px 10px;align-items:flex-start}
+.warn{display:flex;gap:6px;font-size:12px;font-weight:600;color:var(--warning);align-items:flex-start}
+.field{display:flex;justify-content:space-between;background:var(--surface);border:1px solid var(--hairline);border-radius:8px;padding:10px 12px;font-size:13px;font-variant-numeric:tabular-nums;margin:2px 0 8px}
+.field.f{border:2px solid var(--accent)}
+.flab{font-size:11px;color:var(--muted);margin:8px 4px 2px}
+.btn{display:block;text-align:center;background:var(--accent);color:var(--on-accent);border-radius:8px;padding:11px;font-size:13px;font-weight:600;margin-top:10px}
+.btn2{display:inline-block;text-align:center;border:1px solid var(--hairline);background:var(--surface);color:var(--accent);border-radius:8px;padding:9px 12px;font-size:12px;font-weight:600;margin:8px 0 4px}
+.cb{width:18px;height:18px;border-radius:4px;border:2px solid var(--muted);flex:none;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:12px;line-height:1;margin:0 4px 0 0}
+.cb.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.sq{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:6px}
+.pc .hd{display:flex;align-items:center;justify-content:space-between;padding:8px 6px 0 12px}
+.pc .hd b{font-family:"Space Grotesk",Inter,sans-serif;font-size:16px}
+.pc .hd .age{color:var(--muted);font-size:12px;margin-left:6px;font-weight:400}
+.ico{color:var(--ink);font-size:14px;padding:0 6px}
+.bal{display:flex;align-items:flex-start;gap:6px;padding:6px 10px 6px 12px;min-height:48px;box-sizing:border-box}
+.bal .m{flex:1}.bal .l{font-size:12px;color:var(--muted)}
+.bal .v{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.tl{height:8px;margin:4px 12px 4px;border-radius:999px;background:var(--hairline);position:relative}
+.tl i{position:absolute;left:0;top:0;bottom:0;width:55%;border-radius:999px;background:var(--p0)}
+.cap{font-size:11px;color:var(--muted);padding:0 12px 10px}
+.tot{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.tot .v{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.big{font-size:130%}
+.big .r .m>div:first-child,.big .a,.big .field{font-size:17px}.big .s,.big .help,.big .info,.big .sub,.big .cap,.big .flab,.big .l{font-size:15px}
+.big .sh{font-size:22px}.big .sec{font-size:14px}.big .warn{font-size:16px}.big .btn,.big .btn2{font-size:16px}.big .v{font-size:19px}
+.big .r{align-items:flex-start}
+.snack{background:var(--ink);color:var(--surface);border-radius:8px;font-size:12px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;margin-top:8px}
+.snack b{color:#8FADF2}.dark .snack b{color:#2153C4}
+.opt{display:flex;align-items:center;min-height:48px;padding:0 12px;border-top:1px solid var(--hairline);font-size:13px}
+.opt:first-child{border-top:0}.opt span{flex:1}.opt.sel span{font-weight:700}.opt .ck{color:var(--accent);font-weight:700}
+.sw{width:30px;height:16px;border-radius:999px;background:var(--accent);flex:none;position:relative}.sw::after{content:"";position:absolute;right:2px;top:2px;width:12px;height:12px;border-radius:50%;background:var(--surface)}
+.hid{letter-spacing:1px}
+.dim{opacity:.55}
+code{font-size:12px}
+</style>
+</head>
+<body>
+<h1>Retirement balances from Plaid: mockups</h1>
+<p class="intro">Low-fidelity, phone width. Today is Thu, Dec 17, 2026. Layout and copy follow <code>plan.md</code> (rev 2); round-1 fixes are marked [R1-n].
+Matt has two linked accounts, Fidelity 401(k) ••3318 ($612,400.12) and Vanguard Roth IRA ••0912 ($395,300.46), which
+make $1,007,700.58. Kelly's Vanguard Traditional IRA ••5521 is $416,672.81.<br>
+Colors: the warning color appears only on "needs re-auth". Person squares use the person colors. Nothing else adds
+color. "Synced" is plain muted text: it isn't a success state.<br>
+The frames are grouped into sections below: the person card and settings sheet (A, B), the Balance sheet in each
+state (C to I), adding a person and Accounts (J to L), dark, 150%, Hide balances, errors and Overview (M to R), and a
+move that takes Kelly's last account (S).</p>
+
+<h2>Retirement screen</h2>
+<div class="g">
+
+<!-- A -->
+<div><p class="lab">A. Person card: Linked, then Paused (re-auth) (§3.1)</p><div class="ph"><div class="scr">
+<div class="top"><span>‹</span>Retirement</div>
+<div class="cd pc">
+ <div class="hd"><span><span class="sq" style="background:var(--p0)"></span><b>Matt</b><span class="age">47</span></span><span><span class="ico">◉</span><span class="ico">⚙</span></span></div>
+ <div class="bal"><div class="m"><div style="display:flex;justify-content:space-between"><span class="l">Balance today</span><span class="v">$1,007,700.58 <span class="cv">›</span></span></div>
+  <div class="s" style="margin-top:2px">Synced 3 hours ago · 2 accounts</div></div></div>
+ <div class="tl"><i></i></div>
+ <div class="cap">Works to Sep 2035 · waits 4 yrs · draws 40 yrs</div>
+</div>
+<p class="sec">Same card while Fidelity needs re-auth</p>
+<div class="cd pc">
+ <div class="hd"><span><span class="sq" style="background:var(--p0)"></span><b>Matt</b><span class="age">47</span></span><span><span class="ico">◉</span><span class="ico">⚙</span></span></div>
+ <div class="bal"><div class="m"><div style="display:flex;justify-content:space-between"><span class="l">Balance today</span><span class="v">$1,007,700.58 <span class="cv">›</span></span></div>
+  <div class="warn" style="font-size:11px;margin-top:2px">⚠ Fidelity needs re-auth</div></div></div>
+ <div class="tl"><i></i></div>
+</div>
+<p class="note">Other paused reasons: "Not syncing · last synced Dec 9" (muted). Typed people have no caption, as today. The caption is part of the 48dp row and of its TalkBack sentence.</p>
+</div></div></div>
+
+<!-- B -->
+<div><p class="lab">B. Person settings sheet: Balance today row (§3.4)</p><div class="ph"><div class="sheet">
+<div class="grab"></div><div class="shh"><p class="sh">Matt's settings</p><span class="x">✕</span></div>
+<div class="cd">
+ <div class="r"><div class="m"><div>Balance today</div><div class="s">$1,007,700.58 · synced 3 hours ago</div></div><span class="cv">›</span></div>
+ <div class="r"><div class="m"><div>Name</div><div class="s">Matt</div></div><span class="cv">›</span></div>
+ <div class="r"><div class="m"><div>Birth date</div><div class="s">Mar 1979 · 47 today</div></div><span class="cv">›</span></div>
+ <div class="r"><div class="m"><div>Pay and contributions</div><div class="s">$168,000 · 8%, employer 50% up to 6%</div></div><span class="cv">›</span></div>
+ <div class="r"><div class="m"><div>Stops working</div><div class="s">Sep 2035</div></div><span class="cv">›</span></div>
+</div>
+<p class="note">The row opens the Balance sheet (C–I). With Hide balances on, only "$1,007,700.58" is masked; the suffix stays.</p>
+</div></div></div>
+</div>
+
+<h2>Balance sheet: the hub (§3.2)</h2>
+<div class="g">
+
+<!-- C -->
+<div><p class="lab">C. Typed (owner): field first, keyboard up, accounts below [R1-14]</p><div class="ph"><div class="sheet">
+<div class="grab"></div><div class="shh"><div><p class="sh">Matt's balance</p><div class="sub">Updated Nov 3, 2026</div></div><span class="x">✕</span></div>
+<p class="flab">All retirement accounts, today</p>
+<div class="field f"><span>$</span><span>1,007,700.58</span></div>
+<p class="sec">Sync from your accounts</p>
+<div class="cd">
+ <div class="r"><span class="cb"></span><div class="m"><div>401(k) ••3318</div><div class="s">Fidelity</div></div><span class="a">$612,400.12</span></div>
+ <div class="r"><span class="cb"></span><div class="m"><div>Roth IRA ••0912</div><div class="s">Vanguard</div></div><span class="a">$395,300.46</span></div>
+ <div class="r"><span class="cb"></span><div class="m"><div>Traditional IRA ••5521</div><div class="s">Vanguard · counted for Kelly</div></div><span class="a">$416,672.81</span></div>
+</div>
+<p class="sec">Not marked as retirement</p>
+<div class="cd">
+ <div class="r"><span class="cb"></span><div class="m"><div>Investment ••4402</div><div class="s">Empower</div></div><span class="a">$28,115.00</span></div>
+</div>
+<p class="help">Ticked accounts sync this balance. Contributions stay as you typed them.</p>
+<span class="btn">Save</span>
+<p class="note">Typing works as it does today: 1 tap, type, Save. Ticking an account saves it and switches the sheet to D. Account labels come from the server ("Investment" for unmarked accounts).</p>
+</div></div></div>
+
+<!-- D -->
+<div><p class="lab">D. Linked (owner): no Save button, ticks save</p><div class="ph"><div class="sheet">
+<div class="grab"></div><div class="shh"><div><p class="sh">Matt's balance</p><div class="sub">Synced 3 hours ago</div></div><span class="x">✕</span></div>
+<div class="cd pad"><div class="tot"><div><div style="font-size:13px">Balance today</div><div class="s">From 2 accounts</div></div><span class="v">$1,007,700.58</span></div></div>
+<p class="sec">Synced accounts</p>
+<div class="cd">
+ <div class="r"><span class="cb on">✓</span><div class="m"><div>401(k) ••3318</div><div class="s">Fidelity · synced 3 hours ago</div></div><span class="a">$612,400.12</span></div>
+ <div class="r"><span class="cb on">✓</span><div class="m"><div>Roth IRA ••0912</div><div class="s">Vanguard · balance as of Dec 16</div></div><span class="a">$395,300.46</span></div>
+ <div class="r"><span class="cb"></span><div class="m"><div>Traditional IRA ••5521</div><div class="s">Vanguard · counted for Kelly</div></div><span class="a">$416,672.81</span></div>
+</div>
+<p class="sec">Not marked as retirement</p>
+<div class="cd">
+ <div class="r"><span class="cb"></span><div class="m"><div>Investment ••4402</div><div class="s">Empower</div></div><span class="a">$28,115.00</span></div>
+</div>
+<p class="help">Banks can report investment balances up to a day late. Contributions stay as you typed them.</p>
+<div class="snack"><span>Roth IRA ••0912 moved to Matt.</span><b>Undo</b></div>
+<p class="note">The snackbar shows only after a move from Kelly that leaves her other accounts. If it was her last one, see S. The subtitle says "Synced" because one link has no Plaid as-of time; the Roth's row says "balance as of" because Vanguard sent one [R1-2]. Unticking the last account brings back C's field, prefilled with $1,007,700.58, and the snackbar "Matt's balance is typed in again." with Undo.</p>
+</div></div></div>
+
+<!-- E -->
+<div><p class="lab">E. Paused: Fidelity needs re-auth (owner)</p><div class="ph"><div class="sheet">
+<div class="grab"></div><div class="shh"><div><p class="sh">Matt's balance</p><div class="sub">Last synced Dec 9</div></div><span class="x">✕</span></div>
+<div class="cd pad">
+ <div class="warn">⚠ Fidelity needs re-auth</div>
+ <div class="s" style="margin-top:4px">Showing the balance from Dec 9. It syncs again once Fidelity is fixed.</div>
+ <span class="btn2">Fix Fidelity</span>
+</div>
+<p class="flab">Balance until it syncs again</p>
+<div class="field"><span>$</span><span>1,007,700.58</span></div>
+<p class="help">A newer sync replaces this. [R1-13]</p>
+<p class="sec">Synced accounts</p>
+<div class="cd">
+ <div class="r"><span class="cb on">✓</span><div class="m"><div>401(k) ••3318</div><div class="s">Fidelity · needs re-auth</div></div><span class="a">$612,400.12</span></div>
+ <div class="r"><span class="cb on">✓</span><div class="m"><div>Roth IRA ••0912</div><div class="s">Vanguard · synced 3 hours ago</div></div><span class="a">$395,300.46</span></div>
+</div>
+<span class="btn">Save</span>
+<p class="note">Fix opens Plaid update mode (same as Accounts). After it, the sync runs and the sheet turns into D. A balance typed while paused shows until a sync with a newer date arrives. Whichever is newer wins (Q3) [R1-1].</p>
+</div></div></div>
+
+<!-- F -->
+<div><p class="lab">F. Paused: other reasons (muted note, no warning color)</p><div class="ph"><div class="sheet">
+<div class="grab"></div><div class="shh"><div><p class="sh">Matt's balance</p><div class="sub">Last synced Dec 9</div></div><span class="x">✕</span></div>
+<div class="info"><span>◌</span><span>Roth IRA ••0912 is hidden in Accounts. Show it there to sync again.</span></div>
+<p class="flab">Balance until it syncs again</p>
+<div class="field"><span>$</span><span>1,007,700.58</span></div>
+<p class="help">A newer sync replaces this. [R1-13]</p>
+<p class="sec">Synced accounts</p>
+<div class="cd">
+ <div class="r"><span class="cb on">✓</span><div class="m"><div>401(k) ••3318</div><div class="s">Fidelity · synced 3 hours ago</div></div><span class="a">$612,400.12</span></div>
+ <div class="r"><span class="cb on">✓</span><div class="m"><div>Roth IRA ••0912</div><div class="s">Vanguard · hidden in Accounts</div></div><span class="a">$395,300.46</span></div>
+</div>
+<span class="btn">Save</span>
+<p class="sec">The same slot holds the other two notes</p>
+<div class="info"><span>ⓘ</span><span>Fidelity stopped sending 401(k) ••3318. It syncs again if it comes back.</span></div>
+<div class="info"><span>ⓘ</span><span>Fidelity didn't send a balance for 401(k) ••3318. It syncs again when it does.</span></div>
+</div></div></div>
+
+<!-- G -->
+<div><p class="lab">G. Released: the bank was unlinked (accounts first, one-time note)</p><div class="ph"><div class="sheet">
+<div class="grab"></div><div class="shh"><div><p class="sh">Matt's balance</p><div class="sub">Updated Dec 14, 2026</div></div><span class="x">✕</span></div>
+<div class="info"><span>ⓘ</span><span>Fidelity was unlinked, so this balance is typed in again. It's the last synced balance, from Dec 14.</span></div>
+<p class="sec">Sync from your accounts</p>
+<div class="cd">
+ <div class="r"><span class="cb"></span><div class="m"><div>Roth IRA ••0912</div><div class="s">Vanguard</div></div><span class="a">$395,300.46</span></div>
+ <div class="r"><span class="cb"></span><div class="m"><div>Traditional IRA ••5521</div><div class="s">Vanguard · counted for Kelly</div></div><span class="a">$416,672.81</span></div>
+</div>
+<p class="flab">Or type it in</p>
+<div class="field"><span>$</span><span>1,007,700.58</span></div>
+<span class="btn">Save</span>
+<p class="note">Both links are cleared, not only Fidelity's. Keeping the Roth alone would have dropped the total by $612,400 (Q6). The note text is built by shared from kind + bank name + date [R1-5]. It goes away after a typed Save or a new link. The keyboard stays down here because this balance was never typed.</p>
+</div></div></div>
+
+<!-- H -->
+<div><p class="lab">H. No accounts to offer (owner): today's sheet + helper</p><div class="ph"><div class="sheet">
+<div class="grab"></div><div class="shh"><div><p class="sh">Kelly's balance</p><div class="sub">Updated Nov 3, 2026</div></div><span class="x">✕</span></div>
+<p class="flab">All retirement accounts, today</p>
+<div class="field f"><span>$</span><span>416,672.81</span></div>
+<p class="help">Link the bank that holds your 401(k) or IRA in Accounts, and this fills in by itself.</p>
+<span class="btn">Save</span>
+<p class="note">The keyboard is up, as today. A member sees this same sheet with no helper.</p>
+</div></div></div>
+
+<!-- I -->
+<div><p class="lab">I. Member: Linked is read-only</p><div class="ph"><div class="sheet">
+<div class="grab"></div><div class="shh"><div><p class="sh">Matt's balance</p><div class="sub">Synced 3 hours ago</div></div><span class="x">✕</span></div>
+<div class="cd pad"><div class="tot"><div><div style="font-size:13px">Balance today</div><div class="s">From 2 accounts</div></div><span class="v">$1,007,700.58</span></div></div>
+<p class="sec">Synced accounts</p>
+<div class="cd">
+ <div class="r"><div class="m"><div>401(k) ••3318</div><div class="s">Fidelity · synced 3 hours ago</div></div><span class="a">$612,400.12</span></div>
+ <div class="r"><div class="m"><div>Roth IRA ••0912</div><div class="s">Vanguard · synced 3 hours ago</div></div><span class="a">$395,300.46</span></div>
+</div>
+<p class="help">Only Matt can change synced accounts.</p>
+<p class="sec">Paused re-auth, as a member</p>
+<div class="cd pad">
+ <div class="warn">⚠ Fidelity needs re-auth</div>
+ <div class="s" style="margin-top:4px">Showing the balance from Dec 9. It syncs again once Fidelity is fixed. Ask Matt to fix it in Accounts.</div>
+</div>
+</div></div></div>
+</div>
+
+<h2>Add a person and Accounts</h2>
+<div class="g">
+
+<!-- J -->
+<div><p class="lab">J. Wizard step 3: accounts ticked (§3.3)</p><div class="ph"><div class="scr">
+<div class="top" style="justify-content:space-between"><span>‹ Add a person</span><span class="s" style="font-family:Inter">Step 3 of 5</span></div>
+<div style="display:flex;gap:4px;margin:0 2px 12px"><i style="flex:1;height:4px;border-radius:2px;background:var(--accent)"></i><i style="flex:1;height:4px;border-radius:2px;background:var(--accent)"></i><i style="flex:1;height:4px;border-radius:2px;background:var(--accent)"></i><i style="flex:1;height:4px;border-radius:2px;background:var(--hairline)"></i><i style="flex:1;height:4px;border-radius:2px;background:var(--hairline)"></i></div>
+<div class="sh" style="font-size:19px;margin:0 2px 6px">Retirement balance today</div>
+<p class="help" style="margin:0 2px 10px">Tick the accounts to sync, or type the total.</p>
+<div class="cd">
+ <div class="r"><span class="cb on">✓</span><div class="m"><div>401(k) ••3318</div><div class="s">Fidelity</div></div><span class="a">$612,400.12</span></div>
+ <div class="r"><span class="cb on">✓</span><div class="m"><div>Roth IRA ••0912</div><div class="s">Vanguard</div></div><span class="a">$395,300.46</span></div>
+</div>
+<div class="cd pad"><div class="tot"><div><div style="font-size:13px">Balance today</div><div class="s">From 2 accounts</div></div><span class="v">$1,007,700.58</span></div></div>
+<span class="btn">Next</span>
+<p class="note">The wizard creates the person with the ticked total, then sends one PUT per account [R1-3]. With nothing ticked, the field is back in place of the total. The review step reads "$1,007,700.58 · synced from 2 accounts".</p>
+</div></div></div>
+
+<!-- K -->
+<div><p class="lab">K. Account settings: Counts toward retirement (§3.5)</p><div class="ph"><div class="sheet">
+<div class="grab"></div><div class="shh"><div><p class="sh">Roth IRA ••0912</p><div class="sub">Vanguard · Roth IRA</div></div><span class="x">✕</span></div>
+<div class="cd">
+ <div class="r"><div class="m"><div>Count in Overview &amp; budgets</div><div class="s">Off: still in Transactions and search, left out of Overview and budget totals</div></div><span class="sw"></span></div>
+</div>
+<div class="cd">
+ <div class="r"><div class="m"><div>Counts toward retirement</div><div class="s">Matt</div></div><span class="cv">›</span></div>
+</div>
+<p class="note">Only on accounts that can be linked, and only when Retirement has at least one person. The person comes from eligibleAccounts[].personId. A member sees the row with no chevron, and it doesn't open.</p>
+</div></div></div>
+
+<!-- L -->
+<div><p class="lab">L. Its pick-one sheet: tap saves and closes</p><div class="ph"><div class="sheet">
+<div class="grab"></div><div class="shh"><div><p class="sh">Counts toward retirement</p><div class="sub">Its balance syncs into that person's retirement balance.</div></div><span class="x">✕</span></div>
+<div class="cd">
+ <div class="opt sel"><span>Matt</span><b class="ck">✓</b></div>
+ <div class="opt"><span>Kelly</span></div>
+ <div class="opt"><span>Not counted</span></div>
+</div>
+<p class="note">OptionRow, so there's no Done button. Plain names with no person squares: person colors are only for Retirement [R1-11]. Picking a person sends PUT; Not counted sends DELETE [R1-3]. Picking Kelly shows "Roth IRA ••0912 moved to Kelly." with Undo.</p>
+</div></div></div>
+</div>
+
+<h2>Dark, 150%, Hide balances, errors, Overview</h2>
+<div class="g">
+
+<!-- M -->
+<div class="dark"><p class="lab">M. Linked sheet, dark</p><div class="ph"><div class="sheet">
+<div class="grab"></div><div class="shh"><div><p class="sh">Matt's balance</p><div class="sub">Synced 3 hours ago</div></div><span class="x">✕</span></div>
+<div class="cd pad"><div class="tot"><div><div style="font-size:13px">Balance today</div><div class="s">From 2 accounts</div></div><span class="v">$1,007,700.58</span></div></div>
+<p class="sec">Synced accounts</p>
+<div class="cd">
+ <div class="r"><span class="cb on">✓</span><div class="m"><div>401(k) ••3318</div><div class="s">Fidelity · synced 3 hours ago</div></div><span class="a">$612,400.12</span></div>
+ <div class="r"><span class="cb on">✓</span><div class="m"><div>Roth IRA ••0912</div><div class="s">Vanguard · synced 3 hours ago</div></div><span class="a">$395,300.46</span></div>
+ <div class="r"><span class="cb"></span><div class="m"><div>Traditional IRA ••5521</div><div class="s">Vanguard · counted for Kelly</div></div><span class="a">$416,672.81</span></div>
+</div>
+<p class="help">Contributions stay as you typed them in Pay and contributions.</p>
+</div></div></div>
+
+<!-- N -->
+<div class="dark"><p class="lab">N. Paused re-auth, dark (warning #F2A46E, 8.4:1)</p><div class="ph"><div class="sheet">
+<div class="grab"></div><div class="shh"><div><p class="sh">Matt's balance</p><div class="sub">Last synced Dec 9</div></div><span class="x">✕</span></div>
+<div class="cd pad">
+ <div class="warn">⚠ Fidelity needs re-auth</div>
+ <div class="s" style="margin-top:4px">Showing the balance from Dec 9. It syncs again once Fidelity is fixed.</div>
+ <span class="btn2">Fix Fidelity</span>
+</div>
+<p class="flab">Balance until it syncs again</p>
+<div class="field"><span>$</span><span>1,007,700.58</span></div>
+<p class="help">A newer sync replaces this.</p>
+<span class="btn">Save</span>
+</div></div></div>
+
+<!-- O -->
+<div><p class="lab">O. Linked sheet at 150%: amounts move under, total wraps</p><div class="ph"><div class="sheet big">
+<div class="grab"></div><div class="shh"><div><p class="sh">Matt's balance</p><div class="sub">Synced 3 hours ago</div></div><span class="x">✕</span></div>
+<div class="cd pad"><div style="font-size:17px">Balance today</div><div class="s">From 2 accounts</div><div class="v" style="margin-top:2px">$1,007,700.58</div></div>
+<p class="sec">Synced accounts</p>
+<div class="cd">
+ <div class="r"><span class="cb on" style="margin-top:3px">✓</span><div class="m"><div>401(k) ••3318</div><div class="s">Fidelity · synced 3 hours ago</div><div class="a" style="margin-top:2px">$612,400.12</div></div></div>
+ <div class="r"><span class="cb" style="margin-top:3px"></span><div class="m"><div>Traditional IRA ••5521</div><div class="s">Vanguard · counted for Kelly</div><div class="a" style="margin-top:2px">$416,672.81</div></div></div>
+</div>
+</div></div></div>
+
+<!-- P -->
+<div><p class="lab">P. Person card at 150% (paused) and re-auth sheet at 150%</p><div class="ph"><div class="scr big">
+<div class="cd pc">
+ <div class="hd"><span><span class="sq" style="background:var(--p0)"></span><b style="font-size:20px">Matt</b><span class="age">47</span></span><span><span class="ico">◉</span><span class="ico">⚙</span></span></div>
+ <div class="bal"><div class="m"><div class="l">Balance today</div><div class="v">$1,007,700.58 <span class="cv">›</span></div>
+  <div class="warn" style="margin-top:2px">⚠ Fidelity needs re-auth</div></div></div>
+</div>
+<div class="cd pad">
+ <div class="warn">⚠ Fidelity needs re-auth</div>
+ <div class="s" style="margin-top:4px">Showing the balance from Dec 9. It syncs again once Fidelity is fixed.</div>
+ <span class="btn2" style="display:block">Fix Fidelity</span>
+</div>
+<p class="note">The status line wraps with its icon beside the first line. Fix is full-width.</p>
+</div></div></div>
+
+<!-- Q -->
+<div><p class="lab">Q. Hide balances: card masked, caption kept; editor real</p><div class="ph"><div class="scr">
+<div class="cd pc">
+ <div class="hd"><span><span class="sq" style="background:var(--p0)"></span><b>Matt</b><span class="age">47</span></span><span><span class="ico" title="Show amounts">◉</span><span class="ico">⚙</span></span></div>
+ <div class="bal"><div class="m"><div style="display:flex;justify-content:space-between"><span class="l">Balance today</span><span class="v hid">$•••• <span class="cv">›</span></span></div>
+  <div class="s" style="margin-top:2px">Synced 3 hours ago · 2 accounts</div></div></div>
+ <div class="tl"><i></i></div>
+</div>
+<p class="note">TalkBack: "Matt's balance today hidden, synced 3 hours ago from 2 accounts. Open". Opening the Balance sheet is a deliberate reveal (hide-balances.md §4), so D shows real amounts, each account's balance included.</p>
+</div></div></div>
+
+<!-- R -->
+<div><p class="lab">R. Errors, and Overview (unchanged)</p><div class="ph"><div class="scr">
+<p class="sec">A tick that failed rolls back (AppError.message)</p>
+<div class="cd">
+ <div class="r"><span class="cb"></span><div class="m"><div>Traditional IRA ••5521</div><div class="s">Vanguard · counted for Kelly</div></div><span class="a">$416,672.81</span></div>
+</div>
+<div class="snack"><span>This account was just linked to Kelly.</span><b></b></div>
+<div class="snack"><span>{AppError.message} (offline)</span><b></b></div>
+<p class="sec">Overview › Retirement card: synced number, same look</p>
+<div class="cd pad" style="display:flex;justify-content:space-between;align-items:center">
+ <div><div class="s">Retirement savings today</div><div class="v" style="font-size:20px;font-weight:700">$1,424,373.39</div><div class="s"><b style="color:var(--ink)">$12,826/mo</b> after tax starting in 2041</div></div><span class="cv">›</span></div>
+<p class="note">Re-auth is already flagged by Overview's ReauthCard at the top, so the Retirement card doesn't repeat it. The card stays directly above the account card. The chart's "today" point moves with each sync.</p>
+</div></div></div>
+
+<!-- S -->
+<div><p class="lab">S. Move that takes Kelly's last account [R1-12]</p><div class="ph"><div class="scr">
+<p class="sec">Matt's sheet, right after the tick</p>
+<div class="cd">
+ <div class="r"><span class="cb on">✓</span><div class="m"><div>Traditional IRA ••5521</div><div class="s">Vanguard · synced 3 hours ago</div></div><span class="a">$416,672.81</span></div>
+</div>
+<div class="snack"><span>Traditional IRA ••5521 moved to Matt. Kelly's balance is typed in again.</span><b>Undo</b></div>
+<p class="sec">Kelly's Balance sheet afterwards (accounts first)</p>
+<div class="sheet" style="border-radius:12px">
+<div class="shh"><div><p class="sh">Kelly's balance</p><div class="sub">Updated Dec 17, 2026</div></div><span class="x">✕</span></div>
+<div class="info"><span>ⓘ</span><span>Traditional IRA ••5521 moved to Matt, so this balance is typed in again. It's the last synced balance, from Dec 17.</span></div>
+<p class="flab">Or type it in</p>
+<div class="field"><span>$</span><span>416,672.81</span></div>
+<span class="btn">Save</span>
+</div>
+<p class="note">Undo moves the account back: Kelly is Linked again and her note clears. If that was Matt's only link, he ends Typed at the synced number, not his older typed one (Q7).</p>
+</div></div></div>
+
+</div>
+</body>
+</html>
