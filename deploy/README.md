@@ -26,7 +26,7 @@ setting `PUSH_SENDER` to anything else, the `notifications-tick` Cloud Scheduler
 with it. Without that flag the API refuses to start with push on, because nothing else releases or retries notifications.
 
 **Dark launch (N2):** `setup.sh` sets `PUSH_SENDER=log` and `PUSH_DARK_LAUNCH=true`: every notification is decided,
-logged (type, ids, title) and marked sent, but nothing goes to a phone. Order: deploy an API with N1
+logged (type and ids only, never titles or amounts) and marked sent, but nothing goes to a phone. Order: deploy an API with N1
 (`./deploy/deploy-backend.sh`) first, then `./deploy/setup.sh` (an older image has no tick route, so the job would log a
 Scheduler ERROR every minute), then `./deploy/alerts.sh` for the tick alert. Install the `cloud` build; its first token
 registration writes the baselines. Watch a week of it:
