@@ -4,7 +4,7 @@
 #      for 5 minutes (a cold start alone doesn't trip it: the check waits 30 s).
 #   2. Errors: email on any ERROR log from the API (unhandled exceptions, 5xx responses, failed Cloud Tasks syncs) or
 #      from Cloud Scheduler (savings run, Plaid webhooks, notification tick); at most one email an hour.
-#   3. Notification tick: email when the API hasn't logged "Notification tick: ..." for 15 minutes (the Scheduler job
+#   3. Notification tick: email when the API hasn't logged "Notification tick: ..." for 20 minutes (the Scheduler job, every 5 minutes
 #      notifications-tick paused or deleted, which no ERROR shows; design/push-notifications/delivery.md §3.5). Needs
 #      PUSH_SENDER other than off: with push off the tick writes nothing and this alert fires.
 #
@@ -140,14 +140,14 @@ policy "$TICK_POLICY" "$(cat <<EOF
   "combiner": "OR",
   "notificationChannels": ["$CHANNEL"],
   "documentation": {"mimeType": "text/markdown", "content":
-    "The API hasn't logged a notification tick for 15 minutes. Check the Scheduler job: \`gcloud scheduler jobs describe notifications-tick --location $REGION\` (paused or deleted? re-run \`./deploy/setup.sh\`). Runbook: deploy/README.md."},
+    "The API hasn't logged a notification tick for 20 minutes. Check the Scheduler job: \`gcloud scheduler jobs describe notifications-tick --location $REGION\` (paused or deleted? re-run \`./deploy/setup.sh\`). Runbook: deploy/README.md."},
   "conditions": [{
-    "displayName": "No notification tick for 15 minutes",
+    "displayName": "No notification tick for 20 minutes",
     "conditionAbsent": {
       "filter": "metric.type=\"logging.googleapis.com/user/$TICK_METRIC\" AND resource.type=\"cloud_run_revision\"",
       "aggregations": [{"alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_SUM",
         "crossSeriesReducer": "REDUCE_SUM", "groupByFields": ["resource.label.service_name"]}],
-      "duration": "900s",
+      "duration": "1200s",
       "trigger": {"count": 1}
     }
   }],

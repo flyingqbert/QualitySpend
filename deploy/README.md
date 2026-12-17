@@ -21,14 +21,14 @@ Settings (env vars, secrets, sizes, IAM, Scheduler jobs) live in `./deploy/setup
 Alerts live in `./deploy/alerts.sh`.
 
 **Push notifications:** the API runs with push `off` until the dark launch (design/push-notifications N2). Before
-setting `PUSH_SENDER` to anything else, the `notifications-tick` Cloud Scheduler job (every minute →
+setting `PUSH_SENDER` to anything else, the `notifications-tick` Cloud Scheduler job (every 5 minutes →
 `/internal/notifications/tick`) must exist. `setup.sh` creates it and sets `NOTIFICATIONS_TICK_SCHEDULED=true` together
 with it. Without that flag the API refuses to start with push on, because nothing else releases or retries notifications.
 
 **Dark launch (N2):** `setup.sh` sets `PUSH_SENDER=log` and `PUSH_DARK_LAUNCH=true`: every notification is decided,
 logged (type and ids only, never titles or amounts) and marked sent, but nothing goes to a phone. Order: deploy an API with N1
 (`./deploy/deploy-backend.sh`) first, then `./deploy/setup.sh` (an older image has no tick route, so the job would log a
-Scheduler ERROR every minute), then `./deploy/alerts.sh` for the tick alert. Install the `cloud` build; its first token
+Scheduler ERROR every 5 minutes), then `./deploy/alerts.sh` for the tick alert. Install the `cloud` build; its first token
 registration writes the baselines. Watch a week of it:
 `gcloud logging read 'jsonPayload.message:"Notification"' --freshness=1d --limit 100`. Turning push off again:
 set `PUSH_SENDER: "off"` in `setup.sh` and rerun it, then pause the job
@@ -102,7 +102,7 @@ that doesn't exist yet.
   Scheduler job; at most one email an hour. See them:
   `gcloud logging read 'severity>=ERROR' --freshness=1h --limit 20`.
   An occasional "aborted after waiting too long for an available instance" during a deploy is harmless.
-- **QualitySpend notification tick stopped**: the API hasn't logged `Notification tick: released …` for 15 minutes
+- **QualitySpend notification tick stopped**: the API hasn't logged `Notification tick: released …` for 20 minutes
   (log-based metric `notifications_tick_runs`, summed across revisions). The `notifications-tick` job was paused or
   deleted, or push is `off` (then pause the job and ignore). Check
   `gcloud scheduler jobs describe notifications-tick --location us-central1`; rerun `./deploy/setup.sh` to bring it back.

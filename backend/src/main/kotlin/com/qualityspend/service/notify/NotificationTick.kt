@@ -21,7 +21,7 @@ import kotlin.time.TimeSource
 import kotlin.time.toJavaDuration
 
 /**
- * One pass of the notification job (delivery.md §3.4), every minute: Cloud Scheduler's `POST /internal/notifications/tick`
+ * One pass of the notification job (delivery.md §3.4), every 5 minutes in Google Cloud: Cloud Scheduler's `POST /internal/notifications/tick`
  * in Google Cloud, [NotificationTicker] locally. In order: release deferred rows, retry and reclaim, the daily E3 and
  * E4 runs by each person's local time, housekeeping. No new claim starts after [PushTimings.claimWindow]. Every claim
  * is its own short conditional `UPDATE … RETURNING`, so overlapping passes and instances never handle a row twice.

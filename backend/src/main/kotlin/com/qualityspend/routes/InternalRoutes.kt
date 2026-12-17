@@ -38,7 +38,7 @@ fun Route.internalRoutes(s: Services) {
             log.info("Plaid webhooks pointed here: {} items", updated)
             call.respond(HttpStatusCode.NoContent)
         }
-        // Cloud Scheduler, every minute: releases, retries and the daily notification runs. 204 even when sends failed
+        // Cloud Scheduler, every 5 minutes: releases, retries and the daily notification runs. 204 even when sends failed
         // (that's the rows' business); a crash of the pass itself is a 500.
         post("/internal/notifications/tick") {
             s.push?.tick?.run()

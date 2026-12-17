@@ -664,3 +664,10 @@ the next free number at that time; no migration is reserved for a later phase.
 - E1 with "Over budget" switched off still writes the over row, as `silent` (the same as its baseline would).
 - `NotificationCopy` has no `locale` parameter yet (English only; nothing to pass).
 - events.md §2.1's "longest label is 29 characters" is off: `Mute <14 characters> for this month` is 34.
+
+## As built (N2, Dec 16 2026)
+
+- The `notifications-tick` job runs **every 5 minutes** (Matt's call), not every minute: quiet-hours releases,
+  retries, reclaims and the daily Upcoming and digest runs can be up to 5 minutes late. The 1- and 5-minute backoffs
+  and the 2-minute reclaim stay as minimums, so in practice each happens at the next tick. Local development still
+  ticks every minute in-process. The tick-absence alert waits 20 minutes (4 missed runs) before emailing.

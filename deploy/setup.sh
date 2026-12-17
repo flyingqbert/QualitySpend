@@ -51,7 +51,7 @@ cat <<EOF
 Project $PROJECT ($PROJECT_NUMBER), region $REGION
   Cloud Run      $SERVICE  →  $SERVICE_URL
   Cloud SQL      $SQL_INSTANCE (Postgres 16, db-f1-micro, 10 GB SSD, daily backups x7, deletion protection)  ~\$11-13/month
-  Tasks queue    $QUEUE;  Scheduler jobs $SCHEDULER_JOB (hourly), $TICK_JOB (every minute)
+  Tasks queue    $QUEUE;  Scheduler jobs $SCHEDULER_JOB (hourly), $TICK_JOB (every 5 minutes)
   Push           dark launch: PUSH_SENDER=log (decided and logged, nothing sent)
   Sign-up        invite-only: $(tr ',' '\n' <<<"$ALLOWED_EMAILS" | wc -l | tr -d ' ') email(s)
 Creating the Cloud SQL instance takes about 10 minutes.
@@ -181,8 +181,8 @@ fi
 # Push notifications (design/push-notifications/delivery.md §3.4): the only thing that runs the tick on Cloud Run, which
 # is why NOTIFICATIONS_TICK_SCHEDULED is set above in the same run (the API refuses PUSH_SENDER=log/fcm without it).
 # No retries: the next minute is the retry.
-step "Scheduler job $TICK_JOB (notification tick, every minute)"
-tick_flags=(--location "$REGION" --schedule "* * * * *" --time-zone "Etc/UTC" --uri "$SERVICE_URL/internal/notifications/tick"
+step "Scheduler job $TICK_JOB (notification tick, every 5 minutes)"
+tick_flags=(--location "$REGION" --schedule "*/5 * * * *" --time-zone "Etc/UTC" --uri "$SERVICE_URL/internal/notifications/tick"
   --http-method POST --oidc-service-account-email "$TASKS_SA" --oidc-token-audience "$SERVICE_URL" --attempt-deadline 60s
   --max-retry-attempts 0)
 if exists g scheduler jobs describe "$TICK_JOB" --location "$REGION"; then
