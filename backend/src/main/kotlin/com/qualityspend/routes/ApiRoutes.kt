@@ -455,7 +455,18 @@ private fun Route.retirementRoutes(s: Services) {
         s.retirement.delete(call.ctx.userId, call.idParam())
         call.respond(HttpStatusCode.NoContent)
     }
+    // Linking a person's balance to Plaid accounts (design/retirement-balances): owner-only, idempotent, the whole plan back.
+    put("/retirement/people/{id}/accounts/{accountId}") {
+        call.ctx.requireOwner()
+        call.respond(s.retirement.link(call.ctx.userId, call.ctx.zone, call.idParam(), call.accountIdParam()))
+    }
+    delete("/retirement/people/{id}/accounts/{accountId}") {
+        call.ctx.requireOwner()
+        call.respond(s.retirement.unlink(call.ctx.userId, call.ctx.zone, call.idParam(), call.accountIdParam()))
+    }
 }
+
+private fun ApplicationCall.accountIdParam(): UUID = parameters["accountId"]!!.toUuidOr400("accountId")
 
 // Upcoming: the data owner's recurring series. Both roles read, hide and bring back (labels and review are shared).
 // `today` is the client's date; one more than 2 days from the server's UTC date (or malformed) falls back to the server's.

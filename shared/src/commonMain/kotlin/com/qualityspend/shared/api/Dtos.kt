@@ -864,7 +864,74 @@ data class RetirementDto(
     val settings: RetirementSettingsDto,
     val people: List<RetirementPersonDto>,
     val projection: RetirementProjectionDto? = null,
+    /**
+     * The household's shown accounts that can count toward a person's balance (the server's list and labels,
+     * design/retirement-balances/plan.md §2.1), retirement ones first. Members get the same list.
+     */
+    val eligibleAccounts: List<RetirementAccountDto> = emptyList(),
 )
+
+/**
+ * One account that can count toward retirement. [label] is the server's ("401(k)", "Roth IRA", "Investment" for one
+ * [unmarked] as retirement); the row title is "{label} ••{mask}". [balanceCents] as Plaid reports it (positive = money
+ * held; may be null or negative). [balanceDate] is Plaid's own time when [balanceAsOf], else when we synced it.
+ * [personId]: who it counts for, if anyone. [itemStatus] is its bank's `ConnectionDto.status`.
+ */
+@Serializable
+data class RetirementAccountDto(
+    val accountId: String,
+    val label: String,
+    val mask: String? = null,
+    val institutionName: String? = null,
+    val unmarked: Boolean = false,
+    val balanceCents: Long? = null,
+    val balanceDate: String? = null,
+    val balanceAsOf: Boolean = false,
+    val personId: String? = null,
+    val itemStatus: String = "connected",
+)
+
+/**
+ * Why a linked person's balance isn't syncing (the first linked account with a problem, in this order): `reauth` (its
+ * bank needs re-auth), `hidden` (hidden in Accounts), `missing` (Plaid stopped listing it), `no_balance` (Plaid sent
+ * none). [accountLabel] is the row title ("401(k) ••3318").
+ */
+@Serializable
+data class RetirementPausedDto(
+    val reason: String,
+    val accountId: String,
+    val itemId: String,
+    val institutionName: String? = null,
+    val accountLabel: String,
+)
+
+/**
+ * A person whose links were cleared ([kind] `unlinked`: their bank was unlinked, [name] its name; `moved`: their last
+ * account now counts for the other person, [name] its title). Their balance is typed again, at the last synced total.
+ * Cleared by a typed save or a new link.
+ */
+@Serializable
+data class RetirementReleasedDto(val at: String, val kind: String, val name: String? = null)
+
+/**
+ * PUT / DELETE /v1/retirement/people/{id}/accounts/{accountId}: the whole `/v1/retirement` shape, plus [change] for
+ * the snackbar and Undo.
+ */
+@Serializable
+data class RetirementLinkResultDto(
+    val settings: RetirementSettingsDto,
+    val people: List<RetirementPersonDto>,
+    val projection: RetirementProjectionDto? = null,
+    val eligibleAccounts: List<RetirementAccountDto> = emptyList(),
+    val change: RetirementLinkChangeDto = RetirementLinkChangeDto(),
+)
+
+/**
+ * [movedFrom]: the person the account counted for before (a move). [releasedPersonId]: a person whose balance is
+ * typed in again because this took their last account (the one moved from, or the one unlinked from).
+ */
+@Serializable
+data class RetirementLinkChangeDto(val movedFrom: String? = null, val releasedPersonId: String? = null)
 
 /**
  * The plan at [settings][RetirementDto.settings] as of [asOfMonth] (the user's month, "YYYY-MM"). Monthly incomes are
@@ -986,6 +1053,25 @@ data class RetirementPersonDto(
     val contributionMonthlyCents: Long = 0,
     val matchKind: String = "percent",
     val matchMonthlyCents: Long = 0,
+    /**
+     * `typed`, `linked` (the balance is the sum of [accountIds]' balances, never below 0, dated by the oldest) or
+     * `paused` (linked, but [paused] says why one isn't syncing: the newer of the last typed and last synced total).
+     * [balanceCents] and [balanceUpdatedAt] are always the value the projection uses.
+     */
+    val balanceSource: String = "typed",
+    /** True when [balanceUpdatedAt] is Plaid's own as-of time ("Balance as of"), false when it's when we synced or typed. */
+    val balanceAsOf: Boolean = false,
+    val paused: RetirementPausedDto? = null,
+    val released: RetirementReleasedDto? = null,
+    /** The accounts that count toward this person's balance. */
+    val accountIds: List<String> = emptyList(),
+    /**
+     * Set when [balanceCents] is synced data (linked; paused showing the synced total; typed again at the last synced
+     * total until a typed save): the ISO instant it's from. The projection grows it from then to now at the
+     * before-retirement return (`RetirementMath.growthYears` / `startBalance`). Null for typed balances (counted as
+     * entered today).
+     */
+    val growsFrom: String? = null,
 )
 
 /** POST /v1/retirement/people. A third person is a 400 ("Two people max"). */
@@ -1044,7 +1130,10 @@ data class RetirementPreviewPersonDto(
     val matchMonthlyCents: Long? = null,
 )
 
-/** PATCH /v1/retirement/people/{id}: only the fields that change. Sending [balanceCents] (even unchanged) stamps balanceUpdatedAt. */
+/**
+ * PATCH /v1/retirement/people/{id}: only the fields that change. Sending [balanceCents] (even unchanged) stamps
+ * balanceUpdatedAt and clears `released`; on a `linked` person it's a 409 `balance_linked`.
+ */
 @Serializable
 data class UpdateRetirementPersonRequest(
     val name: String? = null,

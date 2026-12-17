@@ -1,0 +1,110 @@
+{
+  "settings": {
+    "roiBeforeBp": 700,
+    "roiAfterBp": 500,
+    "taxRateBp": 2800
+  },
+  "people": [
+    {
+      "id": "person-1",
+      "position": 0,
+      "name": "Pat",
+      "birthMonth": "1960-03",
+      "salaryCents": 9000000,
+      "contributionBp": 600,
+      "matchBp": 5000,
+      "matchUpToBp": 600,
+      "pensionBp": 0,
+      "balanceCents": 61240012,
+      "balanceUpdatedAt": "2026-11-27T15:00:00Z",
+      "stopWorkMonth": "2027-03",
+      "withdrawalAge": 67,
+      "retirementYears": 3,
+      "contributionKind": "percent",
+      "contributionMonthlyCents": 0,
+      "matchKind": "percent",
+      "matchMonthlyCents": 0,
+      "balanceSource": "linked",
+      "balanceAsOf": true,
+      "paused": null,
+      "released": null,
+      "accountIds": [
+        "acc-401k"
+      ],
+      "growsFrom": "2026-11-27T15:00:00Z"
+    },
+    {
+      "id": "person-2",
+      "position": 1,
+      "name": "Kelly",
+      "birthMonth": "1960-03",
+      "salaryCents": 9000000,
+      "contributionBp": 600,
+      "matchBp": 5000,
+      "matchUpToBp": 600,
+      "pensionBp": 0,
+      "balanceCents": 41667281,
+      "balanceUpdatedAt": "2026-11-20T15:00:00Z",
+      "stopWorkMonth": "2027-03",
+      "withdrawalAge": 67,
+      "retirementYears": 3,
+      "contributionKind": "percent",
+      "contributionMonthlyCents": 0,
+      "matchKind": "percent",
+      "matchMonthlyCents": 0,
+      "balanceSource": "paused",
+      "balanceAsOf": false,
+      "paused": {
+        "reason": "reauth",
+        "accountId": "acc-ira",
+        "itemId": "item-2",
+        "institutionName": "Vanguard",
+        "accountLabel": "IRA ••5521"
+      },
+      "released": null,
+      "accountIds": [
+        "acc-ira"
+      ],
+      "growsFrom": "2026-11-20T15:00:00Z"
+    }
+  ],
+  "projection": null,
+  "eligibleAccounts": [
+    {
+      "accountId": "acc-401k",
+      "label": "401(k)",
+      "mask": "3318",
+      "institutionName": "Fidelity",
+      "unmarked": false,
+      "balanceCents": 61240012,
+      "balanceDate": "2026-11-27T15:00:00Z",
+      "balanceAsOf": true,
+      "personId": "person-1",
+      "itemStatus": "connected"
+    },
+    {
+      "accountId": "acc-ira",
+      "label": "IRA",
+      "mask": "5521",
+      "institutionName": "Vanguard",
+      "unmarked": false,
+      "balanceCents": 41667281,
+      "balanceDate": "2026-11-20T15:00:00Z",
+      "balanceAsOf": false,
+      "personId": "person-2",
+      "itemStatus": "needs_reauth"
+    },
+    {
+      "accountId": "acc-other",
+      "label": "Investment",
+      "mask": "4402",
+      "institutionName": "Empower",
+      "unmarked": true,
+      "balanceCents": -12000,
+      "balanceDate": "2026-11-28T18:00:00Z",
+      "balanceAsOf": false,
+      "personId": null,
+      "itemStatus": "connected"
+    }
+  ]
+}

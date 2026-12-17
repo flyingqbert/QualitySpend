@@ -138,7 +138,7 @@ export async function mockApi(
   let retirementBase: RetirementBase | null = options.retirement === "empty" ? null : (options.retirement ?? "full");
   const retirementEdits: { settings: Record<string, unknown>; people: Record<string, Record<string, unknown>> } = { settings: {}, people: {} };
   const retirementPlan = (): RetirementDto => {
-    if (!retirementBase) return { settings: RETIREMENT_PLANS.full.settings, people: [], projection: null };
+    if (!retirementBase) return { settings: RETIREMENT_PLANS.full.settings, people: [], projection: null, eligibleAccounts: [] };
     const base = RETIREMENT_PLANS[retirementBase];
     // Only what differs from the base, like the web's own preview requests.
     const differs = (from: Record<string, unknown>, c: Record<string, unknown>) => Object.fromEntries(Object.entries(c).filter(([k, v]) => from[k] !== v));

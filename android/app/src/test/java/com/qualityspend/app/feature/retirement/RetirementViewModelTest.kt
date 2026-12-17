@@ -331,6 +331,8 @@ class RetirementViewModelTest : VmTest() {
         override suspend fun updatePerson(id: String, draft: RetirementPersonDraft): ApiResult<RetirementPerson> = ApiResult.Err(AppError.Offline)
         override suspend fun setBalance(id: String, balance: Money): ApiResult<RetirementPerson> = ApiResult.Err(AppError.Offline)
         override suspend fun deletePerson(id: String): ApiResult<Unit> = ApiResult.Err(AppError.Offline)
+        override suspend fun link(personId: String, accountId: String) = ApiResult.Err(AppError.Offline)
+        override suspend fun unlink(personId: String, accountId: String) = ApiResult.Err(AppError.Offline)
     }
 
     @Test fun `a failed delete keeps the person and says so`() = runVm {

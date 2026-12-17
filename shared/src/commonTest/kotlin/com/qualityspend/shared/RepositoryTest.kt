@@ -465,4 +465,78 @@ class RepositoryTest {
         assertIs<ApiResult.Err>(call.await())
         assertEquals(listOf("p1", "p2"), repo.retirement.value.value!!.people.map { it.id })
     }
+
+    // ---------- Retirement: linked accounts (design/retirement-balances) ----------
+
+    private fun accountDto(id: String, label: String, mask: String, cents: Long?, personId: String? = null) =
+        com.qualityspend.shared.api.RetirementAccountDto(id, label, mask, "Fidelity", false, cents, "2026-12-02T15:00:00Z", false, personId)
+
+    @Test fun `ticking an account is instant, takes the server's plan, and rolls back on failure`() = test { env ->
+        val settings = com.qualityspend.shared.api.RetirementSettingsDto(700, 500, 2800)
+        val matt = personDto("p1", 0, "Matt", 1_000_00)
+        val kelly = personDto("p2", 1, "Kelly", 2_000_00).copy(balanceSource = "linked", accountIds = listOf("a2"), balanceCents = 500_00)
+        val accounts = listOf(accountDto("a1", "401(k)", "3318", 612_400_12), accountDto("a2", "IRA", "5521", 500_00, personId = "p2"))
+        env.server.on("GET /v1/retirement") { ok(json(com.qualityspend.shared.api.RetirementDto(settings, listOf(matt, kelly), null, accounts))) }
+        val repo = com.qualityspend.shared.repo.RetirementRepositoryImpl(api = env.api, clock = retirementClock, coordinator = env.coordinator)
+        repo.refresh()
+
+        // A failure puts the tick and the totals back.
+        val gate = CompletableDeferred<Unit>()
+        env.server.on("PUT /v1/retirement/people/p1/accounts/a1") {
+            gate.await()
+            error(HttpStatusCode.ServiceUnavailable, "internal")
+        }
+        val before = repo.retirement.value.value!!
+        val call = async { repo.link("p1", "a1") }
+        repo.retirement.await { it.value!!.person("p1")!!.isBalanceLinked }
+        assertEquals(Money(612_400_12), repo.person("p1")!!.balance)
+        assertEquals("p1", repo.retirement.value.value!!.eligibleAccounts.first { it.accountId == "a1" }.personId)
+        gate.complete(Unit)
+        assertIs<ApiResult.Err>(call.await())
+        assertEquals(before, repo.retirement.value.value)
+
+        // A move: optimistic (Kelly typed again with a note), then the server's plan and the change for the snackbar.
+        val mattLinked = matt.copy(balanceSource = "linked", accountIds = listOf("a2"), balanceCents = 500_00)
+        val kellyReleased = kelly.copy(
+            balanceSource = "typed", accountIds = emptyList(),
+            released = com.qualityspend.shared.api.RetirementReleasedDto("2026-12-02T18:00:00Z", "moved", "IRA ••5521"),
+        )
+        val moveGate = CompletableDeferred<Unit>()
+        env.server.on("PUT /v1/retirement/people/p1/accounts/a2") {
+            moveGate.await()
+            ok(json(com.qualityspend.shared.api.RetirementLinkResultDto(
+                settings, listOf(mattLinked, kellyReleased), null, accounts.map { if (it.accountId == "a2") it.copy(personId = "p1") else it },
+                com.qualityspend.shared.api.RetirementLinkChangeDto(movedFrom = "p2", releasedPersonId = "p2"),
+            )))
+        }
+        val move = async { repo.link("p1", "a2") }
+        repo.retirement.await { it.value!!.person("p2")!!.released != null }
+        assertEquals(com.qualityspend.shared.model.RetirementReleaseKind.Moved, repo.person("p2")!!.released!!.kind)
+        assertEquals(Money(500_00), repo.person("p2")!!.balance, "typed again at the total it showed")
+        moveGate.complete(Unit)
+        val change = (move.await() as ApiResult.Ok).value
+        assertEquals(com.qualityspend.shared.model.RetirementLinkChange("p2", "p2"), change)
+        assertEquals(listOf("a2"), repo.person("p1")!!.accountIds)
+        assertEquals(
+            "IRA ••5521 moved to Matt. Kelly's balance is typed in again.",
+            com.qualityspend.shared.display.RetirementBalanceDisplay.snackbar(repo.retirement.value.value!!, "p1", "a2", change),
+        )
+
+        // A linked balance can't be typed: refused before sending.
+        val sent = env.server.requests.size
+        assertEquals("This balance syncs from linked accounts.", (repo.setBalance("p1", Money(1)) as ApiResult.Err).error.message)
+        assertEquals(sent, env.server.requests.size)
+
+        // Unticking the last account: typed again at once; the server's answer replaces it.
+        env.server.on("DELETE /v1/retirement/people/p1/accounts/a2") {
+            ok(json(com.qualityspend.shared.api.RetirementLinkResultDto(
+                settings, listOf(mattLinked.copy(balanceSource = "typed", accountIds = emptyList()), kellyReleased), null, accounts.map { it.copy(personId = null) },
+                com.qualityspend.shared.api.RetirementLinkChangeDto(releasedPersonId = "p1"),
+            )))
+        }
+        val off = (repo.unlink("p1", "a2") as ApiResult.Ok).value
+        assertEquals("p1", off.releasedPersonId)
+        assertEquals(com.qualityspend.shared.model.RetirementBalanceSource.Typed, repo.person("p1")!!.balanceSource)
+        assertEquals(Money(500_00), repo.person("p1")!!.balance)
+    }
 }

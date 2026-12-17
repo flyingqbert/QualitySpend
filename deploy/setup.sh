@@ -22,6 +22,7 @@ REPO="qualityspend"
 QUEUE="plaid-sync"
 SCHEDULER_JOB="savings-run"
 TICK_JOB="notifications-tick"
+RETIREMENT_JOB="qs-retirement-refresh"
 SITE="${SITE:-https://qualityspend.web.app}"
 API_SA="qs-api@$PROJECT.iam.gserviceaccount.com"
 TASKS_SA="qs-tasks@$PROJECT.iam.gserviceaccount.com"
@@ -51,7 +52,7 @@ cat <<EOF
 Project $PROJECT ($PROJECT_NUMBER), region $REGION
   Cloud Run      $SERVICE  →  $SERVICE_URL
   Cloud SQL      $SQL_INSTANCE (Postgres 16, db-f1-micro, 10 GB SSD, daily backups x7, deletion protection)  ~\$11-13/month
-  Tasks queue    $QUEUE;  Scheduler jobs $SCHEDULER_JOB (hourly), $TICK_JOB (every 5 minutes)
+  Tasks queue    $QUEUE;  Scheduler jobs $SCHEDULER_JOB (hourly), $TICK_JOB (every 5 minutes), $RETIREMENT_JOB (daily 06:00)
   Push           dark launch: PUSH_SENDER=log (decided and logged, nothing sent)
   Sign-up        invite-only: $(tr ',' '\n' <<<"$ALLOWED_EMAILS" | wc -l | tr -d ' ') email(s)
 Creating the Cloud SQL instance takes about 10 minutes.
@@ -189,6 +190,17 @@ if exists g scheduler jobs describe "$TICK_JOB" --location "$REGION"; then
   g scheduler jobs update http "$TICK_JOB" "${tick_flags[@]}" >/dev/null
 else
   g scheduler jobs create http "$TICK_JOB" "${tick_flags[@]}"
+fi
+
+# Retirement balances (design/retirement-balances/plan.md §2.8): investment-only banks rarely send transactions webhooks,
+# so banks holding a linked retirement account get the usual sync task once a day. Retries are the queue's own.
+step "Scheduler job $RETIREMENT_JOB (daily retirement balance refresh, 06:00 Central)"
+retirement_flags=(--location "$REGION" --schedule "0 6 * * *" --time-zone "America/Chicago" --uri "$SERVICE_URL/internal/retirement/refresh"
+  --http-method POST --oidc-service-account-email "$TASKS_SA" --oidc-token-audience "$SERVICE_URL" --attempt-deadline 120s)
+if exists g scheduler jobs describe "$RETIREMENT_JOB" --location "$REGION"; then
+  g scheduler jobs update http "$RETIREMENT_JOB" "${retirement_flags[@]}" >/dev/null
+else
+  g scheduler jobs create http "$RETIREMENT_JOB" "${retirement_flags[@]}"
 fi
 
 step "Scheduler job plaid-webhooks (points every bank's Plaid webhooks here; monthly, and run by hand after moving data)"

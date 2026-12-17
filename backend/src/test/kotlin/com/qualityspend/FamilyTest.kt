@@ -31,6 +31,7 @@ import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpStatusCode
@@ -151,6 +152,9 @@ class FamilyTest {
                 "POST /v1/family/invites" to { kim.post("/v1/family/invites") { setBody(CreateInviteRequest("bo@example.dev")) } },
                 "DELETE /v1/family/invites/{id}" to { kim.delete("/v1/family/invites/${pending.id}") },
                 "DELETE /v1/family/members/{personId}" to { kim.delete("/v1/family/members/${kim.me().userId}") },
+                // Retirement balances from Plaid: which accounts count toward a person (the person needn't exist: 403 comes first).
+                "PUT /v1/retirement/people/{id}/accounts/{accountId}" to { kim.put("/v1/retirement/people/${java.util.UUID.randomUUID()}/accounts/$accountId") },
+                "DELETE /v1/retirement/people/{id}/accounts/{accountId}" to { kim.delete("/v1/retirement/people/${java.util.UUID.randomUUID()}/accounts/$accountId") },
                 // Only when it touches the owner-only field (bank re-auth alerts).
                 "PATCH /v1/notifications/settings" to {
                     kim.patch("/v1/notifications/settings") { setBody(com.qualityspend.shared.api.NotificationSettingsUpdate(reauthEnabled = false)) }

@@ -25,6 +25,9 @@ import io.ktor.client.engine.mock.respondError
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
+import io.ktor.client.request.put
+import com.qualityspend.plaid.PlaidAccount
+import com.qualityspend.plaid.PlaidBalances
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpHeaders
@@ -111,6 +114,41 @@ class CloudBackgroundWorkTest {
             assertEquals(HttpStatusCode.NoContent, internalPost("/internal/plaid/webhooks", token()).status)
             assertEquals(listOf("access-sandbox-pub2" to "https://example.test/webhooks/plaid"), plaid.webhookUpdates)
             assertEquals(HttpStatusCode.Unauthorized, internalPost("/internal/plaid/webhooks", null).status)
+        }
+    }
+
+    @Test fun `the daily retirement refresh queues one sync per stale bank with a linked retirement account`() {
+        val plaid = FakePlaid().apply {
+            accountsByToken["pub1"] = listOf(PlaidAccount("f-401k", "401k", null, "3318", "investment", "401k", PlaidBalances(612_400.12)))
+            accountsByToken["pub2"] = listOf(PlaidAccount("v-ira", "IRA", null, "5521", "investment", "ira", PlaidBalances(416_672.81)))
+        }
+        apiTest(plaid, internalAuth = internal) { s ->
+            val matt = clientFor("matt")
+            val fidelity: ConnectionDto = matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub1", institutionName = "Fidelity")) }.body()
+            matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub2", institutionName = "Vanguard")) }
+            val person: com.qualityspend.shared.api.RetirementPersonDto = matt.post("/v1/retirement/people") {
+                setBody(
+                    com.qualityspend.shared.api.CreateRetirementPersonRequest(
+                        name = "Matt", birthMonth = "1979-09", salaryCents = 100, balanceCents = 100, stopWorkMonth = "2035-09",
+                        withdrawalAge = 60, retirementYears = 40,
+                    ),
+                )
+            }.body()
+            assertEquals(HttpStatusCode.OK, matt.put("/v1/retirement/people/${person.id}/accounts/${fidelity.accounts.single().id}").status)
+            val scheduler = s.scheduler as com.qualityspend.support.RecordingScheduler
+            scheduler.scheduled.clear()
+
+            // Neither bank has synced yet: only the one holding a linked account is queued.
+            assertEquals(HttpStatusCode.NoContent, internalPost("/internal/retirement/refresh", token()).status)
+            assertEquals(listOf(UUID.fromString(fidelity.id)), scheduler.scheduled)
+            assertEquals(HttpStatusCode.Unauthorized, internalPost("/internal/retirement/refresh", null).status)
+            assertEquals(HttpStatusCode.Unauthorized, internalPost("/internal/retirement/refresh", "dev-matt").status)
+
+            // Synced since: nothing to do.
+            matt.post("/v1/connections/${fidelity.id}/sync")
+            scheduler.scheduled.clear()
+            assertEquals(HttpStatusCode.NoContent, internalPost("/internal/retirement/refresh", token()).status)
+            assertEquals(emptyList(), scheduler.scheduled)
         }
     }
 

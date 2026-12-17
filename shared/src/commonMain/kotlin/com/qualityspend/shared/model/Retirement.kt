@@ -69,7 +69,31 @@ data class RetirementPerson(
     val matchKind: ContributionKind = ContributionKind.Percent,
     /** What the employer adds each month, whatever the person puts in (with [matchKind] Amount; kept while it's Percent). */
     val matchMonthly: Money = Money.ZERO,
-)
+    /** Typed, or synced from [accountIds] (Linked / Paused). [balance] and [balanceUpdatedAt] are the server's overlay. */
+    val balanceSource: RetirementBalanceSource = RetirementBalanceSource.Typed,
+    /** [balanceUpdatedAt] is Plaid's own as-of time ("Balance as of"), not when it synced. */
+    val balanceAsOf: Boolean = false,
+    /** Why a linked balance isn't syncing (with [RetirementBalanceSource.Paused]). */
+    val paused: RetirementPaused? = null,
+    /** The one-time note after a release (the person is Typed again). */
+    val released: RetirementReleased? = null,
+    /** The accounts that count toward [balance]. */
+    val accountIds: List<String> = emptyList(),
+    /**
+     * When [balance] is synced data (Linked, Paused showing the synced total, or typed again at the last synced total
+     * until a typed save): its snapshot time, which the projection grows it from. Null for a typed balance, which
+     * counts as entered today (Matt, Dec 17 2026).
+     */
+    val growsFrom: Instant? = null,
+    /**
+     * Years from [growsFrom] to when the plan was read ([RetirementMath.growthYears]; 0 for typed or future-dated
+     * balances). [RetirementMath] grows [balance] by this at the before-retirement return before projecting.
+     */
+    val growthYears: Double = 0.0,
+) {
+    /** The balance syncs, so it can't be typed (the server answers 409 `balance_linked`). */
+    val isBalanceLinked: Boolean get() = balanceSource == RetirementBalanceSource.Linked
+}
 
 /** Every answer about a person, for create and edit (the wizard and person settings). */
 data class RetirementPersonDraft(
@@ -88,6 +112,11 @@ data class RetirementPersonDraft(
     val contributionMonthly: Money = Money.ZERO,
     val matchKind: ContributionKind = ContributionKind.Percent,
     val matchMonthly: Money = Money.ZERO,
+    /**
+     * Client-only (the Add person wizard): accounts ticked to sync. Create sends [balance] (their clamped sum), then one
+     * link per id ([com.qualityspend.shared.repo.RetirementRepository.link]); never sent on create or edit itself.
+     */
+    val accountIds: List<String> = emptyList(),
 )
 
 fun RetirementPerson.toDraft() = RetirementPersonDraft(
@@ -112,6 +141,11 @@ fun RetirementPerson.edited(draft: RetirementPersonDraft, now: Instant) = copy(
     pensionBp = draft.pensionBp,
     balance = draft.balance,
     balanceUpdatedAt = if (draft.balance != balance) now else balanceUpdatedAt,
+    // A typed balance counts as entered today: no catch-up growth.
+    growsFrom = if (draft.balance != balance) null else growsFrom,
+    growthYears = if (draft.balance != balance) 0.0 else growthYears,
+    // A typed balance clears the release note, as the server does.
+    released = if (draft.balance != balance) null else released,
     stopWorkMonth = draft.stopWorkMonth,
     withdrawalAge = draft.withdrawalAge,
     retirementYears = draft.retirementYears,
@@ -127,6 +161,8 @@ data class Retirement(
     val people: List<RetirementPerson> = emptyList(),
     /** The server's projection (GET /v1/retirement); null with nobody, or from a source that doesn't send one. */
     val outlook: RetirementOutlook? = null,
+    /** Shown accounts that can count toward a person's balance (the server's list), retirement ones first. */
+    val eligibleAccounts: List<RetirementAccount> = emptyList(),
 ) {
     val canAddPerson: Boolean get() = people.size < RetirementMath.MAX_PEOPLE
     fun person(id: String): RetirementPerson? = people.firstOrNull { it.id == id }
@@ -270,6 +306,24 @@ object RetirementMath {
     /** $10M a month: a fixed contribution. */
     const val MAX_MONTHLY_CENTS = 1_000_000_000L
     val MIN_BIRTH_MONTH = YearMonth(1900, 1)
+
+    /**
+     * Synced balances only: the years from [from] (their snapshot) to [now], on the exact elapsed time (days / 365); 0
+     * when there's no date (typed) or it's in the future. A typed balance counts as entered today.
+     */
+    fun growthYears(from: Instant?, now: Instant): Double {
+        if (from == null || from >= now) return 0.0
+        return (now - from).inWholeMilliseconds / (MILLIS_PER_DAY * DAYS_PER_YEAR)
+    }
+
+    /** [p]'s balance grown to now at the before-retirement return: balance × (1 + r)^[RetirementPerson.growthYears]. */
+    fun startBalance(p: RetirementPerson, s: RetirementSettings): Double {
+        val balance = p.balance.cents.toDouble()
+        return if (p.growthYears <= 0.0) balance else balance * (1 + s.roiBeforeBp.rate).pow(p.growthYears)
+    }
+
+    private const val MILLIS_PER_DAY = 86_400_000.0
+    private const val DAYS_PER_YEAR = 365.0
 
     /** Excel FV(rate, nper, -pmt, -pv): end of period, fractional years allowed (as in the sheet). */
     fun fv(rate: Double, years: Double, payment: Double, present: Double): Double {
@@ -422,6 +476,8 @@ object RetirementMath {
         val atStopWork: Double,
         val atWithdrawal: Double,
         val balance: Double,
+        /** [balance] grown to now (synced balances; the same as [balance] for typed ones): what the math starts from. */
+        val start: Double,
         val contributed: Double,
         val spendDown: Double,
         val keepPrincipal: Double,
@@ -464,7 +520,8 @@ object RetirementMath {
         val yearsWaiting = max(0.0, yearsBetween(stopped, turns))
         val c = rawContribution(p.toDraft()).sum()
         val balance = p.balance.cents.toDouble()
-        val atStop = fv(before, yearsWorking, 0.0, balance) + fv(before, yearsWorking, c, 0.0)
+        val start = startBalance(p, s)
+        val atStop = fv(before, yearsWorking, 0.0, start) + fv(before, yearsWorking, c, 0.0)
         val atWithdrawal = fv(before, yearsWaiting, 0.0, atStop)
         return Raw(
             personId = p.id,
@@ -478,6 +535,7 @@ object RetirementMath {
             atStopWork = atStop,
             atWithdrawal = atWithdrawal,
             balance = balance,
+            start = start,
             contributed = c * yearsWorking,
             spendDown = pmt(after, p.retirementYears.toDouble(), atWithdrawal),
             keepPrincipal = atWithdrawal * after,
@@ -492,11 +550,11 @@ object RetirementMath {
         var y = today.year.toDouble()
         val w = r.yearsWorking
         val g = r.yearsWaiting
-        out += Triple(y, r.balance, RetirementPhase.Working)
+        out += Triple(y, r.start, RetirementPhase.Working)
         var t = 1
         while (t < w + g) {
             val working = t <= w
-            val b = if (working) fv(before, t.toDouble(), r.yearlyContribution, r.balance) else fv(before, t - w, 0.0, r.atStopWork)
+            val b = if (working) fv(before, t.toDouble(), r.yearlyContribution, r.start) else fv(before, t - w, 0.0, r.atStopWork)
             y += 1
             out += Triple(y, b, if (working) RetirementPhase.Working else RetirementPhase.Waiting)
             t++

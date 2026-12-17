@@ -929,7 +929,13 @@
             "contributionKind": "percent",
             "contributionMonthlyCents": 0,
             "matchKind": "percent",
-            "matchMonthlyCents": 0
+            "matchMonthlyCents": 0,
+            "balanceSource": "typed",
+            "balanceAsOf": false,
+            "paused": null,
+            "released": null,
+            "accountIds": [],
+            "growsFrom": null
           },
           {
             "id": "person-kelly",
@@ -949,7 +955,13 @@
             "contributionKind": "percent",
             "contributionMonthlyCents": 0,
             "matchKind": "percent",
-            "matchMonthlyCents": 0
+            "matchMonthlyCents": 0,
+            "balanceSource": "typed",
+            "balanceAsOf": false,
+            "paused": null,
+            "released": null,
+            "accountIds": [],
+            "growsFrom": null
           }
         ],
         "projection": {
@@ -1821,7 +1833,8 @@
               2040.6666666666667
             ]
           }
-        }
+        },
+        "eligibleAccounts": []
       },
       "overview": {
         "title": "Retirement savings today",
@@ -1864,7 +1877,13 @@
             "contributionKind": "percent",
             "contributionMonthlyCents": 0,
             "matchKind": "percent",
-            "matchMonthlyCents": 0
+            "matchMonthlyCents": 0,
+            "balanceSource": "typed",
+            "balanceAsOf": false,
+            "paused": null,
+            "released": null,
+            "accountIds": [],
+            "growsFrom": null
           }
         ],
         "projection": {
@@ -2365,7 +2384,8 @@
               2038.8333333333333
             ]
           }
-        }
+        },
+        "eligibleAccounts": []
       },
       "overview": {
         "title": "Retirement savings today",
@@ -2390,7 +2410,8 @@
           "taxRateBp": 2800
         },
         "people": [],
-        "projection": null
+        "projection": null,
+        "eligibleAccounts": []
       },
       "overview": null,
       "overviewHidden": null

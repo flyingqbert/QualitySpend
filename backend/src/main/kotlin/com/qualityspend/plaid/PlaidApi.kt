@@ -98,6 +98,8 @@ data class PlaidBalances(
     val current: Double? = null,
     val available: Double? = null,
     val limit: Double? = null,
+    /** When the institution last updated the balance (ISO-8601), for some institutions only; null otherwise. */
+    @SerialName("last_updated_datetime") val lastUpdatedDatetime: String? = null,
 )
 
 @Serializable

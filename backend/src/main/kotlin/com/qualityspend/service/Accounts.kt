@@ -57,22 +57,37 @@ internal fun ResultSet.accountDto() = AccountDto(
 /**
  * Inserts accounts Plaid reports for this item and refreshes every known one's balances. Name, mask
  * and the person's "Show in QualitySpend" choice are left as they are. Only touches this user's rows.
+ *
+ * `balance_as_of` is Plaid's own time for the balance (`balances.last_updated_datetime`, only some institutions send
+ * it; null otherwise). `missing_since` marks this item's accounts Plaid didn't list this time (kept from the first
+ * sync that missed them) and clears on the ones it did (design/retirement-balances/plan.md §2.6).
  */
 internal fun Tx.upsertAccounts(userId: UUID, itemId: UUID, accounts: List<PlaidAccount>, now: Instant = Instant.now()) {
     accounts.forEach { a ->
         val b = a.balances
         update(
             """INSERT INTO accounts (user_id, item_id, plaid_account_id, name, mask, type, subtype,
-                                     balance_current, balance_available, credit_limit, balance_updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                     balance_current, balance_available, credit_limit, balance_updated_at, balance_as_of)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT (plaid_account_id) DO UPDATE SET
                    balance_current = EXCLUDED.balance_current,
                    balance_available = EXCLUDED.balance_available,
                    credit_limit = EXCLUDED.credit_limit,
-                   balance_updated_at = EXCLUDED.balance_updated_at
+                   balance_updated_at = EXCLUDED.balance_updated_at,
+                   balance_as_of = EXCLUDED.balance_as_of,
+                   missing_since = NULL
                WHERE accounts.user_id = EXCLUDED.user_id""",
             userId, itemId, a.accountId, a.name, a.mask, a.type, a.subtype,
             b?.current?.let(::plaidDollarsToCents), b?.available?.let(::plaidDollarsToCents), b?.limit?.let(::plaidDollarsToCents), if (b != null) now else null,
+            b?.lastUpdatedDatetime?.let(::plaidInstantOrNull),
         )
     }
+    update(
+        "UPDATE accounts SET missing_since = ? WHERE item_id = ? AND user_id = ? AND missing_since IS NULL AND plaid_account_id <> ALL(?)",
+        now, itemId, userId, texts(accounts.map { it.accountId }),
+    )
 }
+
+/** Plaid's ISO-8601 date-time ("2026-12-16T14:02:00Z", or with an offset); null when it can't be read. */
+internal fun plaidInstantOrNull(s: String): Instant? =
+    runCatching { java.time.OffsetDateTime.parse(s).toInstant() }.getOrNull() ?: runCatching { Instant.parse(s) }.getOrNull()

@@ -23,7 +23,13 @@
       "contributionKind": "percent",
       "contributionMonthlyCents": 0,
       "matchKind": "percent",
-      "matchMonthlyCents": 0
+      "matchMonthlyCents": 0,
+      "balanceSource": "typed",
+      "balanceAsOf": false,
+      "paused": null,
+      "released": null,
+      "accountIds": [],
+      "growsFrom": null
     }
   ],
   "projection": {
@@ -132,5 +138,6 @@
         2026.3333333333333
       ]
     }
-  }
+  },
+  "eligibleAccounts": []
 }

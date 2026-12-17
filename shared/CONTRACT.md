@@ -104,7 +104,8 @@ every property as required (the server writes defaults and nulls); request schem
   `/v1` route isn't in `ApiSpec.kt` (or the table lists one the server doesn't have).
 - **Golden JSON** (`shared/src/jvmTest/resources/golden/`): `DtoGoldenJsonTest` (`:shared:jvmTest`) serializes fixture
   overview, transaction, goal (with `derived`), goal-entries page, goal and retirement preview requests, bulk request/response,
-  restore request/response, link-token request, Upcoming list and dismiss result, and error DTOs and compares them to the checked-in files (and decodes them
+  restore request/response, link-token request, Upcoming list and dismiss result, retirement (typed; linked, paused and
+  released people with `eligibleAccounts`; a link result with `change`), and error DTOs and compares them to the checked-in files (and decodes them
   back), so a rename or removal fails loudly. For an intended change: `UPDATE_GOLDEN=1 ./gradlew :shared:jvmTest --tests
   '*DtoGoldenJsonTest*'`, review the diff, and regenerate the spec.
 - **Web types**: `web/src/api/schema.d.ts` is generated from the spec (`pnpm api:types` in web/, openapi-typescript) and
@@ -222,6 +223,29 @@ no pay schedule. Both values are stored, so switching back restores the other; o
 "Employer adds" is `matchKind` the same way: `percent` (`matchBp` of the contribution, up to `matchUpToBp` of salary) or
 `amount` (`matchMonthlyCents` each month, whatever the person puts in; the cap doesn't apply and the apps hide it).
 
+**Retirement balances from Plaid** (design/retirement-balances/plan.md). **The server owns** eligibility (the subtype list
+and labels in `backend/.../service/Visibility.kt`, `RETIREMENT_ACCOUNTS`: shown investment accounts only), the overlay and
+the sum; **shared owns** the words (`RetirementBalanceDisplay`). Each person's `balanceSource` is `typed`, `linked` (the
+sum of `accountIds`' balances, never below $0, dated by the oldest snapshot: Plaid's `last_updated_datetime` when sent,
+`balanceAsOf` true, else our sync time) or `paused` (a link isn't syncing; `paused.reason` in the order `reauth` > `hidden`
+> `missing` > `no_balance`; the newer of the typed value and the last synced total is used, the typed one whenever a link
+has no balance). `balanceCents` / `balanceUpdatedAt` (and so the projection) are that overlay, computed on every read
+(GET, preview, link answers); the stored balance is written only at transitions: a typed save (409 `balance_linked` on a
+`linked` person; clears `released`), unticking the last account, a move taking it, and release. An account counts for one
+person (a DB constraint): `PUT /v1/retirement/people/{id}/accounts/{accountId}` moves it, releasing the other person
+(`released.kind = moved`) if it was their last; unlinking a bank releases (`unlinked`) everyone linked to it and clears
+**all** their links. Link writes take per-person row locks in id order. `eligibleAccounts` lists the household's shown
+eligible accounts (`label`, `mask`, `unmarked`, `balanceCents` as reported (may be negative), `balanceDate`, `personId`,
+`itemStatus`); a hidden linked account shows only as its person's `paused`. **Growth (Matt, Dec 17 2026):** when the
+balance is synced data (linked; paused showing the synced total; typed again at the last synced total until a typed
+save, `retirement_people.balance_synced`), `growsFrom` is its snapshot instant and the projection grows it to now at the
+before-retirement return, `balance × (1 + r)^(days / 365)` on the exact elapsed time (`RetirementMath.growthYears` /
+`startBalance`, the one place, used by the server and by device math through `RetirementPerson.growthYears`, which the
+mapper fills from the client's clock). Typed balances (`growsFrom` null) count as entered today, and a future date never
+grows: their projection is unchanged. "Today" (`parts.todayCents`, `balanceTodayCents`) stays the balance as shown; the
+catch-up is part of growth, and the chart starts from the grown value. A daily refresh (06:00 Central) queues the
+ordinary sync for banks holding a linked account that haven't synced in 20 hours.
+
 **Goals (W0.5 gap 3)**: every goal DTO carries `derived` (`GoalDerivedDto`), filled by the server's single goal read
 (`goalViews`) with `SavingsGoalDto.withDerived(today, accountCanHold)` in `model/DerivedValuesMapping.kt`, i.e. the same
 `localDisplay` / `localNextContribution` / `GoalMath` the apps run, as of the user's today: left, percent, effective
@@ -291,7 +315,8 @@ sealed interface AppError {
   InvalidCode(message) // 404 invalid_code: a family code that's wrong, expired, used or for another email
   HasBanks(message)    // 409 has_banks: unlink banks before joining a family
   AlreadyMember(message) // 409 already_member: invitee already in the family / joiner already in one
-                       // 409 has_members, not_member and 429 rate_limited are Validation(server's message)
+                       // 409 has_members, not_member and 429 rate_limited are Validation(server's message),
+                       // as are 409 balance_linked / account_taken and 400 not_retirement (retirement links)
   Server(code, message)// anything else
 ```
 
@@ -593,6 +618,18 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
 - Retirement sheets (`display/RetirementSheets.kt`): `retirementSheetUi(...)` → what each open sheet draws, person settings
   included; draft edits `withName` / `withBirth` / `withStop` / `withWithdrawalAge` / `withYears`. Add person
   (`display/RetirementWizardDisplay.kt`): `retirementWizardView(answers, settings, today)` → the step's title, content and button.
+- Retirement balances from Plaid (`display/RetirementBalanceDisplay.kt`): `sheet(retirement, personId, canEdit, ownerName,
+  now, zone)` → the Balance sheet per state (title, subtitle "Updated Nov 3, 2026" / "Synced 3 hours ago" / "Balance as of
+  Dec 16" / "Last synced Dec 9", `order` FieldFirst or AccountsFirst (released people), `focusField` (keyboard up only for
+  typed people who've typed before), release `note`, `paused` block (re-auth: status line, body, "Fix {Bank}" for the owner,
+  "Ask {Owner} to fix it in Accounts." for members; else one InfoNote sentence), field label and helper, Linked `total`,
+  account `sections` (rows with title "{label} ••{mask}", subtitle "{Bank} · synced 3 hours ago" / "· balance as of Dec 16" /
+  "· counted for Kelly" / "· needs re-auth" / "· hidden in Accounts", amount as reported (a real minus), TalkBack, "Move to
+  {Name}" action), helper, Save). Editors show real amounts. Also `caption` (person card; `isReauth` → ConnectionStatusText),
+  `settingsSuffix`, `cardDescription` (TalkBack, masked like the other Retirement amounts), `snackbar(after, personId,
+  accountId, change)`, `releasedNote`, `wizardReview` / `wizardSections` / `tickedTotal` (clamped like the server),
+  `countsToward(retirement, accountId, canEdit)` (Accounts' "Counts toward retirement" row and picker: plain names + "Not
+  counted"). Dates: `relative` / `syncedText` ("Balance as of" only when the date is Plaid's; never colored).
 - Upcoming (`UpcomingDisplay`; web port `upcomingWords.ts` against `web/test/golden/upcoming.json` +
   `web/test/fixtures/upcoming.json`; the views below have their own web port, `upcomingViews.ts`, see § Upcoming): **words only**, see § Upcoming below for what the server decides. `dateText(item, today,
   fresh)`, `cadenceText` ("Every 2 weeks", "Every 28 days"; null without a cadence), `amountText` ("$15.49" / "about $84"),
@@ -906,14 +943,22 @@ Nov 20, Sam's invite (`INVITE_SAM`) "Expires in 6 days"; every fake invite's cod
 `RetirementRepository.retirement: StateFlow<Loadable<Retirement>>` (`settings` + 0–2 `people` by position); `refresh()`,
 `updateSettings(settings)` and `updatePerson(id, draft)` (optimistic, sends only what changed, rolls back unless something
 newer replaced it; Undo = `updatePerson(id, snapshot.toDraft())`), `setBalance(id, balance)` (always sent, so "updated" moves),
-`addPerson(draft)` (on `Ok`; a third fails locally "Two people max."), `deletePerson(id)` (optimistic, restored on failure).
+`addPerson(draft)` (on `Ok`; a third fails locally "Two people max."), `deletePerson(id)` (optimistic, restored on failure),
+`link(personId, accountId)` / `unlink(personId, accountId)` (owner only; optimistic with `Retirement.withLink` /
+`withoutLink`, which work the tick, the move and the totals out like the server; rolled back on failure; the server's plan
+replaces the cache on success; return `RetirementLinkChange(movedFrom, releasedPersonId)` for the snackbar and Undo:
+Undo of a move is `link(movedFrom, accountId)`, of a tick `unlink`). `setBalance` on a Linked person fails locally with
+"This balance syncs from linked accounts." (`AppError.Validation`; the server's 409 `balance_linked`). The wizard's
+`RetirementPersonDraft.accountIds` is client-only: create with the ticked, clamped sum, then one `link` per account.
 Validation is `RetirementMath.problem(...)`, shared with the server. The math (`RetirementMath`, a port of the reference calc.js
 that reproduces Matt's sheet to the cent) runs on device: `project(person, settings, today)`, `household(...)` (both income
 views, `fullFrom` = when everyone draws, Together sums), `series(...)` / `chart(...)`, `yearlyContribution(...)` (also for
 typed answers not saved yet: the pay editor's live sum), `earliestWithdrawalAge(birth, stop)` (the "Start at 62" fix). Withdrawals start the month the person
 turns `withdrawalAge`, never before the stop month (or today); the employer match is capped at the contribution %. Fake data:
 Matt (born Sep 1979, stops Sep 2035) and Kelly (born Jul 1981, stops Jul 2037), 7% / 5%, 28% tax (`PERSON_MATT`,
-`PERSON_KELLY`); `FakeBackend.setRetirement(...)` for the empty and one-person states.
+`PERSON_KELLY`); `FakeBackend.setRetirement(...)` for the empty and one-person states. `retirement` offers four accounts
+(`retirementAccounts`: Fidelity 401(k), Vanguard Roth IRA (as of) and IRA, an unmarked Empower account), none linked;
+`retirementLinked` has Matt Linked to two and Kelly Paused on Vanguard's re-auth.
 
 ### Upcoming
 `UpcomingRepository.list: StateFlow<Loadable<UpcomingList>>` (`GET /v1/upcoming?today=<device's local date>`).

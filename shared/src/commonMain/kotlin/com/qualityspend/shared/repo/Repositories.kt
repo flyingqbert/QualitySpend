@@ -373,10 +373,23 @@ interface RetirementRepository {
      * editor opened (`person.toDraft()`).
      */
     suspend fun updatePerson(id: String, draft: com.qualityspend.shared.model.RetirementPersonDraft): ApiResult<com.qualityspend.shared.model.RetirementPerson>
-    /** The balance sheet's Save: always sent, so "updated" moves to now even when the amount didn't change. Optimistic. */
+    /**
+     * The balance sheet's Save: always sent, so "updated" moves to now even when the amount didn't change. Optimistic.
+     * Clears the release note. A Linked person's balance syncs: that fails locally with [com.qualityspend.shared.model.BALANCE_LINKED_MESSAGE].
+     */
     suspend fun setBalance(id: String, balance: Money): ApiResult<com.qualityspend.shared.model.RetirementPerson>
     /** Optimistic: the person disappears at once and comes back if the delete fails. */
     suspend fun deletePerson(id: String): ApiResult<Unit>
+    /**
+     * Ticks [accountId] to count toward [personId]'s balance (owner only; idempotent). An account that counted for the
+     * other person moves; if it was their last, their balance is typed in again. Optimistic (the tick and the totals,
+     * worked out like the server: `Retirement.withLink`), rolled back on failure; the server's plan replaces it on
+     * success. Returns what changed for the snackbar ("Roth IRA ••0912 moved to Matt.") and Undo (link it back to
+     * `movedFrom`, or [unlink]).
+     */
+    suspend fun link(personId: String, accountId: String): ApiResult<com.qualityspend.shared.model.RetirementLinkChange>
+    /** Unticks it (idempotent). The person's last account: their balance is typed in again at the synced total. Optimistic. */
+    suspend fun unlink(personId: String, accountId: String): ApiResult<com.qualityspend.shared.model.RetirementLinkChange>
     fun person(id: String): com.qualityspend.shared.model.RetirementPerson? = retirement.value.value?.person(id)
 }
 

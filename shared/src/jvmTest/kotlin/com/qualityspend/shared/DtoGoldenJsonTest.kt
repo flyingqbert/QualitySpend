@@ -82,6 +82,9 @@ class DtoGoldenJsonTest {
     @Test fun retirementPreviewRequest() = golden("retirement-preview-request", retirementPreview)
     @Test fun overview() = golden("overview", overview)
     @Test fun retirement() = golden("retirement", retirement)
+    /** Retirement balances from Plaid: Linked (as of), Paused (re-auth) and Released people, and the accounts offered. */
+    @Test fun retirementLinked() = golden("retirement-linked", retirementLinked)
+    @Test fun retirementLinkResult() = golden("retirement-link-result", retirementLinkResult)
     @Test fun billMonth() = golden("bill-month", billMonth)
     @Test fun billChart() = golden("bill-chart", billChart)
     @Test fun bulkRequest() = golden("bulk-request", bulkRequest)
@@ -209,6 +212,48 @@ class DtoGoldenJsonTest {
             val settings = RetirementSettingsDto(700, 500, 2800)
             RetirementDto(settings, listOf(dto), RetirementMath.projectionDto(listOf(person), RetirementSettings(), YearMonth(2026, 11)))
         }
+
+        val retirementLinked: RetirementDto = run {
+            val base = retirement.people.single()
+            val accounts = listOf(
+                com.qualityspend.shared.api.RetirementAccountDto(
+                    "acc-401k", "401(k)", "3318", "Fidelity", false, 61_240_012, "2026-11-27T15:00:00Z", true, "person-1", "connected",
+                ),
+                com.qualityspend.shared.api.RetirementAccountDto(
+                    "acc-ira", "IRA", "5521", "Vanguard", false, 41_667_281, "2026-11-20T15:00:00Z", false, "person-2", "needs_reauth",
+                ),
+                com.qualityspend.shared.api.RetirementAccountDto("acc-other", "Investment", "4402", "Empower", true, -12_000, "2026-11-28T18:00:00Z", false, null, "connected"),
+            )
+            RetirementDto(
+                retirement.settings,
+                listOf(
+                    base.copy(balanceCents = 61_240_012, balanceUpdatedAt = "2026-11-27T15:00:00Z", balanceSource = "linked", balanceAsOf = true, accountIds = listOf("acc-401k"),
+                        growsFrom = "2026-11-27T15:00:00Z"),
+                    base.copy(
+                        id = "person-2", position = 1, name = "Kelly", balanceCents = 41_667_281, balanceUpdatedAt = "2026-11-20T15:00:00Z", balanceSource = "paused",
+                        paused = com.qualityspend.shared.api.RetirementPausedDto("reauth", "acc-ira", "item-2", "Vanguard", "IRA ••5521"),
+                        accountIds = listOf("acc-ira"), growsFrom = "2026-11-20T15:00:00Z",
+                    ),
+                ),
+                projection = null,
+                eligibleAccounts = accounts,
+            )
+        }
+
+        val retirementLinkResult = com.qualityspend.shared.api.RetirementLinkResultDto(
+            retirementLinked.settings,
+            listOf(
+                retirementLinked.people[0].copy(accountIds = listOf("acc-401k", "acc-ira"), balanceSource = "paused",
+                    paused = com.qualityspend.shared.api.RetirementPausedDto("reauth", "acc-ira", "item-2", "Vanguard", "IRA ••5521")),
+                retirementLinked.people[1].copy(
+                    balanceSource = "typed", paused = null, accountIds = emptyList(),
+                    released = com.qualityspend.shared.api.RetirementReleasedDto("2026-11-28T18:00:00Z", "moved", "IRA ••5521"),
+                ),
+            ),
+            projection = null,
+            eligibleAccounts = retirementLinked.eligibleAccounts.map { if (it.accountId == "acc-ira") it.copy(personId = "person-1") else it },
+            change = com.qualityspend.shared.api.RetirementLinkChangeDto(movedFrom = "person-2", releasedPersonId = "person-2"),
+        )
 
         val billMonth = BillMonthDto(
             month = "2026-11",

@@ -370,7 +370,11 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
     ),
 
     // ---------- Retirement
-    Endpoint("GET", "/v1/retirement", "Household assumptions, its 0-2 people and the projection (null with nobody)", response = serializer<RetirementDto>()),
+    Endpoint(
+        "GET", "/v1/retirement",
+        "Household assumptions, its 0-2 people (balances with the linked-account overlay), the projection (null with nobody) and the accounts that can be linked",
+        response = serializer<RetirementDto>(),
+    ),
     Endpoint(
         "PATCH", "/v1/retirement/settings", "Change assumptions (send only what changes)",
         request = serializer<UpdateRetirementSettingsRequest>(), response = serializer<RetirementSettingsDto>(),
@@ -380,13 +384,24 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
         response = serializer<RetirementPersonDto>(), status = 201,
     ),
     Endpoint(
-        "PATCH", "/v1/retirement/people/{id}", "Edit a person (send only what changes)",
-        request = serializer<UpdateRetirementPersonRequest>(), response = serializer<RetirementPersonDto>(),
+        "PATCH", "/v1/retirement/people/{id}", "Edit a person (send only what changes; a balance on a linked person is 409 balance_linked)",
+        request = serializer<UpdateRetirementPersonRequest>(), response = serializer<RetirementPersonDto>(), conflicts = listOf("balance_linked"),
     ),
-    Endpoint("DELETE", "/v1/retirement/people/{id}", "Delete a person"),
+    Endpoint("DELETE", "/v1/retirement/people/{id}", "Delete a person (frees their linked accounts)"),
+    Endpoint(
+        "PUT", "/v1/retirement/people/{id}/accounts/{accountId}",
+        "Count an account toward the person's balance (idempotent; moves it from the other person, releasing them if it was their last; 400 not_retirement for an account that can't count or is hidden)",
+        response = serializer<com.qualityspend.shared.api.RetirementLinkResultDto>(), ownerOnly = true, conflicts = listOf("account_taken"),
+    ),
+    Endpoint(
+        "DELETE", "/v1/retirement/people/{id}/accounts/{accountId}",
+        "Stop counting an account toward the person's balance (idempotent; their last one: the balance is typed again at the synced total)",
+        response = serializer<com.qualityspend.shared.api.RetirementLinkResultDto>(), ownerOnly = true,
+    ),
     Endpoint(
         "POST", "/v1/retirement/preview", "The plan and projection with settings and people overrides applied, without saving",
         request = serializer<RetirementPreviewRequest>(), response = serializer<RetirementDto>(), notFound = true, rateLimited = true,
+        conflicts = listOf("balance_linked"),
     ),
 
     // ---------- Upcoming (recurring series; both roles)

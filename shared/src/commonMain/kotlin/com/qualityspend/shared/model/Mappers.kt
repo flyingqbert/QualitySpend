@@ -252,7 +252,8 @@ internal fun com.qualityspend.shared.api.SavingsEntryDto.toDomain() = SavingsEnt
 
 internal fun com.qualityspend.shared.api.RetirementSettingsDto.toDomain() = RetirementSettings(roiBeforeBp, roiAfterBp, taxRateBp)
 
-internal fun com.qualityspend.shared.api.RetirementPersonDto.toDomain() = RetirementPerson(
+/** [now]: when the plan was read, for synced balances' catch-up growth ([RetirementMath.growthYears]); null: none. */
+internal fun com.qualityspend.shared.api.RetirementPersonDto.toDomain(now: kotlin.time.Instant? = null) = RetirementPerson(
     id = id,
     position = position,
     name = name,
@@ -271,16 +272,47 @@ internal fun com.qualityspend.shared.api.RetirementPersonDto.toDomain() = Retire
     contributionMonthly = Money(contributionMonthlyCents),
     matchKind = ContributionKind.parse(matchKind),
     matchMonthly = Money(matchMonthlyCents),
+    balanceSource = RetirementBalanceSource.parse(balanceSource),
+    balanceAsOf = balanceAsOf,
+    paused = paused?.toDomain(),
+    released = released?.toDomain(),
+    accountIds = accountIds,
+    growsFrom = growsFrom?.let { kotlin.time.Instant.parse(it) },
+    growthYears = if (now == null) 0.0 else RetirementMath.growthYears(growsFrom?.let { kotlin.time.Instant.parse(it) }, now),
 )
 
-internal fun com.qualityspend.shared.api.RetirementDto.toDomain(): Retirement {
+internal fun com.qualityspend.shared.api.RetirementPausedDto.toDomain() =
+    RetirementPaused(RetirementPauseReason.parse(reason), accountId, itemId, institutionName, accountLabel)
+
+internal fun com.qualityspend.shared.api.RetirementReleasedDto.toDomain() =
+    RetirementReleased(kotlin.time.Instant.parse(at), RetirementReleaseKind.parse(kind), name)
+
+internal fun com.qualityspend.shared.api.RetirementAccountDto.toDomain() = RetirementAccount(
+    accountId = accountId,
+    label = label,
+    mask = mask,
+    institutionName = institutionName,
+    unmarked = unmarked,
+    balance = balanceCents?.let(::Money),
+    balanceDate = balanceDate?.let { kotlin.time.Instant.parse(it) },
+    balanceAsOf = balanceAsOf,
+    personId = personId,
+    itemStatus = ConnectionStatus.parse(itemStatus),
+)
+
+internal fun com.qualityspend.shared.api.RetirementDto.toDomain(now: kotlin.time.Instant? = null): Retirement {
     val settings = settings.toDomain()
-    val people = people.map { it.toDomain() }
+    val people = people.map { it.toDomain(now) }
     // The projection lists people in the response's order; keep that pairing, then sort by position.
     val outlook = projection?.toDomain(settings, people)
     val sorted = people.sortedBy { it.position }
-    return Retirement(settings, sorted, outlook?.let { o -> if (sorted == people) o else null })
+    return Retirement(settings, sorted, outlook?.let { o -> if (sorted == people) o else null }, eligibleAccounts.map { it.toDomain() })
 }
+
+internal fun com.qualityspend.shared.api.RetirementLinkResultDto.toDomain(now: kotlin.time.Instant? = null) = RetirementLinkResult(
+    com.qualityspend.shared.api.RetirementDto(settings, people, projection, eligibleAccounts).toDomain(now),
+    RetirementLinkChange(change.movedFrom, change.releasedPersonId),
+)
 
 internal fun RetirementPersonDraft.toCreateRequest() = com.qualityspend.shared.api.CreateRetirementPersonRequest(
     name = name.trim(),

@@ -36,3 +36,64 @@ internal const val SPENDING_TRANSACTIONS =
  */
 internal const val IS_UNCATEGORIZED =
     "t.category_id IS NULL AND NOT t.excluded AND NOT EXISTS (SELECT 1 FROM splits s WHERE s.transaction_id = t.id)"
+
+/**
+ * Plaid investment subtypes that are retirement accounts, lower-cased, with the label the apps show
+ * ("401(k) ••3318"; Plaid's own account names run long). Offered first (design/retirement-balances/plan.md §2.1).
+ * HSAs, 529s, taxable brokerage, annuities, insurance and non-US accounts are never offered: adding one is a line here.
+ */
+internal val RETIREMENT_SUBTYPES: Map<String, String> = linkedMapOf(
+    "401a" to "401(a)",
+    "401k" to "401(k)",
+    "403b" to "403(b)",
+    "457b" to "457(b)",
+    "roth 401k" to "Roth 401(k)",
+    "thrift savings plan" to "TSP",
+    "profit sharing plan" to "Profit sharing",
+    "ira" to "IRA",
+    "roth" to "Roth IRA",
+    "sep ira" to "SEP IRA",
+    "simple ira" to "SIMPLE IRA",
+    "sarsep" to "SARSEP",
+    "keogh" to "Keogh",
+    "pension" to "Pension",
+    "retirement" to "Retirement",
+)
+
+/**
+ * Investment subtypes that aren't marked as retirement but often are (recordkeepers send a 401(k) as `other` or with
+ * no subtype): offered second, under "Not marked as retirement", labeled "Investment". A null subtype counts too.
+ */
+internal val UNMARKED_RETIREMENT_SUBTYPES: Set<String> = setOf("other", "non-taxable brokerage account")
+
+private const val UNMARKED_LABEL = "Investment"
+
+/** Plaid types an eligible account can have: `investment`, or the legacy `brokerage`. */
+private val RETIREMENT_TYPES = listOf("investment", "brokerage")
+
+/** The label for an eligible account's [subtype] ("401(k)", "Investment"), or null when it can't count toward retirement. */
+internal fun retirementAccountLabel(type: String?, subtype: String?): String? {
+    if (type?.lowercase() !in RETIREMENT_TYPES) return null
+    val s = subtype?.lowercase() ?: return UNMARKED_LABEL
+    return RETIREMENT_SUBTYPES[s] ?: UNMARKED_LABEL.takeIf { s in UNMARKED_RETIREMENT_SUBTYPES }
+}
+
+/** True for an eligible account offered under "Not marked as retirement". */
+internal fun retirementAccountUnmarked(subtype: String?): Boolean = subtype == null || subtype.lowercase() !in RETIREMENT_SUBTYPES
+
+/** "401(k) ••3318", or just the label without a mask. */
+internal fun retirementAccountTitle(label: String, mask: String?): String = if (mask.isNullOrBlank()) label else "$label ••$mask"
+
+private fun sqlList(values: Collection<String>) = values.joinToString(", ") { "'" + it.replace("'", "''") + "'" }
+
+/** The eligibility rule [retirementAccountLabel] applies, as a WHERE condition on an `accounts` row aliased [alias] (shown or not). */
+internal fun retirementEligible(alias: String): String =
+    "(lower($alias.type) IN (${sqlList(RETIREMENT_TYPES)}) AND ($alias.subtype IS NULL OR lower($alias.subtype) IN " +
+        "(${sqlList(RETIREMENT_SUBTYPES.keys + UNMARKED_RETIREMENT_SUBTYPES)})))"
+
+/**
+ * The accounts that can count toward a retirement person's balance: shown, of an eligible type and subtype. Every
+ * link write and `eligibleAccounts` reads through this; a linked account hidden since then shows only as its person's
+ * `paused` reason. Use it like the transaction views: `FROM $RETIREMENT_ACCOUNTS a`.
+ */
+internal val RETIREMENT_ACCOUNTS: String = "(SELECT ra.* FROM accounts ra WHERE ra.shown AND ${retirementEligible("ra")})"

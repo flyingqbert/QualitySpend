@@ -290,6 +290,11 @@ class ConnectionService(
             if (e.errorCode != "ITEM_NOT_FOUND") throw e
         }
         db.tx {
+            // Retirement people linked to this bank's accounts go back to typed, at the total they showed (their
+            // links go too). Before the delete: the balances go with it.
+            val accounts = query("SELECT id FROM accounts WHERE item_id = ?", itemId) { it.uuid("id") }
+            val bank = one("SELECT institution_name FROM plaid_items WHERE id = ?", itemId) { it.getString("institution_name") }
+            RetirementLinks.releaseForAccounts(this, userId, accounts, bank, clock.instant())
             // Purchases paid from savings go with the bank: their goals get the money back.
             val gone = query("SELECT t.id FROM transactions t JOIN accounts a ON a.id = t.account_id WHERE a.item_id = ?", itemId) { it.uuid("id") }
             releasePaid(gone, userToday(userId, sync.clock))

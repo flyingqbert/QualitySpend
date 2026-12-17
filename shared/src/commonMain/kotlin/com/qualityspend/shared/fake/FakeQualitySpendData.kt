@@ -21,6 +21,10 @@ import com.qualityspend.shared.model.Me
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.Plan529
 import com.qualityspend.shared.model.Retirement
+import com.qualityspend.shared.model.RetirementAccount
+import com.qualityspend.shared.model.RetirementBalanceSource
+import com.qualityspend.shared.model.RetirementPauseReason
+import com.qualityspend.shared.model.RetirementPaused
 import com.qualityspend.shared.model.RetirementPerson
 import com.qualityspend.shared.model.RetirementSettings
 import com.qualityspend.shared.model.Rule
@@ -234,7 +238,49 @@ class FakeQualitySpendData(
         matchUpToBp = 400, pensionBp = 0, balance = Money(41_667_281), balanceUpdatedAt = Instant.parse("2026-11-03T18:00:00Z"),
         stopWorkMonth = YearMonth(2037, 7), withdrawalAge = 60, retirementYears = 40,
     )
-    val retirement = Retirement(RetirementSettings(), listOf(retirementMatt, retirementKelly))
+    /**
+     * Accounts that can count toward retirement (design/retirement-balances): Matt's Fidelity 401(k) and Vanguard Roth
+     * IRA add up to his typed balance, Kelly's IRA to hers, and an Empower account isn't marked as retirement. None
+     * linked in [retirement] (everyone typed, the accounts offered); [retirementLinked] has the synced states.
+     */
+    val retirementAccounts: List<RetirementAccount> = listOf(
+        RetirementAccount(ACCOUNT_401K, "401(k)", "3318", "Fidelity", false, Money(61_240_012), now - 3.hours, false, null, ConnectionStatus.Connected),
+        RetirementAccount(ACCOUNT_ROTH, "Roth IRA", "0912", "Vanguard", false, Money(39_530_046), Instant.parse("2026-11-27T15:00:00Z"), true, null, ConnectionStatus.Connected),
+        RetirementAccount(ACCOUNT_IRA, "IRA", "5521", "Vanguard", false, Money(41_667_281), now - 3.hours, false, null, ConnectionStatus.Connected),
+        RetirementAccount(ACCOUNT_EMPOWER, "Investment", "4402", "Empower", true, Money(2_811_500), now - 3.hours, false, null, ConnectionStatus.Connected),
+    )
+    val retirement = Retirement(RetirementSettings(), listOf(retirementMatt, retirementKelly), eligibleAccounts = retirementAccounts)
+
+    /**
+     * The synced states: Matt Linked to the 401(k) and Roth IRA (same total as typed, dated by the older one), Kelly
+     * Paused on the IRA because Vanguard needs re-auth (her typed value is older, so the last synced total shows).
+     */
+    val retirementLinked: Retirement = run {
+        val accounts = retirementAccounts.map {
+            when (it.accountId) {
+                ACCOUNT_401K, ACCOUNT_ROTH -> it.copy(personId = PERSON_MATT)
+                ACCOUNT_IRA -> it.copy(personId = PERSON_KELLY, itemStatus = ConnectionStatus.NeedsReauth, balanceDate = Instant.parse("2026-11-20T15:00:00Z"))
+                else -> it
+            }
+        }
+        Retirement(
+            RetirementSettings(),
+            listOf(
+                retirementMatt.copy(
+                    balanceSource = RetirementBalanceSource.Linked, balanceUpdatedAt = Instant.parse("2026-11-27T15:00:00Z"),
+                    growsFrom = Instant.parse("2026-11-27T15:00:00Z"),
+                    accountIds = listOf(ACCOUNT_401K, ACCOUNT_ROTH),
+                ),
+                retirementKelly.copy(
+                    balanceSource = RetirementBalanceSource.Paused, balanceUpdatedAt = Instant.parse("2026-11-20T15:00:00Z"),
+                    growsFrom = Instant.parse("2026-11-20T15:00:00Z"),
+                    paused = RetirementPaused(RetirementPauseReason.Reauth, ACCOUNT_IRA, "item-vanguard", "Vanguard", "IRA ••5521"),
+                    accountIds = listOf(ACCOUNT_IRA),
+                ),
+            ),
+            eligibleAccounts = accounts,
+        )
+    }
 
     // ---------- Account & devices (this app runs on the Pixel, or the iPhone with thisDevice = Ios) ----------
     private val onIos = thisDevice == com.qualityspend.shared.auth.DevicePlatform.Ios
@@ -297,6 +343,10 @@ class FakeQualitySpendData(
         const val GOAL_TRIP = "goal-trip"
         const val PERSON_MATT = "person-matt"
         const val PERSON_KELLY = "person-kelly"
+        const val ACCOUNT_401K = "acc-fidelity-401k"
+        const val ACCOUNT_ROTH = "acc-vanguard-roth"
+        const val ACCOUNT_IRA = "acc-vanguard-ira"
+        const val ACCOUNT_EMPOWER = "acc-empower"
         const val PAYER_ACME = "acme corp payroll"
         const val RULE_HOLIDAY = "rule-holiday"
         const val RULE_SCHOOLS = "rule-schools"

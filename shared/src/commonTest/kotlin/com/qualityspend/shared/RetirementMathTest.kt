@@ -12,6 +12,8 @@ import com.qualityspend.shared.model.Retirement
 import com.qualityspend.shared.model.toDraft
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
+import kotlin.math.pow
+import kotlin.math.roundToLong
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -293,5 +295,31 @@ class RetirementMathTest {
         assertEquals("\$0.5M", half.ticks[1].label)
         assertEquals(listOf(2026, 2040, 2060, 2080), RetirementDisplay.chartYearTicks(chart))
         assertEquals(listOf(2026, 2060, 2080), RetirementDisplay.chartYearTicks(chart, minGapYears = 25))
+    }
+
+    // ---------- Synced balances grow from their date (Matt, Dec 17 2026); typed ones count as entered today ----------
+
+    @Test fun `a synced balance grows from its date on the exact elapsed time, a typed or future one doesn't`() {
+        val now = kotlin.time.Instant.parse("2026-12-17T12:00:00Z")
+        val monthAgo = kotlin.time.Instant.parse("2026-11-17T12:00:00Z")
+        assertEquals(30.0 / 365.0, RetirementMath.growthYears(monthAgo, now), 1e-12)
+        assertEquals(0.0, RetirementMath.growthYears(null, now))
+        assertEquals(0.0, RetirementMath.growthYears(kotlin.time.Instant.parse("2026-12-19T12:00:00Z"), now), "future-dated")
+
+        val settings = RetirementSettings()
+        val synced = matt.copy(growsFrom = monthAgo, growthYears = RetirementMath.growthYears(monthAgo, now))
+        assertEquals(matt.balance.cents * 1.07.pow(30.0 / 365.0), RetirementMath.startBalance(synced, settings), 1e-6)
+        assertEquals(matt.balance.cents.toDouble(), RetirementMath.startBalance(matt, settings))
+        val grown = RetirementMath.project(synced, settings, today)
+        val typed = RetirementMath.project(matt, settings, today)
+        assertTrue(grown.atWithdrawal.cents > typed.atWithdrawal.cents)
+        // "Today" is the balance as shown; the catch-up counts as growth.
+        assertEquals(matt.balance, grown.parts.today)
+        // A typed balance is exactly as before: nothing changes with growsFrom unset.
+        assertEquals(typed, RetirementMath.project(matt.copy(growsFrom = null, growthYears = 0.0), settings, today))
+        assertEquals(
+            (matt.balance.cents * 1.07.pow(30.0 / 365.0)).roundToLong(),
+            RetirementMath.series(synced, settings, today).first().balance.cents,
+        )
     }
 }

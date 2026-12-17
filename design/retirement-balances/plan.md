@@ -146,8 +146,14 @@ long ("Fidelity Investments 401(k) Plan for Acme…").
     `balance_as_of`, it says "Synced".
 - **Relative text** (shared `Formatters`): "just now", "3 hours ago", "yesterday", then "Dec 2". Paused says "Last
   synced Dec 9". It's never colored: stale isn't a warning.
-- **The projection grows from the snapshot date** (Linked) or from the date of the value used (Paused). Test: a
-  snapshot dated last month makes `RetirementMath` grow one month more than one dated today.
+- **The projection grows synced balances from their date [D8].** When the balance shown is synced data (Linked; Paused
+  while showing the synced sum; typed again at the last synced total after a release or unticking the last account,
+  until a typed save), the server sends `growsFrom` (its snapshot instant: `balance_as_of` when Plaid sent it, else our
+  sync time). Shared `RetirementMath` grows it to now at the before-retirement return, compounded on the exact elapsed
+  time, `balance × (1 + r)^(days / 365)`, before the normal projection. A typed balance (`growsFrom` null) counts as
+  entered today, and a future date never grows, so typed projections are byte-identical to before. "Today" in the parts
+  stays the balance as shown; the catch-up counts as growth. Test: a synced balance dated 30 days ago starts at
+  balance × 1.07^(30/365); the same value typed starts at the balance.
 
 ### 2.5 Link, unlink, move, release [R1-3, R1-4, R1-5, R1-12]
 
@@ -568,6 +574,7 @@ Matt accepted all seven recommendations below. Build to them; they are no longer
 5. **Daily refresh** at 06:00 Central for banks with linked retirement accounts.
 6. Unlinking one of two banks **releases the whole person** (all links cleared, last total kept, one-time note).
 7. Undo after a move gives the synced number, not the older typed one.
+8. Matt, Dec 17 2026: synced balances grow from their date; typed ones count as entered today (§2.4).
 
 ### Questions as asked
 

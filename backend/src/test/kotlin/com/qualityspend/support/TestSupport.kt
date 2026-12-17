@@ -67,8 +67,14 @@ class FakePlaid : PlaidApi {
     /** The institution every linked item reports ("ins_bcu" isn't Plaid-shaped, so no logo is ever fetched for it). */
     var institutionId: String? = "ins_bcu"
 
+    /** Accounts per public token ("pub1"), for tests with several banks; others get [accounts]. */
+    val accountsByToken = mutableMapOf<String, List<PlaidAccount>>()
+
     override suspend fun getAccounts(accessToken: String) =
-        AccountsResponse(accounts, PlaidItemInfo(accessToken.removePrefix("access-sandbox-"), institutionId))
+        AccountsResponse(
+            accountsByToken[accessToken.removePrefix("access-sandbox-")] ?: accounts,
+            PlaidItemInfo(accessToken.removePrefix("access-sandbox-"), institutionId),
+        )
 
     /** Every /institutions/get_by_id call, by institution id. */
     val institutionCalls = mutableListOf<String>()

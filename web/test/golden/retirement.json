@@ -29,7 +29,13 @@
             "contributionKind": "percent",
             "contributionMonthlyCents": 0,
             "matchKind": "percent",
-            "matchMonthlyCents": 0
+            "matchMonthlyCents": 0,
+            "balanceSource": "typed",
+            "balanceAsOf": false,
+            "paused": null,
+            "released": null,
+            "accountIds": [],
+            "growsFrom": null
           },
           {
             "id": "person-kelly",
@@ -49,7 +55,13 @@
             "contributionKind": "percent",
             "contributionMonthlyCents": 0,
             "matchKind": "percent",
-            "matchMonthlyCents": 0
+            "matchMonthlyCents": 0,
+            "balanceSource": "typed",
+            "balanceAsOf": false,
+            "paused": null,
+            "released": null,
+            "accountIds": [],
+            "growsFrom": null
           }
         ],
         "projection": {
@@ -921,7 +933,8 @@
               2040.6666666666667
             ]
           }
-        }
+        },
+        "eligibleAccounts": []
       },
       "cards": [
         {
@@ -1965,7 +1978,13 @@
             "contributionKind": "percent",
             "contributionMonthlyCents": 0,
             "matchKind": "percent",
-            "matchMonthlyCents": 0
+            "matchMonthlyCents": 0,
+            "balanceSource": "typed",
+            "balanceAsOf": false,
+            "paused": null,
+            "released": null,
+            "accountIds": [],
+            "growsFrom": null
           }
         ],
         "projection": {
@@ -2466,7 +2485,8 @@
               2038.8333333333333
             ]
           }
-        }
+        },
+        "eligibleAccounts": []
       },
       "cards": [
         {
@@ -3184,7 +3204,13 @@
             "contributionKind": "percent",
             "contributionMonthlyCents": 0,
             "matchKind": "percent",
-            "matchMonthlyCents": 0
+            "matchMonthlyCents": 0,
+            "balanceSource": "typed",
+            "balanceAsOf": false,
+            "paused": null,
+            "released": null,
+            "accountIds": [],
+            "growsFrom": null
           },
           {
             "id": "person-kelly",
@@ -3204,7 +3230,13 @@
             "contributionKind": "percent",
             "contributionMonthlyCents": 0,
             "matchKind": "percent",
-            "matchMonthlyCents": 0
+            "matchMonthlyCents": 0,
+            "balanceSource": "typed",
+            "balanceAsOf": false,
+            "paused": null,
+            "released": null,
+            "accountIds": [],
+            "growsFrom": null
           }
         ],
         "projection": {
@@ -4076,7 +4108,8 @@
               2040.6666666666667
             ]
           }
-        }
+        },
+        "eligibleAccounts": []
       },
       "cards": [
         {
@@ -5094,7 +5127,13 @@
             "contributionKind": "percent",
             "contributionMonthlyCents": 0,
             "matchKind": "percent",
-            "matchMonthlyCents": 0
+            "matchMonthlyCents": 0,
+            "balanceSource": "typed",
+            "balanceAsOf": false,
+            "paused": null,
+            "released": null,
+            "accountIds": [],
+            "growsFrom": null
           }
         ],
         "projection": {
@@ -5184,7 +5223,8 @@
               2026.0
             ]
           }
-        }
+        },
+        "eligibleAccounts": []
       },
       "cards": [
         {
@@ -5519,7 +5559,13 @@
             "contributionKind": "percent",
             "contributionMonthlyCents": 0,
             "matchKind": "percent",
-            "matchMonthlyCents": 0
+            "matchMonthlyCents": 0,
+            "balanceSource": "typed",
+            "balanceAsOf": false,
+            "paused": null,
+            "released": null,
+            "accountIds": [],
+            "growsFrom": null
           }
         ],
         "projection": {
@@ -6004,7 +6050,8 @@
               2051.5833333333335
             ]
           }
-        }
+        },
+        "eligibleAccounts": []
       },
       "cards": [
         {
@@ -6710,7 +6757,13 @@
             "contributionKind": "percent",
             "contributionMonthlyCents": 0,
             "matchKind": "percent",
-            "matchMonthlyCents": 0
+            "matchMonthlyCents": 0,
+            "balanceSource": "typed",
+            "balanceAsOf": false,
+            "paused": null,
+            "released": null,
+            "accountIds": [],
+            "growsFrom": null
           },
           {
             "id": "person-kelly",
@@ -6730,7 +6783,13 @@
             "contributionKind": "amount",
             "contributionMonthlyCents": 50000,
             "matchKind": "percent",
-            "matchMonthlyCents": 0
+            "matchMonthlyCents": 0,
+            "balanceSource": "typed",
+            "balanceAsOf": false,
+            "paused": null,
+            "released": null,
+            "accountIds": [],
+            "growsFrom": null
           }
         ],
         "projection": {
@@ -7602,7 +7661,8 @@
               2040.6666666666667
             ]
           }
-        }
+        },
+        "eligibleAccounts": []
       },
       "cards": [
         {
@@ -8646,7 +8706,13 @@
             "contributionKind": "percent",
             "contributionMonthlyCents": 0,
             "matchKind": "amount",
-            "matchMonthlyCents": 30000
+            "matchMonthlyCents": 30000,
+            "balanceSource": "typed",
+            "balanceAsOf": false,
+            "paused": null,
+            "released": null,
+            "accountIds": [],
+            "growsFrom": null
           },
           {
             "id": "person-kelly",
@@ -8666,7 +8732,13 @@
             "contributionKind": "percent",
             "contributionMonthlyCents": 0,
             "matchKind": "amount",
-            "matchMonthlyCents": 15000
+            "matchMonthlyCents": 15000,
+            "balanceSource": "typed",
+            "balanceAsOf": false,
+            "paused": null,
+            "released": null,
+            "accountIds": [],
+            "growsFrom": null
           }
         ],
         "projection": {
@@ -9538,7 +9610,8 @@
               2040.6666666666667
             ]
           }
-        }
+        },
+        "eligibleAccounts": []
       },
       "cards": [
         {
@@ -10596,7 +10669,13 @@
             "contributionKind": "percent",
             "contributionMonthlyCents": 0,
             "matchKind": "percent",
-            "matchMonthlyCents": 0
+            "matchMonthlyCents": 0,
+            "balanceSource": "typed",
+            "balanceAsOf": false,
+            "paused": null,
+            "released": null,
+            "accountIds": [],
+            "growsFrom": null
           }
         ],
         "projection": {
@@ -11465,7 +11544,8 @@
               2119.5
             ]
           }
-        }
+        },
+        "eligibleAccounts": []
       },
       "cards": [
         {

@@ -119,6 +119,10 @@ object OpenApi {
         put("UpcomingItemDto.cadence", UpcomingCadence.entries.map { it.wire })
         put("UpcomingItemDto.dateKind", UpcomingDateKind.entries.map { it.wire })
         put("UpcomingItemDto.source", UpcomingSource.entries.map { it.wire })
+        put("RetirementPersonDto.balanceSource", com.qualityspend.shared.model.RetirementBalanceSource.entries.map { it.wire })
+        put("RetirementPausedDto.reason", com.qualityspend.shared.model.RetirementPauseReason.entries.map { it.wire })
+        put("RetirementReleasedDto.kind", com.qualityspend.shared.model.RetirementReleaseKind.entries.map { it.wire })
+        put("RetirementAccountDto.itemStatus", ConnectionStatus.entries.map { it.wire })
     }
 
     fun generate(endpoints: List<Endpoint> = API_ENDPOINTS): String {

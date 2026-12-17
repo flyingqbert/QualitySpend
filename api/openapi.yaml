@@ -2125,7 +2125,7 @@ paths:
   "/v1/retirement":
     get:
       operationId: getRetirement
-      summary: Household assumptions, its 0-2 people and the projection (null with nobody)
+      summary: Household assumptions, its 0-2 people (balances with the linked-account overlay), the projection (null with nobody) and the accounts that can be linked
       tags: [retirement]
       parameters:
         - "$ref": "#/components/parameters/XDeviceId"
@@ -2181,7 +2181,7 @@ paths:
   "/v1/retirement/people/{id}":
     patch:
       operationId: patchRetirementPeopleById
-      summary: Edit a person (send only what changes)
+      summary: "Edit a person (send only what changes; a balance on a linked person is 409 balance_linked)"
       tags: [retirement]
       parameters:
         - name: id
@@ -2215,11 +2215,17 @@ paths:
           "$ref": "#/components/responses/E401"
         "404":
           "$ref": "#/components/responses/E404"
+        "409":
+          description: "Conflict: balance_linked"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
         "426":
           "$ref": "#/components/responses/E426"
     delete:
       operationId: deleteRetirementPeopleById
-      summary: Delete a person
+      summary: Delete a person (frees their linked accounts)
       tags: [retirement]
       parameters:
         - name: id
@@ -2241,6 +2247,93 @@ paths:
           "$ref": "#/components/responses/E400"
         "401":
           "$ref": "#/components/responses/E401"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "426":
+          "$ref": "#/components/responses/E426"
+  "/v1/retirement/people/{id}/accounts/{accountId}":
+    put:
+      operationId: putRetirementPeopleByIdAccountsByAccountId
+      summary: "Count an account toward the person's balance (idempotent; moves it from the other person, releasing them if it was their last; 400 not_retirement for an account that can't count or is hidden)"
+      tags: [retirement]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/RetirementLinkResultDto"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "409":
+          description: "Conflict: account_taken"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        "426":
+          "$ref": "#/components/responses/E426"
+    delete:
+      operationId: deleteRetirementPeopleByIdAccountsByAccountId
+      summary: "Stop counting an account toward the person's balance (idempotent; their last one: the balance is typed again at the synced total)"
+      tags: [retirement]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/RetirementLinkResultDto"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "403":
+          "$ref": "#/components/responses/E403"
         "404":
           "$ref": "#/components/responses/E404"
         "426":
@@ -2276,6 +2369,12 @@ paths:
           "$ref": "#/components/responses/E401"
         "404":
           "$ref": "#/components/responses/E404"
+        "409":
+          description: "Conflict: balance_linked"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
         "426":
           "$ref": "#/components/responses/E426"
         "429":
@@ -4406,6 +4505,33 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/TransactionDto"
+    RetirementAccountDto:
+      type: object
+      required: [accountId, label, mask, institutionName, unmarked, balanceCents, balanceDate, balanceAsOf, personId, itemStatus]
+      properties:
+        accountId:
+          type: string
+        label:
+          type: string
+        mask:
+          type: [string, "null"]
+        institutionName:
+          type: [string, "null"]
+        unmarked:
+          type: boolean
+        balanceCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
+        balanceDate:
+          type: [string, "null"]
+        balanceAsOf:
+          type: boolean
+        personId:
+          type: [string, "null"]
+        itemStatus:
+          type: string
+          enum: [connected, needs_reauth]
     RetirementChartDto:
       type: object
       required: [series, years, valuesCents, totalsCents, peakCents, peakMonth, endYear, stopYears, withdrawalYears]
@@ -4454,7 +4580,7 @@ components:
             type: number
     RetirementDto:
       type: object
-      required: [settings, people, projection]
+      required: [settings, people, projection, eligibleAccounts]
       properties:
         settings:
           "$ref": "#/components/schemas/RetirementSettingsDto"
@@ -4466,6 +4592,38 @@ components:
           oneOf:
             - "$ref": "#/components/schemas/RetirementProjectionDto"
             - type: "null"
+        eligibleAccounts:
+          type: array
+          items:
+            "$ref": "#/components/schemas/RetirementAccountDto"
+    RetirementLinkChangeDto:
+      type: object
+      required: [movedFrom, releasedPersonId]
+      properties:
+        movedFrom:
+          type: [string, "null"]
+        releasedPersonId:
+          type: [string, "null"]
+    RetirementLinkResultDto:
+      type: object
+      required: [settings, people, projection, eligibleAccounts, change]
+      properties:
+        settings:
+          "$ref": "#/components/schemas/RetirementSettingsDto"
+        people:
+          type: array
+          items:
+            "$ref": "#/components/schemas/RetirementPersonDto"
+        projection:
+          oneOf:
+            - "$ref": "#/components/schemas/RetirementProjectionDto"
+            - type: "null"
+        eligibleAccounts:
+          type: array
+          items:
+            "$ref": "#/components/schemas/RetirementAccountDto"
+        change:
+          "$ref": "#/components/schemas/RetirementLinkChangeDto"
     RetirementPartsDto:
       type: object
       required: [todayCents, addedCents, growthCents]
@@ -4482,9 +4640,24 @@ components:
           type: integer
           format: int64
           description: Integer cents.
+    RetirementPausedDto:
+      type: object
+      required: [reason, accountId, itemId, institutionName, accountLabel]
+      properties:
+        reason:
+          type: string
+          enum: [reauth, hidden, missing, no_balance]
+        accountId:
+          type: string
+        itemId:
+          type: string
+        institutionName:
+          type: [string, "null"]
+        accountLabel:
+          type: string
     RetirementPersonDto:
       type: object
-      required: [id, position, name, birthMonth, salaryCents, contributionBp, matchBp, matchUpToBp, pensionBp, balanceCents, balanceUpdatedAt, stopWorkMonth, withdrawalAge, retirementYears, contributionKind, contributionMonthlyCents, matchKind, matchMonthlyCents]
+      required: [id, position, name, birthMonth, salaryCents, contributionBp, matchBp, matchUpToBp, pensionBp, balanceCents, balanceUpdatedAt, stopWorkMonth, withdrawalAge, retirementYears, contributionKind, contributionMonthlyCents, matchKind, matchMonthlyCents, balanceSource, balanceAsOf, paused, released, accountIds, growsFrom]
       properties:
         id:
           type: string
@@ -4541,6 +4714,25 @@ components:
           type: integer
           format: int64
           description: Integer cents.
+        balanceSource:
+          type: string
+          enum: [typed, linked, paused]
+        balanceAsOf:
+          type: boolean
+        paused:
+          oneOf:
+            - "$ref": "#/components/schemas/RetirementPausedDto"
+            - type: "null"
+        released:
+          oneOf:
+            - "$ref": "#/components/schemas/RetirementReleasedDto"
+            - type: "null"
+        accountIds:
+          type: array
+          items:
+            type: string
+        growsFrom:
+          type: [string, "null"]
     RetirementPersonProjectionDto:
       type: object
       required: [personId, yearsWorking, yearsWaiting, retirementYears, stopMonth, withdrawalMonth, endMonth, stopAge, withdrawalStartAge, endAge, yearlyContributionCents, atStopWorkCents, atWithdrawalCents, parts, spendDownYearlyCents, keepPrincipalYearlyCents, withdrawalStartYear]
@@ -4698,6 +4890,17 @@ components:
           "$ref": "#/components/schemas/RetirementPartsDto"
         chart:
           "$ref": "#/components/schemas/RetirementChartDto"
+    RetirementReleasedDto:
+      type: object
+      required: [at, kind, name]
+      properties:
+        at:
+          type: string
+        kind:
+          type: string
+          enum: [unlinked, moved]
+        name:
+          type: [string, "null"]
     RetirementSettingsDto:
       type: object
       required: [roiBeforeBp, roiAfterBp, taxRateBp]

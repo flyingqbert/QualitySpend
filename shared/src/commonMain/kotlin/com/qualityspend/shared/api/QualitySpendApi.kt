@@ -250,6 +250,12 @@ class QualitySpendApi(
     suspend fun updateRetirementPerson(id: String, req: UpdateRetirementPersonRequest): ApiResult<RetirementPersonDto> =
         send(HttpMethod.Patch, "/v1/retirement/people/${id.p}", req)
     suspend fun deleteRetirementPerson(id: String): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/retirement/people/${id.p}")
+    /** Counts [accountId] toward [personId]'s balance (moving it from the other person if it counted for them). Idempotent. */
+    suspend fun linkRetirementAccount(personId: String, accountId: String): ApiResult<RetirementLinkResultDto> =
+        send(HttpMethod.Put, "/v1/retirement/people/${personId.p}/accounts/${accountId.p}")
+    /** Stops counting [accountId] toward [personId]'s balance. Idempotent. */
+    suspend fun unlinkRetirementAccount(personId: String, accountId: String): ApiResult<RetirementLinkResultDto> =
+        send(HttpMethod.Delete, "/v1/retirement/people/${personId.p}/accounts/${accountId.p}")
 
     // ---------- Family ----------
     suspend fun family(): ApiResult<FamilyDto> = get("/v1/family")

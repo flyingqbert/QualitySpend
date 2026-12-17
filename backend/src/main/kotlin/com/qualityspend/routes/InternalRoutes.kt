@@ -44,6 +44,19 @@ fun Route.internalRoutes(s: Services) {
             s.push?.tick?.run()
             call.respond(HttpStatusCode.NoContent)
         }
+        // Cloud Scheduler, daily at 06:00 Central: banks holding a linked retirement account that haven't synced in 20
+        // hours get the same sync task a webhook queues (one task each, so one failing doesn't stop the rest).
+        post("/internal/retirement/refresh") {
+            val items = s.retirement.itemsToRefresh()
+            var enqueued = 0
+            for (itemId in items) {
+                runCatching { s.scheduler.schedule(itemId) }
+                    .onSuccess { enqueued++ }
+                    .onFailure { log.warn("Couldn't queue the retirement refresh of item {}: {}", itemId, it.message) }
+            }
+            log.info("Retirement refresh: selected={} enqueued={}", items.size, enqueued)
+            call.respond(HttpStatusCode.NoContent)
+        }
         post("/internal/savings/run") {
             val goals = s.savingsJob.runAll()
             log.info("Savings run: {} goals", goals)

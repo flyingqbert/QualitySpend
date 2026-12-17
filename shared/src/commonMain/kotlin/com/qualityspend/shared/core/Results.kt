@@ -101,6 +101,10 @@ sealed interface AppError {
             "has_members" -> Validation(message ?: "People have joined your family. Remove them first.")
             "not_member" -> Validation(message ?: "You aren't in someone else's family.")
             "rate_limited" -> Validation(message ?: "Too many tries. Wait a moment and try again.")
+            // Retirement balances from Plaid: the server's sentence is fine to show (shared RetirementLinks.kt has them).
+            "balance_linked" -> Validation(message ?: com.qualityspend.shared.model.BALANCE_LINKED_MESSAGE)
+            "account_taken" -> Validation(message ?: "This account was just linked to someone else.")
+            "not_retirement" -> Validation(message ?: com.qualityspend.shared.model.NOT_RETIREMENT_MESSAGE)
             else -> when (status) {
                 401 -> Unauthorized
                 404 -> NotFound()

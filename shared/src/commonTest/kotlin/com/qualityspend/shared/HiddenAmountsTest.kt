@@ -1,5 +1,7 @@
 package com.qualityspend.shared
 
+import com.qualityspend.shared.display.RetirementBalanceDisplay
+
 import com.qualityspend.shared.display.AccountBalanceDisplay
 import com.qualityspend.shared.display.AmountVisibility
 import com.qualityspend.shared.display.AmountVisibility.Hidden
@@ -224,6 +226,19 @@ class HiddenAmountsTest {
         assertEquals(RetirementDisplay.parts(h.parts, Shown).map { it.amount }, RetirementDisplay.parts(h.parts, Hidden).map { it.amount })
     }
 
+    @Test fun `synced retirement balances speak no amount while hidden`() {
+        val now = data.now
+        for (r in listOf(data.retirement, data.retirementLinked)) for (p in r.people) {
+            spoken("cardDescription ${p.name} ${p.balanceSource}", RetirementBalanceDisplay.cardDescription(r, p, now, TimeZone.UTC, Hidden))
+            visible("caption ${p.name}", RetirementBalanceDisplay.caption(r, p, now, TimeZone.UTC)?.text)
+            visible("settingsSuffix ${p.name}", RetirementBalanceDisplay.settingsSuffix(p, now, TimeZone.UTC))
+        }
+        assertEquals(
+            "Matt's balance today hidden, synced yesterday from 2 accounts. Open",
+            RetirementBalanceDisplay.cardDescription(data.retirementLinked, data.retirementLinked.people.first(), now, TimeZone.UTC, Hidden),
+        )
+    }
+
     @Test fun `the 529 projection is masked everywhere`() {
         val start = YearMonth(2031, 8)
         val plans = listOf(
@@ -299,7 +314,7 @@ internal val HIDDEN_CHECKED_FUNCTIONS = setOf(
     "balanceDisplay", "setAsideBreakdown", "overSetAsideText", "personCard", "balanceDescription", "balanceText",
     "parts", "payText", "together", "income", "overview", "chartReadout", "chartScrubReadout", "chartDescription",
     "chartSeries", "chartValueAxis", "chartTable", "balanceSpoken", "paySpoken", "chartReadoutSpoken", "chartScrubSpoken",
-    "valueAxis", "view", "memberValues",
+    "valueAxis", "view", "memberValues", "cardDescription",
     // Hideable.of: passes the mask through to the group's own mapper (checked in the Hideable test above).
     "of",
 )

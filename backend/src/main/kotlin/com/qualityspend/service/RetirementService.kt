@@ -4,11 +4,17 @@ import com.qualityspend.badRequest
 import com.qualityspend.db.Db
 import com.qualityspend.db.Tx
 import com.qualityspend.db.date
+import com.qualityspend.db.instantOrNull
 import com.qualityspend.db.uuid
 import com.qualityspend.notFound
 import com.qualityspend.toUuidOr400
 import com.qualityspend.shared.api.CreateRetirementPersonRequest
 import com.qualityspend.shared.api.RetirementDto
+import com.qualityspend.shared.api.RetirementLinkResultDto
+import com.qualityspend.shared.api.RetirementReleasedDto
+import com.qualityspend.shared.model.BALANCE_LINKED_MESSAGE
+import com.qualityspend.shared.model.RetirementBalanceSource
+import com.qualityspend.conflict
 import com.qualityspend.shared.api.RetirementPersonDto
 import com.qualityspend.shared.api.RetirementPreviewPersonDto
 import com.qualityspend.shared.api.RetirementPreviewRequest
@@ -32,7 +38,7 @@ import kotlinx.datetime.YearMonth as KYearMonth
 private const val PERSON_COLUMNS =
     """id, position, name, birth_month, salary_cents, contribution_bp, match_bp, match_up_to_bp, pension_bp, balance_cents,
        balance_updated_at, stop_work_month, withdrawal_age, retirement_years, contribution_kind, contribution_monthly_cents,
-       match_kind, match_monthly_cents"""
+       match_kind, match_monthly_cents, links_released_at, released_kind, released_name, balance_synced"""
 
 private fun ResultSet.personDto() = RetirementPersonDto(
     id = uuid("id").toString(),
@@ -53,14 +59,20 @@ private fun ResultSet.personDto() = RetirementPersonDto(
     contributionMonthlyCents = getLong("contribution_monthly_cents"),
     matchKind = getString("match_kind"),
     matchMonthlyCents = getLong("match_monthly_cents"),
+    released = instantOrNull("links_released_at")?.let { RetirementReleasedDto(it.toString(), getString("released_kind"), getString("released_name")) },
+    // A stored last-synced total still grows from its date (until a typed save); the overlay may replace this.
+    growsFrom = getTimestamp("balance_updated_at").toInstant().toString().takeIf { getBoolean("balance_synced") },
 )
 
 private fun RetirementSettingsDto.toDomain() = RetirementSettings(roiBeforeBp, roiAfterBp, taxRateBp)
 
-private fun RetirementPersonDto.toDomain() = RetirementPerson(
+/** [now]: synced balances grow from [RetirementPersonDto.growsFrom] to it ([RetirementMath.growthYears]). */
+private fun RetirementPersonDto.toDomain(now: java.time.Instant) = RetirementPerson(
     id, position, name, KYearMonth.parse(birthMonth), Money(salaryCents), contributionBp, matchBp, matchUpToBp, pensionBp,
     Money(balanceCents), kotlin.time.Instant.parse(balanceUpdatedAt), KYearMonth.parse(stopWorkMonth), withdrawalAge, retirementYears,
     ContributionKind.parse(contributionKind), Money(contributionMonthlyCents), ContributionKind.parse(matchKind), Money(matchMonthlyCents),
+    growsFrom = growsFrom?.let { kotlin.time.Instant.parse(it) },
+    growthYears = RetirementMath.growthYears(growsFrom?.let { kotlin.time.Instant.parse(it) }, kotlin.time.Instant.parse(now.toString())),
 )
 
 /** The fields [RetirementMath.problem] checks (months parsed: a bad one is a 400 naming its field). */
@@ -90,11 +102,48 @@ private fun KYearMonth.firstDay(): LocalDate = java.time.YearMonth.parse(toStrin
 class RetirementService(private val db: Db, private val clock: Clock = Clock.systemUTC()) {
 
     /** The answers plus the projection as of the user's month in [zone] (the same [RetirementMath] the apps run). */
-    suspend fun get(userId: UUID, zone: ZoneId): RetirementDto = db.tx {
-        val settings = settings(userId)
-        val people = people(userId)
-        RetirementDto(settings, people, RetirementMath.projectionDto(people.map { it.toDomain() }, settings.toDomain(), month(zone)))
+    suspend fun get(userId: UUID, zone: ZoneId): RetirementDto {
+        val month = month(zone)
+        return db.tx { load(userId).withProjection(month) }
     }
+
+    /**
+     * The saved plan as the household sees it, without the projection: settings, people with the linked-balance
+     * overlay (design/retirement-balances/plan.md §2.3) and the accounts that can be linked. The one read behind GET,
+     * the preview and the link writes' responses.
+     */
+    private fun Tx.load(userId: UUID): RetirementDto {
+        val links = RetirementLinks.links(this, userId)
+        val people = people(userId).map { it.overlaid(links[UUID.fromString(it.id)].orEmpty()) }
+        return RetirementDto(settings(userId), people, null, RetirementLinks.eligibleAccounts(this, userId))
+    }
+
+    private fun RetirementDto.withProjection(month: KYearMonth) =
+        copy(projection = RetirementMath.projectionDto(people.map { it.toDomain(clock.instant()) }, settings.toDomain(), month))
+
+    /**
+     * PUT /v1/retirement/people/{id}/accounts/{accountId}: [accountId] counts toward [personId] (a move if it counted
+     * for the other person). Owner-only (the route); 404 for a person or account outside the household.
+     */
+    suspend fun link(userId: UUID, zone: ZoneId, personId: UUID, accountId: UUID): RetirementLinkResultDto {
+        val month = month(zone)
+        return db.tx {
+            val change = RetirementLinks.link(this, userId, personId, accountId, clock.instant())
+            load(userId).withProjection(month).let { RetirementLinkResultDto(it.settings, it.people, it.projection, it.eligibleAccounts, change) }
+        }
+    }
+
+    /** DELETE /v1/retirement/people/{id}/accounts/{accountId}: it stops counting toward [personId]. */
+    suspend fun unlink(userId: UUID, zone: ZoneId, personId: UUID, accountId: UUID): RetirementLinkResultDto {
+        val month = month(zone)
+        return db.tx {
+            val change = RetirementLinks.unlink(this, userId, personId, accountId)
+            load(userId).withProjection(month).let { RetirementLinkResultDto(it.settings, it.people, it.projection, it.eligibleAccounts, change) }
+        }
+    }
+
+    /** The daily refresh's banks (every household's): see [RetirementLinks.itemsToRefresh]. */
+    suspend fun itemsToRefresh(): List<UUID> = db.tx { RetirementLinks.itemsToRefresh(this) }
 
     /**
      * POST /v1/retirement/preview: the saved plan with the request's settings and people overrides applied (each
@@ -104,20 +153,25 @@ class RetirementService(private val db: Db, private val clock: Clock = Clock.sys
     suspend fun preview(userId: UUID, zone: ZoneId, req: RetirementPreviewRequest): RetirementDto {
         val month = month(zone)
         return db.readTx {
-            val saved = settings(userId)
+            val loaded = load(userId)
+            val saved = loaded.settings
             val settings = RetirementSettings(
                 req.settings?.roiBeforeBp ?: saved.roiBeforeBp,
                 req.settings?.roiAfterBp ?: saved.roiAfterBp,
                 req.settings?.taxRateBp ?: saved.taxRateBp,
             )
             RetirementMath.problem(settings)?.let { throw badRequest(it) }
-            val people = people(userId).toMutableList()
+            val people = loaded.people.toMutableList()
             val now = clock.instant().toString()
             for ((i, p) in req.people.withIndex()) {
                 val rawId = p.id
                 if (rawId != null) {
                     val id = rawId.toUuidOr400("people[$i].id").toString()
                     val at = people.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: throw notFound("Person")
+                    // As PATCH: a Linked person's balance syncs, so it can't be typed (Typed and Paused take it).
+                    if (p.balanceCents != null && people[at].balanceSource == RetirementBalanceSource.Linked.wire) {
+                        throw conflict(BALANCE_LINKED_MESSAGE, "balance_linked")
+                    }
                     people[at] = people[at].overriddenBy(p, month)
                 } else {
                     val position = (0 until RetirementMath.MAX_PEOPLE).firstOrNull { pos -> people.none { it.position == pos } }
@@ -129,7 +183,8 @@ class RetirementService(private val db: Db, private val clock: Clock = Clock.sys
             RetirementDto(
                 RetirementSettingsDto(settings.roiBeforeBp, settings.roiAfterBp, settings.taxRateBp),
                 people,
-                RetirementMath.projectionDto(people.map { it.toDomain() }, settings, month),
+                RetirementMath.projectionDto(people.map { it.toDomain(clock.instant()) }, settings, month),
+                loaded.eligibleAccounts,
             )
         }
     }
@@ -145,6 +200,8 @@ class RetirementService(private val db: Db, private val clock: Clock = Clock.sys
             matchUpToBp = p.matchUpToBp ?: matchUpToBp,
             pensionBp = p.pensionBp ?: pensionBp,
             balanceCents = p.balanceCents ?: balanceCents,
+            // A typed balance counts as entered today.
+            growsFrom = if (p.balanceCents != null) null else growsFrom,
             stopWorkMonth = p.stopWorkMonth ?: stopWorkMonth,
             withdrawalAge = p.withdrawalAge ?: withdrawalAge,
             retirementYears = p.retirementYears ?: retirementYears,
@@ -227,7 +284,7 @@ class RetirementService(private val db: Db, private val clock: Clock = Clock.sys
                 draft.matchUpToBp, draft.pensionBp, draft.balance.cents, draft.stopWorkMonth.firstDay(), draft.withdrawalAge, draft.retirementYears,
                 draft.contributionKind.wire, draft.contributionMonthly.cents, draft.matchKind.wire, draft.matchMonthly.cents,
             ) { it.uuid("id") }!!
-            person(id)
+            person(userId, id)
         }
     }
 
@@ -237,7 +294,13 @@ class RetirementService(private val db: Db, private val clock: Clock = Clock.sys
      */
     suspend fun update(userId: UUID, id: UUID, zone: ZoneId, req: UpdateRetirementPersonRequest): RetirementPersonDto = db.tx {
         requireOwned(Owned.RETIREMENT_PERSON, id, userId)
-        val cur = one("SELECT $PERSON_COLUMNS FROM retirement_people WHERE id = ? FOR UPDATE", id) { it.personDto() }!!
+        if (id !in RetirementLinks.lockPeople(this, userId, listOf(id))) throw notFound("Person")
+        val cur = one("SELECT $PERSON_COLUMNS FROM retirement_people WHERE id = ?", id) { it.personDto() }!!
+        if (req.balanceCents != null) {
+            // A typed save is a transition; a Linked person's balance syncs instead (Typed and Paused take it: newest wins).
+            val source = cur.overlaid(RetirementLinks.links(this, userId)[id].orEmpty()).balanceSource
+            if (source == RetirementBalanceSource.Linked.wire) throw conflict(BALANCE_LINKED_MESSAGE, "balance_linked")
+        }
         val draft = RetirementPersonDraft(
             name = req.name?.let(::normalizeName) ?: cur.name,
             birthMonth = parseMonth(req.birthMonth ?: cur.birthMonth, "birthMonth"),
@@ -260,18 +323,25 @@ class RetirementService(private val db: Db, private val clock: Clock = Clock.sys
             """UPDATE retirement_people SET name = ?, birth_month = ?, salary_cents = ?, contribution_bp = ?, match_bp = ?, match_up_to_bp = ?,
                    pension_bp = ?, balance_cents = ?, stop_work_month = ?, withdrawal_age = ?, retirement_years = ?,
                    contribution_kind = ?, contribution_monthly_cents = ?, match_kind = ?, match_monthly_cents = ?,
-                   balance_updated_at = CASE WHEN ? THEN now() ELSE balance_updated_at END, updated_at = now()
+                   balance_updated_at = CASE WHEN ? THEN now() ELSE balance_updated_at END,
+                   links_released_at = CASE WHEN ? THEN NULL ELSE links_released_at END,
+                   released_kind = CASE WHEN ? THEN NULL ELSE released_kind END,
+                   released_name = CASE WHEN ? THEN NULL ELSE released_name END,
+                   balance_synced = CASE WHEN ? THEN false ELSE balance_synced END,
+                   updated_at = now()
                WHERE id = ?""",
             draft.name, draft.birthMonth.firstDay(), draft.salary.cents, draft.contributionBp, draft.matchBp, draft.matchUpToBp,
             draft.pensionBp, draft.balance.cents, draft.stopWorkMonth.firstDay(), draft.withdrawalAge, draft.retirementYears,
             draft.contributionKind.wire, draft.contributionMonthly.cents, draft.matchKind.wire, draft.matchMonthly.cents,
-            req.balanceCents != null, id,
+            req.balanceCents != null, req.balanceCents != null, req.balanceCents != null, req.balanceCents != null, req.balanceCents != null, id,
         )
-        person(id)
+        person(userId, id)
     }
 
+    /** Deleting a person frees their accounts (the links cascade). */
     suspend fun delete(userId: UUID, id: UUID) = db.tx {
         requireOwned(Owned.RETIREMENT_PERSON, id, userId)
+        RetirementLinks.lockPeople(this, userId, listOf(id))
         update("DELETE FROM retirement_people WHERE id = ?", id)
     }
 
@@ -289,6 +359,8 @@ class RetirementService(private val db: Db, private val clock: Clock = Clock.sys
     private fun Tx.people(userId: UUID): List<RetirementPersonDto> =
         query("SELECT $PERSON_COLUMNS FROM retirement_people WHERE user_id = ? ORDER BY position", userId) { it.personDto() }
 
-    private fun Tx.person(id: UUID): RetirementPersonDto =
-        one("SELECT $PERSON_COLUMNS FROM retirement_people WHERE id = ?", id) { it.personDto() } ?: throw notFound("Person")
+    /** One person, with the overlay (create and PATCH answer this). */
+    private fun Tx.person(userId: UUID, id: UUID): RetirementPersonDto =
+        (one("SELECT $PERSON_COLUMNS FROM retirement_people WHERE id = ?", id) { it.personDto() } ?: throw notFound("Person"))
+            .overlaid(RetirementLinks.links(this, userId)[id].orEmpty())
 }

@@ -840,7 +840,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Household assumptions, its 0-2 people and the projection (null with nobody) */
+        /** Household assumptions, its 0-2 people (balances with the linked-account overlay), the projection (null with nobody) and the accounts that can be linked */
         get: operations["getRetirement"];
         put?: never;
         post?: never;
@@ -877,12 +877,30 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete a person */
+        /** Delete a person (frees their linked accounts) */
         delete: operations["deleteRetirementPeopleById"];
         options?: never;
         head?: never;
-        /** Edit a person (send only what changes) */
+        /** Edit a person (send only what changes; a balance on a linked person is 409 balance_linked) */
         patch: operations["patchRetirementPeopleById"];
+        trace?: never;
+    };
+    "/v1/retirement/people/{id}/accounts/{accountId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Count an account toward the person's balance (idempotent; moves it from the other person, releasing them if it was their last; 400 not_retirement for an account that can't count or is hidden) */
+        put: operations["putRetirementPeopleByIdAccountsByAccountId"];
+        post?: never;
+        /** Stop counting an account toward the person's balance (idempotent; their last one: the balance is typed again at the synced total) */
+        delete: operations["deleteRetirementPeopleByIdAccountsByAccountId"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/retirement/preview": {
@@ -1931,6 +1949,23 @@ export interface components {
             skipped: number;
             items: components["schemas"]["TransactionDto"][];
         };
+        RetirementAccountDto: {
+            accountId: string;
+            label: string;
+            mask: string | null;
+            institutionName: string | null;
+            unmarked: boolean;
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            balanceCents: number | null;
+            balanceDate: string | null;
+            balanceAsOf: boolean;
+            personId: string | null;
+            /** @enum {string} */
+            itemStatus: "connected" | "needs_reauth";
+        };
         RetirementChartDto: {
             series: components["schemas"]["RetirementPointDto"][][];
             years: number[];
@@ -1953,6 +1988,18 @@ export interface components {
             settings: components["schemas"]["RetirementSettingsDto"];
             people: components["schemas"]["RetirementPersonDto"][];
             projection: components["schemas"]["RetirementProjectionDto"] | null;
+            eligibleAccounts: components["schemas"]["RetirementAccountDto"][];
+        };
+        RetirementLinkChangeDto: {
+            movedFrom: string | null;
+            releasedPersonId: string | null;
+        };
+        RetirementLinkResultDto: {
+            settings: components["schemas"]["RetirementSettingsDto"];
+            people: components["schemas"]["RetirementPersonDto"][];
+            projection: components["schemas"]["RetirementProjectionDto"] | null;
+            eligibleAccounts: components["schemas"]["RetirementAccountDto"][];
+            change: components["schemas"]["RetirementLinkChangeDto"];
         };
         RetirementPartsDto: {
             /**
@@ -1970,6 +2017,14 @@ export interface components {
              * @description Integer cents.
              */
             growthCents: number;
+        };
+        RetirementPausedDto: {
+            /** @enum {string} */
+            reason: "reauth" | "hidden" | "missing" | "no_balance";
+            accountId: string;
+            itemId: string;
+            institutionName: string | null;
+            accountLabel: string;
         };
         RetirementPersonDto: {
             id: string;
@@ -2025,6 +2080,13 @@ export interface components {
              * @description Integer cents.
              */
             matchMonthlyCents: number;
+            /** @enum {string} */
+            balanceSource: "typed" | "linked" | "paused";
+            balanceAsOf: boolean;
+            paused: components["schemas"]["RetirementPausedDto"] | null;
+            released: components["schemas"]["RetirementReleasedDto"] | null;
+            accountIds: string[];
+            growsFrom: string | null;
         };
         RetirementPersonProjectionDto: {
             personId: string;
@@ -2153,6 +2215,12 @@ export interface components {
             sumAtStartsCents: number;
             parts: components["schemas"]["RetirementPartsDto"];
             chart: components["schemas"]["RetirementChartDto"];
+        };
+        RetirementReleasedDto: {
+            at: string;
+            /** @enum {string} */
+            kind: "unlinked" | "moved";
+            name: string | null;
         };
         RetirementSettingsDto: {
             /**
@@ -5320,6 +5388,106 @@ export interface operations {
             400: components["responses"]["E400"];
             401: components["responses"]["E401"];
             404: components["responses"]["E404"];
+            /** @description Conflict: balance_linked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            426: components["responses"]["E426"];
+        };
+    };
+    putRetirementPeopleByIdAccountsByAccountId: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A random id the app makes once per install and keeps (8-128 characters). */
+                "X-Device-Id": components["parameters"]["XDeviceId"];
+                /** @description Shown in Signed-in devices, e.g. "Matt's iPhone". */
+                "X-Device-Name"?: components["parameters"]["XDeviceName"];
+                /** @description ios, android or web. */
+                "X-Device-Platform"?: components["parameters"]["XDevicePlatform"];
+                /** @description IANA zone id (America/Chicago); decides which month "now" is. */
+                "X-Time-Zone"?: components["parameters"]["XTimeZone"];
+                /** @description The app's version name (0.1.0). */
+                "X-Client-Version"?: components["parameters"]["XClientVersion"];
+                /** @description ios, android or web; with X-Client-Version, checked against that platform's minimum client version (MIN_CLIENT_VERSION_IOS/ANDROID/WEB). The server accepts any other value as "other" (never checked, never rejected); without this header and X-Device-Platform nothing is checked. */
+                "X-Client-Platform"?: components["parameters"]["XClientPlatform"];
+            };
+            path: {
+                id: string;
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetirementLinkResultDto"];
+                };
+            };
+            400: components["responses"]["E400"];
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            404: components["responses"]["E404"];
+            /** @description Conflict: account_taken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            426: components["responses"]["E426"];
+        };
+    };
+    deleteRetirementPeopleByIdAccountsByAccountId: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A random id the app makes once per install and keeps (8-128 characters). */
+                "X-Device-Id": components["parameters"]["XDeviceId"];
+                /** @description Shown in Signed-in devices, e.g. "Matt's iPhone". */
+                "X-Device-Name"?: components["parameters"]["XDeviceName"];
+                /** @description ios, android or web. */
+                "X-Device-Platform"?: components["parameters"]["XDevicePlatform"];
+                /** @description IANA zone id (America/Chicago); decides which month "now" is. */
+                "X-Time-Zone"?: components["parameters"]["XTimeZone"];
+                /** @description The app's version name (0.1.0). */
+                "X-Client-Version"?: components["parameters"]["XClientVersion"];
+                /** @description ios, android or web; with X-Client-Version, checked against that platform's minimum client version (MIN_CLIENT_VERSION_IOS/ANDROID/WEB). The server accepts any other value as "other" (never checked, never rejected); without this header and X-Device-Platform nothing is checked. */
+                "X-Client-Platform"?: components["parameters"]["XClientPlatform"];
+            };
+            path: {
+                id: string;
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetirementLinkResultDto"];
+                };
+            };
+            400: components["responses"]["E400"];
+            401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
+            404: components["responses"]["E404"];
             426: components["responses"]["E426"];
         };
     };
@@ -5361,6 +5529,15 @@ export interface operations {
             400: components["responses"]["E400"];
             401: components["responses"]["E401"];
             404: components["responses"]["E404"];
+            /** @description Conflict: balance_linked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             426: components["responses"]["E426"];
             429: components["responses"]["E429"];
         };

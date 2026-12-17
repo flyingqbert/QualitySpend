@@ -8,6 +8,11 @@ import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.repo.problem
 import com.qualityspend.shared.repo.RetirementRepository
 import com.qualityspend.shared.repo.TWO_PEOPLE_MAX
+import com.qualityspend.shared.repo.BALANCE_LINKED
+import com.qualityspend.shared.model.NOT_RETIREMENT_MESSAGE
+import com.qualityspend.shared.model.RetirementLinkChange
+import com.qualityspend.shared.model.withLink
+import com.qualityspend.shared.model.withoutLink
 import com.qualityspend.shared.model.Retirement
 import com.qualityspend.shared.model.RetirementMath
 import com.qualityspend.shared.model.RetirementPerson
@@ -59,10 +64,30 @@ internal class FakeRetirementRepository(private val b: FakeBackend) : Retirement
 
     override suspend fun setBalance(id: String, balance: Money): ApiResult<RetirementPerson> {
         if (balance.cents !in 0..RetirementMath.MAX_CENTS) return ApiResult.Err(AppError.Validation("Check the balance."))
+        if (find(id)?.isBalanceLinked == true) return ApiResult.Err(BALANCE_LINKED)
         b.takeFailure()?.let { return ApiResult.Err(it) }
-        val p = find(id)?.copy(balance = balance, balanceUpdatedAt = b.data.now) ?: return ApiResult.Err(AppError.NotFound())
+        val p = find(id)?.copy(balance = balance, balanceUpdatedAt = b.data.now, balanceAsOf = false, released = null, growsFrom = null, growthYears = 0.0)
+            ?: return ApiResult.Err(AppError.NotFound())
         replace(p)
         return ok(p)
+    }
+
+    override suspend fun link(personId: String, accountId: String): ApiResult<RetirementLinkChange> {
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        val person = find(personId) ?: return ApiResult.Err(AppError.NotFound())
+        if (accountId in person.accountIds) return ok(RetirementLinkChange())
+        if (current.eligibleAccounts.none { it.accountId == accountId }) return ApiResult.Err(AppError.Validation(NOT_RETIREMENT_MESSAGE))
+        val r = current.withLink(personId, accountId, b.data.now) ?: return ok(RetirementLinkChange())
+        put { r.retirement }
+        return ok(r.change)
+    }
+
+    override suspend fun unlink(personId: String, accountId: String): ApiResult<RetirementLinkChange> {
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        if (find(personId) == null) return ApiResult.Err(AppError.NotFound())
+        val r = current.withoutLink(personId, accountId, b.data.now) ?: return ok(RetirementLinkChange())
+        put { r.retirement }
+        return ok(r.change)
     }
 
     override suspend fun deletePerson(id: String): ApiResult<Unit> {
