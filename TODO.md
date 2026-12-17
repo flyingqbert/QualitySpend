@@ -5,7 +5,7 @@ Matt's running list. Bigger plans live in `ios/PLAN.md`, `web/PLAN.md` and `depl
 ## Features
 - **Push notifications.** Designed, not built: `design/push-notifications/` (events, settings, delivery; build phases N1–N4 in delivery.md §10).
 - **Pull retirement balances from Plaid.** Designed, not built: [`design/retirement-balances/plan.md`](design/retirement-balances/plan.md)
-  (mockups: `mockups.html`; build phases R1–R4 in §10; 7 open questions in §11). Retirement is typed in by hand today.
+  (mockups: `mockups.html`; build phases R1–R4 in §10; decisions in §11, all accepted Dec 17 2026). Retirement is typed in by hand today.
 
 ## Data checks
 - **Pending credit-card amounts with the wrong sign.** BCU Visa pending charges seemed to arrive negative,

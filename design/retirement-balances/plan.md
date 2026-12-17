@@ -557,7 +557,19 @@ Dropped from rev 1: the replace-set PUT, `PATCH /v1/accounts` `retirementPersonI
 3. **R3 iOS:** the same screens, plus snapshots.
 4. **R4 Web:** TS display from the golden, dialog and phone sheet, e2e.
 
-## 11. Open questions for Matt
+## 11. Decisions (Matt, Dec 17 2026)
+
+Matt accepted all seven recommendations below. Build to them; they are no longer open.
+
+1. HSAs and taxable brokerage are **not** retirement money in v1.
+2. One account counts for **one person**, with tap-to-move and Undo.
+3. **Newest wins** while paused.
+4. **No** Plaid Investments product for now.
+5. **Daily refresh** at 06:00 Central for banks with linked retirement accounts.
+6. Unlinking one of two banks **releases the whole person** (all links cleared, last total kept, one-time note).
+7. Undo after a move gives the synced number, not the older typed one.
+
+### Questions as asked
 
 1. **HSAs and taxable brokerage as retirement money?** *Recommend no for v1.* Adding them later is one line in the
    server list.
