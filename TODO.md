@@ -3,10 +3,9 @@
 Matt's running list. Bigger plans live in `ios/PLAN.md`, `web/PLAN.md` and `deploy/PLAN.md`.
 
 ## Features
-- **Push notifications.** Designed, not built: `design/push-notifications/` (events, settings, delivery; build phases N1–N4 in delivery.md §10).
-- **Deploy retirement balances from Plaid.** Built (R1 backend + shared, R2 Android, R3 iOS, R4 web):
-  [`design/retirement-balances/plan.md`](design/retirement-balances/plan.md). R1's migration and refresh job still need deploying
-  (`./deploy/deploy-backend.sh`), then the web (`./deploy/deploy-web.sh`).
+- **Push notifications.** N1 and N2 built and deployed in log-only mode (nothing is sent yet); N3 and N4 are left: `design/push-notifications/` (phases in delivery.md §10).
+- **Try retirement balances from Plaid on a real account.** Built and deployed 2026-12-18
+  ([`design/retirement-balances/plan.md`](design/retirement-balances/plan.md)); linking a real retirement account is untested.
 
 ## Data checks
 - **Pending credit-card amounts with the wrong sign.** BCU Visa pending charges seemed to arrive negative,
@@ -19,5 +18,10 @@ Matt's running list. Bigger plans live in `ios/PLAN.md`, `web/PLAN.md` and `depl
   If pending amounts are reliably reversed, add a per-card "Pending amounts come in reversed" setting.
 
 ## Store / release
+**Decided 2026-12-18: family only, no public listing.** iOS through TestFlight internal testers, Android through Google
+Play internal testing. Sign-up stays invite-only.
+- **Android:** release key and signing config; add the new key's fingerprints (and Play's app-signing key's) to Firebase
+  and `web/public/.well-known/assetlinks.json`; run the minified release build on a phone (it compiles, never run).
+- **iOS:** I7a (privacy manifest, `ios/dev/upload.sh`), then the gates in `ios/PLAN.md` §7a, one at a time.
 - **Terms and Privacy URLs.** Drafts exist as Docs (filled-in blanks, family/retirement/goals updates and a
   lawyer's read still to do); then set `Legal.kt` and `web/.../signin/legal.ts`. (Apple/Google logos: done.)

@@ -104,15 +104,16 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
 - He prefers concise updates and keeping token use low: read only the files a change touches.
 
 ## Open items
+- Distribution (decided 2026-12-18): family only, via TestFlight internal testers and Play internal testing; no public listing. Steps: `TODO.md`.
 - Terms/Privacy URLs (the Apple/Google sign-in logos are in, from their kits).
 - Design polish not yet done: empty "Signed-in devices" row.
 - iOS app: I0–I6 built (every Android screen, including the Spent card's graph; two I5 checks are open, see the status in `ios/PLAN.md`); next is I7a, then I7b (`ios/PLAN.md` §7). Steps that
   lock the app to an Apple team (gates G1–G4, `ios/PLAN.md` §7a) each need Matt's explicit "Are you sure?" yes.
   Must-haves before iOS is done: `ios/PLAN.md` §7b (Sign in with Apple, hidden until G3).
-- Push notifications: designed (`design/push-notifications/`, phases N1–N4), not built. Deploy CI (GitHub Actions, deploy/PLAN.md D6) comes later.
+- Push notifications (`design/push-notifications/`, phases N1–N4): N1 and N2 deployed in log-only mode; N3 and N4 not built. Deploy CI (GitHub Actions, deploy/PLAN.md D6) comes later.
 - Plaid production (real BCU card) uses the free Trial plan; switching to paid Production ends Trial.
 - Changing one category's budget for a single month is desktop web only (wireframe 5), on purpose: phone web and
   Android open the category's transactions instead.
 - Retirement calculator: done (balances typed or synced, 1–2 people; wireframe v5). Its Overview card sits directly above
   the account card (Matt's call; keep it there) and opens Retirement. Balances from Plaid (linked accounts) are built on every app (R1–R4,
-  `design/retirement-balances/plan.md`); R1's backend still needs deploying.
+  `design/retirement-balances/plan.md`) and deployed.

@@ -189,4 +189,4 @@ App Store public listing (TestFlight is enough for an invite-only family app).
    ships is decided at I7b, at the lock-in gates (§7a), each confirmed by hand.
 4. **Mapper move**: OK to refactor Android's `xUiState` mappers into `shared` as each iOS phase starts (recommended),
    or should iOS port them in Swift (faster to start, logic written twice)?
-5. **Distribution**: TestFlight only, or App Store (needs Terms/Privacy URLs, already an open item)?
+5. **Distribution** (decided 2026-12-18): TestFlight internal testers only (the family), no App Store listing.
