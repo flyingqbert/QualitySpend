@@ -83,6 +83,11 @@ struct AccountsUiState {
     var deleteAccount: DeleteAccountForm?
     var settingsForm: AccountSettingsForm?
     var settings: AccountSettingsModel?
+    /// The open account's "Counts toward retirement" row and picker (design/retirement-balances §3.5): only for accounts
+    /// that can count and while Retirement has someone. From the retirement repository (cached for Overview).
+    var countsToward: RetirementCountsToward?
+    /// The Counts toward retirement picker replaces the account settings sheet.
+    var countsTowardOpen = false
     /// Family capabilities (all off while `me` loads).
     var canManageBanks = false
     var canEditAccountSettings = false
@@ -135,6 +140,7 @@ final class AccountsModel {
             Task { await repos.categories.categories.observe { [weak self] _ in self?.remap() } },
             Task { await repos.goals.goals.observe { [weak self] _ in self?.remap() } },
             Task { await repos.family.family.observe { [weak self] _ in self?.remap() } },
+            Task { await repos.retirement.retirement.observe { [weak self] _ in self?.remap() } },
         ]
         while !Task.isCancelled { try? await Task.sleep(for: .seconds(3600)) }
         observers.forEach { $0.cancel() }
@@ -201,6 +207,12 @@ final class AccountsModel {
         } else {
             s.settings = nil
         }
+        let plan = repos.retirement.retirement.value.value
+        s.countsToward = local.settingsForm.flatMap { form in
+            guard s.canEditAccountSettings, !form.readOnly, let plan else { return nil }
+            return RetirementBalanceDisplay.shared.countsToward(r: plan, accountId: form.accountId, canEdit: s.canManageBanks)
+        }
+        s.countsTowardOpen = local.countsTowardOpen && s.countsToward != nil
         state = s
     }
 
@@ -307,13 +319,15 @@ final class AccountsModel {
             accountId: account.id, limitText: account.manualLimitText, limitError: nil, savingLimit: false,
             readOnly: !owner, contributionText: nil, contributionError: nil, growthDragBp: nil, drawStartOpen: false, showPlanTable: false
         )
-        update { $0.settingsForm = form }
+        update { $0.settingsForm = form; $0.countsTowardOpen = false }
+        // Usually cached for Overview; Accounts can be opened first.
+        if owner, repos.retirement.retirement.value.value == nil { Task { [repos] in _ = try? await repos.retirement.refresh() } }
     }
 
     func closeSettings() {
         // Closing blurs the contribution field: a valid typed amount saves, an invalid one is dropped.
         commitContribution(closing: true)
-        update { $0.settingsForm = nil }
+        update { $0.settingsForm = nil; $0.countsTowardOpen = false }
         // A peeked breakdown or projection hides again with its sheet.
         if peeking is AccountsPeekBreakdown || peeking is AccountsPeekProjection { maskAll() }
     }
@@ -331,6 +345,41 @@ final class AccountsModel {
         guard state.canEditAccountSettings else { return }
         Task { [repos, toasts] in
             let r = try? await repos.connections.setPendingReversed(accountId: accountId, reversed: on)
+            Self.toastIfFailed(r, toasts)
+        }
+    }
+
+    // MARK: Counts toward retirement
+
+    func openCountsToward() { if state.countsToward?.canChange == true { update { $0.countsTowardOpen = true } } }
+    func closeCountsToward() { update { $0.countsTowardOpen = false } }
+
+    /// A person links the open account to them (moving it from the other person); "Not counted" (nil) unlinks it.
+    /// Optimistic in the repository; the picker goes back to the account's sheet at once. A move, or a balance typed in
+    /// again, says so with Undo (plan §2.5).
+    func pickCountsToward(_ personId: String?) {
+        update { $0.countsTowardOpen = false }
+        guard state.canManageBanks, let accountId = local.settingsForm?.accountId, let plan = repos.retirement.retirement.value.value else { return }
+        let current = plan.eligibleAccounts.first { $0.accountId == accountId }?.personId
+        guard personId != current, let target = personId ?? current else { return }
+        Task {
+            let r = try? await (personId != nil
+                ? repos.retirement.link(personId: target, accountId: accountId)
+                : repos.retirement.unlink(personId: target, accountId: accountId))
+            // The repository rolled back and refetched on failure (409 `account_taken` shows who has it now).
+            guard let r, case .ok(let ok) = onEnum(of: r), let change = ok.value as? RetirementLinkChange else { return Self.toastIfFailed(r, toasts) }
+            guard let after = repos.retirement.retirement.value.value,
+                  let outcome = RetirementBalanceDisplay.shared.linkOutcome(after: after, personId: target, accountId: accountId, linked: personId != nil, change: change)
+            else { return }
+            toasts.show(outcome.text, undo: outcome.undo.map { undo in { [weak self] in self?.relink(undo) } })
+        }
+    }
+
+    /// Undo after a pick: count the account for that person again.
+    private func relink(_ undo: RetirementUndo) {
+        guard state.canManageBanks, repos.retirement.person(id: undo.personId) != nil else { return }
+        Task { [repos, toasts] in
+            let r = try? await repos.retirement.link(personId: undo.personId, accountId: undo.accountId)
             Self.toastIfFailed(r, toasts)
         }
     }

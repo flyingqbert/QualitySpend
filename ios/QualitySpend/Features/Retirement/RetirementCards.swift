@@ -112,7 +112,7 @@ struct RetirementChartCard: View {
 }
 
 /// "At withdrawals, Sep 2039   $2,387,672": the amount drops under the label when both don't fit.
-private struct AtRow: View {
+struct AtRow: View {
     let label: String
     var detail: String? = nil
     let amount: String
@@ -200,7 +200,8 @@ struct RetirementPersonCardView: View {
         }
     }
 
-    /// Only the balance is editable from the card: its row opens the balance sheet in one tap.
+    /// Only the balance is editable from the card: its row opens the balance sheet in one tap. When it syncs, a caption
+    /// ("Synced 3 hours ago · 2 accounts" / "Vanguard needs re-auth") sits under it, inside the row's one stop.
     private func balance(_ p: RetirementPersonState) -> some View {
         Button { actions.openBalance(p.id) } label: {
             Group {
@@ -208,27 +209,46 @@ struct RetirementPersonCardView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         balanceLabel
                         HStack(spacing: QsSpacing.s) { balanceAmount(p); chevron }
+                        if let caption = p.caption { RetirementBalanceCaptionView(caption: caption).padding(.top, 2) }
                     }
                     .padding(.vertical, QsSpacing.xs)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
-                    HStack(spacing: QsSpacing.s) {
-                        balanceLabel.frame(maxWidth: .infinity, alignment: .leading)
-                        balanceAmount(p)
-                        chevron
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: QsSpacing.s) {
+                            balanceLabel.frame(maxWidth: .infinity, alignment: .leading)
+                            balanceAmount(p)
+                            chevron
+                        }
+                        if let caption = p.caption { RetirementBalanceCaptionView(caption: caption).padding(.top, 2) }
                     }
+                    .padding(.vertical, p.caption != nil ? QsSpacing.xs : 0)
                 }
             }
             .frame(minHeight: QsSpacing.touchTarget)
             .contentShape(Rectangle())
         }
         .buttonStyle(QsPressStyle())
-        .accessibilityLabel(p.card.balanceDescription)
+        .accessibilityLabel(p.balanceDescription)
     }
 
     private var balanceLabel: some View { Text("Balance today").qsStyle(QsType.small).foregroundStyle(QsColors.muted) }
     private func balanceAmount(_ p: RetirementPersonState) -> some View { MoneyText(text: p.card.balance, style: QsType.amountLarge) }
     private var chevron: some View { QsIconView(.chevronRight, size: 18).foregroundStyle(QsColors.muted) }
+}
+
+/// Under Balance today when it syncs (plan §3.1): muted words, or the re-auth status line (warning icon + words). No
+/// amounts, so Hide balances never masks it.
+struct RetirementBalanceCaptionView: View {
+    let caption: RetirementBalanceCaption
+
+    var body: some View {
+        if caption.isReauth {
+            ConnectionStatusText(state: .needsReauth, compact: true, label: caption.text)
+        } else {
+            Text(caption.text).qsStyle(QsType.caption).foregroundStyle(QsColors.muted).fixedSize(horizontal: false, vertical: true)
+        }
+    }
 }
 
 /// Both income views from when everyone draws, the "28% tax" link and the two return sliders, pinned at the bottom. At

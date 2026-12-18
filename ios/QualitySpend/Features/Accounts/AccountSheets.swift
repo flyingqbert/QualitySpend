@@ -41,6 +41,9 @@ struct AccountSettingsSheet: View {
     var onPendingReversed: (Bool) -> Void = { _ in }
     var plan = Plan529Actions()
     var onTogglePeek: (AccountsPeek) -> Void = { _ in }
+    /// "Counts toward retirement" (eligible accounts while Retirement has someone); nil hides the row.
+    var countsToward: RetirementCountsToward? = nil
+    var onOpenCountsToward: () -> Void = {}
     let onClose: () -> Void
 
     var body: some View {
@@ -69,10 +72,22 @@ struct AccountSettingsSheet: View {
                         .padding(.horizontal, QsSpacing.l).padding(.vertical, QsSpacing.m)
                     }
                 }
+                if let ct = countsToward { countsTowardRow(ct) }
                 if model.canSetLimit { limit }
             }
         } footer: {
             QsPrimaryButton(text: "Done", size: .medium, action: onClose)
+        }
+    }
+
+    /// The person it counts for ("Matt" / "No"); opens the picker. Read-only (no chevron) for whoever can't change it.
+    @ViewBuilder private func countsTowardRow(_ ct: RetirementCountsToward) -> some View {
+        QsListCard {
+            if ct.canChange {
+                NavigationRow(title: ct.title, subtitle: ct.subtitle, action: onOpenCountsToward)
+            } else {
+                QsCheckboxRow(text: ct.title, checked: false, description: ct.subtitle, inCard: true, onChange: nil)
+            }
         }
     }
 
@@ -93,6 +108,23 @@ struct AccountSettingsSheet: View {
                     QsTextButton(text: "Remove limit", muted: true, action: onClearLimit)
                 }
             }
+        }
+    }
+}
+
+/// "Counts toward retirement" (design/retirement-balances §3.5): the people as plain names (no person squares: their
+/// colors are Retirement's own) and "Not counted". A tap saves and goes back to the account's sheet; no Done.
+struct CountsTowardSheet: View {
+    let model: RetirementCountsToward
+    let onPick: (String?) -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        QsSheetContent(title: model.sheetTitle, subtitle: model.sheetSubtitle, onClose: onClose) {
+            PickerList(
+                options: model.options.map { PickOption<String?>(id: $0.personId, key: $0.personId ?? "none", name: $0.label, selected: $0.selected) },
+                onPick: { onPick($0.id) }
+            )
         }
     }
 }

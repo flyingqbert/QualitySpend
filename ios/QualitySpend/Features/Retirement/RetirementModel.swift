@@ -67,6 +67,10 @@ struct RetirementPersonState: Identifiable {
     let card: RetirementPersonCard
     /// Each phase as a share of the longest person's span, so both lanes line up.
     let lane: RetirementLane
+    /// Under Balance today when it syncs: "Synced 3 hours ago · 2 accounts" / "Vanguard needs re-auth" (no amounts).
+    var caption: RetirementBalanceCaption? = nil
+    /// VoiceOver for the Balance today row ("…, synced 3 hours ago from 2 accounts. Open"); masked like the card.
+    var balanceDescription: String
 }
 
 struct RetirementDockState {
@@ -95,6 +99,8 @@ struct RetirementUiState {
     var returnsExpanded = false
     var showTable = false
     var sheet: (any RetirementSheetUi)?
+    /// The Balance sheet's linked-accounts model (with `sheet` = Balance): order, notes, accounts.
+    var balance: RetirementBalanceSheet?
     var confirmDelete: RetirementDeleteText?
 
     /// What the screen holds by itself: a slider being dragged, what's open, what's peeking.
@@ -107,6 +113,8 @@ struct RetirementUiState {
         var confirmDeleteId: String?
         var hideBalances = false
         var peeking: (any RetirementPeek)?
+        /// This screen asked for a Plaid Fix (its "Opening Plaid…" shows here).
+        var fixing = false
 
         func isPeeking(_ group: any RetirementPeek) -> Bool { (peeking as? NSObject)?.isEqual(group) ?? false }
 
@@ -120,8 +128,12 @@ struct RetirementUiState {
         return RetirementSettings(roiBeforeBp: m.DEFAULT_ROI_BEFORE_BP, roiAfterBp: m.DEFAULT_ROI_AFTER_BP, taxRateBp: m.DEFAULT_TAX_BP)
     }
 
-    /// Pure mapper (Android `retirementUiState`).
-    static func map(_ r: Retirement?, error: String?, today: Kotlinx_datetimeYearMonth, zone: Kotlinx_datetimeTimeZone, local: Local = Local()) -> RetirementUiState {
+    /// Pure mapper (Android `retirementUiState`). `canEdit`: the family's owner (links accounts, fixes banks); `ownerName`
+    /// for members' lines; `now` for "synced 3 hours ago".
+    static func map(
+        _ r: Retirement?, error: String?, today: Kotlinx_datetimeYearMonth, zone: Kotlinx_datetimeTimeZone, local: Local = Local(),
+        canEdit: Bool, ownerName: String, now: KotlinInstant
+    ) -> RetirementUiState {
         var s = RetirementUiState()
         guard let r else {
             s.loading = error == nil
@@ -129,6 +141,7 @@ struct RetirementUiState {
             return s
         }
         let words = RetirementDisplay.shared
+        let links = RetirementBalanceDisplay.shared
         s.staleError = error
         s.canAddPerson = r.canAddPerson
         s.returnsExpanded = local.returnsExpanded
@@ -147,7 +160,9 @@ struct RetirementUiState {
         s.people = r.people.enumerated().map { i, p in
             (p.id, masked(RetirementPeekPerson(personId: p.id)) { v in
                 RetirementPersonState(
-                    id: p.id, slot: Int(p.position), card: words.personCard(p: p, r: h.people[i], today: today, zone: zone, visibility: v), lane: lanes[i]
+                    id: p.id, slot: Int(p.position), card: words.personCard(p: p, r: h.people[i], today: today, zone: zone, visibility: v), lane: lanes[i],
+                    caption: links.caption(r: r, p: p, now: now, zone: zone),
+                    balanceDescription: links.cardDescription(r: r, p: p, now: now, zone: zone, visibility: v)
                 )
             })
         }
@@ -164,10 +179,18 @@ struct RetirementUiState {
             let d = defaultSettings
             s.resetReturnsText = "Reset returns to \(words.percent(bp: d.roiBeforeBp)) / \(words.percent(bp: d.roiAfterBp))"
         }
-        s.sheet = local.sheet.flatMap {
-            RetirementSheetsKt.retirementSheetUi(
-                sheet: $0, r: r, settings: settings, today: today, zone: zone, hideBalances: KotlinBoolean(bool: local.hideBalances), peeking: local.peeking
+        s.sheet = local.sheet.flatMap { sheet -> (any RetirementSheetUi)? in
+            let ui = RetirementSheetsKt.retirementSheetUi(
+                sheet: sheet, r: r, settings: settings, today: today, zone: zone, hideBalances: KotlinBoolean(bool: local.hideBalances), peeking: local.peeking
             )
+            // Person settings: "Balance today"'s suffix ("· synced 3 hours ago"); the amount keeps the card's mask.
+            if let settingsUi = ui as? RetirementSheetUiSettings, let open = sheet as? RetirementSheetSettings, let p = r.person(id: open.personId) {
+                return links.settingsWithSuffix(settings: settingsUi, p: p, now: now, zone: zone)
+            }
+            return ui
+        }
+        s.balance = (local.sheet as? RetirementSheetBalance).flatMap {
+            links.sheet(r: r, personId: $0.personId, canEdit: canEdit, ownerName: ownerName, now: now, zone: zone)
         }
         // Reaching Delete isn't a reveal: masked whenever Hide balances is on (it has no Eye).
         s.confirmDelete = local.confirmDeleteId.flatMap {
@@ -182,7 +205,8 @@ struct RetirementUiState {
 
 /// Retirement (Android `RetirementViewModel`): the chart, person cards and the dock. Slider drags recompute on device and
 /// save on release (no Undo). Tap-save editors share one Undo for the whole settings visit. Hide balances: one group
-/// peeks at a time.
+/// peeks at a time. The Balance sheet links accounts (owner only; optimistic in the repository, a toast with Undo for a
+/// move or a balance typed in again) and fixes a paused bank through the app's Plaid flow.
 @MainActor @Observable
 final class RetirementModel {
     private(set) var state = RetirementUiState()
@@ -190,6 +214,7 @@ final class RetirementModel {
     private let repos: SharedRepositories
     private let toasts: ToastCenter
     private let prefs: AppPreferences
+    private let plaid: PlaidLinkController
     private let zone = Kotlinx_datetimeTimeZone.companion.currentSystemDefault()
     private var source: Loadable<Retirement>
     private var local = RetirementUiState.Local()
@@ -203,6 +228,7 @@ final class RetirementModel {
         repos = app.repos
         toasts = app.toasts
         prefs = app.prefs
+        plaid = app.plaid
         source = app.repos.retirement.retirement.value
         local.hideBalances = app.prefs.hideBalances
         remap()
@@ -210,10 +236,14 @@ final class RetirementModel {
 
     func run() async {
         retry()
+        // Owner-only controls (ticks, Fix) stay off until `me` says who this is.
+        if repos.session.me.value.value == nil { Task { [repos] in _ = try? await repos.session.refreshMe() } }
+        let me = Task { await repos.session.me.observe { [weak self] _ in self?.remap() } }
         await repos.retirement.retirement.observe { [weak self] in
             self?.source = $0
             self?.remap()
         }
+        me.cancel()
     }
 
     func retry() { Task { [repos] in _ = try? await repos.retirement.refresh() } }
@@ -222,8 +252,17 @@ final class RetirementModel {
     private var settings: RetirementSettings? { source.value?.settings }
 
     private func remap() {
-        state = RetirementUiState.map(source.value, error: source.error?.readMessage, today: today, zone: zone, local: local)
+        state = RetirementUiState.map(
+            source.value, error: source.error?.readMessage, today: today, zone: zone, local: local,
+            canEdit: canEdit, ownerName: repos.session.me.value.value?.familyOwnerName ?? Self.ownerFallback, now: repos.clock.now()
+        )
     }
+
+    /// Only the family's owner links accounts and fixes banks (all off while `me` loads).
+    private var canEdit: Bool { repos.session.me.value.value.map { FamilyCapabilities.companion.of(me: $0).canManageBanks } ?? false }
+
+    /// A member's sheet names the owner; `me` always carries it, this is only a fallback.
+    private static let ownerFallback = "the family's owner"
 
     private func update(_ change: (inout RetirementUiState.Local) -> Void) {
         change(&local)
@@ -344,6 +383,75 @@ final class RetirementModel {
                 self?.save(visit.personId) { $0.withTapFieldsOf(other: visit.before) }
             }
         }
+    }
+
+    // MARK: Linked accounts
+
+    /// A Balance sheet checkbox: ticking links the account to that person (moving it from the other one), unticking
+    /// unlinks. Optimistic in the repository (the total and the sheet's state change at once); a move or a balance typed
+    /// in again says so with Undo; a failure rolls back, refetches and says why.
+    func toggleAccount(_ accountId: String, _ checked: Bool) {
+        guard canEdit, let personId = (local.sheet as? RetirementSheetBalance)?.personId else { return }
+        Task {
+            let r = try? await (checked
+                ? repos.retirement.link(personId: personId, accountId: accountId)
+                : repos.retirement.unlink(personId: personId, accountId: accountId))
+            syncBalanceText(personId)
+            guard let r, case .ok(let ok) = onEnum(of: r), let change = ok.value as? RetirementLinkChange else {
+                return fail(r)
+            }
+            guard let after = repos.retirement.retirement.value.value else { return }
+            if let outcome = RetirementBalanceDisplay.shared.linkOutcome(after: after, personId: personId, accountId: accountId, linked: checked, change: change) {
+                showNotice(outcome)
+            }
+        }
+    }
+
+    /// A link outcome as a toast, with Undo when it has one (also the Add person wizard's notice, shown here after it closes).
+    func showNotice(_ outcome: RetirementLinkOutcome) {
+        toasts.show(outcome.text, undo: outcome.undo.map { undo in { [weak self] in self?.relink(undo) } })
+    }
+
+    /// Undo: count the account for that person again (never an older typed balance, plan Q7).
+    private func relink(_ undo: RetirementUndo) {
+        // The person was deleted since: nothing to link back to (a write would only 404).
+        guard canEdit, person(undo.personId) != nil else { return }
+        Task {
+            let r = try? await repos.retirement.link(personId: undo.personId, accountId: undo.accountId)
+            syncBalanceText(undo.personId)
+            if let r, case .ok = onEnum(of: r) { return }
+            fail(r)
+        }
+    }
+
+    /// Paused for re-auth: "Fix Vanguard" opens Plaid's update mode (the app's flow, as on Accounts).
+    func fix(_ itemId: String) {
+        guard canEdit else { return }
+        update { $0.fixing = true }
+        plaid.fix(itemId)
+    }
+
+    /// This screen's Fix is creating a link token ("Opening Plaid…").
+    var fixPreparing: Bool {
+        guard local.fixing, case .fix? = plaid.preparing else { return false }
+        return true
+    }
+
+    /// A bank was fixed: the next read shows the person Linked again once it synced.
+    func bankFixed() {
+        update { $0.fixing = false }
+        retry()
+    }
+
+    /// The open Balance sheet's field shows the balance as it is now (prefilled after a link change).
+    private func syncBalanceText(_ personId: String) {
+        guard let s = local.sheet as? RetirementSheetBalance, s.personId == personId, let p = person(personId) else { return }
+        show(RetirementSheetBalance(personId: personId, text: RetirementInput.shared.amountText(m: p.balance), fromSettings: s.fromSettings, error: nil))
+    }
+
+    private func fail(_ r: ApiResult?) {
+        let error: AppError = if let r, case .err(let e) = onEnum(of: r) { e.error } else { AppErrorOffline.shared }
+        toasts.show(error.writeMessage)
     }
 
     // MARK: Typed editors (Save)

@@ -6,7 +6,9 @@ extension View {
     func retirementSheets(_ model: RetirementModel) -> some View {
         qsSheet(isPresented: Binding(get: { model.state.sheet != nil }, set: { if !$0, model.state.sheet != nil { model.dismissAll() } })) {
             Group {
-                if let sheet = model.state.sheet { RetirementSheetView(sheet: sheet, model: model) } else { Color.clear.frame(height: 1) }
+                if let sheet = model.state.sheet {
+                    RetirementSheetView(sheet: sheet, balance: model.state.balance, fixPreparing: model.fixPreparing, model: model)
+                } else { Color.clear.frame(height: 1) }
             }
             .alert(
                 model.state.confirmDelete?.title ?? "",
@@ -24,6 +26,10 @@ extension View {
 /// ones (balance, name, pay, a typed tax rate) have Save. `model` is nil in snapshots.
 struct RetirementSheetView: View {
     let sheet: any RetirementSheetUi
+    /// The Balance sheet's linked-accounts model (`RetirementUiState.balance`).
+    var balance: RetirementBalanceSheet? = nil
+    /// The Balance sheet's Fix is creating a link token.
+    var fixPreparing = false
     var model: RetirementModel? = nil
     @FocusState private var taxFocused: Bool
 
@@ -32,11 +38,7 @@ struct RetirementSheetView: View {
 
     var body: some View {
         switch onEnum(of: sheet) {
-        case .balance(let s):
-            QsSheetContent(title: s.title, subtitle: s.subtitle, onClose: close) {
-                Text("All retirement accounts, today").qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
-                RetirementBalanceField(text: s.text, error: s.error, autoFocus: model != nil) { model?.editBalance($0) }
-            } footer: { save { model?.saveBalance() } }
+        case .balance(let s): RetirementBalanceSheetView(sheet: s, balance: balance, fixPreparing: fixPreparing, model: model)
         case .settings(let s): settings(s)
         case .name(let s):
             QsSheetContent(title: "Name", onClose: close) {

@@ -38,6 +38,8 @@ struct OverviewScreen: View {
     let goals: GoalsModel
     @Environment(AppContainer.self) private var app
     @Environment(\.scenePhase) private var scenePhase
+    /// What the Add person wizard said (a failed link), for Retirement to show once it opens in the wizard's place.
+    @State private var retirementNotice: RetirementLinkOutcome?
 
     var body: some View {
         OverviewContent(state: { var s = model.state; s.preparingLink = app.plaid.preparing; return s }(), actions: .init(model, openGoal: goals.open))
@@ -62,8 +64,14 @@ struct OverviewScreen: View {
             .navigationDestination(item: $model.destination) { d in
                 switch d {
                 case .transaction(let id): TransactionDetailRoute(id: id, fromReview: false)
-                case .retirement: RetirementRoute()
-                case .addRetirementPerson: AddRetirementPersonRoute(onSaved: { model.destination = .retirement })
+                case .retirement:
+                    RetirementRoute(initialNotice: retirementNotice)
+                        .onAppear { retirementNotice = nil }
+                case .addRetirementPerson:
+                    AddRetirementPersonRoute(onSaved: { notice in
+                        retirementNotice = notice
+                        model.destination = .retirement
+                    })
                 case .yearInReview(let year): YearInReviewRoute(year: year, onOpenMonth: model.showMonth)
                 case .upcoming: UpcomingRoute()
                 case let .category(id, month): CategoryTransactionsRoute(categoryId: id, month: month, fromOverview: true)

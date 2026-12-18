@@ -28,6 +28,9 @@ protocol PlaidLinkOpening: AnyObject {
 final class PlaidLinkController {
     /// Creating a link token for this target: its button says "Opening Plaid…".
     private(set) var preparing: LinkTarget?
+    /// Banks fixed so far (update mode came back and the server took it): screens that show a bank's state (Retirement's
+    /// paused balance) read again when it changes.
+    private(set) var fixedCount = 0
     /// Which flow the Link that's open right now belongs to.
     @ObservationIgnored private var inFlight: LinkTarget?
     @ObservationIgnored private let connections: () -> ConnectionsRepository
@@ -70,6 +73,7 @@ final class PlaidLinkController {
             Task {
                 if case .fix(let itemId) = target {
                     let r = try? await connections().reauthComplete(itemId: itemId)
+                    if Self.isOk(r) { fixedCount += 1 }
                     toasts.show(Self.isOk(r) ? "Connection fixed. Syncing resumes on every device." : Self.errorMessage(r))
                 } else {
                     let r = try? await connections().exchange(

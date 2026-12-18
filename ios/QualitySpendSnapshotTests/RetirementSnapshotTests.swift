@@ -18,7 +18,7 @@ final class RetirementSnapshotTests: XCTestCase {
     private func state(_ r: Retirement? = nil, _ change: (inout Local) -> Void = { _ in }) -> RetirementUiState {
         var l = Local()
         change(&l)
-        return RetirementUiState.map(r ?? plan(), error: nil, today: today, zone: zone, local: l)
+        return RetirementUiState.map(r ?? plan(), error: nil, today: today, zone: zone, local: l, canEdit: true, ownerName: "Matt", now: data.now)
     }
 
     private func screen(_ s: RetirementUiState, _ name: String, looks: [Look] = Look.allCases) {
@@ -31,8 +31,9 @@ final class RetirementSnapshotTests: XCTestCase {
     }
 
     private func sheet(_ sheet: any RetirementSheet, _ name: String, hide: Bool = false, _ r: Retirement? = nil, looks: [Look] = Look.allCases) {
-        guard let ui = state(r, { $0.sheet = sheet; $0.hideBalances = hide }).sheet else { return XCTFail("no sheet") }
-        snap(RetirementSheetView(sheet: ui), named: name, fullScreen: false, looks: looks)
+        let s = state(r, { $0.sheet = sheet; $0.hideBalances = hide })
+        guard let ui = s.sheet else { return XCTFail("no sheet") }
+        snap(RetirementSheetView(sheet: ui, balance: s.balance), named: name, fullScreen: false, looks: looks)
     }
 
     private var matt: RetirementPerson { data.retirementMatt }

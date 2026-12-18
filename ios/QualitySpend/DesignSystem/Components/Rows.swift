@@ -230,36 +230,74 @@ extension PickerList where Footer == EmptyView {
 }
 
 /// A checkbox row (Android `QsCheckboxRow`): the whole row toggles, at least 48pt; VoiceOver reads one element.
+///
+/// `amount`: money the row is about ("$612,400.12"), tabular ink after the text; at large text it moves under the
+/// description. `inCard`: list-card padding (16pt in, like the other rows in a `QsListCard`). `onChange` nil: a
+/// read-only row with no box (what a family member sees), still one VoiceOver stop. `accessibilityLabel` replaces what
+/// VoiceOver reads from the texts (the state is still announced); `customAction` adds a VoiceOver action ("Move to Matt").
 struct QsCheckboxRow: View {
     let text: String
     let checked: Bool
     var description: String? = nil
-    let onChange: (Bool) -> Void
+    var amount: String? = nil
+    var inCard = false
+    var accessibilityLabel: String? = nil
+    var customAction: (name: String, run: () -> Void)? = nil
+    let onChange: ((Bool) -> Void)?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        Button { onChange(!checked) } label: {
-            HStack(alignment: .top, spacing: QsSpacing.m) {
+        if let onChange {
+            Button { onChange(!checked) } label: { row(box: true) }
+                .buttonStyle(QsPressStyle())
+                .accessibilityElement(children: .combine)
+                .modifier(SpokenRow(label: accessibilityLabel, action: customAction))
+                .accessibilityAddTraits(checked ? [.isButton, .isSelected] : .isButton)
+                .accessibilityValue(checked ? "Checked" : "Not checked")
+        } else {
+            row(box: false)
+                .accessibilityElement(children: .combine)
+                .modifier(SpokenRow(label: accessibilityLabel, action: nil))
+        }
+    }
+
+    private func row(box: Bool) -> some View {
+        let stackAmount = amount != nil && typeSize.isLargeFontScale
+        return HStack(alignment: amount != nil && !stackAmount ? .center : .top, spacing: QsSpacing.m) {
+            if box {
                 ZStack {
                     RoundedRectangle(cornerRadius: 4).fill(checked ? QsColors.accent : Color.clear)
                     RoundedRectangle(cornerRadius: 4).strokeBorder(checked ? QsColors.accent : QsColors.muted, lineWidth: 2)
                     if checked { QsIconView(.check, size: 14).foregroundStyle(QsColors.onAccent) }
                 }
                 .frame(width: 20, height: 20)
-                .padding(.top, 1)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(text).qsStyle(QsType.body).foregroundStyle(QsColors.ink)
-                    if let description { Text(description).qsStyle(QsType.caption).foregroundStyle(QsColors.muted) }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, amount != nil && !stackAmount ? 0 : 1)
             }
-            .padding(.vertical, QsSpacing.s)
-            .frame(minHeight: QsSpacing.touchTarget)
-            .contentShape(Rectangle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text(text).qsStyle(QsType.body).foregroundStyle(QsColors.ink)
+                if let description { Text(description).qsStyle(QsType.caption).foregroundStyle(QsColors.muted) }
+                if let amount, stackAmount { MoneyText(text: amount).padding(.top, 2) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let amount, !stackAmount { MoneyText(text: amount) }
         }
-        .buttonStyle(QsPressStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(checked ? [.isButton, .isSelected] : .isButton)
-        .accessibilityValue(checked ? "Checked" : "Not checked")
+        .padding(.horizontal, inCard ? QsSpacing.l : 0)
+        .padding(.vertical, inCard ? QsSpacing.m : QsSpacing.s)
+        .frame(minHeight: QsSpacing.touchTarget)
+        .contentShape(Rectangle())
+    }
+}
+
+/// A row's spoken label (when it replaces the texts) and one custom VoiceOver action.
+private struct SpokenRow: ViewModifier {
+    let label: String?
+    let action: (name: String, run: () -> Void)?
+
+    func body(content: Content) -> some View {
+        let labeled = Group {
+            if let label { content.accessibilityLabel(label) } else { content }
+        }
+        if let action { labeled.accessibilityAction(named: action.name, action.run) } else { labeled }
     }
 }
 

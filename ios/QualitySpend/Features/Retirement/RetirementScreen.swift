@@ -3,11 +3,15 @@ import SwiftUI
 
 /// Retirement, pushed from Overview's card.
 struct RetirementRoute: View {
+    /// Said once when this opens in the Add person wizard's place (Overview's empty card): a failed link.
+    var initialNotice: RetirementLinkOutcome? = nil
     @Environment(AppContainer.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var model: RetirementModel?
     @State private var addingPerson = false
+    /// From the Add person wizard: said here once it has closed (a failed link, or a move with Undo).
+    @State private var notice: RetirementLinkOutcome?
 
     var body: some View {
         Group {
@@ -15,7 +19,20 @@ struct RetirementRoute: View {
                 RetirementContent(state: model.state, actions: RetirementActions(model, addPerson: { addingPerson = true }), onBack: { dismiss() })
                     .task { await model.run() }
                     .retirementSheets(model)
-                    .navigationDestination(isPresented: $addingPerson) { AddRetirementPersonRoute(onSaved: { addingPerson = false }) }
+                    .navigationDestination(isPresented: $addingPerson) {
+                        AddRetirementPersonRoute(onSaved: { saved in
+                            notice = saved
+                            addingPerson = false
+                        })
+                    }
+                    .onChange(of: addingPerson) { _, open in
+                        if !open, let n = notice {
+                            notice = nil
+                            model.showNotice(n)
+                        }
+                    }
+                    // A bank fixed from a paused Balance sheet: read again (the person is Linked once it synced).
+                    .onChange(of: app.plaid.fixedCount) { model.bankFixed() }
                     // A peek ends when this screen stops: background, or navigating on.
                     .onChange(of: scenePhase) { _, phase in if phase != .active { model.maskAll() } }
                     .onDisappear { model.maskAll() }
@@ -23,7 +40,12 @@ struct RetirementRoute: View {
                 Color.clear
             }
         }
-        .onAppear { if model == nil { model = RetirementModel(app: app) } }
+        .onAppear {
+            guard model == nil else { return }
+            let m = RetirementModel(app: app)
+            model = m
+            if let initialNotice { m.showNotice(initialNotice) }
+        }
     }
 }
 

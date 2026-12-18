@@ -2,47 +2,71 @@ import SwiftUI
 @preconcurrency import Shared
 
 /// The Add person wizard (Android `AddRetirementPersonViewModel`): the answers and step logic are shared; this adds the
-/// save. Next on the review creates the person once (not optimistic: the server assigns the id).
+/// save. Next on the review creates the person once (not optimistic: the server assigns the id), then links each ticked
+/// account (shared `addPersonAndLink`); what that says is handed to Retirement as `notice`.
 @MainActor @Observable
 final class AddRetirementPersonModel {
     private(set) var answers = RetirementWizard.shared.start()
     private(set) var saving = false
     private(set) var done = false
+    /// With `done`: what Retirement says once it shows (a failed link, or a move with Undo).
+    private(set) var notice: RetirementLinkOutcome?
+    /// The plan (returns, tax, the accounts to offer) and who's signed in, as last read.
+    private var plan: Retirement?
+    private var me: Me?
     private let repos: SharedRepositories
     private let toasts: ToastCenter
+    private let zone = Kotlinx_datetimeTimeZone.companion.currentSystemDefault()
 
     init(app: AppContainer) {
         repos = app.repos
         toasts = app.toasts
+        plan = app.repos.retirement.retirement.value.value
+        me = app.repos.session.me.value.value
     }
 
     private var today: Kotlinx_datetimeYearMonth { repos.clock.currentMonth() }
 
-    /// The step to draw; the review's projection uses the household's saved returns and tax.
+    /// Only the family's owner ticks accounts on the balance step.
+    private var canLink: Bool { me.map { FamilyCapabilities.companion.of(me: $0).canManageBanks } ?? false }
+
+    /// The step to draw; the review's projection uses the household's saved returns and tax. The owner's balance step
+    /// offers the plan's accounts (design/retirement-balances §3.3).
     var view: RetirementWizardView {
         RetirementWizardDisplayKt.retirementWizardView(
-            a: answers, settings: repos.retirement.retirement.value.value?.settings ?? RetirementUiState.defaultSettings, today: today
+            a: answers, settings: plan?.settings ?? RetirementUiState.defaultSettings, today: today,
+            r: plan, canLink: canLink, now: repos.clock.now(), zone: zone
         )
     }
 
-    /// The returns and tax may not be loaded yet (opened straight from Overview).
-    func load() async { if repos.retirement.retirement.value.value == nil { _ = try? await repos.retirement.refresh() } }
+    /// The returns, tax and accounts may not be loaded yet (opened straight from Overview); both stay current while open.
+    func load() async {
+        if repos.retirement.retirement.value.value == nil { Task { [repos] in _ = try? await repos.retirement.refresh() } }
+        if repos.session.me.value.value == nil { Task { [repos] in _ = try? await repos.session.refreshMe() } }
+        let session = Task { await repos.session.me.observe { [weak self] in self?.me = $0.value } }
+        await repos.retirement.retirement.observe { [weak self] in self?.plan = $0.value ?? self?.plan }
+        session.cancel()
+    }
 
     func act(_ action: any RetirementWizardAction) {
         // Nothing changes while the save is in flight or after it (a second tap on Save doesn't add twice).
         guard !saving, !done else { return }
+        if action is RetirementWizardActionToggleAccount, !canLink { return }
         let wasReview = answers.step == .review
         answers = RetirementWizard.shared.reduce(a: answers, action: action, today: today)
         if action is RetirementWizardActionNext, wasReview, answers.step == .review { save() }
     }
 
     private func save() {
-        guard let draft = RetirementWizard.shared.readyToSave(a: answers, today: today) else { return }
+        let accounts = plan?.eligibleAccounts ?? []
+        guard let draft = RetirementWizard.shared.readyToSave(a: answers, today: today, accounts: accounts) else { return }
         saving = true
         Task {
-            let r = try? await repos.retirement.addPerson(draft: draft)
+            // Create, then link each tick: a failed link leaves the person typed at the ticked sum.
+            let r = try? await repos.retirement.addPersonAndLink(draft: draft)
             saving = false
-            if let r, case .ok = onEnum(of: r) {
+            if let r, case .ok(let ok) = onEnum(of: r) {
+                notice = (ok.value as? RetirementAdded)?.notice
                 done = true
             } else {
                 let error: AppError = if let r, case .err(let e) = onEnum(of: r) { e.error } else { AppErrorOffline.shared }
@@ -53,8 +77,8 @@ final class AddRetirementPersonModel {
 }
 
 struct AddRetirementPersonRoute: View {
-    /// Returns to Retirement once the person is created.
-    let onSaved: () -> Void
+    /// Returns to Retirement once the person is created, with what to say there.
+    let onSaved: (RetirementLinkOutcome?) -> Void
     @Environment(AppContainer.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var model: AddRetirementPersonModel?
@@ -66,7 +90,7 @@ struct AddRetirementPersonRoute: View {
                     // Swiping back would drop every answer: only Close (step 1) leaves; Back goes a step back.
                     .navigationBarBackButtonHidden()
                     .task { await model.load() }
-                    .onChange(of: model.done) { _, done in if done { onSaved() } }
+                    .onChange(of: model.done) { _, done in if done { onSaved(model.notice) } }
             } else {
                 Color.clear
             }
@@ -140,8 +164,23 @@ struct AddRetirementPersonContent: View {
             }
         case .pay(let s): RetirementPayFields(form: s.form, summary: s.summary) { onAction(RetirementWizardActionPayChange(form: $0)) }
         case .balance(let s):
-            Text("All retirement accounts together. Update it every month or so from the Retirement screen.").qsStyle(QsType.body).foregroundStyle(QsColors.muted)
-            RetirementBalanceField(text: s.text, error: s.error, autoFocus: autoFocus) { onAction(RetirementWizardActionBalanceText(text: $0)) }
+            if s.accountsFirst {
+                // The owner with accounts to offer (plan §3.3): the accounts first, keyboard down; any tick swaps the field
+                // for the read-only total.
+                Text(s.body ?? "").qsStyle(QsType.body).foregroundStyle(QsColors.muted)
+                RetirementAccountSections(sections: s.sections) { id, _ in onAction(RetirementWizardActionToggleAccount(accountId: id)) }
+                if let total = s.total {
+                    RetirementTotalCard(total: total)
+                } else {
+                    VStack(alignment: .leading, spacing: 6) {
+                        FieldLabel(text: RetirementBalanceDisplay.shared.OR_TYPE_LABEL)
+                        RetirementBalanceField(text: s.text, error: s.error, autoFocus: false) { onAction(RetirementWizardActionBalanceText(text: $0)) }
+                    }
+                }
+            } else {
+                Text("All retirement accounts together. Update it every month or so from the Retirement screen.").qsStyle(QsType.body).foregroundStyle(QsColors.muted)
+                RetirementBalanceField(text: s.text, error: s.error, autoFocus: autoFocus) { onAction(RetirementWizardActionBalanceText(text: $0)) }
+            }
         case .dates(let s):
             MonthGridPicker(selected: s.stop, initialYear: s.stop.year, rangeStart: s.earliest, rangeEnd: s.latest) {
                 onAction(RetirementWizardActionPickStop(month: $0))

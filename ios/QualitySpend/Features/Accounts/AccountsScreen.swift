@@ -97,8 +97,17 @@ struct AccountsScreen: View {
                         model: settings, onInOverview: { model.setInOverview(settings.accountId, $0) }, onEditLimit: model.editLimit,
                         onSaveLimit: { model.saveLimit() }, onClearLimit: { model.saveLimit(clear: true) },
                         onPendingReversed: { model.setPendingReversed(settings.accountId, $0) }, plan: Plan529Actions(model),
-                        onTogglePeek: model.togglePeek, onClose: model.closeSettings
+                        onTogglePeek: model.togglePeek, countsToward: model.state.countsToward, onOpenCountsToward: model.openCountsToward,
+                        onClose: model.closeSettings
                     )
+                    // On top of the account's sheet: a pick, ✕ or a swipe down closes only the picker.
+                    .qsSheet(isPresented: Binding(get: { model.state.countsTowardOpen }, set: { if !$0 { model.closeCountsToward() } })) {
+                        if let counts = model.state.countsToward {
+                            CountsTowardSheet(model: counts, onPick: model.pickCountsToward, onClose: model.closeCountsToward)
+                        } else {
+                            Color.clear.frame(height: 1)
+                        }
+                    }
                 }
             }
             .qsSheet(isPresented: Binding(get: { s.deleteAccount != nil }, set: { if !$0 { model.closeDeleteAccount() } })) {
