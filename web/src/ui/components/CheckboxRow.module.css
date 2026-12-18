@@ -17,7 +17,12 @@
 .input:focus-visible + .box { outline: var(--focus-ring); outline-offset: 2px; }
 .input:disabled { cursor: not-allowed; }
 .input:disabled + .box { opacity: 0.45; }
-.text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.text { display: flex; flex-direction: column; flex: 1 1 10rem; min-width: 0; }
+/* Text and amount: side by side, the amount wrapping under the text when large text leaves no room. */
+.body { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--s-3); flex: 1; min-width: 0; }
+.amount { flex: none; font-size: var(--t-body); font-variant-numeric: tabular-nums; }
+label.amount { cursor: pointer; }
+.inCard { padding: var(--s-2) var(--s-4); }
 .label { font-size: var(--t-body); font-weight: 500; overflow-wrap: anywhere; cursor: pointer; }
 .description { font-size: var(--t-caption); color: var(--muted); }
 @media (pointer: coarse) {

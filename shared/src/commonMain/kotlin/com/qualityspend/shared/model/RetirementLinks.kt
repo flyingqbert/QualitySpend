@@ -93,6 +93,18 @@ data class RetirementUndo(val personId: String, val accountId: String)
 data class RetirementLinkOutcome(val text: String, val undo: RetirementUndo?)
 
 /**
+ * What a pick in Accounts' "Counts toward retirement" sends: link the account to [personId] ([linked], moving it from the
+ * other person), or unlink it from [personId], the person it counted for ("Not counted"). `RetirementBalanceDisplay.pickTarget`.
+ */
+data class RetirementPick(val personId: String, val linked: Boolean)
+
+/**
+ * One link of the wizard's Save (`addPersonAndLink`): the failure's message ([error]), or on success what it says
+ * ([outcome]; null: nothing). `RetirementBalanceDisplay.addedNotice` picks the notice from them.
+ */
+data class RetirementLinkStep(val error: String?, val outcome: RetirementLinkOutcome?)
+
+/**
  * A person created with accounts ticked (the wizard): [person] as the plan now has them, and what to say on Retirement
  * afterwards: the first failed link's message (the person stays typed at the ticked sum), else a move's snackbar.
  */

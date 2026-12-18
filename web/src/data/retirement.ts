@@ -6,6 +6,7 @@ import { call, unwrap, type Api, type ApiResult } from "@/api/client";
 import type { components } from "@/api/schema";
 import { useApi } from "@/auth/SessionProvider";
 import type { RetirementDraftLike } from "@/display/retirement";
+import { addedNotice, linkOutcome, withLink, withoutLink, type RetirementLinkChange, type RetirementLinkOutcome, type RetirementLinkStep } from "@/display/retirementBalance";
 import { overviewKeys, useRetirement } from "./overview";
 import { SerialWriter } from "./serialWriter";
 
@@ -14,6 +15,7 @@ export type RetirementPerson = components["schemas"]["RetirementPersonDto"];
 export type RetirementSettings = components["schemas"]["RetirementSettingsDto"];
 export type RetirementProjection = components["schemas"]["RetirementProjectionDto"];
 export type RetirementPreviewBody = components["schemas"]["RetirementPreviewRequest"];
+export type RetirementLinkResult = components["schemas"]["RetirementLinkResultDto"];
 type PreviewPerson = components["schemas"]["RetirementPreviewPersonDto"];
 
 /** The household fields a slider or the tax dialog changes. */
@@ -264,6 +266,77 @@ export class RetirementWriter {
     if (r.ok) await this.refresh();
     else this.serial.settled();
     return r;
+  }
+
+  /**
+   * Ticks [accountId] to count toward [personId]'s balance (owner only; idempotent): shared `RetirementRepository.link`.
+   * An account that counted for the other person moves; if it was their last, their balance is typed in again. Shown at
+   * once (the tick and the totals, worked out like the server: `withLink`), the server's plan replaces it on success,
+   * and a failure puts the plan back (unless a newer tick changed it since) and refetches: someone else may have linked
+   * it (409 `account_taken`). Resolves to what changed, for the toast and Undo (`linkOutcome`).
+   */
+  link(personId: string, accountId: string): Promise<ApiResult<RetirementLinkChange>> {
+    return this.changeLink(
+      (p) => withLink(p, personId, accountId, new Date().toISOString())?.plan ?? null,
+      () => call(this.api.PUT("/v1/retirement/people/{id}/accounts/{accountId}", { params: { path: { id: personId, accountId } } })),
+    );
+  }
+
+  /** Unticks it (idempotent). The person's last account: their balance is typed in again at the synced total. */
+  unlink(personId: string, accountId: string): Promise<ApiResult<RetirementLinkChange>> {
+    return this.changeLink(
+      (p) => withoutLink(p, personId, accountId)?.plan ?? null,
+      () => call(this.api.DELETE("/v1/retirement/people/{id}/accounts/{accountId}", { params: { path: { id: personId, accountId } } })),
+    );
+  }
+
+  /**
+   * One tick at a time, start to finish (shared `linkLock`): the plan before it, its optimistic plan, the request and
+   * any rollback all run in the write queue, so a queued tick is applied on top of the one before it once that one has
+   * its answer (never shown early and wiped by it), and a failed tick only ever rolls back its own change.
+   */
+  private async changeLink(optimistic: (p: RetirementPlan) => RetirementPlan | null, request: () => Promise<ApiResult<RetirementLinkResult>>): Promise<ApiResult<RetirementLinkChange>> {
+    const r = await this.send<RetirementLinkChange>(async () => {
+      await this.qc.cancelQueries({ queryKey: retirementKeys.plan, exact: true });
+      const before = this.qc.getQueryData<RetirementPlan>(retirementKeys.plan);
+      const next = before ? optimistic(before) : null;
+      // What the cache holds (structural sharing may keep parts of the old plan): a rollback checks it's still this.
+      const mine = next ? this.qc.setQueryData(retirementKeys.plan, next) : undefined;
+      const res = await request();
+      if (res.ok) {
+        const { change, ...plan } = res.value;
+        this.qc.setQueryData(retirementKeys.plan, plan);
+        return { ok: true, value: { movedFrom: change.movedFrom ?? null, releasedPersonId: change.releasedPersonId ?? null } };
+      }
+      // Only if nothing newer replaced it (a refetch); the refresh once idle shows who has the account now.
+      if (mine && this.qc.getQueryData(retirementKeys.plan) === mine) this.qc.setQueryData(retirementKeys.plan, before);
+      return res;
+    });
+    this.serial.settled();
+    return r;
+  }
+
+  /**
+   * The Add person wizard's Save (shared `addPersonAndLink`): [addPerson] with the ticked, clamped sum, then one [link]
+   * per ticked account. A failed create is the error; a failed link doesn't stop the others, the person stays typed at
+   * the ticked sum (the Balance editor can retry), and the first failure's message is the notice. Otherwise the notice
+   * is the last move's toast with its Undo.
+   */
+  async addPersonAndLink(d: RetirementDraftLike, accountIds: readonly string[]): Promise<ApiResult<{ person: RetirementPerson; notice: RetirementLinkOutcome | null }>> {
+    const created = await this.addPerson(d);
+    if (!created.ok) return created;
+    const id = created.value.id;
+    const steps: RetirementLinkStep[] = [];
+    for (const accountId of accountIds) {
+      const r = await this.link(id, accountId);
+      if (!r.ok) steps.push({ error: r.error.message, outcome: null });
+      else {
+        const after = this.qc.getQueryData<RetirementPlan>(retirementKeys.plan);
+        steps.push({ error: null, outcome: after ? linkOutcome(after, id, accountId, true, r.value) : null });
+      }
+    }
+    const person = this.qc.getQueryData<RetirementPlan>(retirementKeys.plan)?.people.find((p) => p.id === id) ?? created.value;
+    return { ok: true, value: { person, notice: addedNotice(steps) } };
   }
 
   /** Delete a person. Resolves once the plan no longer has them. */

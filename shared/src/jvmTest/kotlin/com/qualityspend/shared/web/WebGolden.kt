@@ -180,7 +180,7 @@ object WebGolden {
         "web/test/fixtures/bills-2026-11.json" to pretty(QualitySpendJson.encodeToJsonElement(FakeBills.november.toWire().withTotals())),
         "web/test/golden/bills.json" to pretty(billsDisplay()),
         "web/test/golden/split.json" to pretty(splitDisplay()),
-    ) + RulesGolden.files() + GoalsGolden.files() + RetirementGolden.files() + FamilyGolden.files() + Plan529Golden.files() + UpcomingGolden.files()
+    ) + RulesGolden.files() + GoalsGolden.files() + RetirementGolden.files() + RetirementLinkedGolden.files() + FamilyGolden.files() + Plan529Golden.files() + UpcomingGolden.files()
 
     // ---------- Wire forms of the fake data (what the server would send) ----------
 
@@ -1308,6 +1308,12 @@ object WebGolden {
         ErrorCase(409, "not_member", null),
         ErrorCase(429, "rate_limited", "Too many tries. Wait a moment and try again."),
         ErrorCase(429, "rate_limited", null),
+        ErrorCase(409, "balance_linked", "This balance syncs from linked accounts."),
+        ErrorCase(409, "balance_linked", null),
+        ErrorCase(409, "account_taken", "This account was just linked to Kelly."),
+        ErrorCase(409, "account_taken", null),
+        ErrorCase(400, "not_retirement", "This account can't count toward retirement."),
+        ErrorCase(400, "not_retirement", null),
         ErrorCase(503, null, null),
     )
 

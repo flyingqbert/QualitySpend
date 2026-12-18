@@ -19,6 +19,7 @@ export const ACCOUNTS = {
   loading: "Loading accounts",
   fixConnection: "Fix connection",
   openingPlaid: "Opening Plaid…",
+  undo: "Undo",
   syncingNow: "Syncing now…",
   /** A pinned re-auth row under the banks summary: "Needs re-auth · syncing paused". */
   syncingPaused: "syncing paused",

@@ -43,6 +43,10 @@ export const RETIREMENT_WORDS = {
   balanceUpdated: (date: string) => `Updated ${date}`,
   balanceLabel: "All retirement accounts, today",
   balanceField: "Balance in dollars",
+  openingPlaid: "Opening Plaid…",
+  undo: "Undo",
+  /** A member's lines name the owner; `/me` carries the name, this is only a fallback (Android's). */
+  ownerFallback: "the family's owner",
 
   // Person settings
   personSettings: (name: string) => `${name}'s settings`,

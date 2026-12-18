@@ -7,6 +7,8 @@ import com.qualityspend.shared.model.RetirementAccount
 import com.qualityspend.shared.model.RetirementBalanceSource
 import com.qualityspend.shared.model.RetirementLinkChange
 import com.qualityspend.shared.model.RetirementLinkOutcome
+import com.qualityspend.shared.model.RetirementLinkStep
+import com.qualityspend.shared.model.RetirementPick
 import com.qualityspend.shared.model.RetirementUndo
 import com.qualityspend.shared.model.RetirementMath
 import com.qualityspend.shared.model.RetirementPauseReason
@@ -440,6 +442,30 @@ object RetirementBalanceDisplay {
             else -> null
         }
         return RetirementLinkOutcome(text, undo)
+    }
+
+    /**
+     * Accounts' "Counts toward retirement" pick of [personId] (null: "Not counted") for [accountId]: what to send, or null
+     * for nothing. The person it already counts for, or "Not counted" for an account nobody has, is no change; an account
+     * that can't count, or a person not in the plan, is nothing. "Not counted" unlinks it from the person it counted for;
+     * anyone else links it to them (the server moves it). An account still pointing at a deleted person counts for nobody.
+     */
+    fun pickTarget(r: Retirement, accountId: String, personId: String?): RetirementPick? {
+        val account = r.eligibleAccounts.firstOrNull { it.accountId == accountId } ?: return null
+        val current = account.personId?.takeIf { id -> r.people.any { it.id == id } }
+        if (personId == current) return null
+        if (personId == null) return current?.let { RetirementPick(it, linked = false) }
+        if (r.people.none { it.id == personId }) return null
+        return RetirementPick(personId, linked = true)
+    }
+
+    /**
+     * The notice on Retirement after the wizard's Save linked each ticked account ([steps], in order): the first failure's
+     * message (no Undo; the person stays typed at the ticked sum), else the last move's snackbar with its Undo, else null.
+     */
+    fun addedNotice(steps: List<RetirementLinkStep>): RetirementLinkOutcome? {
+        steps.firstOrNull { it.error != null }?.let { return RetirementLinkOutcome(it.error!!, null) }
+        return steps.lastOrNull { it.outcome != null }?.outcome
     }
 
     // ---------- Wizard step 3 ----------

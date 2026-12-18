@@ -17,6 +17,11 @@ import {
   type RetirementDraftLike,
   type RetirementPayForm,
 } from "./retirement";
+import { tickedTotal } from "./retirementBalance";
+import type { components } from "@/api/schema";
+
+/** The plan's accounts that can count toward retirement (`eligibleAccounts`), for the ticked sum. */
+type Accounts = readonly components["schemas"]["RetirementAccountDto"][];
 
 export const WIZARD_STEPS = ["who", "pay", "balance", "dates", "years", "review"] as const;
 export type WizardStep = (typeof WIZARD_STEPS)[number];
@@ -40,6 +45,12 @@ export interface WizardAnswers {
   /** The age was stepped or fixed by hand (a new birth month then keeps it, within range). */
   withdrawalAgeSet: boolean;
   years: number;
+  /**
+   * Accounts ticked to sync on the balance step (design/retirement-balances §3.3): while any are, the balance is their
+   * clamped sum, worked out from the plan's accounts whenever it's needed, and the typed text is ignored. Save creates
+   * the person, then links each.
+   */
+  accountIds: string[];
 }
 
 export type WizardAction =
@@ -47,6 +58,7 @@ export type WizardAction =
   | { type: "birth"; month: string }
   | { type: "pay"; form: RetirementPayForm }
   | { type: "balance"; text: string }
+  | { type: "account"; accountId: string }
   | { type: "stop"; month: string }
   | { type: "age"; delta: number }
   | { type: "fix" }
@@ -70,6 +82,7 @@ export const WIZARD_START: WizardAnswers = {
   withdrawalAge: RETIREMENT.DEFAULT_WITHDRAWAL_AGE,
   withdrawalAgeSet: false,
   years: RETIREMENT.DEFAULT_RETIREMENT_YEARS,
+  accountIds: [],
 };
 
 const clamp = (n: number, r: { first: number; last: number }) => Math.min(Math.max(n, r.first), r.last);
@@ -79,8 +92,14 @@ export function wizardStopMonth(a: WizardAnswers, today: string): string | null 
   return a.stop ?? (a.birth ? defaultStopMonth(a.birth, a.withdrawalAge, today) : null);
 }
 
-/** Everything answered so far as a draft; amounts not typed (or not valid) yet count as $0. Null before a birth month. */
-export function wizardDraft(a: WizardAnswers, today: string): RetirementDraftLike | null {
+/** The ticked accounts' sum, never below $0 (what the server will compute once they're linked). */
+export const wizardTickedTotal = (a: WizardAnswers, accounts: Accounts): number => tickedTotal(accounts, a.accountIds);
+
+/**
+ * Everything answered so far as a draft; amounts not typed (or not valid) yet count as $0, ticked accounts as their sum
+ * from [accounts] (the plan's, as they are now). Null before a birth month.
+ */
+export function wizardDraft(a: WizardAnswers, today: string, accounts: Accounts = []): RetirementDraftLike | null {
   if (!a.birth) return null;
   const pay = payValues(a.pay);
   return {
@@ -95,7 +114,7 @@ export function wizardDraft(a: WizardAnswers, today: string): RetirementDraftLik
     matchBp: pay?.matchBp ?? 0,
     matchUpToBp: pay?.matchUpToBp ?? 0,
     pensionBp: pay?.pensionBp ?? 0,
-    balanceCents: parseAmount(a.balanceText) ?? 0,
+    balanceCents: a.accountIds.length > 0 ? tickedTotal(accounts, a.accountIds) : (parseAmount(a.balanceText) ?? 0),
     stopWorkMonth: wizardStopMonth(a, today)!,
     withdrawalAge: a.withdrawalAge,
     retirementYears: a.years,
@@ -114,7 +133,7 @@ export function wizardStepValid(a: WizardAnswers, step: WizardStep, today: strin
     case "pay":
       return payValues(a.pay) !== null;
     case "balance":
-      return parseAmount(a.balanceText) !== null;
+      return a.accountIds.length > 0 || parseAmount(a.balanceText) !== null;
     case "dates":
       return a.birth !== null && wizardFixAge(a, today) === null;
     default:
@@ -132,9 +151,9 @@ function nextStep(a: WizardAnswers, step: WizardStep, today: string): WizardStep
 }
 
 /** The draft to create once every step is valid (Save on the review); null otherwise. */
-export function wizardReadyToSave(a: WizardAnswers, today: string): RetirementDraftLike | null {
+export function wizardReadyToSave(a: WizardAnswers, today: string, accounts: Accounts = []): RetirementDraftLike | null {
   if (wizardFirstInvalid(a, today) !== null) return null;
-  const d = wizardDraft(a, today);
+  const d = wizardDraft(a, today, accounts);
   return d && draftProblem(d, today) === null ? d : null;
 }
 
@@ -152,6 +171,12 @@ export function wizardReduce(a: WizardAnswers, action: WizardAction, today: stri
       return { ...a, pay: action.form };
     case "balance":
       return { ...a, balanceText: action.text, balanceError: null };
+    case "account":
+      return {
+        ...a,
+        accountIds: a.accountIds.includes(action.accountId) ? a.accountIds.filter((id) => id !== action.accountId) : [...a.accountIds, action.accountId],
+        balanceError: null,
+      };
     case "stop":
       return { ...a, stop: action.month };
     case "age":
@@ -166,7 +191,7 @@ export function wizardReduce(a: WizardAnswers, action: WizardAction, today: stri
       let checked = a;
       if (a.step === "who") checked = { ...a, nameError: nameProblem(a.name), birthError: a.birth === null ? RETIREMENT.BIRTH_PROBLEM : null };
       else if (a.step === "pay") checked = { ...a, pay: validatePay(a.pay).form };
-      else if (a.step === "balance") checked = { ...a, balanceError: parseAmount(a.balanceText) === null ? RETIREMENT.AMOUNT_PROBLEM : null };
+      else if (a.step === "balance") checked = { ...a, balanceError: a.accountIds.length === 0 && parseAmount(a.balanceText) === null ? RETIREMENT.AMOUNT_PROBLEM : null };
       return wizardStepValid(checked, a.step, today) ? { ...checked, step: nextStep(checked, a.step, today) } : checked;
     }
     case "back":

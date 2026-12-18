@@ -105,6 +105,13 @@ export function fromCode(status: number, code: string | null | undefined, messag
       return same("validation", message ?? "You aren't in someone else's family.", { field: null });
     case "rate_limited":
       return same("validation", message ?? "Too many tries. Wait a moment and try again.", { field: null });
+    // Retirement balances from Plaid: the server's sentence is fine to show (shared RetirementLinks.kt has them).
+    case "balance_linked":
+      return same("validation", message ?? "This balance syncs from linked accounts.", { field: null });
+    case "account_taken":
+      return same("validation", message ?? "This account was just linked to someone else.", { field: null });
+    case "not_retirement":
+      return same("validation", message ?? "This account can't count toward retirement.", { field: null });
   }
   switch (status) {
     case 401:

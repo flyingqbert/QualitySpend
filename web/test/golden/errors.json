@@ -460,6 +460,78 @@
       }
     },
     {
+      "status": 409,
+      "code": "balance_linked",
+      "message": "This balance syncs from linked accounts.",
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "This balance syncs from linked accounts.",
+        "message": "This balance syncs from linked accounts.",
+        "field": null
+      }
+    },
+    {
+      "status": 409,
+      "code": "balance_linked",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "This balance syncs from linked accounts.",
+        "message": "This balance syncs from linked accounts.",
+        "field": null
+      }
+    },
+    {
+      "status": 409,
+      "code": "account_taken",
+      "message": "This account was just linked to Kelly.",
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "This account was just linked to Kelly.",
+        "message": "This account was just linked to Kelly.",
+        "field": null
+      }
+    },
+    {
+      "status": 409,
+      "code": "account_taken",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "This account was just linked to someone else.",
+        "message": "This account was just linked to someone else.",
+        "field": null
+      }
+    },
+    {
+      "status": 400,
+      "code": "not_retirement",
+      "message": "This account can't count toward retirement.",
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "This account can't count toward retirement.",
+        "message": "This account can't count toward retirement.",
+        "field": null
+      }
+    },
+    {
+      "status": 400,
+      "code": "not_retirement",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "This account can't count toward retirement.",
+        "message": "This account can't count toward retirement.",
+        "field": null
+      }
+    },
+    {
       "status": 503,
       "code": null,
       "message": null,

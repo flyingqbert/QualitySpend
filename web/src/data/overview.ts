@@ -52,7 +52,7 @@ export function useRetirement() {
  * Sync now (Android's pull to refresh, shared `ConnectionsRepository.syncAll`): every bank but those needing re-auth,
  * one after the other; a bank that needs re-auth shows on its row, not as an error. One bank failing keeps the others'
  * totals (`SyncOutcome`). Then everything a sync can change refetches
- * (PLAN §7 freshness map: all but `me`, `devices` and `retirement`).
+ * (PLAN §7 freshness map: all but `me` and `devices`; retirement balances sync from linked accounts).
  */
 export function useSyncAll() {
   const api = useApi();
@@ -68,7 +68,7 @@ export function useSyncAll() {
     },
     onSettled: () =>
       qc.invalidateQueries({
-        predicate: (q) => !["me", "devices", "retirement"].includes(String(q.queryKey[0])),
+        predicate: (q) => !["me", "devices"].includes(String(q.queryKey[0])),
       }),
   });
 }

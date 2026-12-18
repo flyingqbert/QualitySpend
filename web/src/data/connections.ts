@@ -22,9 +22,9 @@ export type Plan529 = components["schemas"]["Plan529Dto"];
  * account switches and credit limit (`PATCH /v1/accounts/{id}`), and the Plaid calls behind Link and Fix.
  */
 
-/** PLAN §7 freshness map: a sync (or a link) can change everything but who's signed in, devices and Retirement. */
+/** PLAN §7 freshness map: a sync (or a link) can change everything but who's signed in and devices (Retirement too: balances sync from linked accounts). */
 export function invalidateAfterSync(qc: QueryClient) {
-  return qc.invalidateQueries({ predicate: (q) => !["me", "devices", "retirement"].includes(String(q.queryKey[0])) });
+  return qc.invalidateQueries({ predicate: (q) => !["me", "devices"].includes(String(q.queryKey[0])) });
 }
 
 /** The card that needs action first, then the server's order (oldest link first): `:shared` `AccountsDisplay.sortConnections`. */
@@ -114,7 +114,7 @@ export function useUpdateAccount() {
     },
     onSettled: (_a, _e, { update }) => {
       if (update.shown != null || update.inOverview != null || update.pendingReversed != null) {
-        return qc.invalidateQueries({ predicate: (q) => !["me", "devices", "retirement"].includes(String(q.queryKey[0])) });
+        return qc.invalidateQueries({ predicate: (q) => !["me", "devices"].includes(String(q.queryKey[0])) });
       }
       return undefined;
     },

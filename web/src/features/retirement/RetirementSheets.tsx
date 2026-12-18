@@ -1,9 +1,12 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { RetirementPerson, RetirementPlan, RetirementProjection, RetirementWriter, PersonChange } from "@/data/retirement";
-import { useRetirementPreview, zeroedPerson } from "@/data/retirement";
+import { retirementKeys, useRetirementPreview, zeroedPerson } from "@/data/retirement";
+import { balanceSheet as balanceModel, linkOutcome, withSettingsSuffix, type RetirementUndo } from "@/display/retirementBalance";
+import { isPreparing, usePlaidLink } from "@/features/plaid/PlaidLinkProvider";
 import { monthShort } from "@/display";
 import {
   ageTodayText,
@@ -29,7 +32,6 @@ import {
   stopRange,
   stopShownYear,
   taxChoices,
-  balanceUpdatedText,
   payChanges,
   validatePay,
   withdrawalAgeStepper,
@@ -42,8 +44,9 @@ import {
   type RetirementPayForm,
 } from "@/display/retirement";
 import { HIDDEN_AMOUNTS, type AmountVisibility } from "@/display/hiddenAmounts";
-import { Button, ConfirmDialog, FilterChip, ListCard, MonthGridPicker, NavigationRow, Sheet, TextField } from "@/ui";
-import { BalanceField, NameField, PayFields, WithdrawalAgeField, WithdrawalFixBox, YearsField } from "./RetirementFields";
+import { Button, ConfirmDialog, FilterChip, ListCard, MonthGridPicker, NavigationRow, Sheet, TextField, useToast } from "@/ui";
+import { BalanceEditor } from "./BalanceEditor";
+import { NameField, PayFields, WithdrawalAgeField, WithdrawalFixBox, YearsField } from "./RetirementFields";
 import { RETIREMENT_WORDS as W } from "./strings";
 import styles from "./Retirement.module.css";
 
@@ -122,6 +125,8 @@ export function RetirementSheets({
   onError,
   visibility,
   deleteVisibility,
+  access,
+  now,
 }: {
   sheet: RetirementSheet | null;
   /** The answers as shown (saved, plus saves on their way). */
@@ -140,6 +145,10 @@ export function RetirementSheets({
   visibility: (personId: string) => AmountVisibility;
   /** The delete dialog's income: masked whenever Hide balances is on (reaching Delete isn't a peek). */
   deleteVisibility: AmountVisibility;
+  /** Who may link accounts and fix banks (the family's owner), and the owner's name for a member's lines. */
+  access: RetirementAccess;
+  /** ISO instant the relative dates are worded against ("synced 3 hours ago"). */
+  now: string;
 }) {
   const [deleting, setDeleting] = useState(false);
   const person = sheet && "id" in sheet ? (plan.people.find((p) => p.id === sheet.id) ?? null) : null;
@@ -220,8 +229,10 @@ export function RetirementSheets({
   switch (sheet.kind) {
     case "settings": {
       const v = visibility(person.id);
+      // A synced balance adds "· synced 3 hours ago" (no amount, so never masked).
+      const bal = withSettingsSuffix(balanceText(person, v), balanceSpoken(person, v), person, now, zone);
       const rows: { field: PersonField; title: string; value: string; spoken?: string }[] = [
-        { field: "balance", title: W.balanceToday, value: balanceText(person, v), spoken: `${W.balanceToday}, ${balanceSpoken(person, v)}` },
+        { field: "balance", title: W.balanceToday, value: bal.value, spoken: `${W.balanceToday}, ${bal.spoken}` },
         { field: "name", title: W.name, value: person.name },
         { field: "birth", title: W.birthDate, value: W.birthValue(monthShort(person.birthMonth), ageTodayText(person, today)) },
         { field: "pay", title: W.pay, value: payText(person, v), spoken: `${W.pay}, ${paySpoken(person, v)}` },
@@ -255,23 +266,22 @@ export function RetirementSheets({
       );
     }
 
-    case "balance": {
-      const submit = (e?: FormEvent) => {
-        e?.preventDefault();
-        const cents = parseAmount(sheet.text);
-        if (cents === null) return onSheet({ ...sheet, error: RETIREMENT.AMOUNT_PROBLEM });
-        close();
-        save(person.id, { balanceCents: cents });
-      };
+    case "balance":
       return (
-        <Sheet open onOpenChange={open} title={W.balanceTitle(person.name)} subtitle={W.balanceUpdated(balanceUpdatedText(person, zone))} footer={<SaveButton form="retirement-balance" />}>
-          <form id="retirement-balance" onSubmit={submit} noValidate className={styles.form}>
-            <p className={styles.caption}>{W.balanceLabel}</p>
-            <BalanceField value={sheet.text} onChange={(t) => onSheet({ ...sheet, text: t, error: null })} error={sheet.error} autoFocus />
-          </form>
-        </Sheet>
+        <BalanceSheet
+          sheet={sheet}
+          plan={plan}
+          person={person}
+          access={access}
+          now={now}
+          zone={zone}
+          writer={writer}
+          onSheet={onSheet}
+          onClose={close}
+          onError={onError}
+          onSave={(cents) => save(person.id, { balanceCents: cents })}
+        />
       );
-    }
 
     case "name": {
       const submit = (e?: FormEvent) => {
@@ -443,6 +453,100 @@ export function RetirementSheets({
         />
       );
   }
+}
+
+/** Who's looking: the owner links accounts and fixes banks; a member reads them (and can still type a balance). */
+export interface RetirementAccess {
+  canEdit: boolean;
+  ownerName: string;
+}
+
+type BalanceState = Extract<RetirementSheet, { kind: "balance" }>;
+
+/**
+ * The Balance editor with its ticks, Fix and Save. A tick or untick is optimistic (the writer's `link` / `unlink`); a
+ * move, or a balance typed in again, says so in a toast with Undo; a failure rolls back and says why. Whenever the
+ * person's links change, the field (if it comes back) shows the balance as it is now.
+ */
+function BalanceSheet({
+  sheet,
+  plan,
+  person,
+  access,
+  now,
+  zone,
+  writer,
+  onSheet,
+  onClose,
+  onError,
+  onSave,
+}: {
+  sheet: BalanceState;
+  plan: RetirementPlan;
+  person: RetirementPerson;
+  access: RetirementAccess;
+  now: string;
+  zone: string;
+  writer: RetirementWriter;
+  onSheet: (s: RetirementSheet) => void;
+  onClose: () => void;
+  onError: (message: string) => void;
+  onSave: (cents: number) => void;
+}) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const plaid = usePlaidLink();
+  const model = balanceModel(plan, person.id, access.canEdit, access.ownerName, now, zone);
+  // The links changed (a tick, an untick, someone else's move): prefill the field with the balance shown now.
+  const links = `${person.balanceSource}|${person.accountIds.join(",")}`;
+  const [seen, setSeen] = useState(links);
+  useEffect(() => {
+    if (links === seen) return;
+    setSeen(links);
+    onSheet({ ...sheet, text: amountText(person.balanceCents), error: null });
+    // Only when the links change; the text is the person's own while they type.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [links]);
+  if (!model) return null;
+
+  const say = (personId: string, accountId: string, linked: boolean, r: Awaited<ReturnType<RetirementWriter["link"]>>) => {
+    if (!r.ok) return onError(r.error.message);
+    const after = qc.getQueryData<RetirementPlan>(retirementKeys.plan);
+    const o = after ? linkOutcome(after, personId, accountId, linked, r.value) : null;
+    if (!o) return;
+    const undo = o.undo;
+    toast.show({ message: o.text, ...(undo ? { actionLabel: W.undo, onAction: () => relink(undo) } : {}) });
+  };
+  const relink = (u: RetirementUndo) => {
+    // The person was deleted since: nothing to link back to.
+    if (!qc.getQueryData<RetirementPlan>(retirementKeys.plan)?.people.some((p) => p.id === u.personId)) return;
+    void writer.link(u.personId, u.accountId).then((r) => {
+      if (!r.ok) onError(r.error.message);
+    });
+  };
+  const toggle = (accountId: string, checked: boolean) => {
+    if (!access.canEdit) return;
+    void (checked ? writer.link(person.id, accountId) : writer.unlink(person.id, accountId)).then((r) => say(person.id, accountId, checked, r));
+  };
+  const submit = () => {
+    const cents = parseAmount(sheet.text);
+    if (cents === null) return onSheet({ ...sheet, error: RETIREMENT.AMOUNT_PROBLEM });
+    onClose();
+    onSave(cents);
+  };
+  return (
+    <BalanceEditor
+      model={model}
+      text={sheet.text}
+      error={sheet.error}
+      onText={(t) => onSheet({ ...sheet, text: t, error: null })}
+      onSubmit={submit}
+      onToggle={toggle}
+      onFix={(itemId) => (access.canEdit ? plaid.fix(itemId) : undefined)}
+      fixing={model.paused ? isPreparing(plaid.preparing, { kind: "fix", itemId: model.paused.itemId }) : false}
+      onClose={onClose}
+    />
+  );
 }
 
 function SaveButton({ form }: { form: string }) {

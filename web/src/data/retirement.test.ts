@@ -3,6 +3,7 @@ import { act, renderHook } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import golden from "../../test/golden/retirement.json";
+import goldenLinked from "../../test/golden/retirement-linked.json";
 import type { Api } from "@/api/client";
 import {
   mergeOverrides,
@@ -196,5 +197,109 @@ describe("RetirementWriter", () => {
     await writer.updateSettings({ taxRateBp: 2500 });
     await vi.waitFor(() => expect(writer.getPending()).toEqual(NO_OVERRIDES));
     expect(qc.getQueryData<RetirementPlan>(retirementKeys.plan)!.settings.taxRateBp).toBe(2500);
+  });
+});
+
+describe("RetirementWriter links (design/retirement-balances)", () => {
+  const linkedGolden = (name: string) => structuredClone(goldenLinked.plans.find((p) => p.name === name)!.retirement) as unknown as RetirementPlan;
+  const IRA = "acc-vanguard-ira";
+  const K401 = "acc-fidelity-401k";
+
+  function seeded(start: RetirementPlan, answer: (c: Call) => Res | Promise<Res>) {
+    const qc = client();
+    qc.setQueryData(retirementKeys.plan, start);
+    const fake = fakeApi((c) => (c.method === "GET" ? ok(qc.getQueryData(retirementKeys.plan)) : answer(c)));
+    return { qc, writer: new RetirementWriter(fake.api, qc), calls: fake.calls };
+  }
+  const shown = (qc: QueryClient) => qc.getQueryData<RetirementPlan>(retirementKeys.plan)!;
+
+  it("a tick shows at once (worked out like the server), then the server's plan and what changed", async () => {
+    const start = linkedGolden("Typed with accounts");
+    let answer!: (r: Res) => void;
+    const { qc, writer, calls } = seeded(start, () => new Promise<Res>((res) => (answer = res)));
+    const pending = writer.link("person-matt", K401);
+    await vi.waitFor(() => expect(answer).toBeTypeOf("function"));
+    expect(shown(qc).people[0]!.balanceSource).toBe("linked");
+    expect(shown(qc).people[0]!.balanceCents).toBe(61_240_012);
+    expect(calls.find((c) => c.method === "PUT")!.path).toBe("/v1/retirement/people/{id}/accounts/{accountId}");
+    const server = { ...shown(qc), change: { movedFrom: null, releasedPersonId: null } };
+    answer(ok(server));
+    const r = await pending;
+    expect(r).toEqual({ ok: true, value: { movedFrom: null, releasedPersonId: null } });
+  });
+
+  it("a failed tick goes back to the plan before it and refetches", async () => {
+    const start = linkedGolden("Linked");
+    const { qc, writer } = seeded(start, () => ({ error: { code: "account_taken", message: "This account was just linked to Kelly.", field: null }, response: new Response(null, { status: 409 }) }));
+    const r = await writer.unlink("person-matt", K401);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error.message).toBe("This account was just linked to Kelly.");
+    expect(shown(qc).people).toEqual(start.people);
+    // Refetched (by whoever shows it): someone else may have the account now.
+    await vi.waitFor(() => expect(qc.getQueryState(retirementKeys.plan)!.isInvalidated).toBe(true));
+  });
+
+  it("ticks go one at a time: a queued tick waits, then applies on top of the first's answer (A succeeds)", async () => {
+    const start = linkedGolden("Typed with accounts");
+    const answers: ((r: Res) => void)[] = [];
+    const { qc, writer } = seeded(start, () => new Promise<Res>((res) => answers.push(res)));
+    const a = writer.link("person-matt", K401);
+    await vi.waitFor(() => expect(answers).toHaveLength(1));
+    const b = writer.link("person-kelly", IRA);
+    // B is queued: not shown yet, and not sent.
+    await new Promise((r) => setTimeout(r, 20));
+    expect(answers).toHaveLength(1);
+    expect(shown(qc).people[1]!.accountIds).toEqual([]);
+    const serverA = { ...shown(qc), change: { movedFrom: null, releasedPersonId: null } };
+    answers[0]!(ok(serverA));
+    await a;
+    // B now applies on top of A's answer: both ticks are on screen, nothing flickers off.
+    await vi.waitFor(() => expect(answers).toHaveLength(2));
+    expect(shown(qc).people[0]!.accountIds).toEqual([K401]);
+    expect(shown(qc).people[1]!.accountIds).toEqual([IRA]);
+    answers[1]!(ok({ ...shown(qc), change: { movedFrom: null, releasedPersonId: null } }));
+    expect((await b).ok).toBe(true);
+    expect(shown(qc).people[0]!.accountIds).toEqual([K401]);
+    expect(shown(qc).people[1]!.accountIds).toEqual([IRA]);
+  });
+
+  it("ticks go one at a time: A fails while B is queued, A's tick goes and B applies on the plan before A", async () => {
+    const start = linkedGolden("Typed with accounts");
+    const answers: ((r: Res) => void)[] = [];
+    const { qc, writer } = seeded(start, () => new Promise<Res>((res) => answers.push(res)));
+    const a = writer.link("person-matt", K401);
+    await vi.waitFor(() => expect(answers).toHaveLength(1));
+    expect(shown(qc).people[0]!.accountIds).toEqual([K401]);
+    const b = writer.link("person-kelly", IRA);
+    answers[0]!(fail());
+    expect((await a).ok).toBe(false);
+    await vi.waitFor(() => expect(answers).toHaveLength(2));
+    // No phantom tick for A; B's tick is shown.
+    expect(shown(qc).people[0]!.accountIds).toEqual([]);
+    expect(shown(qc).people[0]!.balanceSource).toBe("typed");
+    expect(shown(qc).people[1]!.accountIds).toEqual([IRA]);
+    answers[1]!(ok({ ...shown(qc), change: { movedFrom: null, releasedPersonId: null } }));
+    expect((await b).ok).toBe(true);
+    expect(shown(qc).people[0]!.accountIds).toEqual([]);
+    expect(shown(qc).people[1]!.accountIds).toEqual([IRA]);
+  });
+
+  it("add a person, then link each tick: a failed link is the notice, the others still go through", async () => {
+    const start = linkedGolden("Typed with accounts");
+    const kelly = start.people[1]!;
+    const matt = { ...start, people: [start.people[0]!] };
+    const { qc, writer, calls } = seeded(matt, (c) => {
+      if (c.method === "POST") {
+        qc.setQueryData(retirementKeys.plan, start);
+        return ok(kelly, 201);
+      }
+      if (c.method === "PUT" && JSON.stringify(c.init).includes(IRA)) return { error: null, response: new Response(null, { status: 503 }) };
+      return ok({ ...shown(qc), change: { movedFrom: null, releasedPersonId: null } });
+    });
+    const draft = { ...kelly } as unknown as Parameters<RetirementWriter["addPerson"]>[0];
+    const r = await writer.addPersonAndLink(draft, [IRA, K401]);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.value.notice).toEqual({ text: "Something went wrong. Try again.", undo: null });
+    expect(calls.filter((c) => c.method === "PUT")).toHaveLength(2);
   });
 });

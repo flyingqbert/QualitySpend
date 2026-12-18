@@ -408,17 +408,18 @@ suspend fun RetirementRepository.addPersonAndLink(
         is ApiResult.Ok -> r.value
         is ApiResult.Err -> return r
     }
-    var failed: AppError? = null
-    var moved: com.qualityspend.shared.model.RetirementLinkOutcome? = null
-    for (accountId in draft.accountIds) {
+    val steps = draft.accountIds.map { accountId ->
         when (val r = link(created.id, accountId)) {
-            is ApiResult.Err -> if (failed == null) failed = r.error
-            is ApiResult.Ok -> retirement.value.value?.let { after ->
-                com.qualityspend.shared.display.RetirementBalanceDisplay.linkOutcome(after, created.id, accountId, true, r.value)
-            }?.let { moved = it }
+            is ApiResult.Err -> com.qualityspend.shared.model.RetirementLinkStep(r.error.message, null)
+            is ApiResult.Ok -> com.qualityspend.shared.model.RetirementLinkStep(
+                null,
+                retirement.value.value?.let { after ->
+                    com.qualityspend.shared.display.RetirementBalanceDisplay.linkOutcome(after, created.id, accountId, true, r.value)
+                },
+            )
         }
     }
-    val notice = failed?.let { com.qualityspend.shared.model.RetirementLinkOutcome(it.message, null) } ?: moved
+    val notice = com.qualityspend.shared.display.RetirementBalanceDisplay.addedNotice(steps)
     return ApiResult.Ok(com.qualityspend.shared.model.RetirementAdded(person(created.id) ?: created, notice))
 }
 

@@ -4215,6 +4215,42 @@
         "body": "Too many tries. Wait a moment and try again."
       },
       {
+        "status": 409,
+        "code": "balance_linked",
+        "message": "This balance syncs from linked accounts.",
+        "body": "This balance syncs from linked accounts."
+      },
+      {
+        "status": 409,
+        "code": "balance_linked",
+        "message": null,
+        "body": "This balance syncs from linked accounts."
+      },
+      {
+        "status": 409,
+        "code": "account_taken",
+        "message": "This account was just linked to Kelly.",
+        "body": "This account was just linked to Kelly."
+      },
+      {
+        "status": 409,
+        "code": "account_taken",
+        "message": null,
+        "body": "This account was just linked to someone else."
+      },
+      {
+        "status": 400,
+        "code": "not_retirement",
+        "message": "This account can't count toward retirement.",
+        "body": "This account can't count toward retirement."
+      },
+      {
+        "status": 400,
+        "code": "not_retirement",
+        "message": null,
+        "body": "This account can't count toward retirement."
+      },
+      {
         "status": 503,
         "code": null,
         "message": null,

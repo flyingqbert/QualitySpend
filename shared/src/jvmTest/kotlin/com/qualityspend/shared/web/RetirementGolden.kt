@@ -532,6 +532,7 @@ object RetirementGolden {
         })
         put("balanceText", a.balanceText); put("balanceError", a.balanceError); put("stop", a.stop?.toString())
         put("withdrawalAge", a.withdrawalAge); put("withdrawalAgeSet", a.withdrawalAgeSet); put("years", a.years)
+        put("accountIds", buildJsonArray { a.accountIds.forEach { add(JsonPrimitive(it)) } })
     }
 
     private fun wizard(): JsonElement = buildJsonArray {

@@ -1,8 +1,9 @@
 "use client";
 
 import { useId } from "react";
+import type { RetirementBalanceCaption } from "@/display/retirementBalance";
 import { partShares, type RetirementLane, type RetirementPartDisplay, type RetirementPartKind, type RetirementPersonCardDisplay, type RetirementTogetherDisplay } from "@/display/retirement";
-import { Card, Icon, IconButton, PeekAnnouncement, PeekButton, useSize } from "@/ui";
+import { Card, ConnectionStatusText, Icon, IconButton, PeekAnnouncement, PeekButton, useSize } from "@/ui";
 import { personColor, PersonSwatch } from "./PersonSwatch";
 import { RETIREMENT_WORDS as W } from "./strings";
 import styles from "./Retirement.module.css";
@@ -19,6 +20,8 @@ export function PersonCard({
   onBalance,
   peek,
   balanceSpoken,
+  caption = null,
+  balanceDescription,
 }: {
   position: number;
   card: RetirementPersonCardDisplay;
@@ -29,6 +32,10 @@ export function PersonCard({
   peek?: Peek;
   /** The balance as read when a peek is announced. */
   balanceSpoken: string;
+  /** A synced balance: "Synced 3 hours ago · 2 accounts" or "Vanguard needs re-auth" under the label (no amount). */
+  caption?: RetirementBalanceCaption | null;
+  /** The row's screen-reader sentence when it syncs (else the card's own). */
+  balanceDescription?: string;
 }) {
   const color = personColor(position);
   const headId = useId();
@@ -46,13 +53,18 @@ export function PersonCard({
         </span>
       </div>
       {peek ? <PeekAnnouncement text={peek.peeking ? `${card.name}, ${W.balanceToday} ${balanceSpoken}. ${card.atWithdrawalSpoken}.` : null} /> : null}
-      <button type="button" className={styles.balanceRow} aria-label={card.balanceDescription} onClick={onBalance}>
+      <button type="button" className={styles.balanceRow} aria-label={balanceDescription ?? card.balanceDescription} onClick={onBalance}>
         <span className={styles.balanceLabel}>{W.balanceToday}</span>
         {/* The chevron stays with the amount when large text wraps the row. */}
         <span className={styles.balanceEnd}>
           <span className={`${styles.balanceAmount} num`}>{card.balance}</span>
           <Icon name="ChevronRight" size={18} />
         </span>
+        {caption ? (
+          <span className={styles.balanceCaption}>
+            {caption.isReauth ? <ConnectionStatusText state="needs_reauth" compact label={caption.text} /> : caption.text}
+          </span>
+        ) : null}
       </button>
       <Timeline lane={lane} color={color} card={card} />
       <p className={styles.caption}>{card.phaseCaption}</p>
@@ -70,7 +82,7 @@ export interface Peek {
 }
 
 /** "At withdrawals, Sep 2039 … $2,387,672" (wraps at large text); read as [spoken] (a masked amount says "hidden"). */
-function AtRow({ label, sub, amount, spoken }: { label: string; sub?: string; amount: string; spoken: string }) {
+export function AtRow({ label, sub, amount, spoken }: { label: string; sub?: string; amount: string; spoken: string }) {
   return (
     <div className={styles.atRow}>
       <span className="visually-hidden">{spoken}</span>

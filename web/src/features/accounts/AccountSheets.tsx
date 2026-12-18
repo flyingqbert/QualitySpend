@@ -1,8 +1,13 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { PLAN529_WORDS } from "@/display";
 import { useUpdateAccount, type Account, type AccountUpdate, type Connection } from "@/data/connections";
+import { useCapabilities } from "@/data/family";
+import { useRetirement } from "@/data/overview";
+import { retirementKeys, useRetirementWriter, type RetirementPlan } from "@/data/retirement";
+import { countsToward, linkOutcome, pickTarget, type RetirementCountsToward } from "@/display/retirementBalance";
 import {
   ACCOUNTS_LIMIT_INVALID,
   accountDisplayName,
@@ -18,7 +23,7 @@ import {
   type SetAsideBreakdown,
 } from "@/display";
 import type { AmountPeek } from "@/shell/hideBalances";
-import { Button, Card, LabeledSwitch, ListCard, MoneyField, OverByText, PeekButton, Sheet, useToast } from "@/ui";
+import { Button, Card, LabeledSwitch, ListCard, MoneyField, NavigationRow, OptionGroup, OptionRow, OverByText, PeekButton, Sheet, useToast } from "@/ui";
 import { DrawStartEditor, isPlan529, Plan529Projection } from "./Plan529Section";
 import { ACCOUNTS } from "./strings";
 import styles from "./AccountsScreen.module.css";
@@ -58,23 +63,46 @@ export function AccountSettingsSheet({
   const [drawStart, setDrawStart] = useState<{ id: string; open: boolean } | null>(null);
   const editing = account !== null && editable && isPlan529(account) && drawStart?.id === account.id && drawStart.open;
   const back = account !== null && drawStart?.id === account.id && !drawStart.open;
+  // "Counts toward retirement": its pick-one list replaces the settings until a pick (or Close) goes back.
+  const counts = useCountsToward(editable ? account : null);
+  const [countsFor, setCountsFor] = useState<string | null>(null);
+  const picking = account !== null && counts !== null && counts.model.canChange && countsFor === account.id;
   return (
     <Sheet
       open={account !== null}
       onOpenChange={(open) => {
         if (open) return;
         if (editing) setDrawStart({ id: account.id, open: false });
+        else if (picking) setCountsFor(null);
         else {
           setDrawStart(null);
+          setCountsFor(null);
           onClose();
         }
       }}
-      title={editing ? PLAN529_WORDS.EDITOR_TITLE : account ? accountDisplayName(account) : ""}
-      subtitle={editing ? accountDisplayName(account) : account ? typeLabel(account) : undefined}
+      title={editing ? PLAN529_WORDS.EDITOR_TITLE : picking ? counts.model.sheetTitle : account ? accountDisplayName(account) : ""}
+      subtitle={editing ? accountDisplayName(account) : picking ? counts.model.sheetSubtitle : account ? typeLabel(account) : undefined}
       variant="panel"
     >
       {account === null ? null : editing ? (
         <DrawStartEditor account={account} onDone={() => setDrawStart({ id: account.id, open: false })} />
+      ) : picking ? (
+        <ListCard>
+          <OptionGroup label={counts.model.sheetTitle}>
+            {/* Plain names: person colors are Retirement's own. A tap saves and goes back. */}
+            {counts.model.options.map((o) => (
+              <OptionRow
+                key={o.personId ?? "none"}
+                title={o.label}
+                selected={o.selected}
+                onSelect={() => {
+                  setCountsFor(null);
+                  counts.pick(o.personId);
+                }}
+              />
+            ))}
+          </OptionGroup>
+        </ListCard>
       ) : (
         <AccountSettings
           account={account}
@@ -84,10 +112,55 @@ export function AccountSettingsSheet({
           ownerName={ownerName}
           onOpenDrawStart={() => setDrawStart({ id: account.id, open: true })}
           focusDrawStart={back}
+          countsToward={counts?.model ?? null}
+          onOpenCountsToward={() => setCountsFor(account.id)}
         />
       )}
     </Sheet>
   );
+}
+
+/**
+ * Accounts › account settings' "Counts toward retirement" (design/retirement-balances §3.5): the row's words for
+ * [account] (null when it can't count, or Retirement has nobody), and a pick: a person links it to them (moving it from
+ * the other person); "Not counted" unlinks it. Optimistic in the retirement writer; a move, or a balance typed in
+ * again, says so in a toast with Undo; a failure says why.
+ */
+function useCountsToward(account: Account | null): { model: RetirementCountsToward; pick: (personId: string | null) => void } | null {
+  const plan = useRetirement().data;
+  const writer = useRetirementWriter();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const { capabilities } = useCapabilities();
+  const model = account && plan ? countsToward(plan, account.id, capabilities.canManageBanks) : null;
+  if (!account || !model) return null;
+  const accountId = account.id;
+  const pick = (personId: string | null) => {
+    if (!capabilities.canManageBanks) return;
+    const now = qc.getQueryData<RetirementPlan>(retirementKeys.plan);
+    const t = now ? pickTarget(now, accountId, personId) : null;
+    if (!t) return;
+    void (t.linked ? writer.link(t.personId, accountId) : writer.unlink(t.personId, accountId)).then((r) => {
+      if (!r.ok) return toast.show({ message: r.error.message });
+      const after = qc.getQueryData<RetirementPlan>(retirementKeys.plan);
+      const o = after ? linkOutcome(after, t.personId, accountId, t.linked, r.value) : null;
+      if (!o) return;
+      const undo = o.undo;
+      toast.show({
+        message: o.text,
+        ...(undo
+          ? {
+              actionLabel: ACCOUNTS.undo,
+              onAction: () =>
+                void writer.link(undo.personId, undo.accountId).then((u) => {
+                  if (!u.ok) toast.show({ message: u.error.message });
+                }),
+            }
+          : {}),
+      });
+    });
+  };
+  return { model, pick };
 }
 
 /** The panel's inside (also drawn inline by tests). */
@@ -99,6 +172,8 @@ export function AccountSettings({
   ownerName = null,
   onOpenDrawStart = () => undefined,
   focusDrawStart = false,
+  countsToward = null,
+  onOpenCountsToward = () => undefined,
 }: {
   account: Account;
   shownCount: number;
@@ -107,6 +182,9 @@ export function AccountSettings({
   ownerName?: string | null;
   onOpenDrawStart?: () => void;
   focusDrawStart?: boolean;
+  /** "Counts toward retirement" (eligible accounts while Retirement has someone); null hides the row. */
+  countsToward?: RetirementCountsToward | null;
+  onOpenCountsToward?: () => void;
 }) {
   const setSwitch = useAccountSwitch();
   const group = breakdownGroup(a.id);
@@ -153,6 +231,12 @@ export function AccountSettings({
               />
             </div>
           ) : null}
+        </ListCard>
+      ) : null}
+      {/* Owner only: a member never edits account settings (only a 529's read-only projection opens for them). */}
+      {editable && countsToward?.canChange ? (
+        <ListCard>
+          <NavigationRow title={countsToward.title} subtitle={countsToward.subtitle} onClick={onOpenCountsToward} />
         </ListCard>
       ) : null}
       {editable && canSetCreditLimit(a) ? <CreditLimit key={a.id} account={a} /> : null}

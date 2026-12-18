@@ -26,6 +26,8 @@ import overview from "../test/fixtures/overview-2026-11.json" with { type: "json
 import retirement from "../test/fixtures/retirement.json" with { type: "json" };
 import retirementPreviews from "../test/fixtures/retirement-previews.json" with { type: "json" };
 import retirementGolden from "../test/golden/retirement.json" with { type: "json" };
+import retirementLinkedGolden from "../test/golden/retirement-linked.json" with { type: "json" };
+import { withLink, withoutLink } from "../src/display/retirementBalance";
 import rules from "../test/fixtures/rules.json" with { type: "json" };
 import page1 from "../test/fixtures/transactions.json" with { type: "json" };
 import upcomingFixture from "../test/fixtures/upcoming.json" with { type: "json" };
@@ -74,12 +76,28 @@ export const ARCHIVED_CATEGORY: Cat = { id: "cat-pets", name: "Pets", position: 
 /** A month with November's budgets and nothing spent (the golden "empty" shape). */
 const emptyBudget = budgetsGolden.months.find((m) => m.name === "empty")!.budget as Budget;
 
-type RetirementBase = "full" | "matt";
+/**
+ * Retirement plans: Matt + Kelly (typed, nothing to link), Matt alone; and from `RetirementLinkedGolden.kt` the plans with
+ * accounts to link: "accounts" (both typed, four accounts offered), "linked" (Matt synced from two, Kelly paused on
+ * re-auth), "released" (Matt's bank was unlinked) and "mattAccounts" (Matt alone, accounts offered: the wizard).
+ */
+type RetirementBase = "full" | "matt" | LinkedBase;
+type LinkedBase = "accounts" | "linked" | "released" | "mattAccounts";
 type RetirementDto = components["schemas"]["RetirementDto"];
+const linkedPlan = (name: string) => retirementLinkedGolden.plans.find((p) => p.name === name)!.retirement as RetirementDto;
 const RETIREMENT_PLANS: Record<RetirementBase, RetirementDto> = {
   full: retirement as RetirementDto,
   matt: retirementGolden.plans.find((p) => p.name === "Matt")!.retirement as RetirementDto,
+  accounts: linkedPlan("Typed with accounts"),
+  linked: linkedPlan("Linked"),
+  released: linkedPlan("Released unlinked"),
+  mattAccounts: {
+    ...linkedPlan("Typed with accounts"),
+    people: [linkedPlan("Typed with accounts").people[0]!],
+    projection: (retirementGolden.plans.find((p) => p.name === "Matt")!.retirement as RetirementDto).projection,
+  },
 };
+const LINKED_BASES: readonly RetirementBase[] = ["accounts", "linked", "released", "mattAccounts"];
 /** A request with its nulls (and an empty people list) dropped and keys sorted: how the previews fixture is matched. */
 const canonical = (v: unknown): unknown => {
   if (Array.isArray(v)) return v.map(canonical);
@@ -137,7 +155,13 @@ export async function mockApi(
    */
   let retirementBase: RetirementBase | null = options.retirement === "empty" ? null : (options.retirement ?? "full");
   const retirementEdits: { settings: Record<string, unknown>; people: Record<string, Record<string, unknown>> } = { settings: {}, people: {} };
+  /**
+   * The plans with accounts: links change them as the server would (the shared rule, ported and golden-tested), a typed
+   * balance is a transition (dated now, the release note cleared); the figures stay the fixture's.
+   */
+  let live: RetirementDto | null = retirementBase && LINKED_BASES.includes(retirementBase) ? structuredClone(RETIREMENT_PLANS[retirementBase]) : null;
   const retirementPlan = (): RetirementDto => {
+    if (live) return live;
     if (!retirementBase) return { settings: RETIREMENT_PLANS.full.settings, people: [], projection: null, eligibleAccounts: [] };
     const base = RETIREMENT_PLANS[retirementBase];
     // Only what differs from the base, like the web's own preview requests.
@@ -349,13 +373,34 @@ export async function mockApi(
     if (get && path === "/v1/retirement") return json(200, retirementPlan());
     if (req.method() === "POST" && path === "/v1/retirement/preview") {
       if (!retirementBase) return json(200, retirementPlan());
+      // Matt alone with accounts, someone being added: Matt + Kelly's figures stand in (the mock can't do the math).
+      const adding = ((body as { people?: { id?: string | null }[] }).people ?? []).some((p) => !p.id);
+      if (live && retirementBase === "mattAccounts" && adding) return json(200, RETIREMENT_PLANS.accounts);
       return json(200, previewFor(retirementBase, body) ?? retirementPlan());
     }
     if (req.method() === "PATCH" && path === "/v1/retirement/settings") {
       Object.assign(retirementEdits.settings, body);
       return json(200, retirementPlan().settings);
     }
+    const retirementLink = /^\/v1\/retirement\/people\/([^/]+)\/accounts\/([^/]+)$/.exec(path);
+    if (retirementLink && live && (req.method() === "PUT" || req.method() === "DELETE")) {
+      const [, personId, accountId] = retirementLink as unknown as [string, string, string];
+      const r = req.method() === "PUT" ? withLink(live, personId, accountId, new Date().toISOString()) : withoutLink(live, personId, accountId);
+      if (r) live = r.plan;
+      return json(200, { ...live, change: r?.change ?? { movedFrom: null, releasedPersonId: null } });
+    }
     const retirementPerson = /^\/v1\/retirement\/people\/([^/]+)$/.exec(path);
+    if (retirementPerson && live && req.method() === "PATCH") {
+      const id = retirementPerson[1]!;
+      const change = body as Record<string, unknown>;
+      live = {
+        ...live,
+        people: live.people.map((p) =>
+          p.id !== id ? p : { ...p, ...change, ...("balanceCents" in change ? { balanceUpdatedAt: new Date().toISOString(), released: null, growsFrom: null } : {}) },
+        ),
+      };
+      return json(200, live.people.find((p) => p.id === id));
+    }
     if (retirementPerson && req.method() === "PATCH") {
       const id = retirementPerson[1]!;
       retirementEdits.people[id] = { ...retirementEdits.people[id], ...(body as object) };
@@ -368,6 +413,16 @@ export async function mockApi(
       retirementEdits.settings = {};
       retirementEdits.people = {};
       return json(204);
+    }
+    if (req.method() === "POST" && path === "/v1/retirement/people" && live && retirementBase === "mattAccounts") {
+      // Matt alone with accounts: whoever is added is "person-kelly", typed at what was sent; the figures are Matt + Kelly's.
+      const added = {
+        ...RETIREMENT_PLANS.accounts.people[1]!,
+        ...(body as object),
+        balanceUpdatedAt: new Date().toISOString(),
+      } as RetirementDto["people"][number];
+      live = { ...live, people: [...live.people, added], projection: RETIREMENT_PLANS.accounts.projection };
+      return json(201, added);
     }
     if (req.method() === "POST" && path === "/v1/retirement/people") {
       // Kelly as the fixture has her joins Matt: Matt + Kelly. (Other additions have no fixture.)

@@ -30,13 +30,15 @@ import {
   type RetirementTapFields,
 } from "@/display/retirement";
 import { amountVisibility } from "@/display/hiddenAmounts";
+import { balanceCaption, cardDescription } from "@/display/retirementBalance";
+import { useCapabilities } from "@/data/family";
 import { PageHeader } from "@/shell/AppShell";
 import { useAmountPeek, useHideBalances } from "@/shell/hideBalances";
 import { Button, ButtonLink, EmptyState, ErrorState, Icon, InlineErrorBanner, SkeletonList, useMediaQuery, useToast } from "@/ui";
 import { PersonCard, TogetherCard } from "./PersonCard";
 import { RetirementChart } from "./RetirementChart";
 import { RetirementDock } from "./RetirementDock";
-import { balanceSheet, editorOf, RetirementSheets, tapSaves, type RetirementSheet } from "./RetirementSheets";
+import { balanceSheet, editorOf, RetirementSheets, tapSaves, type RetirementAccess, type RetirementSheet } from "./RetirementSheets";
 import { RETIREMENT_WORDS as W } from "./strings";
 import styles from "./Retirement.module.css";
 
@@ -72,6 +74,10 @@ export function RetirementScreen() {
   const [hideBalances] = useHideBalances();
   const peek = useAmountPeek<RetirementPeekGroup>(hideBalances);
   const peekOf = (group: RetirementPeekGroup) => (peek.masked ? { peeking: peek.peeking === group, onToggle: () => peek.toggle(group) } : undefined);
+  // Linking accounts and Fix are the owner's (off until `/me` says who this is); members read them.
+  const { capabilities, me } = useCapabilities();
+  const access: RetirementAccess = { canEdit: capabilities.canManageBanks, ownerName: me?.familyOwnerName ?? W.ownerFallback };
+  const now = new Date().toISOString();
 
   const plan = query.data;
   const overrides = mergeOverrides(pending, { settings: drag, people: {} });
@@ -198,6 +204,8 @@ export function RetirementScreen() {
                     card={personCard(p, r, today, zone, peek.visibility(personGroup(p.id)))}
                     peek={peekOf(personGroup(p.id))}
                     balanceSpoken={balanceSpoken(p, peek.visibility(personGroup(p.id)))}
+                    caption={balanceCaption(shown, p, now, zone)}
+                    balanceDescription={cardDescription(shown, p, now, zone, peek.visibility(personGroup(p.id)))}
                     lane={laneList[projection.people.indexOf(r)] ?? laneList[i]!}
                     onSettings={() => openSheet({ kind: "settings", id: p.id })}
                     onBalance={() => openSheet(balanceSheet(p, false))}
@@ -230,6 +238,8 @@ export function RetirementScreen() {
           onError={fail}
           visibility={(id) => peek.visibility(personGroup(id))}
           deleteVisibility={amountVisibility(hideBalances)}
+          access={access}
+          now={now}
         />
       </>
     );

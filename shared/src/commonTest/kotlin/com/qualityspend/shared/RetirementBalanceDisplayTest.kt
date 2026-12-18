@@ -17,6 +17,10 @@ import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.Retirement
 import com.qualityspend.shared.model.RetirementBalanceSource
 import com.qualityspend.shared.model.RetirementLinkChange
+import com.qualityspend.shared.model.RetirementLinkOutcome
+import com.qualityspend.shared.model.RetirementLinkStep
+import com.qualityspend.shared.model.RetirementPick
+import com.qualityspend.shared.model.RetirementUndo
 import com.qualityspend.shared.model.RetirementPauseReason
 import com.qualityspend.shared.model.RetirementPaused
 import com.qualityspend.shared.model.RetirementReleaseKind
@@ -402,5 +406,34 @@ class RetirementBalanceDisplayTest {
         val partial = (failing.addPersonAndLink(draft) as com.qualityspend.shared.core.ApiResult.Ok).value
         assertEquals(listOf(ACCOUNT_401K), partial.person.accountIds)
         assertEquals(com.qualityspend.shared.model.RetirementLinkOutcome(com.qualityspend.shared.core.AppError.Offline.message, null), partial.notice)
+    }
+
+    @Test
+    fun pickTargetIsOneRuleForEveryClient() {
+        // Linked: the Roth IRA counts for Matt.
+        assertNull(D.pickTarget(linked, ACCOUNT_ROTH, PERSON_MATT))
+        assertEquals(RetirementPick(PERSON_MATT, linked = false), D.pickTarget(linked, ACCOUNT_ROTH, null))
+        assertEquals(RetirementPick(PERSON_KELLY, linked = true), D.pickTarget(linked, ACCOUNT_ROTH, PERSON_KELLY))
+        // Nobody has the Empower account: Not counted is no change; a person links it.
+        assertNull(D.pickTarget(linked, ACCOUNT_EMPOWER, null))
+        assertEquals(RetirementPick(PERSON_KELLY, linked = true), D.pickTarget(linked, ACCOUNT_EMPOWER, PERSON_KELLY))
+        // An account that can't count, or someone not in the plan: nothing.
+        assertNull(D.pickTarget(linked, "acc-bcu-4417", PERSON_MATT))
+        assertNull(D.pickTarget(linked, ACCOUNT_ROTH, "person-gone"))
+        // Still pointing at a deleted person: it counts for nobody.
+        val ownerGone = linked.copy(people = linked.people.filterNot { it.id == PERSON_MATT })
+        assertNull(D.pickTarget(ownerGone, ACCOUNT_ROTH, null))
+        assertEquals(RetirementPick(PERSON_KELLY, linked = true), D.pickTarget(ownerGone, ACCOUNT_ROTH, PERSON_KELLY))
+    }
+
+    @Test
+    fun addedNoticeIsTheFirstFailureElseTheLastMove() {
+        val m1 = RetirementLinkOutcome("401(k) ••3318 moved to Kelly.", RetirementUndo(PERSON_MATT, ACCOUNT_401K))
+        val m2 = RetirementLinkOutcome("Roth IRA ••0912 moved to Kelly. Matt's balance is typed in again.", RetirementUndo(PERSON_MATT, ACCOUNT_ROTH))
+        assertNull(D.addedNotice(emptyList()))
+        assertNull(D.addedNotice(listOf(RetirementLinkStep(null, null), RetirementLinkStep(null, null))))
+        assertEquals(m2, D.addedNotice(listOf(RetirementLinkStep(null, m1), RetirementLinkStep(null, null), RetirementLinkStep(null, m2))))
+        assertEquals(RetirementLinkOutcome("Offline", null), D.addedNotice(listOf(RetirementLinkStep("Offline", null), RetirementLinkStep(null, m1))))
+        assertEquals(RetirementLinkOutcome("Taken", null), D.addedNotice(listOf(RetirementLinkStep(null, m1), RetirementLinkStep("Taken", null), RetirementLinkStep("Later", null))))
     }
 }

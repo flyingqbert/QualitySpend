@@ -20,7 +20,11 @@ import {
   withdrawalFix,
   withdrawalStartsAtAge,
 } from "@/display/retirement";
+import { BALANCE_WORDS, wizardReview, wizardSections, wizardTotal } from "@/display/retirementBalance";
+import { useCapabilities } from "@/data/family";
 import { WIZARD_START, WIZARD_STEP_COUNT, WIZARD_STEPS, wizardDraft, wizardReadyToSave, wizardReduce, wizardStopMonth, type WizardAction, type WizardAnswers, type WizardStep } from "@/display/retirementWizard";
+import { AccountSections } from "./BalanceEditor";
+import { AtRow } from "./PersonCard";
 import { Button, Card, EmptyState, ErrorState, IconButton, InfoNote, InlineErrorBanner, ListCard, MonthGridPicker, NavigationRow, SkeletonList, useToast } from "@/ui";
 import { BalanceField, FieldError, NameField, PayFields, WithdrawalAgeField, WithdrawalFixBox, YearsField } from "./RetirementFields";
 import { RETIREMENT_WORDS as W } from "./strings";
@@ -63,6 +67,13 @@ export function AddPersonScreen() {
   const [saving, setSaving] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const firstStep = useRef(true);
+  // The owner with accounts to offer ticks them on the balance step (design/retirement-balances §3.3): accounts first.
+  const { capabilities } = useCapabilities();
+  const accounts = capabilities.canManageBanks ? (plan?.eligibleAccounts ?? []) : [];
+  const linking = accounts.length > 0 && plan ? { plan, now: new Date().toISOString(), zone: Intl.DateTimeFormat().resolvedOptions().timeZone } : null;
+  // The balance step focuses its field only when it comes first (accounts first keeps the keyboard down).
+  const accountsFirst = useRef(false);
+  accountsFirst.current = linking !== null;
 
   // A new step reads its question first (the balance step focuses its field instead).
   useEffect(() => {
@@ -70,11 +81,11 @@ export function AddPersonScreen() {
       firstStep.current = false;
       return;
     }
-    if (a.step !== "balance") heading.current?.focus();
+    if (a.step !== "balance" || accountsFirst.current) heading.current?.focus();
     window.scrollTo?.({ top: 0 });
   }, [a.step]);
 
-  const draft = wizardDraft(a, today);
+  const draft = wizardDraft(a, today, accounts);
   const savedIds = new Set(plan?.people.map((p) => p.id) ?? []);
   const needsFigures = a.step === "dates" || a.step === "years" || a.step === "review";
   const body: RetirementPreviewBody | null = plan && draft && needsFigures ? { people: [...plan.people.map((p) => zeroedPerson(p.id)), newPreviewPerson(draft)] } : null;
@@ -92,12 +103,31 @@ export function AddPersonScreen() {
     e.preventDefault();
     if (saving) return;
     if (a.step !== "review") return dispatch({ type: "next" });
-    const ready = wizardReadyToSave(a, today);
+    const ready = wizardReadyToSave(a, today, accounts);
     if (!ready) return dispatch({ type: "next" });
     setSaving(true);
-    void writer.addPerson(ready).then((res) => {
-      if (res.ok) router.push(RETIREMENT_HREF);
-      else {
+    // Create, then link each ticked account; Retirement then says what a link moved (with Undo) or why one failed.
+    const ids = accounts.length ? a.accountIds : [];
+    void writer.addPersonAndLink(ready, ids).then((res) => {
+      if (res.ok) {
+        router.push(RETIREMENT_HREF);
+        const notice = res.value.notice;
+        if (notice) {
+          const undo = notice.undo;
+          toast.show({
+            message: notice.text,
+            ...(undo
+              ? {
+                  actionLabel: W.undo,
+                  onAction: () =>
+                    void writer.link(undo.personId, undo.accountId).then((r) => {
+                      if (!r.ok) toast.show({ message: r.error.message });
+                    }),
+                }
+              : {}),
+          });
+        }
+      } else {
         setSaving(false);
         toast.show({ message: res.error.message });
       }
@@ -156,7 +186,16 @@ export function AddPersonScreen() {
           {stepTitle(a.step, a.name.trim())}
         </h2>
         {body && preview.error ? <InlineErrorBanner message={`${W.previewFailedWizard} ${preview.error.readMessage}`} icon="Warning" /> : null}
-        <StepContent a={a} today={today} dispatch={dispatch} r={r} loading={loadingFigures} monthlyCents={projection?.spendDownMonthly.afterTaxCents ?? null} settings={plan.settings} />
+        <StepContent
+          a={a}
+          today={today}
+          dispatch={dispatch}
+          r={r}
+          loading={loadingFigures}
+          monthlyCents={projection?.spendDownMonthly.afterTaxCents ?? null}
+          settings={plan.settings}
+          linking={linking}
+        />
         <div className={styles.actions}>
           <Button type="submit" variant="primary" fullWidth disabled={fix !== null || (review && r === null)} loading={saving} loadingText={W.wizardSaving}>
             {review ? W.save : W.wizardNext}
@@ -175,6 +214,7 @@ function StepContent({
   loading,
   monthlyCents,
   settings,
+  linking,
 }: {
   a: WizardAnswers;
   today: string;
@@ -184,8 +224,10 @@ function StepContent({
   loading: boolean;
   monthlyCents: number | null;
   settings: { roiBeforeBp: number; roiAfterBp: number; taxRateBp: number };
+  /** The plan's accounts can be ticked (the owner, with accounts to offer). */
+  linking: { plan: Parameters<typeof wizardSections>[0]; now: string; zone: string } | null;
 }) {
-  const draft = wizardDraft(a, today);
+  const draft = wizardDraft(a, today, linking?.plan.eligibleAccounts ?? []);
   switch (a.step) {
     case "who": {
       const range = wizardBirthRange(today);
@@ -207,13 +249,37 @@ function StepContent({
     }
     case "pay":
       return <PayFields form={a.pay} summary={paySummary(a.pay)} onChange={(form) => dispatch({ type: "pay", form })} />;
-    case "balance":
+    case "balance": {
+      if (!linking) {
+        return (
+          <>
+            <p className={styles.body}>{W.wizardBalanceHelp}</p>
+            <BalanceField value={a.balanceText} onChange={(text) => dispatch({ type: "balance", text })} error={a.balanceError} autoFocus />
+          </>
+        );
+      }
+      // Accounts first (it has never been typed; the keyboard stays down); any tick swaps the field for the total.
+      const total = wizardTotal(linking.plan, a.accountIds);
       return (
         <>
-          <p className={styles.body}>{W.wizardBalanceHelp}</p>
-          <BalanceField value={a.balanceText} onChange={(text) => dispatch({ type: "balance", text })} error={a.balanceError} autoFocus />
+          <p className={styles.body}>{BALANCE_WORDS.WIZARD_BODY}</p>
+          <AccountSections sections={wizardSections(linking.plan, a.name.trim(), a.accountIds, linking.now, linking.zone)} onToggle={(accountId) => dispatch({ type: "account", accountId })} />
+          <p className="visually-hidden" aria-live="polite">
+            {total?.spoken ?? ""}
+          </p>
+          {total ? (
+            <Card>
+              <AtRow label={total.label} sub={total.detail} amount={total.amount} spoken={total.spoken} />
+            </Card>
+          ) : (
+            <div className={styles.group}>
+              <p className={styles.label}>{BALANCE_WORDS.OR_TYPE_LABEL}</p>
+              <BalanceField value={a.balanceText} onChange={(text) => dispatch({ type: "balance", text })} error={a.balanceError} />
+            </div>
+          )}
         </>
       );
+    }
     case "dates": {
       if (!a.birth) return null;
       const stop = wizardStopMonth(a, today)!;
@@ -267,7 +333,7 @@ function StepContent({
       const rows: { step: WizardStep; title: string; value: string }[] = [
         { step: "who", title: W.wizardNameBirth, value: answers.nameAndBirth },
         { step: "pay", title: W.pay, value: answers.pay },
-        { step: "balance", title: W.balanceToday, value: answers.balance },
+        { step: "balance", title: W.balanceToday, value: linking && a.accountIds.length ? wizardReview(linking.plan, a.accountIds) : answers.balance },
         { step: "dates", title: W.stopsWorking, value: answers.stop },
         { step: "years", title: W.wizardMoneyLasts, value: answers.years },
       ];

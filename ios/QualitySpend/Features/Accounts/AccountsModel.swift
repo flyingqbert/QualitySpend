@@ -360,16 +360,16 @@ final class AccountsModel {
     func pickCountsToward(_ personId: String?) {
         update { $0.countsTowardOpen = false }
         guard state.canManageBanks, let accountId = local.settingsForm?.accountId, let plan = repos.retirement.retirement.value.value else { return }
-        let current = plan.eligibleAccounts.first { $0.accountId == accountId }?.personId
-        guard personId != current, let target = personId ?? current else { return }
+        guard let pick = RetirementBalanceDisplay.shared.pickTarget(r: plan, accountId: accountId, personId: personId) else { return }
+        let target = pick.personId
         Task {
-            let r = try? await (personId != nil
+            let r = try? await (pick.linked
                 ? repos.retirement.link(personId: target, accountId: accountId)
                 : repos.retirement.unlink(personId: target, accountId: accountId))
             // The repository rolled back and refetched on failure (409 `account_taken` shows who has it now).
             guard let r, case .ok(let ok) = onEnum(of: r), let change = ok.value as? RetirementLinkChange else { return Self.toastIfFailed(r, toasts) }
             guard let after = repos.retirement.retirement.value.value,
-                  let outcome = RetirementBalanceDisplay.shared.linkOutcome(after: after, personId: target, accountId: accountId, linked: personId != nil, change: change)
+                  let outcome = RetirementBalanceDisplay.shared.linkOutcome(after: after, personId: target, accountId: accountId, linked: pick.linked, change: change)
             else { return }
             toasts.show(outcome.text, undo: outcome.undo.map { undo in { [weak self] in self?.relink(undo) } })
         }

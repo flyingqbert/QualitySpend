@@ -113,5 +113,6 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
 - Plaid production (real BCU card) uses the free Trial plan; switching to paid Production ends Trial.
 - Changing one category's budget for a single month is desktop web only (wireframe 5), on purpose: phone web and
   Android open the category's transactions instead.
-- Retirement calculator: done (typed in by hand, 1–2 people; wireframe v5). Its Overview card sits directly above
-  the account card (Matt's call; keep it there) and opens Retirement. Pulling balances from Plaid is not built.
+- Retirement calculator: done (balances typed or synced, 1–2 people; wireframe v5). Its Overview card sits directly above
+  the account card (Matt's call; keep it there) and opens Retirement. Balances from Plaid (linked accounts) are built on every app (R1–R4,
+  `design/retirement-balances/plan.md`); R1's backend still needs deploying.

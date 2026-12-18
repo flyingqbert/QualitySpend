@@ -304,15 +304,13 @@ class AccountsViewModel(
         local.update { it.copy(countsTowardOpen = false) }
         if (!capabilities.canManageBanks) return
         val plan = retirement.retirement.value.value ?: return
-        val current = plan.eligibleAccounts.firstOrNull { it.accountId == accountId }?.personId
-        if (personId == current) return
-        val target = personId ?: current ?: return
+        val pick = RetirementBalanceDisplay.pickTarget(plan, accountId, personId) ?: return
         viewModelScope.launch {
-            val r = if (personId != null) retirement.link(personId, accountId) else retirement.unlink(target, accountId)
+            val r = if (pick.linked) retirement.link(pick.personId, accountId) else retirement.unlink(pick.personId, accountId)
             when (r) {
                 is ApiResult.Ok -> {
                     val after = retirement.retirement.value.value ?: return@launch
-                    val outcome = RetirementBalanceDisplay.linkOutcome(after, target, accountId, linked = personId != null, change = r.value) ?: return@launch
+                    val outcome = RetirementBalanceDisplay.linkOutcome(after, pick.personId, accountId, linked = pick.linked, change = r.value) ?: return@launch
                     local.update { it.copy(message = UiMessage(UiText.Plain(outcome.text), undo = outcome.undo)) }
                 }
                 // The repository rolled back and refetched (409 `account_taken` shows who has it now).
