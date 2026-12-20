@@ -38,6 +38,7 @@ internal class SessionRepositoryImpl(
     private val api: QualitySpendApi,
     private val coordinator: CacheCoordinator,
     sessionEvents: SessionEvents,
+    private val guides: SeenGuides = SeenGuides(coordinator),
 ) : SessionRepository {
     private val _me = MutableStateFlow(Loadable<Me>())
     private val _devices = MutableStateFlow(Loadable<List<Device>>())
@@ -50,10 +51,13 @@ internal class SessionRepositoryImpl(
             _me.value = Loadable()
             _devices.value = Loadable()
         }
+        guides.onSeen(::applyGuides)
     }
 
+    private fun applyGuides() = _me.update { l -> l.copy(value = l.value?.let(guides::applyTo)) }
+
     override suspend fun refreshMe(): ApiResult<Me> =
-        _me.loadFrom(coordinator) { api.me().map { it.toDomain() } }
+        _me.loadFrom(coordinator) { api.me().map { guides.applyTo(it.toDomain()) } }.also { applyGuides() }
 
     override suspend fun refreshDevices(): ApiResult<List<Device>> =
         _devices.loadFrom(coordinator) { api.devices().map { list -> list.map { it.toDomain() } } }

@@ -87,6 +87,8 @@ class QualitySpendApi(
 
     // ---------- Account & devices ----------
     suspend fun me(): ApiResult<MeResponse> = get("/v1/me")
+    /** The signed-in person has seen a walkthrough ("bills"). Idempotent. */
+    suspend fun markGuideSeen(guide: String): ApiResult<Unit> = send(HttpMethod.Put, "/v1/me/guides/${guide.p}")
     suspend fun devices(): ApiResult<List<DeviceDto>> = get("/v1/devices")
     suspend fun signOutDevice(id: String): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/devices/${id.p}")
     /** Delete account: ends bank connections and deletes everything this user owns, on every device. */
@@ -194,19 +196,31 @@ class QualitySpendApi(
     suspend fun budgetDays(month: String, categoryId: String): ApiResult<SpendingDaysDto> = get("/v1/budgets/${month.p}/${categoryId.p}/days")
     /** Year in review: each month's spending in [year]. */
     suspend fun spendingYear(year: Int): ApiResult<SpendingYearDto> = get("/v1/spending/years/$year")
-    suspend fun bills(month: String): ApiResult<BillMonthDto> = get("/v1/bills/${month.p}")
+    // Bills: [today] is the device's local date (YYYY-MM-DD) on every call that returns a month or acts in one.
+    suspend fun bills(month: String, today: String): ApiResult<BillMonthDto> = get("/v1/bills/${month.p}") { parameter("today", today) }
     /** The 12 months up to [month] for one bill card. */
     suspend fun billHistory(typeId: String, month: String): ApiResult<List<BillPointDto>> = get("/v1/bill-types/${typeId.p}/history?month=${month.p}")
     /** The 12 months up to [month] for one bill card, with the server's average / high / low (the chart sheet). */
     suspend fun billChart(typeId: String, month: String): ApiResult<BillHistoryDto> = get("/v1/bill-types/${typeId.p}/chart?month=${month.p}")
-    suspend fun updateBillType(typeId: String, req: BillTypeUpdate): ApiResult<BillCardDto> = send(HttpMethod.Patch, "/v1/bill-types/${typeId.p}", req)
-    suspend fun setBillAmount(month: String, typeId: String, cents: Long): ApiResult<BillMonthDto> =
-        send(HttpMethod.Put, "/v1/bills/${month.p}/types/${typeId.p}", BillAmountUpdate(cents))
+    /** Adds a card from [month] on. The same `createId` again changes nothing and returns the card. */
+    suspend fun createBillType(month: String, req: CreateBillTypeRequest, today: String): ApiResult<CreatedBillTypeDto> =
+        send(HttpMethod.Post, "/v1/bills/${month.p}/types?today=${today.p}", req)
+    suspend fun updateBillType(typeId: String, req: BillTypeUpdate, today: String): ApiResult<BillCardDto> =
+        send(HttpMethod.Patch, "/v1/bill-types/${typeId.p}?today=${today.p}", req)
+    /** Takes a card off the screen from [month] on. Its `previous` is what [restoreBillType] (Undo) needs. */
+    suspend fun removeBillType(typeId: String, month: String, today: String): ApiResult<RemovedBillTypeDto> =
+        send(HttpMethod.Post, "/v1/bill-types/${typeId.p}/remove?today=${today.p}", RemoveBillTypeRequest(month))
+    suspend fun restoreBillType(typeId: String, req: RestoreBillTypeRequest, today: String): ApiResult<BillMonthDto> =
+        send(HttpMethod.Post, "/v1/bill-types/${typeId.p}/restore?today=${today.p}", req)
+    suspend fun dismissBillSuggestions(req: BillSuggestionsRequest): ApiResult<Unit> = send(HttpMethod.Post, "/v1/bill-suggestions/dismiss", req)
+    suspend fun restoreBillSuggestions(req: BillSuggestionsRequest): ApiResult<Unit> = send(HttpMethod.Post, "/v1/bill-suggestions/restore", req)
+    suspend fun setBillAmount(month: String, typeId: String, cents: Long, today: String): ApiResult<BillMonthDto> =
+        send(HttpMethod.Put, "/v1/bills/${month.p}/types/${typeId.p}?today=${today.p}", BillAmountUpdate(cents))
     /** Removes a bill amount typed in for [month]. */
-    suspend fun removeBillAmount(month: String, typeId: String): ApiResult<BillMonthDto> =
-        send(HttpMethod.Delete, "/v1/bills/${month.p}/types/${typeId.p}")
-    suspend fun setBillBalance(month: String, cents: Long?): ApiResult<BillMonthDto> =
-        send(HttpMethod.Put, "/v1/bills/${month.p}/balance", BillBalanceUpdate(cents))
+    suspend fun removeBillAmount(month: String, typeId: String, today: String): ApiResult<BillMonthDto> =
+        send(HttpMethod.Delete, "/v1/bills/${month.p}/types/${typeId.p}?today=${today.p}")
+    suspend fun setBillBalance(month: String, cents: Long?, today: String): ApiResult<BillMonthDto> =
+        send(HttpMethod.Put, "/v1/bills/${month.p}/balance?today=${today.p}", BillBalanceUpdate(cents))
     suspend fun setMonthBudget(month: String, categoryId: String, amountCents: Long?): ApiResult<BudgetMonthDto> =
         send(HttpMethod.Put, "/v1/budgets/${month.p}/${categoryId.p}", SetBudgetRequest(amountCents))
     suspend fun clearMonthBudget(month: String, categoryId: String): ApiResult<BudgetMonthDto> =

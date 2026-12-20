@@ -283,13 +283,13 @@ final class BillsModel {
 
     /// nil: no label.
     func pickLabel(_ id: String?) {
-        guard let typeId = sheet?.typeId else { return }
+        guard let typeId = sheet?.typeId, let month else { return }
         picker = false
         remap()
         Task { [repo, month] in
-            let r = try? await repo.setLabel(typeId: typeId, labelId: id)
+            let r = try? await repo.setLabel(typeId: typeId, labelId: id, month: month)
             if let r, case .err(let e) = onEnum(of: r) { self.toasts.show(e.error.message) }
-            if let month { _ = try? await repo.refresh(month: month) }
+            _ = try? await repo.refresh(month: month)
         }
     }
 

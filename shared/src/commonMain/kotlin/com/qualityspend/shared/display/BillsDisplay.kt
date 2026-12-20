@@ -1,5 +1,7 @@
 package com.qualityspend.shared.display
 
+import com.qualityspend.shared.core.Loadable
+import com.qualityspend.shared.model.BillAddResult
 import com.qualityspend.shared.model.BillCard
 import com.qualityspend.shared.model.BillKind
 import com.qualityspend.shared.model.BillMonth
@@ -8,15 +10,23 @@ import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.BillHistory
 import com.qualityspend.shared.model.BillPoint
 import com.qualityspend.shared.model.BillStatsAmounts
+import com.qualityspend.shared.model.BillRemoval
+import com.qualityspend.shared.model.BillSuggestion
+import com.qualityspend.shared.model.HiddenBillSuggestions
+import com.qualityspend.shared.model.Label
+import com.qualityspend.shared.model.Me
+import com.qualityspend.shared.model.billNameKey
 import com.qualityspend.shared.model.statsAmounts
+import kotlinx.datetime.YearMonth
 
 /**
  * The card's second line: who was paid ("AT&T"), "From last month" for carried withholding, "Not posted yet" for a
- * typed bill amount; null for none of these.
+ * typed bill amount; a bill without an amount says whether it has a label. Null for none of these.
  */
 val BillCard.subtitle: String? get() = when {
     carried -> "From last month"
     manual -> "Not posted yet"
+    amount == null && kind == BillKind.Bill -> if (labelId == null) "No label yet" else "Nothing posted"
     else -> payee?.takeIf { !it.equals(name, ignoreCase = true) }
 }
 
@@ -57,10 +67,9 @@ fun List<BillPoint>.payeeChanges(): Map<Int, String> {
     return out
 }
 
-/** One bar's caption: "Aug 2026 · $455.00 · City Power", or "Aug 2026 · no amount". */
-fun BillPoint.caption(): String {
-    return listOfNotNull(Formatters.monthShort(month), amount?.format() ?: "no amount", payee).joinToString(" · ")
-}
+/** One bar's caption: "Aug 2026 · $455.00 · City Power", with "Cable card" last for an older card's month, or "Aug 2026 · no amount". */
+fun BillPoint.caption(): String =
+    listOfNotNull(Formatters.monthShort(month), amount?.format() ?: "no amount", payee, cardName?.let { "$it card" }).joinToString(" · ")
 
 /** One bill card, ready to draw (Android and iOS). [amount] "$169.02", "$0.00" or "—"; [quiet]: $0 or nothing (muted). */
 data class BillCardModel(
@@ -149,3 +158,177 @@ fun billNowLine(name: String, payee: String?): String? = payee?.takeIf { !it.equ
 
 /** [billAmountInput] in cents (Swift sees `Money` only as `Any`). */
 fun billAmountInputCents(text: String): Long? = billAmountInput(text)?.cents
+
+// ---------- Bills setup (design/bills-setup/plan.md §5). Fixed words are each app's own strings.
+
+/** The server's limits on a card's and a label's name. */
+const val BILL_NAME_MAX = 60
+const val BILL_LABEL_MAX = 40
+
+/** A typed card name as it will be saved (trimmed, single spaces), or null for "Enter a name, up to 60 characters." */
+fun billNameInput(text: String): String? = text.trim().replace(Regex("\\s+"), " ").takeIf { it.isNotEmpty() && it.length <= BILL_NAME_MAX }
+
+/** The label offered for a card: "Bill: Electricity", cut to the label limit. */
+fun suggestedLabelName(cardName: String): String {
+    val cut = "Bill: $cardName".take(BILL_LABEL_MAX)
+    // Never half of an emoji.
+    return (if (cut.last().isHighSurrogate()) cut.dropLast(1) else cut).trimEnd()
+}
+
+/** The Create or Use button over the label list. */
+data class SuggestedBillLabel(
+    val name: String,
+    /** The label that exists already (Use: `setLabel`), or null to make it (Create: `createLabel`). */
+    val labelId: String?,
+    /** `Create "Bill: Electricity"` */
+    val button: String,
+    /** Under Use only. */
+    val helper: String?,
+)
+
+/** One label in the list. */
+data class BillLabelOption(
+    val labelId: String,
+    val name: String,
+    /** "Fills in Phone", or where an old card's label comes from. */
+    val subtitle: String?,
+    /** Another card has it: shown as "In use", and can't be picked. */
+    val inUse: Boolean,
+    /** The card's own label. */
+    val current: Boolean,
+    /** "Bill: Phone, in use, fills in Phone" (the platform adds "dimmed"). */
+    val accessibilityText: String,
+)
+
+/** The labels to offer a bill card. [suggested] null: its label is in use, or is the card's own already. */
+data class BillLabelChoices(val suggested: SuggestedBillLabel?, val options: List<BillLabelOption>)
+
+/** What the label list shows for card [typeId], called [cardName], in this month. */
+fun BillMonth.labelChoices(typeId: String, cardName: String, labels: List<Label>): BillLabelChoices {
+    val own = cards.firstOrNull { it.typeId == typeId }?.labelId
+    val others = labelUse.filter { it.typeId != typeId }
+    val options = labels.map { l ->
+        val taken = others.firstOrNull { it.labelId == l.id && it.inUse }?.takeIf { l.id != own }
+        val old = others.firstOrNull { it.labelId == l.id && !it.inUse }
+        val subtitle = when {
+            taken != null -> "Fills in ${taken.cardName}"
+            old != null -> "From your old ${old.cardName} card. $cardName's chart will show its past amounts."
+            else -> null
+        }
+        val spoken = if (taken != null) "${l.name}, in use, fills in ${taken.cardName}" else listOfNotNull(l.name, subtitle).joinToString(", ")
+        BillLabelOption(l.id, l.name, subtitle, inUse = taken != null, current = l.id == own, spoken)
+    }
+    val name = suggestedLabelName(cardName)
+    val existing = options.firstOrNull { it.name.equals(name, ignoreCase = true) }
+    val suggested = when {
+        existing == null -> SuggestedBillLabel(name, null, "Create \"$name\"", null)
+        existing.inUse || existing.current -> null
+        else -> SuggestedBillLabel(existing.name, existing.labelId, "Use \"${existing.name}\"", existing.subtitle ?: "You already have this label.")
+    }
+    return BillLabelChoices(suggested, options)
+}
+
+/** A suggested bill's icon; each app draws its own. */
+enum class BillIcon { Bolt, Droplet, Flame, Wifi, Tv, Phone, Trash, Shield }
+
+/** Null (no icon) for a suggestion this version doesn't know. */
+val BillSuggestion.icon: BillIcon?
+    get() = when (key) {
+        "electricity" -> BillIcon.Bolt
+        "water" -> BillIcon.Droplet
+        "gas" -> BillIcon.Flame
+        "internet" -> BillIcon.Wifi
+        "tv" -> BillIcon.Tv
+        "phone" -> BillIcon.Phone
+        "trash" -> BillIcon.Trash
+        "insurance" -> BillIcon.Shield
+        else -> null
+    }
+
+/** What a card's sheet offers. A removed card, opened from one of its months, can only have that month's amount changed. */
+data class BillCardActions(val amount: Boolean, val nameAndLabel: Boolean, val remove: Boolean)
+
+/**
+ * [locked]: a past month that hasn't been unlocked. A [BillCard.pending] card can be renamed, labeled and removed (the
+ * repository waits for its add); only its amount waits for the server.
+ */
+fun BillCard.actions(locked: Boolean) = BillCardActions(
+    amount = !locked && !fromLabel && !pending,
+    nameAndLabel = endMonth == null,
+    remove = !locked && endMonth == null,
+)
+
+/** Whether a month shows its add buttons and suggestions. */
+fun billsCanAdd(locked: Boolean): Boolean = !locked
+
+/** The walkthrough opens by itself: the month and `me` are here, this person hasn't seen it, and no sheet is open. */
+fun billsWalkthroughDue(month: Loadable<BillMonth>, me: Me?, sheetOpen: Boolean): Boolean =
+    month.value != null && !sheetOpen && me?.seenGuides?.contains(Me.GUIDE_BILLS) == false
+
+/** Bills' sentences made from names and months. */
+object BillsText {
+    /** The setup sheet's subtitle. */
+    fun added(result: BillAddResult): String = when (result) {
+        BillAddResult.New -> "Added to your bills"
+        BillAddResult.Back -> "Back, with its earlier months"
+    }
+    /** The empty state's title for a past month ("No bills yet" is this month's and later ones'). */
+    fun emptyPastMonth(month: YearMonth): String = "No bills in ${Formatters.monthTitle(month)}"
+    fun suggestionSpoken(name: String): String = "$name, suggested bill"
+
+    /**
+     * Snackbar after a card's label was saved; [card] as `setLabel` or `createLabel` returned it, null without a label.
+     * [created]: by `createLabel`. [justAdded]: in the sheet that opened by adding the card.
+     */
+    fun labelSaved(card: BillCard, justAdded: Boolean, created: Boolean): String? {
+        val label = card.labelName ?: return null
+        if (justAdded && created) return "${card.name} added. Now put \"$label\" on its transactions."
+        return card.labelFrom?.let { "${card.name} fills in from \"$label\", starting ${Formatters.monthTitle(it)}." } ?: "${card.name} now fills in from \"$label\"."
+    }
+    fun suggestionsHidden(hidden: HiddenBillSuggestions): String =
+        hidden.suggestions.singleOrNull()?.takeIf { !hidden.all }?.let { "${it.name} suggestion hidden." } ?: "Suggestions hidden."
+    fun removed(removal: BillRemoval): String = "${removal.cardName} removed from ${Formatters.monthTitle(removal.month)} on."
+
+    fun amountField(month: YearMonth): String = "Amount for ${Formatters.monthTitle(month)}"
+    fun renameTitle(cardName: String): String = "Rename $cardName"
+    fun removeTitle(month: YearMonth): String = "Remove from ${Formatters.monthTitle(month)} on"
+    fun removeHelp(kind: BillKind, month: YearMonth): String = when (kind) {
+        BillKind.Bill -> "Earlier months stay. Charges from ${Formatters.monthTitle(month)} on won't count here."
+        BillKind.Withholding -> "Earlier months stay."
+    }
+    /** A removed card's subtitle; null for one that isn't. */
+    fun until(card: BillCard): String? = card.endMonth?.let { "On your bills until ${Formatters.monthTitle(it)}" }
+}
+
+/**
+ * The chart's dividers: the indexes of the months with a line after them. An older card's months end there: the next month
+ * with an amount is from a card with another name, or no later month has one.
+ */
+fun List<BillPoint>.cardDividers(): List<Int> {
+    val amounts = indices.filter { this[it].amount != null }
+    val changes = amounts.zipWithNext().filter { (a, b) -> this[a].cardName?.let(::billNameKey) != this[b].cardName?.let(::billNameKey) }.map { it.first }
+    // Nothing to divide after the last bar.
+    val end = amounts.lastOrNull()?.takeIf { it < lastIndex && this[it].cardName != null }
+    return changes + listOfNotNull(end)
+}
+
+/** [caption] as read out, for the bar at [index] of [cardName]'s chart: "Nov 2026, $89.00, Metro Media, last month from Cable" before a divider. */
+fun List<BillPoint>.spokenCaption(index: Int, cardName: String): String {
+    val p = this[index]
+    val card = if (index in cardDividers()) "last month from ${p.cardName ?: cardName}" else p.cardName?.let { "$it card" }
+    return listOfNotNull(Formatters.monthShort(p.month), p.amount?.format() ?: "no amount", p.payee, card).joinToString(", ")
+}
+
+/** "Includes earlier amounts from Satellite and Cable." (oldest first), or null when every month is the card's own. */
+fun List<BillPoint>.earlierCardsLine(): String? {
+    val names = filter { it.amount != null }.mapNotNull { it.cardName }.distinctBy(::billNameKey)
+    if (names.isEmpty()) return null
+    val words = if (names.size == 1) names[0] else names.dropLast(1).joinToString(", ") + " and " + names.last()
+    return "Includes earlier amounts from $words."
+}
+
+/** "Continues on TV from December 2026." under a removed card's chart; null when its label didn't go on. */
+fun BillHistory.continuesLine(cardName: String): String? = continuesOn?.let {
+    val next = if (billNameKey(it.cardName) == billNameKey(cardName)) "your new ${it.cardName} card" else it.cardName
+    "Continues on $next from ${Formatters.monthTitle(it.month)}."
+}

@@ -23,6 +23,8 @@ import com.qualityspend.shared.repo.OverviewRepository
 import com.qualityspend.shared.repo.OverviewRepositoryImpl
 import com.qualityspend.shared.repo.RulesRepository
 import com.qualityspend.shared.repo.RulesRepositoryImpl
+import com.qualityspend.shared.repo.SeenGuides
+import com.qualityspend.shared.repo.ServerBillsApi
 import com.qualityspend.shared.repo.SessionEvents
 import com.qualityspend.shared.repo.SessionRepository
 import com.qualityspend.shared.repo.SessionRepositoryImpl
@@ -71,7 +73,8 @@ fun sharedModule(engine: (() -> HttpClientEngine)? = null): Module = module {
         val events = get<SessionEvents>()
         QualitySpendApi((engine ?: ::platformHttpEngine)(), get(), get(), get(), onSignedOut = events::signedOut)
     }
-    single<SessionRepository> { SessionRepositoryImpl(get(), get(), get()) }
+    single { SeenGuides(get()) }
+    single<SessionRepository> { SessionRepositoryImpl(get(), get(), get(), get()) }
     single<ConnectionsRepository> { ConnectionsRepositoryImpl(get(), get(), get()) }
     single<TransactionsRepository> { TransactionsRepositoryImpl(get(), get(), get(), get(SharedScope)) }
     single<CategoriesRepository> { CategoriesRepositoryImpl(get(), get(), get(), get(SharedScope)) }
@@ -80,7 +83,7 @@ fun sharedModule(engine: (() -> HttpClientEngine)? = null): Module = module {
     single<BudgetsRepository> { BudgetsRepositoryImpl(get(), get(), get(SharedScope)) }
     single<OverviewRepository> { OverviewRepositoryImpl(get(), get(), get(), get(SharedScope)) }
     single<GoalsRepository> { GoalsRepositoryImpl(get(), get(), get(), get()) }
-    single<BillsRepository> { BillsRepositoryImpl(get(), get(), get(SharedScope)) }
+    single<BillsRepository> { BillsRepositoryImpl(ServerBillsApi(get(), get()), get(), get(SharedScope), get(), get()) }
     single<RetirementRepository> { RetirementRepositoryImpl(get(), get(), get()) }
     single<FamilyRepository> { FamilyRepositoryImpl(get(), get(), get()) }
     single<LocalDateTicker> { ClockDateTicker(get()) }

@@ -103,6 +103,7 @@ import com.qualityspend.shared.display.stats
 import com.qualityspend.shared.display.subtitle
 import com.qualityspend.shared.fake.FakeBills
 import com.qualityspend.shared.model.BillCard
+import com.qualityspend.shared.model.BillKind
 import com.qualityspend.shared.model.BillMonth
 import com.qualityspend.shared.model.BillPoint
 import com.qualityspend.shared.model.toHistoryDto
@@ -179,6 +180,7 @@ object WebGolden {
         "web/test/fixtures/spending-years.json" to pretty(QualitySpendJson.encodeToJsonElement(listOf(2025, 2026).map { spendingYear(it).toWire() })),
         "web/test/fixtures/bills-2026-11.json" to pretty(QualitySpendJson.encodeToJsonElement(FakeBills.november.toWire().withTotals())),
         "web/test/golden/bills.json" to pretty(billsDisplay()),
+        "web/test/golden/bills-setup.json" to pretty(BillsSetupGolden.build()),
         "web/test/golden/split.json" to pretty(splitDisplay()),
     ) + RulesGolden.files() + GoalsGolden.files() + RetirementGolden.files() + RetirementLinkedGolden.files() + FamilyGolden.files() + Plan529Golden.files() + UpcomingGolden.files()
 
@@ -963,7 +965,9 @@ object WebGolden {
         val shapes = nov.copy(
             cards = listOf(
                 nov.cards[0],
-                nov.cards[1].copy(amount = null, paid = false),
+                // Withholding: a bill without an amount has a new second line, which the web words from phase B4 on. Those
+                // are in bills-setup.json until then.
+                nov.cards[1].copy(amount = null, paid = false, kind = BillKind.Withholding, labelId = null, labelName = null),
                 nov.cards[2].copy(manual = true, paid = false),
                 nov.cards[3].copy(payee = "phone"),
                 nov.cards[11].copy(carried = true),

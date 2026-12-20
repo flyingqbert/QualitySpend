@@ -321,9 +321,10 @@ class BillsViewModel(
 
     private fun pickLabel(labelId: String?) {
         val typeId = local.value.sheet?.typeId ?: return
+        val m = month.value ?: return
         local.update { it.copy(picker = false) }
         viewModelScope.launch {
-            val r = bills.setLabel(typeId, labelId)
+            val r = bills.setLabel(typeId, labelId, m)
             if (r is ApiResult.Err) local.update { it.copy(message = UiMessage.writeFailed(r.error)) }
             month.value?.let { bills.refresh(it) }
         }

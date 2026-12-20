@@ -128,7 +128,7 @@ class ServerFiguresTest {
     @Test fun `bill history reads the chart endpoint`() = kotlinx.coroutines.test.runTest {
         val server = FakeServer()
         server.on("GET /v1/bill-types/electric/chart") { ok(json(listOf(BillPointDto("2026-11", 20_001)).toHistoryDto().copy(averageCents = 12_345))) }
-        val repo = com.qualityspend.shared.repo.BillsRepositoryImpl(testApi(server), com.qualityspend.shared.repo.CacheCoordinator(), backgroundScope)
+        val repo = com.qualityspend.shared.repo.BillsRepositoryImpl(com.qualityspend.shared.repo.ServerBillsApi(testApi(server), com.qualityspend.shared.fake.FakeBackend().clock), com.qualityspend.shared.repo.CacheCoordinator(), backgroundScope)
         val r = repo.history("electric", kotlinx.datetime.YearMonth(2026, 11))
         val h = (r as com.qualityspend.shared.core.ApiResult.Ok).value
         assertEquals("\$123.45", h.stats().average)

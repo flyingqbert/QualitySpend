@@ -240,7 +240,14 @@ data class Me(
     val deviceId: String,
     val role: FamilyRole = FamilyRole.Owner,
     val familyOwnerName: String? = null,
-)
+    /** The guides this person has seen ([GUIDE_BILLS]); null from an older server: don't show any by itself. */
+    val seenGuides: List<String>? = null,
+) {
+    companion object {
+        /** The walkthrough "How to use Bills". */
+        const val GUIDE_BILLS = "bills"
+    }
+}
 
 data class Device(
     val id: String,

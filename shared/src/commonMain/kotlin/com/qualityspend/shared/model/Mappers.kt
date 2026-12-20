@@ -93,13 +93,13 @@ internal fun ConnectionDto.toDomain() = Connection(
 )
 
 internal fun SyncResultDto.toDomain() = SyncResult(added, modified, removed)
-internal fun MeResponse.toDomain() = Me(userId, email, displayName, deviceId, FamilyRole.from(role), familyOwnerName)
+internal fun MeResponse.toDomain() = Me(userId, email, displayName, deviceId, FamilyRole.from(role), familyOwnerName, seenGuides)
 internal fun DeviceDto.toDomain() = Device(id, displayName, platform, Instant.parse(lastActiveAt), current)
 
 internal fun com.qualityspend.shared.api.BillCardDto.toDomain() = BillCard(
     typeId = typeId, name = name, kind = BillKind.parse(kind), amount = amountCents?.let(::Money), payee = payee,
     paid = paid, fromLabel = source == "label", labelId = labelId, labelName = labelName, carried = source == "carried",
-    manual = source == "manual",
+    manual = source == "manual", endMonth = endMonth?.let(YearMonth::parse), labelFrom = labelFrom?.let(YearMonth::parse),
 )
 
 internal fun com.qualityspend.shared.api.BillMonthDto.toDomain(): BillMonth {
@@ -108,15 +108,23 @@ internal fun com.qualityspend.shared.api.BillMonthDto.toDomain(): BillMonth {
     val figures = if (billsTotalCents != null && withholdingTotalCents != null) {
         BillMonthFigures(cards, before, Money(billsTotalCents), Money(withholdingTotalCents), leftCents?.let(::Money))
     } else null
-    return BillMonth(YearMonth.parse(month), cards, before, figures)
+    return BillMonth(
+        YearMonth.parse(month), cards, before, figures,
+        suggestions = suggestions.map { BillSuggestion(it.key, it.name) },
+        canRestoreSuggestions = canRestoreSuggestions,
+        labelUse = labelUse.map { BillLabelUse(it.labelId, it.typeId, it.cardName, it.inUse) },
+    )
 }
 
 internal fun com.qualityspend.shared.api.BillHistoryDto.toDomain() = BillHistory(
     points = points.map { it.toDomain() },
     summary = if (averageCents != null && highCents != null && lowCents != null) BillStatsAmounts(Money(averageCents), Money(highCents), Money(lowCents)) else null,
+    continuesOn = continuesOn?.let { BillContinuesOn(it.cardName, YearMonth.parse(it.month)) },
 )
 
-internal fun com.qualityspend.shared.api.BillPointDto.toDomain() = BillPoint(YearMonth.parse(month), amountCents?.let(::Money), payee)
+internal fun com.qualityspend.shared.api.BillPointDto.toDomain() = BillPoint(YearMonth.parse(month), amountCents?.let(::Money), payee, cardName)
+
+internal fun com.qualityspend.shared.api.CreatedBillTypeDto.toDomain() = AddedBillCard(typeId, BillAddResult.parse(result), month.toDomain())
 
 internal fun BudgetLineDto.toDomain() = BudgetLine(
     categoryId = categoryId,

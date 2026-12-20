@@ -429,18 +429,49 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   the server's summary as sent; `GoalsSummary.totalText()` is the card's "$4,700 saved of $8,000" (null without goals); Overview itself doesn't fetch `/v1/goals` (its goal
   sheets load goals when one opens; pull-to-refresh refreshes goals only if they're loaded).
 
-- Bills (`Bills.kt`): `BillMonth(month, cards, balanceBefore?)` with `bills`, `withholding`, `billsTotal`,
+- Bills (`Bills.kt`): `BillMonth(month, cards, balanceBefore?, suggestions: List<BillSuggestion(key, name)>, canRestoreSuggestions,
+  labelUse: List<BillLabelUse(labelId, typeId, cardName, inUse)>)` with `bills`, `withholding`, `billsTotal`,
   `withholdingTotal`, `left` (null without a balance). `BillCard(typeId, name, kind: BillKind /*Bill, Withholding*/, amount?
   /*null: nothing that month, "—"*/, payee?, paid, fromLabel /*the month's transactions with labelId, not the sheet*/,
-  labelId?, labelName?)`. `BillPoint(month, amount?, payee?)`. Which cards a month has: see the server's rules below. `BillsRepository`: `month(m)` / `refresh(m)` (cached; reloads on
-  data changes), `history(typeId, month)` → `BillHistory(points, summary)` (12 months and the server's average/high/low, from
-  `GET /v1/bill-types/{id}/chart`; not cached), `setLabel(typeId, labelId?)`. Display (`BillsDisplay.kt`):
-  `amountText`, `accessibilityText`, `BillHistory.stats()` (the server's average/high/low; `List<BillPoint>.stats()` works
-  them out: over months above $0, average rounded down to the cent), `payeeChanges()`,
-  `BillPoint.caption()`, `subtitle` (payee, or "From last month"). Withholding is set by hand (`setAmount`) and never from
+  labelId?, labelName?, endMonth? /*removed: the first month without it*/, labelFrom? /*null: every month*/)`; `pending`: just
+  added, no answer yet (don't load its chart). `BillPoint(month, amount?, payee?, cardName?)`;
+  `BillHistory(points, summary, continuesOn: BillContinuesOn(cardName, month)?)`. An older server's missing fields are empty or null.
+  **`BillsRepository`** (a `month` argument is the month on screen; it sends the device's date as `today` itself):
+  - `month(m)` / `refresh(m)` (cached; reloads on data changes), `history(typeId, month)` (12 months and the server's
+    average/high/low, from `GET /v1/bill-types/{id}/chart`; not cached).
+  - `newCard(month, kind, name, amount?, suggestionKey?)` → `NewBillCard` (with its `createId`), then `add(card)` →
+    `AddedBillCard(typeId, result: BillAddResult /*New, Back; unknown = New*/, month)`. With a `suggestionKey` the card shows at
+    once as `card.pendingId` ("pending-{createId}"), over any refetch; without one it shows when saved. No answer: sent once
+    more, then rolled back, and `newCard` with the same values gives the same `createId` again.
+  - `rename(typeId, name, month)`, `setLabel(typeId, labelId?, month)`, `createLabel(typeId, name, month)` → the `BillCard`
+    (no month's amount in it; pass it to `BillsText.labelSaved`). Not optimistic.
+  - `remove(typeId, month)` → `BillRemoval` (Undo only if `canUndo`), `undoRemove(removal)`. Optimistic.
+  - These four writes take a `pending` card's id too: they wait for its add and go out with the real id (a remove shows at
+    once). If the add fails they return its error, and a sign-out ends the wait; neither sends anything. `setAmount` doesn't
+    wait, so `BillCard.actions` hides the amount until then.
+  - `hideSuggestions(month, key?)` (null: all) → `HiddenBillSuggestions`; `restoreSuggestions(hidden?)` is its Undo, or (null)
+    "Show suggestions". Optimistic, except the latter: only the server knows what was hidden.
+  - `setAmount`, `removeAmount`, `setBalanceBefore`: as before, shown when saved.
+  - `markWalkthroughSeen()`: `Me.seenGuides` has "bills" at once; a failed save is sent once more after the next month loads.
+  - After any change to cards, labels or suggestions, saved or failed, the loaded months refetch once. **Don't call `refresh`
+    after them.** Errors are `.message`.
+  Display (`BillsDisplay.kt`): `amountText`, `accessibilityText`, `BillHistory.stats()` (the server's average/high/low;
+  `List<BillPoint>.stats()` works them out: over months above $0, average rounded down to the cent), `payeeChanges()`,
+  `BillPoint.caption()`, `subtitle` (payee, "From last month", "Not posted yet", "No label yet", "Nothing posted"). Setup:
+  `suggestedLabelName` (cut at 40), `BillMonth.labelChoices(typeId, cardName, labels)` (the Create / Use button and the label
+  list), `billNameInput`, `BillCard.actions(locked)`, `billsCanAdd(locked)`, `billsWalkthroughDue(month, me, sheetOpen)`,
+  `BillSuggestion.icon` (a `BillIcon` each app draws; null for an unknown key),
+  `BillsText` (snackbars and month strings; `labelSaved(card, justAdded, created)` picks the label snackbar); the chart's `cardDividers()` (indexes with a line after them),
+  `spokenCaption(index, cardName)`, `earlierCardsLine()`, `BillHistory.continuesLine(cardName)`, `hasAmounts`. The web's copy is
+  checked by `web/test/golden/bills-setup.json` (from phase B4).
+  Withholding is set by hand (`setAmount`) and never from
   a label: a month without any withholding entries shows the latest earlier month's set (`carried`), and setting one saves
   that month's whole set. `setBalanceBefore(month, money?)` is the person's own snapshot; the math (`left`) needs it.
   The sheet's history is imported once with `backend/dev/import-bills.py`.
+  Fakes: `FakeBillsRepository` is the real repository over `FakeBillsServer`, which follows the server's rules.
+  `FakeBackend.billsServer` is the imported November (`FakeBills.sample()`); set `FakeBillsServer()` before first use for a first
+  visit, or build one from `FakeBillCard`s. `gate` holds changes under way, `calls` lists requests, and
+  `FakeBackend.setSeenGuides(emptyList())` makes the walkthrough due.
   **The server's rules** (design/bills-setup/plan.md §2; the cases are in `web/test/golden/bills-rules.json`, written by the
   backend's `BillsRulesGoldenTest` with `./gradlew :backend:billsRulesGolden`; the fakes follow them):
   - *A card shows* from the month it was added until the month it was removed from (`BillCardDto.endMonth`, the first month
@@ -466,7 +497,6 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
     `card_removed`, `undo_name_taken`, `undo_label_taken`, `undo_changed`. `duplicate_name` stays `DuplicateName`.
   - `MeResponse.seenGuides` (null from an older server: show no walkthrough) and `PUT /v1/me/guides/bills` are the person's
     own; cards, labels and hidden suggestions are the household's. Both roles can do everything in Bills.
-  Not in the shared models or `BillsRepository` yet (phase B1b): only the DTOs and error codes are.
 
 - Family (`model/Family.kt`): `Family(role, owner: FamilyPerson(id, name, email, isYou), members: List<FamilyMember(id, name,
   email, joinedAt, isYou)> /*oldest first*/, invites: List<FamilyInvite(id, email, expiresAt)> /*pending; empty for a member*/)`

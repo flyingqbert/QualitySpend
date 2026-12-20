@@ -12,7 +12,9 @@ import com.qualityspend.shared.model.SpendingMonth
 import com.qualityspend.shared.model.SpendingYear
 import com.qualityspend.shared.model.Transaction
 import com.qualityspend.shared.repo.AppClock
+import com.qualityspend.shared.repo.BillsRepository
 import com.qualityspend.shared.repo.BudgetsRepository
+import com.qualityspend.shared.repo.CacheCoordinator
 import com.qualityspend.shared.repo.CategoriesRepository
 import com.qualityspend.shared.repo.ConnectionsRepository
 import com.qualityspend.shared.repo.FamilyRepository
@@ -25,6 +27,7 @@ import com.qualityspend.shared.repo.OverviewRepository
 import com.qualityspend.shared.repo.RetirementRepository
 import com.qualityspend.shared.repo.RulesRepository
 import com.qualityspend.shared.model.Retirement
+import com.qualityspend.shared.repo.SeenGuides
 import com.qualityspend.shared.repo.SessionRepository
 import com.qualityspend.shared.repo.TransactionFilter
 import com.qualityspend.shared.repo.TransactionsRepository
@@ -56,6 +59,11 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
      * a second edit while the first is in flight.
      */
     var planSaveGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+    /**
+     * Bills' server: the imported November ([FakeBills.sample]). Replace it before first use: `FakeBillsServer()` is a
+     * household's first visit, with suggestions and no cards.
+     */
+    var billsServer: FakeBillsServer = FakeBills.sample()
     private var nextId = 1
 
     internal val txns = MutableStateFlow(data.transactions)
@@ -179,6 +187,14 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
     val rulesRepo: RulesRepository = FakeRulesRepository(this)
     val budgets: BudgetsRepository = FakeBudgetsRepository(this)
     val overview: OverviewRepository = FakeOverviewRepository(this)
+    val bills: BillsRepository by lazy {
+        billsServer.otherLabels = { labels.value }
+        billsServer.onLabelMade = { l -> labels.update { (it + l).sortedBy { x -> x.name.lowercase() } } }
+        val caches = CacheCoordinator()
+        val guides = SeenGuides(caches)
+        guides.onSeen { meState.update { l -> l.copy(value = l.value?.let(guides::applyTo)) } }
+        FakeBillsRepository(this, guides, caches)
+    }
     val goals: GoalsRepository = FakeGoalsRepository(this)
     val retirement: RetirementRepository = FakeRetirementRepository(this)
     val family: FamilyRepository = FakeFamilyRepository(this)
@@ -206,6 +222,9 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
         familyState.value = Loadable(f)
         meState.value = Loadable(meFor(f))
     }
+
+    /** The guides `me` has seen: an empty list opens Bills' walkthrough, null (as here at first) never does. */
+    fun setSeenGuides(guides: List<String>?) { meState.update { l -> l.copy(value = l.value?.copy(seenGuides = guides)) } }
 
     internal fun meFor(f: Family): Me {
         val you = f.members.firstOrNull { it.isYou }

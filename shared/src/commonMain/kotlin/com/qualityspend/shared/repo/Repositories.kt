@@ -6,7 +6,15 @@ import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.ApplyResult
+import com.qualityspend.shared.model.AddedBillCard
+import com.qualityspend.shared.model.BillCard
+import com.qualityspend.shared.model.BillHistory
+import com.qualityspend.shared.model.BillKind
+import com.qualityspend.shared.model.BillMonth
+import com.qualityspend.shared.model.BillRemoval
 import com.qualityspend.shared.model.BudgetMonth
+import com.qualityspend.shared.model.HiddenBillSuggestions
+import com.qualityspend.shared.model.NewBillCard
 import com.qualityspend.shared.model.Category
 import com.qualityspend.shared.model.Connection
 import com.qualityspend.shared.model.Device
@@ -338,22 +346,58 @@ interface GoalsRepository {
 }
 
 /**
- * Budgets › Bills: the monthly bill sheet as cards. A month's card amounts come from the imported sheet or, from then
- * on, the month's transactions carrying each card's label. Months are cached and reload after edits elsewhere.
+ * Budgets › Bills: the household's bill cards, month by month. Months are cached and reload after edits elsewhere.
+ *
+ * Adding a suggestion, removing a card and hiding suggestions show at once, also over a refetch that lands meanwhile, and
+ * go back if the server says no. Everything else shows when it's saved. After any change to the cards, labels or
+ * suggestions, saved or not, the loaded months refetch once. Methods taking a `month` want the month on screen.
  */
 interface BillsRepository {
-    fun month(month: kotlinx.datetime.YearMonth): StateFlow<Loadable<com.qualityspend.shared.model.BillMonth>>
-    suspend fun refresh(month: kotlinx.datetime.YearMonth): ApiResult<com.qualityspend.shared.model.BillMonth>
+    fun month(month: YearMonth): StateFlow<Loadable<BillMonth>>
+    suspend fun refresh(month: YearMonth): ApiResult<BillMonth>
     /** The 12 months up to [month] for one card (oldest first) and the server's average / high / low. Not cached. */
-    suspend fun history(typeId: String, month: kotlinx.datetime.YearMonth): ApiResult<com.qualityspend.shared.model.BillHistory>
-    /** Ties a bill card to a label (null clears it); its transactions fill months without an entry. */
-    suspend fun setLabel(typeId: String, labelId: String?): ApiResult<Unit>
+    suspend fun history(typeId: String, month: YearMonth): ApiResult<BillHistory>
+
+    /**
+     * A card to [add] from [month] on. [amount]: withholding only (required). [suggestionKey]: the suggestion it's from,
+     * which shows it at once. After an add that got no answer, the same card again reuses its `createId`, so it can't be
+     * added twice.
+     */
+    fun newCard(month: YearMonth, kind: BillKind, name: String, amount: Money? = null, suggestionKey: String? = null): NewBillCard
+    /** Adds [card]; a request that gets no answer is sent once more. A name that's taken is an error about the "name" field. */
+    suspend fun add(card: NewBillCard): ApiResult<AddedBillCard>
+
+    // rename, setLabel, createLabel and remove take a pending card's id too: they wait for its add and go out with the
+    // real id. If the add fails they return its error, and a sign-out ends the wait; neither sends anything.
+
+    /** Renames a card, in every month. Its label keeps its name. */
+    suspend fun rename(typeId: String, name: String, month: YearMonth): ApiResult<BillCard>
+    /** Ties a bill card to a label (null clears it). The card's `labelFrom` says from when the label counts. */
+    suspend fun setLabel(typeId: String, labelId: String?, month: YearMonth): ApiResult<BillCard>
+    /** Makes the label called [name] (or uses the one there is) and ties the card to it, in one step. */
+    suspend fun createLabel(typeId: String, name: String, month: YearMonth): ApiResult<BillCard>
+    /** Takes a card off the screen from [month] on; earlier months keep it. */
+    suspend fun remove(typeId: String, month: YearMonth): ApiResult<BillRemoval>
+    /** Undo of a [remove]: the card is back as it was, or an error says what changed since. */
+    suspend fun undoRemove(removal: BillRemoval): ApiResult<Unit>
+
+    /** Hides one suggestion for the household, or all of them (null). [month]: whose suggestions are on screen. */
+    suspend fun hideSuggestions(month: YearMonth, key: String?): ApiResult<HiddenBillSuggestions>
+    /** Undo of a [hideSuggestions], or every hidden suggestion (null: "Show suggestions"). */
+    suspend fun restoreSuggestions(hidden: HiddenBillSuggestions?): ApiResult<Unit>
+
     /** One card's amount for [month] (withholding: saves the month's whole set, so the next month carries from it). */
-    suspend fun setAmount(typeId: String, month: kotlinx.datetime.YearMonth, amount: com.qualityspend.shared.model.Money): ApiResult<com.qualityspend.shared.model.BillMonth>
+    suspend fun setAmount(typeId: String, month: YearMonth, amount: Money): ApiResult<BillMonth>
     /** Removes a bill amount typed in for [month] (the card shows "—" again). */
-    suspend fun removeAmount(typeId: String, month: kotlinx.datetime.YearMonth): ApiResult<com.qualityspend.shared.model.BillMonth>
+    suspend fun removeAmount(typeId: String, month: YearMonth): ApiResult<BillMonth>
     /** The month's "Balance before" (null clears it and hides the month's math). */
-    suspend fun setBalanceBefore(month: kotlinx.datetime.YearMonth, balance: com.qualityspend.shared.model.Money?): ApiResult<com.qualityspend.shared.model.BillMonth>
+    suspend fun setBalanceBefore(month: YearMonth, balance: Money?): ApiResult<BillMonth>
+
+    /**
+     * The walkthrough was closed: `Me.seenGuides` has it at once. A save that fails is tried once more after the next
+     * month loads; show no error.
+     */
+    suspend fun markWalkthroughSeen(): ApiResult<Unit>
 }
 
 

@@ -29,7 +29,7 @@ fun fakeSharedModule(backend: FakeBackend = FakeBackend()): Module = module {
     single<LabelsRepository> { backend.labelsRepo }
     single<RulesRepository> { backend.rulesRepo }
     single<BudgetsRepository> { backend.budgets }
-    single<BillsRepository> { FakeBillsRepository { backend.takeFailure() } }
+    single<BillsRepository> { backend.bills }
     single<OverviewRepository> { backend.overview }
     single<GoalsRepository> { backend.goals }
     single<RetirementRepository> { backend.retirement }

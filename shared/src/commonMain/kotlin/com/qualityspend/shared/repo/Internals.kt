@@ -4,6 +4,7 @@ import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.model.Category
+import com.qualityspend.shared.model.Me
 import com.qualityspend.shared.model.Transaction
 import kotlin.concurrent.Volatile
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +36,27 @@ internal class CacheCoordinator {
         generation++
         clearListeners.toList().forEach { it() }
     }
+}
+
+/**
+ * Guides this person closed since `me` loaded: seen here at once, whatever the server's copy says until the save lands
+ * (or fails: then the guide stays closed for this session).
+ */
+internal class SeenGuides(coordinator: CacheCoordinator) {
+    private val here = MutableStateFlow<Set<String>>(emptySet())
+    private val listeners = mutableListOf<() -> Unit>()
+
+    init { coordinator.onClear { here.value = emptySet() } }
+
+    fun onSeen(listener: () -> Unit) { listeners += listener }
+
+    fun add(guide: String) {
+        here.update { it + guide }
+        listeners.toList().forEach { it() }
+    }
+
+    /** [me] with them. An older server's null stays null. */
+    fun applyTo(me: Me): Me = me.seenGuides?.let { seen -> me.copy(seenGuides = (seen + here.value).distinct()) } ?: me
 }
 
 internal data class TxnChange(val before: Transaction?, val after: Transaction?)

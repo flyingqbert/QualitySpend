@@ -1,0 +1,1713 @@
+{
+  "cards": [
+    {
+      "card": {
+        "typeId": "phone",
+        "name": "Phone",
+        "kind": "bill",
+        "amountCents": 100,
+        "payee": null,
+        "paid": true,
+        "source": "label",
+        "labelId": "l-phone",
+        "labelName": "Bill: Phone",
+        "endMonth": null,
+        "labelFrom": null
+      },
+      "subtitle": null,
+      "accessibilityText": "Phone, $1.00, paid",
+      "until": null,
+      "open": {
+        "amount": false,
+        "nameAndLabel": true,
+        "remove": true
+      },
+      "locked": {
+        "amount": false,
+        "nameAndLabel": true,
+        "remove": false
+      },
+      "removeHelp": "Earlier months stay. Charges from December 2026 on won't count here.",
+      "labelSaved": [
+        {
+          "justAdded": true,
+          "created": true,
+          "text": "Phone added. Now put \"Bill: Phone\" on its transactions."
+        },
+        {
+          "justAdded": true,
+          "created": false,
+          "text": "Phone now fills in from \"Bill: Phone\"."
+        },
+        {
+          "justAdded": false,
+          "created": true,
+          "text": "Phone now fills in from \"Bill: Phone\"."
+        },
+        {
+          "justAdded": false,
+          "created": false,
+          "text": "Phone now fills in from \"Bill: Phone\"."
+        }
+      ]
+    },
+    {
+      "card": {
+        "typeId": "tv",
+        "name": "TV",
+        "kind": "bill",
+        "amountCents": null,
+        "payee": null,
+        "paid": false,
+        "source": null,
+        "labelId": null,
+        "labelName": null,
+        "endMonth": null,
+        "labelFrom": null
+      },
+      "subtitle": "No label yet",
+      "accessibilityText": "TV, No label yet, no amount this month",
+      "until": null,
+      "open": {
+        "amount": true,
+        "nameAndLabel": true,
+        "remove": true
+      },
+      "locked": {
+        "amount": false,
+        "nameAndLabel": true,
+        "remove": false
+      },
+      "removeHelp": "Earlier months stay. Charges from December 2026 on won't count here.",
+      "labelSaved": [
+        {
+          "justAdded": true,
+          "created": true,
+          "text": null
+        },
+        {
+          "justAdded": true,
+          "created": false,
+          "text": null
+        },
+        {
+          "justAdded": false,
+          "created": true,
+          "text": null
+        },
+        {
+          "justAdded": false,
+          "created": false,
+          "text": null
+        }
+      ]
+    },
+    {
+      "card": {
+        "typeId": "tv",
+        "name": "TV",
+        "kind": "bill",
+        "amountCents": null,
+        "payee": null,
+        "paid": false,
+        "source": null,
+        "labelId": "l-cable",
+        "labelName": "Bill: Cable",
+        "endMonth": null,
+        "labelFrom": "2026-12"
+      },
+      "subtitle": "Nothing posted",
+      "accessibilityText": "TV, Nothing posted, no amount this month",
+      "until": null,
+      "open": {
+        "amount": true,
+        "nameAndLabel": true,
+        "remove": true
+      },
+      "locked": {
+        "amount": false,
+        "nameAndLabel": true,
+        "remove": false
+      },
+      "removeHelp": "Earlier months stay. Charges from December 2026 on won't count here.",
+      "labelSaved": [
+        {
+          "justAdded": true,
+          "created": true,
+          "text": "TV added. Now put \"Bill: Cable\" on its transactions."
+        },
+        {
+          "justAdded": true,
+          "created": false,
+          "text": "TV fills in from \"Bill: Cable\", starting December 2026."
+        },
+        {
+          "justAdded": false,
+          "created": true,
+          "text": "TV fills in from \"Bill: Cable\", starting December 2026."
+        },
+        {
+          "justAdded": false,
+          "created": false,
+          "text": "TV fills in from \"Bill: Cable\", starting December 2026."
+        }
+      ]
+    },
+    {
+      "card": {
+        "typeId": "tv",
+        "name": "TV",
+        "kind": "bill",
+        "amountCents": 200,
+        "payee": null,
+        "paid": false,
+        "source": "manual",
+        "labelId": null,
+        "labelName": null,
+        "endMonth": null,
+        "labelFrom": null
+      },
+      "subtitle": "Not posted yet",
+      "accessibilityText": "TV, Not posted yet, $2.00",
+      "until": null,
+      "open": {
+        "amount": true,
+        "nameAndLabel": true,
+        "remove": true
+      },
+      "locked": {
+        "amount": false,
+        "nameAndLabel": true,
+        "remove": false
+      },
+      "removeHelp": "Earlier months stay. Charges from December 2026 on won't count here.",
+      "labelSaved": [
+        {
+          "justAdded": true,
+          "created": true,
+          "text": null
+        },
+        {
+          "justAdded": true,
+          "created": false,
+          "text": null
+        },
+        {
+          "justAdded": false,
+          "created": true,
+          "text": null
+        },
+        {
+          "justAdded": false,
+          "created": false,
+          "text": null
+        }
+      ]
+    },
+    {
+      "card": {
+        "typeId": "gas",
+        "name": "Gas",
+        "kind": "bill",
+        "amountCents": null,
+        "payee": null,
+        "paid": false,
+        "source": null,
+        "labelId": null,
+        "labelName": null,
+        "endMonth": "2027-01",
+        "labelFrom": null
+      },
+      "subtitle": "No label yet",
+      "accessibilityText": "Gas, No label yet, no amount this month",
+      "until": "On your bills until January 2027",
+      "open": {
+        "amount": true,
+        "nameAndLabel": false,
+        "remove": false
+      },
+      "locked": {
+        "amount": false,
+        "nameAndLabel": false,
+        "remove": false
+      },
+      "removeHelp": "Earlier months stay. Charges from December 2026 on won't count here.",
+      "labelSaved": [
+        {
+          "justAdded": true,
+          "created": true,
+          "text": null
+        },
+        {
+          "justAdded": true,
+          "created": false,
+          "text": null
+        },
+        {
+          "justAdded": false,
+          "created": true,
+          "text": null
+        },
+        {
+          "justAdded": false,
+          "created": false,
+          "text": null
+        }
+      ]
+    },
+    {
+      "card": {
+        "typeId": "mortgage",
+        "name": "Mortgage",
+        "kind": "withholding",
+        "amountCents": null,
+        "payee": null,
+        "paid": false,
+        "source": null,
+        "labelId": null,
+        "labelName": null,
+        "endMonth": null,
+        "labelFrom": null
+      },
+      "subtitle": null,
+      "accessibilityText": "Mortgage, no amount this month",
+      "until": null,
+      "open": {
+        "amount": true,
+        "nameAndLabel": true,
+        "remove": true
+      },
+      "locked": {
+        "amount": false,
+        "nameAndLabel": true,
+        "remove": false
+      },
+      "removeHelp": "Earlier months stay.",
+      "labelSaved": [
+        {
+          "justAdded": true,
+          "created": true,
+          "text": null
+        },
+        {
+          "justAdded": true,
+          "created": false,
+          "text": null
+        },
+        {
+          "justAdded": false,
+          "created": true,
+          "text": null
+        },
+        {
+          "justAdded": false,
+          "created": false,
+          "text": null
+        }
+      ]
+    }
+  ],
+  "labelNames": [
+    {
+      "cardName": "Electricity",
+      "label": "Bill: Electricity"
+    },
+    {
+      "cardName": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "label": "Bill: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "cardName": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "label": "Bill: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "cardName": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y",
+      "label": "Bill: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "cardName": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx💡",
+      "label": "Bill: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+  ],
+  "nameInputs": [
+    {
+      "text": "  Lawn   care ",
+      "name": "Lawn care"
+    },
+    {
+      "text": "  ",
+      "name": null
+    },
+    {
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "name": null
+    }
+  ],
+  "labelChoices": {
+    "bills": {
+      "month": "2026-12",
+      "cards": [
+        {
+          "typeId": "phone",
+          "name": "Phone",
+          "kind": "bill",
+          "amountCents": 100,
+          "payee": null,
+          "paid": true,
+          "source": "label",
+          "labelId": "l-phone",
+          "labelName": "Bill: Phone",
+          "endMonth": null,
+          "labelFrom": null
+        },
+        {
+          "typeId": "tv",
+          "name": "TV",
+          "kind": "bill",
+          "amountCents": null,
+          "payee": null,
+          "paid": false,
+          "source": null,
+          "labelId": null,
+          "labelName": null,
+          "endMonth": null,
+          "labelFrom": null
+        }
+      ],
+      "balanceBeforeCents": null,
+      "billsTotalCents": null,
+      "withholdingTotalCents": null,
+      "leftCents": null,
+      "suggestions": [],
+      "canRestoreSuggestions": false,
+      "labelUse": [
+        {
+          "labelId": "l-phone",
+          "typeId": "phone",
+          "cardName": "Phone",
+          "inUse": true
+        },
+        {
+          "labelId": "l-cable",
+          "typeId": "cable",
+          "cardName": "Cable",
+          "inUse": false
+        }
+      ]
+    },
+    "labels": [
+      {
+        "id": "l-cable",
+        "name": "Bill: Cable"
+      },
+      {
+        "id": "l-phone",
+        "name": "Bill: Phone"
+      },
+      {
+        "id": "l-water",
+        "name": "bill: water"
+      },
+      {
+        "id": "l-kids",
+        "name": "Kids"
+      }
+    ],
+    "cases": [
+      {
+        "typeId": "tv",
+        "cardName": "TV",
+        "suggested": {
+          "name": "Bill: TV",
+          "labelId": null,
+          "button": "Create \"Bill: TV\"",
+          "helper": null
+        },
+        "options": [
+          {
+            "labelId": "l-cable",
+            "name": "Bill: Cable",
+            "subtitle": "From your old Cable card. TV's chart will show its past amounts.",
+            "inUse": false,
+            "current": false,
+            "accessibilityText": "Bill: Cable, From your old Cable card. TV's chart will show its past amounts."
+          },
+          {
+            "labelId": "l-phone",
+            "name": "Bill: Phone",
+            "subtitle": "Fills in Phone",
+            "inUse": true,
+            "current": false,
+            "accessibilityText": "Bill: Phone, in use, fills in Phone"
+          },
+          {
+            "labelId": "l-water",
+            "name": "bill: water",
+            "subtitle": null,
+            "inUse": false,
+            "current": false,
+            "accessibilityText": "bill: water"
+          },
+          {
+            "labelId": "l-kids",
+            "name": "Kids",
+            "subtitle": null,
+            "inUse": false,
+            "current": false,
+            "accessibilityText": "Kids"
+          }
+        ]
+      },
+      {
+        "typeId": "tv",
+        "cardName": "Cable",
+        "suggested": {
+          "name": "Bill: Cable",
+          "labelId": "l-cable",
+          "button": "Use \"Bill: Cable\"",
+          "helper": "From your old Cable card. Cable's chart will show its past amounts."
+        },
+        "options": [
+          {
+            "labelId": "l-cable",
+            "name": "Bill: Cable",
+            "subtitle": "From your old Cable card. Cable's chart will show its past amounts.",
+            "inUse": false,
+            "current": false,
+            "accessibilityText": "Bill: Cable, From your old Cable card. Cable's chart will show its past amounts."
+          },
+          {
+            "labelId": "l-phone",
+            "name": "Bill: Phone",
+            "subtitle": "Fills in Phone",
+            "inUse": true,
+            "current": false,
+            "accessibilityText": "Bill: Phone, in use, fills in Phone"
+          },
+          {
+            "labelId": "l-water",
+            "name": "bill: water",
+            "subtitle": null,
+            "inUse": false,
+            "current": false,
+            "accessibilityText": "bill: water"
+          },
+          {
+            "labelId": "l-kids",
+            "name": "Kids",
+            "subtitle": null,
+            "inUse": false,
+            "current": false,
+            "accessibilityText": "Kids"
+          }
+        ]
+      },
+      {
+        "typeId": "tv",
+        "cardName": "Phone",
+        "suggested": null,
+        "options": [
+          {
+            "labelId": "l-cable",
+            "name": "Bill: Cable",
+            "subtitle": "From your old Cable card. Phone's chart will show its past amounts.",
+            "inUse": false,
+            "current": false,
+            "accessibilityText": "Bill: Cable, From your old Cable card. Phone's chart will show its past amounts."
+          },
+          {
+            "labelId": "l-phone",
+            "name": "Bill: Phone",
+            "subtitle": "Fills in Phone",
+            "inUse": true,
+            "current": false,
+            "accessibilityText": "Bill: Phone, in use, fills in Phone"
+          },
+          {
+            "labelId": "l-water",
+            "name": "bill: water",
+            "subtitle": null,
+            "inUse": false,
+            "current": false,
+            "accessibilityText": "bill: water"
+          },
+          {
+            "labelId": "l-kids",
+            "name": "Kids",
+            "subtitle": null,
+            "inUse": false,
+            "current": false,
+            "accessibilityText": "Kids"
+          }
+        ]
+      },
+      {
+        "typeId": "tv",
+        "cardName": "Water",
+        "suggested": {
+          "name": "bill: water",
+          "labelId": "l-water",
+          "button": "Use \"bill: water\"",
+          "helper": "You already have this label."
+        },
+        "options": [
+          {
+            "labelId": "l-cable",
+            "name": "Bill: Cable",
+            "subtitle": "From your old Cable card. Water's chart will show its past amounts.",
+            "inUse": false,
+            "current": false,
+            "accessibilityText": "Bill: Cable, From your old Cable card. Water's chart will show its past amounts."
+          },
+          {
+            "labelId": "l-phone",
+            "name": "Bill: Phone",
+            "subtitle": "Fills in Phone",
+            "inUse": true,
+            "current": false,
+            "accessibilityText": "Bill: Phone, in use, fills in Phone"
+          },
+          {
+            "labelId": "l-water",
+            "name": "bill: water",
+            "subtitle": null,
+            "inUse": false,
+            "current": false,
+            "accessibilityText": "bill: water"
+          },
+          {
+            "labelId": "l-kids",
+            "name": "Kids",
+            "subtitle": null,
+            "inUse": false,
+            "current": false,
+            "accessibilityText": "Kids"
+          }
+        ]
+      },
+      {
+        "typeId": "phone",
+        "cardName": "Phone",
+        "suggested": null,
+        "options": [
+          {
+            "labelId": "l-cable",
+            "name": "Bill: Cable",
+            "subtitle": "From your old Cable card. Phone's chart will show its past amounts.",
+            "inUse": false,
+            "current": false,
+            "accessibilityText": "Bill: Cable, From your old Cable card. Phone's chart will show its past amounts."
+          },
+          {
+            "labelId": "l-phone",
+            "name": "Bill: Phone",
+            "subtitle": null,
+            "inUse": false,
+            "current": true,
+            "accessibilityText": "Bill: Phone"
+          },
+          {
+            "labelId": "l-water",
+            "name": "bill: water",
+            "subtitle": null,
+            "inUse": false,
+            "current": false,
+            "accessibilityText": "bill: water"
+          },
+          {
+            "labelId": "l-kids",
+            "name": "Kids",
+            "subtitle": null,
+            "inUse": false,
+            "current": false,
+            "accessibilityText": "Kids"
+          }
+        ]
+      }
+    ]
+  },
+  "charts": [
+    {
+      "name": "own months only",
+      "cardName": "TV",
+      "chart": {
+        "points": [
+          {
+            "month": "2026-01",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-02",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-03",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-04",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-06",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-07",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": 8900,
+            "payee": "Metro Media",
+            "cardName": null
+          },
+          {
+            "month": "2026-11",
+            "amountCents": 8900,
+            "payee": "Metro Media",
+            "cardName": null
+          },
+          {
+            "month": "2026-12",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          }
+        ],
+        "averageCents": 8900,
+        "highCents": 8900,
+        "lowCents": 8900,
+        "continuesOn": null
+      },
+      "hasAmounts": true,
+      "captions": [
+        "Jan 2026 · no amount",
+        "Feb 2026 · no amount",
+        "Mar 2026 · no amount",
+        "Apr 2026 · no amount",
+        "May 2026 · no amount",
+        "Jun 2026 · no amount",
+        "Jul 2026 · no amount",
+        "Aug 2026 · no amount",
+        "Sep 2026 · no amount",
+        "Oct 2026 · $89.00 · Metro Media",
+        "Nov 2026 · $89.00 · Metro Media",
+        "Dec 2026 · no amount"
+      ],
+      "spoken": [
+        "Jan 2026, no amount",
+        "Feb 2026, no amount",
+        "Mar 2026, no amount",
+        "Apr 2026, no amount",
+        "May 2026, no amount",
+        "Jun 2026, no amount",
+        "Jul 2026, no amount",
+        "Aug 2026, no amount",
+        "Sep 2026, no amount",
+        "Oct 2026, $89.00, Metro Media",
+        "Nov 2026, $89.00, Metro Media",
+        "Dec 2026, no amount"
+      ],
+      "dividersAfter": [],
+      "earlierCardsLine": null,
+      "continuesLine": null
+    },
+    {
+      "name": "one old card",
+      "cardName": "TV",
+      "chart": {
+        "points": [
+          {
+            "month": "2026-01",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-02",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-03",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-04",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-06",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-07",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": 8900,
+            "payee": "Metro Media",
+            "cardName": "Cable"
+          },
+          {
+            "month": "2026-11",
+            "amountCents": 8900,
+            "payee": "Metro Media",
+            "cardName": "Cable"
+          },
+          {
+            "month": "2026-12",
+            "amountCents": 8900,
+            "payee": "Metro Media",
+            "cardName": null
+          }
+        ],
+        "averageCents": 8900,
+        "highCents": 8900,
+        "lowCents": 8900,
+        "continuesOn": null
+      },
+      "hasAmounts": true,
+      "captions": [
+        "Jan 2026 · no amount",
+        "Feb 2026 · no amount",
+        "Mar 2026 · no amount",
+        "Apr 2026 · no amount",
+        "May 2026 · no amount",
+        "Jun 2026 · no amount",
+        "Jul 2026 · no amount",
+        "Aug 2026 · no amount",
+        "Sep 2026 · no amount",
+        "Oct 2026 · $89.00 · Metro Media · Cable card",
+        "Nov 2026 · $89.00 · Metro Media · Cable card",
+        "Dec 2026 · $89.00 · Metro Media"
+      ],
+      "spoken": [
+        "Jan 2026, no amount",
+        "Feb 2026, no amount",
+        "Mar 2026, no amount",
+        "Apr 2026, no amount",
+        "May 2026, no amount",
+        "Jun 2026, no amount",
+        "Jul 2026, no amount",
+        "Aug 2026, no amount",
+        "Sep 2026, no amount",
+        "Oct 2026, $89.00, Metro Media, Cable card",
+        "Nov 2026, $89.00, Metro Media, last month from Cable",
+        "Dec 2026, $89.00, Metro Media"
+      ],
+      "dividersAfter": [
+        10
+      ],
+      "earlierCardsLine": "Includes earlier amounts from Cable.",
+      "continuesLine": null
+    },
+    {
+      "name": "a chain with a gap",
+      "cardName": "TV",
+      "chart": {
+        "points": [
+          {
+            "month": "2026-01",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-02",
+            "amountCents": 8900,
+            "payee": "Metro Media",
+            "cardName": "Dish"
+          },
+          {
+            "month": "2026-03",
+            "amountCents": 8900,
+            "payee": "Metro Media",
+            "cardName": "Dish"
+          },
+          {
+            "month": "2026-04",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": 8900,
+            "payee": "Metro Media",
+            "cardName": "Cable"
+          },
+          {
+            "month": "2026-06",
+            "amountCents": 8900,
+            "payee": "Metro Media",
+            "cardName": "Cable"
+          },
+          {
+            "month": "2026-07",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-11",
+            "amountCents": 8900,
+            "payee": "Metro Media",
+            "cardName": null
+          },
+          {
+            "month": "2026-12",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          }
+        ],
+        "averageCents": 8900,
+        "highCents": 8900,
+        "lowCents": 8900,
+        "continuesOn": null
+      },
+      "hasAmounts": true,
+      "captions": [
+        "Jan 2026 · no amount",
+        "Feb 2026 · $89.00 · Metro Media · Dish card",
+        "Mar 2026 · $89.00 · Metro Media · Dish card",
+        "Apr 2026 · no amount",
+        "May 2026 · $89.00 · Metro Media · Cable card",
+        "Jun 2026 · $89.00 · Metro Media · Cable card",
+        "Jul 2026 · no amount",
+        "Aug 2026 · no amount",
+        "Sep 2026 · no amount",
+        "Oct 2026 · no amount",
+        "Nov 2026 · $89.00 · Metro Media",
+        "Dec 2026 · no amount"
+      ],
+      "spoken": [
+        "Jan 2026, no amount",
+        "Feb 2026, $89.00, Metro Media, Dish card",
+        "Mar 2026, $89.00, Metro Media, last month from Dish",
+        "Apr 2026, no amount",
+        "May 2026, $89.00, Metro Media, Cable card",
+        "Jun 2026, $89.00, Metro Media, last month from Cable",
+        "Jul 2026, no amount",
+        "Aug 2026, no amount",
+        "Sep 2026, no amount",
+        "Oct 2026, no amount",
+        "Nov 2026, $89.00, Metro Media",
+        "Dec 2026, no amount"
+      ],
+      "dividersAfter": [
+        2,
+        5
+      ],
+      "earlierCardsLine": "Includes earlier amounts from Dish and Cable.",
+      "continuesLine": null
+    },
+    {
+      "name": "three old cards",
+      "cardName": "TV",
+      "chart": {
+        "points": [
+          {
+            "month": "2026-01",
+            "amountCents": 8900,
+            "payee": "Metro Media",
+            "cardName": "Dish"
+          },
+          {
+            "month": "2026-02",
+            "amountCents": 8900,
+            "payee": "Metro Media",
+            "cardName": "Satellite"
+          },
+          {
+            "month": "2026-03",
+            "amountCents": 8900,
+            "payee": "Metro Media",
+            "cardName": "Cable"
+          },
+          {
+            "month": "2026-04",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-06",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-07",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-11",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-12",
+            "amountCents": 8900,
+            "payee": "Metro Media",
+            "cardName": null
+          }
+        ],
+        "averageCents": 8900,
+        "highCents": 8900,
+        "lowCents": 8900,
+        "continuesOn": null
+      },
+      "hasAmounts": true,
+      "captions": [
+        "Jan 2026 · $89.00 · Metro Media · Dish card",
+        "Feb 2026 · $89.00 · Metro Media · Satellite card",
+        "Mar 2026 · $89.00 · Metro Media · Cable card",
+        "Apr 2026 · no amount",
+        "May 2026 · no amount",
+        "Jun 2026 · no amount",
+        "Jul 2026 · no amount",
+        "Aug 2026 · no amount",
+        "Sep 2026 · no amount",
+        "Oct 2026 · no amount",
+        "Nov 2026 · no amount",
+        "Dec 2026 · $89.00 · Metro Media"
+      ],
+      "spoken": [
+        "Jan 2026, $89.00, Metro Media, last month from Dish",
+        "Feb 2026, $89.00, Metro Media, last month from Satellite",
+        "Mar 2026, $89.00, Metro Media, last month from Cable",
+        "Apr 2026, no amount",
+        "May 2026, no amount",
+        "Jun 2026, no amount",
+        "Jul 2026, no amount",
+        "Aug 2026, no amount",
+        "Sep 2026, no amount",
+        "Oct 2026, no amount",
+        "Nov 2026, no amount",
+        "Dec 2026, $89.00, Metro Media"
+      ],
+      "dividersAfter": [
+        0,
+        1,
+        2
+      ],
+      "earlierCardsLine": "Includes earlier amounts from Dish, Satellite and Cable.",
+      "continuesLine": null
+    },
+    {
+      "name": "nothing of its own yet",
+      "cardName": "TV",
+      "chart": {
+        "points": [
+          {
+            "month": "2026-01",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-02",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-03",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-04",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-06",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-07",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-11",
+            "amountCents": 8900,
+            "payee": "Metro Media",
+            "cardName": "Cable"
+          },
+          {
+            "month": "2026-12",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          }
+        ],
+        "averageCents": 8900,
+        "highCents": 8900,
+        "lowCents": 8900,
+        "continuesOn": null
+      },
+      "hasAmounts": true,
+      "captions": [
+        "Jan 2026 · no amount",
+        "Feb 2026 · no amount",
+        "Mar 2026 · no amount",
+        "Apr 2026 · no amount",
+        "May 2026 · no amount",
+        "Jun 2026 · no amount",
+        "Jul 2026 · no amount",
+        "Aug 2026 · no amount",
+        "Sep 2026 · no amount",
+        "Oct 2026 · no amount",
+        "Nov 2026 · $89.00 · Metro Media · Cable card",
+        "Dec 2026 · no amount"
+      ],
+      "spoken": [
+        "Jan 2026, no amount",
+        "Feb 2026, no amount",
+        "Mar 2026, no amount",
+        "Apr 2026, no amount",
+        "May 2026, no amount",
+        "Jun 2026, no amount",
+        "Jul 2026, no amount",
+        "Aug 2026, no amount",
+        "Sep 2026, no amount",
+        "Oct 2026, no amount",
+        "Nov 2026, $89.00, Metro Media, last month from Cable",
+        "Dec 2026, no amount"
+      ],
+      "dividersAfter": [
+        10
+      ],
+      "earlierCardsLine": "Includes earlier amounts from Cable.",
+      "continuesLine": null
+    },
+    {
+      "name": "an old card in the last month",
+      "cardName": "TV",
+      "chart": {
+        "points": [
+          {
+            "month": "2026-01",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-02",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-03",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-04",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-06",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-07",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-11",
+            "amountCents": 8900,
+            "payee": "Metro Media",
+            "cardName": "Cable"
+          },
+          {
+            "month": "2026-12",
+            "amountCents": 8900,
+            "payee": "Metro Media",
+            "cardName": "Cable"
+          }
+        ],
+        "averageCents": 8900,
+        "highCents": 8900,
+        "lowCents": 8900,
+        "continuesOn": null
+      },
+      "hasAmounts": true,
+      "captions": [
+        "Jan 2026 · no amount",
+        "Feb 2026 · no amount",
+        "Mar 2026 · no amount",
+        "Apr 2026 · no amount",
+        "May 2026 · no amount",
+        "Jun 2026 · no amount",
+        "Jul 2026 · no amount",
+        "Aug 2026 · no amount",
+        "Sep 2026 · no amount",
+        "Oct 2026 · no amount",
+        "Nov 2026 · $89.00 · Metro Media · Cable card",
+        "Dec 2026 · $89.00 · Metro Media · Cable card"
+      ],
+      "spoken": [
+        "Jan 2026, no amount",
+        "Feb 2026, no amount",
+        "Mar 2026, no amount",
+        "Apr 2026, no amount",
+        "May 2026, no amount",
+        "Jun 2026, no amount",
+        "Jul 2026, no amount",
+        "Aug 2026, no amount",
+        "Sep 2026, no amount",
+        "Oct 2026, no amount",
+        "Nov 2026, $89.00, Metro Media, Cable card",
+        "Dec 2026, $89.00, Metro Media, Cable card"
+      ],
+      "dividersAfter": [],
+      "earlierCardsLine": "Includes earlier amounts from Cable.",
+      "continuesLine": null
+    },
+    {
+      "name": "an old card's chart",
+      "cardName": "TV",
+      "chart": {
+        "points": [
+          {
+            "month": "2026-01",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-02",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-03",
+            "amountCents": 8900,
+            "payee": "Metro Media",
+            "cardName": "Dish"
+          },
+          {
+            "month": "2026-04",
+            "amountCents": 8900,
+            "payee": "Metro Media",
+            "cardName": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-06",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-07",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-11",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-12",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          }
+        ],
+        "averageCents": 8900,
+        "highCents": 8900,
+        "lowCents": 8900,
+        "continuesOn": {
+          "cardName": "Phone",
+          "month": "2026-12"
+        }
+      },
+      "hasAmounts": true,
+      "captions": [
+        "Jan 2026 · no amount",
+        "Feb 2026 · no amount",
+        "Mar 2026 · $89.00 · Metro Media · Dish card",
+        "Apr 2026 · $89.00 · Metro Media",
+        "May 2026 · no amount",
+        "Jun 2026 · no amount",
+        "Jul 2026 · no amount",
+        "Aug 2026 · no amount",
+        "Sep 2026 · no amount",
+        "Oct 2026 · no amount",
+        "Nov 2026 · no amount",
+        "Dec 2026 · no amount"
+      ],
+      "spoken": [
+        "Jan 2026, no amount",
+        "Feb 2026, no amount",
+        "Mar 2026, $89.00, Metro Media, last month from Dish",
+        "Apr 2026, $89.00, Metro Media",
+        "May 2026, no amount",
+        "Jun 2026, no amount",
+        "Jul 2026, no amount",
+        "Aug 2026, no amount",
+        "Sep 2026, no amount",
+        "Oct 2026, no amount",
+        "Nov 2026, no amount",
+        "Dec 2026, no amount"
+      ],
+      "dividersAfter": [
+        2
+      ],
+      "earlierCardsLine": "Includes earlier amounts from Dish.",
+      "continuesLine": "Continues on Phone from December 2026."
+    },
+    {
+      "name": "an old card with the same name",
+      "cardName": "TV",
+      "chart": {
+        "points": [
+          {
+            "month": "2026-01",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-02",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-03",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-04",
+            "amountCents": 8900,
+            "payee": "Metro Media",
+            "cardName": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-06",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-07",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-11",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-12",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          }
+        ],
+        "averageCents": 8900,
+        "highCents": 8900,
+        "lowCents": 8900,
+        "continuesOn": {
+          "cardName": "tv",
+          "month": "2026-12"
+        }
+      },
+      "hasAmounts": true,
+      "captions": [
+        "Jan 2026 · no amount",
+        "Feb 2026 · no amount",
+        "Mar 2026 · no amount",
+        "Apr 2026 · $89.00 · Metro Media",
+        "May 2026 · no amount",
+        "Jun 2026 · no amount",
+        "Jul 2026 · no amount",
+        "Aug 2026 · no amount",
+        "Sep 2026 · no amount",
+        "Oct 2026 · no amount",
+        "Nov 2026 · no amount",
+        "Dec 2026 · no amount"
+      ],
+      "spoken": [
+        "Jan 2026, no amount",
+        "Feb 2026, no amount",
+        "Mar 2026, no amount",
+        "Apr 2026, $89.00, Metro Media",
+        "May 2026, no amount",
+        "Jun 2026, no amount",
+        "Jul 2026, no amount",
+        "Aug 2026, no amount",
+        "Sep 2026, no amount",
+        "Oct 2026, no amount",
+        "Nov 2026, no amount",
+        "Dec 2026, no amount"
+      ],
+      "dividersAfter": [],
+      "earlierCardsLine": null,
+      "continuesLine": "Continues on your new tv card from December 2026."
+    },
+    {
+      "name": "no amounts",
+      "cardName": "TV",
+      "chart": {
+        "points": [
+          {
+            "month": "2026-01",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-02",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-03",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-04",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-05",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-06",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-07",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-08",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-09",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-10",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-11",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          },
+          {
+            "month": "2026-12",
+            "amountCents": null,
+            "payee": null,
+            "cardName": null
+          }
+        ],
+        "averageCents": null,
+        "highCents": null,
+        "lowCents": null,
+        "continuesOn": null
+      },
+      "hasAmounts": false,
+      "captions": [
+        "Jan 2026 · no amount",
+        "Feb 2026 · no amount",
+        "Mar 2026 · no amount",
+        "Apr 2026 · no amount",
+        "May 2026 · no amount",
+        "Jun 2026 · no amount",
+        "Jul 2026 · no amount",
+        "Aug 2026 · no amount",
+        "Sep 2026 · no amount",
+        "Oct 2026 · no amount",
+        "Nov 2026 · no amount",
+        "Dec 2026 · no amount"
+      ],
+      "spoken": [
+        "Jan 2026, no amount",
+        "Feb 2026, no amount",
+        "Mar 2026, no amount",
+        "Apr 2026, no amount",
+        "May 2026, no amount",
+        "Jun 2026, no amount",
+        "Jul 2026, no amount",
+        "Aug 2026, no amount",
+        "Sep 2026, no amount",
+        "Oct 2026, no amount",
+        "Nov 2026, no amount",
+        "Dec 2026, no amount"
+      ],
+      "dividersAfter": [],
+      "earlierCardsLine": null,
+      "continuesLine": null
+    }
+  ],
+  "december": {
+    "emptyPastMonth": "No bills in December 2026",
+    "amountField": "Amount for December 2026",
+    "removeTitle": "Remove from December 2026 on",
+    "removed": "Electricity removed from December 2026 on.",
+    "renameTitle": "Rename Electricity",
+    "suggestionSpoken": "Electricity, suggested bill",
+    "suggestionHidden": "TV suggestion hidden.",
+    "allHidden": "Suggestions hidden."
+  },
+  "added": {
+    "new": "Added to your bills",
+    "back": "Back, with its earlier months",
+    "something else": "Added to your bills"
+  }
+}
