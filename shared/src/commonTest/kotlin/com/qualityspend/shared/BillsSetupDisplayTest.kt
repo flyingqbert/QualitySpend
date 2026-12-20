@@ -3,6 +3,8 @@ package com.qualityspend.shared
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.display.BillIcon
+import com.qualityspend.shared.display.BillsGuideExample
+import com.qualityspend.shared.display.BillsHint
 import com.qualityspend.shared.display.BillsText
 import com.qualityspend.shared.display.accessibilityText
 import com.qualityspend.shared.display.actions
@@ -84,9 +86,9 @@ class BillsSetupDisplayTest {
         val tv = month.labelChoices("tv", "TV", listOf(phone, cable, kids))
         assertEquals("Create \"Bill: TV\"", tv.suggested!!.button)
         assertNull(tv.suggested.labelId)
-        assertEquals(listOf("Fills in Phone", "From your old Cable card. TV's chart will show its past amounts.", null), tv.options.map { it.subtitle })
-        assertEquals(listOf(true, false, false), tv.options.map { it.inUse })
-        assertEquals("Bill: Phone, in use, fills in Phone", tv.options[0].accessibilityText)
+        assertEquals(listOf("From your old Cable card. TV's chart will show its past amounts.", null, "Fills in Phone"), tv.options.map { it.subtitle })
+        assertEquals(listOf(false, false, true), tv.options.map { it.inUse })
+        assertEquals("Bill: Phone, in use, fills in Phone", tv.options.last().accessibilityText)
         // Its own label: current, not "in use", and nothing to create.
         val own = month.labelChoices("p", "Phone", listOf(phone))
         assertNull(own.suggested)
@@ -96,6 +98,32 @@ class BillsSetupDisplayTest {
         assertEquals(listOf("9", "Use \"bill: tv\"", "You already have this label."), listOf(use.labelId, use.button, use.helper))
         assertEquals("From your old Cable card. Cable's chart will show its past amounts.", month.labelChoices("tv", "Cable", listOf(cable)).suggested!!.helper)
         assertNull(month.labelChoices("tv", "Phone", listOf(phone)).suggested)
+    }
+
+    @Test fun `the label list has the card's own first and the ones in use last`() {
+        val month = BillMonth(
+            dec, listOf(card("TV", label = "TV", id = "tv")), balanceBefore = null,
+            labelUse = listOf("a", "c").map { BillLabelUse(it, "card-$it", "Card $it", inUse = true) } +
+                BillLabelUse("d", "old", "Old", inUse = false) + BillLabelUse("l-TV", "tv", "TV", inUse = true),
+        )
+        val labels = listOf("a", "b", "c", "d", "l-TV", "z").map { Label(it, it) }
+        assertEquals(listOf("l-TV", "b", "d", "z", "a", "c"), month.labelChoices("tv", "TV", labels).options.map { it.labelId })
+        // Each group keeps the order it came in.
+        assertEquals(listOf("l-TV", "z", "d", "b", "c", "a"), month.labelChoices("tv", "TV", labels.reversed()).options.map { it.labelId })
+    }
+
+    @Test fun `the walkthrough's example adds up and shows each state of a card`() {
+        val e = BillsGuideExample
+        assertEquals(listOf("No label yet", "Example Net", "Not posted yet", "Example Net"), listOf(e.added, e.filledIn, e.typed, e.posted).map { it.payee })
+        assertEquals(listOf("—", e.amount, e.amount, "$52.00"), listOf(e.added, e.filledIn, e.typed, e.posted).map { it.amount })
+        assertEquals(listOf(false, true, false, true), listOf(e.added, e.filledIn, e.typed, e.posted).map { it.paid })
+        val (before, bills, withholding, left) = listOf(e.balanceBefore, e.bills, e.withholding, e.left).map { Money.parse(it)!!.cents }
+        assertEquals(left, before - bills - withholding)
+        assertEquals("Bill: Internet", e.label)
+        assertEquals(4, BillsText.guide.size)
+        // Help for later is on the last page only.
+        assertEquals(listOf(true, true, true, false), BillsText.guide.map { it.helper == null })
+        assertEquals(listOf("Bill cards", "Withholding", "Balance before"), BillsHint.entries.map { BillsText.hint(it).title })
     }
 
     @Test fun `snackbars and month strings`() {

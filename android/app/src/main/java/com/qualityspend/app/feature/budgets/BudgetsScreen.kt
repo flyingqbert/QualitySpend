@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,7 +45,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qualityspend.app.R
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import com.qualityspend.app.navigation.LocalSnackbarHostState
 import com.qualityspend.app.core.plaid.rememberPlaidLinkLauncher
 import com.qualityspend.app.feature.common.MessageEffect
 import com.qualityspend.app.feature.goals.GoalSheets
@@ -87,7 +90,12 @@ fun BudgetsRoute(
     val bills by billsVm.state.collectAsStateWithLifecycle()
     // Bills follows the month switcher.
     LaunchedEffect(state.month) { state.month?.let(billsVm::setMonth) }
-    MessageEffect(bills.message, onShown = { billsVm.onAction(BillsAction.MessageShown) })
+    // With a Bills sheet open its messages show over it; the app's host is under the sheet's window.
+    val billsSheetSnackbar = remember { SnackbarHostState() }
+    val billsHost = if (state.view == BudgetsView.Bills && bills.sheetOpen) billsSheetSnackbar else LocalSnackbarHostState.current
+    CompositionLocalProvider(LocalSnackbarHostState provides billsHost) {
+        MessageEffect(bills.message, onShown = { billsVm.onAction(BillsAction.MessageShown) }, onUndo = { billsVm.onAction(BillsAction.Undo(it)) })
+    }
     MessageEffect(state.message, onShown = { vm.onAction(BudgetsAction.MessageShown) })
     MessageEffect(goals.message, onShown = { goalsVm.onAction(GoalsAction.MessageShown) }, onUndo = { goalsVm.onAction(GoalsAction.Undo(it)) })
     MessageEffect(goals.plaidMessage, onShown = { goalsVm.onAction(GoalsAction.PlaidMessageShown) })
@@ -108,7 +116,7 @@ fun BudgetsRoute(
         onBillsAction = billsVm::onAction,
     )
     GoalSheets(goals, goalsVm::onAction)
-    if (state.view == BudgetsView.Bills) BillsSheets(bills, billsVm::onAction)
+    if (state.view == BudgetsView.Bills) BillsSheets(bills, billsVm::onAction, snackbar = billsSheetSnackbar)
 }
 
 /** m-budgets. Stateless. */

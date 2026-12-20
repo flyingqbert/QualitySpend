@@ -7,6 +7,9 @@ import com.qualityspend.shared.api.BillMonthDto
 import com.qualityspend.shared.api.BillPointDto
 import com.qualityspend.shared.api.LabelDto
 import com.qualityspend.shared.api.QualitySpendJson
+import com.qualityspend.shared.display.BillCardModel
+import com.qualityspend.shared.display.BillsGuideExample
+import com.qualityspend.shared.display.BillsHint
 import com.qualityspend.shared.display.BillsText
 import com.qualityspend.shared.display.accessibilityText
 import com.qualityspend.shared.display.actions
@@ -130,6 +133,25 @@ internal object BillsSetupGolden {
         })
         put("added", buildJsonObject {
             listOf("new", "back", "something else").forEach { put(it, BillsText.added(BillAddResult.parse(it))) }
+        })
+
+        put("guide", buildJsonObject {
+            put("title", BillsText.GUIDE_TITLE)
+            put("pages", list(BillsText.guide) { p -> buildJsonObject { put("title", p.title); put("text", p.text); put("helper", p.helper) } })
+            val e = BillsGuideExample
+            fun card(c: BillCardModel) = buildJsonObject { put("name", c.name); put("amount", c.amount); put("subtitle", c.payee); put("paid", c.paid) }
+            put("example", buildJsonObject {
+                put("suggestionKey", e.suggestion.key); put("suggestionName", e.suggestion.name); put("added", card(e.added))
+                put("payee", e.PAYEE); put("category", e.CATEGORY); put("label", e.label); put("amount", e.amount); put("filledIn", card(e.filledIn))
+                put("typedCaption", e.TYPED_CAPTION); put("typed", card(e.typed)); put("postedCaption", e.POSTED_CAPTION); put("posted", card(e.posted))
+                put("balanceBefore", e.balanceBefore); put("bills", e.bills); put("withholding", e.withholding); put("left", e.left)
+            })
+        })
+        put("hints", buildJsonObject {
+            BillsHint.entries.forEach { about ->
+                val h = BillsText.hint(about)
+                put(about.name.lowercase(), buildJsonObject { put("title", h.title); put("paragraphs", list(h.paragraphs) { JsonPrimitive(it) }) })
+            }
         })
     }
 }

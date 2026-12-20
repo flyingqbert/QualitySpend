@@ -459,9 +459,9 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   `List<BillPoint>.stats()` works them out: over months above $0, average rounded down to the cent), `payeeChanges()`,
   `BillPoint.caption()`, `subtitle` (payee, "From last month", "Not posted yet", "No label yet", "Nothing posted"). Setup:
   `suggestedLabelName` (cut at 40), `BillMonth.labelChoices(typeId, cardName, labels)` (the Create / Use button and the label
-  list), `billNameInput`, `BillCard.actions(locked)`, `billsCanAdd(locked)`, `billsWalkthroughDue(month, me, sheetOpen)`,
+  list, sorted: its own, usable, in use), `billNameInput`, `BillCard.actions(locked)`, `billsCanAdd(locked)`, `billsWalkthroughDue(month, me, sheetOpen)`,
   `BillSuggestion.icon` (a `BillIcon` each app draws; null for an unknown key),
-  `BillsText` (snackbars and month strings; `labelSaved(card, justAdded, created)` picks the label snackbar); the chart's `cardDividers()` (indexes with a line after them),
+  `BillsText` (snackbars and month strings; the walkthrough's pages `guide` and the hints' words `hint(BillsHint)`, with `BillsGuideExample` for its pictures; `labelSaved(card, justAdded, created)` picks the label snackbar); the chart's `cardDividers()` (indexes with a line after them),
   `spokenCaption(index, cardName)`, `earlierCardsLine()`, `BillHistory.continuesLine(cardName)`, `hasAmounts`. The web's copy is
   checked by `web/test/golden/bills-setup.json` (from phase B4).
   Withholding is set by hand (`setAmount`) and never from

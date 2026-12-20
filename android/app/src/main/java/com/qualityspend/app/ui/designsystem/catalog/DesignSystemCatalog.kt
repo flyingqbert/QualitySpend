@@ -36,6 +36,7 @@ import com.qualityspend.app.ui.designsystem.components.ConnectionState
 import com.qualityspend.app.ui.designsystem.components.ConnectionStatusText
 import com.qualityspend.app.ui.designsystem.components.CaughtUpState
 import com.qualityspend.app.ui.designsystem.components.EmptyState
+import com.qualityspend.app.ui.designsystem.components.ExampleChip
 import com.qualityspend.app.ui.designsystem.components.ErrorState
 import com.qualityspend.app.ui.designsystem.components.ExampleStateChip
 import com.qualityspend.app.ui.designsystem.components.InlineErrorBanner
@@ -362,6 +363,21 @@ fun CatalogStates() = CatalogPage("States") {
     ErrorState("You're offline. Pull down to try again when you're back online.", onRetry = {})
     InlineErrorBanner("You're offline. Showing what was last synced.", onRetry = {})
     SkeletonList(rows = 2)
+}
+
+/** Setting something up: an empty state with a second action, an option that's taken, and the tag on an example. */
+@Composable
+fun CatalogSetup() = CatalogPage("Setup") {
+    EmptyState(
+        "No bills yet", "Add one to track what you pay each month.",
+        actionLabel = "Add a bill", onAction = {}, secondActionLabel = "Show suggestions", onSecondAction = {},
+    )
+    QsListCard {
+        OptionRow("Bill: Phone", selected = false, onClick = {}, subtitle = "Fills in Phone", enabled = false, trailing = "In use")
+        QsDivider()
+        OptionRow("Kids", selected = false, onClick = {})
+    }
+    ExampleChip("Example")
 }
 
 /**

@@ -138,6 +138,16 @@ fun ExampleStateChip(modifier: Modifier = Modifier) {
     )
 }
 
+/** "Example" on a picture made of the app's own components (the Bills walkthrough), so it isn't taken for real data. */
+@Composable
+fun ExampleChip(text: String, modifier: Modifier = Modifier) {
+    val c = QsTheme.colors
+    StaticChip(
+        text, c.surface, c.muted, c.hairline, ChipBorder.Solid, modifier,
+        height = 22.dp, padding = PaddingValues(horizontal = 10.dp), style = QsTheme.type.captionStrong,
+    )
+}
+
 /** "Suggested" on the rule/bank-suggested option in a picker: neutral, not a selection. */
 @Composable
 fun SuggestedChip(modifier: Modifier = Modifier) {

@@ -269,6 +269,9 @@ fun ExpandableNavigationRow(
  * One option in a pick-one sheet (category picker). Tapping **commits and dismisses**: no Done
  * button (categorize stays ≤ 2 taps). [selected] = accent check + "Selected" state; [suggested] =
  * a neutral "Suggested" chip (the rule/bank pick, shown first), which is not the same as selected.
+ *
+ * [enabled] false: it can't be picked, and [trailing] says why ("In use") next to a lock. Muted at full opacity, so it can
+ * still be read. [accessibilityLabel] replaces what TalkBack reads from the texts.
  */
 @Composable
 fun OptionRow(
@@ -279,26 +282,38 @@ fun OptionRow(
     suggested: Boolean = false,
     subtitle: String? = null,
     icon: ImageVector? = null,
+    enabled: Boolean = true,
+    trailing: String? = null,
+    accessibilityLabel: String? = null,
 ) {
     val c = QsTheme.colors
+    val parts = if (accessibilityLabel != null) Modifier.clearAndSetSemantics {} else Modifier
     val selectedState = stringResource(if (selected) R.string.ds_selected else R.string.ds_not_selected)
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .semantics(mergeDescendants = true) { stateDescription = selectedState }
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                stateDescription = selectedState
+                if (accessibilityLabel != null) contentDescription = accessibilityLabel
+            }
             .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (icon != null) Icon(icon, contentDescription = null, tint = c.accent, modifier = Modifier.size(20.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = if (selected) QsTheme.type.bodyStrong else QsTheme.type.bodyMedium, color = if (icon != null) c.accent else c.ink)
+        Column(Modifier.weight(1f).then(parts)) {
+            Text(
+                title, style = if (selected) QsTheme.type.bodyStrong else QsTheme.type.bodyMedium,
+                color = if (!enabled) c.muted else if (icon != null) c.accent else c.ink,
+            )
             if (subtitle != null) Text(subtitle, style = QsTheme.type.caption, color = c.muted)
         }
         if (suggested) SuggestedChip()
-        Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+        if (!enabled) Icon(QsIcons.Lock, contentDescription = null, tint = c.muted, modifier = Modifier.size(16.dp))
+        if (trailing != null) Text(trailing, style = QsTheme.type.caption, color = c.muted, modifier = parts)
+        if (enabled) Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
             if (selected) Icon(QsIcons.Check, contentDescription = null, tint = c.accent, modifier = Modifier.size(20.dp))
         }
     }

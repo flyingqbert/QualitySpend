@@ -35,7 +35,7 @@ import com.qualityspend.app.ui.designsystem.theme.QsTheme
 
 /**
  * Empty state inside a card ("Nothing to review", "No transactions match").
- * Icon in an accent-soft circle, title, body, optional action.
+ * Icon in an accent-soft circle, title, body, optional action and a quieter second one under it ("Show suggestions").
  */
 @Composable
 fun EmptyState(
@@ -45,6 +45,10 @@ fun EmptyState(
     icon: ImageVector = QsIcons.CheckCircle,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    secondActionLabel: String? = null,
+    onSecondAction: (() -> Unit)? = null,
+    /** For the action's button (a [TalkBackFocus] target). */
+    actionModifier: Modifier = Modifier,
 ) {
     val c = QsTheme.colors
     QsCard(modifier) {
@@ -59,8 +63,9 @@ fun EmptyState(
             Text(title, style = QsTheme.type.bodyStrong, color = c.ink, textAlign = TextAlign.Center)
             Text(body, style = QsTheme.type.caption, color = c.muted, textAlign = TextAlign.Center)
             if (actionLabel != null && onAction != null) {
-                QsSecondaryButton(actionLabel, onAction, emphasis = true, modifier = Modifier.padding(top = 4.dp))
+                QsSecondaryButton(actionLabel, onAction, emphasis = true, modifier = Modifier.padding(top = 4.dp).then(actionModifier))
             }
+            if (secondActionLabel != null && onSecondAction != null) QsTextButton(secondActionLabel, onSecondAction)
         }
     }
 }

@@ -3,23 +3,18 @@
     <string name="budgets_view_bills">Bills</string>
     <string name="bills_section">Bills</string>
     <string name="bills_withholding">Withholding</string>
-    <string name="bills_empty_title">No bills this month</string>
-    <string name="bills_empty_body">Bills show up here from the bill sheet, and from transactions with a bill\'s label.</string>
     <string name="bills_open">Show %1$s for the last 12 months</string>
     <string name="bills_balance_before">Balance before</string>
     <string name="bills_minus_bills">− Bills</string>
     <string name="bills_minus_withholding">− Withholding</string>
     <string name="bills_left">Left</string>
-    <string name="bills_now">Now: %1$s</string>
     <string name="bills_label">Label</string>
     <string name="bills_no_label">None</string>
     <string name="bills_label_for">Label for %1$s</string>
-    <string name="bills_label_help">Posted transactions with this label fill in this card, replacing an amount you typed, in months the bill sheet doesn\'t cover.</string>
     <string name="bills_chart">%1$s, last 12 months</string>
     <string name="bills_average">12-mo average</string>
     <string name="bills_balance_placeholder">Enter this month\'s balance</string>
     <string name="bills_balance_help">Your account balance before this month\'s bills. The math below uses it.</string>
-    <string name="bills_amount_for">Amount for %1$s</string>
     <string name="bills_amount_help">Next month starts from this amount until you change it.</string>
     <string name="bills_amount_error">Enter an amount, like 835.19</string>
     <string name="bills_save">Save</string>
@@ -34,4 +29,40 @@
     <string name="bills_posted_no_label">The transaction has posted, so this card shows its amount. It can\'t be changed here.</string>
     <string name="bills_remove_amount">Remove amount</string>
     <string name="bills_removing">Removing…</string>
+
+    <!-- Setup: suggestions, adding, the card sheet (design/bills-setup/plan.md §5) -->
+    <string name="bills_empty_title">No bills yet</string>
+    <string name="bills_empty_body">Add one to track what you pay each month.</string>
+    <string name="bills_empty_past_body">Nothing was tracked that month.</string>
+    <string name="bills_suggested">Suggested</string>
+    <string name="bills_hide_all">Hide all</string>
+    <string name="bills_hide_all_a11y">Hide all suggestions</string>
+    <string name="bills_hide_suggestion_a11y">Hide suggestion</string>
+    <string name="bills_skip_suggestions_a11y">Skip suggestions</string>
+    <string name="bills_show_suggestions">Show suggestions</string>
+    <string name="bills_add">Add</string>
+    <string name="bills_adding">Adding…</string>
+    <string name="bills_add_bill">Add a bill</string>
+    <string name="bills_add_bill_save">Add bill</string>
+    <string name="bills_bill_name">Bill name</string>
+    <string name="bills_bill_name_placeholder">e.g. Lawn care</string>
+    <string name="bills_add_withholding">Add withholding</string>
+    <string name="bills_withholding_empty">Money you set aside, like a mortgage or a minimum balance.</string>
+    <string name="bills_withholding_placeholder">e.g. Mortgage</string>
+    <string name="bills_name">Name</string>
+    <string name="bills_name_error">Enter a name, up to 60 characters.</string>
+    <string name="bills_setup_help">Pick a label to track this bill. When a transaction with that label posts, its amount fills in the card.</string>
+    <string name="bills_creating">Creating…</string>
+    <string name="bills_labels_have">Or use a label you have</string>
+    <string name="bills_label_in_use">In use</string>
+    <string name="bills_new_label">New label…</string>
+    <string name="bills_not_now">Not now</string>
+    <string name="bills_label_change_help">Changing the label changes earlier months too.</string>
+    <string name="bills_label_help">Posted transactions with this label fill in this card and replace an amount you typed. Imported amounts stay.</string>
+    <string name="bills_no_amounts">No amounts yet</string>
+
+    <!-- Hints and the walkthrough: their words are in shared BillsText -->
+    <string name="bills_about_cards_a11y">About bill cards</string>
+    <string name="bills_about_withholding_a11y">About withholding</string>
+    <string name="bills_about_balance_a11y">About balance before</string>
 </resources>

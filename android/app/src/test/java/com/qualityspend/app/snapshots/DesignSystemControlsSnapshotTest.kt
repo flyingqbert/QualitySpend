@@ -7,6 +7,7 @@ import com.qualityspend.app.ui.designsystem.catalog.CatalogMonthAmounts
 import com.qualityspend.app.ui.designsystem.catalog.CatalogMonthPicker
 import com.qualityspend.app.ui.designsystem.catalog.CatalogMonthPickerSheet
 import com.qualityspend.app.ui.designsystem.catalog.CatalogPrivacy
+import com.qualityspend.app.ui.designsystem.catalog.CatalogSetup
 import com.qualityspend.app.ui.designsystem.catalog.CatalogSliders
 import com.qualityspend.app.ui.designsystem.catalog.CatalogStepper
 import org.junit.Rule
@@ -25,6 +26,7 @@ class DesignSystemControlsSnapshotTest {
     @Test fun monthPickerSheet() = allLooks("ds_month_picker_sheet") { CatalogMonthPickerSheet() }
     @Test fun monthAmounts() = allLooks("ds_month_amounts") { CatalogMonthAmounts() }
     @Test fun stepper() = allLooks("ds_stepper") { CatalogStepper() }
+    @Test fun setup() = allLooks("ds_setup") { CatalogSetup() }
     @Test fun family() = allLooks("ds_family") { CatalogFamily() }
     /** Hide balances: the switch with an icon and PeekButton (Eye / EyeOff). */
     @Test fun privacy() = allLooks("ds_privacy") { CatalogPrivacy() }

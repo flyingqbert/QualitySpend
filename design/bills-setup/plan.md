@@ -346,6 +346,8 @@ footer                QsSecondaryButton "Not now"
 - In `LabelPickerSheet`, a card that has a label gets a `HelperText` on top.
 - The label list is one composable, `BillLabelChoices`. `LabelPickerSheet` uses it too, with "None" first, so the Label row
   on any card gets Create and the in-use rows.
+- **Order:** None (picker only), the card's own label, the labels it can take, then the ones in use, so those never push a
+  usable label off the screen. Each group is alphabetical. Shared `labelChoices` sorts them for every app.
 
 ### 3.4 Card sheet, later [F10]
 
@@ -415,8 +417,8 @@ Small additions: an optional second, text-button action on `EmptyState`, `Option
 
 ## 5. Copy
 
-Fixed strings go in `strings_bills.xml`, iOS and web `BILLS`. Text built from names, months or state goes in shared
-`BillsDisplay`, ported to web. Names and months below are examples. Spoken labels are in §6.
+Fixed strings go in `strings_bills.xml`, iOS and web `BILLS`. Text built from names, months or state, the
+walkthrough and the hints (`BillsText.guide`, `BillsGuideExample`, `BillsText.hint`) go in shared `BillsDisplay`, ported to web. Names and months below are examples. Spoken labels are in §6.
 
 | Where | Text |
 |---|---|

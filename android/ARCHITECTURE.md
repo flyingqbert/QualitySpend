@@ -31,6 +31,8 @@ for the repository interfaces.
 | `feature/accounts/` (529) | 529 projection inside the account settings sheet (design/529-projection/projection.md): `Plan529UiState` (`plan529Section(...)`: which parts show, from shared `Plan529Display`; only when `Account.group == Plans529`), `Plan529Card` (chart card + summary, one Hide balances peek group `AccountsPeek.Projection`; owner inputs that each save: draw start row, years stepper, growth slider saved on release, contribution saved on Done / blur / sheet close; member read-only rows; `DrawStartSheet` swaps in for the sheet). Saves go through `ConnectionsRepository.setPlan529` (serialized, latest-wins). Members open 529 rows only (`plan529AccountIds`), and their sheet has no switches at all |
 | `feature/family/` | Family accounts: `FamilyScreen` (Accounts › Family: people with neutral `RoleChip`s, pending invites with Withdraw, owner's Invite someone / Remove, member's Leave family), `InviteSheet` (email → code + `QrCodeImage` of the server's `joinUrl` + Share), `JoinFamilySheet` + `JoinFamilyViewModel` (hosted once in `AppRoot`'s shell; opened via `core/family/FamilyJoinRequests` from Family, Overview's no-bank card "Have an invite code?" and `https://qualityspend.web.app/join?code=…` links; type or scan with `rememberQrScanner` (Google code scanner, no camera permission), confirm, join). After join/leave `resetToOverview()` drops every tab's back stack. Owner-only UI (Link, Fix, Manage Plaid accounts, account settings) gates on `FamilyCapabilities.of(me)` in the Accounts and Overview VMs |
 | `feature/upcoming/` | Upcoming expenses (design/upcoming-expenses/plan.md): what shows in each state comes from shared `display/UpcomingViews.kt` (`upcomingCard` / `upcomingScreen` / `upcomingSheet`, typealiased in `UpcomingUiState.kt`; words from `UpcomingDisplay`). `UpcomingCard` sits on Overview after Top categories and before Saving (Retirement stays directly above the account card), current month only, hidden while nothing recurs; its rows are the server's `onCard` rows, at 1.5× the header stacks like the Saving card's. `UpcomingScreen` (`UpcomingRoute`, pushed from "See all", tab bar stays): Late / Next 30 days / Later / Date unknown, "Not recurring · N" with Bring back, pull-to-refresh = Sync now then a refetch; `UpcomingViewModel`. `UpcomingSeriesSheet` (a `FeatureSheet`): summary card (one TalkBack stop), Recent charges (tap opens the purchase and closes the sheet), "Not recurring" (ink row, not destructive: Undo in the snackbar). `UpcomingSeriesController` owns the sheet and its writes and is hosted by both `OverviewViewModel` (Overview reads `UpcomingRepository` itself, no second VM) and `UpcomingViewModel`; it serializes Not recurring / Undo / Bring back so an Undo never reaches the server before its dismiss. Both VMs take the device's date from `LocalDateTicker` (a list from another day shows no card rows, no totals, absolute dates) and call `refreshIfStale()` on `ON_RESUME`. The open sheet lives in VM memory only: it is lost on process death (the list is refetched) |
+| `feature/bills/` | Budgets › Bills (design/bills-setup/plan.md; words, card models and chart marks from shared `BillsText` / `BillsDisplay`). `BillsUiState` (state, actions, pure mapper `billsUiState`), `BillsScreen` (sections with ⓘ, suggestions, empty states), `BillCards` (card grid, `SuggestedBillCard`, the month's math), `BillSheet` (amount, 12-month chart with payee captions and hairlines where the card changed, Name / Label, Remove), `BillsSheets` (the host: label setup, label picker, rename, add, hints), `BillsGuide` (the walkthrough's pictures). One card sheet (`sheet`) plus at most one sheet `over` it. An add opens its setup sheet at once on a pending card; label, rename and the chart wait for the server's id (`BillsViewModel.adds`), and a failed add closes the sheet and says so once. The repository refetches after writes, so the view model never does. The walkthrough opens by itself only when the month and `me` are loaded, `seenGuides` is known without `bills`, and no other sheet is open; leaving it any way saves it |
+| `feature/common/GuideSheet.kt` | Reusable walkthrough sheet: `GuideSheet(title, pages, onClose)` with `GuidePage(title, text, helper, picture)`. Swipe or Next / Back, "Got it" on the last page; every page is as tall as the tallest, pictures are inert, and a page is one TalkBack stop ("2 of 4. Title. Text"). `NewLabelSheet` next to it is the one "New label" sheet (transaction detail and Bills) |
 | `feature/template/` | **Copy this to start a screen.** Compiles; registered nowhere |
 
 ## How a screen is built
@@ -138,6 +140,9 @@ Rules:
   change). The group's one control is `PeekButton` (Eye masked / EyeOff peeked); a screen calls `rememberAmountPeek`
   (masks on ON_STOP, returns the accessibility-scaled duration). Rows that open something keep their click and fold the
   Eye into a TalkBack custom action.
+- When an action removes what TalkBack was on, move it with `rememberTalkBackFocus()` (`target(key)` on the places,
+  `moveTo(key)`); it does nothing without touch exploration.
+- A snackbar that must show while a sheet is open needs a host inside the sheet (`BudgetsRoute` › Bills): the app's is under its window.
 - Large text: read `isLargeFontScale()` (≥ 1.3×, `STACK_AT_FONT_SCALE`) to stack rows instead of
   squeezing them; never compare `LocalDensity.current.fontScale` by hand.
 - `NavigationRow(amount = "$15.49")`: money a row is about (Upcoming's rows), drawn with `MoneyText` (ink, tabular) before the
@@ -146,7 +151,9 @@ Rules:
 - Lists: `QsListCard(items) { row }` draws the hairlines between rows; use plain `QsListCard { }`
   only for mixed content. Pick-one lists: `PickerList(options: List<PickerOption<T>>, onPick)` (any id
   type: a `YearMonth`, an account id); categories use `CategoryPickerList`, which adds "More
-  categories…" / "+ New category". A "tap to choose" field is `QsSelectField`; a settings row that
+  categories…" / "+ New category". A choice that's taken stays in the list as `OptionRow(enabled = false, trailing = "In use")`
+  (lock icon, muted, reason in `subtitle`; `PickerList(takenText, spoken)`). `EmptyState` takes a second, quieter action
+  (`secondActionLabel`), and `ExampleChip` tags made-up content. Catalog: `CatalogSetup` (`ds_setup`). A "tap to choose" field is `QsSelectField`; a settings row that
   expands in place is `ExpandableNavigationRow`. Its optional `leading` (a tile, a muted icon) and `supporting`
   (e.g. a `ConnectionStatusText` with `label`) slots replace `icon` / `subtitle` when strings can't draw the header;
   `accessibilityLabel` + `liveRegion` give it one spoken name that's announced when it changes.
@@ -211,7 +218,7 @@ Run from the repo root (JDK 21; the SDK path comes from `local.properties`):
 ./gradlew :android:app:verifyPaparazziDebug    # every snapshot must match
 ```
 
-Compose UI tests on the JVM use Robolectric (`AccountBalanceRowPeekTest`). Mark them `@Category(RobolectricTest::class)`:
+Compose UI tests on the JVM use Robolectric (`AccountBalanceRowPeekTest`, `GuideSheetTest`). Mark them `@Category(RobolectricTest::class)`:
 they run in their own JVM (`testDebugRobolectric`, which `testDebugUnitTest` runs first), since Robolectric and
 Paparazzi can't share one.
 

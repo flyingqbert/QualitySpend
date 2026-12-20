@@ -8,15 +8,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.qualityspend.app.R
 import com.qualityspend.app.feature.categories.CategoryFormFields
 import com.qualityspend.app.feature.categories.CategoryPickerList
 import com.qualityspend.app.ui.designsystem.components.rememberQsHaptics
 import com.qualityspend.app.feature.common.FeatureSheet
+import com.qualityspend.app.feature.common.NewLabelSheet
 import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
-import com.qualityspend.app.ui.designsystem.components.QsTextField
 import com.qualityspend.app.ui.designsystem.components.PickerList
 import com.qualityspend.app.ui.designsystem.components.QsButtonSize
 import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
@@ -113,29 +111,11 @@ fun NewCategorySheet(state: TransactionDetailUiState, onAction: (TransactionDeta
 
 @Composable
 fun NewLabelSheet(text: String, onAction: (TransactionDetailAction) -> Unit, asSheet: Boolean = true) {
-    FeatureSheet(
-        title = stringResource(R.string.detail_new_label),
+    NewLabelSheet(
+        text,
+        onText = { onAction(TransactionDetailAction.NewLabelText(it)) },
+        onSave = { onAction(TransactionDetailAction.SaveNewLabel) },
         onDismiss = { onAction(TransactionDetailAction.DismissNewLabel) },
         asSheet = asSheet,
-        footer = {
-            QsPrimaryButton(
-                stringResource(R.string.detail_label_create),
-                onClick = { onAction(TransactionDetailAction.SaveNewLabel) },
-                enabled = text.isNotBlank(),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-    ) {
-        QsTextField(
-            value = text,
-            onValueChange = { onAction(TransactionDetailAction.NewLabelText(it)) },
-            label = stringResource(R.string.detail_label_name),
-            placeholder = stringResource(R.string.detail_label_placeholder),
-            capitalization = KeyboardCapitalization.Words,
-            imeAction = ImeAction.Done,
-            // Same rule as Create: a blank name only hides the keyboard.
-            onImeAction = { if (text.isNotBlank()) onAction(TransactionDetailAction.SaveNewLabel) },
-            autoFocus = asSheet,
-        )
-    }
+    )
 }

@@ -159,7 +159,7 @@ fun billNowLine(name: String, payee: String?): String? = payee?.takeIf { !it.equ
 /** [billAmountInput] in cents (Swift sees `Money` only as `Any`). */
 fun billAmountInputCents(text: String): Long? = billAmountInput(text)?.cents
 
-// ---------- Bills setup (design/bills-setup/plan.md §5). Fixed words are each app's own strings.
+// ---------- Bills setup (design/bills-setup/plan.md §5). Fixed words are each app's own strings, but the walkthrough and the hints are here.
 
 /** The server's limits on a card's and a label's name. */
 const val BILL_NAME_MAX = 60
@@ -200,7 +200,10 @@ data class BillLabelOption(
     val accessibilityText: String,
 )
 
-/** The labels to offer a bill card. [suggested] null: its label is in use, or is the card's own already. */
+/**
+ * The labels to offer a bill card, in the order to show them: its own, the ones it can take, then the ones in use, each
+ * group in the order given ("None" goes before them all). [suggested] null: its label is in use, or is the card's own already.
+ */
 data class BillLabelChoices(val suggested: SuggestedBillLabel?, val options: List<BillLabelOption>)
 
 /** What the label list shows for card [typeId], called [cardName], in this month. */
@@ -217,7 +220,7 @@ fun BillMonth.labelChoices(typeId: String, cardName: String, labels: List<Label>
         }
         val spoken = if (taken != null) "${l.name}, in use, fills in ${taken.cardName}" else listOfNotNull(l.name, subtitle).joinToString(", ")
         BillLabelOption(l.id, l.name, subtitle, inUse = taken != null, current = l.id == own, spoken)
-    }
+    }.sortedBy { if (it.current) 0 else if (it.inUse) 2 else 1 } // stable: each group keeps its order
     val name = suggestedLabelName(cardName)
     val existing = options.firstOrNull { it.name.equals(name, ignoreCase = true) }
     val suggested = when {
@@ -265,8 +268,91 @@ fun billsCanAdd(locked: Boolean): Boolean = !locked
 fun billsWalkthroughDue(month: Loadable<BillMonth>, me: Me?, sheetOpen: Boolean): Boolean =
     month.value != null && !sheetOpen && me?.seenGuides?.contains(Me.GUIDE_BILLS) == false
 
-/** Bills' sentences made from names and months. */
+/** What an ⓘ on Bills explains. */
+enum class BillsHint { Cards, Withholding, Balance }
+
+data class BillsHintText(val title: String, val paragraphs: List<String>)
+
+/** One page of "How to use Bills"; each app draws its picture. [helper]: muted, under the text. */
+data class BillsGuidePage(val title: String, val text: String, val helper: String? = null)
+
+/** The made-up household in the walkthrough's pictures. */
+object BillsGuideExample {
+    /** Page 1: the suggestion, and the card it becomes. */
+    val suggestion = BillSuggestion("internet", "Internet")
+    val added: BillCardModel = card(null, posted = false)
+
+    /** Page 2: the transaction, and the card it fills in. */
+    const val PAYEE = "Example Net"
+    const val CATEGORY = "Utilities"
+    val label: String = suggestedLabelName(suggestion.name)
+    val amount: String = Money(5_000).format()
+    val filledIn: BillCardModel = card(5_000, posted = true)
+
+    /** Page 3: the typed amount, and the posted one that replaces it. */
+    const val TYPED_CAPTION = "You type it"
+    const val POSTED_CAPTION = "It posts"
+    val typed: BillCardModel = card(5_000, posted = false)
+    val posted: BillCardModel = card(5_200, posted = true)
+
+    /** Page 4: [balanceBefore] − [bills] − [withholding] = [left]. */
+    val balanceBefore: String = Money(100_000).format()
+    val bills: String = Money(30_000).format()
+    val withholding: String = Money(20_000).format()
+    val left: String = Money(50_000).format()
+
+    private fun card(cents: Long?, posted: Boolean) = BillCard(
+        "example", suggestion.name, BillKind.Bill, cents?.let(::Money), PAYEE.takeIf { posted },
+        paid = posted, fromLabel = posted, labelId = null, labelName = null, manual = cents != null && !posted,
+    ).model()
+}
+
+/** Bills' sentences made from names and months, its walkthrough and its hints. */
 object BillsText {
+    const val GUIDE_TITLE = "How to use Bills"
+    val guide: List<BillsGuidePage> = listOf(
+        BillsGuidePage("Add your bills", "Tap Add on a suggestion, or add your own. The bill's card stays every month until you remove it."),
+        BillsGuidePage(
+            "Labels fill in the amount",
+            "Give the card a label, and put that label on the bill's transactions, by hand or with a rule. When one posts, its amount fills in the card.",
+        ),
+        BillsGuidePage("Type an amount while you wait", "Tap a card and type what you're paying. The posted transaction replaces it."),
+        BillsGuidePage(
+            "See what's left",
+            "Type your balance before bills. Left is that balance, minus your bills and the money you set aside under Withholding.",
+            helper = "For help later, tap the info button next to a section.",
+        ),
+    )
+
+    fun hint(about: BillsHint): BillsHintText = when (about) {
+        BillsHint.Cards -> BillsHintText(
+            "Bill cards",
+            listOf(
+                "A card shows one bill's amount for the month. It stays every month until you remove it.",
+                "When transactions with the card's label post, the card shows their total and a check.",
+                "Until then, you can type what you're paying. The posted amount replaces it.",
+                "Tap a card to see its last 12 months, or to rename or remove it.",
+                "If you add a removed bill again, pick its old label to keep its chart.",
+            ),
+        )
+        BillsHint.Withholding -> BillsHintText(
+            "Withholding",
+            listOf(
+                "Money you set aside from this account for later in the month, like a mortgage or a minimum balance.",
+                "You type each amount. Next month starts from the same amounts until you change them.",
+                "Labels and transactions never change withholding.",
+            ),
+        )
+        BillsHint.Balance -> BillsHintText(
+            "Balance before",
+            listOf(
+                "Your account balance before this month's bills come out. You type it; it isn't read from your bank.",
+                "Left is Balance before, minus Bills, minus Withholding.",
+                "Each month has its own. Clear it to hide the math.",
+            ),
+        )
+    }
+
     /** The setup sheet's subtitle. */
     fun added(result: BillAddResult): String = when (result) {
         BillAddResult.New -> "Added to your bills"

@@ -17,6 +17,8 @@ typealias PickerOption<T> = com.qualityspend.shared.display.PickerOption<T>
 /**
  * A pick-one list in a card (categories, months, accounts): [OptionRow]s with hairlines between them. A tap
  * commits (no Done button); the selected row shows a check, a suggested one a neutral "Suggested" chip.
+ * [takenText]: why an option can't be picked ("In use": muted, with a lock), or null when it can. [spoken]: what TalkBack
+ * reads for an option instead of its texts.
  * [footer] adds action rows after the options ("More categories…", "+ New category"), after a hairline.
  */
 @Composable
@@ -25,10 +27,16 @@ fun <T> PickerList(
     onPick: (PickerOption<T>) -> Unit,
     modifier: Modifier = Modifier,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
+    takenText: (PickerOption<T>) -> String? = { null },
+    spoken: (PickerOption<T>) -> String? = { null },
 ) {
     QsListCard(modifier.selectableGroup()) {
         options.forEachIndexed { i, o ->
-            OptionRow(title = o.name, selected = o.selected, onClick = { onPick(o) }, suggested = o.suggested, subtitle = o.subtitle, modifier = Modifier.heightIn(min = PickerRowMinHeight))
+            val taken = takenText(o)
+            OptionRow(
+                title = o.name, selected = o.selected, onClick = { onPick(o) }, suggested = o.suggested, subtitle = o.subtitle,
+                enabled = taken == null, trailing = taken, accessibilityLabel = spoken(o), modifier = Modifier.heightIn(min = PickerRowMinHeight),
+            )
             if (i < options.lastIndex || footer != null) QsDivider()
         }
         footer?.invoke(this)
