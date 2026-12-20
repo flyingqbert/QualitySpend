@@ -22,6 +22,8 @@ Matt's running list. Bigger plans live in `ios/PLAN.md`, `web/PLAN.md` and `depl
 Play internal testing. Sign-up stays invite-only.
 - **Android:** release key and signing config; add the new key's fingerprints (and Play's app-signing key's) to Firebase
   and `web/public/.well-known/assetlinks.json`; run the minified release build on a phone (it compiles, never run).
+- **Account deletion URL** (Play's Data safety form): https://qualityspend.web.app/delete-account/ is live, public,
+  with support@channelqdevelopment.com for people who can't sign in. Removing the Firebase sign-in record on delete is not built.
 - **iOS:** I7a (privacy manifest, `ios/dev/upload.sh`), then the gates in `ios/PLAN.md` §7a, one at a time.
 - **Terms and Privacy URLs.** Drafts exist as Docs (filled-in blanks, family/retirement/goals updates and a
   lawyer's read still to do); then set `Legal.kt` and `web/.../signin/legal.ts`. (Apple/Google logos: done.)
