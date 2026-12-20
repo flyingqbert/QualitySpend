@@ -112,6 +112,17 @@ export function fromCode(status: number, code: string | null | undefined, messag
       return same("validation", message ?? "This account was just linked to someone else.", { field: null });
     case "not_retirement":
       return same("validation", message ?? "This account can't count toward retirement.", { field: null });
+    // Bills setup: the server's sentence names the card, label or month.
+    case "name_until":
+      return same("validation", message ?? "That name is still on your bills.", { field: field ?? "name" });
+    case "label_in_use":
+      return same("validation", message ?? "Another card already uses that label. Pick another label.", { field: null });
+    case "card_removed":
+      return same("validation", message ?? "This card was removed, so it can't be changed.", { field: null });
+    case "undo_name_taken":
+    case "undo_label_taken":
+    case "undo_changed":
+      return same("validation", message ?? "Can't undo. The card has changed since.", { field: null });
   }
   switch (status) {
     case 401:

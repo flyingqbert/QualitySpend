@@ -51,10 +51,64 @@ paths:
           "$ref": "#/components/responses/E404"
         "426":
           "$ref": "#/components/responses/E426"
+  "/v1/bill-suggestions/dismiss":
+    post:
+      operationId: postBillSuggestionsDismiss
+      summary: "Hide suggested bills: `keys`, or `all` (idempotent)"
+      tags: [bill-suggestions]
+      parameters:
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/BillSuggestionsRequest"
+      responses:
+        "204":
+          description: No content
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "426":
+          "$ref": "#/components/responses/E426"
+  "/v1/bill-suggestions/restore":
+    post:
+      operationId: postBillSuggestionsRestore
+      summary: "Show hidden suggested bills again: `keys`, or `all` (idempotent)"
+      tags: [bill-suggestions]
+      parameters:
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/BillSuggestionsRequest"
+      responses:
+        "204":
+          description: No content
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "426":
+          "$ref": "#/components/responses/E426"
   "/v1/bill-types/{id}":
     patch:
       operationId: patchBillTypesById
-      summary: Tie a bill card to a label, or clear it
+      summary: "Rename a bill card; tie it to a label (an existing one, or by name) or clear it"
       tags: [bill-types]
       parameters:
         - name: id
@@ -63,6 +117,13 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: today
+          in: query
+          required: false
+          description: "The client's local date. Used when within 2 days of the server's date in America/Chicago, else the server's. Only this month and the next have `suggestions`."
+          schema:
+            type: string
+            format: date
         - "$ref": "#/components/parameters/XDeviceId"
         - "$ref": "#/components/parameters/XDeviceName"
         - "$ref": "#/components/parameters/XDevicePlatform"
@@ -88,12 +149,18 @@ paths:
           "$ref": "#/components/responses/E401"
         "404":
           "$ref": "#/components/responses/E404"
+        "409":
+          description: "Conflict: duplicate_name, name_until, label_in_use, card_removed"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
         "426":
           "$ref": "#/components/responses/E426"
   "/v1/bill-types/{id}/chart":
     get:
       operationId: getBillTypesByIdChart
-      summary: "A bill card's 12 months up to month, with average / high / low over the months above $0"
+      summary: "A bill card's 12 months up to month, with average / high / low over the months above $0. It goes by the card's label: months before the label counted come from the card that held it then"
       tags: [bill-types]
       parameters:
         - name: id
@@ -133,7 +200,7 @@ paths:
   "/v1/bill-types/{id}/history":
     get:
       operationId: getBillTypesByIdHistory
-      summary: A bill card's 12 months up to month
+      summary: A bill card's 12 months up to month (as /chart)
       tags: [bill-types]
       parameters:
         - name: id
@@ -172,10 +239,114 @@ paths:
           "$ref": "#/components/responses/E404"
         "426":
           "$ref": "#/components/responses/E426"
+  "/v1/bill-types/{id}/remove":
+    post:
+      operationId: postBillTypesByIdRemove
+      summary: "Take a card off the screen from a month on; `previous` is for Undo (null when it already was). Safe to repeat"
+      tags: [bill-types]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: today
+          in: query
+          required: false
+          description: "The client's local date. Used when within 2 days of the server's date in America/Chicago, else the server's. Only this month and the next have `suggestions`."
+          schema:
+            type: string
+            format: date
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/RemoveBillTypeRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/RemovedBillTypeDto"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "409":
+          description: "Conflict: card_removed"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        "426":
+          "$ref": "#/components/responses/E426"
+  "/v1/bill-types/{id}/restore":
+    post:
+      operationId: postBillTypesByIdRestore
+      summary: "Undo a remove, with the `previous` it returned. Safe to repeat"
+      tags: [bill-types]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: today
+          in: query
+          required: false
+          description: "The client's local date. Used when within 2 days of the server's date in America/Chicago, else the server's. Only this month and the next have `suggestions`."
+          schema:
+            type: string
+            format: date
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/RestoreBillTypeRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/BillMonthDto"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "409":
+          description: "Conflict: undo_name_taken, undo_label_taken, undo_changed"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        "426":
+          "$ref": "#/components/responses/E426"
   "/v1/bills/{month}":
     get:
       operationId: getBillsByMonth
-      summary: Bills cards for a month, with the bills and withholding totals and what's left
+      summary: Bills cards for a month, with the bills and withholding totals and what's left, the suggested bills and which cards hold which labels
       tags: [bills]
       parameters:
         - name: month
@@ -185,6 +356,13 @@ paths:
             type: string
             pattern: "^\\d{4}-\\d{2}$"
             examples: ["2026-11"]
+        - name: today
+          in: query
+          required: false
+          description: "The client's local date. Used when within 2 days of the server's date in America/Chicago, else the server's. Only this month and the next have `suggestions`."
+          schema:
+            type: string
+            format: date
         - "$ref": "#/components/parameters/XDeviceId"
         - "$ref": "#/components/parameters/XDeviceName"
         - "$ref": "#/components/parameters/XDevicePlatform"
@@ -219,6 +397,13 @@ paths:
             type: string
             pattern: "^\\d{4}-\\d{2}$"
             examples: ["2026-11"]
+        - name: today
+          in: query
+          required: false
+          description: "The client's local date. Used when within 2 days of the server's date in America/Chicago, else the server's. Only this month and the next have `suggestions`."
+          schema:
+            type: string
+            format: date
         - "$ref": "#/components/parameters/XDeviceId"
         - "$ref": "#/components/parameters/XDeviceName"
         - "$ref": "#/components/parameters/XDevicePlatform"
@@ -246,6 +431,65 @@ paths:
           "$ref": "#/components/responses/E404"
         "426":
           "$ref": "#/components/responses/E426"
+  "/v1/bills/{month}/types":
+    post:
+      operationId: postBillsByMonthTypes
+      summary: Add a bill or withholding card from this month on (a hidden old card with the name comes back instead). 201, or 200 with nothing changed for a createId sent before
+      tags: [bills]
+      parameters:
+        - name: month
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^\\d{4}-\\d{2}$"
+            examples: ["2026-11"]
+        - name: today
+          in: query
+          required: false
+          description: "The client's local date. Used when within 2 days of the server's date in America/Chicago, else the server's. Only this month and the next have `suggestions`."
+          schema:
+            type: string
+            format: date
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/CreateBillTypeRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/CreatedBillTypeDto"
+        "200":
+          description: "Already done: nothing changed"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/CreatedBillTypeDto"
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "404":
+          "$ref": "#/components/responses/E404"
+        "409":
+          description: "Conflict: duplicate_name, name_until"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        "426":
+          "$ref": "#/components/responses/E426"
   "/v1/bills/{month}/types/{id}":
     put:
       operationId: putBillsByMonthTypesById
@@ -265,6 +509,13 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: today
+          in: query
+          required: false
+          description: "The client's local date. Used when within 2 days of the server's date in America/Chicago, else the server's. Only this month and the next have `suggestions`."
+          schema:
+            type: string
+            format: date
         - "$ref": "#/components/parameters/XDeviceId"
         - "$ref": "#/components/parameters/XDeviceName"
         - "$ref": "#/components/parameters/XDevicePlatform"
@@ -310,6 +561,13 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: today
+          in: query
+          required: false
+          description: "The client's local date. Used when within 2 days of the server's date in America/Chicago, else the server's. Only this month and the next have `suggestions`."
+          schema:
+            type: string
+            format: date
         - "$ref": "#/components/parameters/XDeviceId"
         - "$ref": "#/components/parameters/XDeviceName"
         - "$ref": "#/components/parameters/XDevicePlatform"
@@ -1767,6 +2025,35 @@ paths:
           "$ref": "#/components/responses/E400"
         "401":
           "$ref": "#/components/responses/E401"
+        "426":
+          "$ref": "#/components/responses/E426"
+  "/v1/me/guides/{guide}":
+    put:
+      operationId: putMeGuidesByGuide
+      summary: Mark a walkthrough seen by the signed-in person (idempotent)
+      tags: [me]
+      parameters:
+        - name: guide
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [bills]
+        - "$ref": "#/components/parameters/XDeviceId"
+        - "$ref": "#/components/parameters/XDeviceName"
+        - "$ref": "#/components/parameters/XDevicePlatform"
+        - "$ref": "#/components/parameters/XTimeZone"
+        - "$ref": "#/components/parameters/XClientVersion"
+        - "$ref": "#/components/parameters/XClientPlatform"
+      responses:
+        "204":
+          description: No content
+        "400":
+          "$ref": "#/components/responses/E400"
+        "401":
+          "$ref": "#/components/responses/E401"
+        "404":
+          "$ref": "#/components/responses/E404"
         "426":
           "$ref": "#/components/responses/E426"
   "/v1/notifications/muted-series/{seriesId}":
@@ -3551,7 +3838,7 @@ components:
           description: Integer cents.
     BillCardDto:
       type: object
-      required: [typeId, name, kind, amountCents, payee, paid, source, labelId, labelName]
+      required: [typeId, name, kind, amountCents, payee, paid, source, labelId, labelName, endMonth, labelFrom]
       properties:
         typeId:
           type: string
@@ -3575,9 +3862,21 @@ components:
           type: [string, "null"]
         labelName:
           type: [string, "null"]
+        endMonth:
+          type: [string, "null"]
+        labelFrom:
+          type: [string, "null"]
+    BillContinuesOnDto:
+      type: object
+      required: [cardName, month]
+      properties:
+        cardName:
+          type: string
+        month:
+          type: string
     BillHistoryDto:
       type: object
-      required: [points, averageCents, highCents, lowCents]
+      required: [points, averageCents, highCents, lowCents, continuesOn]
       properties:
         points:
           type: array
@@ -3595,9 +3894,25 @@ components:
           type: [integer, "null"]
           format: int64
           description: Integer cents.
+        continuesOn:
+          oneOf:
+            - "$ref": "#/components/schemas/BillContinuesOnDto"
+            - type: "null"
+    BillLabelUseDto:
+      type: object
+      required: [labelId, typeId, cardName, inUse]
+      properties:
+        labelId:
+          type: string
+        typeId:
+          type: string
+        cardName:
+          type: string
+        inUse:
+          type: boolean
     BillMonthDto:
       type: object
-      required: [month, cards, balanceBeforeCents, billsTotalCents, withholdingTotalCents, leftCents]
+      required: [month, cards, balanceBeforeCents, billsTotalCents, withholdingTotalCents, leftCents, suggestions, canRestoreSuggestions, labelUse]
       properties:
         month:
           type: string
@@ -3621,9 +3936,19 @@ components:
           type: [integer, "null"]
           format: int64
           description: Integer cents.
+        suggestions:
+          type: array
+          items:
+            "$ref": "#/components/schemas/BillSuggestionDto"
+        canRestoreSuggestions:
+          type: boolean
+        labelUse:
+          type: array
+          items:
+            "$ref": "#/components/schemas/BillLabelUseDto"
     BillPointDto:
       type: object
-      required: [month, amountCents, payee]
+      required: [month, amountCents, payee, cardName]
       properties:
         month:
           type: string
@@ -3633,6 +3958,35 @@ components:
           description: Integer cents.
         payee:
           type: [string, "null"]
+        cardName:
+          type: [string, "null"]
+    BillSuggestionDto:
+      type: object
+      required: [key, name]
+      properties:
+        key:
+          type: string
+          enum: [electricity, water, gas, internet, tv, phone, trash, insurance]
+        name:
+          type: string
+    BillSuggestionsRequest:
+      type: object
+      properties:
+        keys:
+          type: [array, "null"]
+          items:
+            type: string
+        all:
+          type: boolean
+    BillTypePreviousDto:
+      type: object
+      properties:
+        startMonth:
+          type: [string, "null"]
+        labelId:
+          type: [string, "null"]
+        labelFrom:
+          type: [string, "null"]
     BillTypeUpdate:
       type: object
       properties:
@@ -3640,6 +3994,12 @@ components:
           type: [string, "null"]
         clearLabel:
           type: boolean
+        name:
+          type: [string, "null"]
+        newLabelName:
+          type: [string, "null"]
+        month:
+          type: [string, "null"]
     BreakdownLineDto:
       type: object
       required: [kind, label, amountCents, goalId]
@@ -3809,6 +4169,23 @@ components:
           type: [string, "null"]
         brandColor:
           type: [string, "null"]
+    CreateBillTypeRequest:
+      type: object
+      required: [createId, kind, name]
+      properties:
+        createId:
+          type: string
+        kind:
+          type: string
+          enum: [bill, withholding]
+        name:
+          type: string
+        suggestionKey:
+          type: [string, "null"]
+        amountCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
     CreateCategoryRequest:
       type: object
       required: [name]
@@ -3918,6 +4295,17 @@ components:
           type: integer
           format: int64
           description: Integer cents.
+    CreatedBillTypeDto:
+      type: object
+      required: [typeId, result, month]
+      properties:
+        typeId:
+          type: string
+        result:
+          type: string
+          enum: [new, back]
+        month:
+          "$ref": "#/components/schemas/BillMonthDto"
     CreatedInviteDto:
       type: object
       required: [id, email, code, joinUrl, expiresAt]
@@ -4211,7 +4599,7 @@ components:
           type: [string, "null"]
     MeResponse:
       type: object
-      required: [userId, email, displayName, deviceId, role, familyOwnerName]
+      required: [userId, email, displayName, deviceId, role, familyOwnerName, seenGuides]
       properties:
         userId:
           type: string
@@ -4225,6 +4613,10 @@ components:
           type: string
         familyOwnerName:
           type: [string, "null"]
+        seenGuides:
+          type: [array, "null"]
+          items:
+            type: string
     MergeCategoryRequest:
       type: object
       required: [intoCategoryId]
@@ -4475,6 +4867,22 @@ components:
       properties:
         token:
           type: string
+    RemoveBillTypeRequest:
+      type: object
+      required: [month]
+      properties:
+        month:
+          type: string
+    RemovedBillTypeDto:
+      type: object
+      required: [month, previous]
+      properties:
+        month:
+          "$ref": "#/components/schemas/BillMonthDto"
+        previous:
+          oneOf:
+            - "$ref": "#/components/schemas/BillTypePreviousDto"
+            - type: "null"
     ReorderRequest:
       type: object
       required: [ids]
@@ -4483,6 +4891,14 @@ components:
           type: array
           items:
             type: string
+    RestoreBillTypeRequest:
+      type: object
+      required: [month, previous]
+      properties:
+        month:
+          type: string
+        previous:
+          "$ref": "#/components/schemas/BillTypePreviousDto"
     RestoreTransactionsRequest:
       type: object
       required: [items]

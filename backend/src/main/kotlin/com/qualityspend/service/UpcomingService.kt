@@ -15,12 +15,23 @@ import com.qualityspend.shared.api.UpcomingListDto
 import java.security.MessageDigest
 import java.time.Clock
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeParseException
 import java.time.temporal.ChronoUnit
 import java.util.Base64
 import java.util.UUID
 import kotlin.math.abs
+
+/** How far a client's `today` may be from the server's date. */
+private const val TODAY_TOLERANCE_DAYS = 2L
+
+/** The client's `today` ([param]) when it parses and is within [TODAY_TOLERANCE_DAYS] of the server's date in [zone]; else the server's. */
+internal fun clientToday(param: String?, clock: Clock, zone: ZoneId): LocalDate {
+    val server = clock.today(zone)
+    val client = param?.let { try { LocalDate.parse(it) } catch (e: DateTimeParseException) { null } } ?: return server
+    return if (abs(ChronoUnit.DAYS.between(server, client)) <= TODAY_TOLERANCE_DAYS) client else server
+}
 
 /**
  * Upcoming expenses (design/upcoming-expenses/plan.md): recurring series from the data owner's Overview charges
@@ -30,12 +41,8 @@ import kotlin.math.abs
  */
 class UpcomingService(private val db: Db, private val clock: Clock, private val tagger: RecurringTagger = RecurringTagger()) {
 
-    /** The client's `today` when it parses and is within [TODAY_TOLERANCE_DAYS] of the server's UTC date; else the server's. */
-    fun today(param: String?): LocalDate {
-        val server = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC)
-        val client = param?.let { try { LocalDate.parse(it) } catch (e: DateTimeParseException) { null } } ?: return server
-        return if (abs(ChronoUnit.DAYS.between(server, client)) <= TODAY_TOLERANCE_DAYS) client else server
-    }
+    /** [clientToday] against the server's UTC date. */
+    fun today(param: String?): LocalDate = clientToday(param, clock, ZoneOffset.UTC)
 
     suspend fun list(ownerId: UUID, today: LocalDate): UpcomingListDto = db.readTx {
         val all = load(ownerId)
@@ -163,7 +170,6 @@ class UpcomingService(private val db: Db, private val clock: Clock, private val 
 
     companion object {
         /** How far the client's `today` may be from the server's UTC date (time zones span about ±1 day). */
-        const val TODAY_TOLERANCE_DAYS = 2L
         /** Charges the series sheet lists. */
         const val CHARGES = 6
         private const val SERIES = "Recurring charge"

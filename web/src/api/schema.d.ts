@@ -21,6 +21,40 @@ export interface paths {
         patch: operations["patchAccountsById"];
         trace?: never;
     };
+    "/v1/bill-suggestions/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hide suggested bills: `keys`, or `all` (idempotent) */
+        post: operations["postBillSuggestionsDismiss"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bill-suggestions/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Show hidden suggested bills again: `keys`, or `all` (idempotent) */
+        post: operations["postBillSuggestionsRestore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/bill-types/{id}": {
         parameters: {
             query?: never;
@@ -34,7 +68,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Tie a bill card to a label, or clear it */
+        /** Rename a bill card; tie it to a label (an existing one, or by name) or clear it */
         patch: operations["patchBillTypesById"];
         trace?: never;
     };
@@ -45,7 +79,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A bill card's 12 months up to month, with average / high / low over the months above $0 */
+        /** A bill card's 12 months up to month, with average / high / low over the months above $0. It goes by the card's label: months before the label counted come from the card that held it then */
         get: operations["getBillTypesByIdChart"];
         put?: never;
         post?: never;
@@ -62,10 +96,44 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A bill card's 12 months up to month */
+        /** A bill card's 12 months up to month (as /chart) */
         get: operations["getBillTypesByIdHistory"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bill-types/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a card off the screen from a month on; `previous` is for Undo (null when it already was). Safe to repeat */
+        post: operations["postBillTypesByIdRemove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bill-types/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo a remove, with the `previous` it returned. Safe to repeat */
+        post: operations["postBillTypesByIdRestore"];
         delete?: never;
         options?: never;
         head?: never;
@@ -79,7 +147,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Bills cards for a month, with the bills and withholding totals and what's left */
+        /** Bills cards for a month, with the bills and withholding totals and what's left, the suggested bills and which cards hold which labels */
         get: operations["getBillsByMonth"];
         put?: never;
         post?: never;
@@ -100,6 +168,23 @@ export interface paths {
         /** Set or clear the month's Balance before */
         put: operations["putBillsByMonthBalance"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bills/{month}/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a bill or withholding card from this month on (a hidden old card with the name comes back instead). 201, or 200 with nothing changed for a createId sent before */
+        post: operations["postBillsByMonthTypes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -705,6 +790,23 @@ export interface paths {
         post?: never;
         /** Delete the account: ends every bank connection at Plaid and deletes all of the person's data (a family member: only themselves; an owner with members: the family's data) */
         delete: operations["deleteMe"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/guides/{guide}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark a walkthrough seen by the signed-in person (idempotent) */
+        put: operations["putMeGuidesByGuide"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1351,6 +1453,12 @@ export interface components {
             source: "entry" | "manual" | "label" | "carried" | null;
             labelId: string | null;
             labelName: string | null;
+            endMonth: string | null;
+            labelFrom: string | null;
+        };
+        BillContinuesOnDto: {
+            cardName: string;
+            month: string;
         };
         BillHistoryDto: {
             points: components["schemas"]["BillPointDto"][];
@@ -1369,6 +1477,13 @@ export interface components {
              * @description Integer cents.
              */
             lowCents: number | null;
+            continuesOn: components["schemas"]["BillContinuesOnDto"] | null;
+        };
+        BillLabelUseDto: {
+            labelId: string;
+            typeId: string;
+            cardName: string;
+            inUse: boolean;
         };
         BillMonthDto: {
             month: string;
@@ -1393,6 +1508,9 @@ export interface components {
              * @description Integer cents.
              */
             leftCents: number | null;
+            suggestions: components["schemas"]["BillSuggestionDto"][];
+            canRestoreSuggestions: boolean;
+            labelUse: components["schemas"]["BillLabelUseDto"][];
         };
         BillPointDto: {
             month: string;
@@ -1402,10 +1520,28 @@ export interface components {
              */
             amountCents: number | null;
             payee: string | null;
+            cardName: string | null;
+        };
+        BillSuggestionDto: {
+            /** @enum {string} */
+            key: "electricity" | "water" | "gas" | "internet" | "tv" | "phone" | "trash" | "insurance";
+            name: string;
+        };
+        BillSuggestionsRequest: {
+            keys?: string[] | null;
+            all?: boolean;
+        };
+        BillTypePreviousDto: {
+            startMonth?: string | null;
+            labelId?: string | null;
+            labelFrom?: string | null;
         };
         BillTypeUpdate: {
             labelId?: string | null;
             clearLabel?: boolean;
+            name?: string | null;
+            newLabelName?: string | null;
+            month?: string | null;
         };
         BreakdownLineDto: {
             kind: string;
@@ -1522,6 +1658,18 @@ export interface components {
             logoUrl: string | null;
             brandColor: string | null;
         };
+        CreateBillTypeRequest: {
+            createId: string;
+            /** @enum {string} */
+            kind: "bill" | "withholding";
+            name: string;
+            suggestionKey?: string | null;
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            amountCents?: number | null;
+        };
         CreateCategoryRequest: {
             name: string;
             /**
@@ -1610,6 +1758,12 @@ export interface components {
              * @description Integer cents.
              */
             matchMonthlyCents?: number;
+        };
+        CreatedBillTypeDto: {
+            typeId: string;
+            /** @enum {string} */
+            result: "new" | "back";
+            month: components["schemas"]["BillMonthDto"];
         };
         CreatedInviteDto: {
             id: string;
@@ -1783,6 +1937,7 @@ export interface components {
             deviceId: string;
             role: string;
             familyOwnerName: string | null;
+            seenGuides: string[] | null;
         };
         MergeCategoryRequest: {
             intoCategoryId: string;
@@ -1936,8 +2091,19 @@ export interface components {
         PushTokenRequest: {
             token: string;
         };
+        RemoveBillTypeRequest: {
+            month: string;
+        };
+        RemovedBillTypeDto: {
+            month: components["schemas"]["BillMonthDto"];
+            previous: components["schemas"]["BillTypePreviousDto"] | null;
+        };
         ReorderRequest: {
             ids: string[];
+        };
+        RestoreBillTypeRequest: {
+            month: string;
+            previous: components["schemas"]["BillTypePreviousDto"];
         };
         RestoreTransactionsRequest: {
             items: components["schemas"]["TransactionSnapshotDto"][];
@@ -2755,9 +2921,88 @@ export interface operations {
             426: components["responses"]["E426"];
         };
     };
-    patchBillTypesById: {
+    postBillSuggestionsDismiss: {
         parameters: {
             query?: never;
+            header: {
+                /** @description A random id the app makes once per install and keeps (8-128 characters). */
+                "X-Device-Id": components["parameters"]["XDeviceId"];
+                /** @description Shown in Signed-in devices, e.g. "Matt's iPhone". */
+                "X-Device-Name"?: components["parameters"]["XDeviceName"];
+                /** @description ios, android or web. */
+                "X-Device-Platform"?: components["parameters"]["XDevicePlatform"];
+                /** @description IANA zone id (America/Chicago); decides which month "now" is. */
+                "X-Time-Zone"?: components["parameters"]["XTimeZone"];
+                /** @description The app's version name (0.1.0). */
+                "X-Client-Version"?: components["parameters"]["XClientVersion"];
+                /** @description ios, android or web; with X-Client-Version, checked against that platform's minimum client version (MIN_CLIENT_VERSION_IOS/ANDROID/WEB). The server accepts any other value as "other" (never checked, never rejected); without this header and X-Device-Platform nothing is checked. */
+                "X-Client-Platform"?: components["parameters"]["XClientPlatform"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillSuggestionsRequest"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["E400"];
+            401: components["responses"]["E401"];
+            426: components["responses"]["E426"];
+        };
+    };
+    postBillSuggestionsRestore: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A random id the app makes once per install and keeps (8-128 characters). */
+                "X-Device-Id": components["parameters"]["XDeviceId"];
+                /** @description Shown in Signed-in devices, e.g. "Matt's iPhone". */
+                "X-Device-Name"?: components["parameters"]["XDeviceName"];
+                /** @description ios, android or web. */
+                "X-Device-Platform"?: components["parameters"]["XDevicePlatform"];
+                /** @description IANA zone id (America/Chicago); decides which month "now" is. */
+                "X-Time-Zone"?: components["parameters"]["XTimeZone"];
+                /** @description The app's version name (0.1.0). */
+                "X-Client-Version"?: components["parameters"]["XClientVersion"];
+                /** @description ios, android or web; with X-Client-Version, checked against that platform's minimum client version (MIN_CLIENT_VERSION_IOS/ANDROID/WEB). The server accepts any other value as "other" (never checked, never rejected); without this header and X-Device-Platform nothing is checked. */
+                "X-Client-Platform"?: components["parameters"]["XClientPlatform"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillSuggestionsRequest"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["E400"];
+            401: components["responses"]["E401"];
+            426: components["responses"]["E426"];
+        };
+    };
+    patchBillTypesById: {
+        parameters: {
+            query?: {
+                /** @description The client's local date. Used when within 2 days of the server's date in America/Chicago, else the server's. Only this month and the next have `suggestions`. */
+                today?: string;
+            };
             header: {
                 /** @description A random id the app makes once per install and keeps (8-128 characters). */
                 "X-Device-Id": components["parameters"]["XDeviceId"];
@@ -2795,6 +3040,15 @@ export interface operations {
             400: components["responses"]["E400"];
             401: components["responses"]["E401"];
             404: components["responses"]["E404"];
+            /** @description Conflict: duplicate_name, name_until, label_in_use, card_removed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             426: components["responses"]["E426"];
         };
     };
@@ -2880,9 +3134,122 @@ export interface operations {
             426: components["responses"]["E426"];
         };
     };
+    postBillTypesByIdRemove: {
+        parameters: {
+            query?: {
+                /** @description The client's local date. Used when within 2 days of the server's date in America/Chicago, else the server's. Only this month and the next have `suggestions`. */
+                today?: string;
+            };
+            header: {
+                /** @description A random id the app makes once per install and keeps (8-128 characters). */
+                "X-Device-Id": components["parameters"]["XDeviceId"];
+                /** @description Shown in Signed-in devices, e.g. "Matt's iPhone". */
+                "X-Device-Name"?: components["parameters"]["XDeviceName"];
+                /** @description ios, android or web. */
+                "X-Device-Platform"?: components["parameters"]["XDevicePlatform"];
+                /** @description IANA zone id (America/Chicago); decides which month "now" is. */
+                "X-Time-Zone"?: components["parameters"]["XTimeZone"];
+                /** @description The app's version name (0.1.0). */
+                "X-Client-Version"?: components["parameters"]["XClientVersion"];
+                /** @description ios, android or web; with X-Client-Version, checked against that platform's minimum client version (MIN_CLIENT_VERSION_IOS/ANDROID/WEB). The server accepts any other value as "other" (never checked, never rejected); without this header and X-Device-Platform nothing is checked. */
+                "X-Client-Platform"?: components["parameters"]["XClientPlatform"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveBillTypeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovedBillTypeDto"];
+                };
+            };
+            400: components["responses"]["E400"];
+            401: components["responses"]["E401"];
+            404: components["responses"]["E404"];
+            /** @description Conflict: card_removed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            426: components["responses"]["E426"];
+        };
+    };
+    postBillTypesByIdRestore: {
+        parameters: {
+            query?: {
+                /** @description The client's local date. Used when within 2 days of the server's date in America/Chicago, else the server's. Only this month and the next have `suggestions`. */
+                today?: string;
+            };
+            header: {
+                /** @description A random id the app makes once per install and keeps (8-128 characters). */
+                "X-Device-Id": components["parameters"]["XDeviceId"];
+                /** @description Shown in Signed-in devices, e.g. "Matt's iPhone". */
+                "X-Device-Name"?: components["parameters"]["XDeviceName"];
+                /** @description ios, android or web. */
+                "X-Device-Platform"?: components["parameters"]["XDevicePlatform"];
+                /** @description IANA zone id (America/Chicago); decides which month "now" is. */
+                "X-Time-Zone"?: components["parameters"]["XTimeZone"];
+                /** @description The app's version name (0.1.0). */
+                "X-Client-Version"?: components["parameters"]["XClientVersion"];
+                /** @description ios, android or web; with X-Client-Version, checked against that platform's minimum client version (MIN_CLIENT_VERSION_IOS/ANDROID/WEB). The server accepts any other value as "other" (never checked, never rejected); without this header and X-Device-Platform nothing is checked. */
+                "X-Client-Platform"?: components["parameters"]["XClientPlatform"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreBillTypeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillMonthDto"];
+                };
+            };
+            400: components["responses"]["E400"];
+            401: components["responses"]["E401"];
+            404: components["responses"]["E404"];
+            /** @description Conflict: undo_name_taken, undo_label_taken, undo_changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            426: components["responses"]["E426"];
+        };
+    };
     getBillsByMonth: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The client's local date. Used when within 2 days of the server's date in America/Chicago, else the server's. Only this month and the next have `suggestions`. */
+                today?: string;
+            };
             header: {
                 /** @description A random id the app makes once per install and keeps (8-128 characters). */
                 "X-Device-Id": components["parameters"]["XDeviceId"];
@@ -2921,7 +3288,10 @@ export interface operations {
     };
     putBillsByMonthBalance: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The client's local date. Used when within 2 days of the server's date in America/Chicago, else the server's. Only this month and the next have `suggestions`. */
+                today?: string;
+            };
             header: {
                 /** @description A random id the app makes once per install and keeps (8-128 characters). */
                 "X-Device-Id": components["parameters"]["XDeviceId"];
@@ -2962,9 +3332,76 @@ export interface operations {
             426: components["responses"]["E426"];
         };
     };
+    postBillsByMonthTypes: {
+        parameters: {
+            query?: {
+                /** @description The client's local date. Used when within 2 days of the server's date in America/Chicago, else the server's. Only this month and the next have `suggestions`. */
+                today?: string;
+            };
+            header: {
+                /** @description A random id the app makes once per install and keeps (8-128 characters). */
+                "X-Device-Id": components["parameters"]["XDeviceId"];
+                /** @description Shown in Signed-in devices, e.g. "Matt's iPhone". */
+                "X-Device-Name"?: components["parameters"]["XDeviceName"];
+                /** @description ios, android or web. */
+                "X-Device-Platform"?: components["parameters"]["XDevicePlatform"];
+                /** @description IANA zone id (America/Chicago); decides which month "now" is. */
+                "X-Time-Zone"?: components["parameters"]["XTimeZone"];
+                /** @description The app's version name (0.1.0). */
+                "X-Client-Version"?: components["parameters"]["XClientVersion"];
+                /** @description ios, android or web; with X-Client-Version, checked against that platform's minimum client version (MIN_CLIENT_VERSION_IOS/ANDROID/WEB). The server accepts any other value as "other" (never checked, never rejected); without this header and X-Device-Platform nothing is checked. */
+                "X-Client-Platform"?: components["parameters"]["XClientPlatform"];
+            };
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBillTypeRequest"];
+            };
+        };
+        responses: {
+            /** @description Already done: nothing changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedBillTypeDto"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedBillTypeDto"];
+                };
+            };
+            400: components["responses"]["E400"];
+            401: components["responses"]["E401"];
+            404: components["responses"]["E404"];
+            /** @description Conflict: duplicate_name, name_until */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            426: components["responses"]["E426"];
+        };
+    };
     putBillsByMonthTypesById: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The client's local date. Used when within 2 days of the server's date in America/Chicago, else the server's. Only this month and the next have `suggestions`. */
+                today?: string;
+            };
             header: {
                 /** @description A random id the app makes once per install and keeps (8-128 characters). */
                 "X-Device-Id": components["parameters"]["XDeviceId"];
@@ -3008,7 +3445,10 @@ export interface operations {
     };
     deleteBillsByMonthTypesById: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The client's local date. Used when within 2 days of the server's date in America/Chicago, else the server's. Only this month and the next have `suggestions`. */
+                today?: string;
+            };
             header: {
                 /** @description A random id the app makes once per install and keeps (8-128 characters). */
                 "X-Device-Id": components["parameters"]["XDeviceId"];
@@ -4799,6 +5239,43 @@ export interface operations {
             };
             400: components["responses"]["E400"];
             401: components["responses"]["E401"];
+            426: components["responses"]["E426"];
+        };
+    };
+    putMeGuidesByGuide: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A random id the app makes once per install and keeps (8-128 characters). */
+                "X-Device-Id": components["parameters"]["XDeviceId"];
+                /** @description Shown in Signed-in devices, e.g. "Matt's iPhone". */
+                "X-Device-Name"?: components["parameters"]["XDeviceName"];
+                /** @description ios, android or web. */
+                "X-Device-Platform"?: components["parameters"]["XDevicePlatform"];
+                /** @description IANA zone id (America/Chicago); decides which month "now" is. */
+                "X-Time-Zone"?: components["parameters"]["XTimeZone"];
+                /** @description The app's version name (0.1.0). */
+                "X-Client-Version"?: components["parameters"]["XClientVersion"];
+                /** @description ios, android or web; with X-Client-Version, checked against that platform's minimum client version (MIN_CLIENT_VERSION_IOS/ANDROID/WEB). The server accepts any other value as "other" (never checked, never rejected); without this header and X-Device-Platform nothing is checked. */
+                "X-Client-Platform"?: components["parameters"]["XClientPlatform"];
+            };
+            path: {
+                guide: "bills";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["E400"];
+            401: components["responses"]["E401"];
+            404: components["responses"]["E404"];
             426: components["responses"]["E426"];
         };
     };

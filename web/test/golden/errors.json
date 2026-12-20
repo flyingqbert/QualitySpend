@@ -532,6 +532,126 @@
       }
     },
     {
+      "status": 409,
+      "code": "name_until",
+      "message": "Gas is on your bills until January 2027. Add it again from that month on.",
+      "field": "name",
+      "expected": {
+        "kind": "validation",
+        "readMessage": "Gas is on your bills until January 2027. Add it again from that month on.",
+        "message": "Gas is on your bills until January 2027. Add it again from that month on.",
+        "field": "name"
+      }
+    },
+    {
+      "status": 409,
+      "code": "name_until",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "That name is still on your bills.",
+        "message": "That name is still on your bills.",
+        "field": "name"
+      }
+    },
+    {
+      "status": 409,
+      "code": "label_in_use",
+      "message": "\"Bill: Phone\" already fills in Phone. Pick another label.",
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "\"Bill: Phone\" already fills in Phone. Pick another label.",
+        "message": "\"Bill: Phone\" already fills in Phone. Pick another label.",
+        "field": null
+      }
+    },
+    {
+      "status": 409,
+      "code": "label_in_use",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "Another card already uses that label. Pick another label.",
+        "message": "Another card already uses that label. Pick another label.",
+        "field": null
+      }
+    },
+    {
+      "status": 409,
+      "code": "card_removed",
+      "message": "This card was removed, so it can't be changed.",
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "This card was removed, so it can't be changed.",
+        "message": "This card was removed, so it can't be changed.",
+        "field": null
+      }
+    },
+    {
+      "status": 409,
+      "code": "card_removed",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "This card was removed, so it can't be changed.",
+        "message": "This card was removed, so it can't be changed.",
+        "field": null
+      }
+    },
+    {
+      "status": 409,
+      "code": "undo_name_taken",
+      "message": "Can't undo. Electricity is on your bills again.",
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "Can't undo. Electricity is on your bills again.",
+        "message": "Can't undo. Electricity is on your bills again.",
+        "field": null
+      }
+    },
+    {
+      "status": 409,
+      "code": "undo_label_taken",
+      "message": "Can't undo. \"Bill: Electricity\" now fills in Power.",
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "Can't undo. \"Bill: Electricity\" now fills in Power.",
+        "message": "Can't undo. \"Bill: Electricity\" now fills in Power.",
+        "field": null
+      }
+    },
+    {
+      "status": 409,
+      "code": "undo_changed",
+      "message": "Can't undo. Electricity has changed since.",
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "Can't undo. Electricity has changed since.",
+        "message": "Can't undo. Electricity has changed since.",
+        "field": null
+      }
+    },
+    {
+      "status": 409,
+      "code": "undo_changed",
+      "message": null,
+      "field": null,
+      "expected": {
+        "kind": "validation",
+        "readMessage": "Can't undo. The card has changed since.",
+        "message": "Can't undo. The card has changed since.",
+        "field": null
+      }
+    },
+    {
       "status": 503,
       "code": null,
       "message": null,

@@ -113,7 +113,7 @@ class Services(
     val labels = LabelService(db)
     val rules = RuleService(db, categorizer, notificationHooks)
     val transactions = TransactionService(db, categorizer, notificationHooks)
-    val bills = BillsService(db)
+    val bills = BillsService(db, clock)
     val savingsJob = savingsJobFactory(db, clock)
     val savings = SavingsService(db, savingsJob, clock)
     val retirement = RetirementService(db, clock)

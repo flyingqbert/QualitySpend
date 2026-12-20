@@ -58,6 +58,8 @@ class Endpoint(
     val pathSchemas: Map<String, Map<String, Any?>> = emptyMap(),
     /** What a 404 means here when it isn't the usual "not found (also someone else's row)". */
     val notFoundDescription: String? = null,
+    /** Also answers 200, with the same body, when the request was already done (a repeated create). */
+    val repeatOk: Boolean = false,
 ) {
     val key get() = "$method $path"
     val pathParams: List<String> get() = Regex("""\{(\w+)}""").findAll(path).map { it.groupValues[1] }.toList()
@@ -100,6 +102,9 @@ object OpenApi {
             put("$dto.op", RuleOp.entries.map { it.wire })
         }
         put("BillCardDto.kind", BillKind.entries.map { it.wire })
+        put("CreateBillTypeRequest.kind", BillKind.entries.map { it.wire })
+        put("CreatedBillTypeDto.result", listOf("new", "back"))
+        put("BillSuggestionDto.key", com.qualityspend.service.BillSuggestion.KEYS)
         put("BillCardDto.source", listOf("entry", "manual", "label", "carried"))
         put("SavingsGoalDto.status", GoalStatus.entries.map { it.wire })
         for (dto in listOf("SavingsGoalDto", "CreateGoalRequest", "UpdateGoalRequest")) put("$dto.schedule", GoalSchedule.entries.map { it.wire })
@@ -212,6 +217,7 @@ object OpenApi {
         } else {
             linkedMapOf("description" to if (e.status == 201) "Created" else "OK", "content" to json(schemas.schemaFor(e.response.descriptor)))
         }
+        if (e.repeatOk) responses["200"] = linkedMapOf("description" to "Already done: nothing changed", "content" to json(schemas.schemaFor(e.response!!.descriptor)))
         if (e.notModified) responses["304"] = mapOf("description" to "Not modified (If-None-Match matched the ETag)")
         val codes = if (e.public) sortedSetOf(426) else sortedSetOf(400, 401, 426)
         if (e.pathParams.isNotEmpty() || e.notFound) codes += 404

@@ -4,6 +4,7 @@ import com.qualityspend.openapi.Endpoint
 import com.qualityspend.openapi.Param
 import com.qualityspend.openapi.ParamType
 import com.qualityspend.service.TransactionSort
+import com.qualityspend.service.UserService
 import com.qualityspend.shared.model.CategorySource
 import com.qualityspend.shared.api.AccountDto
 import com.qualityspend.shared.api.AccountUpdate
@@ -16,6 +17,12 @@ import com.qualityspend.shared.api.BillHistoryDto
 import com.qualityspend.shared.api.BillMonthDto
 import com.qualityspend.shared.api.BillPointDto
 import com.qualityspend.shared.api.BillTypeUpdate
+import com.qualityspend.shared.api.RestoreBillTypeRequest
+import com.qualityspend.shared.api.RemovedBillTypeDto
+import com.qualityspend.shared.api.RemoveBillTypeRequest
+import com.qualityspend.shared.api.CreatedBillTypeDto
+import com.qualityspend.shared.api.CreateBillTypeRequest
+import com.qualityspend.shared.api.BillSuggestionsRequest
 import com.qualityspend.shared.api.BudgetMonthDto
 import com.qualityspend.shared.api.BulkTransactionUpdate
 import com.qualityspend.shared.api.BulkUpdateResponse
@@ -132,9 +139,20 @@ private val paging = listOf(
 /** Upcoming series ids are opaque strings (`s_` + 16 base64url characters), not UUIDs. */
 private val seriesId = mapOf("id" to mapOf<String, Any?>("type" to "string", "pattern" to "^s_[A-Za-z0-9_-]{16}$", "examples" to listOf("s_9f2cQx1LmZ0aB3cD")))
 
+private val billsToday = listOf(
+    Param(
+        "today", ParamType.Date,
+        description = "The client's local date. Used when within 2 days of the server's date in America/Chicago, else the server's. Only this month and the next have `suggestions`.",
+    ),
+)
+
 val API_ENDPOINTS: List<Endpoint> = listOf(
     // ---------- Account & devices
     Endpoint("GET", "/v1/me", "Who's signed in, on which device, and their family role", response = serializer<MeResponse>()),
+    Endpoint(
+        "PUT", "/v1/me/guides/{guide}", "Mark a walkthrough seen by the signed-in person (idempotent)",
+        pathSchemas = mapOf("guide" to mapOf("type" to "string", "enum" to UserService.GUIDES)),
+    ),
     Endpoint(
         "DELETE", "/v1/me",
         "Delete the account: ends every bank connection at Plaid and deletes all of the person's data (a family member: only themselves; an owner with members: the family's data)",
@@ -321,19 +339,46 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
         request = serializer<SetBudgetRequest>(), response = serializer<BudgetMonthDto>(),
     ),
     Endpoint("DELETE", "/v1/budgets/{month}/{categoryId}", "Restore one month's budget", response = serializer<BudgetMonthDto>()),
-    Endpoint("GET", "/v1/bills/{month}", "Bills cards for a month, with the bills and withholding totals and what's left", response = serializer<BillMonthDto>()),
     Endpoint(
-        "GET", "/v1/bill-types/{id}/history", "A bill card's 12 months up to month", response = serializer<List<BillPointDto>>(),
+        "GET", "/v1/bills/{month}",
+        "Bills cards for a month, with the bills and withholding totals and what's left, the suggested bills and which cards hold which labels",
+        response = serializer<BillMonthDto>(), query = billsToday,
+    ),
+    Endpoint(
+        "POST", "/v1/bills/{month}/types",
+        "Add a bill or withholding card from this month on (a hidden old card with the name comes back instead). 201, or 200 with nothing changed for a createId sent before",
+        request = serializer<CreateBillTypeRequest>(), response = serializer<CreatedBillTypeDto>(), status = 201, query = billsToday,
+        conflicts = listOf("duplicate_name", "name_until"), repeatOk = true,
+    ),
+    Endpoint(
+        "GET", "/v1/bill-types/{id}/history", "A bill card's 12 months up to month (as /chart)", response = serializer<List<BillPointDto>>(),
         query = listOf(Param("month", ParamType.Month, required = true)),
     ),
     Endpoint(
-        "GET", "/v1/bill-types/{id}/chart", "A bill card's 12 months up to month, with average / high / low over the months above \$0",
+        "GET", "/v1/bill-types/{id}/chart",
+        "A bill card's 12 months up to month, with average / high / low over the months above \$0. It goes by the card's label: months before the label counted come from the card that held it then",
         response = serializer<BillHistoryDto>(), query = listOf(Param("month", ParamType.Month, required = true)),
     ),
-    Endpoint("PATCH", "/v1/bill-types/{id}", "Tie a bill card to a label, or clear it", request = serializer<BillTypeUpdate>(), response = serializer<BillCardDto>()),
-    Endpoint("PUT", "/v1/bills/{month}/types/{id}", "Set a card's amount for a month", request = serializer<BillAmountUpdate>(), response = serializer<BillMonthDto>()),
-    Endpoint("DELETE", "/v1/bills/{month}/types/{id}", "Remove a bill amount typed in for the month", response = serializer<BillMonthDto>()),
-    Endpoint("PUT", "/v1/bills/{month}/balance", "Set or clear the month's Balance before", request = serializer<BillBalanceUpdate>(), response = serializer<BillMonthDto>()),
+    Endpoint(
+        "PATCH", "/v1/bill-types/{id}", "Rename a bill card; tie it to a label (an existing one, or by name) or clear it",
+        request = serializer<BillTypeUpdate>(), response = serializer<BillCardDto>(), query = billsToday,
+        conflicts = listOf("duplicate_name", "name_until", "label_in_use", "card_removed"),
+    ),
+    Endpoint(
+        "POST", "/v1/bill-types/{id}/remove", "Take a card off the screen from a month on; `previous` is for Undo (null when it already was). Safe to repeat",
+        request = serializer<RemoveBillTypeRequest>(), response = serializer<RemovedBillTypeDto>(), query = billsToday,
+        conflicts = listOf("card_removed"),
+    ),
+    Endpoint(
+        "POST", "/v1/bill-types/{id}/restore", "Undo a remove, with the `previous` it returned. Safe to repeat",
+        request = serializer<RestoreBillTypeRequest>(), response = serializer<BillMonthDto>(), query = billsToday,
+        conflicts = listOf("undo_name_taken", "undo_label_taken", "undo_changed"),
+    ),
+    Endpoint("POST", "/v1/bill-suggestions/dismiss", "Hide suggested bills: `keys`, or `all` (idempotent)", request = serializer<BillSuggestionsRequest>()),
+    Endpoint("POST", "/v1/bill-suggestions/restore", "Show hidden suggested bills again: `keys`, or `all` (idempotent)", request = serializer<BillSuggestionsRequest>()),
+    Endpoint("PUT", "/v1/bills/{month}/types/{id}", "Set a card's amount for a month", request = serializer<BillAmountUpdate>(), response = serializer<BillMonthDto>(), query = billsToday),
+    Endpoint("DELETE", "/v1/bills/{month}/types/{id}", "Remove a bill amount typed in for the month", response = serializer<BillMonthDto>(), query = billsToday),
+    Endpoint("PUT", "/v1/bills/{month}/balance", "Set or clear the month's Balance before", request = serializer<BillBalanceUpdate>(), response = serializer<BillMonthDto>(), query = billsToday),
     Endpoint(
         "GET", "/v1/overview", "The Overview screen in one call", response = serializer<OverviewDto>(),
         query = listOf(Param("month", ParamType.Month, description = "Defaults to this month in the caller's time zone.")),

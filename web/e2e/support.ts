@@ -246,7 +246,12 @@ export async function mockApi(
     ruleList.some((r) => r.id !== except && r.field === b.field && r.op === b.op && r.value.trim().toLowerCase() === b.value.trim().toLowerCase());
   const bills: BillMonth = structuredClone(billsFixture) as BillMonth;
   const billMonth = (month: string): BillMonth =>
-    month === "2026-11" ? bills : { month, cards: [], balanceBeforeCents: null, billsTotalCents: 0, withholdingTotalCents: 0, leftCents: null };
+    month === "2026-11"
+      ? bills
+      : {
+          month, cards: [], balanceBeforeCents: null, billsTotalCents: 0, withholdingTotalCents: 0, leftCents: null,
+          suggestions: [], canRestoreSuggestions: false, labelUse: [],
+        };
   const clash = (name: string, except?: string) => cats.find((c) => c.id !== except && c.name.trim().toLowerCase() === name.trim().toLowerCase());
   const duplicate = (name: string) => ({ code: "duplicate_name", message: `You already have a category called ${clash(name)!.name}.`, field: "name" });
   /** One-month budgets (PUT /v1/budgets/{month}/{categoryId}); null = No budget that month. */

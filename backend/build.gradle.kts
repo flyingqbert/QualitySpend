@@ -57,6 +57,7 @@ tasks.named<JavaExec>("run") {
 
 tasks.test {
     useJUnitPlatform()
+    maxParallelForks = 1 // one test class at a time: they share (and wipe) one database
     // Tests run against a real Postgres. `docker compose up -d db` starts one locally.
     environment(
         "TEST_DATABASE_URL",
@@ -80,4 +81,28 @@ tasks.test {
     val spec = rootProject.file("api/openapi.yaml")
     inputs.file(spec).withPropertyName("openApiSpec").optional()
     systemProperty("openapi.spec", spec.absolutePath)
+}
+
+// The Bills rules as cases for the clients' fakes. BillsRulesGoldenTest fails when the checked-in file is out of date;
+// `./gradlew :backend:billsRulesGolden` writes it (same test, same Postgres).
+val billsRules = rootProject.file("web/test/golden/bills-rules.json")
+val importBills = file("dev/import-bills.py")
+tasks.test {
+    inputs.files(billsRules).withPropertyName("billsRules")
+    inputs.file(importBills).withPropertyName("importBills")
+    systemProperty("bills.rules", billsRules.absolutePath)
+    systemProperty("bills.import", importBills.absolutePath)
+}
+tasks.register<Test>("billsRulesGolden") {
+    group = "verification"
+    description = "Writes web/test/golden/bills-rules.json"
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    useJUnitPlatform()
+    mustRunAfter(tasks.test) // the same database
+    filter { includeTestsMatching("com.qualityspend.BillsRulesGoldenTest") }
+    environment(tasks.test.get().environment.filterKeys { it.startsWith("TEST_DATABASE_") })
+    systemProperty("bills.rules", billsRules.absolutePath)
+    systemProperty("bills.rules.write", "true")
+    outputs.upToDateWhen { false }
 }

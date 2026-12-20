@@ -3,20 +3,24 @@
     {
       "month": "2026-09",
       "amountCents": 0,
-      "payee": null
+      "payee": null,
+      "cardName": null
     },
     {
       "month": "2026-10",
       "amountCents": 15000,
-      "payee": "City Power"
+      "payee": "City Power",
+      "cardName": null
     },
     {
       "month": "2026-11",
       "amountCents": 20001,
-      "payee": "City Power"
+      "payee": "City Power",
+      "cardName": null
     }
   ],
   "averageCents": 17500,
   "highCents": 20001,
-  "lowCents": 15000
+  "lowCents": 15000,
+  "continuesOn": null
 }

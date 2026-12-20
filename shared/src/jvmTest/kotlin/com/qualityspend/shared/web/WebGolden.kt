@@ -1314,6 +1314,16 @@ object WebGolden {
         ErrorCase(409, "account_taken", null),
         ErrorCase(400, "not_retirement", "This account can't count toward retirement."),
         ErrorCase(400, "not_retirement", null),
+        ErrorCase(409, "name_until", "Gas is on your bills until January 2027. Add it again from that month on.", "name"),
+        ErrorCase(409, "name_until", null),
+        ErrorCase(409, "label_in_use", "\"Bill: Phone\" already fills in Phone. Pick another label."),
+        ErrorCase(409, "label_in_use", null),
+        ErrorCase(409, "card_removed", "This card was removed, so it can't be changed."),
+        ErrorCase(409, "card_removed", null),
+        ErrorCase(409, "undo_name_taken", "Can't undo. Electricity is on your bills again."),
+        ErrorCase(409, "undo_label_taken", "Can't undo. \"Bill: Electricity\" now fills in Power."),
+        ErrorCase(409, "undo_changed", "Can't undo. Electricity has changed since."),
+        ErrorCase(409, "undo_changed", null),
         ErrorCase(503, null, null),
     )
 

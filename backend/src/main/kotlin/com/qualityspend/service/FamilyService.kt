@@ -198,10 +198,11 @@ class FamilyService(
         val JOINER_TABLES = listOf(
             "transactions", "rules", "savings_goals", "bill_types", "bill_months", "labels", "categories",
             "accounts", "plaid_items", "retirement_people", "retirement_settings", "family_invites", "recurring_dismissals",
+            "bill_suggestion_dismissals",
         )
 
         /** [JOINER_TABLES] keyed by a column other than `user_id`. */
-        val OWNER_KEYED = mapOf("family_invites" to "owner_id", "recurring_dismissals" to "owner_id")
+        val OWNER_KEYED = mapOf("family_invites" to "owner_id", "recurring_dismissals" to "owner_id", "bill_suggestion_dismissals" to "owner_id")
 
         private val EMAIL = Regex("""[^\s@]+@[^\s@]+\.[^\s@]+""")
         private val random = SecureRandom()

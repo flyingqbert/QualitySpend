@@ -105,6 +105,11 @@ sealed interface AppError {
             "balance_linked" -> Validation(message ?: com.qualityspend.shared.model.BALANCE_LINKED_MESSAGE)
             "account_taken" -> Validation(message ?: "This account was just linked to someone else.")
             "not_retirement" -> Validation(message ?: com.qualityspend.shared.model.NOT_RETIREMENT_MESSAGE)
+            // Bills setup: the server's sentence names the card, label or month.
+            "name_until" -> Validation(message ?: "That name is still on your bills.", field ?: "name")
+            "label_in_use" -> Validation(message ?: "Another card already uses that label. Pick another label.")
+            "card_removed" -> Validation(message ?: "This card was removed, so it can't be changed.")
+            "undo_name_taken", "undo_label_taken", "undo_changed" -> Validation(message ?: "Can't undo. The card has changed since.")
             else -> when (status) {
                 401 -> Unauthorized
                 404 -> NotFound()

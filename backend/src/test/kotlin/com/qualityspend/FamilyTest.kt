@@ -406,6 +406,8 @@ class FamilyTest {
                 "family_members.member_id", "family_members.owner_id", // join refuses anyone already in a family
                 "recurring_dismissals.owner_id", // the joiner's hidden Upcoming merchants: in JOINER_TABLES
                 "recurring_dismissals.dismissed_by", // who hid a merchant: audit only, SET NULL when they're deleted
+                "bill_suggestion_dismissals.owner_id", // the joiner's hidden suggested bills: in JOINER_TABLES
+                "person_guides.person_id", // walkthroughs the person has seen: theirs, kept on join and leave
                 // Notifications are per person: join, leave and removal reset them (resetNotifications), not JOINER_TABLES.
                 "notification_settings.person_id", "notification_off_categories.person_id", "notification_mutes.person_id",
                 "notification_muted_series.person_id", "notification_log.person_id",

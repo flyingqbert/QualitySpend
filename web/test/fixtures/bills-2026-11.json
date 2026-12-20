@@ -10,7 +10,9 @@
       "paid": true,
       "source": "label",
       "labelId": "label-bill-electric",
-      "labelName": "Bill: Electric"
+      "labelName": "Bill: Electric",
+      "endMonth": null,
+      "labelFrom": null
     },
     {
       "typeId": "bill-gas",
@@ -21,7 +23,9 @@
       "paid": true,
       "source": "entry",
       "labelId": "label-bill-gas",
-      "labelName": "Bill: Gas"
+      "labelName": "Bill: Gas",
+      "endMonth": null,
+      "labelFrom": null
     },
     {
       "typeId": "bill-internet",
@@ -32,7 +36,9 @@
       "paid": true,
       "source": "entry",
       "labelId": "label-bill-internet",
-      "labelName": "Bill: Internet"
+      "labelName": "Bill: Internet",
+      "endMonth": null,
+      "labelFrom": null
     },
     {
       "typeId": "bill-phone",
@@ -43,7 +49,9 @@
       "paid": true,
       "source": "entry",
       "labelId": "label-bill-phone",
-      "labelName": "Bill: Phone"
+      "labelName": "Bill: Phone",
+      "endMonth": null,
+      "labelFrom": null
     },
     {
       "typeId": "bill-trash",
@@ -54,7 +62,9 @@
       "paid": true,
       "source": "entry",
       "labelId": "label-bill-trash",
-      "labelName": "Bill: Trash"
+      "labelName": "Bill: Trash",
+      "endMonth": null,
+      "labelFrom": null
     },
     {
       "typeId": "bill-insurance",
@@ -65,7 +75,9 @@
       "paid": true,
       "source": "entry",
       "labelId": "label-bill-insurance",
-      "labelName": "Bill: Insurance"
+      "labelName": "Bill: Insurance",
+      "endMonth": null,
+      "labelFrom": null
     },
     {
       "typeId": "bill-water",
@@ -76,7 +88,9 @@
       "paid": true,
       "source": "entry",
       "labelId": "label-bill-water",
-      "labelName": "Bill: Water & sewer"
+      "labelName": "Bill: Water & sewer",
+      "endMonth": null,
+      "labelFrom": null
     },
     {
       "typeId": "bill-credit",
@@ -87,7 +101,9 @@
       "paid": true,
       "source": "entry",
       "labelId": "label-bill-credit",
-      "labelName": "Bill: Credit card"
+      "labelName": "Bill: Credit card",
+      "endMonth": null,
+      "labelFrom": null
     },
     {
       "typeId": "bill-hoa",
@@ -98,7 +114,9 @@
       "paid": true,
       "source": "entry",
       "labelId": "label-bill-hoa",
-      "labelName": "Bill: HOA"
+      "labelName": "Bill: HOA",
+      "endMonth": null,
+      "labelFrom": null
     },
     {
       "typeId": "bill-citi",
@@ -109,7 +127,9 @@
       "paid": true,
       "source": "entry",
       "labelId": "label-bill-citi",
-      "labelName": "Bill: Citi"
+      "labelName": "Bill: Citi",
+      "endMonth": null,
+      "labelFrom": null
     },
     {
       "typeId": "bill-target",
@@ -120,7 +140,9 @@
       "paid": true,
       "source": "entry",
       "labelId": "label-bill-target",
-      "labelName": "Bill: Target Card"
+      "labelName": "Bill: Target Card",
+      "endMonth": null,
+      "labelFrom": null
     },
     {
       "typeId": "bill-min",
@@ -131,7 +153,9 @@
       "paid": true,
       "source": "entry",
       "labelId": null,
-      "labelName": null
+      "labelName": null,
+      "endMonth": null,
+      "labelFrom": null
     },
     {
       "typeId": "bill-mortgage",
@@ -142,7 +166,9 @@
       "paid": true,
       "source": "entry",
       "labelId": null,
-      "labelName": null
+      "labelName": null,
+      "endMonth": null,
+      "labelFrom": null
     },
     {
       "typeId": "bill-loan",
@@ -153,11 +179,16 @@
       "paid": true,
       "source": "entry",
       "labelId": null,
-      "labelName": null
+      "labelName": null,
+      "endMonth": null,
+      "labelFrom": null
     }
   ],
   "balanceBeforeCents": 460000,
   "billsTotalCents": 261560,
   "withholdingTotalCents": 150000,
-  "leftCents": 48440
+  "leftCents": 48440,
+  "suggestions": [],
+  "canRestoreSuggestions": false,
+  "labelUse": []
 }

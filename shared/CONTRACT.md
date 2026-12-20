@@ -432,8 +432,7 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
 - Bills (`Bills.kt`): `BillMonth(month, cards, balanceBefore?)` with `bills`, `withholding`, `billsTotal`,
   `withholdingTotal`, `left` (null without a balance). `BillCard(typeId, name, kind: BillKind /*Bill, Withholding*/, amount?
   /*null: nothing that month, "—"*/, payee?, paid, fromLabel /*the month's transactions with labelId, not the sheet*/,
-  labelId?, labelName?)`. `BillPoint(month, amount?, payee?)`. A card shows in a month that has an amount, or had one the
-  month before (keeps its place while the bill is due). `BillsRepository`: `month(m)` / `refresh(m)` (cached; reloads on
+  labelId?, labelName?)`. `BillPoint(month, amount?, payee?)`. Which cards a month has: see the server's rules below. `BillsRepository`: `month(m)` / `refresh(m)` (cached; reloads on
   data changes), `history(typeId, month)` → `BillHistory(points, summary)` (12 months and the server's average/high/low, from
   `GET /v1/bill-types/{id}/chart`; not cached), `setLabel(typeId, labelId?)`. Display (`BillsDisplay.kt`):
   `amountText`, `accessibilityText`, `BillHistory.stats()` (the server's average/high/low; `List<BillPoint>.stats()` works
@@ -442,6 +441,32 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   a label: a month without any withholding entries shows the latest earlier month's set (`carried`), and setting one saves
   that month's whole set. `setBalanceBefore(month, money?)` is the person's own snapshot; the math (`left`) needs it.
   The sheet's history is imported once with `backend/dev/import-bills.py`.
+  **The server's rules** (design/bills-setup/plan.md §2; the cases are in `web/test/golden/bills-rules.json`, written by the
+  backend's `BillsRulesGoldenTest` with `./gradlew :backend:billsRulesGolden`; the fakes follow them):
+  - *A card shows* from the month it was added until the month it was removed from (`BillCardDto.endMonth`, the first month
+    without it), with or without an amount. One that was never added by hand (an old import) shows only in a month with an
+    amount, or the month after one. Removing, adding again, Undo and moving a label never change an earlier month.
+  - *Amounts:* the imported entry, else the label's posted transactions from `labelFrom` on (null: every month), else the
+    typed one. Nothing counts in a month the card isn't on the screen, and typing an amount there is 404.
+  - *One label, one card:* picking a label another card on the screen uses is 409 `label_in_use`; one from an old card counts
+    from where that card ended, or the month on screen if that's later (`labelFrom` says which). `BillMonthDto.labelUse`
+    lists every card using a label (`inUse: true`: show the label as taken by `cardName`, unless `typeId` is the card being
+    edited). `inUse: false` means the label is free to pick and `cardName` is an old card (removed, or an import off the
+    screen) whose months the picking card's chart will show: offer it as "From your old … card". At most one per label, and
+    only when no card uses it. A label not listed is free, with no old months to show.
+    The suggestion calls (`/v1/bill-suggestions/dismiss`, `/restore`) return 204: refetch the month.
+  - *The chart goes by the label:* months before `labelFrom` come from the card that held the label then, with `cardName` when
+    it has another name. `BillHistoryDto.continuesOn` is where a removed card's label went (`/chart` only).
+  - *`today`:* clients send their local date (`?today=YYYY-MM-DD`) on every Bills call that returns a month, and on
+    `PATCH /v1/bill-types/{id}`. It only picks which months get `suggestions` (its month and the next) and the month of a
+    PATCH without one. The server uses its own date in America/Chicago when it's missing or more than 2 days off.
+  - *Adding* sends a random `createId`; the same one again returns the card as it is (200, not 201). `result` is a string:
+    treat an unknown one as `new`. *Remove* returns `previous`, which *restore* (Undo) takes back.
+  - New 409s are `AppError.Validation` with the server's sentence: `name_until` (`field = "name"`), `label_in_use`,
+    `card_removed`, `undo_name_taken`, `undo_label_taken`, `undo_changed`. `duplicate_name` stays `DuplicateName`.
+  - `MeResponse.seenGuides` (null from an older server: show no walkthrough) and `PUT /v1/me/guides/bills` are the person's
+    own; cards, labels and hidden suggestions are the household's. Both roles can do everything in Bills.
+  Not in the shared models or `BillsRepository` yet (phase B1b): only the DTOs and error codes are.
 
 - Family (`model/Family.kt`): `Family(role, owner: FamilyPerson(id, name, email, isYou), members: List<FamilyMember(id, name,
   email, joinedAt, isYou)> /*oldest first*/, invites: List<FamilyInvite(id, email, expiresAt)> /*pending; empty for a member*/)`

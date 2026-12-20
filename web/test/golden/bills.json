@@ -14,7 +14,9 @@
             "paid": true,
             "source": "label",
             "labelId": "label-bill-electric",
-            "labelName": "Bill: Electric"
+            "labelName": "Bill: Electric",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-gas",
@@ -25,7 +27,9 @@
             "paid": true,
             "source": "entry",
             "labelId": "label-bill-gas",
-            "labelName": "Bill: Gas"
+            "labelName": "Bill: Gas",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-internet",
@@ -36,7 +40,9 @@
             "paid": true,
             "source": "entry",
             "labelId": "label-bill-internet",
-            "labelName": "Bill: Internet"
+            "labelName": "Bill: Internet",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-phone",
@@ -47,7 +53,9 @@
             "paid": true,
             "source": "entry",
             "labelId": "label-bill-phone",
-            "labelName": "Bill: Phone"
+            "labelName": "Bill: Phone",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-trash",
@@ -58,7 +66,9 @@
             "paid": true,
             "source": "entry",
             "labelId": "label-bill-trash",
-            "labelName": "Bill: Trash"
+            "labelName": "Bill: Trash",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-insurance",
@@ -69,7 +79,9 @@
             "paid": true,
             "source": "entry",
             "labelId": "label-bill-insurance",
-            "labelName": "Bill: Insurance"
+            "labelName": "Bill: Insurance",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-water",
@@ -80,7 +92,9 @@
             "paid": true,
             "source": "entry",
             "labelId": "label-bill-water",
-            "labelName": "Bill: Water & sewer"
+            "labelName": "Bill: Water & sewer",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-credit",
@@ -91,7 +105,9 @@
             "paid": true,
             "source": "entry",
             "labelId": "label-bill-credit",
-            "labelName": "Bill: Credit card"
+            "labelName": "Bill: Credit card",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-hoa",
@@ -102,7 +118,9 @@
             "paid": true,
             "source": "entry",
             "labelId": "label-bill-hoa",
-            "labelName": "Bill: HOA"
+            "labelName": "Bill: HOA",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-citi",
@@ -113,7 +131,9 @@
             "paid": true,
             "source": "entry",
             "labelId": "label-bill-citi",
-            "labelName": "Bill: Citi"
+            "labelName": "Bill: Citi",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-target",
@@ -124,7 +144,9 @@
             "paid": true,
             "source": "entry",
             "labelId": "label-bill-target",
-            "labelName": "Bill: Target Card"
+            "labelName": "Bill: Target Card",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-min",
@@ -135,7 +157,9 @@
             "paid": true,
             "source": "entry",
             "labelId": null,
-            "labelName": null
+            "labelName": null,
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-mortgage",
@@ -146,7 +170,9 @@
             "paid": true,
             "source": "entry",
             "labelId": null,
-            "labelName": null
+            "labelName": null,
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-loan",
@@ -157,13 +183,18 @@
             "paid": true,
             "source": "entry",
             "labelId": null,
-            "labelName": null
+            "labelName": null,
+            "endMonth": null,
+            "labelFrom": null
           }
         ],
         "balanceBeforeCents": 460000,
         "billsTotalCents": 261560,
         "withholdingTotalCents": 150000,
-        "leftCents": 48440
+        "leftCents": 48440,
+        "suggestions": [],
+        "canRestoreSuggestions": false,
+        "labelUse": []
       },
       "billsTotalText": "$2,615.60",
       "withholdingTotalText": "$1,500.00",
@@ -288,7 +319,9 @@
             "paid": true,
             "source": "label",
             "labelId": "label-bill-electric",
-            "labelName": "Bill: Electric"
+            "labelName": "Bill: Electric",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-gas",
@@ -299,7 +332,9 @@
             "paid": false,
             "source": null,
             "labelId": "label-bill-gas",
-            "labelName": "Bill: Gas"
+            "labelName": "Bill: Gas",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-internet",
@@ -310,7 +345,9 @@
             "paid": false,
             "source": "manual",
             "labelId": "label-bill-internet",
-            "labelName": "Bill: Internet"
+            "labelName": "Bill: Internet",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-phone",
@@ -321,7 +358,9 @@
             "paid": true,
             "source": "entry",
             "labelId": "label-bill-phone",
-            "labelName": "Bill: Phone"
+            "labelName": "Bill: Phone",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-min",
@@ -332,13 +371,18 @@
             "paid": true,
             "source": "carried",
             "labelId": null,
-            "labelName": null
+            "labelName": null,
+            "endMonth": null,
+            "labelFrom": null
           }
         ],
         "balanceBeforeCents": 10000,
         "billsTotalCents": 35710,
         "withholdingTotalCents": 20000,
-        "leftCents": -45710
+        "leftCents": -45710,
+        "suggestions": [],
+        "canRestoreSuggestions": false,
+        "labelUse": []
       },
       "billsTotalText": "$357.10",
       "withholdingTotalText": "$200.00",
@@ -400,7 +444,9 @@
             "paid": true,
             "source": "label",
             "labelId": "label-bill-electric",
-            "labelName": "Bill: Electric"
+            "labelName": "Bill: Electric",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-gas",
@@ -411,7 +457,9 @@
             "paid": true,
             "source": "entry",
             "labelId": "label-bill-gas",
-            "labelName": "Bill: Gas"
+            "labelName": "Bill: Gas",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-internet",
@@ -422,7 +470,9 @@
             "paid": true,
             "source": "entry",
             "labelId": "label-bill-internet",
-            "labelName": "Bill: Internet"
+            "labelName": "Bill: Internet",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-phone",
@@ -433,7 +483,9 @@
             "paid": true,
             "source": "entry",
             "labelId": "label-bill-phone",
-            "labelName": "Bill: Phone"
+            "labelName": "Bill: Phone",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-trash",
@@ -444,7 +496,9 @@
             "paid": true,
             "source": "entry",
             "labelId": "label-bill-trash",
-            "labelName": "Bill: Trash"
+            "labelName": "Bill: Trash",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-insurance",
@@ -455,7 +509,9 @@
             "paid": true,
             "source": "entry",
             "labelId": "label-bill-insurance",
-            "labelName": "Bill: Insurance"
+            "labelName": "Bill: Insurance",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-water",
@@ -466,7 +522,9 @@
             "paid": true,
             "source": "entry",
             "labelId": "label-bill-water",
-            "labelName": "Bill: Water & sewer"
+            "labelName": "Bill: Water & sewer",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-credit",
@@ -477,7 +535,9 @@
             "paid": true,
             "source": "entry",
             "labelId": "label-bill-credit",
-            "labelName": "Bill: Credit card"
+            "labelName": "Bill: Credit card",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-hoa",
@@ -488,7 +548,9 @@
             "paid": true,
             "source": "entry",
             "labelId": "label-bill-hoa",
-            "labelName": "Bill: HOA"
+            "labelName": "Bill: HOA",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-citi",
@@ -499,7 +561,9 @@
             "paid": true,
             "source": "entry",
             "labelId": "label-bill-citi",
-            "labelName": "Bill: Citi"
+            "labelName": "Bill: Citi",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-target",
@@ -510,7 +574,9 @@
             "paid": true,
             "source": "entry",
             "labelId": "label-bill-target",
-            "labelName": "Bill: Target Card"
+            "labelName": "Bill: Target Card",
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-min",
@@ -521,7 +587,9 @@
             "paid": true,
             "source": "entry",
             "labelId": null,
-            "labelName": null
+            "labelName": null,
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-mortgage",
@@ -532,7 +600,9 @@
             "paid": true,
             "source": "entry",
             "labelId": null,
-            "labelName": null
+            "labelName": null,
+            "endMonth": null,
+            "labelFrom": null
           },
           {
             "typeId": "bill-loan",
@@ -543,13 +613,18 @@
             "paid": true,
             "source": "entry",
             "labelId": null,
-            "labelName": null
+            "labelName": null,
+            "endMonth": null,
+            "labelFrom": null
           }
         ],
         "balanceBeforeCents": null,
         "billsTotalCents": 261560,
         "withholdingTotalCents": 150000,
-        "leftCents": null
+        "leftCents": null,
+        "suggestions": [],
+        "canRestoreSuggestions": false,
+        "labelUse": []
       },
       "billsTotalText": "$2,615.60",
       "withholdingTotalText": "$1,500.00",
@@ -669,67 +744,80 @@
           {
             "month": "2025-12",
             "amountCents": 11000,
-            "payee": "City Power"
+            "payee": "City Power",
+            "cardName": null
           },
           {
             "month": "2026-01",
             "amountCents": 20500,
-            "payee": "City Power"
+            "payee": "City Power",
+            "cardName": null
           },
           {
             "month": "2026-02",
             "amountCents": 22000,
-            "payee": "City Power"
+            "payee": "City Power",
+            "cardName": null
           },
           {
             "month": "2026-03",
             "amountCents": 13000,
-            "payee": "City Power"
+            "payee": "City Power",
+            "cardName": null
           },
           {
             "month": "2026-04",
             "amountCents": 12500,
-            "payee": "City Power"
+            "payee": "City Power",
+            "cardName": null
           },
           {
             "month": "2026-05",
             "amountCents": 13500,
-            "payee": "City Power"
+            "payee": "City Power",
+            "cardName": null
           },
           {
             "month": "2026-06",
             "amountCents": 19000,
-            "payee": "City Power"
+            "payee": "City Power",
+            "cardName": null
           },
           {
             "month": "2026-07",
             "amountCents": 32000,
-            "payee": "City Power"
+            "payee": "City Power",
+            "cardName": null
           },
           {
             "month": "2026-08",
             "amountCents": 45500,
-            "payee": "City Power"
+            "payee": "City Power",
+            "cardName": null
           },
           {
             "month": "2026-09",
             "amountCents": 38000,
-            "payee": "City Power"
+            "payee": "City Power",
+            "cardName": null
           },
           {
             "month": "2026-10",
             "amountCents": 34000,
-            "payee": "City Power"
+            "payee": "City Power",
+            "cardName": null
           },
           {
             "month": "2026-11",
             "amountCents": 14210,
-            "payee": "City Power"
+            "payee": "City Power",
+            "cardName": null
           }
         ],
         "averageCents": 22934,
         "highCents": 45500,
-        "lowCents": 11000
+        "lowCents": 11000,
+        "continuesOn": null
       },
       "average": "$229.34",
       "high": "$455.00",
@@ -757,67 +845,80 @@
           {
             "month": "2025-12",
             "amountCents": 3850,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-01",
             "amountCents": 3850,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-02",
             "amountCents": 3850,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-03",
             "amountCents": 3850,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-04",
             "amountCents": 3850,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-05",
             "amountCents": 3850,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-06",
             "amountCents": 3850,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-07",
             "amountCents": 3850,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-08",
             "amountCents": 3850,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-09",
             "amountCents": 3850,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-10",
             "amountCents": 3850,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-11",
             "amountCents": 3850,
-            "payee": null
+            "payee": null,
+            "cardName": null
           }
         ],
         "averageCents": 3850,
         "highCents": 3850,
-        "lowCents": 3850
+        "lowCents": 3850,
+        "continuesOn": null
       },
       "average": "$38.50",
       "high": "$38.50",
@@ -845,67 +946,80 @@
           {
             "month": "2025-12",
             "amountCents": 6000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-01",
             "amountCents": 6000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-02",
             "amountCents": 6000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-03",
             "amountCents": 6000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-04",
             "amountCents": 6000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-05",
             "amountCents": 6000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-06",
             "amountCents": 6000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-07",
             "amountCents": 6000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-08",
             "amountCents": 6000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-09",
             "amountCents": 6000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-10",
             "amountCents": 6000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-11",
             "amountCents": 6000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           }
         ],
         "averageCents": 6000,
         "highCents": 6000,
-        "lowCents": 6000
+        "lowCents": 6000,
+        "continuesOn": null
       },
       "average": "$60.00",
       "high": "$60.00",
@@ -933,67 +1047,80 @@
           {
             "month": "2025-12",
             "amountCents": 9500,
-            "payee": "Verizon"
+            "payee": "Verizon",
+            "cardName": null
           },
           {
             "month": "2026-01",
             "amountCents": 30000,
-            "payee": "Verizon"
+            "payee": "Verizon",
+            "cardName": null
           },
           {
             "month": "2026-02",
             "amountCents": 30000,
-            "payee": "Verizon"
+            "payee": "Verizon",
+            "cardName": null
           },
           {
             "month": "2026-03",
             "amountCents": 25000,
-            "payee": "Verizon"
+            "payee": "Verizon",
+            "cardName": null
           },
           {
             "month": "2026-04",
             "amountCents": null,
-            "payee": "Verizon"
+            "payee": "Verizon",
+            "cardName": null
           },
           {
             "month": "2026-05",
             "amountCents": 31000,
-            "payee": "Verizon"
+            "payee": "Verizon",
+            "cardName": null
           },
           {
             "month": "2026-06",
             "amountCents": 26500,
-            "payee": "Verizon"
+            "payee": "Verizon",
+            "cardName": null
           },
           {
             "month": "2026-07",
             "amountCents": 26500,
-            "payee": "Verizon"
+            "payee": "Verizon",
+            "cardName": null
           },
           {
             "month": "2026-08",
             "amountCents": 26500,
-            "payee": "Verizon"
+            "payee": "Verizon",
+            "cardName": null
           },
           {
             "month": "2026-09",
             "amountCents": 0,
-            "payee": "Verizon"
+            "payee": "Verizon",
+            "cardName": null
           },
           {
             "month": "2026-10",
             "amountCents": 0,
-            "payee": "Verizon"
+            "payee": "Verizon",
+            "cardName": null
           },
           {
             "month": "2026-11",
             "amountCents": 15500,
-            "payee": "AT&T"
+            "payee": "AT&T",
+            "cardName": null
           }
         ],
         "averageCents": 24500,
         "highCents": 31000,
-        "lowCents": 9500
+        "lowCents": 9500,
+        "continuesOn": null
       },
       "average": "$245.00",
       "high": "$310.00",
@@ -1026,67 +1153,80 @@
           {
             "month": "2025-12",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-01",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-02",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-03",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-04",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-05",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-06",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-07",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-08",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-09",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-10",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-11",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           }
         ],
         "averageCents": null,
         "highCents": null,
-        "lowCents": null
+        "lowCents": null,
+        "continuesOn": null
       },
       "average": "—",
       "high": "—",
@@ -1114,67 +1254,80 @@
           {
             "month": "2025-12",
             "amountCents": 16500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-01",
             "amountCents": 16500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-02",
             "amountCents": 16500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-03",
             "amountCents": 16500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-04",
             "amountCents": 16500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-05",
             "amountCents": 16500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-06",
             "amountCents": 16500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-07",
             "amountCents": 16500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-08",
             "amountCents": 16500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-09",
             "amountCents": 16500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-10",
             "amountCents": 16500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-11",
             "amountCents": 16500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           }
         ],
         "averageCents": 16500,
         "highCents": 16500,
-        "lowCents": 16500
+        "lowCents": 16500,
+        "continuesOn": null
       },
       "average": "$165.00",
       "high": "$165.00",
@@ -1202,67 +1355,80 @@
           {
             "month": "2025-12",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-01",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-02",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-03",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-04",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-05",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-06",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-07",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-08",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-09",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-10",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-11",
             "amountCents": 0,
-            "payee": null
+            "payee": null,
+            "cardName": null
           }
         ],
         "averageCents": null,
         "highCents": null,
-        "lowCents": null
+        "lowCents": null,
+        "continuesOn": null
       },
       "average": "—",
       "high": "—",
@@ -1290,67 +1456,80 @@
           {
             "month": "2025-12",
             "amountCents": 180000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-01",
             "amountCents": 180000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-02",
             "amountCents": 180000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-03",
             "amountCents": 180000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-04",
             "amountCents": 180000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-05",
             "amountCents": 180000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-06",
             "amountCents": 180000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-07",
             "amountCents": 180000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-08",
             "amountCents": 180000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-09",
             "amountCents": 180000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-10",
             "amountCents": 180000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-11",
             "amountCents": 180000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           }
         ],
         "averageCents": 180000,
         "highCents": 180000,
-        "lowCents": 180000
+        "lowCents": 180000,
+        "continuesOn": null
       },
       "average": "$1,800.00",
       "high": "$1,800.00",
@@ -1378,67 +1557,80 @@
           {
             "month": "2025-12",
             "amountCents": 9500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-01",
             "amountCents": 9500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-02",
             "amountCents": 9500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-03",
             "amountCents": 9500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-04",
             "amountCents": 9500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-05",
             "amountCents": 9500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-06",
             "amountCents": 9500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-07",
             "amountCents": 9500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-08",
             "amountCents": 9500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-09",
             "amountCents": 9500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-10",
             "amountCents": 9500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-11",
             "amountCents": 9500,
-            "payee": null
+            "payee": null,
+            "cardName": null
           }
         ],
         "averageCents": 9500,
         "highCents": 9500,
-        "lowCents": 9500
+        "lowCents": 9500,
+        "continuesOn": null
       },
       "average": "$95.00",
       "high": "$95.00",
@@ -1466,67 +1658,80 @@
           {
             "month": "2025-12",
             "amountCents": 4000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-01",
             "amountCents": 4000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-02",
             "amountCents": 4000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-03",
             "amountCents": 4000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-04",
             "amountCents": 4000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-05",
             "amountCents": 4000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-06",
             "amountCents": 4000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-07",
             "amountCents": 4000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-08",
             "amountCents": 4000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-09",
             "amountCents": 4000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-10",
             "amountCents": 4000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-11",
             "amountCents": 4000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           }
         ],
         "averageCents": 4000,
         "highCents": 4000,
-        "lowCents": 4000
+        "lowCents": 4000,
+        "continuesOn": null
       },
       "average": "$40.00",
       "high": "$40.00",
@@ -1554,67 +1759,80 @@
           {
             "month": "2025-12",
             "amountCents": 12000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-01",
             "amountCents": 12000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-02",
             "amountCents": 12000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-03",
             "amountCents": 12000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-04",
             "amountCents": 12000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-05",
             "amountCents": 12000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-06",
             "amountCents": 12000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-07",
             "amountCents": 12000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-08",
             "amountCents": 12000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-09",
             "amountCents": 12000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-10",
             "amountCents": 12000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-11",
             "amountCents": 12000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           }
         ],
         "averageCents": 12000,
         "highCents": 12000,
-        "lowCents": 12000
+        "lowCents": 12000,
+        "continuesOn": null
       },
       "average": "$120.00",
       "high": "$120.00",
@@ -1642,67 +1860,80 @@
           {
             "month": "2025-12",
             "amountCents": 20000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-01",
             "amountCents": 20000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-02",
             "amountCents": 20000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-03",
             "amountCents": 20000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-04",
             "amountCents": 20000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-05",
             "amountCents": 20000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-06",
             "amountCents": 20000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-07",
             "amountCents": 20000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-08",
             "amountCents": 20000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-09",
             "amountCents": 20000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-10",
             "amountCents": 20000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-11",
             "amountCents": 20000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           }
         ],
         "averageCents": 20000,
         "highCents": 20000,
-        "lowCents": 20000
+        "lowCents": 20000,
+        "continuesOn": null
       },
       "average": "$200.00",
       "high": "$200.00",
@@ -1730,67 +1961,80 @@
           {
             "month": "2025-12",
             "amountCents": 85000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-01",
             "amountCents": 85000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-02",
             "amountCents": 85000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-03",
             "amountCents": 85000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-04",
             "amountCents": 85000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-05",
             "amountCents": 85000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-06",
             "amountCents": 85000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-07",
             "amountCents": 85000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-08",
             "amountCents": 85000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-09",
             "amountCents": 85000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-10",
             "amountCents": 85000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-11",
             "amountCents": 85000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           }
         ],
         "averageCents": 85000,
         "highCents": 85000,
-        "lowCents": 85000
+        "lowCents": 85000,
+        "continuesOn": null
       },
       "average": "$850.00",
       "high": "$850.00",
@@ -1818,67 +2062,80 @@
           {
             "month": "2025-12",
             "amountCents": 45000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-01",
             "amountCents": 45000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-02",
             "amountCents": 45000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-03",
             "amountCents": 45000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-04",
             "amountCents": 45000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-05",
             "amountCents": 45000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-06",
             "amountCents": 45000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-07",
             "amountCents": 45000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-08",
             "amountCents": 45000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-09",
             "amountCents": 45000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-10",
             "amountCents": 45000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-11",
             "amountCents": 45000,
-            "payee": null
+            "payee": null,
+            "cardName": null
           }
         ],
         "averageCents": 45000,
         "highCents": 45000,
-        "lowCents": 45000
+        "lowCents": 45000,
+        "continuesOn": null
       },
       "average": "$450.00",
       "high": "$450.00",
@@ -1906,67 +2163,80 @@
           {
             "month": "2025-12",
             "amountCents": null,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-01",
             "amountCents": null,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-02",
             "amountCents": null,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-03",
             "amountCents": null,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-04",
             "amountCents": null,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-05",
             "amountCents": null,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-06",
             "amountCents": null,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-07",
             "amountCents": null,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-08",
             "amountCents": null,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-09",
             "amountCents": null,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-10",
             "amountCents": null,
-            "payee": null
+            "payee": null,
+            "cardName": null
           },
           {
             "month": "2026-11",
             "amountCents": null,
-            "payee": null
+            "payee": null,
+            "cardName": null
           }
         ],
         "averageCents": null,
         "highCents": null,
-        "lowCents": null
+        "lowCents": null,
+        "continuesOn": null
       },
       "average": "—",
       "high": "—",

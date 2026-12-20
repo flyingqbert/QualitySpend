@@ -4,5 +4,6 @@
   "displayName": "Matt",
   "deviceId": "device-chrome",
   "role": "owner",
-  "familyOwnerName": null
+  "familyOwnerName": null,
+  "seenGuides": null
 }

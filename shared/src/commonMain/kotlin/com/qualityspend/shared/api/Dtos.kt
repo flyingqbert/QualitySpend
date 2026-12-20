@@ -33,6 +33,8 @@ data class MeResponse(
     val role: String = "owner",
     /** A member's family owner (display name, else email); null for an owner. */
     val familyOwnerName: String? = null,
+    /** The guides ("bills") this person has seen. Null from an older server: don't show any by itself. */
+    val seenGuides: List<String>? = null,
 )
 
 @Serializable
@@ -804,6 +806,10 @@ data class BillCardDto(
     val source: String? = null,
     val labelId: String? = null,
     val labelName: String? = null,
+    /** The first month ("YYYY-MM") a removed card is no longer on the screen; null: it isn't removed. */
+    val endMonth: String? = null,
+    /** The first month ("YYYY-MM") [labelId] counts for; null: every month (or no label). */
+    val labelFrom: String? = null,
 )
 
 /** Budgets › Bills for one month: cards in their fixed order (bills, then withholding). */
@@ -819,11 +825,32 @@ data class BillMonthDto(
     val withholdingTotalCents: Long? = null,
     /** Server-computed: [balanceBeforeCents] − bills − withholding (the sheet's "Account Balance (New)"); null without a balance. */
     val leftCents: Long? = null,
+    /** Suggested bills to offer, in order: only for this month and the next, never hidden ones or ones a card covers. */
+    val suggestions: List<BillSuggestionDto> = emptyList(),
+    /** True when some hidden suggestions could be shown again (this month and the next only). */
+    val canRestoreSuggestions: Boolean = false,
+    /** Which cards hold which labels, as of this month (for the label picker). */
+    val labelUse: List<BillLabelUseDto> = emptyList(),
 )
 
-/** One month of a bill type's history (the bar chart). */
+/** A suggested bill ("electricity", "Electricity"). The server owns the list. */
 @Serializable
-data class BillPointDto(val month: String, val amountCents: Long? = null, val payee: String? = null)
+data class BillSuggestionDto(val key: String, val name: String)
+
+/**
+ * A label a bill card holds. [inUse]: that card is on the screen this month or later, so another can't pick the label
+ * (every such card is listed). Otherwise it's the old card whose months the chart of a card picking the label now shows
+ * (at most one per label, and only for labels not in use).
+ */
+@Serializable
+data class BillLabelUseDto(val labelId: String, val typeId: String, val cardName: String, val inUse: Boolean)
+
+/**
+ * One month of a bill card's history (the bar chart). [cardName]: the card the month comes from, when it's an older one
+ * with another name that held the same label.
+ */
+@Serializable
+data class BillPointDto(val month: String, val amountCents: Long? = null, val payee: String? = null, val cardName: String? = null)
 
 /**
  * GET /v1/bill-types/{id}/chart: a bill card's 12 months up to the month (oldest first) and the chart sheet's numbers
@@ -835,11 +862,69 @@ data class BillHistoryDto(
     val averageCents: Long? = null,
     val highCents: Long? = null,
     val lowCents: Long? = null,
+    /** A removed card's label went on to this card; null when it isn't removed or no later card holds the label. */
+    val continuesOn: BillContinuesOnDto? = null,
 )
 
-/** Ties a bill card to a label (null clears it). */
+/** The next card to hold a removed card's label, and the month ("YYYY-MM") it counts from. */
 @Serializable
-data class BillTypeUpdate(val labelId: String? = null, val clearLabel: Boolean = false)
+data class BillContinuesOnDto(val cardName: String, val month: String)
+
+/**
+ * Changes a bill card: its [name], and its label: [labelId] ties one of the household's, [newLabelName] creates one (or
+ * uses the one with that name) and ties it, [clearLabel] clears it.
+ */
+@Serializable
+data class BillTypeUpdate(
+    val labelId: String? = null,
+    val clearLabel: Boolean = false,
+    val name: String? = null,
+    val newLabelName: String? = null,
+    /** The month on screen ("YYYY-MM"); absent: this month. */
+    val month: String? = null,
+)
+
+/** POST /v1/bills/{month}/types: adds a card from that month on. */
+@Serializable
+data class CreateBillTypeRequest(
+    /** A random uuid the client makes; sending the same one again changes nothing and returns the card. */
+    val createId: String,
+    /** bill | withholding */
+    val kind: String,
+    val name: String,
+    /** The suggestion it was added from, which is then hidden. */
+    val suggestionKey: String? = null,
+    /** Required for withholding (0 is fine); not allowed for a bill. */
+    val amountCents: Long? = null,
+)
+
+@Serializable
+data class CreatedBillTypeDto(
+    val typeId: String,
+    /** new | back (an older card with this name is on the screen again, with its label and earlier months). */
+    val result: String,
+    val month: BillMonthDto,
+)
+
+/** The month ("YYYY-MM") a card is removed from. */
+@Serializable
+data class RemoveBillTypeRequest(val month: String)
+
+/** What a remove changed, to send back with Undo. Months are "YYYY-MM". */
+@Serializable
+data class BillTypePreviousDto(val startMonth: String? = null, val labelId: String? = null, val labelFrom: String? = null)
+
+/** [previous] is null when the card was already removed from that month. */
+@Serializable
+data class RemovedBillTypeDto(val month: BillMonthDto, val previous: BillTypePreviousDto? = null)
+
+/** Undo of a remove: the [month] it was removed from and the remove's [previous]. */
+@Serializable
+data class RestoreBillTypeRequest(val month: String, val previous: BillTypePreviousDto)
+
+/** Suggestions to hide or show again: some [keys], or [all]; exactly one of the two. */
+@Serializable
+data class BillSuggestionsRequest(val keys: List<String>? = null, val all: Boolean = false)
 
 /**
  * A card's amount for one month. Withholding: what to hold back (it carries to the next month). A bill: what's being

@@ -573,9 +573,10 @@ write entries. Instead, for each name:
 | Cards with that name | What it does |
 |---|---|
 | None | Inserts one, ties its label and writes every month, as today |
-| One live card | Updates its kind and order and writes every month, as today |
+| One live card | Updates its order and writes every month, as today |
 | Only removed ones | Adds no card. Each month goes to the one that ends soonest after it; months after the last end are listed as skipped. Labels stay as they are |
 | Removed and live | Each month goes to the removed card that ends soonest after it, else to the live card. Order is updated on the live card only |
+| A live one of the other kind | Skips the name, and lists it. A card's kind never changes: names match without case, so a sheet could otherwise turn a card made in the app into withholding |
 
 - **Lookups:** one `DO $import$` block per name. It finds the owner's cards with `bill_name_key(name) = bill_name_key(…)`,
   picks the row of the table above, and writes by id. Of two live cards that differ only by case or spaces, the exact name

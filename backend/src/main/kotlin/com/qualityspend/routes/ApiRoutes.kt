@@ -1,6 +1,10 @@
 package com.qualityspend.routes
 
+import com.qualityspend.shared.api.BillSuggestionsRequest
 import com.qualityspend.shared.api.BillTypeUpdate
+import com.qualityspend.shared.api.CreateBillTypeRequest
+import com.qualityspend.shared.api.RemoveBillTypeRequest
+import com.qualityspend.shared.api.RestoreBillTypeRequest
 import com.qualityspend.Services
 import com.qualityspend.auth.authProviders
 import com.qualityspend.auth.ctx
@@ -110,8 +114,12 @@ private fun Route.accountRoutes(s: Services) {
     get("/me") {
         val c = call.ctx
         call.respond(
-            MeResponse(c.personId.toString(), c.auth.email, c.auth.name, c.deviceId.toString(), c.role.wire, s.family.ownerName(c)),
+            MeResponse(c.personId.toString(), c.auth.email, c.auth.name, c.deviceId.toString(), c.role.wire, s.family.ownerName(c), s.users.seenGuides(c.personId)),
         )
+    }
+    put("/me/guides/{guide}") {
+        s.users.markGuideSeen(call.ctx.personId, call.parameters["guide"]!!)
+        call.respond(HttpStatusCode.NoContent)
     }
     // Delete account: ends bank connections at Plaid and deletes everything this person owns. A member deletes only
     // themselves; an owner with members deletes the family's data (members get a fresh account).
@@ -367,24 +375,47 @@ private fun Route.ruleRoutes(s: Services) {
 }
 
 private fun Route.budgetRoutes(s: Services) {
-    get("/bills/{month}") { call.respond(s.bills.month(call.ctx.userId, parseMonth(call.parameters["month"]!!))) }
+    get("/bills/{month}") { call.respond(s.bills.month(call.ctx.userId, call.monthParam(), call.billsToday(s))) }
+    post("/bills/{month}/types") {
+        val (created, added) = s.bills.create(call.ctx.userId, call.monthParam(), call.receive<CreateBillTypeRequest>(), call.billsToday(s))
+        call.respond(if (added) HttpStatusCode.Created else HttpStatusCode.OK, created)
+    }
     get("/bill-types/{id}/history") {
-        val month = parseMonth(call.request.queryParameters["month"] ?: throw com.qualityspend.badRequest("month is required", field = "month"))
+        val month = parseMonth(call.request.queryParameters["month"] ?: throw badRequest("month is required", field = "month"))
         call.respond(s.bills.history(call.ctx.userId, call.idParam(), month))
     }
     get("/bill-types/{id}/chart") {
         val month = parseMonth(call.request.queryParameters["month"] ?: throw badRequest("month is required", field = "month"))
         call.respond(s.bills.chart(call.ctx.userId, call.idParam(), month))
     }
-    patch("/bill-types/{id}") { call.respond(s.bills.update(call.ctx.userId, call.idParam(), call.receive<BillTypeUpdate>())) }
+    patch("/bill-types/{id}") {
+        call.respond(s.bills.update(call.ctx.userId, call.idParam(), call.receive<BillTypeUpdate>(), call.billsToday(s)))
+    }
+    post("/bill-types/{id}/remove") {
+        call.respond(s.bills.remove(call.ctx.userId, call.idParam(), call.receive<RemoveBillTypeRequest>().month, call.billsToday(s)))
+    }
+    post("/bill-types/{id}/restore") {
+        val req = call.receive<RestoreBillTypeRequest>()
+        call.respond(s.bills.restore(call.ctx.userId, call.idParam(), req.month, req.previous, call.billsToday(s)))
+    }
+    post("/bill-suggestions/dismiss") {
+        s.bills.dismissSuggestions(call.ctx.userId, call.receive<BillSuggestionsRequest>())
+        call.respond(HttpStatusCode.NoContent)
+    }
+    post("/bill-suggestions/restore") {
+        s.bills.restoreSuggestions(call.ctx.userId, call.receive<BillSuggestionsRequest>())
+        call.respond(HttpStatusCode.NoContent)
+    }
     put("/bills/{month}/types/{id}") {
-        call.respond(s.bills.setAmount(call.ctx.userId, parseMonth(call.parameters["month"]!!), call.idParam(), call.receive<com.qualityspend.shared.api.BillAmountUpdate>().amountCents))
+        val cents = call.receive<com.qualityspend.shared.api.BillAmountUpdate>().amountCents
+        call.respond(s.bills.setAmount(call.ctx.userId, call.monthParam(), call.idParam(), cents, call.billsToday(s)))
     }
     delete("/bills/{month}/types/{id}") {
-        call.respond(s.bills.removeAmount(call.ctx.userId, parseMonth(call.parameters["month"]!!), call.idParam()))
+        call.respond(s.bills.removeAmount(call.ctx.userId, call.monthParam(), call.idParam(), call.billsToday(s)))
     }
     put("/bills/{month}/balance") {
-        call.respond(s.bills.setBalanceBefore(call.ctx.userId, parseMonth(call.parameters["month"]!!), call.receive<com.qualityspend.shared.api.BillBalanceUpdate>().balanceBeforeCents))
+        val cents = call.receive<com.qualityspend.shared.api.BillBalanceUpdate>().balanceBeforeCents
+        call.respond(s.bills.setBalanceBefore(call.ctx.userId, call.monthParam(), cents, call.billsToday(s)))
     }
     get("/budgets/{month}") { call.respond(s.budgets.month(call.ctx.userId, parseMonth(call.parameters["month"]!!), call.ctx.zone)) }
     get("/budgets/{month}/{categoryId}/days") {
@@ -489,6 +520,11 @@ private fun ApplicationCall.limitPreviews(s: Services) {
         throw ApiException(HttpStatusCode.TooManyRequests, "rate_limited", "Too many previews at once. Try again in a moment.")
     }
 }
+
+private fun ApplicationCall.monthParam(): YearMonth = parseMonth(parameters["month"]!!)
+
+/** Bills' "today": the client's `today` when it's plausible, else the date in Chicago ([com.qualityspend.service.BillsService.today]). */
+private fun ApplicationCall.billsToday(s: Services): java.time.LocalDate = s.bills.today(request.queryParameters["today"])
 
 private fun ApplicationCall.idParam(): UUID = parameters["id"]!!.toUuidOr400()
 

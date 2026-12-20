@@ -4251,6 +4251,66 @@
         "body": "This account can't count toward retirement."
       },
       {
+        "status": 409,
+        "code": "name_until",
+        "message": "Gas is on your bills until January 2027. Add it again from that month on.",
+        "body": "Gas is on your bills until January 2027. Add it again from that month on."
+      },
+      {
+        "status": 409,
+        "code": "name_until",
+        "message": null,
+        "body": "That name is still on your bills."
+      },
+      {
+        "status": 409,
+        "code": "label_in_use",
+        "message": "\"Bill: Phone\" already fills in Phone. Pick another label.",
+        "body": "\"Bill: Phone\" already fills in Phone. Pick another label."
+      },
+      {
+        "status": 409,
+        "code": "label_in_use",
+        "message": null,
+        "body": "Another card already uses that label. Pick another label."
+      },
+      {
+        "status": 409,
+        "code": "card_removed",
+        "message": "This card was removed, so it can't be changed.",
+        "body": "This card was removed, so it can't be changed."
+      },
+      {
+        "status": 409,
+        "code": "card_removed",
+        "message": null,
+        "body": "This card was removed, so it can't be changed."
+      },
+      {
+        "status": 409,
+        "code": "undo_name_taken",
+        "message": "Can't undo. Electricity is on your bills again.",
+        "body": "Can't undo. Electricity is on your bills again."
+      },
+      {
+        "status": 409,
+        "code": "undo_label_taken",
+        "message": "Can't undo. \"Bill: Electricity\" now fills in Power.",
+        "body": "Can't undo. \"Bill: Electricity\" now fills in Power."
+      },
+      {
+        "status": 409,
+        "code": "undo_changed",
+        "message": "Can't undo. Electricity has changed since.",
+        "body": "Can't undo. Electricity has changed since."
+      },
+      {
+        "status": 409,
+        "code": "undo_changed",
+        "message": null,
+        "body": "Can't undo. The card has changed since."
+      },
+      {
         "status": 503,
         "code": null,
         "message": null,

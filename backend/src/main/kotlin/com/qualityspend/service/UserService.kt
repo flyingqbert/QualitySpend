@@ -7,6 +7,7 @@ import com.qualityspend.db.Db
 import com.qualityspend.db.Tx
 import com.qualityspend.db.instantOrNull
 import com.qualityspend.db.uuid
+import com.qualityspend.badRequest
 import com.qualityspend.notFound
 import com.qualityspend.shared.api.DeviceDto
 import com.qualityspend.shared.core.DevicePolicy
@@ -98,6 +99,17 @@ class UserService(
                     one("SELECT id, time_zone FROM users WHERE firebase_uid = ?", auth.firebaseUid) { it.uuid("id") to it.getString("time_zone") }!!
                 }
             }
+
+    /** The guides this person has seen (theirs, not the family's). */
+    suspend fun seenGuides(personId: UUID): List<String> = db.tx {
+        query("SELECT guide FROM person_guides WHERE person_id = ? ORDER BY guide", personId) { it.getString("guide") }
+    }
+
+    /** Marks a guide ([GUIDES]) seen; idempotent. */
+    suspend fun markGuideSeen(personId: UUID, guide: String) = db.tx {
+        if (guide !in GUIDES) throw badRequest("Unknown guide", field = "guide")
+        update("INSERT INTO person_guides (person_id, guide) VALUES (?, ?) ON CONFLICT DO NOTHING", personId, guide)
+    }
 
     /**
      * Records that this device is active and returns its id, or null if it has been signed out (by hand, or by
@@ -267,6 +279,9 @@ class UserService(
     private val log = org.slf4j.LoggerFactory.getLogger(UserService::class.java)
 
     companion object {
+        /** The walkthroughs a person can have seen (the column is text, so adding one needs no migration). */
+        val GUIDES = listOf("bills")
+
         private const val PUSH_TOKEN_ATTEMPTS = 2
         private const val UNIQUE_VIOLATION = "23505"
 

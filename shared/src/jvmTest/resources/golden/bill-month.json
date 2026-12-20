@@ -10,7 +10,9 @@
       "paid": true,
       "source": "label",
       "labelId": "lbl-electric",
-      "labelName": "Bill: Electric"
+      "labelName": "Bill: Electric",
+      "endMonth": null,
+      "labelFrom": null
     },
     {
       "typeId": "bill-phone",
@@ -21,7 +23,9 @@
       "paid": false,
       "source": "manual",
       "labelId": null,
-      "labelName": null
+      "labelName": null,
+      "endMonth": null,
+      "labelFrom": null
     },
     {
       "typeId": "bill-water",
@@ -32,7 +36,9 @@
       "paid": false,
       "source": null,
       "labelId": null,
-      "labelName": null
+      "labelName": null,
+      "endMonth": null,
+      "labelFrom": null
     },
     {
       "typeId": "hold-mortgage",
@@ -43,11 +49,16 @@
       "paid": false,
       "source": "carried",
       "labelId": null,
-      "labelName": null
+      "labelName": null,
+      "endMonth": null,
+      "labelFrom": null
     }
   ],
   "balanceBeforeCents": 480000,
   "billsTotalCents": 36256,
   "withholdingTotalCents": 85000,
-  "leftCents": 358744
+  "leftCents": 358744,
+  "suggestions": [],
+  "canRestoreSuggestions": false,
+  "labelUse": []
 }
