@@ -161,6 +161,8 @@ fun QsSecondaryButton(
     loadingText: String? = null,
     /** A multicolor brand mark drawn as is, in place of [icon] ("Continue with Google"'s G). */
     logo: Painter? = null,
+    /** A quieter label and icon: muted instead of ink (a suggested bill's Add). Ignored with [emphasis]. */
+    muted: Boolean = false,
 ) {
     val c = QsTheme.colors
     val style = when (size) {
@@ -169,7 +171,7 @@ fun QsSecondaryButton(
         QsButtonSize.Small -> QsTheme.type.label
     }
     QsButtonBase(
-        onClick, modifier, enabled, loading, c.surface, if (emphasis) c.accent else c.ink,
+        onClick, modifier, enabled, loading, c.surface, if (emphasis) c.accent else if (muted) c.muted else c.ink,
         BorderStroke(1.dp, c.hairline), size, style, icon, text, accessibilityLabel, loadingText, logo = logo,
     )
 }

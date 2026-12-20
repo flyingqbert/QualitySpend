@@ -156,7 +156,7 @@ internal fun SuggestedBillCard(suggestion: BillSuggestion, onAdd: () -> Unit, on
             CardName(suggestion.name, suggestion.icon?.vector, Modifier.weight(1f))
             QsIconButton(QsIcons.Close, hideLabel, onHide, tint = QsTheme.colors.muted)
         }
-        QsSecondaryButton(addLabel, onAdd, icon = QsIcons.Plus, size = QsButtonSize.Small, modifier = Modifier.align(Alignment.CenterHorizontally))
+        QsSecondaryButton(addLabel, onAdd, icon = QsIcons.Plus, size = QsButtonSize.Small, muted = true, modifier = Modifier.align(Alignment.CenterHorizontally))
     }
 }
 
