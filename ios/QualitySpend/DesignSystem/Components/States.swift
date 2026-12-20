@@ -15,13 +15,16 @@ struct InfoNote: View {
     }
 }
 
-/// Empty state inside a card: icon in an accent-soft circle, title, body, optional action.
+/// Empty state inside a card: icon in an accent-soft circle, title, body, optional action and a quieter second one under
+/// it ("Show suggestions").
 struct EmptyState: View {
     let title: String
     let message: String
     var icon: QsIcon = .checkCircle
     var actionLabel: String? = nil
     var onAction: (() -> Void)? = nil
+    var secondActionLabel: String? = nil
+    var onSecondAction: (() -> Void)? = nil
 
     var body: some View {
         QsCard {
@@ -33,6 +36,9 @@ struct EmptyState: View {
                 Text(message).qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
                 if let actionLabel, let onAction {
                     QsSecondaryButton(text: actionLabel, emphasis: true, action: onAction).fixedSize().padding(.top, QsSpacing.xs)
+                }
+                if let secondActionLabel, let onSecondAction {
+                    QsTextButton(text: secondActionLabel, action: onSecondAction).fixedSize()
                 }
             }
             .multilineTextAlignment(.center)

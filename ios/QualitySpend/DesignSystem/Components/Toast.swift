@@ -15,13 +15,14 @@ final class ToastCenter {
     func setBar(_ id: UUID, height: CGFloat?) { bars[id] = height }
 
     /// `undo` adds an Undo button (Android's snackbar action); the message stays 6 seconds then, to give time to tap it.
-    func show(_ text: String, undo: (() -> Void)? = nil) {
+    /// `seconds` overrides how long it stays (Bills' Undo messages stay 8).
+    func show(_ text: String, undo: (() -> Void)? = nil, seconds: Double? = nil) {
         message = text
         action = undo.map { ("Undo", $0) }
         UIAccessibility.post(notification: .announcement, argument: text)
         hideTask?.cancel()
         hideTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(undo == nil ? 4 : 6))
+            try? await Task.sleep(for: .seconds(seconds ?? (undo == nil ? 4 : 6)))
             guard !Task.isCancelled else { return }
             self?.message = nil
             self?.action = nil

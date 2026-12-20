@@ -110,12 +110,18 @@ struct TransactionRow: View {
 
 /// A pick-one row (Android `OptionRow`): title (bold when selected), optional subtitle, "Suggested" chip, a check when
 /// selected. At least 52pt tall in pickers. VoiceOver: a button with the Selected trait.
+///
+/// `enabled` false: it can't be picked, and `trailing` says why ("In use") next to a lock. Muted at full opacity, so it can
+/// still be read; VoiceOver adds "dimmed". `spoken` replaces what VoiceOver reads from the texts.
 struct OptionRow: View {
     let title: String
     let selected: Bool
     var suggested = false
     var subtitle: String? = nil
     var icon: QsIcon? = nil
+    var enabled = true
+    var trailing: String? = nil
+    var spoken: String? = nil
     let action: () -> Void
 
     var body: some View {
@@ -123,12 +129,15 @@ struct OptionRow: View {
             HStack(spacing: QsSpacing.m) {
                 if let icon { QsIconView(icon).foregroundStyle(QsColors.accent) }
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(title).qsStyle(selected ? QsType.bodyStrong : QsType.bodyMedium).foregroundStyle(icon != nil ? QsColors.accent : QsColors.ink)
+                    Text(title).qsStyle(selected ? QsType.bodyStrong : QsType.bodyMedium)
+                        .foregroundStyle(!enabled ? QsColors.muted : icon != nil ? QsColors.accent : QsColors.ink)
                     if let subtitle { Text(subtitle).qsStyle(QsType.caption).foregroundStyle(QsColors.muted) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if suggested { SuggestedChip() }
-                QsIconView(.check).foregroundStyle(QsColors.accent).opacity(selected ? 1 : 0)
+                if !enabled { QsIconView(.lock, size: 16).foregroundStyle(QsColors.muted) }
+                if let trailing { Text(trailing).qsStyle(QsType.caption).foregroundStyle(QsColors.muted) }
+                if enabled { QsIconView(.check).foregroundStyle(QsColors.accent).opacity(selected ? 1 : 0) }
             }
             .padding(.leading, QsSpacing.l)
             .padding(.trailing, QsSpacing.m)
@@ -137,8 +146,20 @@ struct OptionRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(QsPressStyle())
+        // Full opacity: the words still have to be read.
+        .disabled(!enabled)
         .accessibilityElement(children: .combine)
+        .modifier(SpokenLabel(text: spoken))
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// Replaces the combined label when there's one to say.
+private struct SpokenLabel: ViewModifier {
+    let text: String?
+
+    func body(content: Content) -> some View {
+        if let text { content.accessibilityLabel(text) } else { content }
     }
 }
 
@@ -207,15 +228,24 @@ typealias CategoryPickOption = PickOption<String?>
 
 /// A pick-one list in a card (Android `PickerList`): option rows with hairlines between them. A tap commits (no Done
 /// button). `footer` adds action rows after the options ("More categories…", "+ New category").
+///
+/// `takenText`: why an option can't be picked ("In use": muted, with a lock), or nil when it can. `spoken`: what VoiceOver
+/// reads for an option instead of its texts.
 struct PickerList<ID, Footer: View>: View {
     let options: [PickOption<ID>]
     let onPick: (PickOption<ID>) -> Void
+    var takenText: (PickOption<ID>) -> String? = { _ in nil }
+    var spoken: (PickOption<ID>) -> String? = { _ in nil }
     @ViewBuilder var footer: Footer
 
     var body: some View {
         QsListCard {
             ForEach(Array(options.enumerated()), id: \.element.key) { i, o in
-                OptionRow(title: o.name, selected: o.selected, suggested: o.suggested, subtitle: o.subtitle) { onPick(o) }
+                let taken = takenText(o)
+                OptionRow(
+                    title: o.name, selected: o.selected, suggested: o.suggested, subtitle: o.subtitle,
+                    enabled: taken == nil, trailing: taken, spoken: spoken(o)
+                ) { onPick(o) }
                 if i < options.count - 1 || Footer.self != EmptyView.self { QsDivider() }
             }
             footer

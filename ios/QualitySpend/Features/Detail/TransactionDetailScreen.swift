@@ -297,24 +297,33 @@ struct NewCategorySheet: View {
     }
 }
 
-/// New label: a name, then "Add label" (it's added to this transaction too).
+/// New label: a name, then "Add label" (a purchase's labels, a bill card's label). `savingText`: the button while `saving`.
+/// `presented` false: inside a sheet that sizes itself (Bills' one sheet).
 struct NewLabelSheet: View {
     @Binding var text: String
+    var saving = false
+    var savingText: String? = nil
+    var presented = true
     let onSave: () -> Void
     let onClose: () -> Void
 
     var body: some View {
-        QsSheetContent(title: "New label", onClose: onClose) {
+        let content = QsSheetContent(title: "New label", onClose: onClose) {
             QsTextField(label: "Label name", text: $text, placeholder: "e.g. Reimbursable", autocapitalization: .words) {
                 if !text.trimmingCharacters(in: .whitespaces).isEmpty { onSave() }
             }
         } footer: {
-            QsPrimaryButton(text: "Add label", action: onSave)
+            QsPrimaryButton(text: "Add label", loading: saving, loadingText: savingText, action: onSave)
                 .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
         }
-        .presentationDetents([.height(260)])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(QsColors.ground)
+        if presented {
+            content
+                .presentationDetents([.height(260)])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(QsColors.ground)
+        } else {
+            content
+        }
     }
 }
 

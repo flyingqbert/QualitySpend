@@ -40,13 +40,15 @@ struct QsPrimaryButton: View {
     }
 }
 
-/// Surface + hairline button. `emphasis` = accent text; otherwise ink ("Sync now", "Continue with Google").
+/// Surface + hairline button. `emphasis` = accent text; `muted` = muted text and icon, matching the quieter text around it
+/// (a suggested bill's Add); otherwise ink ("Sync now", "Continue with Google").
 struct QsSecondaryButton: View {
     let text: String
     var icon: QsIcon? = nil
     /// A brand mark from the asset catalog, drawn in its own colors ("Continue with Google"'s G), in place of `icon`.
     var logo: Image? = nil
     var emphasis = false
+    var muted = false
     var size: QsButtonSize = .medium
     var loading = false
     var loadingText: String? = nil
@@ -61,7 +63,7 @@ struct QsSecondaryButton: View {
         }
         QsButtonBase(
             text: text, icon: icon, logo: logo, size: size, loading: loading, loadingText: loadingText,
-            container: QsColors.surface, content: emphasis ? QsColors.accent : QsColors.ink,
+            container: QsColors.surface, content: emphasis ? QsColors.accent : muted ? QsColors.muted : QsColors.ink,
             border: QsColors.hairline, style: style, accessibilityLabel: accessibilityLabel, action: action
         )
     }

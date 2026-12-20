@@ -24,6 +24,26 @@ python3 ios/dev/export-icons.py             # after changing Android's QsIcons.k
 
 Snapshots: `QualitySpendSnapshotTests/__Snapshots__/`, light / dark / Dynamic Type AX1.
 
+## Bills setup (B3)
+
+Budgets › Bills follows `design/bills-setup/plan.md` and Android's B2, over shared `BillsRepository` and `BillsDisplay`:
+suggested cards (Add, ×, Hide all, Show suggestions, all with Undo), Add a bill / Add withholding, the card sheet right
+after Add (create or pick a label) and later (Name, Label, Remove with Undo, a chart that follows the label), the hints,
+and the four-page walkthrough. `BillsModel` mirrors Android's view model; `billsUiState(…)` is its pure mapper, which
+`BillsSnapshotTests` feeds from `FakeBillsRepository` households (Sun, Dec 20, 2026).
+
+- **One sheet** (`BillsSheetHost`, presented by Budgets only on the Bills side): its content swaps between the card, the
+  label list, New label, Rename, Add, a hint and the walkthrough, never a sheet over a sheet. Swiping it away closes
+  everything, and leaves (so saves) a walkthrough that opened by itself.
+- **`GuideSheet`** (`Features/Common`): every page is laid out at the sheet's width by a small `Layout` (`PagesLayout`)
+  that is as tall as the tallest page; the shown page slides into place with `visualEffect` offsets and a horizontal
+  drag (no paging `ScrollView`, which can't size itself to its tallest page). The sheet opens at the height that fits
+  that page (`guideSheetChrome(height:)`); when the screen is shorter, the pages scroll above the pinned buttons, with
+  "Scroll for more" only while the shown page runs past the bottom. `GuidePager` holds the page, the 300 ms Next guard
+  and the VoiceOver move, and is what the tests drive. Reduce Motion switches pages at once.
+- Bills' Undo messages stay 8 seconds (`ToastCenter.show(_:undo:seconds:)`).
+- `export-icons.py` rewrites only the icon sets it generates; hand-added icons (`Tv`, `Bolt` and the other card icons) are kept.
+
 ## Layout
 
 | Folder | What |
@@ -33,7 +53,7 @@ Snapshots: `QualitySpendSnapshotTests/__Snapshots__/`, light / dark / Dynamic Ty
 | `QualitySpend/Core/Settings` | `AppConfig` (Info.plist build settings), `AppPreferences` (UserDefaults) |
 | `QualitySpend/Core/Shared` | Swift helpers over SKIE (`SkieSwiftStateFlow.observe`, `AppError.endsSession`); `Observers` (tasks that live as long as a pushed screen's model) |
 | `QualitySpend/DesignSystem` | `Theme` (QsColors, QsType, spacing/radii, QsIcon), `Components`, `Catalog` |
-| `QualitySpend/Features/Common` | Pieces two features share (`SpentGraph`, its gear, picker and saved choice) |
+| `QualitySpend/Features/Common` | Pieces two features share (`SpentGraph`, its gear, picker and saved choice; `GuideSheet`, a paged walkthrough) |
 | `QualitySpend/Features/<Name>` | `XModel` (`@Observable`, `@MainActor`) + stateless `XScreen(state:onAction:)` + sheets |
 
 Screens follow Android's pattern (`android/ARCHITECTURE.md` › How a screen is built): repositories → model →

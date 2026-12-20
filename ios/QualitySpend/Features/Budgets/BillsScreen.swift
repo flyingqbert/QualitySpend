@@ -4,6 +4,12 @@ import SwiftUI
 struct BillsActions {
     var retry: () -> Void = {}
     var open: (String) -> Void = { _ in }
+    var addSuggestion: (String) -> Void = { _ in }
+    var hideSuggestion: (String) -> Void = { _ in }
+    var hideAllSuggestions: () -> Void = {}
+    var showSuggestions: () -> Void = {}
+    var openAdd: (BillKind) -> Void = { _ in }
+    var openHint: (BillsHint) -> Void = { _ in }
     var editBalance: (String) -> Void = { _ in }
     var saveBalance: () -> Void = {}
     var toggleLock: () -> Void = {}
@@ -13,17 +19,32 @@ struct BillsActions {
     @MainActor init(_ m: BillsModel) {
         retry = m.retry
         open = m.open
+        addSuggestion = m.addSuggestion
+        hideSuggestion = m.hideSuggestion
+        hideAllSuggestions = m.hideAllSuggestions
+        showSuggestions = m.showSuggestions
+        openAdd = m.openAdd
+        openHint = m.openHint
         editBalance = m.editBalance
         saveBalance = m.saveBalance
         toggleLock = m.toggleLock
     }
 }
 
-/// Budgets › Bills: the month's bill cards (two across; one at large text), withholding, and the month's math when
-/// it has a balance. Tapping a card opens its 12-month chart. Goes inside the Budgets scroll, under the month switcher.
+/// Where VoiceOver goes after an action took the focused element away.
+enum BillsFocus: Hashable {
+    case card(String)
+    case suggestion(String)
+    case addBill
+}
+
+/// Budgets › Bills: the month's cards in their fixed places (two across; one at large text), suggested ones under them,
+/// withholding, and the month's math once there's a "Balance before". Tapping a card opens its sheet. Goes inside the
+/// Budgets scroll, under the month switcher.
 struct BillsContentView: View {
     let state: BillsUiState
     let actions: BillsActions
+    @AccessibilityFocusState private var focus: BillsFocus?
 
     var body: some View {
         if state.loading {
@@ -31,69 +52,175 @@ struct BillsContentView: View {
         } else if let error = state.error {
             ErrorState(message: error, onRetry: actions.retry)
         } else if let c = state.content {
-            if c.empty {
-                EmptyState(
-                    title: "No bills this month",
-                    message: "Bills show up here from the bill sheet, and from transactions with a bill's label.",
-                    icon: .card
-                )
-            } else {
-                VStack(spacing: QsSpacing.m) {
-                    if !c.bills.isEmpty {
-                        SectionTotal(title: "Bills", total: c.billsTotal)
-                        BillCardGrid(cards: c.bills, onOpen: actions.open)
-                    }
-                    // A past month's lock sits above Withholding (it locks withholding and "Balance before").
-                    if state.lockable {
-                        QsSecondaryButton(
-                            text: state.locked ? "Unlock \(c.monthTitle)" : "Lock \(c.monthTitle)",
-                            icon: state.locked ? .lock : .unlock,
-                            action: actions.toggleLock
-                        )
-                        .padding(.top, QsSpacing.xs)
-                    }
-                    if !c.withholding.isEmpty {
-                        SectionTotal(title: "Withholding", total: c.withholdingTotal)
-                        BillCardGrid(cards: c.withholding, onOpen: actions.open)
-                    }
-                    if !state.locked { BalanceBeforeField(state: state, actions: actions) }
-                    // The math needs this month's "Balance before".
-                    if let before = c.balanceBefore, let left = c.left { MonthMath(content: c, before: before, left: left) }
+            VStack(alignment: .leading, spacing: QsSpacing.m) {
+                billsSection
+                // A past month's lock sits above Withholding (it also locks withholding and "Balance before").
+                if state.lockable {
+                    QsSecondaryButton(
+                        text: state.locked ? "Unlock \(c.monthTitle)" : "Lock \(c.monthTitle)",
+                        icon: state.locked ? .lock : .unlock,
+                        action: actions.toggleLock
+                    )
                 }
+                withholdingSection(c)
+                if !state.locked { BalanceBeforeField(state: state, actions: actions) }
+                // The math needs this month's "Balance before".
+                if let before = c.balanceBefore, let left = c.left {
+                    MonthMath(before: before, bills: c.billsTotal, withholding: c.withholdingTotal, left: left, negative: c.leftNegative)
+                }
+            }
+            // VoiceOver goes to the new card when the sheet that opened by adding it closes.
+            .onChange(of: state.sheet?.setup != nil ? state.sheet?.typeId : nil) { was, now in
+                if now == nil, let was, !was.hasPrefix("pending-") { moveFocus(.card(was)) }
+            }
+        }
+    }
+
+    private func moveFocus(_ to: BillsFocus) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(300))
+            focus = to
+        }
+    }
+
+    @ViewBuilder private var billsSection: some View {
+        VStack(alignment: .leading, spacing: QsSpacing.xs) {
+            SectionTotal(
+                title: "Bills", total: state.bills.isEmpty ? nil : state.content?.billsTotal,
+                infoLabel: "About bill cards", onInfo: { actions.openHint(.cards) }
+            )
+            if !state.bills.isEmpty {
+                BillGrid(items: state.bills, id: \.typeId) { card in
+                    BillCardView(card: card, onOpen: actions.open).accessibilityFocused($focus, equals: .card(card.typeId))
+                }
+            } else if state.suggestions.isEmpty {
+                EmptyState(
+                    title: state.emptyPastTitle ?? "No bills yet",
+                    message: state.emptyPastTitle != nil ? "Nothing was tracked that month." : "Add one to track what you pay each month.",
+                    icon: .card,
+                    actionLabel: state.canAdd ? "Add a bill" : nil,
+                    onAction: { actions.openAdd(.bill) },
+                    secondActionLabel: state.canAdd && state.canShowSuggestions ? "Show suggestions" : nil,
+                    onSecondAction: actions.showSuggestions
+                )
+                .accessibilityFocused($focus, equals: .addBill)
+            }
+        }
+        // With no cards (a first visit, or the last one just removed) the suggestions sit right under "Bills".
+        if !state.suggestions.isEmpty { suggestions.padding(.top, state.bills.isEmpty ? -QsSpacing.m : 0) }
+        if state.canAdd && !(state.bills.isEmpty && state.suggestions.isEmpty) {
+            QsSecondaryButton(text: "Add a bill", icon: .plus) { actions.openAdd(.bill) }
+                .accessibilityFocused($focus, equals: .addBill)
+        }
+    }
+
+    @ViewBuilder private var suggestions: some View {
+        let heading = SectionHeader(text: "Suggested")
+            .accessibilityAction(named: "Skip suggestions") { focus = .addBill }
+        let hideAll = QsTextButton(text: "Hide all", accessibilityLabel: "Hide all suggestions") {
+            actions.hideAllSuggestions()
+            moveFocus(.addBill)
+        }
+        VStack(alignment: .leading, spacing: QsSpacing.xs) {
+            ViewThatFits(in: .horizontal) {
+                // The words line up with the cards' edges (the targets keep their padding).
+                HStack {
+                    heading.padding(.leading, -QsSpacing.xs).frame(maxWidth: .infinity, alignment: .leading)
+                    hideAll.fixedSize().padding(.trailing, -12)
+                }
+                // At large text: under the heading, both words in line with the cards' edge (the target keeps its padding).
+                VStack(alignment: .leading, spacing: 0) {
+                    heading.padding(.leading, -QsSpacing.xs)
+                    hideAll.fixedSize().padding(.leading, -12)
+                }
+                .padding(.top, state.bills.isEmpty ? 0 : QsSpacing.l)
+            }
+            BillGrid(items: state.suggestions, id: \.key) { s in
+                SuggestedBillCard(
+                    suggestion: s,
+                    onAdd: { actions.addSuggestion(s.key) },
+                    onHide: {
+                        let i = state.suggestions.firstIndex { $0.key == s.key } ?? 0
+                        let next = state.suggestions.indices.contains(i + 1) ? state.suggestions[i + 1] : nil
+                        actions.hideSuggestion(s.key)
+                        moveFocus(next.map { .suggestion($0.key) } ?? .addBill)
+                    }
+                )
+                .accessibilityFocused($focus, equals: .suggestion(s.key))
+            }
+        }
+    }
+
+    @ViewBuilder private func withholdingSection(_ c: BillsContent) -> some View {
+        let none = state.withholding.isEmpty
+        // A locked month with nothing set aside has nothing to say here.
+        if !(none && !state.canAdd) {
+            VStack(alignment: .leading, spacing: QsSpacing.xs) {
+                SectionTotal(
+                    title: "Withholding", total: none ? nil : c.withholdingTotal,
+                    infoLabel: "About withholding", onInfo: { actions.openHint(.withholding) }
+                )
+                if none {
+                    HelperText(text: "Money you set aside, like a mortgage or a minimum balance.")
+                } else {
+                    BillGrid(items: state.withholding, id: \.typeId) { BillCardView(card: $0, onOpen: actions.open) }
+                }
+            }
+            if state.canAdd {
+                QsSecondaryButton(text: "Add withholding", icon: .plus) { actions.openAdd(.withholding) }
             }
         }
     }
 }
 
+/// A section's title, its ⓘ and its total, which goes under the title when they don't fit on one line. VoiceOver reads the
+/// title with the total as one heading; ⓘ is its own stop.
 private struct SectionTotal: View {
     let title: String
-    let total: String
+    let total: String?
+    let infoLabel: String
+    let onInfo: () -> Void
 
     var body: some View {
-        HStack(alignment: .lastTextBaseline) {
-            Text(title).qsStyle(QsType.cardTitle).foregroundStyle(QsColors.ink).frame(maxWidth: .infinity, alignment: .leading)
-            Text(total).qsStyle(QsType.bodyMedium).foregroundStyle(QsColors.ink).monospacedDigit()
+        let heading = HStack(spacing: 0) {
+            Text(title).qsStyle(QsType.cardTitle).foregroundStyle(QsColors.ink)
+                .accessibilityLabel(total.map { "\(title), \($0)" } ?? title)
+                .accessibilityAddTraits(.isHeader)
+            QsIconButton(icon: .info, accessibilityLabel: infoLabel, tint: QsColors.muted, action: onInfo)
+        }
+        let amount = total.map { Text($0).qsStyle(QsType.bodyMedium).foregroundStyle(QsColors.ink).monospacedDigit().accessibilityHidden(true) }
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                heading.frame(maxWidth: .infinity, alignment: .leading)
+                amount
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                heading
+                amount
+            }
         }
         .padding(.top, QsSpacing.xs)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
     }
 }
 
-private struct BillCardGrid: View {
-    let cards: [BillCardModel]
-    let onOpen: (String) -> Void
+/// Cards two across (one at large text).
+struct BillGrid<Item, Cell: View>: View {
+    let items: [Item]
+    let id: KeyPath<Item, String>
+    @ViewBuilder let cell: (Item) -> Cell
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let perRow = typeSize.isLargeFontScale ? 1 : 2
-        let rows = stride(from: 0, to: cards.count, by: perRow).map { Array(cards[$0..<min($0 + perRow, cards.count)]) }
+        let rows = stride(from: 0, to: items.count, by: perRow).map { Array(items[$0..<min($0 + perRow, items.count)]) }
         VStack(spacing: QsSpacing.s) {
             ForEach(rows.indices, id: \.self) { r in
-                HStack(spacing: QsSpacing.s) {
-                    ForEach(rows[r], id: \.typeId) { BillCardView(card: $0, onOpen: onOpen) }
-                    if rows[r].count < perRow { Color.clear.frame(maxWidth: .infinity) }
+                // Cards in a row are as tall as the tallest.
+                HStack(alignment: .top, spacing: QsSpacing.s) {
+                    ForEach(rows[r], id: id) { cell($0).frame(maxWidth: .infinity, maxHeight: .infinity) }
+                    if rows[r].count < perRow { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
                 }
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -110,38 +237,100 @@ private func billIcon(_ name: String) -> QsIcon? {
     if n.contains("water") || n.contains("sewer") { return .droplet }
     if n.contains("insurance") { return .shield }
     if n.contains("hoa") || n.contains("mortgage") { return .home }
+    if n.contains("cable") || n.split(whereSeparator: { " /-".contains($0) }).contains("tv") { return .tv }
     if n.contains("card") || n.contains("citi") || n.contains("sleepnumber") { return .card }
     if n.contains("loan") { return .bank }
     return nil
 }
 
-private struct BillCardView: View {
-    let card: BillCardModel
-    let onOpen: (String) -> Void
+extension BillIcon {
+    var qsIcon: QsIcon {
+        switch self {
+        case .bolt: .bolt
+        case .droplet: .droplet
+        case .flame: .flame
+        case .wifi: .wifi
+        case .tv: .tv
+        case .phone: .phone
+        case .trash: .trash
+        case .shield: .shield
+        }
+    }
+}
+
+private struct CardName: View {
+    let name: String
+    let icon: QsIcon?
 
     var body: some View {
-        Button { onOpen(card.typeId) } label: {
-            QsCard(padding: EdgeInsets(top: 10, leading: QsSpacing.m, bottom: 10, trailing: QsSpacing.m), spacing: 2) {
-                HStack(spacing: 5) {
-                    if let icon = billIcon(card.name) { QsIconView(icon, size: 14) }
-                    Text(card.name).lineLimit(1)
-                }
-                .qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
+        HStack(spacing: 5) {
+            if let icon { QsIconView(icon, size: 14) }
+            Text(name).lineLimit(1)
+        }
+        .qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
+    }
+}
+
+/// A bill or withholding card: one VoiceOver stop. `onOpen` nil: a picture of one (the walkthrough).
+struct BillCardView: View {
+    let card: BillCardModel
+    var onOpen: ((String) -> Void)? = nil
+
+    var body: some View {
+        if let onOpen {
+            Button { onOpen(card.typeId) } label: { face }
+                .buttonStyle(QsPressStyle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(card.accessibilityText)
+                .accessibilityHint("Show \(card.name) for the last 12 months")
+                .accessibilityAddTraits(.isButton)
+        } else {
+            face.accessibilityElement(children: .ignore).accessibilityLabel(card.accessibilityText)
+        }
+    }
+
+    private var face: some View {
+        QsCard(padding: EdgeInsets(top: 10, leading: QsSpacing.m, bottom: 10, trailing: QsSpacing.m)) {
+            VStack(alignment: .leading, spacing: 2) {
+                CardName(name: card.name, icon: billIcon(card.name))
                 Text(card.amount).qsStyle(QsType.bodyMedium).foregroundStyle(card.quiet ? QsColors.muted : QsColors.ink).monospacedDigit()
                 HStack {
                     Text(card.payee ?? " ").qsStyle(QsType.caption).foregroundStyle(QsColors.muted).lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if card.paid { QsIconView(.check, size: 14).foregroundStyle(QsColors.muted) }
+                    if card.paid { QsIconView(.checkCircle, size: 18).foregroundStyle(QsColors.ink) }
                 }
+                .frame(minHeight: 18)
             }
-            .frame(minHeight: 76)
+            // As tall as the row (the grid sets it), at least 76.
+            .frame(maxWidth: .infinity, minHeight: 56, maxHeight: .infinity, alignment: .topLeading)
         }
-        .buttonStyle(QsPressStyle())
-        .frame(maxWidth: .infinity)
+    }
+}
+
+/// A suggested bill, dashed: Add, and × to hide it. Tall enough that the two 48pt targets never overlap. One VoiceOver
+/// stop: a double tap adds, and "Hide suggestion" is its action.
+struct SuggestedBillCard: View {
+    let suggestion: BillSuggestion
+    var onAdd: () -> Void = {}
+    var onHide: () -> Void = {}
+
+    var body: some View {
+        QsCard(padding: EdgeInsets(top: 0, leading: 0, bottom: QsSpacing.s, trailing: 0), dashed: true) {
+            HStack(spacing: 0) {
+                CardName(name: suggestion.name, icon: suggestion.icon?.qsIcon).frame(maxWidth: .infinity, alignment: .leading)
+                QsIconButton(icon: .close, accessibilityLabel: "Hide suggestion", tint: QsColors.muted, action: onHide)
+            }
+            .padding(.leading, QsSpacing.m)
+            QsSecondaryButton(text: "Add", icon: .plus, muted: true, size: .small, action: onAdd)
+                .fixedSize()
+                .frame(maxWidth: .infinity)
+        }
+        .frame(minHeight: 104)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(card.accessibilityText)
-        .accessibilityHint("Show \(card.name) for the last 12 months")
+        .accessibilityLabel(BillsText.shared.suggestionSpoken(name: suggestion.name))
         .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, onAdd)
+        .accessibilityAction(named: "Hide suggestion", onHide)
     }
 }
 
@@ -153,6 +342,11 @@ private struct BalanceBeforeField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: QsSpacing.xs) {
+            HStack(spacing: 0) {
+                // The field says its own label.
+                FieldLabel(text: "Balance before").accessibilityHidden(true)
+                QsIconButton(icon: .info, accessibilityLabel: "About balance before", tint: QsColors.muted) { actions.openHint(.balance) }
+            }
             QsTextField(
                 label: "Balance before",
                 text: Binding(get: { state.balanceText }, set: actions.editBalance),
@@ -160,6 +354,7 @@ private struct BalanceBeforeField: View {
                 error: state.balanceError ? "Enter an amount, like 835.19" : nil,
                 keyboard: .decimalPad,
                 onSubmit: actions.saveBalance,
+                showLabel: false,
                 prefix: "$"
             )
             .focused($focused)
@@ -167,31 +362,29 @@ private struct BalanceBeforeField: View {
             Text("Your account balance before this month's bills. The math below uses it.")
                 .qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
         }
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done") { focused = false }
-            }
-        }
+        // Done ends the editing, which saves (above). Bills' sheet has its own: this one doesn't reach it.
+        .keyboardDone()
     }
 }
 
 /// "Balance before − Bills − Withholding = Left" (below $0: warning color with its icon, never color alone).
-private struct MonthMath: View {
-    let content: BillsContent
+struct MonthMath: View {
     let before: String
+    let bills: String
+    let withholding: String
     let left: String
+    var negative = false
 
     var body: some View {
         QsCard(spacing: QsSpacing.xs) {
             row("Balance before", before)
-            row("− Bills", content.billsTotal)
-            row("− Withholding", content.withholdingTotal)
+            row("− Bills", bills)
+            row("− Withholding", withholding)
             QsDivider()
             HStack(spacing: QsSpacing.xs) {
                 Text("Left").qsStyle(QsType.bodyMedium).foregroundStyle(QsColors.ink).frame(maxWidth: .infinity, alignment: .leading)
-                if content.leftNegative { QsIconView(.warning, size: 14).foregroundStyle(QsColors.warning) }
-                Text(left).qsStyle(QsType.bodyMedium).foregroundStyle(content.leftNegative ? QsColors.warning : QsColors.ink).monospacedDigit()
+                if negative { QsIconView(.warning, size: 14).foregroundStyle(QsColors.warning) }
+                Text(left).qsStyle(QsType.bodyMedium).foregroundStyle(negative ? QsColors.warning : QsColors.ink).monospacedDigit()
             }
             .accessibilityElement(children: .combine)
         }
@@ -204,198 +397,5 @@ private struct MonthMath: View {
         }
         .qsStyle(QsType.small)
         .accessibilityElement(children: .combine)
-    }
-}
-
-// MARK: Sheets
-
-/// A card's last 12 months: bars (dashed: no amount that month), the tapped month's caption, average / high / low, its label.
-struct BillSheetView: View {
-    let sheet: BillSheetState
-    var state = BillsUiState()
-    var model: BillsModel? = nil
-    @FocusState private var amountFocused: Bool
-
-    var body: some View {
-        ScrollView {
-            QsSheetContent(title: sheet.name, subtitle: sheet.nowLine, onClose: { model?.closeSheet() }) {
-                VStack(alignment: .leading, spacing: QsSpacing.m) {
-                    if sheet.editable { amountEditor }
-                    if sheet.posted { PostedNote(labelName: sheet.labelName) }
-                    if sheet.loading {
-                        SkeletonList(rows: 2)
-                    } else if let error = sheet.error {
-                        Text(error).qsStyle(QsType.small).foregroundStyle(QsColors.muted)
-                    } else {
-                        Text(sheet.caption ?? "").qsStyle(QsType.bodyMedium).foregroundStyle(QsColors.ink).monospacedDigit()
-                            .accessibilityAddTraits(.updatesFrequently)
-                        BillBarChart(sheet: sheet, onSelect: { model?.selectBar($0) })
-                        HStack(spacing: QsSpacing.s) {
-                            Stat(label: "12-mo average", value: sheet.stats.average)
-                            Stat(label: "High", value: sheet.stats.high)
-                            Stat(label: "Low", value: sheet.stats.low)
-                        }
-                        // Same height when a label wraps at large text.
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-                    // Bills fill in from their label's transactions; withholding is set by hand above.
-                    if !sheet.withholding {
-                        QsListCard {
-                            NavigationRow(title: "Label", icon: .tag, trailing: sheet.labelName ?? "None") { model?.openLabelPicker() }
-                        }
-                        Text("Posted transactions with this label fill in this card, replacing an amount you typed, in months the bill sheet doesn't cover.")
-                            .qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
-                    }
-                }
-                .padding(.bottom, QsSpacing.s)
-            }
-        }
-        .qsSheetChrome()
-        .onAppear { if sheet.editable && sheet.amountText.isEmpty { amountFocused = true } }
-        .sheet(isPresented: Binding(get: { state.labelPickerOpen }, set: { if !$0 { model?.closeLabelPicker() } })) {
-            BillLabelPickerSheet(cardName: sheet.name, currentId: sheet.labelId, labels: state.labels, onPick: { model?.pickLabel($0) }, onClose: { model?.closeLabelPicker() })
-        }
-    }
-
-    @ViewBuilder private var amountEditor: some View {
-        QsTextField(
-            label: "Amount for \(sheet.monthTitle)",
-            text: Binding(get: { sheet.amountText }, set: { model?.editAmount($0) }),
-            error: sheet.amountError ? "Enter an amount, like 835.19" : nil,
-            keyboard: .decimalPad,
-            onSubmit: { model?.saveAmount() },
-            prefix: "$"
-        )
-        .focused($amountFocused)
-        QsPrimaryButton(text: "Save", loading: sheet.saving, loadingText: "Saving…") { model?.saveAmount() }
-        if sheet.typed {
-            QsSecondaryButton(text: "Remove amount", size: .large, loading: sheet.removing, loadingText: "Removing…") { model?.removeAmount() }
-                .disabled(sheet.saving)
-        }
-        Text(
-            sheet.withholding ? "Next month starts from this amount until you change it."
-                : sheet.labelName.map { "Enter what you're paying. When the \($0) transaction posts, the card switches to its amount." }
-                ?? "Enter what you're paying. Pick a label below so the posted transaction replaces it."
-        )
-        .qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
-    }
-}
-
-/// A bill whose labeled transaction posted: the amount comes from it and can't be changed here.
-private struct PostedNote: View {
-    let labelName: String?
-
-    var body: some View {
-        HStack(alignment: .top, spacing: QsSpacing.s) {
-            QsIconView(.checkCircle, size: 16).foregroundStyle(QsColors.muted).padding(.top, 1)
-            Text(labelName.map { "The \($0) transaction has posted, so this card shows its amount. It can't be changed here." }
-                 ?? "The transaction has posted, so this card shows its amount. It can't be changed here.")
-                .qsStyle(QsType.small).foregroundStyle(QsColors.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, QsSpacing.m)
-        .padding(.vertical, 10)
-        .background(QsColors.surface, in: RoundedRectangle(cornerRadius: QsRadius.control))
-        .overlay { RoundedRectangle(cornerRadius: QsRadius.control).strokeBorder(QsColors.hairline) }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-private struct BillBarChart: View {
-    let sheet: BillSheetState
-    let onSelect: (Int) -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            // Payee changes, above the bar where the new one starts (left half starts over it, right half ends over it).
-            if !sheet.changes.isEmpty {
-                HStack(spacing: 4) {
-                    ForEach(sheet.points.indices, id: \.self) { i in
-                        let late = i >= sheet.points.count / 2
-                        Color.clear.frame(maxWidth: .infinity, maxHeight: 16)
-                            .overlay(alignment: late ? .trailing : .leading) {
-                                if let p = sheet.changes[i] {
-                                    Text(p).qsStyle(QsType.caption).foregroundStyle(QsColors.muted).lineLimit(1).fixedSize()
-                                }
-                            }
-                    }
-                }
-                .padding(.bottom, 2)
-            }
-            HStack(alignment: .bottom, spacing: 4) {
-                ForEach(sheet.points.indices, id: \.self) { i in
-                    let on = i == sheet.selected
-                    Button { onSelect(i) } label: {
-                        GeometryReader { g in
-                            VStack(spacing: 0) {
-                                Spacer(minLength: 0)
-                                if let h = sheet.heights.indices.contains(i) ? sheet.heights[i] : nil {
-                                    UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4)
-                                        .fill(on ? QsColors.accent : QsColors.accent.opacity(0.55))
-                                        .frame(height: g.size.height * CGFloat(h))
-                                } else {
-                                    // No amount that month: a dashed stub, unlike a $0 bill.
-                                    HStack(spacing: 2) { ForEach(0..<3, id: \.self) { _ in Rectangle().fill(QsColors.hairline) } }.frame(height: 2)
-                                }
-                            }
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(sheet.points[i].amountText.isEmpty ? "No amount" : sheet.points[i].amountText)
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                }
-            }
-            .frame(height: 140)
-            QsDivider()
-            HStack(spacing: 4) {
-                ForEach(sheet.points.indices, id: \.self) { i in
-                    Text(sheet.points[i].monthInitial).qsStyle(QsType.caption).foregroundStyle(QsColors.muted).frame(maxWidth: .infinity)
-                }
-            }
-            .padding(.top, 4)
-            .accessibilityHidden(true)
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(sheet.name), last 12 months")
-    }
-}
-
-private struct Stat: View {
-    let label: String
-    let value: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(label).qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
-            Text(value).qsStyle(QsType.bodyMedium).foregroundStyle(QsColors.ink).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, QsSpacing.s)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        // iOS sheets sit on ground (Android's sit on surface), so the tile is surface with a hairline.
-        .background(QsColors.surface, in: RoundedRectangle(cornerRadius: QsRadius.control))
-        .overlay { RoundedRectangle(cornerRadius: QsRadius.control).strokeBorder(QsColors.hairline) }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// Picking the label tied to a bill card.
-struct BillLabelPickerSheet: View {
-    let cardName: String
-    let currentId: String?
-    let labels: [QsLabel]
-    let onPick: (String?) -> Void
-    let onClose: () -> Void
-
-    var body: some View {
-        let options = [PickOption<String?>(id: nil, key: "∅", name: "None", selected: currentId == nil)]
-            + labels.sorted { $0.name.lowercased() < $1.name.lowercased() }.map { PickOption<String?>(id: $0.id, key: $0.id, name: $0.name, selected: $0.id == currentId) }
-        ScrollView {
-            QsSheetContent(title: "Label for \(cardName)", onClose: onClose) {
-                PickerList(options: options) { onPick($0.id) }
-            }
-        }
-        .qsSheetChrome()
     }
 }

@@ -63,7 +63,9 @@ extension View {
     }
 }
 
-private struct SizedSheet<Content: View>: View {
+/// A sheet's content sized to its height, scrolling when taller than the screen (what `.qsSheet` presents). For a
+/// presentation whose content changes kind (Bills' one sheet), put it inside the `.sheet` yourself.
+struct SizedSheet<Content: View>: View {
     @ViewBuilder let content: Content
     @State private var height: CGFloat = 320
     @Environment(AppContainer.self) private var app: AppContainer?

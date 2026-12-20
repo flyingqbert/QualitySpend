@@ -3,6 +3,7 @@
 
 Writes ios/QualitySpend/Resources/Assets.xcassets/Icons/<Name>.imageset/<Name>.svg as template images
 (24x24, 1.75 stroke, round caps/joins). Run after changing QsIcons.kt: python3 ios/dev/export-icons.py
+Only the icon sets it generates are rewritten: hand-added ones (Bolt, Tv and the other card icons) are kept.
 """
 import json, os, re, shutil, sys
 
@@ -41,12 +42,12 @@ for m in re.finditer(r'val (\w+) = icon\(\s*"(\w+)",(.*?)\)\s*\n', src, re.S):
 if len(icons) < 40:
     sys.exit(f"parsed only {len(icons)} icons; check the regex against QsIcons.kt")
 
-shutil.rmtree(OUT, ignore_errors=True)
-os.makedirs(OUT)
+os.makedirs(OUT, exist_ok=True)
 json.dump({"info": {"author": "xcode", "version": 1}, "properties": {"provides-namespace": True}},
           open(os.path.join(OUT, "Contents.json"), "w"), indent=2)
 for name, paths in icons.items():
     d = os.path.join(OUT, f"{name}.imageset")
+    shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d)
     body = "".join(f'<path d="{p}"/>' for p in paths)
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" '

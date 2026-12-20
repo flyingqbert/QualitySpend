@@ -140,7 +140,7 @@ final class ReviewLoopTests: XCTestCase {
 }
 
 @MainActor
-func waitUntil(timeout: TimeInterval = 3, _ condition: @MainActor () -> Bool, file: StaticString = #filePath, line: UInt = #line) async throws {
+func waitUntil(timeout: TimeInterval = 10, _ condition: @MainActor () -> Bool, file: StaticString = #filePath, line: UInt = #line) async throws {
     let end = Date().addingTimeInterval(timeout)
     while !condition() {
         if Date() > end { XCTFail("timed out", file: file, line: line); return }

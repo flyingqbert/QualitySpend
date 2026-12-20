@@ -92,6 +92,15 @@ struct RollsOverChip: View {
     }
 }
 
+/// "Example" on a picture made of the app's own components (the Bills walkthrough), so it isn't taken for real data.
+struct ExampleChip: View {
+    let text: String
+
+    var body: some View {
+        StaticChip(text: text, background: QsColors.surface, content: QsColors.muted, borderColor: QsColors.hairline, border: .solid, minHeight: 22, horizontalPadding: 10, style: QsType.captionStrong)
+    }
+}
+
 /// "Suggested" on the bank- or rule-suggested option in a picker: neutral, not a selection.
 struct SuggestedChip: View {
     var body: some View {

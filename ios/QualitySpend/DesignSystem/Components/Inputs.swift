@@ -207,3 +207,17 @@ private struct SelectsTextOnFirstFocus: ViewModifier {
 extension View {
     func selectsTextOnFirstFocus() -> some View { modifier(SelectsTextOnFirstFocus()) }
 }
+
+extension View {
+    /// A Done key over the keyboard that ends editing in whatever field has the focus (number pads have no return key).
+    /// Attach it once to a screen and once inside each sheet it presents: a screen's keyboard toolbar doesn't reach the
+    /// fields in its sheets. Unconditional on purpose: one made only while a field has the focus doesn't show in a sheet.
+    func keyboardDone() -> some View {
+        toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+            }
+        }
+    }
+}

@@ -13,7 +13,7 @@ enum QsIcon: String, CaseIterable, Sendable {
     case mail = "Mail", trash = "Trash", edit = "Edit", close = "Close", categories = "Categories", offline = "Offline"
     case archive = "Archive", merge = "Merge", note = "Note", arrowLeftRight = "ArrowLeftRight", lock = "Lock"
     case unlock = "Unlock", eye = "Eye", eyeOff = "EyeOff", bank = "Bank", info = "Info"
-    case bolt = "Bolt", flame = "Flame", wifi = "Wifi", phone = "Phone", droplet = "Droplet", shield = "Shield", home = "Home", card = "Card"
+    case bolt = "Bolt", flame = "Flame", wifi = "Wifi", phone = "Phone", droplet = "Droplet", shield = "Shield", home = "Home", card = "Card", tv = "Tv"
 
     var image: Image { Image("Icons/\(rawValue)").renderingMode(.template) }
 }

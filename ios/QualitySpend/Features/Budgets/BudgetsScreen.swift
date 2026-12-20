@@ -34,8 +34,12 @@ struct BudgetsRoute: View {
                     .onChange(of: model.state.monthTitle, initial: true) { if let m = model.state.month { bills.setMonth(m) } }
                     .onAppear { bills.resume() }
                     .onDisappear { bills.stop() }
-                    .sheet(isPresented: Binding(get: { bills.state.sheet != nil }, set: { if !$0 { bills.closeSheet() } })) {
-                        if let sheet = bills.state.sheet { BillSheetView(sheet: sheet, state: bills.state, model: bills) }
+                    // Bills' one sheet (its content swaps); the walkthrough opens by itself only over Bills.
+                    .sheet(isPresented: Binding(
+                        get: { model.state.view == .bills && bills.state.sheetOpen },
+                        set: { if !$0 { bills.dismissAll() } }
+                    )) {
+                        BillsSheetHost(state: bills.state, model: bills)
                     }
                     .sheet(isPresented: Binding(get: { model.state.colorsInfoOpen }, set: { if !$0 { model.closeColorsInfo() } })) {
                         ColorsInfoSheet(onClose: model.closeColorsInfo)

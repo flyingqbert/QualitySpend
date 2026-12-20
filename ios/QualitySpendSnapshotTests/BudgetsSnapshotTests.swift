@@ -49,7 +49,7 @@ final class BudgetsSnapshotTests: XCTestCase {
         try await wait { b.state.content != nil }
         b.open(try XCTUnwrap(b.state.content?.bills.first?.typeId))
         try await wait { b.state.sheet?.loading == false }
-        snap(BillSheetView(sheet: try XCTUnwrap(b.state.sheet), state: b.state).environment(app), named: "bill_sheet", fullScreen: false, looks: [.light, .largeFont])
+        snap(BillSheetView(sheet: try XCTUnwrap(b.state.sheet)).environment(app), named: "bill_sheet", fullScreen: false, looks: [.light, .largeFont])
     }
 
     func testBudgetEdit() async throws {

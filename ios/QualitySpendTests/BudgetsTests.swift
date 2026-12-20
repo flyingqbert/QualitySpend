@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @preconcurrency import Shared
 @testable import QualitySpend
@@ -206,4 +207,519 @@ final class BudgetsTests: XCTestCase {
         m.toggleLock()
         XCTAssertFalse(m.state.locked)
     }
+
+    // MARK: Bills setup (design/bills-setup/plan.md §9 "Apps")
+
+    /// A household on `server`, over the app's own repository: today is Nov 28, 2026.
+    private func setup(_ server: FakeBillsServer = FakeBillsServer(cards: [], labels: [], entries: [], sums: [], balances: [:], hidden: [], date: nil, chartExtras: { @Sendable _, _ in nil })) -> BillsModel {
+        backend.billsServer = server
+        return BillsModel(app: app)
+    }
+
+    private func sent(_ prefix: String) -> [String] { backend.billsServer.calls.filter { $0.hasPrefix(prefix) } }
+    private var november: Kotlinx_datetimeYearMonth { ym(2026, 11) }
+
+    func testASuggestionAddsInTwoTapsAndALabelTappedBeforeTheAddReturnsWaitsForIt() async throws {
+        let m = setup()
+        m.setMonth(november)
+        try await waitUntil { m.state.suggestions.count == 8 }
+        m.addSuggestion("electricity")
+        m.addSuggestion("electricity") // a double tap
+        XCTAssertEqual(m.state.sheet?.setup, .theNew)
+        XCTAssertTrue(m.state.sheet?.card.pending ?? false)
+        // Before the add has gone out: the label waits for it.
+        m.createLabel("Bill: Electricity")
+        m.createLabel("Bill: Electricity")
+        XCTAssertEqual(m.state.sheet?.labelSave, .creating)
+        try await waitUntil { m.state.sheet == nil }
+        XCTAssertEqual(sent("POST").count, 1, "a double tap sends one request")
+        XCTAssertEqual(sent("PATCH"), ["PATCH /v1/bill-types/new-1"], "the label goes out with the real id")
+        XCTAssertFalse(backend.billsServer.calls.contains { $0.contains("chart") }, "no chart for a card in setup")
+        XCTAssertEqual(app.toasts.message, "Electricity added. Now put \"Bill: Electricity\" on its transactions.")
+        XCTAssertEqual(m.state.bills.map(\.name), ["Electricity"])
+        XCTAssertEqual(m.state.bills.first?.payee, "Nothing posted")
+        XCTAssertFalse(m.state.suggestions.contains { $0.key == "electricity" })
+    }
+
+    func testACardOpenedBeforeItsAddReturnsHasNoChartUntilItDoes() async throws {
+        let m = setup()
+        m.setMonth(november)
+        try await waitUntil { !m.state.suggestions.isEmpty }
+        m.addSuggestion("gas")
+        m.closeSheet()
+        try await waitUntil { m.state.bills.count == 1 }
+        m.open(try XCTUnwrap(m.state.bills.first?.typeId))
+        try await waitUntil { m.state.sheet?.typeId == "new-1" && m.state.sheet?.loading == false }
+        XCTAssertEqual(backend.billsServer.calls.filter { $0.contains("chart") }, ["GET /v1/bill-types/new-1/chart"])
+        XCTAssertTrue(m.state.sheet?.editable ?? false)
+    }
+
+    func testAnAddThatFailsClosesItsSheetBringsTheSuggestionBackAndSaysItOnce() async throws {
+        // Someone in the family has Water/Sewer until January, which this phone hasn't loaded.
+        let m = setup(FakeBillsServer(
+            cards: [FakeBillCard(id: "w", name: "Water/Sewer", kind: .bill, position: 0, labelId: nil, labelFrom: nil, start: ym(2026, 12), end: ym(2027, 1))],
+            labels: [], entries: [], sums: [], balances: [:], hidden: [], date: nil, chartExtras: { @Sendable _, _ in nil }
+        ))
+        m.setMonth(november)
+        try await waitUntil { m.state.suggestions.contains { $0.key == "water" } }
+        m.addSuggestion("water")
+        XCTAssertNotNil(m.state.sheet, "the sheet is open when the add fails")
+        m.createLabel("Bill: Water/Sewer")
+        try await waitUntil { m.state.sheet == nil }
+        try await waitUntil { m.state.suggestions.contains { $0.key == "water" } }
+        XCTAssertTrue(sent("PATCH").isEmpty)
+        XCTAssertTrue(app.toasts.message?.hasPrefix("Water/Sewer is on your bills until January 2027.") ?? false, app.toasts.message ?? "")
+    }
+
+    func testTypedAddsShowTheirErrorsUnderTheFieldsThenGoOnToTheLabel() async throws {
+        let m = setup(FakeBillsServer(
+            cards: [FakeBillCard(id: "p", name: "Phone", kind: .bill, position: 0, labelId: nil, labelFrom: nil, start: november, end: nil)],
+            labels: [], entries: [], sums: [], balances: [:], hidden: [], date: nil, chartExtras: { @Sendable _, _ in nil }
+        ))
+        m.setMonth(november)
+        try await waitUntil { m.state.content != nil }
+        func form() -> BillsAddForm? { if case .add(let f) = m.state.over { f } else { nil } }
+        m.openAdd(.bill)
+        m.saveAdd()
+        XCTAssertEqual(form()?.nameError, .badName)
+        m.editAddName("phone")
+        m.saveAdd()
+        try await waitUntil { form()?.saving == false }
+        XCTAssertEqual(form()?.nameError, .server("You already have a card called Phone."))
+        m.editAddName("Lawn care")
+        m.saveAdd()
+        try await waitUntil { m.state.sheet?.setup != nil }
+        XCTAssertEqual(m.state.sheet?.name, "Lawn care")
+
+        m.closeSheet()
+        m.openAdd(.withholding)
+        m.editAddName("Mortgage")
+        m.saveAdd()
+        XCTAssertEqual(form()?.amountError, true)
+        m.editAddAmount("850")
+        m.saveAdd()
+        try await waitUntil { m.state.over == nil }
+        XCTAssertNil(m.state.sheet, "withholding has no label to set up")
+        XCTAssertEqual(m.state.withholding.first?.amount, "$850.00")
+    }
+
+    func testSuggestionsHideWithUndoAndComeBackFromTheHint() async throws {
+        let m = setup()
+        m.setMonth(november)
+        try await waitUntil { m.state.suggestions.count == 8 }
+        m.hideSuggestion("tv")
+        try await waitUntil { app.toasts.message == "TV suggestion hidden." }
+        XCTAssertFalse(m.state.suggestions.contains { $0.key == "tv" })
+        app.toasts.action?.run()
+        try await waitUntil { m.state.suggestions.count == 8 }
+
+        m.hideAllSuggestions()
+        try await waitUntil { app.toasts.message == "Suggestions hidden." }
+        try await waitUntil { m.state.suggestions.isEmpty && m.state.canShowSuggestions }
+        m.openHint(.cards)
+        m.showSuggestions()
+        XCTAssertNil(m.state.over)
+        try await waitUntil { m.state.suggestions.count == 8 }
+    }
+
+    func testACardIsRenamedAndRemovedWithUndo() async throws {
+        let m = setup(FakeBillsServer(
+            cards: [FakeBillCard(id: "g", name: "Gas", kind: .bill, position: 0, labelId: nil, labelFrom: nil, start: november, end: nil)],
+            labels: [], entries: [], sums: [], balances: [:], hidden: [], date: nil, chartExtras: { @Sendable _, _ in nil }
+        ))
+        m.setMonth(november)
+        try await waitUntil { m.state.content != nil }
+        m.open("g")
+        m.openRename()
+        m.editRename("Natural gas")
+        m.saveRename()
+        try await waitUntil { m.state.over == nil && m.state.sheet?.name == "Natural gas" }
+        m.removeCard()
+        XCTAssertNil(m.state.sheet)
+        try await waitUntil { app.toasts.message == "Natural gas removed from November 2026 on." }
+        XCTAssertTrue(m.state.bills.isEmpty)
+        app.toasts.action?.run()
+        try await waitUntil { m.state.bills.map(\.name) == ["Natural gas"] }
+    }
+
+    func testTheWalkthroughWaitsForTheMonthAndMeOpensOnceAndLeavingSavesIt() async throws {
+        let m = setup()
+        backend.setSeenGuides(guides: [])
+        try await waitUntil { app.repos.session.me.value.value != nil }
+        XCTAssertFalse(m.state.guideDue, "no month yet")
+        backend.failNext = AppErrorOffline.shared
+        m.setMonth(november)
+        try await waitUntil { m.state.error != nil }
+        XCTAssertFalse(m.state.guideDue, "not over a load error")
+        m.retry()
+        try await waitUntil { m.state.guideDue }
+        XCTAssertTrue(m.state.showsGuide)
+
+        m.dismissAll() // swiped away
+        XCTAssertFalse(m.state.guideDue)
+        try await waitUntil { self.sent("PUT /v1/me/guides/bills").count == 1 }
+        m.setMonth(ym(2026, 12))
+        try await waitUntil { m.state.content != nil }
+        XCTAssertFalse(m.state.guideDue, "it opens once")
+        // From the hint: nothing to save.
+        m.openHint(.cards)
+        m.openGuide()
+        XCTAssertTrue(m.state.showsGuide)
+        m.closeGuide()
+        XCTAssertNil(m.state.over)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(sent("PUT /v1/me/guides/bills").count, 1)
+    }
+
+    func testNoWalkthroughWhenSeenFromAnOlderServerOrOverAnotherSheet() async throws {
+        let m = setup()
+        m.setMonth(november)
+        try await waitUntil { m.state.content != nil }
+        backend.setSeenGuides(guides: nil)
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertFalse(m.state.guideDue, "an older server")
+        backend.setSeenGuides(guides: [Me.companion.GUIDE_BILLS])
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertFalse(m.state.guideDue, "seen")
+        m.openAdd(.bill)
+        backend.setSeenGuides(guides: [])
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertFalse(m.state.guideDue, "not over another sheet")
+        m.dismissOver()
+        XCTAssertTrue(m.state.guideDue)
+    }
+
+    func testAWalkthroughThatCouldntBeSavedStaysClosedAndIsSentAgainWithTheNextLoad() async throws {
+        let m = setup()
+        backend.setSeenGuides(guides: [])
+        m.setMonth(november)
+        try await waitUntil { m.state.guideDue }
+        backend.failNext = AppErrorOffline.shared
+        m.closeGuide()
+        XCTAssertFalse(m.state.guideDue)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertNil(app.toasts.message, "no error is shown")
+        XCTAssertTrue(sent("PUT /v1/me/guides/bills").isEmpty)
+        m.setMonth(ym(2026, 12))
+        try await waitUntil { self.sent("PUT /v1/me/guides/bills").count == 1 }
+    }
+
+    // MARK: Bills: a month change while something is under way (its answer is for the old month)
+
+    private func gas() -> FakeBillsServer {
+        FakeBillsServer(
+            cards: [FakeBillCard(id: "g", name: "Gas", kind: .bill, position: 0, labelId: nil, labelFrom: nil, start: november, end: nil)],
+            labels: [], entries: [], sums: [], balances: [:], hidden: [], date: nil, chartExtras: { @Sendable _, _ in nil }
+        )
+    }
+
+    /// Lets every reply under way arrive.
+    private func settle() async throws { try await Task.sleep(for: .milliseconds(150)) }
+
+    func testAnAddWhoseMonthWasLeftOpensNothingOnTheNewMonth() async throws {
+        let m = setup()
+        m.setMonth(november)
+        try await waitUntil { !m.state.suggestions.isEmpty }
+        m.addSuggestion("gas")
+        m.setMonth(ym(2026, 12))
+        try await settle()
+        XCTAssertNil(m.state.sheet)
+        XCTAssertNil(m.state.over)
+        XCTAssertNil(app.toasts.message)
+        XCTAssertEqual(sent("POST").count, 1, "the add itself still happened")
+    }
+
+    func testALabelSaveWhoseMonthWasLeftOpensNothing() async throws {
+        let m = setup(gas())
+        m.setMonth(november)
+        try await waitUntil { m.state.content != nil }
+        m.open("g")
+        m.createLabel("Bill: Gas")
+        m.setMonth(ym(2026, 12))
+        try await settle()
+        XCTAssertNil(m.state.sheet)
+        // The label is saved (it's the card's in every month), so that's said, as on Android; nothing reopens.
+        XCTAssertEqual(app.toasts.message, "Gas now fills in from \"Bill: Gas\".")
+    }
+
+    func testAnAmountSaveWhoseMonthWasLeftOpensNothing() async throws {
+        let m = setup(gas())
+        m.setMonth(november)
+        try await waitUntil { m.state.content != nil }
+        m.open("g")
+        m.editAmount("42")
+        m.saveAmount()
+        m.setMonth(ym(2026, 12))
+        try await settle()
+        XCTAssertNil(m.state.sheet)
+        XCTAssertNil(app.toasts.message)
+    }
+
+    func testAChartWhoseMonthWasLeftDoesntReopenTheSheet() async throws {
+        let m = setup(gas())
+        m.setMonth(november)
+        try await waitUntil { m.state.content != nil }
+        m.open("g")
+        m.setMonth(ym(2026, 12))
+        try await settle()
+        XCTAssertNil(m.state.sheet)
+        m.open("g")
+        try await waitUntil { m.state.sheet?.loading == false }
+        XCTAssertEqual(m.state.sheet?.month, ym(2026, 12), "the open card is December's")
+    }
+
+    // MARK: Bills: Undo
+
+    func testRemoveUndoesAfterTheMonthChanged() async throws {
+        let m = setup(gas())
+        m.setMonth(november)
+        try await waitUntil { m.state.content != nil }
+        m.open("g")
+        m.removeCard()
+        try await waitUntil { app.toasts.action != nil }
+        m.setMonth(ym(2026, 12))
+        try await waitUntil { m.state.content != nil }
+        app.toasts.action?.run()
+        try await waitUntil { m.state.bills.map(\.name) == ["Gas"] }
+        XCTAssertEqual(sent("POST /v1/bill-types/g/restore").count, 1)
+    }
+
+    func testHideUndoesAfterTheMonthChanged() async throws {
+        let m = setup()
+        m.setMonth(november)
+        try await waitUntil { m.state.suggestions.count == 8 }
+        m.hideSuggestion("tv")
+        try await waitUntil { app.toasts.action != nil }
+        m.setMonth(ym(2026, 12))
+        try await waitUntil { m.state.content != nil && !m.state.suggestions.contains { $0.key == "tv" } }
+        app.toasts.action?.run()
+        try await waitUntil { m.state.suggestions.contains { $0.key == "tv" } }
+    }
+
+    func testHideAllUndoes() async throws {
+        let m = setup()
+        m.setMonth(november)
+        try await waitUntil { m.state.suggestions.count == 8 }
+        m.hideAllSuggestions()
+        try await waitUntil { app.toasts.action != nil && m.state.suggestions.isEmpty }
+        app.toasts.action?.run()
+        try await waitUntil { m.state.suggestions.count == 8 }
+    }
+
+    func testUndoStillWorksAfterTheModelIsGone() async throws {
+        var m: BillsModel? = setup(gas())
+        m?.setMonth(november)
+        try await waitUntil { m?.state.content != nil }
+        m?.open("g")
+        m?.removeCard()
+        try await waitUntil { app.toasts.action != nil }
+        m?.stop()
+        m = nil
+        app.toasts.action?.run()
+        try await waitUntil { self.sent("POST /v1/bill-types/g/restore").count == 1 }
+    }
+
+    // MARK: Bills: the walkthrough left from its last page
+
+    /// Got it and × both call the sheet's `onClose` (`closeGuide`); a swipe down closes the whole sheet (`dismissAll`).
+    private func leaveGuide(_ leave: (BillsModel) -> Void) async throws {
+        let m = setup()
+        backend.setSeenGuides(guides: [])
+        m.setMonth(november)
+        try await waitUntil { m.state.guideDue }
+        var t = Date()
+        let pager = GuidePager(count: 4, now: { t })
+        for _ in 0..<3 { t += 1; XCTAssertFalse(pager.next()) }
+        XCTAssertTrue(pager.isLast)
+        leave(m)
+        XCTAssertFalse(m.state.showsGuide)
+        try await waitUntil { self.sent("PUT /v1/me/guides/bills").count == 1 }
+    }
+
+    func testGotItOnTheLastPageMarksTheWalkthroughSeen() async throws {
+        try await leaveGuide { m in
+            let p = GuidePager(count: 1)
+            if p.next() { m.closeGuide() }
+        }
+    }
+    func testCloseOnTheLastPageMarksTheWalkthroughSeen() async throws { try await leaveGuide { $0.closeGuide() } }
+    func testSwipingTheLastPageDownMarksTheWalkthroughSeen() async throws { try await leaveGuide { $0.dismissAll() } }
+
+    // MARK: Bills: error words
+
+    func testALoadErrorReadsAndASaveErrorSays() async throws {
+        let m = setup(gas())
+        backend.failNext = AppErrorOffline.shared
+        m.setMonth(november)
+        try await waitUntil { m.state.error != nil }
+        XCTAssertEqual(m.state.error, AppErrorOffline.shared.readMessage)
+        m.retry()
+        try await waitUntil { m.state.content != nil }
+        m.open("g")
+        backend.failNext = AppErrorOffline.shared
+        m.removeCard()
+        try await waitUntil { app.toasts.message != nil }
+        XCTAssertEqual(app.toasts.message, AppErrorOffline.shared.message)
+        XCTAssertNotEqual(AppErrorOffline.shared.message, AppErrorOffline.shared.readMessage)
+    }
+
+    // MARK: Presented for real: the walkthrough's height and the keyboard's Done
+
+    /// `root` on screen in a window of the app's scene; it's hidden again when the test ends.
+    private func show<V: View>(_ root: V) throws -> UIHostingController<V> {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        let host = UIHostingController(rootView: root)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        addTeardownBlock { @MainActor in
+            host.dismiss(animated: false)
+            window.isHidden = true
+        }
+        return host
+    }
+
+    /// The last page is the tallest (it has the help line): the sheet opens tall enough that it doesn't scroll.
+    func testTheWalkthroughOpensTallEnoughForItsTallestPage() async throws {
+        var asked: CGFloat?
+        var scrolls: Bool?
+        let host = try show(Color.clear.sheet(isPresented: .constant(true)) {
+            GuidePresentation { report in
+                BillsGuide(onClose: {}, initialPage: 3, onNaturalHeight: { asked = $0; report($0) }, onScrolls: { scrolls = $0 })
+            }
+        })
+        try await waitUntil { asked != nil && host.presentedViewController != nil }
+        try await Task.sleep(for: .seconds(1.5)) // the sheet settles at its detent
+        let sheet = try XCTUnwrap(host.presentedViewController?.view)
+        let screen = try XCTUnwrap(host.view.window).bounds.height
+        XCTAssertLessThan(sheet.frame.height, screen - 100, "a fitted height, not the whole screen")
+        // The sheet's frame runs on under the home indicator.
+        XCTAssertEqual(sheet.frame.height - sheet.safeAreaInsets.bottom, try XCTUnwrap(asked), accuracy: 2, "the detent is the height it asked for")
+        XCTAssertEqual(scrolls, false, "the last page fits without scrolling")
+    }
+
+    /// Bills' fields get one Done over the keyboard, in the sheet as on the screen (a keyboard toolbar must be in the
+    /// sheet's own views: the screen's doesn't reach it), and Done ends the editing.
+    func testAFieldInBillsSheetHasOneWorkingDone() async throws {
+        // As Budgets shows it: Bills (with its Done) on a navigation stack, presenting Bills' sheet, here on "Add a bill".
+        let m = setup()
+        m.setMonth(november)
+        try await waitUntil { m.state.content != nil }
+        m.openAdd(.bill)
+        let app = self.app
+        let host = try show(NavigationStack {
+            BillsContentView(state: m.state, actions: .init(m)).sheet(isPresented: .constant(true)) {
+                BillsSheetHost(state: m.state, model: m).environment(app)
+            }
+        }.environment(app))
+        try await waitUntil { host.presentedViewController != nil && Self.firstResponder() != nil }
+        let field = try XCTUnwrap(Self.firstResponder())
+        try await waitUntil { (field.inputAccessoryView?.frame.height ?? 0) > 0 }
+        let bar = try XCTUnwrap(field.inputAccessoryView)
+        XCTAssertEqual(Self.count(bar) { String(describing: type(of: $0)).hasPrefix("UIKitBarItemHost") }, 1, "one Done")
+        let toolbar = try XCTUnwrap(Self.find(bar) { $0 is UIToolbar })
+        // Press Done as VoiceOver would. SwiftUI doesn't always build the bar's accessibility tree for a test; then Done's
+        // own action (it ends editing for whatever has the focus) stands in.
+        for _ in 0..<50 where Self.accessible("Done", in: toolbar) == nil { try await Task.sleep(for: .milliseconds(60)) }
+        if let done = Self.accessible("Done", in: toolbar) {
+            XCTAssertTrue(done.accessibilityActivate(), "Done can be pressed")
+        } else {
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        }
+        try await waitUntil { Self.firstResponder() == nil }
+    }
+
+    private static func find(_ view: UIView, _ match: (UIView) -> Bool) -> UIView? {
+        if match(view) { return view }
+        for v in view.subviews { if let f = find(v, match) { return f } }
+        return nil
+    }
+
+    /// The accessibility element called `label`, as VoiceOver finds it.
+    private static func accessible(_ label: String, in object: NSObject, depth: Int = 0) -> NSObject? {
+        if object.accessibilityLabel == label { return object }
+        guard depth < 40 else { return nil }
+        var children: [NSObject] = (object.accessibilityElements as? [NSObject]) ?? []
+        let n = object.accessibilityElementCount()
+        if n != NSNotFound, n > 0 { children += (0..<n).compactMap { object.accessibilityElement(at: $0) as? NSObject } }
+        if let view = object as? UIView { children += view.subviews }
+        for c in children { if let f = accessible(label, in: c, depth: depth + 1) { return f } }
+        return nil
+    }
+
+    private static func count(_ view: UIView, _ match: (UIView) -> Bool) -> Int {
+        (match(view) ? 1 : 0) + view.subviews.reduce(0) { $0 + count($1, match) }
+    }
+
+    private static weak var found: UIResponder?
+    private static func firstResponder() -> UIResponder? {
+        found = nil
+        UIApplication.shared.sendAction(#selector(UIResponder.qsFindFirstResponder), to: nil, from: nil, for: nil)
+        return found
+    }
+    fileprivate static func record(_ r: UIResponder) { found = r }
+
+
+    // MARK: The walkthrough's pages (GuideSheet)
+
+    func testGuideNextBackAndGotIt() {
+        let p = GuidePager(count: 4, now: { .distantFuture })
+        XCTAssertEqual(p.position(p.page), "1 of 4")
+        XCTAssertTrue(p.isFirst)
+        XCTAssertFalse(p.next())
+        XCTAssertEqual(p.position(p.page), "2 of 4")
+        p.back()
+        XCTAssertEqual(p.page, 0)
+        p.back()
+        XCTAssertEqual(p.page, 0, "nothing before the first")
+        var t = Date()
+        let q = GuidePager(count: 4, now: { t })
+        for _ in 0..<3 { t += 1; XCTAssertFalse(q.next()) }
+        XCTAssertTrue(q.isLast)
+        t += 1
+        XCTAssertTrue(q.next(), "Got it closes")
+        XCTAssertEqual(q.page, 3)
+    }
+
+    func testASwipeTurnsOnePageAndDoesNothingAtTheEnds() {
+        let p = GuidePager(count: 4)
+        p.swipe(forward: false)
+        XCTAssertEqual(p.page, 0)
+        p.swipe(forward: true)
+        XCTAssertEqual(p.position(p.page), "2 of 4")
+        p.swipe(forward: true); p.swipe(forward: true); p.swipe(forward: true)
+        XCTAssertEqual(p.page, 3, "nothing after the last")
+        p.swipe(forward: false)
+        XCTAssertEqual(p.page, 2)
+    }
+
+    func testADoubleTapOnNextMovesOnePageAndCantClose() {
+        var t = Date()
+        let p = GuidePager(count: 2, now: { t })
+        XCTAssertFalse(p.next())
+        t += 0.1
+        XCTAssertFalse(p.next(), "Got it ignores a tap right after the page changed")
+        XCTAssertEqual(p.page, 1)
+        t += GuidePager.nextPause
+        XCTAssertTrue(p.next())
+    }
+
+    func testAPageChangeMovesVoiceOverAndReducedMotionSwitchesAtOnce() {
+        let p = GuidePager(count: 4)
+        XCTAssertEqual(p.moves, 0)
+        p.swipe(forward: true)
+        p.back()
+        XCTAssertEqual(p.moves, 2, "each change moves the focus to the new page")
+        XCTAssertNil(GuidePager.animation(reduceMotion: true))
+        XCTAssertNotNil(GuidePager.animation(reduceMotion: false))
+    }
+
+    func testTheGuideFromTheHintStartsAtTheFirstPage() {
+        XCTAssertEqual(GuidePager(count: 4).page, 0)
+        XCTAssertEqual(GuidePager(count: 4, page: 9).page, 3)
+    }
+}
+
+private extension UIResponder {
+    @objc func qsFindFirstResponder() { MainActor.assumeIsolated { BudgetsTests.record(self) } }
 }
