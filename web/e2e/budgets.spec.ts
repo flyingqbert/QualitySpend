@@ -1,6 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import billsGolden from "../test/golden/bills.json" with { type: "json" };
 import golden from "../test/golden/budgets.json" with { type: "json" };
+import { ALL_HIDDEN, CHAINED_BILLS, FIRST_VISIT, NINE_BILLS, SOME_BILLS } from "../test/fakes/billsStarts";
+import { BILLS_GUIDE } from "../src/display/billsSetup";
 import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, expectPageScreenshot, mockApi, MODES, signedIn } from "./support";
 
 /**
@@ -10,11 +12,14 @@ import { CHROME_ON_MAC, expectAxeClean, expectNoHorizontalOverflow, expectPageSc
  *
  * Bills (P3b): November's cards and math, a card's 12-month chart, Left below $0, loading, error and a month without
  * bills, in the same modes; November's totals equal the golden bills JSON, and a bill's label is set from its chart.
+ *
+ * Bills setup (B4): edit mode, suggestions, the walkthrough, and every sheet, on the fake server (test/fakes).
  */
 
 test.use({ userAgent: CHROME_ON_MAC, timezoneId: "America/Chicago" });
 
 type Override = Parameters<typeof mockApi>[1] extends infer O ? (O extends { override?: infer F } ? F : never) : never;
+type BillsStart = Parameters<typeof mockApi>[1] extends infer O ? (O extends { bills?: infer B } ? B : never) : never;
 type Delay = Parameters<typeof mockApi>[1] extends infer O ? (O extends { delayMs?: infer F } ? F : never) : never;
 
 const NOV = golden.months[0]!;
@@ -27,20 +32,101 @@ const line = (id: string) => NOV.lines.find((l) => l.categoryId === id)!;
 async function open(
   page: Page,
   path: string,
-  opts: { colorScheme?: "light" | "dark"; fontScale?: number; override?: Override; delayMs?: Delay; ready?: (page: Page) => Promise<void> } = {},
+  opts: { colorScheme?: "light" | "dark"; fontScale?: number; override?: Override; delayMs?: Delay; bills?: BillsStart; seenGuides?: string[]; ready?: (page: Page) => Promise<void> } = {},
 ) {
-  const { colorScheme = "light", fontScale = 1, override, delayMs, ready } = opts;
+  const { colorScheme = "light", fontScale = 1, override, delayMs, bills, seenGuides, ready } = opts;
   await page.clock.setFixedTime(new Date("2026-11-28T21:00:00Z"));
   await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-  const sent = await mockApi(page, { override, delayMs });
+  const sent = await mockApi(page, { override, delayMs, bills, seenGuides });
   await signedIn(page);
+  const largeText = `html { font-size: ${fontScale * 100}% !important; }`;
+  // With its own Bills, from the first paint: a page still growing scrolls differently each time.
+  if (bills && fontScale !== 1) {
+    await page.addInitScript((css) => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(css);
+      document.adoptedStyleSheets = [sheet];
+    }, largeText);
+  }
   await page.goto(path);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // The walkthrough opens over the page, which then has no headings for a screen reader.
+  if (!seenGuides) await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await (ready ? ready(page) : expect(page.getByText(NOV.summaryLine)).toBeVisible());
-  if (fontScale !== 1) await page.addStyleTag({ content: `html { font-size: ${fontScale * 100}% !important; }` });
+  if (!bills && fontScale !== 1) await page.addStyleTag({ content: largeText });
   await page.evaluate(() => document.fonts.ready);
   return sent;
 }
+
+const press = async (page: Page, name: string | RegExp) => {
+  const button = page.getByRole("button", { name });
+  // Scrolled here, the same way each time: click's own scrolling varies, and shows behind a sheet.
+  await button.evaluate(async (el) => {
+    // Once what was just opened or drawn is laid out.
+    for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+    el.scrollIntoView({ block: "center", behavior: "instant" });
+  });
+  await button.click();
+};
+const section = (page: Page, name: "Bills" | "Withholding") => page.getByRole("region", { name: new RegExp(`^${name}`) });
+const withholdingReady = (p: Page) => expect(p.getByRole("button", { name: "About withholding" })).toBeVisible();
+const openBills = (page: Page, bills: BillsStart, opts: Parameters<typeof open>[2] = {}, month = "") =>
+  open(page, `/budgets/?view=bills${month && `&month=${month}`}`, { bills, ready: withholdingReady, ...opts });
+
+/** Bills setup's screens: where each starts, and how to get to it. [sheet]: a viewport capture of what's open. */
+const BILLS_SCREENS: readonly { name: string; bills: BillsStart; month?: string; seenGuides?: string[]; sheet?: boolean; locked?: boolean; go?: (page: Page) => Promise<unknown> }[] = [
+  { name: "first-visit", bills: FIRST_VISIT },
+  { name: "some-added", bills: SOME_BILLS },
+  { name: "editing", bills: SOME_BILLS, go: (p) => press(p, "Edit bills") },
+  { name: "editing-withholding", bills: SOME_BILLS, go: (p) => press(p, "Edit withholding") },
+  { name: "editing-all-hidden", bills: { ...SOME_BILLS, hidden: ["water", "internet", "tv", "trash", "insurance"] }, go: (p) => press(p, "Edit bills") },
+  { name: "nine-and-suggestions", bills: NINE_BILLS, go: (p) => press(p, "Edit bills") },
+  { name: "all-hidden", bills: ALL_HIDDEN },
+  { name: "locked", bills: SOME_BILLS, month: "2026-10", locked: true },
+  { name: "unlocked", bills: SOME_BILLS, month: "2026-10", locked: true, go: async (p) => (await press(p, "Unlock October 2026"), await press(p, "Edit bills")) },
+  ...BILLS_GUIDE.map((page, i) => ({
+    name: `guide-${i + 1}`, bills: FIRST_VISIT, seenGuides: [], sheet: true,
+    go: async (p: Page) => {
+      for (let n = 1; n <= i; n++) {
+        await expect(p.getByText(`${n} of 4`, { exact: true })).toBeVisible();
+        // Next rests for 300ms after a page change.
+        await expect(async () => {
+          await p.getByRole("button", { name: "Next" }).click();
+          await expect(p.getByText(`${n + 1} of 4`, { exact: true })).toBeVisible({ timeout: 100 });
+        }).toPass();
+      }
+      await expect(p.getByRole("heading", { name: page.title })).toBeVisible();
+    },
+  })),
+  { name: "setup", bills: FIRST_VISIT, sheet: true, go: async (p) => (await press(p, "Add Electricity"), await expect(p.getByRole("radio", { name: "Kids" })).toBeVisible()) },
+  { name: "setup-old-label", bills: SOME_BILLS, sheet: true, go: async (p) => (await press(p, "Edit bills"), await press(p, "Add TV"), await p.getByRole("radio", { name: /^Bill: Cable/ }).scrollIntoViewIfNeeded()) },
+  {
+    name: "setup-use", bills: { ...SOME_BILLS, labels: [...SOME_BILLS.labels!, { id: "label-tv", name: "Bill: TV" }] }, sheet: true,
+    go: async (p) => (await press(p, "Edit bills"), await press(p, "Add TV"), await expect(p.getByRole("button", { name: 'Use "Bill: TV"' })).toBeVisible()),
+  },
+  { name: "new-label", bills: FIRST_VISIT, sheet: true, go: async (p) => (await press(p, "Add Electricity"), await p.getByRole("radio", { name: "New label…" }).click()) },
+  {
+    name: "add-bill-error", bills: SOME_BILLS, sheet: true,
+    go: async (p) => {
+      await press(p, "Edit bills");
+      await press(p, "Add a bill");
+      await p.getByRole("textbox", { name: "Bill name" }).fill("electricity");
+      await p.keyboard.press("Enter");
+      await expect(p.getByText("You already have a card called Electricity.")).toBeVisible();
+    },
+  },
+  { name: "add-withholding", bills: FIRST_VISIT, sheet: true, go: (p) => press(p, "Add withholding") },
+  { name: "card", bills: SOME_BILLS, sheet: true, go: async (p) => (await press(p, /^Phone, /), await expect(p.getByRole("group", { name: "Phone, last 12 months" })).toBeVisible()) },
+  { name: "card-end", bills: SOME_BILLS, sheet: true, go: async (p) => (await press(p, /^Phone, /), await expect(p.getByRole("group", { name: "Phone, last 12 months" })).toBeVisible(), await p.getByRole("button", { name: /^Remove from/ }).scrollIntoViewIfNeeded()) },
+  { name: "card-no-amounts", bills: SOME_BILLS, sheet: true, go: async (p) => (await press(p, /^Gas, /), await expect(p.getByText("No amounts yet")).toBeVisible()) },
+  { name: "withholding-card", bills: SOME_BILLS, sheet: true, go: async (p) => (await press(p, /^Mortgage holdout, /), await expect(p.getByRole("group", { name: /last 12 months/ })).toBeVisible()) },
+  { name: "rename", bills: SOME_BILLS, sheet: true, go: async (p) => (await press(p, /^Gas, /), await press(p, /^Name/)) },
+  { name: "label-list", bills: SOME_BILLS, sheet: true, go: async (p) => (await press(p, /^Electricity, /), await press(p, /^Label/), await expect(p.getByRole("radio", { name: "Kids" })).toBeVisible()) },
+  { name: "chart-old-card", bills: CHAINED_BILLS, sheet: true, go: async (p) => (await press(p, /^TV, /), await p.getByText("Includes earlier amounts from Satellite and Cable.").scrollIntoViewIfNeeded()) },
+  { name: "chart-ended", bills: CHAINED_BILLS, month: "2026-10", locked: true, sheet: true, go: async (p) => (await press(p, /^Cable, /), await p.getByText("Continues on TV from November 2026.").scrollIntoViewIfNeeded()) },
+  { name: "hint-cards", bills: ALL_HIDDEN, sheet: true, go: (p) => press(p, "About bill cards") },
+  { name: "hint-withholding", bills: SOME_BILLS, sheet: true, go: (p) => press(p, "About withholding") },
+  { name: "hint-balance", bills: SOME_BILLS, sheet: true, go: (p) => press(p, "About balance before") },
+];
 
 async function check(page: Page, name: string, fullPage = true) {
   await expectPageScreenshot(page, name, { fullPage });
@@ -195,8 +281,37 @@ for (const mode of MODES) {
       await check(page, `bills-error-${info.project.name}-${mode.name}.png`);
     });
 
+    for (const s of BILLS_SCREENS) {
+      test(`Bills setup: ${s.name}`, async ({ page }, info) => {
+        const { colorScheme, name } = mode;
+        await openBills(page, s.bills, { colorScheme, seenGuides: s.seenGuides, ...(s.seenGuides && { ready: (p) => expect(p.getByRole("dialog", { name: "How to use Bills" })).toBeVisible() }), fontScale: mode.fontScale }, s.month);
+        await s.go?.(page);
+        await page.mouse.move(0, 0);
+        // A sheet still sliding in is drawn on other pixel edges than one at rest.
+        await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+        await check(page, `bills-${s.name}-${info.project.name}-${name}.png`, !s.sheet);
+      });
+    }
+
+    test("Bills: 360px wide, editing, long totals and an open guide that scrolls (phone)", async ({ page }, info) => {
+      test.skip(info.project.name !== "phone", "A small phone.");
+      await page.setViewportSize({ width: 360, height: 640 });
+      const big = { ...SOME_BILLS, labeledSums: [{ ...SOME_BILLS.labeledSums![0]!, amountCents: 123456789 }] };
+      await openBills(page, big, mode);
+      await press(page, "Edit bills");
+      await page.mouse.move(0, 0);
+      await check(page, `bills-editing-small-${info.project.name}-${mode.name}.png`);
+      await press(page, "About bill cards");
+      await press(page, "How to use Bills");
+      await expect(async () => {
+        await press(page, "Next");
+        await expect(page.getByText("2 of 4", { exact: true })).toBeVisible({ timeout: 100 });
+      }).toPass();
+      await check(page, `bills-guide-small-${info.project.name}-${mode.name}.png`, false);
+    });
+
     test("Bills: a month without bills", async ({ page }, info) => {
-      await open(page, "/budgets/?view=bills&month=2026-12", { ...mode, ready: (p) => expect(p.getByRole("heading", { name: "No bills this month" })).toBeVisible() });
+      await openBills(page, FIRST_VISIT, { ...mode, ready: (p) => expect(p.getByRole("heading", { name: "No bills in October 2026" })).toBeVisible() }, "2026-10");
       await check(page, `bills-empty-${info.project.name}-${mode.name}.png`);
     });
 
@@ -258,7 +373,7 @@ test.describe("budgets", () => {
 
     await page.getByRole("tab", { name: "Bills" }).click();
     await expect(page).toHaveURL(/view=bills/);
-    await expect(page.getByRole("heading", { name: "No bills this month" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "No bills in March 2025" })).toBeVisible();
     expect(sent.some((s) => s.path === "/v1/bills/2025-03")).toBe(true);
     await expect(page.getByRole("link", { name: "Edit budgets" })).toHaveCount(0);
     await page.getByRole("tab", { name: "Saving" }).click();
@@ -271,9 +386,9 @@ test.describe("budgets", () => {
   test("Bills: November's cards and totals are the golden ones, as the server sent them", async ({ page }) => {
     await open(page, "/budgets/?view=bills", { ready: billsReady });
     const bills = page.getByRole("region", { name: `Bills ${BILLS_NOV.billsTotalText}` });
-    expect(await bills.getByRole("button").evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")))).toEqual(BILLS_NOV.billIds.map((id) => billCard(id).accessibilityText));
+    expect(await bills.getByRole("list").getByRole("button").evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")))).toEqual(BILLS_NOV.billIds.map((id) => billCard(id).accessibilityText));
     const withholding = page.getByRole("region", { name: `Withholding ${BILLS_NOV.withholdingTotalText}` });
-    expect(await withholding.getByRole("button").evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")))).toEqual(BILLS_NOV.withholdingIds.map((id) => billCard(id).accessibilityText));
+    expect(await withholding.getByRole("list").getByRole("button").evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")))).toEqual(BILLS_NOV.withholdingIds.map((id) => billCard(id).accessibilityText));
     const math = page.getByRole("region", { name: "This month's math" }).getByRole("definition");
     await expect(math).toHaveText([BILLS_NOV.balanceBeforeText!, BILLS_NOV.billsTotalText!, BILLS_NOV.withholdingTotalText!, BILLS_NOV.leftText!]);
     expect([BILLS_NOV.billsTotalText, BILLS_NOV.withholdingTotalText, BILLS_NOV.balanceBeforeText, BILLS_NOV.leftText]).toEqual(["$2,615.60", "$1,500.00", "$4,600.00", "$484.40"]);
@@ -286,7 +401,7 @@ test.describe("budgets", () => {
     const dialog = page.getByRole("dialog", { name: "Electric" });
     const bars = dialog.getByRole("group", { name: "Electric, last 12 months" }).getByRole("button");
     await expect(bars).toHaveCount(12);
-    expect(await bars.evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")))).toEqual(chart.captions);
+    expect(await bars.evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")))).toEqual(chart.captions.map((c) => c.replaceAll(" · ", ", ")));
     await expect(dialog.getByRole("definition")).toHaveText([chart.average, chart.high, chart.low]);
     await bars.nth(11).focus();
     await page.keyboard.press("ArrowLeft");
@@ -303,7 +418,7 @@ test.describe("budgets", () => {
     await dialog.getByRole("button", { name: "Label Bill: Gas" }).click();
     await page.getByRole("dialog", { name: "Label for Gas" }).getByRole("radio", { name: "Kids" }).click();
     await expect(dialog.getByRole("button", { name: "Label Kids" })).toBeVisible();
-    expect(sent.find((s) => s.method === "PATCH")).toMatchObject({ path: "/v1/bill-types/bill-gas", body: { labelId: "label-kids" } });
+    expect(sent.find((s) => s.method === "PATCH")).toMatchObject({ path: "/v1/bill-types/bill-gas", body: { labelId: "label-kids", month: "2026-11" } });
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: billCard("bill-min").accessibilityText }).click();
     await expect(page.getByRole("dialog", { name: "Account Min Balance" }).getByRole("button", { name: /^Label/ })).toHaveCount(0);
@@ -358,6 +473,103 @@ test.describe("budgets", () => {
     await field.blur();
     await expect(math).toHaveCount(0);
     expect(sent.filter((s) => s.path === "/v1/bills/2026-11/balance").at(-1)!.body).toEqual({ balanceBeforeCents: null });
+  });
+
+  test("Bills: from nothing to a card with a label, from the keyboard", async ({ page }) => {
+    const sent = await openBills(page, FIRST_VISIT, { seenGuides: [], ready: (p) => expect(p.getByRole("dialog", { name: "How to use Bills" })).toBeVisible() });
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect.poll(() => sent.filter((s) => s.path === "/v1/me/guides/bills").length).toBe(1);
+    // The skip link is the stop after Hide all, and shows while it has focus.
+    const skip = page.getByRole("link", { name: "Skip suggestions" });
+    await page.getByRole("button", { name: "Hide all suggestions" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(skip).toBeFocused();
+    expect((await skip.boundingBox())!.width).toBeGreaterThan(80);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "Add a bill" })).toBeFocused();
+    await expect(page).toHaveURL(/view=bills$/);
+    await page.getByRole("button", { name: "Add Water/Sewer" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "Water/Sewer" })).toBeFocused();
+    await expectAxeClean(page);
+    await page.getByRole("button", { name: 'Create "Bill: Water/Sewer"' }).focus();
+    await page.keyboard.press("Enter");
+    const card = page.getByRole("button", { name: "Water/Sewer, Nothing posted, no amount this month" });
+    await expect(card).toBeFocused();
+    await expect(page.getByText('Water/Sewer added. Now put "Bill: Water/Sewer" on its transactions.')).toBeVisible();
+    // Clear of the toast and the tab bar.
+    await expect(async () => {
+      const box = (await card.boundingBox())!;
+      const toast = (await page.locator("[data-toast] [data-toast]").boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height <= toast.y || box.x + box.width <= toast.x || box.x >= toast.x + toast.width).toBe(true);
+    }).toPass({ timeout: 2000 });
+  });
+
+  test("Bills: the page scrolls to a new card that's off screen, also at 150%", async ({ page }) => {
+    for (const fontScale of [1, 1.5]) {
+      await page.setViewportSize({ width: 390, height: 600 });
+      await openBills(page, NINE_BILLS, { fontScale });
+      await press(page, "Edit bills");
+      await press(page, "Add TV");
+      await press(page, "Not now");
+      const card = page.getByRole("button", { name: /^TV, / });
+      await expect(card).toBeFocused();
+      const box = (await card.boundingBox())!;
+      const tabBar = (await page.locator("nav[data-tab-bar]").boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(tabBar.y);
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
+  });
+
+  test("Bills: Done keeps focus and its ring, the total doesn't move, and every target is big enough", async ({ page }, info) => {
+    await openBills(page, SOME_BILLS);
+    const total = section(page, "Bills").getByText("$155.00").first();
+    const before = (await total.boundingBox())!;
+    await page.getByRole("button", { name: "Edit bills" }).focus();
+    await page.keyboard.press("Enter");
+    const done = page.getByRole("button", { name: "Done editing bills" });
+    await expect(done).toBeFocused();
+    expect((await total.boundingBox())!.x).toBe(before.x);
+    // With some room around it: the ring goes past the section's edge.
+    const around = async (l: Locator) => {
+      const b = (await l.boundingBox())!;
+      return { x: b.x - 12, y: b.y - 12, width: b.width + 24, height: b.height + 24 };
+    };
+    await expect(page).toHaveScreenshot(`bills-focus-ring-${info.project.name}.png`, { clip: await around(section(page, "Bills")) });
+    const least = info.project.name === "phone" ? 48 : 40;
+    for (const name of ["Done editing bills", "Hide all suggestions", "Add TV", "Hide TV suggestion", "About bill cards", "Add a bill"]) {
+      const box = (await page.getByRole("button", { name }).boundingBox())!;
+      expect(box.height, name).toBeGreaterThanOrEqual(least);
+      expect(box.width, name).toBeGreaterThanOrEqual(least);
+    }
+    // The ring around × isn't cut off by its card.
+    await page.getByRole("button", { name: "Hide TV suggestion" }).focus();
+    await expect(page).toHaveScreenshot(`bills-focus-ring-hide-${info.project.name}.png`, { clip: await around(page.getByRole("list", { name: "Suggested bills" })) });
+    await press(page, "Hide all suggestions");
+    await expect(page.getByText("Suggestions hidden.")).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByRole("button", { name: "Add TV" })).toBeVisible();
+  });
+
+  test("Bills: withholding is added with Enter; a removed card comes back with Undo", async ({ page }) => {
+    const sent = await openBills(page, FIRST_VISIT);
+    await press(page, "Add withholding");
+    await page.keyboard.type("Mortgage");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("850");
+    await page.keyboard.press("Enter");
+    const card = page.getByRole("button", { name: "Mortgage, $850.00" });
+    await expect(card).toBeFocused();
+    expect(sent.find((s) => s.method === "POST")).toMatchObject({ path: "/v1/bills/2026-11/types", body: { kind: "withholding", name: "Mortgage", amountCents: 85000 } });
+    await card.click();
+    await press(page, /^Remove from November 2026 on/);
+    await expect(card).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Add withholding" })).toBeFocused();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(card).toBeVisible();
   });
 
   test("About the colors opens and closes", async ({ page }) => {

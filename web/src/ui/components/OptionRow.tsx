@@ -19,18 +19,24 @@ export interface OptionRowProps {
   icon?: IconName;
   /** Digit hint ("1"). */
   shortcut?: string;
+  /** Can't be picked, and why, with a lock ("In use"). Arrow keys still reach it, so it can be read. */
+  unavailable?: string;
+  /** Screen readers: a name in place of the row's texts ("Bill: Phone, in use, fills in Phone"). */
+  accessibilityLabel?: string;
 }
 
 /** Twin of Android's OptionRow: one option in a pick-one list; accent check + bold title when selected. */
-export function OptionRow({ title, selected, onSelect, suggested, subtitle, icon, shortcut }: OptionRowProps) {
+export function OptionRow({ title, selected, onSelect, suggested, subtitle, icon, shortcut, unavailable, accessibilityLabel }: OptionRowProps) {
   return (
     <button
       type="button"
       role="radio"
       aria-checked={selected}
+      aria-disabled={unavailable ? true : undefined}
+      aria-label={accessibilityLabel}
       data-option=""
-      onClick={onSelect}
-      className={[styles.row, selected && styles.selected, icon && styles.action].filter(Boolean).join(" ")}
+      onClick={unavailable ? undefined : onSelect}
+      className={[styles.row, selected && styles.selected, icon && styles.action, unavailable && styles.unavailable].filter(Boolean).join(" ")}
     >
       {icon ? <Icon name={icon} size={20} /> : null}
       <span className={styles.text}>
@@ -40,7 +46,14 @@ export function OptionRow({ title, selected, onSelect, suggested, subtitle, icon
       <span className={styles.end}>
         {suggested ? <SuggestedChip /> : null}
         {shortcut ? <Kbd>{shortcut}</Kbd> : null}
-        <span className={styles.check}>{selected ? <Icon name="Check" size={20} /> : null}</span>
+        {unavailable ? (
+          <span className={styles.why}>
+            <Icon name="Lock" size={16} />
+            {unavailable}
+          </span>
+        ) : (
+          <span className={styles.check}>{selected ? <Icon name="Check" size={20} /> : null}</span>
+        )}
       </span>
     </button>
   );
@@ -61,7 +74,7 @@ export function OptionGroup({ label, children, className }: OptionGroupProps) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const options = Array.from(ref.current?.querySelectorAll<HTMLElement>("[data-option]") ?? []);
-    const active = options.find((o) => o.getAttribute("aria-checked") === "true") ?? options[0];
+    const active = options.find((o) => o.getAttribute("aria-checked") === "true") ?? options.find((o) => o.getAttribute("aria-disabled") !== "true") ?? options[0];
     for (const o of options) o.tabIndex = o === active ? 0 : -1;
   });
   return (

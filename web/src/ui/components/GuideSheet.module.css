@@ -1,0 +1,27 @@
+.probe { position: absolute; width: 1rem; height: 0; visibility: hidden; }
+.steps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s-1); flex: none; }
+.step, .stepDone { height: 4px; border-radius: var(--r-pill); background: var(--hairline); }
+.stepDone { background: var(--accent); }
+
+/* All pages in one cell, so it's as tall as the tallest; it shrinks to what fits, and the page on show scrolls. */
+.pages { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); flex: 0 1 auto; min-height: 0; }
+.sizer, .current { grid-area: 1 / 1; min-width: 0; min-height: 0; }
+.sizer { visibility: hidden; overflow: hidden; }
+.current { position: relative; display: flex; flex-direction: column; }
+.scroller { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+.scroller:focus-visible { outline-offset: -2px; border-radius: var(--r-card); }
+.more { display: flex; flex: none; align-items: center; justify-content: center; gap: var(--s-1); padding-top: var(--s-2); font-size: var(--t-caption); color: var(--muted); }
+.atEnd { visibility: hidden; }
+
+.page { display: flex; flex-direction: column; gap: var(--s-4); }
+.words { display: flex; flex-direction: column; gap: var(--s-1); }
+.title { font-size: var(--t-card-title); line-height: 1.3; }
+.text { margin: 0; font-size: var(--t-body); }
+.helper { margin: var(--s-1) 0 0; font-size: var(--t-caption); color: var(--muted); }
+.picture { display: flex; flex-direction: column; gap: var(--s-3); min-height: 14rem; padding: var(--s-3); background: var(--accent-soft); border-radius: var(--r-card); }
+.tag { align-self: flex-start; padding: 2px 0.625rem; background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-pill); font-size: var(--t-caption); font-weight: 500; }
+.drawing { display: flex; flex: 1; flex-direction: column; justify-content: center; }
+
+.buttons { display: flex; gap: var(--s-2); }
+.buttons > * { flex: 1 1 0; }
+.next { display: flex; }

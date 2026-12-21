@@ -62,4 +62,4 @@ pnpm build:catalog && pnpm serve:catalog   # the dev export (catalog + dev user)
 | `src/features/` | screens |
 | `src/ui/` | design system (twins of Android's `ui/designsystem/`) |
 
-Bills: `src/display/bills*.ts` is checked against the goldens, every change goes through `useBillsWriter()` (`src/data/bills.ts`), and `test/fakes/billsServer.ts` is a fake server for vitest only.
+Bills: `src/display/bills*.ts` is checked against the goldens, every change goes through `useBillsWriter()` (`src/data/bills.ts`), and `test/fakes/billsServer.ts` is the fake server for vitest and Playwright (its starts: `test/fakes/billsStarts.ts`; `mockApi`'s `bills` option).

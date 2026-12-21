@@ -19,6 +19,8 @@
 .icon { flex: none; }
 /* Wraps the trailing value under the title when the text is large instead of squeezing it. */
 .text { display: flex; flex-direction: column; flex: 1 1 10rem; min-width: 0; }
+/* shortTitle: the value has the rest of the line, and wraps only when the two really don't fit. */
+.shortTitle .text { flex-basis: auto; }
 .title { font-size: var(--t-body); font-weight: 500; }
 .subtitle { font-size: var(--t-caption); color: var(--muted); }
 .end { display: inline-flex; align-items: center; gap: var(--s-2); margin-inline-start: auto; }

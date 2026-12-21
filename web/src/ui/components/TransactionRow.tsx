@@ -33,7 +33,8 @@ export interface TransactionRowProps {
   model: TransactionRowModel;
   /** The open row (`aria-current`, accent-soft with an accent edge). */
   current?: boolean;
-  onOpen: (id: string) => void;
+  /** Omit for a row that's only shown (a picture in a guide): no chevron, nothing to select. */
+  onOpen?: (id: string) => void;
   /** Bulk selection: a checkbox before the merchant ("Select Chipotle, $23.85"). */
   selection?: RowSelection;
 }
@@ -57,13 +58,13 @@ export function TransactionRow({ model: m, current = false, onOpen, selection }:
     <li
       data-row=""
       data-id={m.id}
-      tabIndex={-1}
+      tabIndex={onOpen ? -1 : undefined}
       aria-current={current ? "true" : undefined}
       aria-label={m.accessibleName}
       data-selected={selection?.checked ? "" : undefined}
       data-selectable={selection ? "" : undefined}
       className={styles.row}
-      onClick={() => onOpen(m.id)}
+      onClick={onOpen && (() => onOpen(m.id))}
     >
       {selection ? <Checkbox label={selection.label} checked={selection.checked} onCheckedChange={selection.onChange} className={styles.select} /> : null}
       <div className={styles.main} aria-hidden="true">
@@ -89,7 +90,7 @@ export function TransactionRow({ model: m, current = false, onOpen, selection }:
       <span className={[styles.amount, "num", m.pending && styles.muted].filter(Boolean).join(" ")} aria-hidden="true">
         {m.amount}
       </span>
-      <Icon name="ChevronRight" size={18} className={styles.chevron} />
+      {onOpen ? <Icon name="ChevronRight" size={18} className={styles.chevron} /> : null}
     </li>
   );
 }

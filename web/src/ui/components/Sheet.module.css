@@ -81,6 +81,7 @@
 }
 .heading { flex: 1; min-width: 0; padding: var(--s-2) 0; }
 .title { margin: 0; font-family: var(--font-heading); font-size: var(--t-month-title); font-weight: 600; line-height: 1.3; }
+.title:focus { outline: none; }
 .subtitle { margin: 0; font-size: var(--t-caption); color: var(--muted); }
 .body {
   flex: 1 1 auto;

@@ -22,7 +22,7 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   logo?: ReactNode;
   /** Secondary: accent text ("Link another account"). */
   emphasis?: boolean;
-  /** Text: muted ink instead of accent ("Remove split"). */
+  /** Text and secondary: muted words ("Remove split", a suggested bill's "Add"). */
   muted?: boolean;
   fullWidth?: boolean;
   /** Shows a spinner, ignores clicks and announces [loadingText] in place of the label. */

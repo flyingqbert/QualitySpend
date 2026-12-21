@@ -1,8 +1,16 @@
 .bills { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
 .section { display: flex; flex-direction: column; gap: var(--s-2); }
-.sectionHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-1) var(--s-3); margin: var(--s-1) 0 0; font-size: var(--t-card-title); }
-.sectionTitle { font-family: var(--font-heading); font-weight: 600; }
-.sectionTotal { font-family: var(--font-body); font-size: var(--t-body); font-weight: 500; }
+.sectionHead { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-3); }
+.sectionStart { display: flex; align-items: center; min-width: 0; }
+.sectionTitle { font-size: var(--t-card-title); }
+/* Its own line, still at the end, when it doesn't fit next to the title. */
+.sectionEnd { display: flex; align-items: center; gap: var(--s-2); margin-inline-start: auto; }
+.sectionTotal { font-size: var(--t-body); font-weight: 500; }
+/* The words line up with the cards' edge; the target keeps its padding past it. */
+.editButton, .hideAll { margin-inline-end: calc(-1 * var(--s-2)); }
+.editWords { display: inline-grid; justify-items: end; }
+.editWords > * { grid-area: 1 / 1; }
+.otherWord { visibility: hidden; }
 .small { margin: 0; font-size: var(--t-caption); color: var(--muted); }
 
 /* Cards: two across on a phone, more on wider screens; one across at large text (no clipping). */
@@ -21,15 +29,46 @@
   color: var(--ink);
   font: inherit;
   text-align: start;
-  cursor: pointer;
 }
-.card:hover { background: color-mix(in srgb, var(--ink) 3%, var(--surface)); }
+.cardButton { cursor: pointer; }
+.cardButton:hover { background: color-mix(in srgb, var(--ink) 3%, var(--surface)); }
 .cardName { font-size: var(--t-caption); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cardAmount { font-size: var(--t-body); font-weight: 500; }
 .quiet { color: var(--muted); }
 .cardFoot { display: flex; align-items: center; gap: var(--s-1); min-height: 1.125rem; }
 .cardPayee { flex: 1; min-width: 0; font-size: var(--t-caption); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .paid { flex: none; color: var(--muted); }
+
+/* ---- Tools: suggestions and add buttons ---- */
+.suggestions { position: relative; display: flex; flex-direction: column; gap: var(--s-1); }
+.suggestedHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-3); }
+.smallHeading { font-family: var(--font-body); font-size: var(--t-caption); font-weight: 600; color: var(--muted); }
+/* "Skip suggestions": over the heading while it has focus, so nothing moves. */
+.skip {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  inset-inline-start: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h);
+  padding: 0 var(--s-3);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: var(--t-label);
+  font-weight: 600;
+}
+.skip:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; }
+/* Not clipped: the focus ring on × stays whole. */
+.suggestion { display: flex; flex-direction: column; align-items: center; height: 100%; padding-bottom: var(--s-2); }
+.suggestionTop { display: flex; align-items: center; justify-content: space-between; align-self: stretch; padding-inline-start: var(--s-3); }
+.addButton { width: 100%; }
+.showSuggestions { align-self: center; }
+@media (min-width: 640px) {
+  .addButton { width: auto; align-self: flex-start; }
+  .showSuggestions { align-self: flex-start; margin-inline-start: calc(-1 * var(--s-2)); }
+}
 
 /* Balance before − Bills − Withholding = Left. */
 .math { padding: var(--s-3) var(--s-4); }
@@ -42,26 +81,48 @@
 .leftRow dd { display: inline-flex; align-items: center; gap: var(--s-1); }
 .leftRow dd.negative { color: var(--warning); }
 
-/* ---- The card's sheet ---- */
+/* ---- Sheets ---- */
+.probe { position: absolute; width: 1rem; height: 0; visibility: hidden; }
+.words { margin: 0; font-size: var(--t-body); }
+.labelButton, .labelList { display: flex; flex-direction: column; gap: 0.375rem; flex: none; }
+.hintRows { flex: none; margin-top: var(--s-1); }
+.remove { margin-top: var(--s-3); }
 .sheet { display: flex; flex-direction: column; gap: var(--s-3); padding-bottom: var(--s-2); }
 .posted { display: flex; gap: var(--s-2); margin: 0; padding: 0.625rem var(--s-3); background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-control); font-size: var(--t-label); }
 .posted svg { flex: none; margin-top: 2px; color: var(--muted); }
 .chartCaption { margin: 0; min-height: 1.4em; font-size: var(--t-body); font-weight: 500; }
 .chart { display: flex; flex-direction: column; }
-.changes { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-1); padding-bottom: 2px; font-size: var(--t-caption); color: var(--muted); }
+.changes { display: grid; grid-template-columns: var(--months); padding-bottom: 2px; font-size: var(--t-caption); color: var(--muted); }
 .changeStart, .changeEnd { white-space: nowrap; overflow: visible; }
 .changeStart { justify-self: start; }
 .changeEnd { justify-self: end; }
-.bars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-1); height: 8.75rem; align-items: end; border-bottom: 1px solid var(--hairline); }
+.plot { position: relative; }
+/* Where an older card's months end: from the top of the bars down past the month letters. */
+.dividers { position: absolute; inset: 0 0 -4px; display: grid; grid-template-columns: var(--months); pointer-events: none; }
+.dividers > * { justify-self: center; width: 1px; background: var(--hairline); }
+.bars { display: grid; grid-template-columns: var(--months); height: 8.75rem; align-items: end; border-bottom: 1px solid var(--hairline); }
 .barSlot { position: relative; display: flex; align-items: flex-end; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .barSlot:focus-visible { outline-offset: 1px; border-radius: 4px; }
 .bar { width: 100%; height: calc(var(--h) * 100%); border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--accent) 55%, transparent); }
 .barOn { background: var(--accent); }
 /* No amount that month: a dashed stub, unlike a $0 bill. */
 .noAmount { width: 100%; height: 0; border-top: 2px dashed var(--muted); }
-.axis { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-1); padding-top: var(--s-1); font-size: var(--t-caption); color: var(--muted); text-align: center; }
+.axis { display: grid; grid-template-columns: var(--months); padding-top: var(--s-1); font-size: var(--t-caption); color: var(--muted); text-align: center; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: var(--s-2); margin: 0; }
 .stat { padding: var(--s-2) 0.625rem; background: var(--ground); border-radius: var(--r-control); }
 .stat dt { font-size: var(--t-caption); color: var(--muted); }
 .stat dd { margin: 0; font-size: var(--t-body); font-weight: 500; }
 .amountForm { display: flex; flex-direction: column; gap: var(--s-3); }
+
+/* ---- The walkthrough's pictures ---- */
+.pictureSides { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--s-2); }
+.pictureStack { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); }
+.pictureStack > * { width: 100%; }
+.pictureStack > .arrow { width: 20px; }
+.pictureRow { width: 100%; }
+.pictureStack > .pictureNarrow { width: 60%; }
+.pictureWide { width: 100%; }
+.arrow { flex: none; color: var(--muted); }
+.arrowDown { transform: rotate(90deg); }
+.example { display: flex; flex-direction: column; gap: 0.375rem; }
+.exampleCaption { font-size: var(--t-caption); font-weight: 600; color: var(--ink); }

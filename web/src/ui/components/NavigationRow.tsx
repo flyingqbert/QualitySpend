@@ -32,6 +32,8 @@ interface NavigationRowBase {
   accent?: boolean;
   /** Irreversible actions ("Delete account"): danger icon and title. Wins over accent. */
   destructive?: boolean;
+  /** The title is a word or so: a long [trailing] may take the rest of the line before it goes under it. */
+  shortTitle?: boolean;
   /** Keyboard hint before the chevron ("M"). */
   shortcut?: string;
   className?: string;
@@ -67,7 +69,7 @@ export type NavigationRowProps = NavigationRowBase &
  * visual order ("Rules 3"). With [expanded] it is ExpandableNavigationRow's twin (see the props).
  */
 export function NavigationRow(props: NavigationRowProps) {
-  const { title, subtitle, icon, leading, supporting, trailing, amount, showChevron = true, accent, destructive, shortcut, className, accessibilityLabel, expanded } = props;
+  const { title, subtitle, icon, leading, supporting, trailing, amount, showChevron = true, accent, destructive, shortcut, shortTitle, className, accessibilityLabel, expanded } = props;
   const trailingIcon = expanded === undefined ? (props.trailingIcon ?? "ChevronRight") : expanded ? "ChevronUp" : "ChevronDown";
   const tone = destructive ? styles.destructive : accent ? styles.accent : undefined;
   // A group heading only when it expands (an accordion header); otherwise the prop is ignored.
@@ -82,6 +84,7 @@ export function NavigationRow(props: NavigationRowProps) {
   const classes = [
     styles.row,
     tone,
+    shortTitle ? styles.shortTitle : null,
     supporting ? styles.withSupporting : null,
     amount !== undefined ? styles.withAmount : null,
     heading !== undefined ? styles.groupHeading : null,

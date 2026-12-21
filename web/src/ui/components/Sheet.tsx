@@ -32,6 +32,8 @@ export interface SheetProps {
    * from the keyboard (WCAG 2.1.1; axe `scrollable-region-focusable`).
    */
   scrollFocusable?: boolean;
+  /** Opens with focus on its title instead of its first control: a sheet that opened by itself after an action, to be read first. */
+  focusTitle?: boolean;
   /** Catalog / tests only: draw the sheet in place, without a modal layer. */
   inline?: boolean;
 }
@@ -40,7 +42,7 @@ export interface SheetProps {
  * Twin of QsBottomSheet, one API for all breakpoints (PLAN §5). Radix Dialog: traps focus, closes on Esc or a scrim
  * click, returns focus to the opener.
  */
-export function Sheet({ open, onOpenChange, title, subtitle, footer, children, variant = "dialog", inline = false, onCloseAutoFocus, scrollFocusable = false }: SheetProps) {
+export function Sheet({ open, onOpenChange, title, subtitle, footer, children, variant = "dialog", inline = false, onCloseAutoFocus, scrollFocusable = false, focusTitle = false }: SheetProps) {
   const inlineId = useId();
   const returnFocus = useReturnFocus(open && !inline);
   // Callback refs: Radix's portal mounts the content a render after the Sheet, so plain refs are still empty in its
@@ -76,6 +78,11 @@ export function Sheet({ open, onOpenChange, title, subtitle, footer, children, v
           className={`${styles.content} ${styles.modal} ${styles[variant]}`}
           data-sheet-modal=""
           onCloseAutoFocus={closeAutoFocus}
+          onOpenAutoFocus={(e) => {
+            if (!focusTitle) return;
+            e.preventDefault();
+            (e.currentTarget as HTMLElement).querySelector<HTMLElement>("[data-sheet-title]")?.focus();
+          }}
           // A toast's Undo or Dismiss is about this sheet's content: tapping it isn't a tap outside, so the sheet stays.
           onInteractOutside={(e) => {
             if (isToastTarget(e.target)) e.preventDefault();
@@ -83,7 +90,11 @@ export function Sheet({ open, onOpenChange, title, subtitle, footer, children, v
           {...(subtitle ? {} : { "aria-describedby": undefined })}
         >
           <SheetHeader
-            title={<Dialog.Title className={styles.title}>{title}</Dialog.Title>}
+            title={
+              <Dialog.Title className={styles.title} data-sheet-title="" tabIndex={focusTitle ? -1 : undefined}>
+                {title}
+              </Dialog.Title>
+            }
             subtitle={subtitle ? <Dialog.Description className={styles.subtitle}>{subtitle}</Dialog.Description> : null}
             close={
               <Dialog.Close asChild>

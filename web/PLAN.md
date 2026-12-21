@@ -361,18 +361,21 @@ helper.
   transaction posts; Remove amount for one typed this month), "Balance before" (saves on Enter or leaving the field;
   blank clears it) and a past month's lock (hides both until opened, for this visit). Amounts and the balance show at
   once and roll back on failure. Not built: card icons.
-- Bills setup (`design/bills-setup/plan.md`, phase B4). **B4a, everything under the screens, is built; B4b is the screens.**
+- Bills setup (`design/bills-setup/plan.md`, phase B4). **Built: B4a, everything under the screens, and B4b, the screens. Not deployed yet.**
   - Words and rules: `src/display/billsSetup.ts` and `billsEditing.ts` (ports of `BillsDisplay.kt` and `BillsEditing.kt`),
     checked against every part of `web/test/golden/bills-setup.json`. The "shapes" month's Gas in `bills.json` is a bill with
     its label again ("Nothing posted").
   - Data: `BillsWriter` in `src/data/bills.ts` (`useBillsWriter()`), the twin of `BillsRepositoryImpl`. A month in the cache is
     the server's answer with the changes under way drawn over it. Every write refetches the charts, and all but a balance the
     months, so screens don't refetch after one. Clearing the query cache ends its session: nothing from before is sent or stored.
-  - Test server: `test/fakes/billsServer.ts` replays `web/test/golden/bills-rules.json` in vitest. `e2e/support.ts` doesn't use
-    it yet.
-  - B4b builds edit mode directly, never always-open suggestions and add buttons (`design/bills-setup/edit-mode.md`): draw what
-    `billsSections` says and hold `billsEditingOn`'s value in component state, not in the URL. Pass the month on screen to
-    `setLabel`; today's label picker doesn't, so the server uses its current month.
+  - Test server: `test/fakes/billsServer.ts` replays `web/test/golden/bills-rules.json` in vitest, and answers Bills in
+    `e2e/support.ts` with fresh state per test (`test/fakes/billsStarts.ts`).
+  - Screens (`src/features/budgets/`): `Bills.tsx` (sections, edit mode, which sheet is open, where focus and the scroll go),
+    `BillCards.tsx`, `BillSheets.tsx`, `BillChart.tsx`, `BillsGuide.tsx` (its pictures; `ui/components/GuideSheet.tsx` is the
+    walkthrough, kept out of the `@/ui` barrel so other pages don't load it). Edit mode is component state, not in the URL.
+  - Where the web differs from Android: an existing label picked in the card's sheet closes the list at once (a new one waits
+    with "Creating…"); rename, the label list and New label open over the card's sheet instead of replacing it; Enter in
+    withholding's name goes on to the amount while that's empty; removing a card moves focus to its neighbor.
 - A negative "Left" on Bills uses the warning color with its triangle, as Android's `BillsScreen` `MonthMath` does.
   Matt approved it, and CLAUDE.md's warning list now allows it (commit c4d59ed).
 

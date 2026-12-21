@@ -67,27 +67,6 @@ export function useBillCardId(typeId: string): string {
   return useSyncExternalStore(writer.subscribe, id, id);
 }
 
-/**
- * Ties a bill card to a label, or clears it (`BillsWriter.setLabel`). [month]: the one on screen, from which a label
- * taken from an old card counts; left out, the server's current month.
- */
-export function useSetBillLabel() {
-  const writer = useBillsWriter();
-  return (typeId: string, label: { id: string; name: string } | null, month?: string) => writer.setLabel(typeId, label, month);
-}
-
-/** Sets one card's amount for a month, or with null removes the bill amount typed in for it (`BillsWriter.setAmount`). */
-export function useSetBillAmount() {
-  const writer = useBillsWriter();
-  return (typeId: string, month: string, cents: number | null) => writer.setAmount(typeId, month, cents);
-}
-
-/** Sets the month's "Balance before", or with null clears it (`BillsWriter.setBalance`). */
-export function useSetBillBalance() {
-  const writer = useBillsWriter();
-  return (month: string, cents: number | null) => writer.setBalance(month, cents);
-}
-
 const writers = new WeakMap<QueryClient, BillsWriter>();
 
 /** The Bills writer for this query cache: one per cache, so an add or an Undo outlives the page that started it. */
@@ -488,9 +467,10 @@ export class BillsWriter {
 
   /**
    * Ties a bill card to a label, or clears it. The card shows the new label at once and goes back if the server says no.
-   * The card in the answer says from when the label counts (`labelFrom`; pass it to `billLabelSaved`).
+   * The card in the answer says from when the label counts (`labelFrom`; pass it to `billLabelSaved`). [month]: the one on
+   * screen, from which a label taken from an old card counts.
    */
-  setLabel(typeId: string, label: { id: string; name: string } | null, month?: string): Promise<ApiResult<BillCard>> {
+  setLabel(typeId: string, label: { id: string; name: string } | null, month: string): Promise<ApiResult<BillCard>> {
     const body = label ? { labelId: label.id, month } : { clearLabel: true, month };
     return this.update(typeId, body, withLabelOf, (c) => ({ ...c, labelId: label?.id ?? null, labelName: label?.name ?? null, labelFrom: null }));
   }

@@ -76,11 +76,11 @@ describe("Bills", () => {
   it("November's cards, totals and math are the golden ones, as the server sent them", async () => {
     setup();
     const billsSection = await screen.findByRole("region", { name: `Bills ${NOV.billsTotalText}` });
-    expect(within(billsSection).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(
+    expect(within(within(billsSection).getByRole("list")).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(
       NOV.billIds.map((id) => NOV.cards.find((c) => c.typeId === id)!.accessibilityText),
     );
     const withholding = screen.getByRole("region", { name: `Withholding ${NOV.withholdingTotalText}` });
-    expect(within(withholding).getAllByRole("button")).toHaveLength(NOV.withholdingIds.length);
+    expect(within(within(withholding).getByRole("list")).getAllByRole("button")).toHaveLength(NOV.withholdingIds.length);
     const math = screen.getByRole("region", { name: "This month's math" });
     expect(within(math).getAllByRole("definition").map((d) => d.textContent)).toEqual([NOV.balanceBeforeText, NOV.billsTotalText, NOV.withholdingTotalText, NOV.leftText]);
     expect(screen.getByRole("textbox", { name: "Balance before" })).toHaveValue("4600");
@@ -107,7 +107,7 @@ describe("Bills", () => {
 
   it("the empty month", async () => {
     setup((method, path) => (method === "GET" && path === "/v1/bills/2026-11" ? { status: 200, body: { ...bills, cards: [], balanceBeforeCents: null, leftCents: null } } : undefined));
-    expect(await screen.findByRole("heading", { name: "No bills this month" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "No bills yet" })).toBeInTheDocument();
   });
 
   it("a failed load", async () => {
@@ -123,15 +123,15 @@ describe("Bills", () => {
     const dialog = await screen.findByRole("dialog", { name: "Phone" });
     expect(within(dialog).getByText("Now: AT&T")).toBeInTheDocument();
     const bars = await within(dialog).findByRole("group", { name: "Phone, last 12 months" });
-    expect(within(bars).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(phone.captions);
+    expect(within(bars).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(phone.captions.map((c) => c.replaceAll(" · ", ", ")));
     expect(requests.find((r) => r.path === "/v1/bill-types/bill-phone/chart")?.query.get("month")).toBe("2026-11");
     expect(within(dialog).getAllByRole("definition").map((d) => d.textContent)).toEqual([phone.average, phone.high, phone.low]);
-    expect(within(dialog).getByText(phone.captions[11]!, { selector: "p" })).toBeInTheDocument();
+    expect(within(dialog).getByText(phone.captions[11]!)).toBeInTheDocument();
     within(bars).getAllByRole("button")[11]!.focus();
     await user.keyboard("{ArrowLeft}");
     expect(within(bars).getAllByRole("button")[10]).toHaveFocus();
     expect(within(bars).getAllByRole("button")[10]).toHaveAttribute("aria-pressed", "true");
-    expect(within(dialog).getByText(phone.captions[10]!, { selector: "p" })).toBeInTheDocument();
+    expect(within(dialog).getByText(phone.captions[10]!)).toBeInTheDocument();
   });
 
   it("withholding has no label; a bill's label is set at once and goes back if the server says no", async () => {
@@ -144,7 +144,7 @@ describe("Bills", () => {
     const picker = await screen.findByRole("dialog", { name: "Label for Gas" });
     await user.click(within(picker).getByRole("radio", { name: "Kids" }));
     await waitFor(() => expect(qc.getQueryData<BillMonth>(billKeys.month("2026-11"))!.cards.find((c) => c.typeId === "bill-gas")!.labelName).toBe("Kids"));
-    expect(requests.find((r) => r.method === "PATCH")).toMatchObject({ path: "/v1/bill-types/bill-gas", body: { labelId: "label-kids" } });
+    expect(requests.find((r) => r.method === "PATCH")).toMatchObject({ path: "/v1/bill-types/bill-gas", body: { labelId: "label-kids", month: "2026-11" } });
     expect(within(screen.getByRole("dialog", { name: "Gas" })).getByRole("button", { name: "Label Kids" })).toBeInTheDocument();
     await act(async () => reply.resolve({ status: 500, body: { code: "internal", message: "boom", field: null } }));
     expect(await screen.findByText("Something went wrong. Try again.")).toBeInTheDocument();

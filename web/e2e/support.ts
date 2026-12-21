@@ -4,8 +4,6 @@ import AxeBuilder from "@axe-core/playwright";
 import type { components } from "../src/api/schema";
 import { expect, type Locator, type Page } from "@playwright/test";
 import budget from "../test/fixtures/budget-2026-11.json" with { type: "json" };
-import billsFixture from "../test/fixtures/bills-2026-11.json" with { type: "json" };
-import billsGolden from "../test/golden/bills.json" with { type: "json" };
 import categoryDays from "../test/fixtures/category-days-2026-11.json" with { type: "json" };
 import spendingYears from "../test/fixtures/spending-years.json" with { type: "json" };
 import budgetsGolden from "../test/golden/budgets.json" with { type: "json" };
@@ -27,6 +25,8 @@ import retirement from "../test/fixtures/retirement.json" with { type: "json" };
 import retirementPreviews from "../test/fixtures/retirement-previews.json" with { type: "json" };
 import retirementGolden from "../test/golden/retirement.json" with { type: "json" };
 import retirementLinkedGolden from "../test/golden/retirement-linked.json" with { type: "json" };
+import { FakeBillsServer, type FakeBillsStart } from "../test/fakes/billsServer";
+import { NOVEMBER_BILLS } from "../test/fakes/billsStarts";
 import { withLink, withoutLink } from "../src/display/retirementBalance";
 import rules from "../test/fixtures/rules.json" with { type: "json" };
 import page1 from "../test/fixtures/transactions.json" with { type: "json" };
@@ -60,7 +60,6 @@ type RuleDto = components["schemas"]["RuleDto"];
 type Budget = components["schemas"]["BudgetMonthDto"];
 type GoalDto = components["schemas"]["SavingsGoalDto"];
 type GoalEntryDto = components["schemas"]["SavingsEntryDto"];
-type BillMonth = components["schemas"]["BillMonthDto"];
 type UpcomingListDto = components["schemas"]["UpcomingListDto"];
 type UpcomingItemDto = components["schemas"]["UpcomingItemDto"];
 /** What each sample series adds to the next 30 days (shared `FakeUpcoming`: the daycare falls in it 5 times). */
@@ -142,6 +141,10 @@ export async function mockApi(
      * hidden) or nothing recurring (the default: Overview shows no Upcoming card). Not recurring and Bring back work.
      */
     upcoming?: "sample" | "empty";
+    /** What Bills starts with, on a fake of the server's rules with its own state (default: November's imported cards, no suggestions). */
+    bills?: FakeBillsStart;
+    /** `GET /v1/me`'s walkthroughs seen: `[]` opens Bills' (default null, an older server: it never opens). */
+    seenGuides?: string[] | null;
     /** Answers first: a status + body, "hang" (never answers: a loading state), or undefined for the default. */
     override?: (method: string, path: string, query: URLSearchParams) => { status: number; body?: unknown } | "hang" | undefined;
   } = {},
@@ -200,7 +203,7 @@ export async function mockApi(
   let deviceList = structuredClone(devices);
   type FamilyDto = components["schemas"]["FamilyDto"];
   const FAMILIES: Record<"owner" | "member" | "solo", FamilyDto> = { owner: familyOwner as FamilyDto, member: familyMember as FamilyDto, solo: familySolo as FamilyDto };
-  let meNow: components["schemas"]["MeResponse"] = structuredClone(options.me === "member" ? meMember : me);
+  let meNow: components["schemas"]["MeResponse"] = { ...structuredClone(options.me === "member" ? meMember : me), seenGuides: options.seenGuides ?? null };
   let family: FamilyDto = structuredClone(FAMILIES[options.family ?? (options.me === "member" ? "member" : "owner")]);
   const cats: Cat[] = [...structuredClone(categories), structuredClone(ARCHIVED_CATEGORY)];
   const ruleList: RuleDto[] = structuredClone(rules) as RuleDto[];
@@ -244,14 +247,9 @@ export async function mockApi(
   };
   const sameCondition = (b: { field: string; op: string; value: string }, except?: string) =>
     ruleList.some((r) => r.id !== except && r.field === b.field && r.op === b.op && r.value.trim().toLowerCase() === b.value.trim().toLowerCase());
-  const bills: BillMonth = structuredClone(billsFixture) as BillMonth;
-  const billMonth = (month: string): BillMonth =>
-    month === "2026-11"
-      ? bills
-      : {
-          month, cards: [], balanceBeforeCents: null, billsTotalCents: 0, withholdingTotalCents: 0, leftCents: null,
-          suggestions: [], canRestoreSuggestions: false, labelUse: [],
-        };
+  const bills = new FakeBillsServer({ date: "2026-11-28", ...(options.bills ?? NOVEMBER_BILLS) });
+  /** Labels made on Bills join the fixture's; a test with its own Bills has just the labels it starts with. */
+  const labelList = () => (options.bills ? bills.labels : [...labels, ...bills.labels.filter((l) => l.id.startsWith("new-"))]);
   const clash = (name: string, except?: string) => cats.find((c) => c.id !== except && c.name.trim().toLowerCase() === name.trim().toLowerCase());
   const duplicate = (name: string) => ({ code: "duplicate_name", message: `You already have a category called ${clash(name)!.name}.`, field: "name" });
   /** One-month budgets (PUT /v1/budgets/{month}/{categoryId}); null = No budget that month. */
@@ -475,44 +473,17 @@ export async function mockApi(
       for (const c of cats) c.position = ids.indexOf(c.id);
       return json(204);
     }
-    const billsPath = /^\/v1\/bills\/(\d{4}-\d{2})$/.exec(path);
-    if (billsPath && get) return json(200, billMonth(billsPath[1]!));
-    const billChart = /^\/v1\/bill-types\/([^/]+)\/chart$/.exec(path);
-    if (billChart && get) {
-      const c = billsGolden.charts.find((x) => x.typeId === billChart[1]);
-      return c ? json(200, c.chart) : json(404, { code: "not_found", message: "Not found", field: null });
-    }
-    const billType = /^\/v1\/bill-types\/([^/]+)$/.exec(path);
-    if (billType && req.method() === "PATCH") {
+    if (/^\/v1\/(bills|bill-types|bill-suggestions)\//.test(path)) {
       const delay = options.delayMs?.(req.method(), path, body) ?? 0;
       if (delay > 0) await new Promise((r) => setTimeout(r, delay));
-      const card = bills.cards.find((c) => c.typeId === billType[1])!;
-      const u = body as { labelId?: string; clearLabel?: boolean };
-      if (u.labelId) Object.assign(card, { labelId: u.labelId, labelName: labels.find((l) => l.id === u.labelId)?.name ?? card.labelName });
-      if (u.clearLabel) Object.assign(card, { labelId: null, labelName: null });
-      return json(200, card);
+      const reply = bills.handle(req.method(), path + url.search, body);
+      if (reply) return json(reply.status, reply.body ?? undefined);
     }
-    if (path === "/v1/bills/2026-11/balance" && req.method() === "PUT") {
-      const cents = (body as { balanceBeforeCents: number | null }).balanceBeforeCents;
-      bills.balanceBeforeCents = cents;
-      bills.leftCents = cents === null ? null : cents - (bills.billsTotalCents ?? 0) - (bills.withholdingTotalCents ?? 0);
-      return json(200, bills);
+    if (req.method() === "PUT" && path === "/v1/me/guides/bills") {
+      meNow = { ...meNow, seenGuides: [...(meNow.seenGuides ?? []), "bills"] };
+      return json(204);
     }
-    const billAmount = /^\/v1\/bills\/2026-11\/types\/([^/]+)$/.exec(path);
-    if (billAmount && (req.method() === "PUT" || req.method() === "DELETE")) {
-      const delay = options.delayMs?.(req.method(), path, body) ?? 0;
-      if (delay > 0) await new Promise((r) => setTimeout(r, delay));
-      const card = bills.cards.find((c) => c.typeId === billAmount[1])!;
-      const cents = req.method() === "PUT" ? (body as { amountCents: number }).amountCents : null;
-      const diff = (cents ?? 0) - (card.amountCents ?? 0);
-      const bill = card.kind === "bill";
-      Object.assign(card, { amountCents: cents, source: cents === null ? null : bill ? "manual" : "entry", paid: false });
-      if (bill) bills.billsTotalCents = (bills.billsTotalCents ?? 0) + diff;
-      else bills.withholdingTotalCents = (bills.withholdingTotalCents ?? 0) + diff;
-      if (bills.leftCents !== null) bills.leftCents -= diff;
-      return json(200, bills);
-    }
-    if (get && path === "/v1/labels") return json(200, labels);
+    if (get && path === "/v1/labels") return json(200, labelList());
     if (get && path === "/v1/connections") return json(200, conns);
     if (req.method() === "POST" && path === "/v1/plaid/link-token") {
       const b = body as { itemId?: string | null };

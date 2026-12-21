@@ -19,7 +19,8 @@
 .colSelect { width: 2.75rem; padding-inline-end: 0 !important; }
 .colSelect > span { vertical-align: middle; }
 .tableRow:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
-.groupRow th {
+/* `.table` too, so it wins over DataTable's `.table th` whichever stylesheet loads first. */
+.table .groupRow th {
   position: static;
   padding: 0.375rem var(--s-3);
   background: var(--ground);

@@ -14,11 +14,14 @@ export interface EmptyStateProps {
   icon?: IconName;
   actionLabel?: string;
   onAction?: () => void;
+  /** A text button under the action ("Show suggestions"). */
+  secondActionLabel?: string;
+  onSecondAction?: () => void;
   headingLevel?: HeadingLevel;
 }
 
 /** Twin of EmptyState: accent-soft icon circle, title, body, optional action ("No transactions match"). */
-export function EmptyState({ title, body, icon = "CheckCircle", actionLabel, onAction, headingLevel: H = "h2" }: EmptyStateProps) {
+export function EmptyState({ title, body, icon = "CheckCircle", actionLabel, onAction, secondActionLabel, onSecondAction, headingLevel: H = "h2" }: EmptyStateProps) {
   return (
     <Card className={styles.state}>
       <span className={`${styles.tile} ${styles.soft}`}>
@@ -29,6 +32,11 @@ export function EmptyState({ title, body, icon = "CheckCircle", actionLabel, onA
       {actionLabel && onAction ? (
         <Button variant="secondary" emphasis onClick={onAction} className={styles.action}>
           {actionLabel}
+        </Button>
+      ) : null}
+      {secondActionLabel && onSecondAction ? (
+        <Button variant="text" onClick={onSecondAction}>
+          {secondActionLabel}
         </Button>
       ) : null}
     </Card>

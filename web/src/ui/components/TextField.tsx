@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { parseMoney } from "@/display/money";
 import { Icon } from "../icons/Icon";
 import styles from "./TextField.module.css";
@@ -19,6 +19,8 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   description?: string;
   /** Error line: 2px ink border + warning icon in ink (orange is reserved). */
   error?: string;
+  /** Next to the label (an ⓘ button). */
+  labelAction?: ReactNode;
 }
 
 /** Twin of QsTextField: label above, hairline box (2px accent when focused, 2px ink with an error line on error). */
@@ -31,6 +33,7 @@ export function TextField({
   numeric,
   description,
   error,
+  labelAction,
   id: idProp,
   className,
   ...rest
@@ -38,11 +41,21 @@ export function TextField({
   const generated = useId();
   const id = idProp ?? generated;
   const describedBy = [description && `${id}-desc`, error && `${id}-err`].filter(Boolean).join(" ") || undefined;
+  const labelText = (
+    <label htmlFor={id} className={hideLabel ? "visually-hidden" : styles.label}>
+      {label}
+    </label>
+  );
   return (
     <div className={[styles.field, className].filter(Boolean).join(" ")}>
-      <label htmlFor={id} className={hideLabel ? "visually-hidden" : styles.label}>
-        {label}
-      </label>
+      {labelAction ? (
+        <div className={styles.labelRow}>
+          {labelText}
+          {labelAction}
+        </div>
+      ) : (
+        labelText
+      )}
       <div className={[styles.box, error && styles.invalid].filter(Boolean).join(" ")}>
         {prefix ? (
           <span className={styles.prefix} aria-hidden="true">

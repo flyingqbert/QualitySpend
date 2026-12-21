@@ -32,5 +32,7 @@
 .selected:hover { background: var(--accent-soft); }
 .selected .title { font-weight: 600; }
 .action { color: var(--accent); }
+.unavailable, .unavailable:hover { background: transparent; color: var(--muted); cursor: default; }
+.why { display: inline-flex; align-items: center; gap: var(--s-1); font-size: var(--t-caption); }
 .check { display: inline-flex; width: 20px; height: 20px; color: var(--accent); flex: none; }
 .end { display: inline-flex; align-items: center; gap: var(--s-3); margin-inline-start: auto; }
