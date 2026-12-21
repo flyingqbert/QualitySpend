@@ -27,6 +27,7 @@ Play internal testing. Sign-up stays invite-only.
   assetlinks.json. Its SHA-1s/SHA-256s are in Firebase and the web is deployed. Google sign-in works in the Play install (it needed the key Play signs installs with, 53:BE…/61:5B…). Uploads: `android/dev/upload-play.sh`, once its service account is set up (android/ARCHITECTURE.md › Release). Play Console also needs the App content forms (Data safety, privacy policy URL).
 - **Account deletion URL** (Play's Data safety form): https://qualityspend.web.app/delete-account/ is live, public,
   with support@channelqdevelopment.com for people who can't sign in. Removing the Firebase sign-in record on delete is not built.
-- **iOS:** I7a (privacy manifest, `ios/dev/upload.sh`), then the gates in `ios/PLAN.md` §7a, one at a time.
+- **iOS:** I7a done (privacy manifest, `ios/dev/upload.sh`). Next: the gates in `ios/PLAN.md` §7a, one at a time, once Apple
+  converts Matt's Individual membership to Channel Q LLC (requested; no reply yet). Meanwhile: the Sandbox bank check from the simulator.
 - **Terms and Privacy URLs.** Drafts exist as Docs (filled-in blanks, family/retirement/goals updates and a
   lawyer's read still to do); then set `Legal.kt` and `web/.../signin/legal.ts`. (Apple/Google logos: done.)

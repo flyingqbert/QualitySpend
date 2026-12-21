@@ -14,7 +14,10 @@ screen and the series sheet with Not recurring + Undo and Bring back (`Features/
 shared `UpcomingViews`; refetch on foreground and `NSCalendarDayChanged`; `NavigationRow(amount:)`. Swift doesn't collect `LocalDateTicker`
 (a 30-second poll): the models read `clock.today()` on each redraw and on those two events, and the repository's own
 ticker still refetches a stale list while the list is watched.
-Next: I7a's privacy manifest and upload script, then I7b. Built on the §10 recommendations (iOS 17, XcodeGen,
+**I7a done (2026-12-21):** `QualitySpend/Resources/PrivacyInfo.xcprivacy` (user defaults CA92.1, file timestamps C617.1 for
+Shared's `stat` calls; email, name, user id, device id and financial info, linked, app functionality only, no tracking) and
+`ios/dev/upload.sh` (written, not run: stops without G1, and at G2 needs the Team ID typed at a terminal).
+Next: I7b, once the Apple team is settled (Matt's Individual → Channel Q LLC conversion is pending with Apple). Built on the §10 recommendations (iOS 17, XcodeGen,
 mapper move, TestFlight); say if any should change.
 
 SwiftUI app at **full parity with Android** (`android/ARCHITECTURE.md`), on the Kotlin Multiplatform core in
@@ -127,7 +130,7 @@ navigation path; they get closures.
 | **I4 Plan** | Budgets (spending bar, rows, budget edit, keyboard padding), Bills, Manage categories (reorder, archive), Rules (create, apply-to-past, Run all) | Same tap counts; large type doesn't clip |
 | **I5 Accounts** | Accounts (bank cards, pinned rows, bank logos), account settings + Hide balances, Plaid Link + Fix connection, devices list + sign out others, Family (invite + QR, join by code/scan/link), 529 projection | Link a Sandbox bank from the simulator; join link opens the join sheet (preview-channel AASA, not production: G4 stays closed) |
 | **I6 Goals + Retirement** | Savings goals (Budgets › Saving, sheets), Retirement screen, cards, dock, sheets, Add person wizard | Feature parity with Android |
-| **I7a Polish** (no gate) | App icon and launch screen (**done 2026-12-09**: `dev/make-icon.swift`, `LaunchGround`), privacy manifest (`PrivacyInfo.xcprivacy`, after I6), `ios/dev/upload.sh` written but not run | Icon and launch screen match Android in light and dark |
+| **I7a Polish** (no gate; **done 2026-12-21**) | App icon and launch screen (2026-12-09: `dev/make-icon.swift`, `LaunchGround`), privacy manifest (`PrivacyInfo.xcprivacy`), `ios/dev/upload.sh` written but not run | Icon and launch screen match Android in light and dark |
 | **I7b Ship** | **One at a time, each after "Are you sure?" (§7a)**: ⛔ G1 real bundle id on the chosen team, ⛔ G4 production AASA, ⛔ G3 Apple sign-in in Cloud/Release, ⛔ G2 App Store Connect record + first TestFlight upload (internal testers = the family) | Matt and family run the TestFlight build on production data |
 
 **I0–I6 and I7a cross no lock-in gate**: everything runs in the simulator or as the Debug `.dev` app.
