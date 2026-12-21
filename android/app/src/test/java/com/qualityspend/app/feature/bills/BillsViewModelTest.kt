@@ -11,6 +11,11 @@ import kotlin.time.Instant
 import org.junit.Test
 import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.shared.core.AppError
+import com.qualityspend.shared.display.BillCardsSection
+import com.qualityspend.shared.display.BillsEditButton
+import com.qualityspend.shared.display.BillsEditButton.Done
+import com.qualityspend.shared.display.BillsEditButton.Edit
+import com.qualityspend.shared.display.BillsSections
 import com.qualityspend.shared.display.BillsHint
 import com.qualityspend.shared.fake.FakeBillCard
 import com.qualityspend.shared.fake.FakeBillEntry
@@ -19,8 +24,11 @@ import com.qualityspend.shared.model.BillAddResult
 import com.qualityspend.shared.model.BillKind
 import com.qualityspend.shared.model.Label
 import com.qualityspend.shared.model.Me
+import com.qualityspend.shared.repo.AppClock
 import com.qualityspend.shared.repo.BillsRepository
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertEquals
@@ -280,7 +288,7 @@ class BillsViewModelTest : VmTest() {
 
         vm.onAction(BillsAction.HideAllSuggestions)
         assertEquals("Suggestions hidden.", vm.said)
-        assertTrue(vm.suggested().isEmpty() && vm.ui.canShowSuggestions)
+        assertTrue(vm.suggested().isEmpty() && vm.ui.sections.hintShowSuggestions)
         vm.onAction(BillsAction.OpenHint(BillsHint.Cards))
         vm.onAction(BillsAction.ShowSuggestions)
         assertNull(vm.ui.over)
@@ -381,14 +389,15 @@ class BillsViewModelTest : VmTest() {
         val vm = vm(today = LocalDate(2026, 12, 1)); collect(vm.state)
         vm.setMonth(november)
         vm.onAction(BillsAction.Open("bill-phone"))
-        assertFalse(vm.ui.canAdd)
+        assertEquals(null to false, vm.ui.sections.bills.let { it.button to it.tools })
         assertEquals(Triple(false, true, false), vm.ui.sheet!!.actions.let { Triple(it.amount, it.nameAndLabel, it.remove) })
         vm.onAction(BillsAction.RemoveCard)
         assertNotNull(vm.ui.sheet)
         vm.onAction(BillsAction.DismissSheet)
         vm.onAction(BillsAction.ToggleLock)
         vm.onAction(BillsAction.Open("bill-phone"))
-        assertTrue(vm.ui.canAdd && vm.ui.sheet!!.actions.remove)
+        assertEquals(BillsEditButton.Edit, vm.ui.sections.bills.button)
+        assertTrue(vm.ui.sheet!!.actions.remove)
     }
 
     // ---------- Walkthrough
@@ -586,5 +595,337 @@ class BillsViewModelTest : VmTest() {
         waiting.getValue(december).complete(Unit)
         assertEquals(december, vm.ui.sheet!!.points.last().month)
         assertFalse(vm.ui.sheet!!.loading)
+    }
+
+    // ---------- Edit mode (design/bills-setup/edit-mode.md)
+
+    private val BillsViewModel.billsButton get() = ui.sections.bills.button
+    private val BillsViewModel.withholdingButton get() = ui.sections.withholding.button
+    /** Someone in the family has Water/Sewer in December, which refuses it here once the server answers. */
+    private fun waterTaken() = FakeBillCard("w", "Water/Sewer", end = YearMonth(2027, 1), start = YearMonth(2026, 12))
+    private fun mortgage() = FakeBillCard("m", "Mortgage", kind = BillKind.Withholding, start = november)
+
+    /** Every state from now on. */
+    private fun TestScope.record(vm: BillsViewModel) = mutableListOf<BillsUiState>().also { all -> backgroundScope.launch(dispatcher) { vm.state.collect(all::add) } }
+
+    private fun BillsViewModel.fill(kind: BillKind, name: String) {
+        onAction(BillsAction.OpenAdd(kind))
+        onAction(BillsAction.EditAddName(name))
+        if (kind == BillKind.Withholding) onAction(BillsAction.EditAddAmount("850"))
+    }
+
+    @Test fun `Edit and Done turn one section on and off`() = runVm {
+        val vm = vm(FakeBillsServer(listOf(FakeBillCard("p", "Phone", start = november), mortgage()))); collect(vm.state)
+        vm.setMonth(november)
+        assertEquals(Edit to Edit, vm.billsButton to vm.withholdingButton)
+        assertFalse(vm.ui.sections.bills.tools || vm.ui.sections.withholding.tools)
+        vm.onAction(BillsAction.ToggleEditing(BillKind.Bill))
+        vm.onAction(BillsAction.ToggleEditing(BillKind.Withholding))
+        assertEquals(Done to Done, vm.billsButton to vm.withholdingButton)
+        assertTrue(vm.ui.sections.bills.suggestions)
+        // Sheets don't end it.
+        vm.onAction(BillsAction.Open("p"))
+        vm.onAction(BillsAction.DismissSheet)
+        vm.onAction(BillsAction.ToggleEditing(BillKind.Bill))
+        assertEquals(Edit to Done, vm.billsButton to vm.withholdingButton)
+    }
+
+    @Test fun `the first suggestion's tools stay from the tap to the saved card, also when it fails`() = runVm {
+        val server = FakeBillsServer(listOf(waterTaken()))
+        val vm = vm(server); collect(vm.state)
+        vm.setMonth(november)
+        val states = record(vm)
+        val gate = CompletableDeferred<Unit>().also { server.gate = it }
+        vm.onAction(BillsAction.AddSuggestion("water"))
+        assertTrue(vm.ui.bills.single().typeId.startsWith("pending-"))
+        assertEquals(Done, vm.billsButton)
+        gate.complete(Unit)
+        assertNull(vm.billsButton)
+        assertTrue(vm.names().isEmpty() && "water" in vm.suggested())
+        vm.onAction(BillsAction.AddSuggestion("gas"))
+        assertEquals("new-1", vm.ui.bills.single().typeId)
+        assertEquals(Done, vm.billsButton)
+        assertTrue(states.all { it.sections.bills.suggestions }, "the tools never go away")
+        // Done, then the last card removed: they show by themselves, and Undo brings the card back as it was.
+        vm.onAction(BillsAction.DismissSheet)
+        vm.onAction(BillsAction.ToggleEditing(BillKind.Bill))
+        vm.onAction(BillsAction.Open("new-1"))
+        vm.onAction(BillsAction.RemoveCard)
+        assertTrue(vm.ui.sections.bills.suggestions && vm.billsButton == null)
+        vm.onAction(BillsAction.Undo(vm.ui.message!!.undo!!))
+        assertEquals(Edit, vm.billsButton)
+    }
+
+    @Test fun `with cards, a suggestion that fails leaves the section open`() = runVm {
+        val vm = vm(FakeBillsServer(listOf(FakeBillCard("p", "Phone", start = november)))); collect(vm.state)
+        vm.setMonth(november)
+        vm.onAction(BillsAction.ToggleEditing(BillKind.Bill))
+        backend.failNext = AppError.Server("No.")
+        vm.onAction(BillsAction.AddSuggestion("gas"))
+        assertEquals(listOf("Phone"), vm.names())
+        assertEquals(Done, vm.billsButton)
+        assertTrue(vm.ui.sections.bills.suggestions && "gas" in vm.suggested())
+    }
+
+    @Test fun `a typed add turns editing on at Save, not before, and keeps it on when it fails`() = runVm {
+        for (kind in BillKind.entries) for (hasCards in listOf(false, true)) {
+            val cards = if (hasCards) listOf(FakeBillCard("p", "Phone", start = november), mortgage()) else emptyList()
+            var fail: AppError? = null
+            val repo = FakeBillsRepository(failNext = { fail.also { fail = null } }, server = FakeBillsServer(cards))
+            val vm = BillsViewModel(repo, backend.labelsRepo, backend.session, backend.clock); collect(vm.state)
+            vm.setMonth(november)
+            fun button() = if (kind == BillKind.Bill) vm.billsButton else vm.withholdingButton
+            fun other() = if (kind == BillKind.Bill) vm.withholdingButton else vm.billsButton
+            val closed = if (hasCards) Edit else null
+            vm.onAction(BillsAction.OpenAdd(kind))
+            vm.onAction(BillsAction.SaveAdd) // nothing typed
+            assertEquals(closed, button())
+            vm.onAction(BillsAction.DismissOver)
+            vm.fill(kind, "Lawn care")
+            assertEquals(closed, button())
+            val states = record(vm)
+            fail = AppError.Server("No.")
+            vm.onAction(BillsAction.SaveAdd)
+            assertIs<BillsOver.Add>(vm.ui.over)
+            assertEquals(if (hasCards) Done else null, button())
+            assertEquals(closed, other())
+            vm.onAction(BillsAction.SaveAdd)
+            assertEquals(Done, button())
+            assertEquals(closed, other())
+            // From Save on, never cards without the tools.
+            val afterSave = states.dropWhile { (it.over as? BillsOver.Add)?.saving != true }.drop(1)
+            assertTrue(afterSave.isNotEmpty())
+            assertTrue(afterSave.all { s -> if (kind == BillKind.Bill) s.sections.bills.let { it.tools || it.empty != null } else s.sections.withholding.tools })
+        }
+    }
+
+    @Test fun `answers that come after a month change don't start editing there`() = runVm {
+        val server = FakeBillsServer(listOf(FakeBillCard("p", "Phone", start = november)))
+        val vm = vm(server); collect(vm.state)
+        vm.setMonth(december)
+        vm.setMonth(november)
+        // A suggestion's add, a typed add and Hide all, each answered in December.
+        val acts = listOf<() -> Unit>(
+            { vm.onAction(BillsAction.AddSuggestion("gas")) },
+            { vm.fill(BillKind.Bill, "Lawn care"); vm.onAction(BillsAction.SaveAdd) },
+            { vm.onAction(BillsAction.HideAllSuggestions) },
+        )
+        acts.forEach { act ->
+            vm.setMonth(november)
+            vm.onAction(BillsAction.ToggleEditing(BillKind.Bill))
+            val gate = CompletableDeferred<Unit>().also { server.gate = it }
+            act()
+            vm.setMonth(december)
+            gate.complete(Unit)
+            assertEquals(Edit, vm.billsButton)
+            assertNull(vm.ui.revealCard)
+        }
+        // Its Undo there brings them back without starting to edit.
+        vm.onAction(BillsAction.Undo(vm.ui.message!!.undo!!))
+        assertTrue("tv" in vm.suggested())
+        assertEquals(Edit, vm.billsButton)
+    }
+
+    @Test fun `Undo of a hide starts editing again, also after leaving the month and coming back`() = runVm {
+        val vm = vm(FakeBillsServer(listOf(FakeBillCard("p", "Phone", start = november)))); collect(vm.state)
+        vm.setMonth(november)
+        vm.onAction(BillsAction.ToggleEditing(BillKind.Bill))
+        vm.onAction(BillsAction.HideSuggestion("tv"))
+        vm.onAction(BillsAction.ToggleEditing(BillKind.Bill))
+        vm.onAction(BillsAction.Undo(vm.ui.message!!.undo!!))
+        assertEquals(Done, vm.billsButton)
+
+        vm.onAction(BillsAction.HideAllSuggestions)
+        assertTrue(vm.ui.sections.bills.showSuggestions)
+        val undo = vm.ui.message!!.undo!!
+        vm.setMonth(december)
+        vm.setMonth(november)
+        assertEquals(Edit, vm.billsButton)
+        vm.onAction(BillsAction.Undo(undo))
+        assertEquals(Done, vm.billsButton)
+        assertTrue(vm.ui.sections.bills.suggestions && "tv" in vm.suggested())
+    }
+
+    @Test fun `Show suggestions starts editing, from the hint too, and stays open when it fails`() = runVm {
+        val vm = vm(FakeBillsServer(listOf(FakeBillCard("p", "Phone", start = november)), hidden = FakeBillsServer.SUGGESTION_KEYS)); collect(vm.state)
+        vm.setMonth(november)
+        vm.onAction(BillsAction.OpenHint(BillsHint.Cards))
+        backend.failNext = AppError.Offline
+        vm.onAction(BillsAction.ShowSuggestions)
+        assertEquals(AppError.Offline.message, vm.said)
+        assertEquals(Done, vm.billsButton)
+        assertTrue(vm.ui.sections.bills.showSuggestions)
+        assertNull(vm.ui.focus)
+        vm.onAction(BillsAction.ShowSuggestions)
+        assertTrue(vm.ui.sections.bills.suggestions)
+        assertEquals(BillsFocus.Suggested, vm.ui.focus)
+        vm.onAction(BillsAction.FocusMoved)
+        assertNull(vm.ui.focus)
+    }
+
+    @Test fun `changing month, leaving Bills and locking end editing, and unlocking doesn't start it`() = runVm {
+        backend.billsServer = FakeBillsServer(listOf(FakeBillCard("p", "Phone", start = YearMonth(2026, 9)), mortgage().copy(start = YearMonth(2026, 9))))
+        val vm = BillsViewModel(backend.bills, backend.labelsRepo, backend.session, backend.clock); collect(vm.state)
+        val october = YearMonth(2026, 10)
+        fun edit() = BillKind.entries.forEach { vm.onAction(BillsAction.ToggleEditing(it)) }
+        fun buttons() = vm.billsButton to vm.withholdingButton
+        vm.setMonth(november)
+        edit()
+        vm.setMonth(november)
+        assertEquals(Done to Done, buttons())
+        vm.setMonth(december)
+        assertEquals(Edit to Edit, buttons())
+        edit()
+        vm.onAction(BillsAction.LeftBills)
+        assertEquals(Edit to Edit, buttons())
+
+        vm.setMonth(october)
+        assertEquals(null to null, buttons())
+        vm.onAction(BillsAction.ToggleLock)
+        assertEquals(Edit to Edit, buttons())
+        edit()
+        assertEquals(Done to Done, buttons())
+        vm.onAction(BillsAction.ToggleLock)
+        assertEquals(null to null, buttons())
+        assertFalse(vm.ui.sections.bills.tools || vm.ui.sections.withholding.tools)
+        vm.onAction(BillsAction.ToggleLock)
+        assertEquals(Edit to Edit, buttons())
+    }
+
+    @Test fun `locking a month with a card pending leaves only the card, before and after its answer`() = runVm {
+        // The month ends while the add is under way, so it has a lock.
+        var today = LocalDate(2026, 11, 30)
+        val clock = object : AppClock { override fun now() = Instant.parse("${today}T12:00:00Z"); override fun today() = today }
+        val server = FakeBillsServer()
+        backend.billsServer = server
+        val vm = BillsViewModel(backend.bills, backend.labelsRepo, backend.session, clock); collect(vm.state)
+        vm.setMonth(november)
+        val gate = CompletableDeferred<Unit>().also { server.gate = it }
+        vm.onAction(BillsAction.AddSuggestion("gas"))
+        vm.onAction(BillsAction.DismissSheet)
+        today = LocalDate(2026, 12, 1)
+        vm.onAction(BillsAction.ToggleLock)
+        assertEquals(Done, vm.billsButton)
+        vm.onAction(BillsAction.ToggleLock)
+        assertTrue(vm.ui.locked && vm.ui.bills.single().typeId.startsWith("pending-"))
+        assertEquals(BillCardsSection(), vm.ui.sections.bills)
+        gate.complete(Unit)
+        assertEquals("new-1", vm.ui.bills.single().typeId)
+        assertEquals(BillCardsSection(), vm.ui.sections.bills)
+    }
+
+    @Test fun `a failed first load shows no sections, and a failed refresh keeps the cards and the mode`() = runVm {
+        val vm = vm(phoneAndGas()); collect(vm.state)
+        backend.failNext = AppError.Offline
+        vm.setMonth(november)
+        assertNotNull(vm.ui.error)
+        assertEquals(BillsSections(), vm.ui.sections)
+        vm.onAction(BillsAction.Retry)
+        vm.onAction(BillsAction.ToggleEditing(BillKind.Bill))
+        backend.failNext = AppError.Offline
+        vm.onAction(BillsAction.Retry)
+        assertNull(vm.ui.error)
+        assertEquals(listOf("Phone", "Gas"), vm.names())
+        assertEquals(Done, vm.billsButton)
+    }
+
+    // ---------- Showing the new card
+
+    @Test fun `closing the sheet an add opened shows its card once`() = runVm {
+        val vm = vm(FakeBillsServer(labels = listOf(Label("l", "Utilities")))); collect(vm.state)
+        vm.setMonth(november)
+        fun reveals(): String? = vm.ui.revealCard.also { r -> r?.let { vm.onAction(BillsAction.CardRevealed(it)) }; assertNull(vm.ui.revealCard) }
+        // "Not now".
+        vm.onAction(BillsAction.AddSuggestion("gas"))
+        assertNull(vm.ui.revealCard)
+        vm.onAction(BillsAction.DismissSheet)
+        assertEquals(vm.ui.cardKey("new-1"), reveals())
+        // A label.
+        vm.onAction(BillsAction.AddSuggestion("tv"))
+        vm.onAction(BillsAction.PickLabel("l"))
+        assertNull(vm.ui.sheet)
+        assertEquals(vm.ui.cardKey("new-2"), reveals())
+        // Typed: the bill's setup sheet, and withholding's form.
+        vm.fill(BillKind.Bill, "Lawn care"); vm.onAction(BillsAction.SaveAdd)
+        assertNull(vm.ui.revealCard)
+        vm.onAction(BillsAction.DismissSheet)
+        assertEquals("new-3", reveals())
+        vm.fill(BillKind.Withholding, "Mortgage"); vm.onAction(BillsAction.SaveAdd)
+        assertEquals("new-4", reveals())
+
+        // Its sheet later, Rename, Remove and Undo don't.
+        vm.onAction(BillsAction.Open("new-3"))
+        vm.onAction(BillsAction.OpenRename)
+        vm.onAction(BillsAction.EditRename("Lawn"))
+        vm.onAction(BillsAction.SaveRename)
+        vm.onAction(BillsAction.DismissSheet)
+        assertNull(vm.ui.revealCard)
+        vm.onAction(BillsAction.Open("new-3"))
+        vm.onAction(BillsAction.RemoveCard)
+        vm.onAction(BillsAction.Undo(vm.ui.message!!.undo!!))
+        assertNull(vm.ui.revealCard)
+        // Nor a month change that closes the sheet, or one before the card was shown.
+        vm.onAction(BillsAction.AddSuggestion("water"))
+        vm.setMonth(december)
+        assertNull(vm.ui.revealCard)
+        vm.setMonth(november)
+        vm.onAction(BillsAction.AddSuggestion("trash"))
+        vm.onAction(BillsAction.DismissSheet)
+        assertNotNull(vm.ui.revealCard)
+        vm.onAction(BillsAction.LeftBills)
+        assertNull(vm.ui.revealCard)
+    }
+
+    @Test fun `an old import added again shows its card when its own sheet closes`() = runVm {
+        val old = FakeBillCard("g", "Gas", labelId = "l")
+        val vm = vm(FakeBillsServer(listOf(old), listOf(Label("l", "Bill: Gas")), listOf(FakeBillEntry("g", YearMonth(2026, 3), 4000)))); collect(vm.state)
+        vm.setMonth(november)
+        vm.onAction(BillsAction.AddSuggestion("gas"))
+        assertNull(vm.ui.sheet!!.setup)
+        vm.onAction(BillsAction.DismissSheet)
+        assertEquals(vm.ui.cardKey("g"), assertNotNull(vm.ui.revealCard))
+        vm.onAction(BillsAction.CardRevealed(vm.ui.revealCard!!))
+        vm.onAction(BillsAction.Open("g"))
+        vm.onAction(BillsAction.DismissSheet)
+        assertNull(vm.ui.revealCard)
+    }
+
+    @Test fun `a pending card keeps its place when it's saved, and one that fails hands over to its suggestion`() = runVm {
+        val server = FakeBillsServer(listOf(waterTaken()))
+        val vm = vm(server); collect(vm.state)
+        vm.setMonth(november)
+        var gate = CompletableDeferred<Unit>().also { server.gate = it }
+        vm.onAction(BillsAction.AddSuggestion("gas"))
+        vm.onAction(BillsAction.DismissSheet)
+        val key = assertNotNull(vm.ui.revealCard)
+        assertEquals(key, vm.ui.bills.single().typeId)
+        // Saved before the page scrolled: the same request, for the same place.
+        gate.complete(Unit)
+        assertEquals("new-1", vm.ui.bills.single().typeId)
+        assertEquals(key to key, vm.ui.revealCard to vm.ui.cardKey("new-1"))
+        vm.onAction(BillsAction.CardRevealed(key))
+        assertNull(vm.ui.revealCard)
+
+        // Saved after it: nothing to show again.
+        gate = CompletableDeferred<Unit>().also { server.gate = it }
+        vm.onAction(BillsAction.AddSuggestion("tv"))
+        vm.onAction(BillsAction.DismissSheet)
+        vm.onAction(BillsAction.CardRevealed(vm.ui.revealCard!!))
+        gate.complete(Unit)
+        assertNull(vm.ui.revealCard)
+
+        // Fails after its sheet closed.
+        gate = CompletableDeferred<Unit>().also { server.gate = it }
+        vm.onAction(BillsAction.AddSuggestion("water"))
+        vm.onAction(BillsAction.DismissSheet)
+        assertNotNull(vm.ui.revealCard)
+        gate.complete(Unit)
+        assertNull(vm.ui.revealCard)
+        assertEquals(BillsFocus.Suggestion("water"), vm.ui.focus)
+        vm.onAction(BillsAction.FocusMoved)
+        // Before: nothing.
+        backend.failNext = AppError.Server("No.")
+        vm.onAction(BillsAction.AddSuggestion("phone"))
+        assertEquals(null to null, vm.ui.revealCard to vm.ui.focus)
     }
 }

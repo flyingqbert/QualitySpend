@@ -311,7 +311,7 @@ object BillsGuideExample {
 object BillsText {
     const val GUIDE_TITLE = "How to use Bills"
     val guide: List<BillsGuidePage> = listOf(
-        BillsGuidePage("Add your bills", "Tap Add on a suggestion, or add your own. The bill's card stays every month until you remove it."),
+        BillsGuidePage("Add your bills", "Add a suggested bill, or one of your own. Its card stays every month until you remove it. Once you have cards, tap Edit next to Bills to add more."),
         BillsGuidePage(
             "Labels fill in the amount",
             "Give the card a label, and put that label on the bill's transactions, by hand or with a rule. When one posts, its amount fills in the card.",
@@ -331,6 +331,7 @@ object BillsText {
                 "A card shows one bill's amount for the month. It stays every month until you remove it.",
                 "When transactions with the card's label post, the card shows their total and a check.",
                 "Until then, you can type what you're paying. The posted amount replaces it.",
+                "Tap Edit to add a bill or see suggestions.",
                 "Tap a card to see its last 12 months, or to rename or remove it.",
                 "If you add a removed bill again, pick its old label to keep its chart.",
             ),
@@ -341,6 +342,7 @@ object BillsText {
                 "Money you set aside from this account for later in the month, like a mortgage or a minimum balance.",
                 "You type each amount. Next month starts from the same amounts until you change them.",
                 "Labels and transactions never change withholding.",
+                "Tap Edit to add more. Tap a card to change its amount, or to rename or remove it.",
             ),
         )
         BillsHint.Balance -> BillsHintText(
@@ -351,6 +353,25 @@ object BillsText {
                 "Each month has its own. Clear it to hide the math.",
             ),
         )
+    }
+
+    /** Above the cards of a section being edited. */
+    const val TAP_A_CARD = "Tap a card to rename or remove it."
+    /** A section's Edit or Done button. */
+    fun edit(button: BillsEditButton): String = when (button) {
+        BillsEditButton.Edit -> "Edit"
+        BillsEditButton.Done -> "Done"
+    }
+    /** The button's spoken name: "Edit bills", "Done editing withholding". */
+    fun editSpoken(kind: BillKind, button: BillsEditButton): String = when (button) {
+        BillsEditButton.Edit -> "Edit ${section(kind)}"
+        BillsEditButton.Done -> "Done editing ${section(kind)}"
+    }
+    /** Announced after a tap on it (iOS and web; Android's button is a live region). [editing]: as it is now. */
+    fun editAnnounced(kind: BillKind, editing: Boolean): String = if (editing) "Editing ${section(kind)}" else "Finished editing ${section(kind)}"
+    private fun section(kind: BillKind) = when (kind) {
+        BillKind.Bill -> "bills"
+        BillKind.Withholding -> "withholding"
     }
 
     /** The setup sheet's subtitle. */

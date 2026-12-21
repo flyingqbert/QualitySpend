@@ -5,6 +5,7 @@ import com.qualityspend.app.feature.bills.BillsContent
 import com.qualityspend.app.feature.bills.BillsAction
 import com.qualityspend.app.feature.bills.BillsUiState
 import com.qualityspend.app.feature.bills.BillsViewModel
+import com.qualityspend.app.feature.bills.BillsVisit
 import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.selected
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -116,7 +117,10 @@ fun BudgetsRoute(
         onBillsAction = billsVm::onAction,
     )
     GoalSheets(goals, goalsVm::onAction)
-    if (state.view == BudgetsView.Bills) BillsSheets(bills, billsVm::onAction, snackbar = billsSheetSnackbar)
+    if (state.view == BudgetsView.Bills) {
+        BillsVisit(onLeft = { billsVm.onAction(BillsAction.LeftBills) })
+        BillsSheets(bills, billsVm::onAction, snackbar = billsSheetSnackbar)
+    }
 }
 
 /** m-budgets. Stateless. */

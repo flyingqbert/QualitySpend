@@ -461,6 +461,15 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   `suggestedLabelName` (cut at 40), `BillMonth.labelChoices(typeId, cardName, labels)` (the Create / Use button and the label
   list, sorted: its own, usable, in use), `billNameInput`, `BillCard.actions(locked)`, `billsCanAdd(locked)`, `billsWalkthroughDue(month, me, sheetOpen)`,
   `BillSuggestion.icon` (a `BillIcon` each app draws; null for an unknown key),
+  `billsSections(month?, locked, editing)` (`BillsEditing.kt`): what each section shows, from the tables in
+  design/bills-setup/edit-mode.md §3: `bills` (`button` Edit / Done / null, `suggestions` with Hide all, `addBill`,
+  `showSuggestions`, `empty`, `tapACard`), `withholding` (`shown`, `button`, `whatItIs`, `add`, `tapACard`) and
+  `hintShowSuggestions` (the Bill cards hint offers Show suggestions: can restore and not locked, whatever the mode). It applies `billsCanAdd` and reads the month's suggestions itself: draw only what it says.
+  `BillsEditing(month, sections)` is the mode (`isEditing(kind)`); a client holds the value and calls `on(BillsEditingEvent)` for each tap or
+  navigation (`Toggled`, `AddStarted`, `SuggestionsShown`, `HideUndone`, `MonthChanged`, `Locked`, `LeftBills`; when to send
+  each: §4), never for a server answer. Words: `BillsText.edit(button)`, `editSpoken(kind, button)`,
+  `editAnnounced(kind, editing)`, `TAP_A_CARD`. `bills-setup.json` has every row (`sections`), event sequences (`editing`) and
+  the words (`editText`).
   `BillsText` (snackbars and month strings; the walkthrough's pages `guide` and the hints' words `hint(BillsHint)`, with `BillsGuideExample` for its pictures; `labelSaved(card, justAdded, created)` picks the label snackbar); the chart's `cardDividers()` (indexes with a line after them),
   `spokenCaption(index, cardName)`, `earlierCardsLine()`, `BillHistory.continuesLine(cardName)`, `hasAmounts`. The web's copy is
   checked by `web/test/golden/bills-setup.json` (from phase B4).

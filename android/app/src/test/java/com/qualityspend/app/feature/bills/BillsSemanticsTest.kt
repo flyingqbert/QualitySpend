@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import com.qualityspend.app.RobolectricTest
 import com.qualityspend.app.ui.designsystem.theme.QualitySpendTheme
+import com.qualityspend.shared.display.BillsEditing
 import com.qualityspend.shared.display.model
 import com.qualityspend.shared.model.BillAddResult
 import com.qualityspend.shared.model.BillCard
@@ -64,6 +65,8 @@ class BillsSemanticsTest {
         labelUse = listOf(BillLabelUse("l", "p", "Phone", inUse = true)),
     )
 
+    private val editing = BillsLocal(editing = BillsEditing(december, setOf(BillKind.Bill)))
+
     private fun state(local: BillsLocal = BillsLocal()) = billsUiState(Loadable(month), listOf(Label("l", "Bill: Phone")), local, december, december)
 
     private fun SemanticsNodeInteraction.custom(label: String) {
@@ -75,7 +78,7 @@ class BillsSemanticsTest {
 
     @Test fun `a suggestion is one stop that adds, with hiding as its action`() {
         val actions = mutableListOf<BillsAction>()
-        compose.setContent { QualitySpendTheme { Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) { BillsContent(state(), actions::add) } } }
+        compose.setContent { QualitySpendTheme { Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) { BillsContent(state(editing), actions::add) } } }
         compose.onNodeWithText("Add").assertDoesNotExist()
         compose.onNodeWithContentDescription("Gas, suggested bill").performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithContentDescription("Gas, suggested bill").custom("Hide suggestion")
@@ -87,7 +90,7 @@ class BillsSemanticsTest {
     }
 
     @Test fun `the Suggested heading skips to Add a bill, and section titles say their total`() {
-        compose.setContent { QualitySpendTheme { Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) { BillsContent(state(), {}) } } }
+        compose.setContent { QualitySpendTheme { Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) { BillsContent(state(editing), {}) } } }
         val heading = compose.onNodeWithText("Suggested")
         assertTrue(SemanticsProperties.Heading in heading.fetchSemanticsNode().config)
         heading.custom("Skip suggestions")

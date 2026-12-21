@@ -361,6 +361,9 @@ helper.
   transaction posts; Remove amount for one typed this month), "Balance before" (saves on Enter or leaving the field;
   blank clears it) and a past month's lock (hides both until opened, for this visit). Amounts and the balance show at
   once and roll back on failure. Not built: card icons.
+- Bills setup on the web (B4) builds edit mode directly, never always-open suggestions and add buttons
+  (`design/bills-setup/edit-mode.md`): port `billsSections` and `BillsEditing.on` and check them against `sections`, `editing`
+  and `editText` in `web/test/golden/bills-setup.json`. The mode is component state, not in the URL.
 - To port with Bills setup (its phase B4, `design/bills-setup/plan.md`): the second line of a bill without an amount ("No
   label yet", "Nothing posted"; `BillCard.subtitle` in `:shared`). Until then the "shapes" month in `WebGolden.kt` has its
   Gas card as withholding, so `web/test/golden/bills.json` avoids that line. B4 makes Gas a bill with its label again

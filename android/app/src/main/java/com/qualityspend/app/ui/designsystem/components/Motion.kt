@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -55,6 +56,21 @@ fun reduceMotion(): Boolean {
     return remember(context) {
         runCatching { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false)
     }
+}
+
+/**
+ * [QsAnimatedVisibility] over [state], for a caller that waits until it's [MutableTransitionState.isIdle] (Bills' tools). Takes
+ * [millis] each way.
+ */
+@Composable
+fun ColumnScope.QsAnimatedVisibility(state: MutableTransitionState<Boolean>, millis: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val reduce = reduceMotion()
+    AnimatedVisibility(
+        visibleState = state,
+        modifier = modifier,
+        enter = if (reduce) EnterTransition.None else fadeIn(tween(millis)) + expandVertically(tween(millis), expandFrom = Alignment.Top),
+        exit = if (reduce) ExitTransition.None else fadeOut(tween(millis)) + shrinkVertically(tween(millis), shrinkTowards = Alignment.Top),
+    ) { content() }
 }
 
 /** [AnimatedVisibility] in a column: fades and expands in, fades and collapses out; appears/disappears at once with [reduceMotion]. */

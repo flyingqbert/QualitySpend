@@ -6,12 +6,14 @@ import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.display.BillCardActions
 import com.qualityspend.shared.display.BillHistoryStats
 import com.qualityspend.shared.display.BillLabelChoices
+import com.qualityspend.shared.display.BillsEditing
+import com.qualityspend.shared.display.BillsSections
 import com.qualityspend.shared.display.BillsText
 import com.qualityspend.shared.display.Formatters
 import com.qualityspend.shared.display.actions
 import com.qualityspend.shared.display.amountInputText
 import com.qualityspend.shared.display.billNowLine
-import com.qualityspend.shared.display.billsCanAdd
+import com.qualityspend.shared.display.billsSections
 import com.qualityspend.shared.display.billsWalkthroughDue
 import com.qualityspend.shared.display.caption
 import com.qualityspend.shared.display.cardDividers
@@ -52,6 +54,8 @@ data class BillSheetState(
     val month: YearMonth,
     /** Non-null right after Add: whether the card is new or an old one is back. */
     val setup: BillAddResult? = null,
+    /** An add opened this sheet: closing it shows its card on the page. */
+    val byAdd: Boolean = setup != null,
     val history: BillHistory = BillHistory(emptyList()),
     val loading: Boolean = true,
     val error: String? = null,
@@ -127,6 +131,15 @@ sealed interface FieldProblem {
     data class Server(val message: String) : FieldProblem
 }
 
+/** Where TalkBack goes next, once. */
+@Immutable
+sealed interface BillsFocus {
+    /** The "Suggested" heading, when it shows: after Show suggestions. */
+    data object Suggested : BillsFocus
+    /** A suggestion that's back because its add failed after its sheet closed; "Add a bill" if it isn't there. */
+    data class Suggestion(val key: String) : BillsFocus
+}
+
 @Immutable
 data class BillsUiState(
     val loading: Boolean = true,
@@ -141,10 +154,13 @@ data class BillsUiState(
     val left: String? = null,
     val leftNegative: Boolean = false,
     val suggestions: List<BillSuggestion> = emptyList(),
-    /** "Show suggestions" has something to bring back. */
-    val canShowSuggestions: Boolean = false,
-    /** "Add a bill" and "Add withholding" (not in a locked month). */
-    val canAdd: Boolean = false,
+    /** What each section shows: buttons, tools, empty states (shared `billsSections`). */
+    val sections: BillsSections = BillsSections(),
+    /** The [cardKey] of a card just added: the page scrolls to it once. */
+    val revealCard: String? = null,
+    val focus: BillsFocus? = null,
+    /** See [BillsLocal.pendingIds]. */
+    val pendingIds: Map<String, String> = emptyMap(),
     /** "No bills in October 2026": a past month's empty title; null for this month and later ones. */
     val emptyPastTitle: String? = null,
     val sheet: BillSheetState? = null,
@@ -164,6 +180,9 @@ data class BillsUiState(
     /** "November 2026" (the lock's label). */
     val monthTitle: String = "",
 ) {
+    /** The card's place on the page: the same before and after its add is saved. */
+    fun cardKey(typeId: String): String = pendingIds[typeId] ?: typeId
+
     /** Any sheet is open: snackbars go over it. */
     val sheetOpen: Boolean get() = sheet != null || over != null || guideDue
 }
@@ -183,6 +202,15 @@ sealed interface BillsAction {
     data class HideSuggestion(val key: String) : BillsAction
     data object HideAllSuggestions : BillsAction
     data object ShowSuggestions : BillsAction
+
+    /** Edit or Done in a section's header. */
+    data class ToggleEditing(val kind: BillKind) : BillsAction
+    /** Bills isn't on screen any more: Spending, Saving or another tab. */
+    data object LeftBills : BillsAction
+    /** The page scrolled to [BillsUiState.revealCard]. */
+    data class CardRevealed(val key: String) : BillsAction
+    /** TalkBack was sent to [BillsUiState.focus]. */
+    data object FocusMoved : BillsAction
 
     data class OpenAdd(val kind: BillKind) : BillsAction
     data class EditAddName(val text: String) : BillsAction
@@ -221,7 +249,7 @@ sealed interface BillsAction {
     data object ToggleLock : BillsAction
 }
 
-/** What's only on this screen: the open sheets, what's typed, the unlocked months. */
+/** What's only on this screen: the open sheets, what's typed, the unlocked months, the sections being edited. */
 data class BillsLocal(
     val sheet: BillSheetState? = null,
     val over: BillsOver? = null,
@@ -231,6 +259,13 @@ data class BillsLocal(
     val balanceError: Boolean = false,
     /** Past months unlocked by hand (they lock again next time Bills opens). */
     val unlocked: Set<YearMonth> = emptySet(),
+    /** Null until there's a month. */
+    val editing: BillsEditing? = null,
+    /** The id of a card just added, to show when its sheet has closed; cleared once used, on a month change and on leaving. */
+    val revealCard: String? = null,
+    val focus: BillsFocus? = null,
+    /** Saved cards added here from a suggestion → the pending id they had, so a card keeps its place on the page. */
+    val pendingIds: Map<String, String> = emptyMap(),
 )
 
 /** Pure mapper: one month of Bills and the open sheets. [thisMonth]: months before it are locked until tapped open. */
@@ -259,8 +294,10 @@ fun billsUiState(
         left = content?.left,
         leftNegative = content?.leftNegative == true,
         suggestions = m?.suggestions.orEmpty(),
-        canShowSuggestions = m?.canRestoreSuggestions == true,
-        canAdd = m != null && billsCanAdd(locked),
+        sections = billsSections(m, locked, local.editing),
+        revealCard = local.revealCard?.let { local.pendingIds[it] ?: it },
+        focus = local.focus,
+        pendingIds = local.pendingIds,
         emptyPastTitle = if (past) month?.let(BillsText::emptyPastMonth) else null,
         sheet = sheet,
         over = local.over,

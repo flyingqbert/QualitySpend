@@ -6,6 +6,8 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.Stable
@@ -174,6 +176,12 @@ class SnackbarClearance {
     val height: Dp get() = bars.values.maxOrNull() ?: 0.dp
     fun set(owner: Any, height: Dp) { bars[owner] = height }
     fun remove(owner: Any) { bars.remove(owner) }
+
+    private val snackbars = mutableStateMapOf<Any, Int>()
+
+    /** How much of the screen's bottom the snackbar showing now covers (px, with its margins); 0 without one. Each host reports its own. */
+    val covered: Int get() = snackbars.values.maxOrNull() ?: 0
+    internal fun setCovered(host: Any, px: Int) { if (px > 0) snackbars[host] = px else snackbars.remove(host) }
 }
 
 val LocalSnackbarClearance = staticCompositionLocalOf { SnackbarClearance() }
@@ -185,7 +193,10 @@ val LocalSnackbarClearance = staticCompositionLocalOf { SnackbarClearance() }
 @Composable
 fun QsSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
     val clearance = LocalSnackbarClearance.current
-    SnackbarHost(state, modifier.padding(bottom = clearance.height)) { data -> QsSnackbar(data) }
+    DisposableEffect(clearance, state) { onDispose { clearance.setCovered(state, 0) } }
+    Box(modifier.onSizeChanged { clearance.setCovered(state, if (state.currentSnackbarData != null) it.height else 0) }) {
+        SnackbarHost(state, Modifier.padding(bottom = clearance.height)) { data -> QsSnackbar(data) }
+    }
 }
 
 @Composable

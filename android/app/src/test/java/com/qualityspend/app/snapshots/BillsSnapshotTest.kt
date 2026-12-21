@@ -19,6 +19,7 @@ import com.qualityspend.app.feature.bills.billsUiState
 import com.qualityspend.app.feature.budgets.BudgetsScreen
 import com.qualityspend.app.feature.budgets.BudgetsView
 import com.qualityspend.app.feature.budgets.previewBudgetsState
+import com.qualityspend.shared.display.BillsEditing
 import com.qualityspend.shared.display.BillsHint
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.Loadable
@@ -141,12 +142,37 @@ class BillsSnapshotTest {
     @Test fun importedWhole() = content("bills_whole", imported().state(FakeBills.month), 1330, 2650)
     @Test fun firstVisitScreen() = screen("bills_first_visit", firstVisit().state())
     @Test fun firstVisitWhole() = content("bills_first_visit_whole", firstVisit().state(), 960, 1640)
-    @Test fun someAddedWhole() = content("bills_some_added", someAdded().state(), 1030, 1600)
+    @Test fun someAddedWhole() = content("bills_some_added", someAdded().state(), 610, 860)
+
+    private fun editing(m: YearMonth, vararg kinds: BillKind) = BillsLocal(editing = BillsEditing(m, kinds.toSet()))
+
+    /** Tools between the header and the cards. */
+    @Test fun editing() = content("bills_editing", someAdded().state(local = editing(december, BillKind.Bill)), 1080, 1640)
+    @Test fun editingWithholding() = content("bills_editing_withholding", imported().state(FakeBills.month, editing(FakeBills.month, BillKind.Withholding)), 1260, 2520)
+    /** Every suggestion hidden: Show suggestions, also right after Hide all. */
+    @Test fun editingAllHidden() {
+        val h = Household(FakeBillsServer(listOf(bill("Phone", 0), bill("Gas", 1)), plainLabels, hidden = FakeBillsServer.SUGGESTION_KEYS), plainLabels)
+        content("bills_editing_all_hidden", h.state(local = editing(december, BillKind.Bill)), 620, 870)
+    }
+    /** 360dp wide, with long totals beside both words. */
+    @Test fun editingSmallPhone() {
+        val cards = listOf(bill("Mortgage", 0), bill("Electricity", 1), bill("House", 2).copy(kind = BillKind.Withholding))
+        val h = Household(
+            FakeBillsServer(
+                cards, plainLabels,
+                listOf(FakeBillEntry("Mortgage", december, 1_234_567, typed = true), FakeBillEntry("House", december, 1_098_765, typed = true)),
+            ),
+            plainLabels,
+        )
+        all("bills_editing_small", Phone.copy(screenWidth = 990, screenHeight = 5000)) {
+            Box(Modifier.padding(16.dp)) { BillsContent(h.state(local = editing(december, BillKind.Bill)), {}) }
+        }
+    }
 
     @Test fun manyAndSuggestions() {
         val names = listOf("Phone", "Electricity", "Gas", "HOA", "Lawn care", "Gym", "Streaming", "Storage unit", "Daycare")
         val h = Household(FakeBillsServer(names.mapIndexed { i, n -> bill(n, i) }, plainLabels, listOf(FakeBillEntry("HOA", december, 9500, typed = true))), plainLabels)
-        content("bills_nine_and_suggestions", h.state(), 1260, 2450)
+        content("bills_nine_and_suggestions", h.state(), 860, 1540)
     }
 
     /** Nothing added and every suggestion hidden: "Show suggestions" brings them back. */

@@ -1,6 +1,6 @@
 # Bills edit mode: design plan
 
-Status: plan, not built. **Mockups: [`design/bills-setup/edit-mode-mockups.html`](edit-mode-mockups.html)** (frames E1–E10).
+Status: decided, being built (E-1 first). **Mockups: [`design/bills-setup/edit-mode-mockups.html`](edit-mode-mockups.html)** (frames E1–E10).
 Changes parts of [`plan.md`](plan.md), listed in §9; the rest of it stands.
 
 ## 1. Decisions
@@ -159,7 +159,8 @@ cards and hidden suggestions are the household's. Both roles can edit.
 ## 7. Platforms
 
 - **Shared:** the rule takes §3's inputs and returns its outputs. It calls `billsCanAdd(locked)` itself, and reads
-  suggestions and can-restore from the loaded `BillMonth`, so no client works them out. The golden `bills-setup.json` gets
+  suggestions and can-restore from the loaded `BillMonth`, so no client works them out. One more output, `hintShowSuggestions`: whether ⓘ offers Show
+  suggestions (can restore, not locked; whatever the mode). The golden `bills-setup.json` gets
   every row, and event sequences with the mode after each step.
 - **Android:** `BillsLocal` holds the value. The view model is Budgets', shared with Spending and Saving, so it outlives
   leaving Bills. `BudgetsRoute` sends `LeftBills` when the Bills content is disposed, unless the activity is changing
@@ -213,9 +214,9 @@ Each place has a one-line note there.
    Bills entry.
 3. **Web,** in B4.
 
-## 11. Open questions for Matt
+## 11. Decided by Matt, Dec 21 2026: yes to both
 
-The plan assumes yes to both.
+The "if no" notes are kept for the record only.
 
 1. **Should an empty Withholding section keep its Add withholding button?** *Recommend: yes.* "Edit" over nothing is a poor
    clue, and hiding it costs a tap. *If no:* W4 splits like W5 and W6: Edit alone, then Done with what it is and Add

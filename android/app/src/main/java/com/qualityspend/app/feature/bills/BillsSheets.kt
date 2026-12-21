@@ -28,6 +28,7 @@ import com.qualityspend.app.ui.designsystem.components.QsTextField
 import com.qualityspend.app.ui.designsystem.components.SectionHeader
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
+import com.qualityspend.shared.display.BILL_LABEL_MAX
 import com.qualityspend.shared.display.BillLabelChoices
 import com.qualityspend.shared.display.BillsHint
 import com.qualityspend.shared.display.BillsText
@@ -51,10 +52,11 @@ fun BillsSheets(state: BillsUiState, onAction: (BillsAction) -> Unit, asSheet: B
             saving = sheet?.labelSave != null,
             savingText = stringResource(R.string.bills_creating),
             snackbar = snackbar,
+            maxLength = BILL_LABEL_MAX,
         )
         is BillsOver.Rename -> RenameSheet(over, onAction, asSheet, snackbar)
         is BillsOver.Add -> AddSheet(over, onAction, asSheet, snackbar)
-        is BillsOver.Hint -> HintSheet(over.about, state.canShowSuggestions && state.canAdd, onAction, asSheet)
+        is BillsOver.Hint -> HintSheet(over.about, state.sections.hintShowSuggestions, onAction, asSheet)
         BillsOver.Guide -> BillsGuide({ onAction(BillsAction.CloseGuide) }, asSheet)
         null -> when {
             sheet?.setup != null && state.labelChoices != null -> SetupSheet(sheet, state.labelChoices, onAction, asSheet, snackbar)

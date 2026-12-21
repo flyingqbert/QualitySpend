@@ -1,5 +1,6 @@
 package com.qualityspend.shared.web
 
+import com.qualityspend.shared.BillsEditTable
 import com.qualityspend.shared.api.BillCardDto
 import com.qualityspend.shared.api.BillContinuesOnDto
 import com.qualityspend.shared.api.BillLabelUseDto
@@ -8,6 +9,9 @@ import com.qualityspend.shared.api.BillPointDto
 import com.qualityspend.shared.api.LabelDto
 import com.qualityspend.shared.api.QualitySpendJson
 import com.qualityspend.shared.display.BillCardModel
+import com.qualityspend.shared.display.BillsEditButton
+import com.qualityspend.shared.display.BillsEditing
+import com.qualityspend.shared.display.BillsEditingEvent
 import com.qualityspend.shared.display.BillsGuideExample
 import com.qualityspend.shared.display.BillsHint
 import com.qualityspend.shared.display.BillsText
@@ -23,6 +27,7 @@ import com.qualityspend.shared.display.spokenCaption
 import com.qualityspend.shared.display.subtitle
 import com.qualityspend.shared.display.suggestedLabelName
 import com.qualityspend.shared.model.BillAddResult
+import com.qualityspend.shared.model.BillKind
 import com.qualityspend.shared.model.BillRemoval
 import com.qualityspend.shared.model.BillSuggestion
 import com.qualityspend.shared.model.HiddenBillSuggestions
@@ -34,6 +39,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.encodeToJsonElement
@@ -45,6 +51,70 @@ internal object BillsSetupGolden {
     private fun <T> list(items: List<T>, f: (T) -> JsonElement) = JsonArray(items.map(f))
 
     private val dec = YearMonth(2026, 12)
+
+    /** Edit mode (design/bills-setup/edit-mode.md): every row of §3's tables, §4's events and §5's words. */
+    private fun JsonObjectBuilder.editMode() {
+        fun kinds(sections: Set<BillKind>) = list(BillKind.entries.filter { it in sections }) { JsonPrimitive(it.wire) }
+        fun button(b: BillsEditButton?) = b?.name?.lowercase()
+        put("sections", list(BillsEditTable.rows) { row ->
+            buildJsonObject {
+                put("row", row.name)
+                put("cases", list(row.cases.filter { c -> c.editing.sections.all { it == row.kind } }) { c ->
+                    val shown = c.shown()
+                    buildJsonObject {
+                        // The section's own cards: none or one. [pending]: that one waits for the server's answer, and counts.
+                        put("loaded", c.month != null); put("locked", c.locked)
+                        put("cards", c.month?.cards?.isNotEmpty()); put("pending", c.month?.cards?.any { it.pending }); put("suggestions", c.month?.suggestions?.isNotEmpty()); put("canRestore", c.month?.canRestoreSuggestions)
+                        put("editing", c.editing.isEditing(row.kind))
+                        put("shows", buildJsonObject {
+                            when (row.kind) {
+                                BillKind.Bill -> shown.bills.let { b ->
+                                    put("button", button(b.button)); put("suggestions", b.suggestions); put("addBill", b.addBill); put("showSuggestions", b.showSuggestions)
+                                    put("empty", b.empty?.let { e -> buildJsonObject { put("addBill", e.addBill); put("showSuggestions", e.showSuggestions) } } ?: JsonNull)
+                                    put("tapACard", b.tapACard)
+                                    put("hintShowSuggestions", shown.hintShowSuggestions)
+                                }
+                                BillKind.Withholding -> shown.withholding.let { w ->
+                                    put("shown", w.shown); put("button", button(w.button)); put("whatItIs", w.whatItIs); put("add", w.add); put("tapACard", w.tapACard)
+                                }
+                            }
+                        })
+                    }
+                })
+            }
+        })
+        put("editing", list(BillsEditTable.sequences) { (name, events) ->
+            var mode = BillsEditing(BillsEditTable.month)
+            buildJsonObject {
+                put("name", name); put("month", mode.month.toString())
+                put("steps", list(events) { e ->
+                    mode = mode.on(e)
+                    buildJsonObject {
+                        when (e) {
+                            is BillsEditingEvent.Toggled -> { put("event", "toggled"); put("kind", e.kind.wire) }
+                            is BillsEditingEvent.AddStarted -> { put("event", "addStarted"); put("kind", e.kind.wire); put("eventMonth", e.month.toString()) }
+                            is BillsEditingEvent.SuggestionsShown -> { put("event", "suggestionsShown"); put("eventMonth", e.month.toString()) }
+                            is BillsEditingEvent.HideUndone -> { put("event", "hideUndone"); put("eventMonth", e.month.toString()) }
+                            is BillsEditingEvent.MonthChanged -> { put("event", "monthChanged"); put("eventMonth", e.month.toString()) }
+                            BillsEditingEvent.Locked -> put("event", "locked")
+                            BillsEditingEvent.LeftBills -> put("event", "leftBills")
+                        }
+                        put("month", mode.month.toString()); put("sections", kinds(mode.sections))
+                    }
+                })
+            }
+        })
+        put("editText", buildJsonObject {
+            put("tapACard", BillsText.TAP_A_CARD)
+            BillsEditButton.entries.forEach { put(it.name.lowercase(), BillsText.edit(it)) }
+            BillKind.entries.forEach { kind ->
+                put(kind.wire, buildJsonObject {
+                    put("edit", BillsText.editSpoken(kind, BillsEditButton.Edit)); put("done", BillsText.editSpoken(kind, BillsEditButton.Done))
+                    put("editing", BillsText.editAnnounced(kind, editing = true)); put("finished", BillsText.editAnnounced(kind, editing = false))
+                })
+            }
+        })
+    }
 
     fun build(): JsonObject = buildJsonObject {
         val phone = BillCardDto("phone", "Phone", "bill", 100, paid = true, source = "label", labelId = "l-phone", labelName = "Bill: Phone")
@@ -147,6 +217,7 @@ internal object BillsSetupGolden {
                 put("balanceBefore", e.balanceBefore); put("bills", e.bills); put("withholding", e.withholding); put("left", e.left)
             })
         })
+        editMode()
         put("hints", buildJsonObject {
             BillsHint.entries.forEach { about ->
                 val h = BillsText.hint(about)

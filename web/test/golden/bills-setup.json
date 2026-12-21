@@ -1715,7 +1715,7 @@
     "pages": [
       {
         "title": "Add your bills",
-        "text": "Tap Add on a suggestion, or add your own. The bill's card stays every month until you remove it.",
+        "text": "Add a suggested bill, or one of your own. Its card stays every month until you remove it. Once you have cards, tap Edit next to Bills to add more.",
         "helper": null
       },
       {
@@ -1773,6 +1773,2149 @@
       "left": "$500.00"
     }
   },
+  "sections": [
+    {
+      "row": "B1",
+      "cases": [
+        {
+          "loaded": false,
+          "locked": false,
+          "cards": null,
+          "pending": null,
+          "suggestions": null,
+          "canRestore": null,
+          "editing": false,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": false,
+          "locked": false,
+          "cards": null,
+          "pending": null,
+          "suggestions": null,
+          "canRestore": null,
+          "editing": true,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": false,
+          "locked": true,
+          "cards": null,
+          "pending": null,
+          "suggestions": null,
+          "canRestore": null,
+          "editing": false,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": false,
+          "locked": true,
+          "cards": null,
+          "pending": null,
+          "suggestions": null,
+          "canRestore": null,
+          "editing": true,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        }
+      ]
+    },
+    {
+      "row": "B2",
+      "cases": [
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": false,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": {
+              "addBill": false,
+              "showSuggestions": false
+            },
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": false,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": {
+              "addBill": false,
+              "showSuggestions": false
+            },
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": false,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": {
+              "addBill": false,
+              "showSuggestions": false
+            },
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": false,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": {
+              "addBill": false,
+              "showSuggestions": false
+            },
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": false,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": {
+              "addBill": false,
+              "showSuggestions": false
+            },
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": false,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": {
+              "addBill": false,
+              "showSuggestions": false
+            },
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": false,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": {
+              "addBill": false,
+              "showSuggestions": false
+            },
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": false,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": {
+              "addBill": false,
+              "showSuggestions": false
+            },
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        }
+      ]
+    },
+    {
+      "row": "B3",
+      "cases": [
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": true,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": true,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": true,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": true,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": true,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": true,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": true,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": true,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        }
+      ]
+    },
+    {
+      "row": "B4",
+      "cases": [
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": false,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "button": null,
+            "suggestions": true,
+            "addBill": true,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": false,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "button": null,
+            "suggestions": true,
+            "addBill": true,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": false,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "button": null,
+            "suggestions": true,
+            "addBill": true,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": true
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": false,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "button": null,
+            "suggestions": true,
+            "addBill": true,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": true
+          }
+        }
+      ]
+    },
+    {
+      "row": "B5",
+      "cases": [
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": false,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": {
+              "addBill": true,
+              "showSuggestions": true
+            },
+            "tapACard": false,
+            "hintShowSuggestions": true
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": false,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": {
+              "addBill": true,
+              "showSuggestions": true
+            },
+            "tapACard": false,
+            "hintShowSuggestions": true
+          }
+        }
+      ]
+    },
+    {
+      "row": "B6",
+      "cases": [
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": false,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": {
+              "addBill": true,
+              "showSuggestions": false
+            },
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": false,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "button": null,
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": {
+              "addBill": true,
+              "showSuggestions": false
+            },
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        }
+      ]
+    },
+    {
+      "row": "B7",
+      "cases": [
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "button": "edit",
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": true,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "button": "edit",
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "button": "edit",
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": true
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": true,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "button": "edit",
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": true
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "button": "edit",
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": true,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "button": "edit",
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "button": "edit",
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": true
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": true,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "button": "edit",
+            "suggestions": false,
+            "addBill": false,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": false,
+            "hintShowSuggestions": true
+          }
+        }
+      ]
+    },
+    {
+      "row": "B8",
+      "cases": [
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "button": "done",
+            "suggestions": true,
+            "addBill": true,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": true,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": true,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "button": "done",
+            "suggestions": true,
+            "addBill": true,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": true,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "button": "done",
+            "suggestions": true,
+            "addBill": true,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": true,
+            "hintShowSuggestions": true
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": true,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "button": "done",
+            "suggestions": true,
+            "addBill": true,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": true,
+            "hintShowSuggestions": true
+          }
+        }
+      ]
+    },
+    {
+      "row": "B9",
+      "cases": [
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "button": "done",
+            "suggestions": false,
+            "addBill": true,
+            "showSuggestions": true,
+            "empty": null,
+            "tapACard": true,
+            "hintShowSuggestions": true
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": true,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "button": "done",
+            "suggestions": false,
+            "addBill": true,
+            "showSuggestions": true,
+            "empty": null,
+            "tapACard": true,
+            "hintShowSuggestions": true
+          }
+        }
+      ]
+    },
+    {
+      "row": "B10",
+      "cases": [
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "button": "done",
+            "suggestions": false,
+            "addBill": true,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": true,
+            "hintShowSuggestions": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": true,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "button": "done",
+            "suggestions": false,
+            "addBill": true,
+            "showSuggestions": false,
+            "empty": null,
+            "tapACard": true,
+            "hintShowSuggestions": false
+          }
+        }
+      ]
+    },
+    {
+      "row": "W1",
+      "cases": [
+        {
+          "loaded": false,
+          "locked": false,
+          "cards": null,
+          "pending": null,
+          "suggestions": null,
+          "canRestore": null,
+          "editing": false,
+          "shows": {
+            "shown": false,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": false,
+          "locked": false,
+          "cards": null,
+          "pending": null,
+          "suggestions": null,
+          "canRestore": null,
+          "editing": true,
+          "shows": {
+            "shown": false,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": false,
+          "locked": true,
+          "cards": null,
+          "pending": null,
+          "suggestions": null,
+          "canRestore": null,
+          "editing": false,
+          "shows": {
+            "shown": false,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": false,
+          "locked": true,
+          "cards": null,
+          "pending": null,
+          "suggestions": null,
+          "canRestore": null,
+          "editing": true,
+          "shows": {
+            "shown": false,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        }
+      ]
+    },
+    {
+      "row": "W2",
+      "cases": [
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": false,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "shown": false,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": false,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "shown": false,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": false,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "shown": false,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": false,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "shown": false,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": false,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "shown": false,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": false,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "shown": false,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": false,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "shown": false,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": false,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "shown": false,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        }
+      ]
+    },
+    {
+      "row": "W3",
+      "cases": [
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": true,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": true,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": true,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": true,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": true,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": true,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": true,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": true,
+          "cards": true,
+          "pending": true,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        }
+      ]
+    },
+    {
+      "row": "W4",
+      "cases": [
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": false,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": true,
+            "add": true,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": false,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": true,
+            "add": true,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": false,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": true,
+            "add": true,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": false,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": true,
+            "add": true,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": false,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": true,
+            "add": true,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": false,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": true,
+            "add": true,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": false,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": true,
+            "add": true,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": false,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "shown": true,
+            "button": null,
+            "whatItIs": true,
+            "add": true,
+            "tapACard": false
+          }
+        }
+      ]
+    },
+    {
+      "row": "W5",
+      "cases": [
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "shown": true,
+            "button": "edit",
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": true,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "shown": true,
+            "button": "edit",
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "shown": true,
+            "button": "edit",
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": true,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "shown": true,
+            "button": "edit",
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "shown": true,
+            "button": "edit",
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": true,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": false,
+          "shows": {
+            "shown": true,
+            "button": "edit",
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "shown": true,
+            "button": "edit",
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": true,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": false,
+          "shows": {
+            "shown": true,
+            "button": "edit",
+            "whatItIs": false,
+            "add": false,
+            "tapACard": false
+          }
+        }
+      ]
+    },
+    {
+      "row": "W6",
+      "cases": [
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "shown": true,
+            "button": "done",
+            "whatItIs": false,
+            "add": true,
+            "tapACard": true
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": true,
+          "suggestions": false,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "shown": true,
+            "button": "done",
+            "whatItIs": false,
+            "add": true,
+            "tapACard": true
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": false,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "shown": true,
+            "button": "done",
+            "whatItIs": false,
+            "add": true,
+            "tapACard": true
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": true,
+          "suggestions": false,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "shown": true,
+            "button": "done",
+            "whatItIs": false,
+            "add": true,
+            "tapACard": true
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "shown": true,
+            "button": "done",
+            "whatItIs": false,
+            "add": true,
+            "tapACard": true
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": true,
+          "suggestions": true,
+          "canRestore": false,
+          "editing": true,
+          "shows": {
+            "shown": true,
+            "button": "done",
+            "whatItIs": false,
+            "add": true,
+            "tapACard": true
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": false,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "shown": true,
+            "button": "done",
+            "whatItIs": false,
+            "add": true,
+            "tapACard": true
+          }
+        },
+        {
+          "loaded": true,
+          "locked": false,
+          "cards": true,
+          "pending": true,
+          "suggestions": true,
+          "canRestore": true,
+          "editing": true,
+          "shows": {
+            "shown": true,
+            "button": "done",
+            "whatItIs": false,
+            "add": true,
+            "tapACard": true
+          }
+        }
+      ]
+    }
+  ],
+  "editing": [
+    {
+      "name": "Edit and Done, one section at a time",
+      "month": "2026-12",
+      "steps": [
+        {
+          "event": "toggled",
+          "kind": "bill",
+          "month": "2026-12",
+          "sections": [
+            "bill"
+          ]
+        },
+        {
+          "event": "toggled",
+          "kind": "withholding",
+          "month": "2026-12",
+          "sections": [
+            "bill",
+            "withholding"
+          ]
+        },
+        {
+          "event": "toggled",
+          "kind": "bill",
+          "month": "2026-12",
+          "sections": [
+            "withholding"
+          ]
+        },
+        {
+          "event": "toggled",
+          "kind": "withholding",
+          "month": "2026-12",
+          "sections": []
+        }
+      ]
+    },
+    {
+      "name": "adding keeps a section on until Done",
+      "month": "2026-12",
+      "steps": [
+        {
+          "event": "addStarted",
+          "kind": "bill",
+          "eventMonth": "2026-12",
+          "month": "2026-12",
+          "sections": [
+            "bill"
+          ]
+        },
+        {
+          "event": "addStarted",
+          "kind": "bill",
+          "eventMonth": "2026-12",
+          "month": "2026-12",
+          "sections": [
+            "bill"
+          ]
+        },
+        {
+          "event": "addStarted",
+          "kind": "withholding",
+          "eventMonth": "2026-12",
+          "month": "2026-12",
+          "sections": [
+            "bill",
+            "withholding"
+          ]
+        },
+        {
+          "event": "toggled",
+          "kind": "bill",
+          "month": "2026-12",
+          "sections": [
+            "withholding"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "hide, Done, then Undo",
+      "month": "2026-12",
+      "steps": [
+        {
+          "event": "toggled",
+          "kind": "bill",
+          "month": "2026-12",
+          "sections": [
+            "bill"
+          ]
+        },
+        {
+          "event": "toggled",
+          "kind": "bill",
+          "month": "2026-12",
+          "sections": []
+        },
+        {
+          "event": "hideUndone",
+          "eventMonth": "2026-12",
+          "month": "2026-12",
+          "sections": [
+            "bill"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Undo after a month change does nothing there",
+      "month": "2026-12",
+      "steps": [
+        {
+          "event": "toggled",
+          "kind": "bill",
+          "month": "2026-12",
+          "sections": [
+            "bill"
+          ]
+        },
+        {
+          "event": "monthChanged",
+          "eventMonth": "2027-01",
+          "month": "2027-01",
+          "sections": []
+        },
+        {
+          "event": "hideUndone",
+          "eventMonth": "2026-12",
+          "month": "2027-01",
+          "sections": []
+        },
+        {
+          "event": "monthChanged",
+          "eventMonth": "2026-12",
+          "month": "2026-12",
+          "sections": []
+        },
+        {
+          "event": "hideUndone",
+          "eventMonth": "2026-12",
+          "month": "2026-12",
+          "sections": [
+            "bill"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "events for another month",
+      "month": "2026-12",
+      "steps": [
+        {
+          "event": "addStarted",
+          "kind": "withholding",
+          "eventMonth": "2027-01",
+          "month": "2026-12",
+          "sections": []
+        },
+        {
+          "event": "suggestionsShown",
+          "eventMonth": "2027-01",
+          "month": "2026-12",
+          "sections": []
+        },
+        {
+          "event": "suggestionsShown",
+          "eventMonth": "2026-12",
+          "month": "2026-12",
+          "sections": [
+            "bill"
+          ]
+        },
+        {
+          "event": "monthChanged",
+          "eventMonth": "2026-12",
+          "month": "2026-12",
+          "sections": [
+            "bill"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "locking ends both",
+      "month": "2026-12",
+      "steps": [
+        {
+          "event": "toggled",
+          "kind": "withholding",
+          "month": "2026-12",
+          "sections": [
+            "withholding"
+          ]
+        },
+        {
+          "event": "toggled",
+          "kind": "bill",
+          "month": "2026-12",
+          "sections": [
+            "bill",
+            "withholding"
+          ]
+        },
+        {
+          "event": "locked",
+          "month": "2026-12",
+          "sections": []
+        }
+      ]
+    },
+    {
+      "name": "leaving Bills ends both",
+      "month": "2026-12",
+      "steps": [
+        {
+          "event": "toggled",
+          "kind": "withholding",
+          "month": "2026-12",
+          "sections": [
+            "withholding"
+          ]
+        },
+        {
+          "event": "toggled",
+          "kind": "bill",
+          "month": "2026-12",
+          "sections": [
+            "bill",
+            "withholding"
+          ]
+        },
+        {
+          "event": "leftBills",
+          "month": "2026-12",
+          "sections": []
+        }
+      ]
+    }
+  ],
+  "editText": {
+    "tapACard": "Tap a card to rename or remove it.",
+    "edit": "Edit",
+    "done": "Done",
+    "bill": {
+      "edit": "Edit bills",
+      "done": "Done editing bills",
+      "editing": "Editing bills",
+      "finished": "Finished editing bills"
+    },
+    "withholding": {
+      "edit": "Edit withholding",
+      "done": "Done editing withholding",
+      "editing": "Editing withholding",
+      "finished": "Finished editing withholding"
+    }
+  },
   "hints": {
     "cards": {
       "title": "Bill cards",
@@ -1780,6 +3923,7 @@
         "A card shows one bill's amount for the month. It stays every month until you remove it.",
         "When transactions with the card's label post, the card shows their total and a check.",
         "Until then, you can type what you're paying. The posted amount replaces it.",
+        "Tap Edit to add a bill or see suggestions.",
         "Tap a card to see its last 12 months, or to rename or remove it.",
         "If you add a removed bill again, pick its old label to keep its chart."
       ]
@@ -1789,7 +3933,8 @@
       "paragraphs": [
         "Money you set aside from this account for later in the month, like a mortgage or a minimum balance.",
         "You type each amount. Next month starts from the same amounts until you change them.",
-        "Labels and transactions never change withholding."
+        "Labels and transactions never change withholding.",
+        "Tap Edit to add more. Tap a card to change its amount, or to rename or remove it."
       ]
     },
     "balance": {

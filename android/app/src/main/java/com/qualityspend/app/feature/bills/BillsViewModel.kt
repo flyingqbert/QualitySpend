@@ -8,6 +8,8 @@ import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.display.BILL_LABEL_MAX
 import com.qualityspend.shared.display.BalanceInput
+import com.qualityspend.shared.display.BillsEditing
+import com.qualityspend.shared.display.BillsEditingEvent
 import com.qualityspend.shared.display.BillsText
 import com.qualityspend.shared.display.balanceInput
 import com.qualityspend.shared.display.billAmountInput
@@ -53,6 +55,9 @@ class BillsViewModel(
     private val adds = mutableMapOf<String, Deferred<ApiResult<AddedBillCard>>>()
     private var chart: Job? = null
 
+    /** Undo of × or Hide all: [month] is the one they were hidden in. */
+    private data class HideUndo(val month: YearMonth, val hidden: HiddenBillSuggestions)
+
     val state: StateFlow<BillsUiState> = combine(
         month.filterNotNull().flatMapLatest { bills.month(it) },
         labels.labels,
@@ -71,14 +76,19 @@ class BillsViewModel(
     fun setMonth(m: YearMonth) {
         if (month.value == m) return
         month.value = m
-        local.update { it.copy(sheet = null, over = null, balanceDraft = null, balanceError = false) }
+        local.update {
+            it.copy(
+                sheet = null, over = null, balanceDraft = null, balanceError = false, revealCard = null, focus = null,
+                editing = it.editing?.on(BillsEditingEvent.MonthChanged(m)) ?: BillsEditing(m),
+            )
+        }
         viewModelScope.launch { bills.refresh(m) }
     }
 
     fun onAction(action: BillsAction) {
         when (action) {
             is BillsAction.Open -> card(action.typeId)?.let(::open)
-            BillsAction.DismissSheet -> local.update { it.copy(sheet = null, over = null) }
+            BillsAction.DismissSheet -> local.update { it.closed() }
             BillsAction.DismissOver -> local.update { l ->
                 val toPicker = (l.over as? BillsOver.NewLabel)?.fromPicker == true
                 l.copy(over = if (toPicker) BillsOver.LabelPicker else null)
@@ -92,9 +102,19 @@ class BillsViewModel(
             is BillsAction.HideSuggestion -> hide(action.key)
             BillsAction.HideAllSuggestions -> hide(null)
             BillsAction.ShowSuggestions -> {
-                local.update { it.copy(over = null) }
-                viewModelScope.launch { bills.restoreSuggestions(null).orSay() }
+                val m = month.value ?: return
+                local.update { it.copy(over = null, focus = BillsFocus.Suggested).editing(BillsEditingEvent.SuggestionsShown(m)) }
+                viewModelScope.launch {
+                    if (bills.restoreSuggestions(null).orSay() == null) local.update { if (it.focus == BillsFocus.Suggested) it.copy(focus = null) else it }
+                }
             }
+
+            is BillsAction.ToggleEditing -> local.update { it.editing(BillsEditingEvent.Toggled(action.kind)) }
+            BillsAction.LeftBills -> local.update { it.copy(revealCard = null, focus = null).editing(BillsEditingEvent.LeftBills) }
+            is BillsAction.CardRevealed -> local.update { l ->
+                if (l.revealCard?.let { l.pendingIds[it] ?: it } == action.key) l.copy(revealCard = null) else l
+            }
+            BillsAction.FocusMoved -> local.update { it.copy(focus = null) }
 
             is BillsAction.OpenAdd -> month.value?.let { m -> over(BillsOver.Add(action.kind, m)) }
             is BillsAction.EditAddName -> over<BillsOver.Add> { it.copy(name = action.text, nameError = null) }
@@ -129,7 +149,11 @@ class BillsViewModel(
             is BillsAction.EditBalance -> local.update { it.copy(balanceDraft = action.text, balanceError = false) }
             BillsAction.SaveBalance -> saveBalance()
             BillsAction.ToggleLock -> month.value?.let { m ->
-                local.update { l -> l.copy(unlocked = if (m in l.unlocked) l.unlocked - m else l.unlocked + m, balanceDraft = null, balanceError = false) }
+                local.update { l ->
+                    val lock = m in l.unlocked
+                    l.copy(unlocked = if (lock) l.unlocked - m else l.unlocked + m, balanceDraft = null, balanceError = false)
+                        .let { if (lock) it.editing(BillsEditingEvent.Locked) else it }
+                }
             }
         }
     }
@@ -144,7 +168,13 @@ class BillsViewModel(
         l.copy(sheet = change(s))
     }
 
-    private fun over(o: BillsOver) = local.update { it.copy(over = o) }
+    private fun over(o: BillsOver) = local.update { it.copy(over = o, focus = null) }
+
+    private fun BillsLocal.editing(event: BillsEditingEvent) = copy(editing = editing?.on(event))
+
+    /** Without its sheets. If an add opened the sheet and its card is on the page, the page goes to the card. */
+    private fun BillsLocal.closed() =
+        copy(sheet = null, over = null, revealCard = sheet?.takeIf { it.byAdd }?.typeId?.takeIf { card(it) != null } ?: revealCard)
 
     private inline fun <reified T : BillsOver> over(crossinline change: (T) -> BillsOver?) =
         local.update { l -> (l.over as? T)?.let { l.copy(over = change(it)) } ?: l }
@@ -170,6 +200,8 @@ class BillsViewModel(
         val name = bills.month(m).value.value?.suggestions?.firstOrNull { it.key == key }?.name ?: return
         val new = bills.newCard(m, BillKind.Bill, name, suggestionKey = key)
         val pending = BillCard(new.pendingId, name, BillKind.Bill, amount = null, payee = null, paid = false, fromLabel = false, labelId = null, labelName = null)
+        // Before the card is listed, so the tools don't go away meanwhile.
+        local.update { it.editing(BillsEditingEvent.AddStarted(BillKind.Bill, m)) }
         openSetup(pending, m, BillAddResult.New)
         viewModelScope.launch { labels.refresh() }
         val add = viewModelScope.async {
@@ -177,8 +209,14 @@ class BillsViewModel(
                 when (r) {
                     is ApiResult.Ok -> added(new.pendingId, r.value)
                     is ApiResult.Err -> {
+                        val closed = local.value.sheet?.typeId != new.pendingId
                         sheet(new.pendingId) { null }
                         if (local.value.sheet == null) local.update { if (it.over.isAboutCard) it.copy(over = null) else it }
+                        // The card goes. If it had been shown, TalkBack was on it.
+                        local.update { l ->
+                            val back = closed && month.value == m && l.sheet == null && l.over == null
+                            l.copy(revealCard = l.revealCard.takeIf { it != new.pendingId }, focus = if (back) BillsFocus.Suggestion(key) else l.focus)
+                        }
                         sayFailed(r.error)
                     }
                 }
@@ -190,14 +228,15 @@ class BillsViewModel(
     private val BillsOver?.isLabelSheet get() = this == BillsOver.LabelPicker || this is BillsOver.NewLabel
     private val BillsOver?.isAboutCard get() = isLabelSheet || this is BillsOver.Rename
 
-    /** The open sheet of the [pendingId] card goes on with the saved one. */
+    /** The [pendingId] card is saved: it keeps its place, and its open sheet goes on with the saved one. */
     private fun added(pendingId: String, a: AddedBillCard) {
+        local.update { l -> l.copy(pendingIds = l.pendingIds + (a.typeId to pendingId), revealCard = if (l.revealCard == pendingId) a.typeId else l.revealCard) }
         val saved = a.month.cards.firstOrNull { it.typeId == a.typeId } ?: return
         val s = local.value.sheet?.takeIf { it.typeId == pendingId } ?: return
         local.update { l -> l.copy(over = (l.over as? BillsOver.Rename)?.takeIf { it.typeId == pendingId }?.copy(typeId = a.typeId) ?: l.over) }
         when {
             // An old import that still has its label has nothing to set up.
-            s.setup != null && s.labelSave == null && saved.labelId != null -> open(saved)
+            s.setup != null && s.labelSave == null && saved.labelId != null -> open(saved, byAdd = true)
             else -> {
                 sheet(pendingId) { it.copy(card = saved, setup = it.setup?.let { a.result }) }
                 if (s.setup == null) loadChart(a.typeId)
@@ -206,7 +245,7 @@ class BillsViewModel(
     }
 
     private fun openSetup(card: BillCard, m: YearMonth, result: BillAddResult) =
-        local.update { it.copy(sheet = BillSheetState(card, m, setup = result, loading = false), over = null) }
+        local.update { it.copy(sheet = BillSheetState(card, m, setup = result, loading = false), over = null, focus = null) }
 
     private fun saveAdd() {
         val form = (local.value.over as? BillsOver.Add)?.takeIf { !it.saving } ?: return
@@ -218,16 +257,18 @@ class BillsViewModel(
             return over<BillsOver.Add> { it.copy(nameError = if (name == null) FieldProblem.BadName else null, amountError = amountError) }
         }
         over<BillsOver.Add> { it.copy(saving = true) }
+        local.update { it.editing(BillsEditingEvent.AddStarted(form.kind, form.month)) }
         viewModelScope.launch {
             val r = bills.add(bills.newCard(form.month, form.kind, name, amount))
             // Closed, or another month, meanwhile: the card is just there.
             val open = (local.value.over as? BillsOver.Add)?.let { it.saving && it.kind == form.kind && it.month == form.month } == true
             when (r) {
                 is ApiResult.Ok -> if (open) {
-                    local.update { it.copy(over = null) }
                     val saved = r.value.month.cards.firstOrNull { it.typeId == r.value.typeId }
+                    // Withholding has nothing to set up: its form closes with the card on the page.
+                    local.update { it.copy(over = null, revealCard = if (withholding && saved != null) saved.typeId else it.revealCard) }
                     if (!withholding && saved != null) {
-                        if (saved.labelId != null) open(saved) else openSetup(saved, form.month, r.value.result)
+                        if (saved.labelId != null) open(saved, byAdd = true) else openSetup(saved, form.month, r.value.result)
                         labels.refresh()
                     }
                 }
@@ -253,13 +294,14 @@ class BillsViewModel(
         val m = month.value ?: return
         val shown = bills.month(m).value.value?.suggestions.orEmpty()
         if (shown.none { key == null || it.key == key }) return
-        viewModelScope.launch { bills.hideSuggestions(m, key).orSay()?.let { say(BillsText.suggestionsHidden(it), undo = it) } }
+        viewModelScope.launch { bills.hideSuggestions(m, key).orSay()?.let { say(BillsText.suggestionsHidden(it), undo = HideUndo(m, it)) } }
     }
 
     private fun undo(token: Any) {
+        if (token is HideUndo) local.update { it.editing(BillsEditingEvent.HideUndone(token.month)) }
         viewModelScope.launch {
             when (token) {
-                is HiddenBillSuggestions -> bills.restoreSuggestions(token).orSay()
+                is HideUndo -> bills.restoreSuggestions(token.hidden).orSay()
                 is BillRemoval -> bills.undoRemove(token).orSay()
             }
         }
@@ -267,9 +309,10 @@ class BillsViewModel(
 
     // ---------- The open card
 
-    private fun open(card: BillCard) {
+    /** [byAdd]: an old import that was just added again, and still has its label. */
+    private fun open(card: BillCard, byAdd: Boolean = false) {
         val m = month.value ?: return
-        local.update { it.copy(sheet = BillSheetState(card, m), over = null) }
+        local.update { it.copy(sheet = BillSheetState(card, m, byAdd = byAdd), over = null, focus = null) }
         // Just added, no answer yet: its chart loads once it's saved.
         if (!card.pending) loadChart(card.typeId)
     }
@@ -306,7 +349,10 @@ class BillsViewModel(
             local.value.sheet?.takeIf { it.typeId == id }?.let { open ->
                 // As it's open now: the card may have been opened again meanwhile, maybe in another month.
                 val done = open.setup != null
-                local.update { l -> l.copy(sheet = if (done) null else l.sheet?.copy(labelSave = null), over = l.over?.takeUnless { it.isLabelSheet }) }
+                local.update { l ->
+                    val over = l.over?.takeUnless { it.isLabelSheet }
+                    if (done) l.closed().copy(over = over) else l.copy(sheet = l.sheet?.copy(labelSave = null), over = over)
+                }
                 if (!done) loadChart(id)
             }
             BillsText.labelSaved(saved, justAdded = s.setup != null, created = how == LabelSave.Creating)?.let { say(it) }
@@ -355,7 +401,7 @@ class BillsViewModel(
         sheet { it.copy(saving = true) }
         viewModelScope.launch {
             val saved = bills.setAmount(s.typeId, m, amount).orSay()
-            sheet(s.typeId) { if (saved != null) null else it.copy(saving = false) }
+            if (saved != null) amountSaved(s.typeId) else sheet(s.typeId) { it.copy(saving = false) }
         }
     }
 
@@ -366,9 +412,11 @@ class BillsViewModel(
         sheet { it.copy(removing = true) }
         viewModelScope.launch {
             val saved = bills.removeAmount(s.typeId, m).orSay()
-            sheet(s.typeId) { if (saved != null) null else it.copy(removing = false) }
+            if (saved != null) amountSaved(s.typeId) else sheet(s.typeId) { it.copy(removing = false) }
         }
     }
+
+    private fun amountSaved(typeId: String) = local.update { l -> if (l.sheet?.typeId == typeId) l.closed().copy(over = l.over) else l }
 
     /** Saves "Balance before" (blank clears it). Unchanged text saves nothing. */
     private fun saveBalance() {
