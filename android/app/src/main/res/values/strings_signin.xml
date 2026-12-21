@@ -8,7 +8,9 @@
     <string name="signin_google">Continue with Google</string>
     <string name="signin_email">Continue with email</string>
     <string name="signin_same_account">Same account on phone and web</string>
-    <string name="signin_terms">By continuing you agree to the Terms and Privacy Policy.</string>
+    <string name="signin_terms">By continuing you agree to the Terms of Use and Privacy Policy.</string>
+    <string name="signin_terms_link">Terms of Use</string>
+    <string name="signin_privacy_link">Privacy Policy</string>
     <string name="signin_dev">Continue as dev user</string>
     <string name="signin_check_email">Check your email</string>
     <string name="signin_email_intro">We\'ll email you a sign-in link. No password needed.</string>

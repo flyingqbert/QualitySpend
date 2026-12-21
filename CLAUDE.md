@@ -107,7 +107,7 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
 ## Open items
 - Distribution (decided 2026-12-18): family only, via TestFlight internal testers and Play internal testing; no public listing. Steps: `TODO.md`.
 - Terms and Privacy: hosted at `/terms/` and `/privacy/` from `web/src/content/legal/*.md` (edit there, then deploy web);
-  a lawyer's read is pending, and `Legal.kt`/`legal.ts` still hold null, so the apps hide "By continuing you agree".
+  Sign in links both (`Legal.kt`, `legal.ts`); a lawyer's read is pending.
 - Design polish not yet done: empty "Signed-in devices" row.
 - iOS app: I0–I6 built (every Android screen, including the Spent card's graph; one I5 check is open: a real join link, after G1, see the status in `ios/PLAN.md`); I7a done (privacy manifest, `ios/dev/upload.sh` written, not run); next is I7b (`ios/PLAN.md` §7), waiting on the Apple team (Individual → Channel Q LLC conversion pending). Steps that
   lock the app to an Apple team (gates G1–G4, `ios/PLAN.md` §7a) each need Matt's explicit "Are you sure?" yes.

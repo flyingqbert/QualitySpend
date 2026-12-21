@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.autofill.ContentType
@@ -160,7 +161,9 @@ private fun ColumnScope.SignInButtons(
         Icon(QsIcons.Devices, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
         Text(stringResource(R.string.signin_same_account), style = QsTheme.type.label, color = c.ink)
     }
-    if (com.qualityspend.shared.core.Legal.showAgreement) {
+    val legal = com.qualityspend.shared.core.Legal
+    if (legal.showAgreement) {
+        val uris = LocalUriHandler.current
         Text(
             stringResource(R.string.signin_terms),
             style = QsTheme.type.caption,
@@ -168,6 +171,11 @@ private fun ColumnScope.SignInButtons(
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
         )
+        // Two links of their own (not spans in the sentence), so each gets a 48dp target and a TalkBack stop.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            QsTextButton(stringResource(R.string.signin_terms_link), { legal.termsUrl?.let(uris::openUri) })
+            QsTextButton(stringResource(R.string.signin_privacy_link), { legal.privacyUrl?.let(uris::openUri) })
+        }
     }
     if (state.showDevOption) {
         QsTextButton(

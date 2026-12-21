@@ -30,6 +30,13 @@ beforeEach(() => {
 });
 
 describe("IdentitySignIn", () => {
+  it("says what continuing agrees to and links the Terms of Use and Privacy Policy", async () => {
+    await setup();
+    expect(screen.getByText("By continuing you agree to the Terms of Use and Privacy Policy.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Terms of Use" })).toHaveAttribute("href", "/terms/");
+    expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy/");
+  });
+
   it("offers Apple, Google and email, and signs in with the one clicked", async () => {
     const fake = await setup();
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Continue with Apple", "Continue with Google", "Continue with email"]);

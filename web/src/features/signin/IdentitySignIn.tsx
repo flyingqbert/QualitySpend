@@ -1,6 +1,6 @@
 "use client";
 
-import { showAgreement } from "./legal";
+import { LEGAL, showAgreement } from "./legal";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -140,7 +140,15 @@ export function IdentitySignIn({ identity }: { identity: Identity }) {
         <Icon name="Devices" size={18} className={styles.sameIcon} />
         {SIGN_IN.sameAccount}
       </p>
-      {showAgreement() ? <p className={styles.terms}>{SIGN_IN.terms}</p> : null}
+      {showAgreement() ? (
+        <>
+          <p className={styles.terms}>{SIGN_IN.terms}</p>
+          <p className={styles.legalLinks}>
+            <a href={LEGAL.termsUrl ?? undefined} className={styles.legalLink}>{SIGN_IN.termsLink}</a>
+            <a href={LEGAL.privacyUrl ?? undefined} className={styles.legalLink}>{SIGN_IN.privacyLink}</a>
+          </p>
+        </>
+      ) : null}
       <EmailSheet identity={identity} open={emailOpen} onOpenChange={setEmailOpen} />
     </Card>
   );

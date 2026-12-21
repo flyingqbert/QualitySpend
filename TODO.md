@@ -32,5 +32,5 @@ Play internal testing. Sign-up stays invite-only.
 - **Terms and Privacy.** Live at https://qualityspend.web.app/terms/ and /privacy/ (2026-12-21; source
   `web/src/content/legal/*.md`: edit, bump "Last updated", `./deploy/deploy-web.sh`). Every blank is filled (Channel Q
   LLC, Minnesota law, support@channelqdevelopment.com); families, bills, goals, retirement, 529 and notifications are
-  covered. Still to do: a lawyer's read; then set `Legal.kt` and `web/.../signin/legal.ts` to show "By continuing you
-  agree". (Apple/Google logos: done.)
+  covered. Sign in shows "By continuing you agree" with links to both on every app
+  (2026-12-21; Android and iOS need a new build). Still to do: a lawyer's read. (Apple/Google logos: done.)

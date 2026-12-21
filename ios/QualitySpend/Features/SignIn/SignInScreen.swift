@@ -32,6 +32,11 @@ struct SignInRoute: View {
 struct SignInScreen: View {
     let state: SignInUiState
     let onAction: (SignInAction) -> Void
+    @Environment(\.openURL) private var openURL
+
+    private func open(_ link: String?) {
+        if let link, let url = URL(string: link) { openURL(url) }
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -94,6 +99,12 @@ struct SignInScreen: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .padding(.top, QsSpacing.l)
+                // Two links of their own (not spans in the sentence): each gets a 44pt target and a VoiceOver stop.
+                HStack(spacing: 0) {
+                    QsTextButton(text: Strings.termsLink) { open(Legal.shared.termsUrl) }.fixedSize()
+                    QsTextButton(text: Strings.privacyLink) { open(Legal.shared.privacyUrl) }.fixedSize()
+                }
+                .frame(maxWidth: .infinity)
             }
             if state.showDevOption {
                 QsTextButton(text: Strings.dev) { onAction(.openDev) }
@@ -173,7 +184,9 @@ private enum Strings {
     static let google = String(localized: "signin.google", defaultValue: "Continue with Google")
     static let email = String(localized: "signin.email", defaultValue: "Continue with email")
     static let sameAccount = String(localized: "signin.same_account", defaultValue: "Same account on phone and web")
-    static let terms = String(localized: "signin.terms", defaultValue: "By continuing you agree to the Terms and Privacy Policy.")
+    static let terms = String(localized: "signin.terms", defaultValue: "By continuing you agree to the Terms of Use and Privacy Policy.")
+    static let termsLink = String(localized: "signin.termsLink", defaultValue: "Terms of Use")
+    static let privacyLink = String(localized: "signin.privacyLink", defaultValue: "Privacy Policy")
     static let dev = String(localized: "signin.dev", defaultValue: "Continue as dev user")
     static let checkEmail = String(localized: "signin.check_email", defaultValue: "Check your email")
     static let emailIntro = String(localized: "signin.email_intro", defaultValue: "We'll email you a sign-in link. No password needed.")
