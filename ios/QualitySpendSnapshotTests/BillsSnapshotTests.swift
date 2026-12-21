@@ -127,11 +127,37 @@ final class BillsSnapshotTests: XCTestCase {
         b.view = .bills
         b.monthTitle = "December 2026"
         b.loading = false
-        snap(BudgetsContentView(state: b, actions: .init(), bills: AnyView(BillsContentView(state: s, actions: .init()))), named: "bills_first_visit")
+        snap(BudgetsContentView(state: b, actions: .init(), bills: { _ in AnyView(BillsContentView(state: s, actions: .init())) }), named: "bills_first_visit")
     }
     func testFirstVisitWhole() async throws { content("bills_first_visit_whole", try await firstVisit().state()) }
     func testSomeAdded() async throws { content("bills_some_added", try await someAdded().state()) }
     func testImportedWhole() async throws { content("bills_whole", try await imported().state(november)) }
+
+    private func editing(_ m: Kotlinx_datetimeYearMonth, _ kind: BillKind) -> BillsLocal {
+        BillsLocal(editing: BillsEditing(month: m, sections: [kind]))
+    }
+
+    /// Tools between the header and the cards.
+    func testEditing() async throws { content("bills_editing", try await someAdded().state(local: editing(december, .bill))) }
+    func testEditingWithholding() async throws {
+        content("bills_editing_withholding", try await imported().state(november, local: editing(november, .withholding)))
+    }
+    /// Every suggestion hidden: Show suggestions, also right after Hide all.
+    func testEditingAllHidden() async throws {
+        let h = Household(server([bill("Phone", 0), bill("Gas", 1)], plainLabels, hidden: FakeBillsServer.companion.SUGGESTION_KEYS), plainLabels)
+        content("bills_editing_all_hidden", try await h.state(local: editing(december, .bill)))
+    }
+    /// 360pt wide, with long totals beside both words.
+    func testEditingSmallPhone() async throws {
+        func typed(_ id: String, _ cents: Int64) -> FakeBillEntry { FakeBillEntry(typeId: id, month: december, cents: cents, payee: nil, typed: true, paid: false) }
+        let house = FakeBillCard(id: "House", name: "House", kind: .withholding, position: 2, labelId: nil, labelFrom: nil, start: december, end: nil)
+        let h = Household(
+            server([bill("Mortgage", 0), bill("Electricity", 1), house], plainLabels, entries: [typed("Mortgage", 1_234_567), typed("House", 1_098_765)]),
+            plainLabels
+        )
+        let s = try await h.state(local: editing(december, .bill))
+        snap(BillsContentView(state: s, actions: .init()).padding(QsSpacing.l).frame(width: 360), named: "bills_editing_small", fullScreen: false)
+    }
 
     func testNineAndSuggestions() async throws {
         let names = ["Phone", "Electricity", "Gas", "HOA", "Lawn care", "Gym", "Streaming", "Storage unit", "Daycare"]

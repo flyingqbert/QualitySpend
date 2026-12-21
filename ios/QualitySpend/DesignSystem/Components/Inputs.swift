@@ -22,6 +22,9 @@ struct QsTextField: View {
     /// Rewrites the text on every edit ("kbsf3" → "KBSF-3"). A SwiftUI TextField drops keystrokes when its text is
     /// rewritten mid-edit, so a formatted field is a UITextField that formats before the edit lands.
     var format: ((String) -> String)? = nil
+    /// Off: `format` only limits a name or a number, so typing is as in a plain field (words capitalized, autocorrect, the
+    /// cursor stays put) until it changes something. On: a code, in capitals, cursor at the end.
+    var formatsCode = true
     /// The field gained or lost focus (a field that saves on blur).
     var onFocusChange: (Bool) -> Void = { _ in }
 
@@ -36,7 +39,7 @@ struct QsTextField: View {
                 if let prefix { Text(prefix).qsStyle(QsType.body).foregroundStyle(QsColors.muted).accessibilityHidden(true) }
                 if let format {
                     FormattingTextField(
-                        text: $text, focused: $editing, placeholder: placeholder, format: format, keyboard: keyboard,
+                        text: $text, focused: $editing, placeholder: placeholder, format: format, code: formatsCode, keyboard: keyboard,
                         onSubmit: onSubmit
                     )
                     .frame(minHeight: QsSpacing.touchTarget)
@@ -121,13 +124,14 @@ struct QsSelectField: View {
     }
 }
 
-/// QsTextField's formatted mode: a UITextField that applies `format` inside the edit, caret at the end. Codes only
-/// (no autocorrect, all caps), Inter 15 scaled with Dynamic Type.
+/// QsTextField's formatted mode: a UITextField that applies `format` inside the edit, Inter 15 scaled with Dynamic Type.
+/// `code`: all caps, no autocorrect, caret at the end.
 private struct FormattingTextField: UIViewRepresentable {
     @Binding var text: String
     @Binding var focused: Bool
     let placeholder: String
     let format: (String) -> String
+    let code: Bool
     let keyboard: UIKeyboardType
     let onSubmit: () -> Void
 
@@ -139,9 +143,13 @@ private struct FormattingTextField: UIViewRepresentable {
         field.textColor = UIColor(QsColors.ink)
         field.attributedPlaceholder = NSAttributedString(string: placeholder, attributes: [.foregroundColor: UIColor(QsColors.muted)])
         field.keyboardType = keyboard
-        field.autocapitalizationType = .allCharacters
-        field.autocorrectionType = .no
-        field.spellCheckingType = .no
+        field.autocapitalizationType = code ? .allCharacters : .words
+        if code {
+            field.autocorrectionType = .no
+            field.spellCheckingType = .no
+        } else {
+            field.addTarget(context.coordinator, action: #selector(Coordinator.changed), for: .editingChanged)
+        }
         field.returnKeyType = .done
         field.delegate = context.coordinator
         field.setContentHuggingPriority(.defaultLow, for: .horizontal)
@@ -166,7 +174,14 @@ private struct FormattingTextField: UIViewRepresentable {
         func textField(_ field: UITextField, shouldChangeCharactersIn range: NSRange, replacementString string: String) -> Bool {
             let current = field.text ?? ""
             guard let r = Range(range, in: current) else { return false }
-            var next = parent.format(current.replacingCharacters(in: r, with: string))
+            let edited = current.replacingCharacters(in: r, with: string)
+            var next = parent.format(edited)
+            if !parent.code {
+                // UIKit makes an edit that needs no change, or is still being composed (`changed` follows).
+                if next == edited || field.markedTextRange != nil { return true }
+                put(next, in: field, caret: range.location + string.utf16.count)
+                return false
+            }
             // Deleting just the dash would put it straight back: delete the character before it too.
             if string.isEmpty, next == current, range.location > 0 {
                 let shorter = String(current.prefix(max(0, range.location - 1)))
@@ -179,10 +194,29 @@ private struct FormattingTextField: UIViewRepresentable {
             return false
         }
 
+        @objc func changed(_ field: UITextField) {
+            let text = field.text ?? ""
+            let next = parent.format(text)
+            if next == text || field.markedTextRange != nil {
+                parent.text = text
+            } else {
+                put(next, in: field, caret: field.offset(from: field.beginningOfDocument, to: field.selectedTextRange?.end ?? field.endOfDocument))
+            }
+        }
+
+        private func put(_ text: String, in field: UITextField, caret: Int) {
+            field.text = text
+            if let at = field.position(from: field.beginningOfDocument, offset: min(caret, text.utf16.count)) {
+                field.selectedTextRange = field.textRange(from: at, to: at)
+            }
+            parent.text = text
+        }
+
         func textFieldDidBeginEditing(_ field: UITextField) { if !parent.focused { parent.focused = true } }
         func textFieldDidEndEditing(_ field: UITextField) { if parent.focused { parent.focused = false } }
 
         func textFieldShouldReturn(_ field: UITextField) -> Bool {
+            if !parent.code { field.resignFirstResponder() }
             parent.onSubmit()
             return true
         }

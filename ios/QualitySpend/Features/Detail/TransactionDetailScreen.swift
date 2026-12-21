@@ -303,15 +303,18 @@ struct NewLabelSheet: View {
     @Binding var text: String
     var saving = false
     var savingText: String? = nil
+    var maxLength: Int? = nil
     var presented = true
     let onSave: () -> Void
     let onClose: () -> Void
 
     var body: some View {
         let content = QsSheetContent(title: "New label", onClose: onClose) {
-            QsTextField(label: "Label name", text: $text, placeholder: "e.g. Reimbursable", autocapitalization: .words) {
-                if !text.trimmingCharacters(in: .whitespaces).isEmpty { onSave() }
-            }
+            QsTextField(
+                label: "Label name", text: $text, placeholder: "e.g. Reimbursable", autocapitalization: .words,
+                onSubmit: { if !text.trimmingCharacters(in: .whitespaces).isEmpty { onSave() } },
+                format: maxLength.map { max in { String($0.prefix(max)) } }, formatsCode: false
+            )
         } footer: {
             QsPrimaryButton(text: "Add label", loading: saving, loadingText: savingText, action: onSave)
                 .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)

@@ -13,6 +13,8 @@ struct BillSheetState {
     let month: Kotlinx_datetimeYearMonth
     /// Set right after Add: whether the card is new or an old one is back.
     var setup: BillAddResult? = nil
+    /// An add opened this sheet: closing it shows its card on the page.
+    var byAdd: Bool
     var history: BillHistory? = nil
     var loading = true
     var error: String? = nil
@@ -27,10 +29,11 @@ struct BillSheetState {
     /// A locked past month: the amount can't be changed here (the chart still shows).
     var locked = false
 
-    init(card: BillCard, month: Kotlinx_datetimeYearMonth, setup: BillAddResult? = nil, loading: Bool = true, labelSave: LabelSave? = nil) {
+    init(card: BillCard, month: Kotlinx_datetimeYearMonth, setup: BillAddResult? = nil, byAdd: Bool = false, loading: Bool = true, labelSave: LabelSave? = nil) {
         self.card = card
         self.month = month
         self.setup = setup
+        self.byAdd = byAdd || setup != nil
         self.loading = loading
         self.labelSave = labelSave
         amountText = card.amountInputText
@@ -137,16 +140,29 @@ enum BillsOver {
     var isGuide: Bool { if case .guide = self { true } else { false } }
 }
 
+/// Where VoiceOver goes next, once (Android `BillsFocus`).
+enum BillsFocusRequest: Equatable {
+    /// The "Suggested" heading, when it shows: after Show suggestions.
+    case suggested
+    /// A suggestion that's back because its add failed after its sheet closed; "Add a bill" if it isn't there.
+    case suggestion(String)
+}
+
 /// Budgets › Bills' state (Android `BillsUiState`).
 struct BillsUiState {
     var loading = true
     var error: String?
     var content: BillsContent?
     var suggestions: [BillSuggestion] = []
-    /// "Show suggestions" has something to bring back.
-    var canShowSuggestions = false
-    /// "Add a bill" and "Add withholding" (not in a locked month).
-    var canAdd = false
+    /// What each section shows: buttons, tools, empty states (shared `billsSections`).
+    var sections = BillsEditingKt.billsSections(month: nil, locked: false, editing: nil)
+    /// The `cardKey` of a card just added: the page scrolls to it once.
+    var revealCard: String?
+    var focus: BillsFocusRequest?
+    /// See `BillsLocal.pendingIds`.
+    var pendingIds: [String: String] = [:]
+    /// Bills' sheet is on screen, or still closing.
+    var sheetUp = false
     /// "No bills in October 2026": a past month's empty title; nil for this month and later ones.
     var emptyPastTitle: String?
     var sheet: BillSheetState?
@@ -166,13 +182,15 @@ struct BillsUiState {
 
     var bills: [BillCardModel] { content?.bills ?? [] }
     var withholding: [BillCardModel] { content?.withholding ?? [] }
+    /// The card's place on the page: the same before and after its add is saved.
+    func cardKey(_ typeId: String) -> String { pendingIds[typeId] ?? typeId }
     /// Bills' one sheet has something to show.
     var sheetOpen: Bool { sheet != nil || over != nil || guideDue }
     /// The walkthrough is what that sheet shows.
     var showsGuide: Bool { over?.isGuide ?? (sheet == nil && guideDue) }
 }
 
-/// What's only on this screen: the open sheets, what's typed, the unlocked months.
+/// What's only on this screen: the open sheets, what's typed, the unlocked months, the sections being edited.
 struct BillsLocal {
     var sheet: BillSheetState?
     var over: BillsOver?
@@ -181,6 +199,17 @@ struct BillsLocal {
     var balanceError = false
     /// Past months unlocked by hand (they lock again next time Bills opens).
     var unlocked: [Kotlinx_datetimeYearMonth] = []
+    /// Nil until there's a month.
+    var editing: BillsEditing?
+    /// The `cardKey` of a card just added, to show when its sheet has closed; cleared once used, on a month change and on leaving.
+    var revealCard: String?
+    var focus: BillsFocusRequest?
+    /// Saved cards added here from a suggestion → the pending id they had, so a card keeps its place on the page.
+    var pendingIds: [String: String] = [:]
+
+    func cardKey(_ typeId: String) -> String { pendingIds[typeId] ?? typeId }
+
+    mutating func edit(_ event: BillsEditingEvent) { editing = editing?.on(event: event) }
 }
 
 /// Pure mapper (Android `billsUiState`): one month of Bills and the open sheets. Months before `today`'s are locked until
@@ -199,8 +228,10 @@ func billsUiState(
     s.error = m == nil ? source?.error?.readMessage : nil
     s.content = content
     s.suggestions = m?.suggestions ?? []
-    s.canShowSuggestions = m?.canRestoreSuggestions ?? false
-    s.canAdd = m != nil && BillsDisplayKt.billsCanAdd(locked: locked)
+    s.sections = BillsEditingKt.billsSections(month: m, locked: locked, editing: local.editing)
+    s.revealCard = local.revealCard
+    s.focus = local.focus
+    s.pendingIds = local.pendingIds
     s.emptyPastTitle = past ? month.map { BillsText.shared.emptyPastMonth(month: $0) } : nil
     // The sheet follows the card (a new label shows at once).
     if var sh = local.sheet {
@@ -245,15 +276,18 @@ final class BillsModel {
     private var adding: Set<String> = []
     /// The walkthrough was left here: it stays closed before `me` says it's seen (that save starts a moment later).
     private var guideLeft = false
+    /// Bills' sheet is on screen, or still closing.
+    private var sheetUp = false
 
     /// How long Bills' Undo messages stay (plan §3.1: 8 seconds on iOS).
     static let undoSeconds: Double = 8
 
-    init(app: AppContainer) {
-        repo = app.repos.bills
+    /// `bills` and `clock`: other ones than the app's (tests).
+    init(app: AppContainer, bills: BillsRepository? = nil, clock: AppClock? = nil) {
+        repo = bills ?? app.repos.bills
         labelsRepo = app.repos.labels
         session = app.repos.session
-        clock = app.repos.clock
+        self.clock = clock ?? app.repos.clock
         toasts = app.toasts
         // The walkthrough waits for it.
         if session.me.value.value == nil { Task { [session] in _ = try? await session.refreshMe() } }
@@ -267,6 +301,9 @@ final class BillsModel {
         local.over = nil
         local.balanceDraft = nil
         local.balanceError = false
+        local.revealCard = nil
+        local.focus = nil
+        local.editing = local.editing?.on(event: BillsEditingEventMonthChanged(month: m)) ?? BillsEditing(month: m, sections: [])
         monthTask?.cancel()
         watch(m)
         Task { [repo] in _ = try? await repo.refresh(month: m) }
@@ -278,6 +315,15 @@ final class BillsModel {
         monthTask = nil
         sideTask?.cancel()
         sideTask = nil
+        leftBills()
+    }
+
+    /// Bills isn't on screen any more: Spending, Saving, another tab or a screen pushed on it.
+    func leftBills() {
+        local.revealCard = nil
+        local.focus = nil
+        local.edit(BillsEditingEventLeftBills.shared)
+        remap()
     }
 
     /// Budgets is back on screen on the same month: watch it again (an edit meanwhile may have changed it).
@@ -293,6 +339,7 @@ final class BillsModel {
             await flow.observe { [weak self] value in
                 // A value that arrives after the month changed (or after stop) belongs to the old one.
                 guard let self, !Task.isCancelled, self.month?.isEqual(m) == true else { return }
+                self.keepPlaces()
                 self.source = value
                 self.remap()
             }
@@ -308,12 +355,21 @@ final class BillsModel {
         }
     }
 
+    /// The month can show a saved card before its add returns: the card takes over its pending one's place at once, so
+    /// VoiceOver isn't thrown off it.
+    private func keepPlaces() {
+        for card in source?.value?.cards ?? [] where card.pending {
+            if let saved = repo.savedCardId(pendingId: card.typeId) { local.pendingIds[saved] = card.typeId }
+        }
+    }
+
     private func remap() {
         state = billsUiState(
             source: source, labels: (labelsRepo.labels.value.value as? [QsLabel]) ?? [], local: local, month: month,
             today: clock.today(), me: session.me.value.value
         )
         if guideLeft { state.guideDue = false }
+        state.sheetUp = sheetUp
     }
 
     // MARK: Sheets and messages
@@ -328,14 +384,26 @@ final class BillsModel {
         remap()
     }
 
+    /// The open card's sheet goes. If an add opened it and its card is on the page, the page goes to the card.
+    private func closeCard() {
+        if let s = local.sheet, s.byAdd, onPage(s) { local.revealCard = local.cardKey(s.typeId) }
+        local.sheet = nil
+    }
+
+    /// In the month now, or about to be: its add is under way.
+    private func onPage(_ s: BillSheetState) -> Bool {
+        s.card.pending || repo.month(month: s.month).value.value?.cards.contains { $0.typeId == s.typeId } == true
+    }
+
     private func closeSheet(_ typeId: String) {
         guard local.sheet?.typeId == typeId else { return }
-        local.sheet = nil
+        closeCard()
         remap()
     }
 
     private func setOver(_ o: BillsOver?) {
         local.over = o
+        if o != nil { local.focus = nil }
         remap()
     }
 
@@ -383,8 +451,43 @@ final class BillsModel {
 
     /// Closes the card's sheet and anything in its place.
     func closeSheet() {
-        local.sheet = nil
+        closeCard()
         local.over = nil
+        remap()
+    }
+
+    /// The sheet is coming up. One that closes before that never does, and has no `sheetClosed`.
+    func sheetShown() {
+        sheetUp = true
+        remap()
+    }
+
+    /// The sheet has finished closing.
+    func sheetClosed() {
+        sheetUp = false
+        remap()
+    }
+
+    // MARK: Edit mode (design/bills-setup/edit-mode.md §4)
+
+    /// Edit or Done in a section's header. VoiceOver stays on the button, so the change is announced.
+    func toggleEditing(_ kind: BillKind) {
+        local.edit(BillsEditingEventToggled(kind: kind))
+        remap()
+        guard let editing = local.editing else { return }
+        UIAccessibility.post(notification: .announcement, argument: BillsText.shared.editAnnounced(kind: kind, editing: editing.isEditing(kind: kind)))
+    }
+
+    /// The page has gone to `revealCard`.
+    func cardRevealed(_ key: String) {
+        guard local.revealCard == key else { return }
+        local.revealCard = nil
+        remap()
+    }
+
+    /// VoiceOver was sent to `focus`.
+    func focusMoved() {
+        local.focus = nil
         remap()
     }
 
@@ -413,6 +516,8 @@ final class BillsModel {
             typeId: new.pendingId, name: name, kind: .bill, amount: nil, payee: nil, paid: false, fromLabel: false,
             labelId: nil, labelName: nil, carried: false, manual: false, endMonth: nil, labelFrom: nil
         )
+        // Before the card is listed, so the tools don't go away meanwhile.
+        local.edit(BillsEditingEventAddStarted(kind: .bill, month: m))
         openSetup(pending, m, .theNew)
         Task { [labelsRepo] in _ = try? await labelsRepo.refresh() }
         let pendingId = new.pendingId
@@ -423,16 +528,27 @@ final class BillsModel {
             if let r, case .ok(let ok) = onEnum(of: r), let a = ok.value as? AddedBillCard {
                 self.added(pendingId, a)
             } else {
-                self.closeSheet(pendingId)
-                if self.local.sheet == nil, self.local.over?.isAboutCard == true { self.setOver(nil) }
+                self.addFailed(pendingId, key, m)
                 self.say(Self.error(r)?.message ?? AppErrorOffline.shared.message)
             }
             return r
         }
     }
 
-    /// The open sheet of the `pendingId` card goes on with the saved one.
+    /// The card goes, with its sheet. If the sheet was closed already, VoiceOver was on the card: it goes to the suggestion.
+    private func addFailed(_ pendingId: String, _ key: String, _ m: Kotlinx_datetimeYearMonth) {
+        let closed = local.sheet?.typeId != pendingId
+        if !closed { local.sheet = nil }
+        if local.sheet == nil, local.over?.isAboutCard == true { local.over = nil }
+        if local.revealCard == pendingId { local.revealCard = nil }
+        if closed, month?.isEqual(m) == true, local.sheet == nil, local.over == nil { local.focus = .suggestion(key) }
+        remap()
+    }
+
+    /// The `pendingId` card is saved: it keeps its place, and its open sheet goes on with the saved one.
     private func added(_ pendingId: String, _ a: AddedBillCard) {
+        local.pendingIds[a.typeId] = pendingId
+        remap()
         guard let saved = a.month.cards.first(where: { $0.typeId == a.typeId }), let s = local.sheet, s.typeId == pendingId else { return }
         if case .rename(var form) = local.over, form.typeId == pendingId {
             form.typeId = a.typeId
@@ -440,7 +556,7 @@ final class BillsModel {
         }
         if s.setup != nil && s.labelSave == nil && saved.labelId != nil {
             // An old import that still has its label has nothing to set up.
-            open(card: saved)
+            open(card: saved, byAdd: true)
         } else {
             changeSheet(pendingId) { sh in
                 sh.card = saved
@@ -453,6 +569,7 @@ final class BillsModel {
     private func openSetup(_ card: BillCard, _ m: Kotlinx_datetimeYearMonth, _ result: BillAddResult) {
         local.sheet = BillSheetState(card: card, month: m, setup: result, loading: false)
         local.over = nil
+        local.focus = nil
         remap()
     }
 
@@ -479,6 +596,7 @@ final class BillsModel {
             changeAdd { $0.nameError = name == nil ? .badName : nil; $0.amountError = amountError }
             return
         }
+        local.edit(BillsEditingEventAddStarted(kind: form.kind, month: form.month))
         changeAdd { $0.saving = true }
         Task { [repo] in
             let r = try? await repo.add(card: repo.doNewCard(month: form.month, kind: form.kind, name: name!, amount: amount, suggestionKey: nil))
@@ -487,9 +605,12 @@ final class BillsModel {
             if case .add(let f) = local.over { stillOpen = f.saving && f.kind == form.kind && f.month.isEqual(form.month) }
             if let r, case .ok(let ok) = onEnum(of: r), let a = ok.value as? AddedBillCard {
                 guard stillOpen else { return }
+                let saved = a.month.cards.first { $0.typeId == a.typeId }
+                // Withholding has nothing to set up: its form closes with the card on the page.
+                if form.withholding, let saved { local.revealCard = saved.typeId }
                 setOver(nil)
-                if !form.withholding, let saved = a.month.cards.first(where: { $0.typeId == a.typeId }) {
-                    if saved.labelId != nil { open(card: saved) } else { openSetup(saved, form.month, a.result) }
+                if !form.withholding, let saved {
+                    if saved.labelId != nil { open(card: saved, byAdd: true) } else { openSetup(saved, form.month, a.result) }
                     _ = try? await labelsRepo.refresh()
                 }
             } else {
@@ -519,27 +640,40 @@ final class BillsModel {
         Task { [repo] in
             let r = try? await repo.hideSuggestions(month: m, key: key)
             if let hidden: HiddenBillSuggestions = await orSay(r) {
-                say(BillsText.shared.suggestionsHidden(hidden: hidden)) { [repo, toasts] in
+                say(BillsText.shared.suggestionsHidden(hidden: hidden)) { [weak self, repo, toasts] in
+                    self?.hideUndone(m)
                     Self.undo(toasts) { try? await repo.restoreSuggestions(hidden: hidden) }
                 }
             }
         }
     }
 
-    /// "Show suggestions" (the empty state, or the Bill cards hint, which it closes).
+    /// So Undo shows its result, also after Done. `m`: the month they were hidden in.
+    private func hideUndone(_ m: Kotlinx_datetimeYearMonth) {
+        local.edit(BillsEditingEventHideUndone(month: m))
+        remap()
+    }
+
+    /// "Show suggestions" (the empty state, the tools, or the Bill cards hint, which it closes).
     func showSuggestions() {
+        guard let m = month else { return }
+        local.edit(BillsEditingEventSuggestionsShown(month: m))
+        local.focus = .suggested
         setOver(nil)
         Task { [repo] in
-            let _: Any? = await orSay(try? await repo.restoreSuggestions(hidden: nil))
+            let done: Any? = await orSay(try? await repo.restoreSuggestions(hidden: nil))
+            if done == nil, local.focus == .suggested { focusMoved() }
         }
     }
 
     // MARK: The open card
 
-    private func open(card: BillCard) {
+    /// `byAdd`: an old import that was just added again, and still has its label.
+    private func open(card: BillCard, byAdd: Bool = false) {
         guard let m = month else { return }
-        local.sheet = BillSheetState(card: card, month: m)
+        local.sheet = BillSheetState(card: card, month: m, byAdd: byAdd)
         local.over = nil
+        local.focus = nil
         remap()
         // Just added, no answer yet: its chart loads once it's saved.
         if !card.pending { loadChart(card.typeId) }
@@ -586,7 +720,7 @@ final class BillsModel {
 
     func editNewLabel(_ text: String) {
         guard case .newLabel(_, let fromPicker) = local.over else { return }
-        setOver(.newLabel(text: String(text.prefix(Int(BillsDisplayKt.BILL_LABEL_MAX))), fromPicker: fromPicker))
+        setOver(.newLabel(text: text, fromPicker: fromPicker))
     }
 
     func saveNewLabel() {
@@ -611,7 +745,7 @@ final class BillsModel {
             if let open = local.sheet, open.typeId == id {
                 // As it's open now: the card may have been opened again meanwhile, maybe in another month.
                 let done = open.setup != nil
-                if done { local.sheet = nil } else { local.sheet?.labelSave = nil }
+                if done { closeCard() } else { local.sheet?.labelSave = nil }
                 if local.over?.isLabelSheet == true { local.over = nil }
                 remap()
                 if !done { loadChart(id) }
@@ -733,7 +867,8 @@ final class BillsModel {
             Task { [repo] in
                 let r = try? await repo.setBalanceBefore(month: m, balance: save.amount)
                 let done: BillMonth? = await orSay(r)
-                if done != nil {
+                // Not what was typed since, here or in another month.
+                if done != nil, month?.isEqual(m) == true, local.balanceDraft == draft {
                     local.balanceDraft = nil
                     remap()
                 }
@@ -743,7 +878,12 @@ final class BillsModel {
 
     func toggleLock() {
         guard let m = month else { return }
-        if local.unlocked.contains(where: { $0.isEqual(m) }) { local.unlocked.removeAll { $0.isEqual(m) } } else { local.unlocked.append(m) }
+        if local.unlocked.contains(where: { $0.isEqual(m) }) {
+            local.unlocked.removeAll { $0.isEqual(m) }
+            local.edit(BillsEditingEventLocked.shared)
+        } else {
+            local.unlocked.append(m)
+        }
         local.balanceDraft = nil
         local.balanceError = false
         remap()

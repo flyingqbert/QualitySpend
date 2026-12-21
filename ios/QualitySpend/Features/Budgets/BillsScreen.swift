@@ -8,6 +8,9 @@ struct BillsActions {
     var hideSuggestion: (String) -> Void = { _ in }
     var hideAllSuggestions: () -> Void = {}
     var showSuggestions: () -> Void = {}
+    var toggleEditing: (BillKind) -> Void = { _ in }
+    var cardRevealed: (String) -> Void = { _ in }
+    var focusMoved: () -> Void = {}
     var openAdd: (BillKind) -> Void = { _ in }
     var openHint: (BillsHint) -> Void = { _ in }
     var editBalance: (String) -> Void = { _ in }
@@ -23,6 +26,9 @@ struct BillsActions {
         hideSuggestion = m.hideSuggestion
         hideAllSuggestions = m.hideAllSuggestions
         showSuggestions = m.showSuggestions
+        toggleEditing = m.toggleEditing
+        cardRevealed = m.cardRevealed
+        focusMoved = m.focusMoved
         openAdd = m.openAdd
         openHint = m.openHint
         editBalance = m.editBalance
@@ -31,20 +37,35 @@ struct BillsActions {
     }
 }
 
-/// Where VoiceOver goes after an action took the focused element away.
+/// Where VoiceOver goes after an action took the focused element away, or added one.
 enum BillsFocus: Hashable {
+    /// By `BillsUiState.cardKey`.
     case card(String)
     case suggestion(String)
+    /// The "Suggested" heading.
+    case suggested
     case addBill
 }
 
-/// Budgets › Bills: the month's cards in their fixed places (two across; one at large text), suggested ones under them,
-/// withholding, and the month's math once there's a "Balance before". Tapping a card opens its sheet. Goes inside the
+/// Budgets › Bills: the month's cards in their fixed places (two across; one at large text), withholding, and the month's
+/// math once there's a "Balance before". Tapping a card opens its sheet. A section's Edit button opens its tools
+/// (suggestions and add buttons) between its header and its cards; without cards they show by themselves. Goes inside the
 /// Budgets scroll, under the month switcher.
 struct BillsContentView: View {
     let state: BillsUiState
     let actions: BillsActions
+    /// The Budgets scroll: it goes to a card that was just added.
+    var scroll: ScrollViewProxy? = nil
     @AccessibilityFocusState private var focus: BillsFocus?
+    /// The new card the page is going to, with `below` points kept free under it.
+    @State private var target: (key: String, below: CGFloat)?
+    @State private var move: Task<Void, Never>?
+    @Environment(AppContainer.self) private var app: AppContainer?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// How long a section's tools take to open and close.
+    private static let toolsTime = 0.2
+    private static let scrollTime = 0.3
 
     var body: some View {
         if state.loading {
@@ -69,53 +90,146 @@ struct BillsContentView: View {
                     MonthMath(before: before, bills: c.billsTotal, withholding: c.withholdingTotal, left: left, negative: c.leftNegative)
                 }
             }
-            // VoiceOver goes to the new card when the sheet that opened by adding it closes.
-            .onChange(of: state.sheet?.setup != nil ? state.sheet?.typeId : nil) { was, now in
-                if now == nil, let was, !was.hasPrefix("pending-") { moveFocus(.card(was)) }
-            }
+            .animation(reduceMotion ? nil : .easeInOut(duration: Self.toolsTime), value: [state.sections.bills.tools, state.sections.withholding.tools])
+            // Another month's tools show at once.
+            .id(state.monthTitle)
+            .task(id: Reveal(state)) { await reveal() }
+            .task(id: FocusMove(state)) { await moveFocus() }
         }
     }
 
+    // MARK: Showing a card that was just added, and VoiceOver
+
+    /// What the page waits for before it goes to the new card; any change starts the wait again.
+    private struct Reveal: Equatable {
+        let key: String?
+        let sheetUp: Bool
+        let billTools: Bool
+        let withholdingTools: Bool
+
+        init(_ s: BillsUiState) {
+            key = s.revealCard
+            sheetUp = s.sheetUp
+            billTools = s.sections.bills.tools
+            withholdingTools = s.sections.withholding.tools
+        }
+    }
+
+    /// Once the sheet has closed and the tools have opened (or the page would stop short), clear of the add's message.
+    private func reveal() async {
+        guard let key = state.revealCard else { return }
+        // `sheetUp` going false starts this again; the long wait is only in case the sheet's closing is never reported.
+        try? await Task.sleep(for: .seconds(state.sheetUp ? 1.5 : reduceMotion ? 0.05 : Self.toolsTime + 0.05))
+        guard !Task.isCancelled else { return }
+        move?.cancel()
+        move = Task { @MainActor in
+            target = (key, QsSpacing.s + (app?.toasts.height ?? 0))
+            // For the target to be laid out.
+            try? await Task.sleep(for: .milliseconds(50))
+            guard !Task.isCancelled else { return }
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: Self.scrollTime)) { scroll?.scrollTo(RevealTarget(key: key)) }
+            try? await Task.sleep(for: .seconds(reduceMotion ? 0.05 : Self.scrollTime))
+            guard !Task.isCancelled else { return }
+            target = nil
+            focus = .card(key)
+        }
+        // Used: this ends the task it's called from, not the move.
+        actions.cardRevealed(key)
+    }
+
+    private struct FocusMove: Equatable {
+        let to: BillsFocusRequest?
+        let suggestions: [String]
+
+        init(_ s: BillsUiState) {
+            to = s.focus
+            suggestions = s.focus == nil || !s.sections.bills.suggestions ? [] : s.suggestions.map(\.key)
+        }
+    }
+
+    private func moveFocus() async {
+        let shown = state.sections.bills.suggestions
+        // Nothing to go to until the month has its suggestions again.
+        guard let to = state.focus, shown || to != .suggested else { return }
+        try? await Task.sleep(for: .milliseconds(300))
+        guard !Task.isCancelled else { return }
+        move?.cancel()
+        focus = switch to {
+        case .suggested: .suggested
+        case .suggestion(let key): shown && state.suggestions.contains { $0.key == key } ? .suggestion(key) : .addBill
+        }
+        actions.focusMoved()
+    }
+
     private func moveFocus(_ to: BillsFocus) {
-        Task { @MainActor in
+        move?.cancel()
+        move = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(300))
-            focus = to
+            if !Task.isCancelled { focus = to }
+        }
+    }
+
+    // MARK: Sections
+
+    private func cards(_ cards: [BillCardModel]) -> some View {
+        BillGrid(items: cards, id: \.typeId, key: { state.cardKey($0.typeId) }) { card in
+            let key = state.cardKey(card.typeId)
+            BillCardView(card: card, onOpen: actions.open)
+                .accessibilityFocused($focus, equals: .card(key))
+                .background {
+                    // The card and the room under it: scrolling to this shows both.
+                    if let target, target.key == key {
+                        GeometryReader { g in Color.clear.frame(height: g.size.height + target.below).id(RevealTarget(key: key)) }
+                    }
+                }
         }
     }
 
     @ViewBuilder private var billsSection: some View {
+        let section = state.sections.bills
         VStack(alignment: .leading, spacing: QsSpacing.xs) {
-            SectionTotal(
-                title: "Bills", total: state.bills.isEmpty ? nil : state.content?.billsTotal,
-                infoLabel: "About bill cards", onInfo: { actions.openHint(.cards) }
-            )
-            if !state.bills.isEmpty {
-                BillGrid(items: state.bills, id: \.typeId) { card in
-                    BillCardView(card: card, onOpen: actions.open).accessibilityFocused($focus, equals: .card(card.typeId))
+            VStack(alignment: .leading, spacing: 0) {
+                SectionTotal(
+                    title: "Bills", total: state.bills.isEmpty ? nil : state.content?.billsTotal,
+                    infoLabel: "About bill cards", onInfo: { actions.openHint(.cards) },
+                    kind: .bill, button: section.button, onToggle: { actions.toggleEditing(.bill) }
+                )
+                if section.tools {
+                    VStack(alignment: .leading, spacing: QsSpacing.m) {
+                        if section.suggestions { suggestions }
+                        VStack(spacing: 0) {
+                            if section.addBill {
+                                QsSecondaryButton(text: "Add a bill", icon: .plus) { actions.openAdd(.bill) }
+                                    .accessibilityFocused($focus, equals: .addBill)
+                            }
+                            if section.showSuggestions { QsTextButton(text: "Show suggestions", action: actions.showSuggestions) }
+                        }
+                        if section.tapACard { HelperText(text: BillsText.shared.TAP_A_CARD) }
+                    }
+                    .padding(.top, section.suggestions ? 0 : QsSpacing.xs)
+                    .padding(.bottom, state.bills.isEmpty ? 0 : QsSpacing.s)
+                    .transition(.tools)
                 }
-            } else if state.suggestions.isEmpty {
+            }
+            if !state.bills.isEmpty { cards(state.bills) }
+            if let empty = section.empty {
                 EmptyState(
                     title: state.emptyPastTitle ?? "No bills yet",
                     message: state.emptyPastTitle != nil ? "Nothing was tracked that month." : "Add one to track what you pay each month.",
                     icon: .card,
-                    actionLabel: state.canAdd ? "Add a bill" : nil,
+                    actionLabel: empty.addBill ? "Add a bill" : nil,
                     onAction: { actions.openAdd(.bill) },
-                    secondActionLabel: state.canAdd && state.canShowSuggestions ? "Show suggestions" : nil,
+                    secondActionLabel: empty.showSuggestions ? "Show suggestions" : nil,
                     onSecondAction: actions.showSuggestions
                 )
                 .accessibilityFocused($focus, equals: .addBill)
             }
         }
-        // With no cards (a first visit, or the last one just removed) the suggestions sit right under "Bills".
-        if !state.suggestions.isEmpty { suggestions.padding(.top, state.bills.isEmpty ? -QsSpacing.m : 0) }
-        if state.canAdd && !(state.bills.isEmpty && state.suggestions.isEmpty) {
-            QsSecondaryButton(text: "Add a bill", icon: .plus) { actions.openAdd(.bill) }
-                .accessibilityFocused($focus, equals: .addBill)
-        }
     }
 
     @ViewBuilder private var suggestions: some View {
         let heading = SectionHeader(text: "Suggested")
+            .accessibilityFocused($focus, equals: .suggested)
             .accessibilityAction(named: "Skip suggestions") { focus = .addBill }
         let hideAll = QsTextButton(text: "Hide all", accessibilityLabel: "Hide all suggestions") {
             actions.hideAllSuggestions()
@@ -126,12 +240,12 @@ struct BillsContentView: View {
                 // The words line up with the cards' edges (the targets keep their padding).
                 HStack {
                     heading.padding(.leading, -QsSpacing.xs).frame(maxWidth: .infinity, alignment: .leading)
-                    hideAll.fixedSize().padding(.trailing, -12)
+                    hideAll.fixedSize().padding(.trailing, -QsButtonSize.small.horizontalPadding)
                 }
                 // At large text: under the heading, both words in line with the cards' edge (the target keeps its padding).
                 VStack(alignment: .leading, spacing: 0) {
                     heading.padding(.leading, -QsSpacing.xs)
-                    hideAll.fixedSize().padding(.leading, -12)
+                    hideAll.fixedSize().padding(.leading, -QsButtonSize.small.horizontalPadding)
                 }
                 .padding(.top, state.bills.isEmpty ? 0 : QsSpacing.l)
             }
@@ -152,34 +266,59 @@ struct BillsContentView: View {
     }
 
     @ViewBuilder private func withholdingSection(_ c: BillsContent) -> some View {
-        let none = state.withholding.isEmpty
-        // A locked month with nothing set aside has nothing to say here.
-        if !(none && !state.canAdd) {
+        let section = state.sections.withholding
+        if section.shown {
             VStack(alignment: .leading, spacing: QsSpacing.xs) {
-                SectionTotal(
-                    title: "Withholding", total: none ? nil : c.withholdingTotal,
-                    infoLabel: "About withholding", onInfo: { actions.openHint(.withholding) }
-                )
-                if none {
-                    HelperText(text: "Money you set aside, like a mortgage or a minimum balance.")
-                } else {
-                    BillGrid(items: state.withholding, id: \.typeId) { BillCardView(card: $0, onOpen: actions.open) }
+                VStack(alignment: .leading, spacing: 0) {
+                    SectionTotal(
+                        title: "Withholding", total: state.withholding.isEmpty ? nil : c.withholdingTotal,
+                        infoLabel: "About withholding", onInfo: { actions.openHint(.withholding) },
+                        kind: .withholding, button: section.button, onToggle: { actions.toggleEditing(.withholding) }
+                    )
+                    if section.tools {
+                        VStack(alignment: .leading, spacing: QsSpacing.m) {
+                            if section.whatItIs { HelperText(text: "Money you set aside, like a mortgage or a minimum balance.") }
+                            if section.add { QsSecondaryButton(text: "Add withholding", icon: .plus) { actions.openAdd(.withholding) } }
+                            if section.tapACard { HelperText(text: BillsText.shared.TAP_A_CARD) }
+                        }
+                        .padding(.top, QsSpacing.xs)
+                        .padding(.bottom, state.withholding.isEmpty ? 0 : QsSpacing.s)
+                        .transition(.tools)
+                    }
                 }
-            }
-            if state.canAdd {
-                QsSecondaryButton(text: "Add withholding", icon: .plus) { actions.openAdd(.withholding) }
+                if !state.withholding.isEmpty { cards(state.withholding) }
             }
         }
     }
 }
 
-/// A section's title, its ⓘ and its total, which goes under the title when they don't fit on one line. VoiceOver reads the
-/// title with the total as one heading; ⓘ is its own stop.
+/// What the page scrolls to: a new card, by its place on the page.
+private struct RevealTarget: Hashable { let key: String }
+
+/// A section's tools fade and open downwards from the header, as far as the cards under them have moved.
+private struct ToolsOpening: ViewModifier {
+    let open: CGFloat
+
+    func body(content: Content) -> some View {
+        // Wider than the tools: a target may reach past them.
+        content.opacity(open).mask(alignment: .top) { Rectangle().padding(.horizontal, -QsSpacing.gutter).scaleEffect(y: open, anchor: .top) }
+    }
+}
+
+private extension AnyTransition {
+    static var tools: AnyTransition { .modifier(active: ToolsOpening(open: 0), identity: ToolsOpening(open: 1)) }
+}
+
+/// A section's title, its ⓘ, its total and its Edit or Done button. The total and the button share a second line when they
+/// don't fit on the first. VoiceOver reads the title with the total as one heading; ⓘ and the button are their own stops.
 private struct SectionTotal: View {
     let title: String
     let total: String?
     let infoLabel: String
     let onInfo: () -> Void
+    let kind: BillKind
+    let button: BillsEditButton?
+    let onToggle: () -> Void
 
     var body: some View {
         let heading = HStack(spacing: 0) {
@@ -188,18 +327,37 @@ private struct SectionTotal: View {
                 .accessibilityAddTraits(.isHeader)
             QsIconButton(icon: .info, accessibilityLabel: infoLabel, tint: QsColors.muted, action: onInfo)
         }
-        let amount = total.map { Text($0).qsStyle(QsType.bodyMedium).foregroundStyle(QsColors.ink).monospacedDigit().accessibilityHidden(true) }
+        let amount = total.map { Text($0).qsStyle(QsType.bodyMedium).foregroundStyle(QsColors.ink).monospacedDigit().fixedSize().accessibilityHidden(true) }
         ViewThatFits(in: .horizontal) {
             HStack {
                 heading.frame(maxWidth: .infinity, alignment: .leading)
-                amount
+                HStack(spacing: 0) {
+                    amount
+                    edit
+                }
             }
             VStack(alignment: .leading, spacing: 0) {
                 heading
-                amount
+                HStack(spacing: 0) {
+                    amount
+                    if button != nil { Spacer(minLength: 0) }
+                    edit
+                }
             }
         }
         .padding(.top, QsSpacing.xs)
+    }
+
+    /// Always as wide as the wider word, so the total doesn't move; the word ends where the cards do (the target reaches past).
+    @ViewBuilder private var edit: some View {
+        if let button {
+            ZStack(alignment: .trailing) {
+                ForEach([BillsEditButton.edit, .done], id: \.self) { QsTextButton(text: BillsText.shared.edit(button: $0)) {}.hidden() }
+                QsTextButton(text: BillsText.shared.edit(button: button), accessibilityLabel: BillsText.shared.editSpoken(kind: kind, button: button), action: onToggle)
+            }
+            .fixedSize()
+            .padding(.trailing, -QsButtonSize.small.horizontalPadding)
+        }
     }
 }
 
@@ -207,6 +365,8 @@ private struct SectionTotal: View {
 struct BillGrid<Item, Cell: View>: View {
     let items: [Item]
     let id: KeyPath<Item, String>
+    /// The cell's identity, when it isn't `id`.
+    var key: ((Item) -> String)? = nil
     @ViewBuilder let cell: (Item) -> Cell
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -217,7 +377,7 @@ struct BillGrid<Item, Cell: View>: View {
             ForEach(rows.indices, id: \.self) { r in
                 // Cards in a row are as tall as the tallest.
                 HStack(alignment: .top, spacing: QsSpacing.s) {
-                    ForEach(rows[r], id: id) { cell($0).frame(maxWidth: .infinity, maxHeight: .infinity) }
+                    ForEach(rows[r].map { (key: key?($0) ?? $0[keyPath: id], item: $0) }, id: \.key) { cell($0.item).frame(maxWidth: .infinity, maxHeight: .infinity) }
                     if rows[r].count < perRow { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
                 }
                 .fixedSize(horizontal: false, vertical: true)

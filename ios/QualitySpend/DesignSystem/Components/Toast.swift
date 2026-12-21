@@ -12,6 +12,11 @@ final class ToastCenter {
     private var bars: [UUID: CGFloat] = [:]
     var barHeight: CGFloat { bars.values.max() ?? 0 }
 
+    /// How much of the screen above the tab bar the message covers, with its margin; 0 without one. (A sheet shows the
+    /// message too, maybe in another width; that one doesn't count.)
+    var height: CGFloat { message == nil ? 0 : toastHeight + QsSpacing.s }
+    @ObservationIgnored fileprivate var toastHeight: CGFloat = 0
+
     func setBar(_ id: UUID, height: CGFloat?) { bars[id] = height }
 
     /// `undo` adds an Undo button (Android's snackbar action); the message stays 6 seconds then, to give time to tap it.
@@ -72,6 +77,7 @@ extension View {
                     center.dismiss()
                     run?()
                 }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if bottomInset > 0 { center.toastHeight = $0 } }
                     .padding(.horizontal, QsSpacing.l)
                     .padding(.bottom, QsSpacing.s + bottomInset)
                     .transition(.move(edge: .bottom).combined(with: .opacity))

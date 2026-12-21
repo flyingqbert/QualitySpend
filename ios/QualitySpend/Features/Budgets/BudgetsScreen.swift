@@ -21,7 +21,7 @@ struct BudgetsRoute: View {
             if let model, let bills, let goals {
                 BudgetsContentView(
                     state: model.state, actions: .init(model, open: { app.router.budgetsPath.append($0) }),
-                    bills: AnyView(BillsContentView(state: bills.state, actions: .init(bills))),
+                    bills: { AnyView(BillsContentView(state: bills.state, actions: .init(bills), scroll: $0)) },
                     saving: AnyView(SavingSection(state: goals.state, model: goals))
                 )
                     .task { await model.run() }
@@ -34,11 +34,12 @@ struct BudgetsRoute: View {
                     .onChange(of: model.state.monthTitle, initial: true) { if let m = model.state.month { bills.setMonth(m) } }
                     .onAppear { bills.resume() }
                     .onDisappear { bills.stop() }
+                    .onChange(of: model.state.view) { was, _ in if was == .bills { bills.leftBills() } }
                     // Bills' one sheet (its content swaps); the walkthrough opens by itself only over Bills.
                     .sheet(isPresented: Binding(
                         get: { model.state.view == .bills && bills.state.sheetOpen },
                         set: { if !$0 { bills.dismissAll() } }
-                    )) {
+                    ), onDismiss: bills.sheetClosed) {
                         BillsSheetHost(state: bills.state, model: bills)
                     }
                     .sheet(isPresented: Binding(get: { model.state.colorsInfoOpen }, set: { if !$0 { model.closeColorsInfo() } })) {
@@ -105,8 +106,8 @@ struct BudgetsActions {
 struct BudgetsContentView: View {
     let state: BudgetsUiState
     let actions: BudgetsActions
-    /// Bills renders here (it follows the month switcher); filled in by the route.
-    var bills: AnyView? = nil
+    /// Bills renders here (it follows the month switcher), with the scroll it's in; filled in by the route.
+    var bills: ((ScrollViewProxy) -> AnyView)? = nil
     /// Savings goals, likewise.
     var saving: AnyView? = nil
 
@@ -129,7 +130,7 @@ struct BudgetsContentView: View {
                         case .saving: saving
                         case .bills:
                             MonthSwitcher(state: state, actions: actions, showSummary: false)
-                            bills
+                            bills?(proxy)
                         }
                     }
                     .padding(.horizontal, QsSpacing.gutter)

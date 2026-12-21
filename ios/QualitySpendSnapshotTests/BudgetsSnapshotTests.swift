@@ -37,7 +37,7 @@ final class BudgetsSnapshotTests: XCTestCase {
         s.monthTitle = "November 2026"
         s.loading = false
         snap(
-            BudgetsContentView(state: s, actions: .init(), bills: AnyView(BillsContentView(state: b.state, actions: .init()))).environment(app),
+            BudgetsContentView(state: s, actions: .init(), bills: { _ in AnyView(BillsContentView(state: b.state, actions: .init())) }).environment(app),
             named: "bills", fullScreen: false
         )
     }

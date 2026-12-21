@@ -18,9 +18,9 @@ struct GoalEditorSheet: View {
         model?.setForm(next)
     }
 
-    private func text(_ path: WritableKeyPath<GoalForm, String>, clears field: GoalFormField, digits: Int? = nil) -> Binding<String> {
+    private func text(_ path: WritableKeyPath<GoalForm, String>, clears field: GoalFormField) -> Binding<String> {
         Binding(get: { form[keyPath: path] }, set: { value in
-            change(field) { $0[keyPath: path] = digits.map { String(value.filter(\.isNumber).prefix($0)) } ?? value }
+            change(field) { $0[keyPath: path] = value }
         })
     }
 
@@ -196,7 +196,10 @@ struct GoalEditorSheet: View {
     private func word(_ s: String) -> some View { Text(s).qsStyle(QsType.body).foregroundStyle(QsColors.ink).fixedSize() }
 
     private func small(_ label: String, _ path: WritableKeyPath<GoalForm, String>, _ field: GoalFormField, digits: Int) -> some View {
-        QsTextField(label: label, text: text(path, clears: field, digits: digits), error: form.errors[field], showErrorText: false, keyboard: .numberPad, showLabel: false)
+        QsTextField(
+            label: label, text: text(path, clears: field), error: form.errors[field], showErrorText: false, keyboard: .numberPad, showLabel: false,
+            format: { String($0.filter(\.isNumber).prefix(digits)) }, formatsCode: false
+        )
             .frame(width: 76)
     }
 }

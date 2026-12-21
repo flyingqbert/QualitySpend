@@ -315,7 +315,7 @@ final class BudgetsTests: XCTestCase {
 
         m.hideAllSuggestions()
         try await waitUntil { app.toasts.message == "Suggestions hidden." }
-        try await waitUntil { m.state.suggestions.isEmpty && m.state.canShowSuggestions }
+        try await waitUntil { m.state.suggestions.isEmpty && m.state.sections.hintShowSuggestions }
         m.openHint(.cards)
         m.showSuggestions()
         XCTAssertNil(m.state.over)

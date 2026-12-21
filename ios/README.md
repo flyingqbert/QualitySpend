@@ -32,6 +32,12 @@ after Add (create or pick a label) and later (Name, Label, Remove with Undo, a c
 and the four-page walkthrough. `BillsModel` mirrors Android's view model; `billsUiState(…)` is its pure mapper, which
 `BillsSnapshotTests` feeds from `FakeBillsRepository` households (Sun, Dec 20, 2026).
 
+- **Edit mode (E-2,** `design/bills-setup/edit-mode.md`**)**: with cards, a section's tools (suggestions, Hide all, add buttons)
+  show only after Edit. What shows is shared `billsSections` (`state.sections`), the mode shared `BillsEditing`
+  (`BillsLocal.editing`): the model only sends its events. `stop()` and Budgets' view switch send `LeftBills`.
+- **A new card is scrolled to once** (`revealCard`): after the sheet's `onDismiss` (`sheetClosed()`) and the tools' 200 ms,
+  through the `ScrollViewReader` proxy Budgets passes in, clear of the message (`ToastCenter.height`). `cardKey` keeps a
+  saved card in its pending one's place, so the scroll and VoiceOver's focus survive the id changing.
 - **One sheet** (`BillsSheetHost`, presented by Budgets only on the Bills side): its content swaps between the card, the
   label list, New label, Rename, Add, a hint and the walkthrough, never a sheet over a sheet. Swiping it away closes
   everything, and leaves (so saves) a walkthrough that opened by itself.

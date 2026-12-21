@@ -9,14 +9,17 @@ struct BillsSheetHost: View {
     @Environment(AppContainer.self) private var app
 
     var body: some View {
-        if state.showsGuide {
-            GuidePresentation { report in
-                BillsGuide(onClose: model.closeGuide, onNaturalHeight: report).qsToasts(app.toasts)
+        Group {
+            if state.showsGuide {
+                GuidePresentation { report in
+                    BillsGuide(onClose: model.closeGuide, onNaturalHeight: report).qsToasts(app.toasts)
+                }
+            } else {
+                // The sheet's own Done over the keyboard (the screen's doesn't reach a sheet): amount, name and rename fields.
+                SizedSheet { BillsSheets(state: state, model: model).keyboardDone() }
             }
-        } else {
-            // The sheet's own Done over the keyboard (the screen's doesn't reach a sheet): amount, name and rename fields.
-            SizedSheet { BillsSheets(state: state, model: model).keyboardDone() }
         }
+        .onAppear { model.sheetShown() }
     }
 }
 
@@ -39,12 +42,12 @@ struct BillsSheets: View {
         case .newLabel(let text, _):
             NewLabelSheet(
                 text: Binding(get: { text }, set: { model?.editNewLabel($0) }),
-                saving: sheet?.labelSave != nil, savingText: "Creating…", presented: false,
+                saving: sheet?.labelSave != nil, savingText: "Creating…", maxLength: Int(BillsDisplayKt.BILL_LABEL_MAX), presented: false,
                 onSave: { model?.saveNewLabel() }, onClose: { model?.dismissOver() }
             )
         case .rename(let form): RenameSheet(form: form, model: model)
         case .add(let form): AddBillSheet(form: form, model: model)
-        case .hint(let about): HintSheet(about: about, canShowSuggestions: state.canShowSuggestions && state.canAdd, model: model)
+        case .hint(let about): HintSheet(about: about, canShowSuggestions: state.sections.hintShowSuggestions, model: model)
         case .guide: BillsGuide(onClose: { model?.closeGuide() })
         case nil:
             if let sheet, sheet.setup != nil, let choices = state.labelChoices {
