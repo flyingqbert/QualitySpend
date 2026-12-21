@@ -326,13 +326,13 @@
           {
             "typeId": "bill-gas",
             "name": "Gas",
-            "kind": "withholding",
+            "kind": "bill",
             "amountCents": null,
             "payee": "Metro Gas",
             "paid": false,
             "source": null,
-            "labelId": null,
-            "labelName": null,
+            "labelId": "label-bill-gas",
+            "labelName": "Bill: Gas",
             "endMonth": null,
             "labelFrom": null
           },
@@ -390,11 +390,11 @@
       "leftText": "−$457.10",
       "billIds": [
         "bill-electric",
+        "bill-gas",
         "bill-internet",
         "bill-phone"
       ],
       "withholdingIds": [
-        "bill-gas",
         "bill-min"
       ],
       "cards": [
@@ -407,8 +407,8 @@
         {
           "typeId": "bill-gas",
           "amountText": "—",
-          "subtitle": "Metro Gas",
-          "accessibilityText": "Gas, Metro Gas, no amount this month"
+          "subtitle": "Nothing posted",
+          "accessibilityText": "Gas, Nothing posted, no amount this month"
         },
         {
           "typeId": "bill-internet",

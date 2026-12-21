@@ -361,13 +361,18 @@ helper.
   transaction posts; Remove amount for one typed this month), "Balance before" (saves on Enter or leaving the field;
   blank clears it) and a past month's lock (hides both until opened, for this visit). Amounts and the balance show at
   once and roll back on failure. Not built: card icons.
-- Bills setup on the web (B4) builds edit mode directly, never always-open suggestions and add buttons
-  (`design/bills-setup/edit-mode.md`): port `billsSections` and `BillsEditing.on` and check them against `sections`, `editing`
-  and `editText` in `web/test/golden/bills-setup.json`. The mode is component state, not in the URL.
-- To port with Bills setup (its phase B4, `design/bills-setup/plan.md`): the second line of a bill without an amount ("No
-  label yet", "Nothing posted"; `BillCard.subtitle` in `:shared`). Until then the "shapes" month in `WebGolden.kt` has its
-  Gas card as withholding, so `web/test/golden/bills.json` avoids that line. B4 makes Gas a bill with its label again
-  (drop the `kind`, `labelId` and `labelName` overrides) and runs `./gradlew :shared:exportWebGolden`.
+- Bills setup (`design/bills-setup/plan.md`, phase B4). **B4a, everything under the screens, is built; B4b is the screens.**
+  - Words and rules: `src/display/billsSetup.ts` and `billsEditing.ts` (ports of `BillsDisplay.kt` and `BillsEditing.kt`),
+    checked against every part of `web/test/golden/bills-setup.json`. The "shapes" month's Gas in `bills.json` is a bill with
+    its label again ("Nothing posted").
+  - Data: `BillsWriter` in `src/data/bills.ts` (`useBillsWriter()`), the twin of `BillsRepositoryImpl`. A month in the cache is
+    the server's answer with the changes under way drawn over it. Every write refetches the charts, and all but a balance the
+    months, so screens don't refetch after one. Clearing the query cache ends its session: nothing from before is sent or stored.
+  - Test server: `test/fakes/billsServer.ts` replays `web/test/golden/bills-rules.json` in vitest. `e2e/support.ts` doesn't use
+    it yet.
+  - B4b builds edit mode directly, never always-open suggestions and add buttons (`design/bills-setup/edit-mode.md`): draw what
+    `billsSections` says and hold `billsEditingOn`'s value in component state, not in the URL. Pass the month on screen to
+    `setLabel`; today's label picker doesn't, so the server uses its current month.
 - A negative "Left" on Bills uses the warning color with its triangle, as Android's `BillsScreen` `MonthMath` does.
   Matt approved it, and CLAUDE.md's warning list now allows it (commit c4d59ed).
 

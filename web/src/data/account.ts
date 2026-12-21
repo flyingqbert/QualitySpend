@@ -6,6 +6,7 @@ import { fromCode } from "@/api/errors";
 import type { components } from "@/api/schema";
 import { useApi, useSession } from "@/auth/SessionProvider";
 import { devicePlatformFromWire, type DevicePlatform } from "@/display";
+import { withSeenGuides } from "./seenGuides";
 
 export type Me = components["schemas"]["MeResponse"];
 export type Device = components["schemas"]["DeviceDto"];
@@ -19,7 +20,8 @@ export const accountKeys = {
 /** `GET /v1/me`: who's signed in; also registers this browser as a device. */
 export function useMe() {
   const api = useApi();
-  return useQuery({ queryKey: accountKeys.me, queryFn: ({ signal }) => unwrap(api.GET("/v1/me", { signal })) });
+  const qc = useQueryClient();
+  return useQuery({ queryKey: accountKeys.me, queryFn: async ({ signal }) => withSeenGuides(qc, await unwrap(api.GET("/v1/me", { signal }))) });
 }
 
 /** Signed-in devices, this one first, then most recently active (as Android). */

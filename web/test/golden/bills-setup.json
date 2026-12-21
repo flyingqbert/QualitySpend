@@ -307,6 +307,11 @@
       ]
     }
   ],
+  "limits": {
+    "nameMax": 60,
+    "labelMax": 40,
+    "pendingPrefix": "pending-"
+  },
   "labelNames": [
     {
       "cardName": "Electricity",

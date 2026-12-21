@@ -61,3 +61,5 @@ pnpm build:catalog && pnpm serve:catalog   # the dev export (catalog + dev user)
 | `src/shell/` | app frame (sidebar / rail / phone tabs), theme, version check, providers |
 | `src/features/` | screens |
 | `src/ui/` | design system (twins of Android's `ui/designsystem/`) |
+
+Bills: `src/display/bills*.ts` is checked against the goldens, every change goes through `useBillsWriter()` (`src/data/bills.ts`), and `test/fakes/billsServer.ts` is a fake server for vitest only.

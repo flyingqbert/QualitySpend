@@ -9,19 +9,27 @@ import { formatSigned } from "./accounts";
  * Tested against test/golden/bills.json.
  */
 
+export type BillKind = "bill" | "withholding";
+
 /** The wire `BillCardDto` fields the card reads. */
 export interface BillCardLike {
   name: string;
+  kind: BillKind;
   amountCents: number | null;
   payee: string | null;
   paid: boolean;
   source: "entry" | "manual" | "label" | "carried" | null;
+  labelId: string | null;
 }
 
-/** `BillCard.subtitle`: "From last month" (carried withholding), "Not posted yet" (typed while paying), else the payee when it isn't just the card's name. */
+/**
+ * `BillCard.subtitle`: "From last month" (carried withholding), "Not posted yet" (typed while paying), "No label yet" or
+ * "Nothing posted" (a bill without an amount), else the payee when it isn't just the card's name.
+ */
 export function billSubtitle(c: BillCardLike): string | null {
   if (c.source === "carried") return "From last month";
   if (c.source === "manual") return "Not posted yet";
+  if (c.amountCents === null && c.kind === "bill") return c.labelId === null ? "No label yet" : "Nothing posted";
   return c.payee !== null && c.payee.toLowerCase() !== c.name.toLowerCase() ? c.payee : null;
 }
 
@@ -72,6 +80,8 @@ export interface BillPointLike {
   month: string;
   amountCents: number | null;
   payee: string | null;
+  /** The older card the month comes from, when it has another name. */
+  cardName: string | null;
 }
 
 /** `BillHistory.stats()`: the server's average / high / low, or "—" for each without a month above $0. */
@@ -80,9 +90,11 @@ export function billStats(h: { averageCents: number | null; highCents: number | 
   return { average: formatMoney(h.averageCents), high: formatMoney(h.highCents), low: formatMoney(h.lowCents) };
 }
 
-/** `BillPoint.caption()`: "Aug 2026 · $455.00 · City Power", or "Aug 2026 · no amount". */
+/** `BillPoint.caption()`: "Aug 2026 · $455.00 · City Power", with "Cable card" last for an older card's month, or "Aug 2026 · no amount". */
 export function billPointCaption(p: BillPointLike): string {
-  return [monthShort(p.month), p.amountCents === null ? "no amount" : formatMoney(p.amountCents), p.payee].filter((x): x is string => x !== null).join(" · ");
+  return [monthShort(p.month), p.amountCents === null ? "no amount" : formatMoney(p.amountCents), p.payee, p.cardName === null ? null : `${p.cardName} card`]
+    .filter((x): x is string => x !== null)
+    .join(" · ");
 }
 
 /** `payeeChanges()`: the month index where the payee changed (between months that both name one) → "Verizon → AT&T". */
@@ -132,7 +144,7 @@ export function billEditing(c: Pick<BillCardLike, "source">, locked: boolean): {
   return { editable, removable: editable && c.source === "manual" };
 }
 
-interface BillMonthCards<C extends BillCardLike & { typeId: string; kind: string }> extends BillMonthLike {
+interface BillMonthCards<C extends BillCardLike & { typeId: string }> extends BillMonthLike {
   cards: C[];
 }
 
@@ -140,7 +152,7 @@ interface BillMonthCards<C extends BillCardLike & { typeId: string; kind: string
  * The month as it will be once [typeId]'s amount is [cents] (null: removed), for showing a save before the server
  * answers: the card, its section's total and Left move by the difference. The server's month replaces it.
  */
-export function billMonthWithAmount<C extends BillCardLike & { typeId: string; kind: string }, M extends BillMonthCards<C>>(m: M, typeId: string, cents: number | null): M {
+export function billMonthWithAmount<C extends BillCardLike & { typeId: string }, M extends BillMonthCards<C>>(m: M, typeId: string, cents: number | null): M {
   const card = m.cards.find((c) => c.typeId === typeId);
   if (!card) return m;
   const diff = (cents ?? 0) - (card.amountCents ?? 0);
@@ -153,6 +165,13 @@ export function billMonthWithAmount<C extends BillCardLike & { typeId: string; k
     withholdingTotalCents: !bill && m.withholdingTotalCents !== null ? m.withholdingTotalCents + diff : m.withholdingTotalCents,
     leftCents: m.leftCents === null ? null : m.leftCents - diff,
   };
+}
+
+/** The month with these cards instead (one added, removed or put back), for showing a change before the server answers: the totals and Left follow. */
+export function billMonthWithCards<C extends BillCardLike & { typeId: string }, M extends BillMonthCards<C>>(m: M, cards: C[]): M {
+  const total = (kind: BillKind) => cards.reduce((sum, c) => (c.kind === kind ? sum + (c.amountCents ?? 0) : sum), 0);
+  const totals = { billsTotalCents: total("bill"), withholdingTotalCents: total("withholding") };
+  return { ...m, cards, ...totals, leftCents: m.balanceBeforeCents === null ? null : m.balanceBeforeCents - totals.billsTotalCents - totals.withholdingTotalCents };
 }
 
 /** What "Balance before" starts with: the month's balance ("5005.75"), blank without one. */

@@ -8,6 +8,8 @@ import com.qualityspend.shared.api.BillMonthDto
 import com.qualityspend.shared.api.BillPointDto
 import com.qualityspend.shared.api.LabelDto
 import com.qualityspend.shared.api.QualitySpendJson
+import com.qualityspend.shared.display.BILL_LABEL_MAX
+import com.qualityspend.shared.display.BILL_NAME_MAX
 import com.qualityspend.shared.display.BillCardModel
 import com.qualityspend.shared.display.BillsEditButton
 import com.qualityspend.shared.display.BillsEditing
@@ -32,6 +34,7 @@ import com.qualityspend.shared.model.BillRemoval
 import com.qualityspend.shared.model.BillSuggestion
 import com.qualityspend.shared.model.HiddenBillSuggestions
 import com.qualityspend.shared.model.Label
+import com.qualityspend.shared.model.NewBillCard
 import com.qualityspend.shared.model.toDomain
 import com.qualityspend.shared.model.toHistoryDto
 import kotlinx.datetime.YearMonth
@@ -139,6 +142,10 @@ internal object BillsSetupGolden {
                     buildJsonObject { put("justAdded", justAdded); put("created", created); put("text", BillsText.labelSaved(c, justAdded, created)) }
                 })
             }
+        })
+        put("limits", buildJsonObject {
+            put("nameMax", BILL_NAME_MAX); put("labelMax", BILL_LABEL_MAX)
+            put("pendingPrefix", NewBillCard(dec, BillKind.Bill, "TV", null, null, createId = "").pendingId)
         })
         put("labelNames", list(listOf("Electricity", "x".repeat(34), "x".repeat(60), "x".repeat(33) + " y", "x".repeat(33) + "\uD83D\uDCA1")) {
             buildJsonObject { put("cardName", it); put("label", suggestedLabelName(it)) }

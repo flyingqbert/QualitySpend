@@ -103,7 +103,6 @@ import com.qualityspend.shared.display.stats
 import com.qualityspend.shared.display.subtitle
 import com.qualityspend.shared.fake.FakeBills
 import com.qualityspend.shared.model.BillCard
-import com.qualityspend.shared.model.BillKind
 import com.qualityspend.shared.model.BillMonth
 import com.qualityspend.shared.model.BillPoint
 import com.qualityspend.shared.model.toHistoryDto
@@ -965,9 +964,7 @@ object WebGolden {
         val shapes = nov.copy(
             cards = listOf(
                 nov.cards[0],
-                // Withholding: a bill without an amount has a new second line, which the web words from phase B4 on. Those
-                // are in bills-setup.json until then.
-                nov.cards[1].copy(amount = null, paid = false, kind = BillKind.Withholding, labelId = null, labelName = null),
+                nov.cards[1].copy(amount = null, paid = false),
                 nov.cards[2].copy(manual = true, paid = false),
                 nov.cards[3].copy(payee = "phone"),
                 nov.cards[11].copy(carried = true),
