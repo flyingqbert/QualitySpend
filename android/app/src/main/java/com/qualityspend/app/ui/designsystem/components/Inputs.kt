@@ -1,7 +1,6 @@
 package com.qualityspend.app.ui.designsystem.components
 
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.TextRange
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,7 +35,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.delay
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentType
@@ -74,9 +72,12 @@ fun QsSearchField(
     val c = QsTheme.colors
     val shape = QsTheme.shapes.control
     var focused by remember { mutableStateOf(false) }
+    val typed = rememberTypedText(value)
+    val send = { input: TextFieldValue -> typed.type(input, { it }, onValueChange) }
+    val text = typed.field.text
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
+        value = typed.field,
+        onValueChange = send,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
@@ -100,11 +101,11 @@ fun QsSearchField(
             ) {
                 Icon(QsIcons.Search, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
                 Box(Modifier.weight(1f)) {
-                    if (value.isEmpty()) Text(placeholder, style = QsTheme.type.body, color = c.muted, maxLines = 1)
+                    if (text.isEmpty()) Text(placeholder, style = QsTheme.type.body, color = c.muted, maxLines = 1)
                     inner()
                 }
-                if (value.isNotEmpty()) {
-                    QsIconButton(QsIcons.Close, contentDescription = "Clear search", onClick = { onValueChange("") }, tint = c.muted)
+                if (text.isNotEmpty()) {
+                    QsIconButton(QsIcons.Close, contentDescription = "Clear search", onClick = { send(TextFieldValue("")) }, tint = c.muted)
                 }
             }
         },
@@ -158,24 +159,26 @@ fun QsTextField(
      * already there is selected, so typing replaces it. Skipped in previews and Paparazzi.
      */
     autoFocus: Boolean = false,
+    /**
+     * What the caller does to typed text (digits only, a length limit), done here too so refused characters never show.
+     * Must give the same text for text it already cleaned.
+     */
+    clean: (String) -> String = { it },
 ) {
     val c = QsTheme.colors
     val shape = QsTheme.shapes.control
     var focused by remember { mutableStateOf(false) }
-    // Opens with the cursor at the end (the String overload starts it at 0); a value changed from outside does the same.
-    var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
-    val shown = if (field.text == value) field else TextFieldValue(value, TextRange(value.length))
+    val typed = rememberTypedText(value)
     val focusRequester = remember { FocusRequester() }
     if (autoFocus && !LocalInspectionMode.current) {
         val keyboard = LocalSoftwareKeyboardController.current
-        val current by rememberUpdatedState(value)
         // Unit key: focuses once per composition of this field (not again on recomposition or when the value changes).
         LaunchedEffect(Unit) {
-            val atStart = current
+            val atStart = typed.field.text
             // After a sheet's enter animation, so the keyboard doesn't fight it.
             delay(AutoFocusDelayMillis)
             // Select what's there so typing replaces it, unless the user already typed during the delay.
-            if (current == atStart) field = TextFieldValue(current, TextRange(0, current.length))
+            typed.selectAll(atStart)
             // The sheet may have closed (or the modifier not be attached yet): then just don't focus.
             if (runCatching { focusRequester.requestFocus() }.isSuccess) keyboard?.show()
         }
@@ -188,11 +191,8 @@ fun QsTextField(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (showLabel) FieldLabel(label, Modifier.clearAndSetSemantics {})
         BasicTextField(
-            value = shown,
-            onValueChange = {
-                field = it
-                if (it.text != value) onValueChange(it.text)
-            },
+            value = typed.field,
+            onValueChange = { typed.type(it, clean, onValueChange) },
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
@@ -230,7 +230,7 @@ fun QsTextField(
                 ) {
                     if (prefix != null) Text(prefix, style = QsTheme.type.body, color = c.muted)
                     Box(Modifier.weight(1f), contentAlignment = if (numeric) Alignment.CenterEnd else Alignment.CenterStart) {
-                        if (value.isEmpty() && placeholder != null) Text(placeholder, style = QsTheme.type.body, color = c.muted)
+                        if (typed.field.text.isEmpty() && placeholder != null) Text(placeholder, style = QsTheme.type.body, color = c.muted)
                         inner()
                     }
                 }

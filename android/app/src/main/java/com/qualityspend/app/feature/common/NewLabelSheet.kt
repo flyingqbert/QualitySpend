@@ -22,6 +22,8 @@ fun NewLabelSheet(
     saving: Boolean = false,
     savingText: String? = null,
     snackbar: SnackbarHostState? = null,
+    /** The longest name that can be typed. */
+    maxLength: Int = Int.MAX_VALUE,
 ) {
     FeatureSheet(
         title = stringResource(R.string.detail_new_label),
@@ -42,6 +44,7 @@ fun NewLabelSheet(
         QsTextField(
             value = text,
             onValueChange = onText,
+            clean = { it.take(maxLength) },
             label = stringResource(R.string.detail_label_name),
             placeholder = stringResource(R.string.detail_label_placeholder),
             capitalization = KeyboardCapitalization.Words,

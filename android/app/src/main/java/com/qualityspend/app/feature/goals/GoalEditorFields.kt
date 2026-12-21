@@ -75,7 +75,8 @@ internal fun ScheduleField(form: GoalForm, change: (GoalForm) -> Unit, onAction:
                     Text(stringResource(R.string.goal_on_day), style = QsTheme.type.body, color = c.ink)
                     QsTextField(
                         value = form.dayText,
-                        onValueChange = { t -> change(form.copy(dayText = t.filter(Char::isDigit).take(2), dayError = null)) },
+                        onValueChange = { t -> change(form.copy(dayText = t, dayError = null)) },
+                        clean = digits(2),
                         label = stringResource(R.string.goal_day_a11y),
                         showLabel = false,
                         numeric = true,
@@ -116,7 +117,8 @@ internal fun ScheduleField(form: GoalForm, change: (GoalForm) -> Unit, onAction:
                 Text(stringResource(R.string.goal_every), style = QsTheme.type.body, color = c.ink)
                 QsTextField(
                     value = form.everyText,
-                    onValueChange = { t -> change(form.copy(everyText = t.filter(Char::isDigit).take(2), everyError = null)) },
+                    onValueChange = { t -> change(form.copy(everyText = t, everyError = null)) },
+                    clean = digits(2),
                     label = stringResource(R.string.goal_every_a11y),
                     showLabel = false,
                     numeric = true,
@@ -194,7 +196,8 @@ internal fun IncreaseField(form: GoalForm, change: (GoalForm) -> Unit, onDone: (
                 Text(stringResource(R.string.goal_increase_every), style = QsTheme.type.body, color = c.ink)
                 QsTextField(
                     value = form.increaseMonthsText,
-                    onValueChange = { t -> change(form.copy(increaseMonthsText = t.filter(Char::isDigit).take(3), increaseMonthsError = null)) },
+                    onValueChange = { t -> change(form.copy(increaseMonthsText = t, increaseMonthsError = null)) },
+                    clean = digits(3),
                     label = stringResource(R.string.goal_increase_months_a11y),
                     showLabel = false,
                     numeric = true,
@@ -246,3 +249,6 @@ internal fun AccountField(editor: GoalEditorState, change: (GoalForm) -> Unit, o
         }
     }
 }
+
+/** Whole numbers of up to [max] digits. */
+private fun digits(max: Int): (String) -> String = { it.filter(Char::isDigit).take(max) }

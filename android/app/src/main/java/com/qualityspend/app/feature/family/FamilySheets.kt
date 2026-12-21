@@ -33,6 +33,7 @@ import com.qualityspend.app.ui.designsystem.components.QsTextButton
 import com.qualityspend.app.ui.designsystem.components.QsTextField
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
+import com.qualityspend.shared.display.InviteCodes
 
 /** TalkBack reads a code one character at a time ("K 7 M P 2 Q X R"), not as a word. */
 private fun spelled(code: String) = code.filter { it != '-' }.toList().joinToString(" ")
@@ -148,6 +149,7 @@ fun JoinFamilySheet(
             QsTextField(
                 value = state.code,
                 onValueChange = { onAction(JoinFamilyAction.EditCode(it)) },
+                clean = InviteCodes::typed,
                 label = stringResource(R.string.family_join_code),
                 placeholder = "ABCD-EFGH",
                 error = state.error?.asString(),
