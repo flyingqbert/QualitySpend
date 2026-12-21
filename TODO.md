@@ -29,5 +29,8 @@ Play internal testing. Sign-up stays invite-only.
   with support@channelqdevelopment.com for people who can't sign in. Removing the Firebase sign-in record on delete is not built.
 - **iOS:** I7a done (privacy manifest, `ios/dev/upload.sh`). Next: the gates in `ios/PLAN.md` §7a, one at a time, once Apple
   converts Matt's Individual membership to Channel Q LLC (requested; no reply yet). (The Sandbox bank check from the simulator passed 2026-12-21.)
-- **Terms and Privacy URLs.** Drafts exist as Docs (filled-in blanks, family/retirement/goals updates and a
-  lawyer's read still to do); then set `Legal.kt` and `web/.../signin/legal.ts`. (Apple/Google logos: done.)
+- **Terms and Privacy.** Live at https://qualityspend.web.app/terms/ and /privacy/ (2026-12-21; source
+  `web/src/content/legal/*.md`: edit, bump "Last updated", `./deploy/deploy-web.sh`). Every blank is filled (Channel Q
+  LLC, Minnesota law, support@channelqdevelopment.com); families, bills, goals, retirement, 529 and notifications are
+  covered. Still to do: a lawyer's read; then set `Legal.kt` and `web/.../signin/legal.ts` to show "By continuing you
+  agree". (Apple/Google logos: done.)
