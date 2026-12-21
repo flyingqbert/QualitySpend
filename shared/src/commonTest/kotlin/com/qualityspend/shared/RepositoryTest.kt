@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.datetime.YearMonth
 import com.qualityspend.shared.model.toDomain
 import com.qualityspend.shared.model.toDraft
@@ -43,11 +44,15 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RepositoryTest {
+
+    /** Counted from Ktor's threads (one request at a time here). */
+    private class Counter { @kotlin.concurrent.Volatile var n = 0 }
 
     /** Waits (real time) for a state the repositories publish from Ktor's threads. */
     private suspend fun <T> StateFlow<T>.await(predicate: (T) -> Boolean): T =
@@ -60,7 +65,7 @@ class RepositoryTest {
         val coordinator = CacheCoordinator()
         val txns = TransactionsRepositoryImpl(api, store, coordinator, scope)
         val overview = OverviewRepositoryImpl(api, store, coordinator, scope)
-        val connections = ConnectionsRepositoryImpl(api, store, coordinator)
+        val connections = ConnectionsRepositoryImpl(api, store, coordinator, scope, firstSyncChecks = List(5) { 10.milliseconds })
     }
 
     private fun test(block: suspend TestScope.(Env) -> Unit) = runTest(UnconfinedTestDispatcher()) {
@@ -90,6 +95,26 @@ class RepositoryTest {
 
     private fun Env.shown(accountId: String) =
         connections.connections.value.value!!.flatMap { it.accounts }.first { it.id == accountId }.shown
+
+    @Test fun `a bank just linked is checked until its first sync lands, then what counts transactions reloads`() = test { env ->
+        fun dto(synced: Boolean) = ConnectionDto("item-new", "Wells Fargo", "connected", if (synced) "2026-12-21T23:30:08Z" else null, !synced, emptyList())
+        env.server.on("POST /v1/plaid/exchange") { ok(json(dto(synced = false))) }
+        val checks = Counter()
+        // The server's background sync finishes between the first check and the second.
+        env.server.on("GET /v1/connections") { ok(json(listOf(dto(synced = ++checks.n >= 2)))) }
+        val reloads = Counter()
+        env.coordinator.onDataChanged { reloads.n++ }
+
+        assertIs<ApiResult.Ok<*>>(env.connections.exchange("public-sandbox-1", "ins_1", "Wells Fargo", emptyList()))
+        assertEquals(1, reloads.n, "the exchange reloads at once (finds nothing yet)")
+
+        val linked = env.connections.connections.await { it.value?.singleOrNull()?.historyPending == false }.value!!.single()
+        assertNotNull(linked.lastSyncedAt)
+        withContext(Dispatchers.Default) { withTimeout(5_000) { while (reloads.n < 2) delay(5) } }
+        withContext(Dispatchers.Default) { delay(200) }
+        assertEquals(2, reloads.n, "one more reload, when the sync landed")
+        assertEquals(3, checks.n, "two checks, then one refresh of the banks; none after history is ready")
+    }
 
     @Test fun `hiding an account is instant, then refreshes everything that counts transactions`() = test { env ->
         env.serveTwoAccounts()

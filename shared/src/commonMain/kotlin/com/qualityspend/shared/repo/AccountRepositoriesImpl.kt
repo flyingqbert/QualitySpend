@@ -20,7 +20,12 @@ import com.qualityspend.shared.model.Device
 import com.qualityspend.shared.model.Me
 import com.qualityspend.shared.model.SyncResult
 import com.qualityspend.shared.model.toDomain
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -98,6 +103,9 @@ internal class ConnectionsRepositoryImpl(
     private val api: QualitySpendApi,
     private val store: TransactionStore,
     private val coordinator: CacheCoordinator,
+    private val scope: CoroutineScope,
+    /** Waits between checks on a bank just linked; see [watchFirstSync]. */
+    private val firstSyncChecks: List<Duration> = FIRST_SYNC_CHECKS,
 ) : ConnectionsRepository {
     private val _connections = MutableStateFlow(Loadable<List<Connection>>())
     override val connections: StateFlow<Loadable<List<Connection>>> = _connections.asStateFlow()
@@ -165,8 +173,36 @@ internal class ConnectionsRepositoryImpl(
             if (r is ApiResult.Ok) {
                 upsert(r.value)
                 dataArrived()
+                watchFirstSync(r.value)
             }
         }
+
+    /**
+     * The server answers an exchange before its first sync of the new bank finishes (in the background, about a
+     * second for Sandbox, longer for a real bank), so the reload [exchange] starts finds nothing yet and no screen
+     * would learn when the transactions land. Until the bank has synced with its history ready, check it on
+     * [firstSyncChecks]: each time its `lastSyncedAt` moves, refresh the banks and reload what counts transactions.
+     * After the last check, foreground refreshes and Sync now take over.
+     */
+    private fun watchFirstSync(linked: Connection) {
+        if (linked.lastSyncedAt != null && !linked.historyPending) return
+        val generation = coordinator.generation
+        scope.launch {
+            var seen = linked.lastSyncedAt
+            for (wait in firstSyncChecks) {
+                delay(wait)
+                if (coordinator.generation != generation) return@launch
+                val now = (api.connections() as? ApiResult.Ok)?.value?.firstOrNull { it.id == linked.id }?.toDomain() ?: continue
+                if (coordinator.generation != generation) return@launch
+                if (now.lastSyncedAt != seen) {
+                    seen = now.lastSyncedAt
+                    refresh()
+                    dataArrived()
+                }
+                if (now.lastSyncedAt != null && !now.historyPending) return@launch
+            }
+        }
+    }
 
     override suspend fun syncNow(itemId: String): ApiResult<SyncResult> {
         val r = api.syncConnection(itemId).map { it.toDomain() }
@@ -280,3 +316,7 @@ internal class ConnectionsRepositoryImpl(
         l.copy(value = l.value?.map { if (it.id == id) it.copy(status = status) else it })
     }
 }
+
+/** About four minutes of checks on a bank just linked: often at first, then every 30 seconds. */
+internal val FIRST_SYNC_CHECKS: List<Duration> =
+    listOf(2, 3, 5, 8, 12, 20).map { it.seconds } + List(6) { 30.seconds }

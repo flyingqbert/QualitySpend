@@ -12,6 +12,8 @@ import com.qualityspend.shared.repo.ConnectionsRepositoryImpl
 import com.qualityspend.shared.repo.TransactionStore
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,7 +44,7 @@ class Plan529RepositoryTest {
 
     private class Env {
         val server = FakeServer()
-        val connections = ConnectionsRepositoryImpl(testApi(server), TransactionStore(), CacheCoordinator())
+        val connections = ConnectionsRepositoryImpl(testApi(server), TransactionStore(), CacheCoordinator(), CoroutineScope(SupervisorJob()))
         /** Each PATCH, in order: what to answer (true = ok with the body's plan) and the gate it waits for first. */
         val answers = ArrayList<Pair<Boolean, CompletableDeferred<Unit>?>>()
         val arrived = ArrayList<CompletableDeferred<Unit>>()

@@ -847,7 +847,7 @@ interface ConnectionsRepository {
     val connections: StateFlow<Loadable<List<Connection>>>
     suspend fun refresh(): ApiResult<List<Connection>>
     suspend fun createLinkToken(fixItemId: String? = null, androidPackageName: String? = null): ApiResult<String>
-    suspend fun exchange(publicToken: String, institutionId: String?, institutionName: String?): ApiResult<Connection>
+    suspend fun exchange(publicToken: String, institutionId: String?, institutionName: String?): ApiResult<Connection>  // then checks the new bank for ~4 min; reloads when its first sync lands
     suspend fun syncNow(itemId: String): ApiResult<SyncResult>  // then refreshes transactions/overview
     suspend fun syncAll(): ApiResult<SyncResult>                // pull-to-refresh = "Sync now" for every connected item
     suspend fun reauthComplete(itemId: String): ApiResult<Connection>

@@ -75,7 +75,7 @@ fun sharedModule(engine: (() -> HttpClientEngine)? = null): Module = module {
     }
     single { SeenGuides(get()) }
     single<SessionRepository> { SessionRepositoryImpl(get(), get(), get(), get()) }
-    single<ConnectionsRepository> { ConnectionsRepositoryImpl(get(), get(), get()) }
+    single<ConnectionsRepository> { ConnectionsRepositoryImpl(get(), get(), get(), get(SharedScope)) }
     single<TransactionsRepository> { TransactionsRepositoryImpl(get(), get(), get(), get(SharedScope)) }
     single<CategoriesRepository> { CategoriesRepositoryImpl(get(), get(), get(), get(SharedScope)) }
     single<LabelsRepository> { LabelsRepositoryImpl(get(), get()) }
