@@ -22,10 +22,9 @@ Matt's running list. Bigger plans live in `ios/PLAN.md`, `web/PLAN.md` and `depl
 Play internal testing. Sign-up stays invite-only.
 - **Android:** upload key, signing config and versionCode done (2026-12-20): the key and its passwords are in
   `~/.qualityspend/` on Matt's Mac only (back them up; Play App Signing can reset a lost upload key). Its SHA-1/SHA-256 are
-  in Firebase and assetlinks.json, and the minified release ran signed in on the emulator. Left: Matt creates the Play
-  developer account and app, opts into Play App Signing and uploads `app-release.aab` to internal testing; then add
-  **Play's app-signing key** SHA-1/SHA-256 (Play Console › App integrity) to Firebase and assetlinks.json, or Google sign-in
-  fails in Play installs. Play Console also needs the App content forms (Data safety, privacy policy URL).
+  in Firebase and assetlinks.json, and the minified release ran signed in on the emulator. 2026-12-21: Play developer account (Channel Q LLC) and
+  app created; versionCode 276 built for internal testing; Play's app-signing SHA-256s (classical and post-quantum) are in
+  assetlinks.json. Left: Play's app-signing SHA-1/SHA-256 in Firebase, deploy web, then a family install from the join link. Play Console also needs the App content forms (Data safety, privacy policy URL).
 - **Account deletion URL** (Play's Data safety form): https://qualityspend.web.app/delete-account/ is live, public,
   with support@channelqdevelopment.com for people who can't sign in. Removing the Firebase sign-in record on delete is not built.
 - **iOS:** I7a (privacy manifest, `ios/dev/upload.sh`), then the gates in `ios/PLAN.md` §7a, one at a time.
