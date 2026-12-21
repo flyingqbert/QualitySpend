@@ -2,6 +2,7 @@ package com.qualityspend.app.core.auth
 
 import android.app.Activity
 import android.content.Context
+import android.util.Log
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -48,8 +49,10 @@ class FirebaseAuthGateway private constructor(private val context: Context, priv
         val credential = try {
             CredentialManager.create(activity).getCredential(activity, request).credential
         } catch (e: GetCredentialCancellationException) {
-            throw SignInFailure.Cancelled()
+            Log.w(TAG, "Google sign-in cancelled: ${e.errorMessage}")
+            throw if (isGoogleRejection(e.errorMessage)) SignInFailure.Failed(GOOGLE_REJECTED) else SignInFailure.Cancelled()
         } catch (e: GetCredentialException) {
+            Log.w(TAG, "Google sign-in failed: ${e.type} ${e.errorMessage}")
             throw SignInFailure.Failed("Couldn't sign in with Google. Try again.")
         }
         if (credential !is CustomCredential || credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
@@ -111,6 +114,17 @@ class FirebaseAuthGateway private constructor(private val context: Context, priv
     }
 
     companion object {
+        private const val TAG = "QsAuth"
+        const val GOOGLE_REJECTED = "Google sign-in isn't available right now. Try again later, or continue with email."
+
+        /**
+         * Google reports some refusals as a cancel: "[16] Account reauth failed." comes back when it doesn't accept
+         * this app's signing key (a key missing from Firebase, or one just added and not live yet). A real cancel
+         * (back, or tapping outside the sheet) carries no status code, so it stays silent.
+         */
+        fun isGoogleRejection(message: CharSequence?): Boolean =
+            message != null && (message.contains("[16]") || message.contains("reauth", ignoreCase = true))
+
         fun create(context: Context): FirebaseAuthGateway? {
             if (!BuildConfig.FIREBASE_CONFIGURED) return null
             val app = FirebaseApp.getApps(context).firstOrNull() ?: FirebaseApp.initializeApp(context) ?: return null
