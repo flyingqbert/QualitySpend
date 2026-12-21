@@ -111,7 +111,7 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
   lock the app to an Apple team (gates G1–G4, `ios/PLAN.md` §7a) each need Matt's explicit "Are you sure?" yes.
   Must-haves before iOS is done: `ios/PLAN.md` §7b (Sign in with Apple, hidden until G3).
 - Bills setup (`design/bills-setup/plan.md`, phases B1–B4): B1 (backend and shared) deployed Dec 20, 2026 (V31). B2 Android
-  built. B3 iOS built. B4 web built, not deployed. Edit mode (`design/bills-setup/edit-mode.md`): E-1 (shared, Android)
+  built. B3 iOS built. B4 web deployed Dec 21, 2026. Edit mode (`design/bills-setup/edit-mode.md`): E-1 (shared, Android)
   and E-2 (iOS) built. The web has it too (B4).
 - Push notifications (`design/push-notifications/`, phases N1–N4): N1 and N2 deployed in log-only mode; N3 and N4 not built. Deploy CI (GitHub Actions, deploy/PLAN.md D6) comes later.
 - Plaid production (real BCU card) uses the free Trial plan; switching to paid Production ends Trial.
