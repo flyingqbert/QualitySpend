@@ -199,6 +199,14 @@ with `koinViewModel()`. Tests/previews don't use Koin: they render the stateless
   (same API, minified and resource-shrunk, signed with the Play upload key from `~/.qualityspend/upload-keystore.properties`
   when that file exists, else unsigned; `./gradlew :android:app:bundleRelease` makes the `.aab` for Play). `versionCode` is
   the commit count on HEAD (`-PqsVersionCode=<n>` overrides it). The server URL override applies only where dev sign-in is on.
+- Release: `./android/dev/upload-play.sh "notes"` builds from HEAD, checks the upload key, uploads and releases to Play's
+  internal track (`--check` only proves access; `--help`). No key file: your gcloud login mints a 15-minute Play-scoped
+  token for `play-publisher@qualityspend.iam.gserviceaccount.com` (IAM Credentials API). One-time setup: that service
+  account in project `qualityspend`, the Google Play Android Developer API enabled, you holding Service Account Token
+  Creator on it, and the account invited in Play Console › Users and permissions with release rights to QualitySpend.
+  Play installs are signed by Play's key, not the upload key: Firebase and `assetlinks.json` carry the fingerprints of the
+  key on an installed APK (`apksigner verify --print-certs` on a pulled `base.apk`); without them Google sign-in fails
+  with "[16] Account reauth failed".
 - Network: release builds are HTTPS only (`res/xml/network_security_config.xml`). Cleartext to the
   dev backend (`10.0.2.2`, `localhost`) is allowed only by the debug overlay in `src/debug/res/xml/`.
 - Every request also sends `X-Time-Zone` (from `:shared`), so the server works out "this month" in

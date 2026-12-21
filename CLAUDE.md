@@ -43,6 +43,7 @@ Anything iOS would otherwise duplicate (formatting, budget math, review logic) b
 ./gradlew :android:app:assembleDebug :android:app:testDebugUnitTest   # app build + unit/snapshot tests
 ./gradlew :android:app:recordPaparazziDebug --tests 'com.qualityspend.app.snapshots.<Class>'  # re-record one screen
 ./gradlew :android:app:verifyPaparazziDebug                           # all snapshots must match
+./android/dev/upload-play.sh "notes"            # build + publish to Play internal testing (--check: access only)
 ios/dev/test.sh                                # iOS unit + snapshot tests (--record to re-record); see ios/README.md
 ```
 Backend tests use the `qualityspend_test` database. Snapshots live in `android/app/src/test/snapshots/images/`;
