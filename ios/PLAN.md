@@ -4,8 +4,8 @@
 CategoryOptions, TransactionFilters, SplitText), I3's to `display/OverviewRows`, I4's to `display/BudgetsRows`,
 `BillsDisplay`, `CategoriesRows` and `RulesRows`, I5's to `display/AccountsRows` and `FamilyRows`, I6's to
 `display/RetirementSheets` and `RetirementWizardDisplay`; Android uses them with
-no snapshot change. **Still to check for I5:** linking a Sandbox bank end to end from the simulator (Matt accepts Plaid's
-terms and signs in to the Sandbox bank), and a real universal join link, which needs a signing team and an associated
+no snapshot change. **I5 check done 2026-12-21:** a Sandbox bank linked end to end from the simulator (link token, Plaid Link, exchange,
+sync of 192 transactions, Overview and Transactions filled in). **Still to check for I5:** a real universal join link, which needs a signing team and an associated
 domain on the `.dev` app (code, scan and link parsing work without them).
 **Parity since I6 (2026-12-11):** the Spent card's graph, a budget row's own month (`Features/Budgets/CategoryTransactions*`),
 "See all budgets" always on Spending and Overview's month, and Year in review (`Features/YearReview`) are on iOS too.

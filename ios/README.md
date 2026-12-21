@@ -1,7 +1,7 @@
 # iOS app
 
 SwiftUI app on the Kotlin Multiplatform core in `../shared` (`shared/CONTRACT.md` › iOS). Plan and phases:
-[PLAN.md](PLAN.md). Done: I0–I7a (two I5 checks are open; see the plan's status). Upload: `dev/upload.sh` (gates G1 and G2, PLAN.md §7a).
+[PLAN.md](PLAN.md). Done: I0–I7a (one I5 check is open; see the plan's status). Upload: `dev/upload.sh` (gates G1 and G2, PLAN.md §7a).
 
 ## Build and run
 

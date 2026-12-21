@@ -108,7 +108,7 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
 - Distribution (decided 2026-12-18): family only, via TestFlight internal testers and Play internal testing; no public listing. Steps: `TODO.md`.
 - Terms/Privacy URLs (the Apple/Google sign-in logos are in, from their kits).
 - Design polish not yet done: empty "Signed-in devices" row.
-- iOS app: I0–I6 built (every Android screen, including the Spent card's graph; two I5 checks are open, see the status in `ios/PLAN.md`); I7a done (privacy manifest, `ios/dev/upload.sh` written, not run); next is I7b (`ios/PLAN.md` §7), waiting on the Apple team (Individual → Channel Q LLC conversion pending). Steps that
+- iOS app: I0–I6 built (every Android screen, including the Spent card's graph; one I5 check is open: a real join link, after G1, see the status in `ios/PLAN.md`); I7a done (privacy manifest, `ios/dev/upload.sh` written, not run); next is I7b (`ios/PLAN.md` §7), waiting on the Apple team (Individual → Channel Q LLC conversion pending). Steps that
   lock the app to an Apple team (gates G1–G4, `ios/PLAN.md` §7a) each need Matt's explicit "Are you sure?" yes.
   Must-haves before iOS is done: `ios/PLAN.md` §7b (Sign in with Apple, hidden until G3).
 - Bills setup (`design/bills-setup/plan.md`, phases B1–B4): B1 (backend and shared) deployed Dec 20, 2026 (V31). B2 Android
