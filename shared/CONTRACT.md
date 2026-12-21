@@ -443,6 +443,7 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
     `AddedBillCard(typeId, result: BillAddResult /*New, Back; unknown = New*/, month)`. With a `suggestionKey` the card shows at
     once as `card.pendingId` ("pending-{createId}"), over any refetch; without one it shows when saved. No answer: sent once
     more, then rolled back, and `newCard` with the same values gives the same `createId` again.
+    `savedCardId(pendingId)`: the saved card's id (else null), there before the add puts that card in the months, so a screen can keep its place.
   - `rename(typeId, name, month)`, `setLabel(typeId, labelId?, month)`, `createLabel(typeId, name, month)` → the `BillCard`
     (no month's amount in it; pass it to `BillsText.labelSaved`). Not optimistic.
   - `remove(typeId, month)` → `BillRemoval` (Undo only if `canUndo`), `undoRemove(removal)`. Optimistic.

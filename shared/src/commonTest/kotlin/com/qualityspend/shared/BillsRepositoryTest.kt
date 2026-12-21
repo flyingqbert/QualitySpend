@@ -34,6 +34,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -136,6 +137,45 @@ class BillsRepositoryTest {
         settle { listOf(nov, dec, jan).map(::gets) == before.map { it + 1 } }
         assertEquals(1, createIds().size)
         assertTrue(server.requests.filter { "/types" in it.url.encodedPath || "/bills/" in it.url.encodedPath }.all { it.url.parameters["today"] == "2026-12-20" })
+    }
+
+    @Test fun `a saved card's id is known by the time its month lists it also next to one with the same name`() = test { scope ->
+        serve(dec)
+        repo.refresh(dec)
+        // A bill and a withholding item called TV, both under way; the withholding one is saved first.
+        val bill = suggested()
+        val held = repo.newCard(dec, BillKind.Withholding, "TV", amount = com.qualityspend.shared.model.Money(500))
+        val gates = mapOf(bill.createId to CompletableDeferred<Unit>(), held.createId to CompletableDeferred())
+        val realBill = BillCardDto("b1", "TV", "bill")
+        val realHeld = BillCardDto("w1", "TV", "withholding", 500)
+        server.on("POST /v1/bills/2026-12/types") {
+            val id = QualitySpendJson.decodeFromString<CreateBillTypeRequest>(server.bodyOf(it)).createId
+            gates.getValue(id).await()
+            val (new, cards) = if (id == held.createId) "w1" to listOf(phone, rent, realHeld) else "b1" to listOf(phone, realBill, rent, realHeld)
+            serve(dec, cards)
+            ok(json(CreatedBillTypeDto(new, "new", BillMonthDto("2026-12", cards))), HttpStatusCode.Created)
+        }
+        val listed = mutableMapOf<String, String?>()
+        val watching = scope.launch(Dispatchers.Unconfined) {
+            repo.month(dec).collect { m ->
+                m.value?.cards?.forEach { c ->
+                    if (c.typeId == "b1") listed.getOrPut("b1") { repo.savedCardId(bill.pendingId) }
+                    if (c.typeId == "w1") listed.getOrPut("w1") { repo.savedCardId(held.pendingId) }
+                }
+            }
+        }
+        val adds = listOf(bill, held).map { scope.async(start = CoroutineStart.UNDISPATCHED) { repo.add(it) } }
+        assertNull(repo.savedCardId(bill.pendingId))
+        gates.getValue(held.createId).complete(Unit)
+        adds[1].await()
+        assertEquals(null to "w1", repo.savedCardId(bill.pendingId) to repo.savedCardId(held.pendingId))
+        gates.getValue(bill.createId).complete(Unit)
+        adds[0].await()
+        assertEquals("b1" to "w1", repo.savedCardId(bill.pendingId) to repo.savedCardId(held.pendingId))
+        assertEquals(mapOf<String, String?>("w1" to "w1", "b1" to "b1"), listed.toMap())
+        watching.cancelAndJoin()
+        coordinator.clearAll()
+        assertNull(repo.savedCardId(bill.pendingId))
     }
 
     @Test fun `no answer is retried once with the same createId then rolls back and the next tap reuses it`() = test { _ ->
@@ -392,6 +432,18 @@ class BillsRepositoryTest {
         // A sheet that still has the old id.
         assertIs<ApiResult.Ok<*>>(repo.setLabel(card.pendingId, "l", dec))
         assertEquals(4, typeCalls().size)
+    }
+
+    @Test fun `a label picked before the add even starts waits for it too`() = test { scope ->
+        serve(dec)
+        repo.refresh(dec)
+        server.on("POST /v1/bills/2026-12/types") { ok(created(), HttpStatusCode.Created) }
+        server.on("PATCH /v1/bill-types/t1") { ok(json(realTv.copy(labelId = "l", labelName = "Bill: TV"))) }
+        val card = suggested()
+        val label = scope.async(start = CoroutineStart.UNDISPATCHED) { repo.setLabel(card.pendingId, "l", dec) }
+        assertEquals(false, label.isCompleted)
+        assertIs<ApiResult.Ok<*>>(repo.add(card))
+        assertEquals("t1", withTimeout(5_000) { label.await() }.getOrNull()!!.typeId)
     }
 
     @Test fun `removing a pending card shows at once and Undo knows the real card`() = test { scope ->

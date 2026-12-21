@@ -428,7 +428,10 @@ class BillsViewModel(
             is BalanceInput.Save -> input.amount
         }
         viewModelScope.launch {
-            if (bills.setBalanceBefore(m, amount).orSay() != null) local.update { it.copy(balanceDraft = null) }
+            // Not what was typed since, here or in another month.
+            if (bills.setBalanceBefore(m, amount).orSay() != null && month.value == m) {
+                local.update { if (it.balanceDraft == draft) it.copy(balanceDraft = null) else it }
+            }
         }
     }
 }

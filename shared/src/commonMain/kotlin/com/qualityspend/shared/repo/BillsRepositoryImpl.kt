@@ -100,8 +100,11 @@ internal class BillsRepositoryImpl(
         fun fetched(load: Loadable<BillMonth>) = copy(load = load.copy(loading = fetching > 1), fetching = fetching - 1)
     }
 
-    /** An add this session. [result]: the saved card's id or the error; null while it's under way. */
-    private data class Add(val name: String, val result: ApiResult<String>? = null)
+    /**
+     * An add this session. [result]: the saved card's id or the error; null while it's under way. [savedId]: the saved
+     * card's id, there before the months list it ([result] comes after).
+     */
+    private data class Add(val name: String, val result: ApiResult<String>? = null, val savedId: String? = null)
 
     private data class State(
         /** Bumped when the caches are cleared (sign-out, another family): nothing from before may be written after. */
@@ -264,7 +267,10 @@ internal class BillsRepositoryImpl(
     @OptIn(ExperimentalUuidApi::class)
     override fun newCard(month: YearMonth, kind: BillKind, name: String, amount: Money?, suggestionKey: String?): NewBillCard {
         val card = NewBillCard(month, kind, name, amount, suggestionKey, createId = "")
-        return card.copy(createId = state.value.unanswered[card] ?: Uuid.random().toString())
+        val new = card.copy(createId = state.value.unanswered[card] ?: Uuid.random().toString())
+        // Known from here on, so a write on it waits even if it gets here before [add] does (iOS starts both as tasks).
+        state.update { it.copy(adds = it.adds + (new.pendingId to Add(name))) }
+        return new
     }
 
     override suspend fun add(card: NewBillCard): ApiResult<AddedBillCard> {
@@ -282,9 +288,11 @@ internal class BillsRepositoryImpl(
             return send(card, req, unanswered, optimistic, epoch).also { r -> result = r.map { it.typeId } }
         } finally {
             // Last, so a waiting write finds the saved card in the months.
-            change { if (it.epoch == epoch) it.copy(adds = it.adds + (card.pendingId to Add(card.name, result))) else it }
+            change { if (it.epoch == epoch) it.copy(adds = it.adds + (card.pendingId to Add(card.name, result, result.getOrNull()))) else it }
         }
     }
+
+    override fun savedCardId(pendingId: String): String? = state.value.adds[pendingId]?.savedId
 
     private suspend fun send(card: NewBillCard, req: CreateBillTypeRequest, unanswered: NewBillCard, optimistic: Boolean, epoch: Int): ApiResult<AddedBillCard> =
         write(
@@ -298,7 +306,9 @@ internal class BillsRepositoryImpl(
             if (error != AppError.Offline && error !is AppError.Server) {
                 state.update { if (it.epoch == epoch) it.copy(unanswered = it.unanswered - unanswered) else it }
             }
-            r.map { it.toDomain() }
+            r.map { it.toDomain() }.onOk { added ->
+                state.update { if (it.epoch == epoch) it.copy(adds = it.adds + (card.pendingId to (it.adds[card.pendingId] ?: Add(card.name)).copy(savedId = added.typeId))) else it }
+            }
         }
 
     /**

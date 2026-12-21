@@ -366,6 +366,8 @@ interface BillsRepository {
     fun newCard(month: YearMonth, kind: BillKind, name: String, amount: Money? = null, suggestionKey: String? = null): NewBillCard
     /** Adds [card]; a request that gets no answer is sent once more. A name that's taken is an error about the "name" field. */
     suspend fun add(card: NewBillCard): ApiResult<AddedBillCard>
+    /** The saved card's id for a [NewBillCard.pendingId], known before [add] puts that card in the months; null until then. */
+    fun savedCardId(pendingId: String): String?
 
     // rename, setLabel, createLabel and remove take a pending card's id too: they wait for its add and go out with the
     // real id. If the add fails they return its error, and a sign-out ends the wait; neither sends anything.

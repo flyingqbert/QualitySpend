@@ -574,6 +574,28 @@ class BillsViewModelTest : VmTest() {
         assertEquals("Utilities", vm.ui.sheet!!.labelName)
     }
 
+    @Test fun `a balance saved late leaves what was typed since, here or in another month`() = runVm {
+        val server = FakeBillsServer(listOf(FakeBillCard("p", "Phone", start = november)))
+        val vm = vm(server); collect(vm.state)
+        vm.setMonth(november)
+        fun save(text: String) = CompletableDeferred<Unit>().also {
+            server.gate = it
+            vm.onAction(BillsAction.EditBalance(text))
+            vm.onAction(BillsAction.SaveBalance)
+        }
+        val first = save("100")
+        vm.onAction(BillsAction.EditBalance("1005"))
+        first.complete(Unit)
+        assertEquals("\$100.00" to "1005", vm.ui.balanceBefore to vm.ui.balanceText)
+        val second = save("200")
+        vm.setMonth(december)
+        vm.onAction(BillsAction.EditBalance("200"))
+        second.complete(Unit)
+        assertEquals(null to "200", vm.ui.balanceBefore to vm.ui.balanceText)
+        vm.setMonth(november)
+        assertEquals("\$200.00", vm.ui.balanceBefore)
+    }
+
     @Test fun `a chart that arrives after changing month doesn't show on the card's sheet there`() = runVm {
         backend.billsServer = FakeBillsServer(
             listOf(FakeBillCard("p", "Phone", start = november)),
