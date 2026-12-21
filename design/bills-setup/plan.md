@@ -8,6 +8,8 @@ Android first, then iOS and web. Today in examples = Sun, Dec 20, 2026. **[D]** 
 
 ## 0. Decisions
 
+> Superseded in part by [edit-mode.md](edit-mode.md): suggestions and add buttons sit behind Edit once a section has cards (§1).
+
 - **[D]** Bills starts empty, with eight suggested cards in dashed boxes. **Add** puts the card on the screen and opens its
   sheet, where you create or pick a label.
 - **[D] Suggestions stay until each is added or hidden, or "Hide all" is tapped.**
@@ -30,6 +32,8 @@ Android first, then iOS and web. Today in examples = Sun, Dec 20, 2026. **[D]** 
 - No push, and no "due" wording: bill cards have no dates.
 
 ## 1. Flows
+
+> Superseded in part by [edit-mode.md](edit-mode.md): adding and hiding take one more tap once there are cards (§2).
 
 | Flow | Steps | Taps |
 |---|---|---|
@@ -190,6 +194,8 @@ card's `end_month`.
 
 ### 2.7 Suggestions
 
+> Superseded in part by [edit-mode.md](edit-mode.md): apps draw the suggestions only while Bills is being edited or has no cards (§3). The server's rules here stand.
+
 - **The server owns the list, the matching and the months;** clients draw what it sends. In Matt's order: `electricity`
   Electricity, `water` Water/Sewer, `gas` Gas, `internet` Internet, `tv` TV, `phone` Phone, `trash` Trash, `insurance`
   Insurance.
@@ -251,6 +257,8 @@ Quoted text here only names an element. The exact copy is in §5.
 
 ### 3.1 Bills [F2, F5, F9]
 
+> Superseded in part by [edit-mode.md](edit-mode.md): the header, the order and when each part shows (§3).
+
 ```
 Section header        Bills (ⓘ)                                  $2,615.60     (no total with no cards)
 CardGrid              today's cards, unchanged, two across
@@ -285,6 +293,8 @@ MonthMath             unchanged
   same call as the row in the Bill cards hint (§3.6). Withholding and Balance before still show below.
 
 ### 3.2 Walkthrough [F1, F22, F24]
+
+> Superseded in part by [edit-mode.md](edit-mode.md): page 1's text (§5).
 
 Four pages in one `FeatureSheet`, one idea each:
 
@@ -380,6 +390,8 @@ Today's sheet, with these changes:
 
 ### 3.6 Hints [F12]
 
+> Superseded in part by [edit-mode.md](edit-mode.md): two new paragraphs, and Show suggestions starts editing (§4, §5).
+
 `FeatureSheet` with short `Text` paragraphs. The Bill cards hint ends with a `QsListCard` of two `NavigationRow`s: **How to
 use Bills** (`QsIcons.Note`, chevron: swaps the hint for the walkthrough at page 1) and, when `canRestoreSuggestions`,
 **Show suggestions** (`QsIcons.Eye`, no chevron: acts at once and closes the hint).
@@ -399,6 +411,8 @@ Small additions: an optional second, text-button action on `EmptyState`, `Option
 
 ## 4. States
 
+> Superseded in part by [edit-mode.md](edit-mode.md): where cards go once some are added, Hide, and an unlocked past month (§3, §4).
+
 | State | What happens |
 |---|---|
 | Loading / load error | Unchanged: `SkeletonList`; `ErrorState` with `AppError.readMessage` |
@@ -416,6 +430,8 @@ Small additions: an optional second, text-button action on `EmptyState`, `Option
 | 150% text [F18, F19] | One card per row, as today. The section total moves under its title when they don't fit on one line. Buttons wrap their text; nothing is cut off |
 
 ## 5. Copy
+
+> Superseded in part by [edit-mode.md](edit-mode.md): the header button, page 1 of the walkthrough and two hints (§5).
 
 Fixed strings go in `strings_bills.xml`, iOS and web `BILLS`. Text built from names, months or state, the
 walkthrough and the hints (`BillsText.guide`, `BillsGuideExample`, `BillsText.hint`) go in shared `BillsDisplay`, ported to web. Names and months below are examples. Spoken labels are in §6.
@@ -477,6 +493,8 @@ In the pictures: Example (the tag) · Internet · Utilities (a category) · Bill
 
 ## 6. Color and accessibility
 
+> Superseded in part by [edit-mode.md](edit-mode.md): the Edit button, and scroll and focus after an add (§4, §6).
+
 - Ink and muted text, hairlines, accent for primary buttons and "New label…". Suggested = dashed border **and** the word
   "Suggested" **and** an Add button, never color alone. Warning stays on a Left below $0. No danger or success color.
 - All targets ≥ 48dp, including ⓘ, ×, "Hide all" and "Show suggestions" (web: §7). All text pairs are existing tokens, ≥
@@ -504,6 +522,8 @@ In the pictures: Example (the tag) · Internet · Utilities (a category) · Bill
   the sheet closes, to the new card. After hiding a suggestion, to the next one, else Add a bill. Snackbars are announced.
 
 ## 7. Platforms
+
+> Superseded in part by [edit-mode.md](edit-mode.md): the web layout and where the mode lives (§7).
 
 - **Android:** as above. **iOS:** the same layout with its design-system twins, one sheet swapping its content (no sheet over
   a sheet), and Dynamic Type AX sizes stack as at 150%.
@@ -607,6 +627,8 @@ bump.
 
 ## 9. Tests and snapshots
 
+> Superseded in part by [edit-mode.md](edit-mode.md): the Bills screen's snapshots and tests (§8).
+
 **Backend**
 - **Visibility:** §2.1 for both kinds before, at and after start and end, including withholding added in November seen from
   October's own set, and an end inside a carried set. Totals after a removal.
@@ -678,6 +700,8 @@ bump.
   are re-recorded.
 
 ## 10. Build phases (each through /review-council)
+
+> Superseded in part by [edit-mode.md](edit-mode.md): B4 builds edit mode directly, not the always-open tools (§7, §10).
 
 1. **B1, backend and shared:** migration, API, import script, docs, shared rules, `bills-rules.json` and its Kotlin replay in
    `FakeBillsRepository`. Also the shared `BillsRepository`, which isn't optimistic today: pending adds and their re-apply,
