@@ -196,7 +196,9 @@ with `koinViewModel()`. Tests/previews don't use Koin: they render the stateless
   (`APP_ENV` is required; the server refuses `local` on Cloud Run).
 - Build types: `debug` (local backend, dev sign-in), `cloud` (debug-signed, `https://qualityspend.web.app`,
   real sign-in only, HTTPS only; same applicationId, so it replaces a debug install) and `release`
-  (same API, minified). The server URL override applies only where dev sign-in is on.
+  (same API, minified and resource-shrunk, signed with the Play upload key from `~/.qualityspend/upload-keystore.properties`
+  when that file exists, else unsigned; `./gradlew :android:app:bundleRelease` makes the `.aab` for Play). `versionCode` is
+  the commit count on HEAD (`-PqsVersionCode=<n>` overrides it). The server URL override applies only where dev sign-in is on.
 - Network: release builds are HTTPS only (`res/xml/network_security_config.xml`). Cleartext to the
   dev backend (`10.0.2.2`, `localhost`) is allowed only by the debug overlay in `src/debug/res/xml/`.
 - Every request also sends `X-Time-Zone` (from `:shared`), so the server works out "this month" in

@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -16,6 +17,23 @@ if (hasGoogleServices) {
     apply(plugin = libs.plugins.google.services.get().pluginId)
 }
 
+// Play upload key (TODO.md › Store / release): kept outside the repo, never committed. Default
+// ~/.qualityspend/upload-keystore.properties (storeFile, storePassword, keyAlias, keyPassword); another path with
+// -PqsUploadKeystore=<file>. Without the file, release builds are unsigned and everything else builds as before.
+val uploadKeystoreFile = file(
+    providers.gradleProperty("qsUploadKeystore").orNull
+        ?: "${System.getProperty("user.home")}/.qualityspend/upload-keystore.properties",
+)
+val uploadKeystore: Properties? = uploadKeystoreFile.takeIf { it.exists() }?.let { f ->
+    Properties().apply { f.inputStream().use { load(it) } }
+}
+
+// Play needs a higher versionCode on every upload: the number of commits on HEAD (main only moves forward).
+// -PqsVersionCode=<n> overrides it, e.g. for a hotfix built off another branch.
+val gitCommitCount: Provider<String> = providers.exec { commandLine("git", "rev-list", "--count", "HEAD") }
+    .standardOutput.asText.map { it.trim() }
+val appVersionCode: Int = (providers.gradleProperty("qsVersionCode").orNull ?: gitCommitCount.getOrElse("1")).toInt()
+
 android {
     namespace = "com.qualityspend.app"
     compileSdk = libs.versions.androidCompileSdk.get().toInt()
@@ -24,13 +42,24 @@ android {
         applicationId = "com.qualityspend.app"
         minSdk = libs.versions.androidMinSdk.get().toInt()
         targetSdk = libs.versions.androidCompileSdk.get().toInt()
-        versionCode = 1
+        versionCode = appVersionCode
         versionName = "0.1.0"
 
         buildConfigField("boolean", "FIREBASE_CONFIGURED", hasGoogleServices.toString())
         // Firebase email-link sign-in: the HTTPS link Firebase sends must open the app.
         // TODO(firebase): set to your Firebase Hosting domain once the project exists.
         buildConfigField("String", "EMAIL_LINK_DOMAIN", "\"qualityspend.firebaseapp.com\"")
+    }
+
+    signingConfigs {
+        if (uploadKeystore != null) {
+            create("upload") {
+                storeFile = file(uploadKeystore.getProperty("storeFile"))
+                storePassword = uploadKeystore.getProperty("storePassword")
+                keyAlias = uploadKeystore.getProperty("keyAlias")
+                keyPassword = uploadKeystore.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
@@ -52,6 +81,8 @@ android {
             buildConfigField("String", "API_BASE_URL", "\"https://qualityspend.web.app\"")
             buildConfigField("boolean", "DEV_AUTH_ENABLED", "false")
             isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.findByName("upload")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
