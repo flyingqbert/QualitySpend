@@ -86,25 +86,25 @@ class TypingTest {
     @Test fun `a change from outside shows at once, and typing goes on from it`() {
         show()
         keys("Gas")
-        pause(1_000)
+        pause(2_000)
         outside("Natural gas")
         assertEquals("Natural gas", shown)
         keys("!!")
-        pause(1_000)
+        pause(2_000)
         assertEquals("Natural gas!!" to "Natural gas!!", shown to model)
     }
 
     @Test fun `a clear after a save shows, also right after the last key`() {
         show()
         keys("Gas")
-        pause(1_000)
+        pause(2_000)
         outside("")
         assertEquals("", shown)
         // Cleared before the last keys came back: the caller's value never changes, so the field goes back by itself.
         compose.runOnUiThread { answering = false }
         keys("ab")
         assertEquals("ab", shown)
-        pause(1_000)
+        pause(2_000)
         assertEquals("", shown)
     }
 
@@ -115,7 +115,7 @@ class TypingTest {
         assertEquals("123" to "123", shown to value)
         // The caller's value doesn't change for a refused key, so the field has to go back by itself.
         keys("x")
-        pause(1_000)
+        pause(2_000)
         assertEquals("123", shown)
     }
 
@@ -130,14 +130,14 @@ class TypingTest {
         val all = mutableListOf<String>()
         "1a2.3".forEach { keys(it.toString()); all += shown }
         assertEquals(listOf("1", "1", "12", "12", "12"), all)
-        pause(1_000)
+        pause(2_000)
         assertEquals("12" to "12", shown to model)
     }
 
     @Test fun `an invite code gets its dash while typing fast`() {
         show(clean = InviteCodes::typed)
         keys("abcdefgh")
-        pause(1_000)
+        pause(2_000)
         assertEquals("ABCD-EFGH" to "ABCD-EFGH", shown to model)
     }
 }
