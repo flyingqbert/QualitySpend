@@ -357,7 +357,14 @@ internal class BillsRepositoryImpl(
         val name = here.values.firstOrNull()?.value?.name ?: state.value.adds[typeId]?.name.orEmpty()
         val gone = Edit { m -> if (m.month < month) m else m.copy(cards = m.cards.filterNot(::isIt)) }
         var id = typeId
-        return write(gone, typeId = typeId, saved = { r: RemovedBillTypeDto -> Saved(r.month.toDomain(), gone.apply) }) { id = it; api.remove(it, month) }
+        val epoch = state.value.epoch
+        return write(gone, typeId = typeId, epoch = epoch, saved = { r: RemovedBillTypeDto -> Saved(r.month.toDomain(), gone.apply) }) {
+            id = it
+            // The card may be one whose add got no answer. Its `createId` would find the removed card again and add nothing.
+            // Dropped as the remove goes out, as its answer can get lost too. A card that's still there refuses its name.
+            state.update { s -> if (s.epoch == epoch) s.copy(unanswered = emptyMap()) else s }
+            api.remove(it, month)
+        }
             .map { r ->
                 val cards = here.filterKeys { it >= month }.mapValues { (_, c) -> IndexedValue(c.index, c.value.copy(typeId = id)) }
                 BillRemoval(id, name, month, r.previous, cards)

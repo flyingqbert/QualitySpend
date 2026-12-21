@@ -442,7 +442,7 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   - `newCard(month, kind, name, amount?, suggestionKey?)` → `NewBillCard` (with its `createId`), then `add(card)` →
     `AddedBillCard(typeId, result: BillAddResult /*New, Back; unknown = New*/, month)`. With a `suggestionKey` the card shows at
     once as `card.pendingId` ("pending-{createId}"), over any refetch; without one it shows when saved. No answer: sent once
-    more, then rolled back, and `newCard` with the same values gives the same `createId` again.
+    more, then rolled back, and `newCard` with the same values gives the same `createId` again, until a card is removed.
     `savedCardId(pendingId)`: the saved card's id (else null), there before the add puts that card in the months, so a screen can keep its place.
   - `rename(typeId, name, month)`, `setLabel(typeId, labelId?, month)`, `createLabel(typeId, name, month)` → the `BillCard`
     (no month's amount in it; pass it to `BillsText.labelSaved`). Not optimistic.
@@ -473,7 +473,8 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   the words (`editText`).
   `BillsText` (snackbars and month strings; the walkthrough's pages `guide` and the hints' words `hint(BillsHint)`, with `BillsGuideExample` for its pictures; `labelSaved(card, justAdded, created)` picks the label snackbar); the chart's `cardDividers()` (indexes with a line after them),
   `spokenCaption(index, cardName)`, `earlierCardsLine()`, `BillHistory.continuesLine(cardName)`, `hasAmounts`. The web's copy is
-  checked by `web/test/golden/bills-setup.json` (from phase B4).
+  checked by `web/test/golden/bills-setup.json`. The web ports these rules rather than sharing them, so a change here goes
+  through the golden files (`pnpm golden` in `web/`), which its tests replay.
   Withholding is set by hand (`setAmount`) and never from
   a label: a month without any withholding entries shows the latest earlier month's set (`carried`), and setting one saves
   that month's whole set. `setBalanceBefore(month, money?)` is the person's own snapshot; the math (`left`) needs it.

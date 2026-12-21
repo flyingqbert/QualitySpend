@@ -196,6 +196,31 @@ class BillsRepositoryTest {
         assertNotEquals(card.createId, suggested().createId)
     }
 
+    @Test fun `a card whose add got no answer then removed is added again with a new createId`() = test { _ ->
+        listOf(false, true).forEach { removeLost ->
+            val lawn = BillCardDto("t1", "Lawn care", "bill")
+            serve(dec)
+            repo.refresh(dec)
+            // The server saves it, but no answer comes.
+            server.on("POST /v1/bills/2026-12/types") { serve(dec, listOf(phone, lawn, rent)); throw kotlinx.io.IOException("lost") }
+            val card = repo.newCard(dec, BillKind.Bill, "Lawn care")
+            assertEquals(AppError.Offline, (repo.add(card) as ApiResult.Err).error)
+            settle { "Lawn care" in names(dec) }
+            assertEquals(card.createId, repo.newCard(dec, BillKind.Bill, "Lawn care").createId)
+            server.on("POST /v1/bill-types/t1/remove") {
+                val without = serve(dec)
+                if (removeLost) throw kotlinx.io.IOException("lost")
+                ok(json(RemovedBillTypeDto(without, BillTypePreviousDto("2026-12", null, null))))
+            }
+            assertEquals(!removeLost, repo.remove("t1", dec) is ApiResult.Ok)
+            settle { "Lawn care" !in names(dec) }
+            server.on("POST /v1/bills/2026-12/types") { ok(json(CreatedBillTypeDto("t2", "new", serve(dec, listOf(phone, lawn.copy(typeId = "t2"), rent)))), HttpStatusCode.Created) }
+            assertIs<ApiResult.Ok<*>>(repo.add(repo.newCard(dec, BillKind.Bill, "Lawn care")))
+            assertNotEquals(card.createId, createIds().last())
+            assertEquals(listOf("p", "t2", "r"), shown(dec).cards.map { it.typeId })
+        }
+    }
+
     @Test fun `the retry can succeed`() = test { _ ->
         serve(dec)
         repo.refresh(dec)
