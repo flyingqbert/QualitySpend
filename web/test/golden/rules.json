@@ -264,6 +264,133 @@
       "normalizedValue": "50"
     }
   ],
+  "searchMin": 6,
+  "filter": {
+    "rows": [
+      {
+        "id": "r1",
+        "condition": "Merchant contains “Costco”",
+        "categoryName": "Groceries",
+        "labels": []
+      },
+      {
+        "id": "r2",
+        "condition": "Merchant is “Wayzata Public Schools”",
+        "categoryName": null,
+        "labels": [
+          "Kids"
+        ]
+      },
+      {
+        "id": "r3",
+        "condition": "Amount is more than $100",
+        "categoryName": "Household",
+        "labels": [
+          "Reimbursable"
+        ]
+      },
+      {
+        "id": "r4",
+        "condition": "Merchant starts with “Trader Joe's”",
+        "categoryName": "Groceries",
+        "labels": []
+      }
+    ],
+    "queries": [
+      {
+        "query": "",
+        "ids": [
+          "r1",
+          "r2",
+          "r3",
+          "r4"
+        ]
+      },
+      {
+        "query": "   ",
+        "ids": [
+          "r1",
+          "r2",
+          "r3",
+          "r4"
+        ]
+      },
+      {
+        "query": "costco",
+        "ids": [
+          "r1"
+        ]
+      },
+      {
+        "query": "GROCERIES",
+        "ids": [
+          "r1",
+          "r4"
+        ]
+      },
+      {
+        "query": "kids",
+        "ids": [
+          "r2"
+        ]
+      },
+      {
+        "query": "$100",
+        "ids": [
+          "r3"
+        ]
+      },
+      {
+        "query": "merchant",
+        "ids": [
+          "r1",
+          "r2",
+          "r4"
+        ]
+      },
+      {
+        "query": "  trader   groceries ",
+        "ids": [
+          "r4"
+        ]
+      },
+      {
+        "query": "costco household",
+        "ids": []
+      },
+      {
+        "query": "\"costco\"",
+        "ids": [
+          "r1"
+        ]
+      },
+      {
+        "query": "“Costco”",
+        "ids": [
+          "r1"
+        ]
+      },
+      {
+        "query": "joe's",
+        "ids": [
+          "r4"
+        ]
+      },
+      {
+        "query": "\"",
+        "ids": [
+          "r1",
+          "r2",
+          "r3",
+          "r4"
+        ]
+      },
+      {
+        "query": "netflix",
+        "ids": []
+      }
+    ]
+  },
   "conditions": [
     {
       "field": "merchant",

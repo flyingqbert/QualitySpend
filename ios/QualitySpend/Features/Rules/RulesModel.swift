@@ -40,6 +40,13 @@ struct RulesUiState {
     var categories: [QsCategory] = []
     var labels: [QsLabel] = []
     var accounts: [Account] = []
+    /// The search box's text (shown from `RULES_SEARCH_MIN` rules, shared `showsRuleSearch`).
+    var query = ""
+
+    var showsSearch: Bool { !reordering && RulesRowsKt.showsRuleSearch(ruleCount: Int32(rows.count), query: query) }
+    var searching: Bool { showsSearch && !query.trimmingCharacters(in: .whitespaces).isEmpty }
+    /// The rows a search matches (shared `filterRuleRows`); every row when not searching.
+    var shownRows: [RuleRowModel] { searching ? RulesRowsKt.filterRuleRows(rows: rows, query: query) : rows }
 }
 
 /// Rules (Android `RulesViewModel`): ordered list, on/off, move up/down, add / edit sheet, apply to past, Run all.
@@ -107,6 +114,7 @@ final class RulesModel {
 
     func retry() { load() }
     func toggleReorder() { update { $0.reordering.toggle() } }
+    func search(_ query: String) { update { $0.query = query } }
 
     func move(_ id: String, by delta: Int) {
         guard let moved = CategoriesRowsKt.movedIds(ids: state.rows.map(\.id), id: id, delta: Int32(delta)) else { return }

@@ -42,6 +42,7 @@ struct RulesActions {
     var add: () -> Void = {}
     var edit: (String) -> Void = { _ in }
     var runAll: () -> Void = {}
+    var search: (String) -> Void = { _ in }
 
     init() {}
 
@@ -54,6 +55,7 @@ struct RulesActions {
         add = m.add
         edit = m.edit
         runAll = m.runAll
+        search = m.search
     }
 }
 
@@ -64,12 +66,16 @@ struct RulesScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             QsTopBar(title: "Rules", onBack: actions.back, backLabel: "Back to accounts") {
-                if state.rows.count > 1 {
+                // Reordering a filtered list would hide where a rule lands, so Reorder waits for a cleared search.
+                if state.rows.count > 1 && !state.searching {
                     QsTextButton(text: state.reordering ? "Done" : "Reorder", action: actions.toggleReorder).padding(.trailing, QsSpacing.s)
                 }
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: QsSpacing.m) {
+                    if state.showsSearch && state.error == nil {
+                        QsSearchField(text: Binding(get: { state.query }, set: actions.search), placeholder: "Search rule, category or label", label: "Search rules")
+                    }
                     HelperText(text: "Rules run on the server for every new transaction, so they apply on all your devices. Top to bottom; the first match wins. Transactions a rule files skip review.")
                     if state.loading {
                         SkeletonList(rows: 3)
@@ -83,18 +89,34 @@ struct RulesScreen: View {
                         )
                     } else {
                         if let stale = state.staleError { InlineErrorBanner(message: stale, onRetry: actions.retry) }
-                        QsListCard {
-                            ForEach(Array(state.rows.enumerated()), id: \.element.id) { i, row in
-                                if i > 0 { QsDivider() }
-                                RuleRow(rule: row, numberWidth: "\(state.rows.count)", reordering: state.reordering, actions: actions)
-                            }
+                        let shown = state.shownRows
+                        if state.searching && !shown.isEmpty {
+                            Text("Showing \(shown.count) of \(state.rows.count) rules")
+                                .qsStyle(QsType.small).foregroundStyle(QsColors.muted)
                         }
-                        .accessibilityElement(children: .contain)
-                        .accessibilityLabel("Rules, in the order they run")
+                        if shown.isEmpty {
+                            EmptyState(
+                                title: "No rules match",
+                                message: "No rule’s text, category or labels contain “\(state.query.trimmingCharacters(in: .whitespaces))”.",
+                                icon: .search, actionLabel: "Clear search", onAction: { actions.search("") }
+                            )
+                        } else {
+                            QsListCard {
+                                ForEach(Array(shown.enumerated()), id: \.element.id) { i, row in
+                                    if i > 0 { QsDivider() }
+                                    RuleRow(rule: row, numberWidth: "\(state.rows.count)", reordering: state.reordering, actions: actions)
+                                }
+                            }
+                            .accessibilityElement(children: .contain)
+                            .accessibilityLabel("Rules, in the order they run")
+                        }
                         QsSecondaryButton(text: "Add rule", icon: .plus, emphasis: true, action: actions.add)
-                        QsSecondaryButton(text: "Run all rules", icon: .sync, loading: state.runningAll, loadingText: "Running rules…", action: actions.runAll)
-                        HelperText(text: "Re-files every transaction you haven’t categorized by hand.")
-                        HelperText(text: "Checking “Always categorize” on a transaction adds a rule here too.")
+                        // Run all rules runs every rule, not just the ones a search shows, so it waits for a cleared search.
+                        if !state.searching {
+                            QsSecondaryButton(text: "Run all rules", icon: .sync, loading: state.runningAll, loadingText: "Running rules…", action: actions.runAll)
+                            HelperText(text: "Re-files every transaction you haven’t categorized by hand.")
+                            HelperText(text: "Checking “Always categorize” on a transaction adds a rule here too.")
+                        }
                     }
                 }
                 .padding(.horizontal, QsSpacing.gutter)

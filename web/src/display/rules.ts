@@ -135,6 +135,46 @@ export function ruleRowA11y(number: number, condition: string, target: string): 
   return `Rule ${number}: ${condition} to ${target}`;
 }
 
+/** `RULES_SEARCH_MIN`: the Rules search box shows once there are this many rules. */
+export const RULES_SEARCH_MIN = 6;
+
+/** `showsRuleSearch`: [RULES_SEARCH_MIN] rules or more, or a search is already typed. */
+export function showsRuleSearch(ruleCount: number, query: string): boolean {
+  return ruleCount >= RULES_SEARCH_MIN || query.trim() !== "";
+}
+
+/** The fields of a row a Rules search reads (`RuleRowModel`). */
+export interface RuleRowSearchable {
+  condition: string;
+  categoryName: string | null;
+  labels: readonly string[];
+}
+
+const ruleSearchKey = (s: string): string => s.toLowerCase().replace(/["“”]/g, " ").replace(/\s+/g, " ").trim();
+
+/**
+ * `filterRuleRows`: rows where every word of [query] appears in the condition, category or label names, ignoring case
+ * and quote marks; a blank query keeps every row. Rows keep their run number.
+ */
+export function filterRuleRows<T extends RuleRowSearchable>(rows: readonly T[], query: string): T[] {
+  const words = ruleSearchKey(query).split(" ").filter(Boolean);
+  if (words.length === 0) return [...rows];
+  return rows.filter((r) => {
+    const text = ruleSearchKey([r.condition, r.categoryName, ...r.labels].filter((x): x is string => x !== null).join(" "));
+    return words.every((w) => text.includes(w));
+  });
+}
+
+/** "Showing 2 of 8 rules" (Android `rules_search_count`). */
+export function ruleSearchCountText(shown: number, total: number): string {
+  return `Showing ${shown} of ${total} rules`;
+}
+
+/** "No rule’s text, category or labels contain “Netflix”." (Android `rules_search_none_body`). */
+export function ruleSearchNoneText(query: string): string {
+  return `No rule’s text, category or labels contain “${query.trim()}”.`;
+}
+
 /** "Rule moved to position 1 of 3." */
 export function ruleMovedText(position: number, of: number): string {
   return `Rule moved to position ${position} of ${of}.`;

@@ -69,6 +69,33 @@ final class CategoriesRulesSnapshotTests: XCTestCase {
         snap(RulesScreen(state: m.state, actions: .init()).environment(app), named: "rules")
     }
 
+    /// Eight rules (search shows from six) searched for "groceries": run numbers stay, Reorder and Run all hide.
+    func testRulesSearch() async throws {
+        let app = AppContainer.fake()
+        let m = try await rules(app)
+        var s = try searchState(app, m, query: "groceries")
+        snap(RulesScreen(state: s, actions: .init()).environment(app), named: "rules_search")
+        s.query = "Netflix subscription"
+        snap(RulesScreen(state: s, actions: .init()).environment(app), named: "rules_search_none", looks: [.light, .largeFont])
+    }
+
+    private func searchState(_ app: AppContainer, _ m: RulesModel, query: String) throws -> RulesUiState {
+        let base = (app.repos.rules.rules.value.value as? [Rule]) ?? []
+        let groceries = FakeQualitySpendData.companion.CAT_GROCERIES
+        let more = [
+            Rule(id: "r-tj", field: .merchant, op: .startsWith, value: "Trader Joe's", categoryId: groceries, labelIds: [], position: 3, enabled: true),
+            Rule(id: "r-amt", field: .amount, op: .greaterThan, value: "200.00", categoryId: FakeQualitySpendData.companion.CAT_SHOPPING, labelIds: [], position: 4, enabled: true),
+            Rule(id: "r-aldi", field: .merchant, op: .contains, value: "Aldi", categoryId: groceries, labelIds: [], position: 5, enabled: false),
+            Rule(id: "r-shell", field: .merchant, op: .contains, value: "Shell", categoryId: FakeQualitySpendData.companion.CAT_GAS, labelIds: [], position: 6, enabled: true),
+            Rule(id: "r-bank", field: .plaidCategory, op: .startsWith, value: "FOOD_AND_DRINK", categoryId: groceries, labelIds: [], position: 7, enabled: true),
+        ]
+        var s = m.state
+        s.rows = RulesRowsKt.ruleRows(rules: base + more, categories: s.categories, labels: s.labels, accounts: s.accounts)
+        s.query = query
+        XCTAssertTrue(s.showsSearch)
+        return s
+    }
+
     func testRuleEditor() async throws {
         let app = AppContainer.fake()
         let m = try await rules(app)

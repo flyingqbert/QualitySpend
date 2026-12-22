@@ -1,5 +1,7 @@
 .page { display: flex; flex-direction: column; gap: var(--s-4); max-width: 57.5rem; }
 .intro { margin: 0; font-size: var(--t-label); color: var(--muted); max-width: 45rem; }
+.search { width: 22.5rem; max-width: 100%; }
+.count { margin: 0; font-size: var(--t-caption); color: var(--muted); }
 .notes { display: flex; flex-direction: column; gap: var(--s-1); }
 .notes p { margin: 0; font-size: var(--t-caption); color: var(--muted); }
 

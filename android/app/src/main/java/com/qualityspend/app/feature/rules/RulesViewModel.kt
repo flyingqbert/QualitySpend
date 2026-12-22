@@ -1,6 +1,8 @@
 package com.qualityspend.app.feature.rules
 
+import com.qualityspend.shared.display.filterRuleRows
 import com.qualityspend.shared.display.ruleRows
+import com.qualityspend.shared.display.showsRuleSearch
 
 import com.qualityspend.app.ui.designsystem.components.PickerOption
 import androidx.compose.runtime.Immutable
@@ -95,7 +97,13 @@ data class RulesUiState(
     val runningAll: Boolean = false,
     val editor: RuleEditorModel? = null,
     val message: UiMessage? = null,
-)
+    /** The search box's text ([showsSearch]); [shownRules] are the rows it matches. */
+    val query: String = "",
+) {
+    val showsSearch: Boolean get() = !reordering && showsRuleSearch(rules.size, query)
+    val searching: Boolean get() = showsSearch && query.isNotBlank()
+    val shownRules: List<RuleRowModel> get() = if (searching) filterRuleRows(rules, query) else rules
+}
 
 sealed interface RulesAction {
     data object Retry : RulesAction
@@ -112,6 +120,7 @@ sealed interface RulesAction {
     data object CancelDelete : RulesAction
     data object MessageShown : RulesAction
     data object RunAll : RulesAction
+    data class Search(val query: String) : RulesAction
 }
 
 /** Pure mapper. */
@@ -187,6 +196,7 @@ class RulesViewModel(
             RulesAction.ConfirmDelete -> delete()
             RulesAction.MessageShown -> local.update { it.copy(message = null) }
             RulesAction.RunAll -> runAll()
+            is RulesAction.Search -> local.update { it.copy(query = action.query) }
         }
     }
 

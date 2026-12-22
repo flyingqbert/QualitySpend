@@ -18,6 +18,15 @@
     <string name="rules_empty_title">No rules yet</string>
     <string name="rules_empty_body">Rules file new purchases for you, like “Merchant contains Costco → Groceries”.</string>
     <string name="rules_no_category">No category</string>
+    <string name="rules_search_label">Search rules</string>
+    <string name="rules_search_placeholder">Search rule, category or label</string>
+    <plurals name="rules_search_count">
+        <item quantity="one">Showing %1$d of %2$d rules</item>
+        <item quantity="other">Showing %1$d of %2$d rules</item>
+    </plurals>
+    <string name="rules_search_none_title">No rules match</string>
+    <string name="rules_search_none_body">No rule’s text, category or labels contain “%1$s”.</string>
+    <string name="rules_search_clear">Clear search</string>
     <string name="rules_enabled_msg">Rule turned on.</string>
     <string name="rules_disabled_msg">Rule turned off.</string>
 

@@ -3,7 +3,7 @@
  * value Android's editor saves, and `Rule.conditionText(accounts)` (test/golden/rules.json, from RulesGolden.kt).
  */
 import { describe, expect, it } from "vitest";
-import { RULE_FIELDS, ruleConditionText, ruleNormalized, ruleOperators, ruleProblems, ruleSaveValue, type RuleDraftLike, type RuleFieldWire, type RuleLike } from "@/display";
+import { filterRuleRows, RULES_SEARCH_MIN, RULE_FIELDS, ruleConditionText, ruleNormalized, ruleOperators, ruleProblems, ruleSaveValue, type RuleDraftLike, type RuleFieldWire, type RuleLike } from "@/display";
 import connections from "./fixtures/connections.json";
 import golden from "./golden/rules.json";
 
@@ -31,6 +31,13 @@ describe.each(golden.normalize)("normalize: $name", (c) => {
 
 describe.each(golden.conditions)("condition $field $op '$value'", (c) => {
   it("text", () => expect(ruleConditionText(c as RuleLike, accounts)).toBe(c.text));
+});
+
+describe("Rules search", () => {
+  it("shows from the same number of rules", () => expect(RULES_SEARCH_MIN).toBe(golden.searchMin));
+  it.each(golden.filter.queries)("'$query' keeps the same rows as filterRuleRows", (c) => {
+    expect(filterRuleRows(golden.filter.rows, c.query).map((r) => r.id)).toEqual(c.ids);
+  });
 });
 
 describe("an account with no mask", () => {

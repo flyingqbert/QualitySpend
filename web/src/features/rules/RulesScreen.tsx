@@ -4,10 +4,10 @@ import { useMemo, useState } from "react";
 import { manageOrder, useAllCategories } from "@/data/categories";
 import { useRules, useRuleWriter, type RuleWriter } from "@/data/rules";
 import { useAccounts, useLabels, type Account, type Category, type Label, type Rule } from "@/data/transactions";
-import { ruleConditionText, ruleMovedText, ruleRowA11y, rulesRanText, ruleTarget, RULE_WORDS } from "@/display";
+import { filterRuleRows, ruleConditionText, ruleMovedText, ruleRowA11y, rulesRanText, ruleSearchCountText, ruleSearchNoneText, ruleTarget, RULE_WORDS, showsRuleSearch } from "@/display";
 import { PageHeader } from "@/shell/AppShell";
 import { useIntent } from "@/shell/intents";
-import { Button, EmptyState, ErrorState, Icon, IconButton, InlineErrorBanner, LabelChip, ListCard, ReorderList, SkeletonList, Switch, useToast } from "@/ui";
+import { Button, EmptyState, ErrorState, Icon, IconButton, InlineErrorBanner, LabelChip, ListCard, ReorderList, SkeletonList, Switch, TextField, useToast } from "@/ui";
 import { editorFor, NEW_RULE, type RuleEditorState } from "./ruleEditor";
 import { RuleEditorSheet } from "./RuleEditorSheet";
 import { RULES } from "./strings";
@@ -64,6 +64,11 @@ export function RulesScreen() {
   const [announcement, setAnnouncement] = useState("");
   const rows = useMemo(() => ruleRows(query.data ?? [], categories ?? [], labels ?? [], accounts ?? []), [query.data, categories, labels, accounts]);
   const activeCategories = useMemo(() => manageOrder(categories ?? []).active, [categories]);
+  // The search box (shared `showsRuleSearch` / `filterRuleRows`): rows keep their run numbers; Reorder and Run all wait for a cleared search.
+  const [search, setSearch] = useState("");
+  const showsSearch = !reordering && !!query.data && showsRuleSearch(rows.length, search);
+  const searching = showsSearch && search.trim() !== "";
+  const shown = useMemo(() => (searching ? filterRuleRows(rows, search) : rows), [searching, rows, search]);
 
   const setEnabled = async (id: string, enabled: boolean) => {
     const r = await writer.setEnabled(id, enabled);
@@ -97,19 +102,28 @@ export function RulesScreen() {
     return (
       <>
         {query.error ? <InlineErrorBanner message={query.error.readMessage} onRetry={() => void query.refetch()} /> : null}
-        {reordering ? (
+        {searching && shown.length > 0 ? (
+          <p className={styles.count} role="status">
+            {ruleSearchCountText(shown.length, rows.length)}
+          </p>
+        ) : null}
+        {shown.length === 0 ? (
+          <EmptyState icon="Search" title={RULES.searchNoneTitle} body={ruleSearchNoneText(search)} actionLabel={RULES.searchClear} onAction={() => setSearch("")} />
+        ) : reordering ? (
           <ReorderRules rows={rows} writer={writer} onAnnounce={setAnnouncement} onError={(m) => toast.show({ message: m })} />
         ) : (
           <ListCard as="ul" aria-label={RULES.list}>
-            {rows.map((r) => (
+            {shown.map((r) => (
               <RuleRow key={r.id} row={r} onEdit={() => edit(r.id)} onEnabled={(on) => void setEnabled(r.id, on)} />
             ))}
           </ListCard>
         )}
-        <div className={styles.notes}>
-          <p>{RULES.runAllHelp}</p>
-          <p>{RULES.footer}</p>
-        </div>
+        {searching ? null : (
+          <div className={styles.notes}>
+            <p>{RULES.runAllHelp}</p>
+            <p>{RULES.footer}</p>
+          </div>
+        )}
       </>
     );
   })();
@@ -121,16 +135,18 @@ export function RulesScreen() {
         fill
         actions={
           <>
-            {rows.length > 1 ? (
+            {rows.length > 1 && !searching ? (
               <Button variant={reordering ? "primary" : "secondary"} onClick={() => setReordering((r) => !r)}>
                 {reordering ? RULES.done : RULES.reorder}
               </Button>
             ) : null}
             {rows.length && !reordering ? (
               <>
-                <Button variant="secondary" icon="Sync" loading={running} loadingText={RULES.running} onClick={() => void runAll()}>
-                  {RULES.runAll}
-                </Button>
+                {searching ? null : (
+                  <Button variant="secondary" icon="Sync" loading={running} loadingText={RULES.running} onClick={() => void runAll()}>
+                    {RULES.runAll}
+                  </Button>
+                )}
                 <Button variant="primary" icon="Plus" onClick={() => setEditor(NEW_RULE)}>
                   {RULES.add}
                 </Button>
@@ -140,6 +156,9 @@ export function RulesScreen() {
         }
       />
       <div className={styles.page}>
+        {showsSearch ? (
+          <TextField label={RULES.searchLabel} hideLabel type="search" placeholder={RULES.searchPlaceholder} className={styles.search} value={search} onValueChange={setSearch} />
+        ) : null}
         <p className={styles.intro}>{reordering ? RULES.reorderHint : RULES.intro}</p>
         {body}
         <p role="status" className="visually-hidden">

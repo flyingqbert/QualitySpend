@@ -123,6 +123,31 @@ describe("RulesScreen", () => {
     expect(within(rows[2]!).getByRole("button", { name: "Edit rule 3" })).toBeInTheDocument();
   });
 
+  it("search shows from six rules: matching rows keep their numbers, Reorder and Run all wait, and no match offers Clear search", async () => {
+    const user = userEvent.setup();
+    const extra = (id: string, value: string, categoryId: string, position: number): Rule =>
+      ({ id, field: "merchant", op: "contains", value, categoryId, labelIds: [], position, enabled: true }) as Rule;
+    const rules = [...(structuredClone(fixture) as Rule[]), extra("r-aldi", "Aldi", "cat-groceries", 3), extra("r-shell", "Shell", "cat-gas", 4), extra("r-tj", "Trader Joe", "cat-groceries", 5)];
+    setup(() => undefined, rules);
+    await waitFor(() => expect(within(list()).getAllByRole("listitem")).toHaveLength(6));
+    await user.type(screen.getByRole("searchbox", { name: "Search rules" }), "groceries");
+    await waitFor(() => expect(within(list()).getAllByRole("listitem")).toHaveLength(3));
+    expect(within(list()).getByRole("button", { name: "Edit rule 6" })).toBeInTheDocument();
+    expect(screen.getByText("Showing 3 of 6 rules")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reorder" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Run all rules" })).not.toBeInTheDocument();
+    await user.type(screen.getByRole("searchbox", { name: "Search rules" }), " netflix");
+    expect(await screen.findByText("No rules match")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear search" }));
+    await waitFor(() => expect(within(list()).getAllByRole("listitem")).toHaveLength(6));
+  });
+
+  it("no search box with fewer than six rules", async () => {
+    setup();
+    await waitFor(() => expect(within(list()).getAllByRole("listitem")).toHaveLength(3));
+    expect(screen.queryByRole("searchbox", { name: "Search rules" })).not.toBeInTheDocument();
+  });
+
   it("Save checks the rule first; a new amount rule goes out as 50.00, applied to past transactions", async () => {
     const user = userEvent.setup();
     const { requests } = setup();

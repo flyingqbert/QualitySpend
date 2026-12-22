@@ -33,13 +33,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -69,6 +72,7 @@ import com.qualityspend.app.ui.designsystem.components.QsListCard
 import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
 import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
 import com.qualityspend.app.ui.designsystem.components.QsTextButton
+import com.qualityspend.app.ui.designsystem.components.QsSearchField
 import com.qualityspend.app.ui.designsystem.components.QsTextField
 import com.qualityspend.app.ui.designsystem.components.QsToggleChip
 import com.qualityspend.app.ui.designsystem.components.QsTopBar
@@ -106,7 +110,8 @@ fun RulesRoute(onBack: () -> Unit, vm: RulesViewModel = org.koin.compose.viewmod
 fun RulesScreen(state: RulesUiState, onAction: (RulesAction) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize()) {
         QsTopBar(stringResource(R.string.rules_title), onBack = onBack, backLabel = stringResource(R.string.rules_back)) {
-            if (state.rules.size > 1) {
+            // Reordering a filtered list would hide where a rule lands, so Reorder waits for a cleared search.
+            if (state.rules.size > 1 && !state.searching) {
                 QsTextButton(stringResource(if (state.reordering) R.string.common_done else R.string.common_reorder), { onAction(RulesAction.ToggleReorder) })
             }
         }
@@ -114,6 +119,14 @@ fun RulesScreen(state: RulesUiState, onAction: (RulesAction) -> Unit, onBack: ()
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (state.showsSearch && state.error == null) {
+                QsSearchField(
+                    value = state.query,
+                    onValueChange = { onAction(RulesAction.Search(it)) },
+                    placeholder = stringResource(R.string.rules_search_placeholder),
+                    label = stringResource(R.string.rules_search_label),
+                )
+            }
             HelperText(stringResource(R.string.rules_intro))
             when {
                 state.loading -> SkeletonList(rows = 3)
@@ -135,20 +148,42 @@ fun RulesScreen(state: RulesUiState, onAction: (RulesAction) -> Unit, onBack: ()
                     val numberWidth = with(density) {
                         measurer.measure(state.rules.size.toString(), numberStyle).size.width.toDp()
                     }
-                    QsListCard(state.rules, Modifier.semantics { contentDescription = listLabel }) { rule ->
-                        RuleRow(rule, state.reordering, onAction, numberWidth, numberStyle)
+                    val shown = state.shownRules
+                    if (state.searching && shown.isNotEmpty()) {
+                        Text(
+                            pluralStringResource(R.plurals.rules_search_count, state.rules.size, shown.size, state.rules.size),
+                            style = QsTheme.type.small,
+                            color = QsTheme.colors.muted,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
+                    if (shown.isEmpty()) {
+                        EmptyState(
+                            title = stringResource(R.string.rules_search_none_title),
+                            body = stringResource(R.string.rules_search_none_body, state.query.trim()),
+                            icon = QsIcons.Search,
+                            actionLabel = stringResource(R.string.rules_search_clear),
+                            onAction = { onAction(RulesAction.Search("")) },
+                        )
+                    } else {
+                        QsListCard(shown, Modifier.semantics { contentDescription = listLabel }) { rule ->
+                            RuleRow(rule, state.reordering, onAction, numberWidth, numberStyle)
+                        }
                     }
                     QsSecondaryButton(stringResource(R.string.rules_add), { onAction(RulesAction.Add) }, icon = QsIcons.Plus, emphasis = true, modifier = Modifier.fillMaxWidth())
-                    QsSecondaryButton(
-                        stringResource(R.string.rules_run_all),
-                        { onAction(RulesAction.RunAll) },
-                        icon = QsIcons.Sync,
-                        loading = state.runningAll,
-                        loadingText = stringResource(R.string.rules_running),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    HelperText(stringResource(R.string.rules_run_all_help))
-                    HelperText(stringResource(R.string.rules_footer))
+                    // Run all rules runs every rule, not just the ones a search shows, so it waits for a cleared search.
+                    if (!state.searching) {
+                        QsSecondaryButton(
+                            stringResource(R.string.rules_run_all),
+                            { onAction(RulesAction.RunAll) },
+                            icon = QsIcons.Sync,
+                            loading = state.runningAll,
+                            loadingText = stringResource(R.string.rules_running),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        HelperText(stringResource(R.string.rules_run_all_help))
+                        HelperText(stringResource(R.string.rules_footer))
+                    }
                 }
             }
         }

@@ -1,5 +1,8 @@
 package com.qualityspend.shared.web
 
+import com.qualityspend.shared.display.RULES_SEARCH_MIN
+import com.qualityspend.shared.display.RuleRowModel
+import com.qualityspend.shared.display.filterRuleRows
 import com.qualityspend.shared.display.normalized
 import com.qualityspend.shared.display.operators
 import com.qualityspend.shared.display.problems
@@ -87,6 +90,34 @@ object RulesGolden {
                     put("normalizedOp", n.op.wire); put("normalizedValue", n.value)
                 })
             }
+        })
+
+        // The Rules search (`filterRuleRows`): rows, then each query and the row ids it keeps.
+        val rows = listOf(
+            RuleRowModel("r1", 1, "Merchant contains “Costco”", "Groceries", emptyList(), true, false, true),
+            RuleRowModel("r2", 2, "Merchant is “Wayzata Public Schools”", null, listOf("Kids"), true, true, true),
+            RuleRowModel("r3", 3, "Amount is more than $100", "Household", listOf("Reimbursable"), true, true, true),
+            RuleRowModel("r4", 4, "Merchant starts with “Trader Joe's”", "Groceries", emptyList(), false, true, false),
+        )
+        put("searchMin", RULES_SEARCH_MIN)
+        put("filter", buildJsonObject {
+            put("rows", buildJsonArray {
+                rows.forEach { r ->
+                    add(buildJsonObject {
+                        put("id", r.id); put("condition", r.condition); put("categoryName", r.categoryName)
+                        put("labels", buildJsonArray { r.labels.forEach { add(JsonPrimitive(it)) } })
+                    })
+                }
+            })
+            val queries = listOf("", "   ", "costco", "GROCERIES", "kids", "$100", "merchant", "  trader   groceries ", "costco household", "\"costco\"", "“Costco”", "joe's", "\"", "netflix")
+            put("queries", buildJsonArray {
+                queries.forEach { q ->
+                    add(buildJsonObject {
+                        put("query", q)
+                        put("ids", buildJsonArray { filterRuleRows(rows, q).forEach { add(JsonPrimitive(it.id)) } })
+                    })
+                }
+            })
         })
 
         val accounts = data.connections.flatMap { it.accounts }

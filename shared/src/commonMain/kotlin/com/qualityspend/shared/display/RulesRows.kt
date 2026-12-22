@@ -37,6 +37,29 @@ fun ruleRows(rules: List<Rule>, categories: List<Category>, labels: List<Label>,
     }
 }
 
+/** The Rules search box shows once there are this many rules (fewer fit on one screen without it). */
+const val RULES_SEARCH_MIN: Int = 6
+
+/** Whether Rules shows its search box: [RULES_SEARCH_MIN] rules or more, or a search is already typed. */
+fun showsRuleSearch(ruleCount: Int, query: String): Boolean = ruleCount >= RULES_SEARCH_MIN || query.isNotBlank()
+
+/**
+ * The rows a Rules search shows: every word of [query] appears in the row's condition (`Merchant contains “Costco”`),
+ * category or label names, ignoring case and quote marks. A blank query shows every row. Rows keep their run number
+ * (the server still runs every rule, top to bottom).
+ */
+fun filterRuleRows(rows: List<RuleRowModel>, query: String): List<RuleRowModel> {
+    val words = searchKey(query).split(' ').filter { it.isNotEmpty() }
+    if (words.isEmpty()) return rows
+    return rows.filter { r ->
+        val text = searchKey(listOfNotNull(r.condition, r.categoryName).plus(r.labels).joinToString(" "))
+        words.all { it in text }
+    }
+}
+
+/** Lowercased, with straight and curly double quotes as spaces, so `"costco"` finds `Merchant contains “Costco”`. */
+private fun searchKey(s: String): String = s.lowercase().replace(Regex("[\"“”]"), " ").replace(Regex("\\s+"), " ").trim()
+
 /** "Rule saved." / "Rule saved. 3 past transactions updated." */
 fun ruleSavedMessage(updated: Int?): String = when (updated) {
     null -> "Rule saved."

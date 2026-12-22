@@ -554,7 +554,9 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   `budgetInputText` / `budgetChangedTo(budget)` so Swift never touches `Money`).
 - Rules (Android and iOS): `display/RulesRows` (`ruleRows(rules, categories, labels, accounts)` → `RuleRowModel` numbered
   from 1, condition text, category and label names, `canMoveUp/Down`; iOS also takes `ruleSavedMessage(updated)` and
-  `rulesRanMessage(updated)`).
+  `rulesRanMessage(updated)`). Search: `showsRuleSearch(count, query)` (from `RULES_SEARCH_MIN` = 6 rules, or while a
+  search is typed) and `filterRuleRows(rows, query)` (every word in the condition, category or labels; case and quotes
+  ignored; rows keep their run numbers). Web ports both (`display/rules.ts`, golden `rules.json` › `filter`).
   Android's `RulesViewModel` keeps a typealias to `RuleRowModel`.
 - Accounts (Android and iOS): `display/AccountsRows` (`accountsRows` → bank cards and balance rows in groups,
   `accountSettingsModel` → one account's sheet, `plan529Section` → its 529 Projection, `Hideable<T>` + `AccountsPeek` for
