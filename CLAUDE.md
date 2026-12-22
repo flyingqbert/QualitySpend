@@ -24,7 +24,8 @@ Anything iOS would otherwise duplicate (formatting, budget math, review logic) b
 - `.env` in the repo root (git-ignored; template `.env.example`): Plaid Sandbox keys, `PLAID_ENV=sandbox`,
   `TOKEN_ENCRYPTION_KEY`, `APP_ENV=local`, `DEV_AUTH_ENABLED=true`. Never print or commit its values.
 - Plaid dashboard: Android package `com.qualityspend.app` is registered (required for link tokens).
-- **Production is Google Cloud** (deploy/PLAN.md): https://qualityspend.web.app (Firebase Hosting) → Cloud Run
+- **Production is Google Cloud** (deploy/PLAN.md): https://qualityspend.web.app (Firebase Hosting; also https://qspend.channelqdevelopment.com, the address
+  people see: legal pages, delete-account) → Cloud Run
   `qualityspend-api` → Cloud SQL `qualityspend-db`. Real data lives only there; local is Sandbox. Ship with
   `./deploy/deploy-backend.sh` and `./deploy/deploy-web.sh` (settings: `./deploy/setup.sh`, alerts: `./deploy/alerts.sh`; runbook: `deploy/README.md`). Never run a local backend
   on production Plaid keys: two servers syncing one bank fight over its cursor.

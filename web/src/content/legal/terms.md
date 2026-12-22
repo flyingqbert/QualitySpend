@@ -63,7 +63,7 @@ QualitySpend's software, design and name belong to us. These terms don't give yo
 
 - **Fees.** QualitySpend is currently free. If we ever charge, we'll tell you the price in advance, and nothing will be charged without your agreement.
 - **Changes to the service.** We may add, change or remove features. If we stop offering QualitySpend, we'll give you at least 30 days' notice when we reasonably can, so you can review your data and ask us for a copy.
-- **Ending your account.** You can delete your account at any time in Accounts, or by following the steps at [qualityspend.web.app/delete-account](/delete-account/). The Privacy Policy explains what is deleted and when. We may suspend or close an account that breaks these terms or puts other users or the service at risk. Where reasonable, we'll tell you why first.
+- **Ending your account.** You can delete your account at any time in Accounts, or by following the steps at [qspend.channelqdevelopment.com/delete-account](/delete-account/). The Privacy Policy explains what is deleted and when. We may suspend or close an account that breaks these terms or puts other users or the service at risk. Where reasonable, we'll tell you why first.
 - **What survives.** Sections on content ownership, disclaimers, liability, indemnity and disputes continue after your account ends.
 
 ## Disclaimers and limits on liability

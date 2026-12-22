@@ -6,8 +6,8 @@ package com.qualityspend.shared.core
  * `web/src/features/signin/legal.ts`: set both places together.
  */
 object Legal {
-    val termsUrl: String? = "https://qualityspend.web.app/terms/"
-    val privacyUrl: String? = "https://qualityspend.web.app/privacy/"
+    val termsUrl: String? = "https://qspend.channelqdevelopment.com/terms/"
+    val privacyUrl: String? = "https://qspend.channelqdevelopment.com/privacy/"
 
     /** Sign in shows the agreement line only when there is something to agree to. */
     val showAgreement: Boolean get() = termsUrl != null && privacyUrl != null
