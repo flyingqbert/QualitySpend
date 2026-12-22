@@ -6,7 +6,7 @@ QualitySpend uses your bank transactions only to show you your own budget. We do
 
 ## Who we are and what this covers
 
-QualitySpend is a household budgeting service operated by Channel Q LLC, a Minnesota limited liability company ("QualitySpend", "we", "us"). It is made up of the QualitySpend Android and iOS apps, the website at [qualityspend.web.app](https://qualityspend.web.app), and the servers behind them.
+QualitySpend is a household budgeting service operated by Channel Q LLC, a Minnesota limited liability company ("QualitySpend", "we", "us"). It is made up of the QualitySpend Android and iOS apps, the website at [qspend.channelqdevelopment.com](https://qspend.channelqdevelopment.com), and the servers behind them.
 
 This policy explains what personal information we collect when you use QualitySpend, how we use and share it, and the choices you have. It applies to everyone who signs in, including people who join a family in QualitySpend.
 
