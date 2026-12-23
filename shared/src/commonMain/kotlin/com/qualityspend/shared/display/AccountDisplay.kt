@@ -118,21 +118,32 @@ enum class AccountGroup(val key: String, val title: String) {
     CardsAndLoans("cards_loans", "Cards and loans"),
     CheckingAndSavings("checking_savings", "Checking and savings"),
     Plans529("529_plans", "529 plans"),
+    Retirement("retirement", "Retirement"),
     Other("other", "Other"),
 }
 
-/** Credit cards and loans; checking, savings and other plain bank accounts; 529 plans; everything else (HSA, brokerage). */
+/**
+ * Credit cards and loans; checking, savings and other plain bank accounts; 529 plans; retirement accounts (an
+ * investment account Plaid marks 401(k), IRA, pension…: [RETIREMENT_ACCOUNT_SUBTYPES]); everything else (HSA, brokerage).
+ */
 val Account.group: AccountGroup get() {
     val sub = subtype?.lowercase()
     return when {
         type == "credit" || type == "loan" -> AccountGroup.CardsAndLoans
         type == "depository" && (sub == null || sub in BANK_SUBTYPES) -> AccountGroup.CheckingAndSavings
         sub == "529" -> AccountGroup.Plans529
+        (type == "investment" || type == "brokerage") && sub in RETIREMENT_ACCOUNT_SUBTYPES -> AccountGroup.Retirement
         else -> AccountGroup.Other
     }
 }
 
 private val BANK_SUBTYPES = setOf("checking", "savings", "money market", "cd", "cash management")
+
+/** Plaid investment subtypes that are retirement accounts: the backend's `RETIREMENT_SUBTYPES` (Visibility.kt) keys. */
+val RETIREMENT_ACCOUNT_SUBTYPES: Set<String> = setOf(
+    "401a", "401k", "403b", "457b", "roth 401k", "thrift savings plan", "profit sharing plan", "ira", "roth", "sep ira",
+    "simple ira", "sarsep", "keogh", "pension", "retirement",
+)
 
 /** One group of rows: its heading, its count ("2 accounts", beside the heading) and its rows in their incoming order. */
 data class AccountGroupSection<T>(val group: AccountGroup, val countText: String, val items: List<T>)

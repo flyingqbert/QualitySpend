@@ -272,6 +272,7 @@ export const ACCOUNT_GROUPS = [
   { key: "cards_loans", title: "Cards and loans" },
   { key: "checking_savings", title: "Checking and savings" },
   { key: "529_plans", title: "529 plans" },
+  { key: "retirement", title: "Retirement" },
   { key: "other", title: "Other" },
 ] as const;
 export type AccountGroupKey = (typeof ACCOUNT_GROUPS)[number]["key"];
@@ -281,12 +282,19 @@ export const ACCOUNTS_COLLAPSED_GROUPS_KEY = "accounts_collapsed_groups";
 
 const BANK_SUBTYPES = new Set(["checking", "savings", "money market", "cd", "cash management"]);
 
-/** `Account.group`: cards and loans; plain bank accounts; 529 plans; everything else (HSA, brokerage). */
+/** `RETIREMENT_ACCOUNT_SUBTYPES` (AccountDisplay.kt): Plaid investment subtypes that are retirement accounts. */
+const RETIREMENT_SUBTYPES = new Set([
+  "401a", "401k", "403b", "457b", "roth 401k", "thrift savings plan", "profit sharing plan", "ira", "roth", "sep ira",
+  "simple ira", "sarsep", "keogh", "pension", "retirement",
+]);
+
+/** `Account.group`: cards and loans; plain bank accounts; 529 plans; retirement accounts; everything else (HSA, brokerage). */
 export function accountGroup(a: { type: string; subtype: string | null }): AccountGroupKey {
   const sub = a.subtype?.toLowerCase() ?? null;
   if (a.type === "credit" || a.type === "loan") return "cards_loans";
   if (a.type === "depository" && (sub === null || BANK_SUBTYPES.has(sub))) return "checking_savings";
   if (sub === "529") return "529_plans";
+  if ((a.type === "investment" || a.type === "brokerage") && sub !== null && RETIREMENT_SUBTYPES.has(sub)) return "retirement";
   return "other";
 }
 

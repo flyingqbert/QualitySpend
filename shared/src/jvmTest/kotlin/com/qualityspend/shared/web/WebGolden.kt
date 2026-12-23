@@ -1243,7 +1243,8 @@ object WebGolden {
                 listOf(
                     "credit" to "credit card", "loan" to "auto", "loan" to "mortgage", "depository" to "checking", "depository" to "Savings",
                     "depository" to "money market", "depository" to "cd", "depository" to "cash management", "depository" to null,
-                    "depository" to "hsa", "investment" to "529", "investment" to "brokerage", "other" to null,
+                    "depository" to "hsa", "investment" to "529", "investment" to "brokerage", "investment" to "401k",
+                    "investment" to "Roth", "brokerage" to "ira", "investment" to "pension", "investment" to "other", "investment" to null, "other" to null,
                 ).forEach { (t, st) ->
                     add(buildJsonObject { put("type", t); put("subtype", st); put("group", Account("x", "x", null, t, st).group.key) })
                 }

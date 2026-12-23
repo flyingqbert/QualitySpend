@@ -3730,6 +3730,10 @@
         "title": "529 plans"
       },
       {
+        "key": "retirement",
+        "title": "Retirement"
+      },
+      {
         "key": "other",
         "title": "Other"
       }
@@ -3793,6 +3797,36 @@
       {
         "type": "investment",
         "subtype": "brokerage",
+        "group": "other"
+      },
+      {
+        "type": "investment",
+        "subtype": "401k",
+        "group": "retirement"
+      },
+      {
+        "type": "investment",
+        "subtype": "Roth",
+        "group": "retirement"
+      },
+      {
+        "type": "brokerage",
+        "subtype": "ira",
+        "group": "retirement"
+      },
+      {
+        "type": "investment",
+        "subtype": "pension",
+        "group": "retirement"
+      },
+      {
+        "type": "investment",
+        "subtype": "other",
+        "group": "other"
+      },
+      {
+        "type": "investment",
+        "subtype": null,
         "group": "other"
       },
       {

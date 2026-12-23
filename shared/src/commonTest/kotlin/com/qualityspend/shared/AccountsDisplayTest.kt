@@ -59,6 +59,11 @@ class AccountsDisplayTest {
         assertEquals(AccountGroup.Plans529, acc("a", "investment", "529").group)
         assertEquals(AccountGroup.Other, acc("a", "depository", "hsa").group)
         assertEquals(AccountGroup.Other, acc("a", "investment", "brokerage").group)
+        assertEquals(AccountGroup.Retirement, acc("a", "investment", "401k").group)
+        assertEquals(AccountGroup.Retirement, acc("a", "investment", "Roth").group)
+        assertEquals(AccountGroup.Retirement, acc("a", "brokerage", "ira").group)
+        assertEquals(AccountGroup.Other, acc("a", "investment", "other").group)
+        assertEquals(AccountGroup.Other, acc("a", "investment", null).group)
     }
 
     @Test fun `groups come in screen order, keep row order and skip empty groups`() {

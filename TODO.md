@@ -7,16 +7,6 @@ Matt's running list. Bigger plans live in `ios/PLAN.md`, `web/PLAN.md` and `depl
 - **Try retirement balances from Plaid on a real account.** Built and deployed 2026-12-18
   ([`design/retirement-balances/plan.md`](design/retirement-balances/plan.md)); linking a real retirement account is untested.
 
-## Data checks
-- **Pending credit-card amounts with the wrong sign.** BCU Visa pending charges seemed to arrive negative,
-  which throws off the Spent total. Since 0371636 (V20) a posted transaction keeps the amount its pending
-  version had in `pending_amount_cents`. Once a few weeks of data exist, compare (read-only, Cloud SQL):
-  ```sql
-  SELECT date, merchant, pending_amount_cents, amount_cents FROM transactions
-  WHERE pending_amount_cents IS NOT NULL ORDER BY date DESC;
-  ```
-  If pending amounts are reliably reversed, add a per-card "Pending amounts come in reversed" setting.
-
 ## Store / release
 **Decided 2026-12-18: family only, no public listing.** iOS through TestFlight internal testers, Android through Google
 Play internal testing. Sign-up stays invite-only.

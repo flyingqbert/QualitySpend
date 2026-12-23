@@ -19,6 +19,7 @@ import com.qualityspend.shared.api.RetirementPersonDto
 import com.qualityspend.shared.api.RetirementPreviewPersonDto
 import com.qualityspend.shared.api.RetirementPreviewRequest
 import com.qualityspend.shared.api.UpdateRetirementPersonRequest
+import com.qualityspend.shared.display.RETIREMENT_ACCOUNT_SUBTYPES
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.RetirementMath
 import com.qualityspend.shared.model.RetirementPerson
@@ -145,6 +146,7 @@ class RetirementLinkedTest {
             "retirement" to "Retirement",
         )
         assertEquals(expected, RETIREMENT_SUBTYPES)
+        assertEquals(expected.keys, RETIREMENT_ACCOUNT_SUBTYPES, "Accounts' Retirement group (shared) lists the same subtypes")
         expected.forEach { (subtype, label) ->
             assertEquals(label, retirementAccountLabel("investment", subtype))
             assertEquals(label, retirementAccountLabel("brokerage", subtype.uppercase()), "legacy type, any case")
