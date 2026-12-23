@@ -35,6 +35,9 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<!-- Push: no Firebase swizzling; the app hands the APNs token to Messaging itself (delivery.md §2.1). -->
+	<key>FirebaseAppDelegateProxyEnabled</key>
+	<false/>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Fonts/inter_regular.ttf</string>

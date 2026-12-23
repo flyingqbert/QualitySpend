@@ -1,0 +1,19 @@
+{
+  "Simulator Target Bundle": "com.qualityspend.app.dev",
+  "aps": {
+    "alert": {
+      "title": "3 budgets are over",
+      "body": "Groceries, Dining out and Gas"
+    },
+    "category": "OVER_BUDGET_MANY",
+    "thread-id": "over-budget",
+    "interruption-level": "active",
+    "sound": "default"
+  },
+  "v": "1",
+  "to": "simulator",
+  "type": "over_budget_many",
+  "nid": "sample-over-budget-many",
+  "categoryIds": "CATEGORY_ID,CATEGORY_ID_2,CATEGORY_ID_3",
+  "month": "2026-12"
+}

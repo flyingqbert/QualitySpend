@@ -1,0 +1,17 @@
+{
+  "Simulator Target Bundle": "com.qualityspend.app.dev",
+  "aps": {
+    "alert": {
+      "title": "4 purchases to review",
+      "body": "Costco, $84.12 and Target, $23.50"
+    },
+    "category": "REVIEW",
+    "thread-id": "review",
+    "interruption-level": "passive"
+  },
+  "v": "1",
+  "to": "simulator",
+  "type": "review_digest",
+  "nid": "sample-review",
+  "transactionId": "TRANSACTION_ID"
+}

@@ -72,6 +72,18 @@ final class UpcomingModel {
 
     func toggleDismissed() { update { $0.dismissedOpen.toggle() } }
 
+    /// A notification's series (events.md §2.3, shared `NotificationOpening.series`): its sheet, or a message when it was
+    /// charged meanwhile, hidden or gone.
+    func openFromNotification(_ id: String) {
+        Task { [repos, toasts, series] in
+            guard let outcome = try? await NotificationOpening.shared.series(repo: repos.upcoming, id: id) else { return }
+            switch onEnum(of: outcome) {
+            case .open(let o): series.open(o.seriesId)
+            case .gone(let g): toasts.show(g.message)
+            }
+        }
+    }
+
     func sync() async {
         guard !local.syncing else { return }
         update { $0.syncing = true }

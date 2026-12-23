@@ -4,6 +4,8 @@ import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.model.NotificationRoute
 import com.qualityspend.shared.model.PushActionKind
 import com.qualityspend.shared.model.PushPayload
+import com.qualityspend.shared.model.PushRoute
+import com.qualityspend.shared.model.PushType
 import com.qualityspend.shared.model.route
 import kotlinx.datetime.YearMonth
 
@@ -44,10 +46,35 @@ sealed interface NotificationAction {
     data class Undo(override val label: String, val request: MuteRequest) : NotificationAction
 }
 
-/** What a Mute / Mute all / Undo acts on: the alert's [nid], its categories and the payload's [month] ("YYYY-MM"). */
+/**
+ * What a Mute / Mute all / Undo acts on: the alert's [nid], its categories and the payload's [month] ("YYYY-MM").
+ * [encode] / [decode] carry it through an Android intent or WorkManager input, or an iOS local notification's `userInfo`
+ * (the payload's key names, so it sits beside [com.qualityspend.shared.model.NotificationRoute.encode]'s keys).
+ */
 data class MuteRequest(val nid: String, val categoryIds: List<String>, val month: String, val categoryName: String? = null) {
     val many: Boolean get() = categoryIds.size > 1
     val name: String get() = categoryName ?: "the category"
+
+    /** Strings only, absent fields left out (round-trips through [decode]). */
+    fun encode(): Map<String, String> = buildMap {
+        put(PushPayload.NID, nid)
+        put(PushPayload.CATEGORY_IDS, categoryIds.joinToString(","))
+        put(PushPayload.MONTH, month)
+        categoryName?.let { put(PushPayload.CATEGORY_NAME, it) }
+    }
+
+    companion object {
+        /** The request in [map], or null without an id, a category or a month. Other keys are ignored. */
+        fun decode(map: Map<String, String?>): MuteRequest? {
+            val ids = map[PushPayload.CATEGORY_IDS]?.split(",")?.filter { it.isNotEmpty() }.orEmpty()
+            return MuteRequest(
+                nid = map[PushPayload.NID]?.takeIf { it.isNotEmpty() } ?: return null,
+                categoryIds = ids.ifEmpty { return null },
+                month = map[PushPayload.MONTH]?.takeIf { it.isNotEmpty() } ?: return null,
+                categoryName = map[PushPayload.CATEGORY_NAME],
+            )
+        }
+    }
 }
 
 /** Payload → notification, and every state of the mute flow (events.md §2.1, delivery.md §6.1). */
@@ -57,7 +84,16 @@ object PushNotifications {
     const val UNDO_TIMEOUT_MS = 10_000L
 
     /** The recipient guard: show only what was sent to this install's registered device row (null = signed out). */
-    fun accept(payload: PushPayload, registeredDeviceId: String?): Boolean = registeredDeviceId != null && payload.to == registeredDeviceId
+    fun accept(payload: PushPayload, registeredDeviceId: String?): Boolean = accept(payload.to, registeredDeviceId)
+
+    /** The same guard for iOS's routing-only push. */
+    fun accept(route: PushRoute, registeredDeviceId: String?): Boolean = accept(route.to, registeredDeviceId)
+
+    /**
+     * The guard on a recipient id: true only when this install is registered and [to] names its device row. iOS's local
+     * notices carry the `to` they were posted for, so a sign-out (or another person signing in) disables them too.
+     */
+    fun accept(to: String?, registeredDeviceId: String?): Boolean = registeredDeviceId != null && to == registeredDeviceId
 
     fun fromPayload(p: PushPayload): PostedNotification {
         val r = p.route()
@@ -93,6 +129,19 @@ object PushNotifications {
             tap = NotificationRoute.tap(r),
             action = action,
         )
+    }
+
+    /**
+     * iOS: what a remote alert's Mute / Mute all acts on. The action itself comes from the category registered at launch
+     * (`OVER_BUDGET`, `OVER_BUDGET_MANY`), so only budget alerts with their ids and month have one; anything else is null.
+     */
+    fun muteRequest(r: PushRoute): MuteRequest? {
+        val month = r.month ?: return null
+        return when (r.type) {
+            PushType.OverBudget, PushType.BudgetWarn -> r.categoryId?.let { MuteRequest(r.nid, listOf(it), month, r.categoryName) }
+            PushType.OverBudgetMany -> if (r.categoryIds.isNotEmpty()) MuteRequest(r.nid, r.categoryIds, month) else null
+            else -> null
+        }
     }
 
     /** Replaces the alert the moment Mute is tapped: visible feedback, and nothing left to tap twice. */

@@ -1,0 +1,20 @@
+{
+  "Simulator Target Bundle": "com.qualityspend.app.dev",
+  "aps": {
+    "alert": {
+      "title": "Groceries is over by $42.18",
+      "body": "$842.18 of $800 spent in December."
+    },
+    "category": "OVER_BUDGET",
+    "thread-id": "over-budget",
+    "interruption-level": "active",
+    "sound": "default"
+  },
+  "v": "1",
+  "to": "simulator",
+  "type": "over_budget",
+  "nid": "sample-over-budget",
+  "categoryId": "CATEGORY_ID",
+  "categoryName": "Groceries",
+  "month": "2026-12"
+}

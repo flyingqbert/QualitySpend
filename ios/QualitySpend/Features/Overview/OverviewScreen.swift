@@ -25,8 +25,18 @@ struct OverviewRoute: View {
     }
 }
 
+extension OverviewScreen {
+    private func consumeUpcomingRequest() {
+        guard let r = app.router.upcomingRequest else { return }
+        app.router.upcomingRequest = nil
+        model.destination = .upcoming(seriesId: r.seriesId)
+    }
+}
+
 enum OverviewDestination: Hashable {
-    case transaction(String), retirement, addRetirementPerson, yearInReview(Int), upcoming
+    case transaction(String), retirement, addRetirementPerson, yearInReview(Int)
+    /// "See all", or a notification (`seriesId`: its one series' sheet opens).
+    case upcoming(seriesId: String?)
     /// A top category: its month, as from a Budgets row (back returns here).
     case category(id: String, month: Kotlinx_datetimeYearMonth)
 }
@@ -73,7 +83,7 @@ struct OverviewScreen: View {
                         model.destination = .retirement
                     })
                 case .yearInReview(let year): YearInReviewRoute(year: year, onOpenMonth: model.showMonth)
-                case .upcoming: UpcomingRoute()
+                case .upcoming(let seriesId): UpcomingRoute(seriesId: seriesId)
                 case let .category(id, month): CategoryTransactionsRoute(categoryId: id, month: month, fromOverview: true)
                 }
             }
@@ -81,7 +91,10 @@ struct OverviewScreen: View {
             .onAppear {
                 model.mask()
                 model.checkUpcomingDay()
+                consumeUpcomingRequest()
             }
+            // An Upcoming notification: Upcoming pushed fresh over Overview.
+            .onChange(of: app.router.upcomingRequest) { consumeUpcomingRequest() }
             .onUpcomingDayCheck(model.checkUpcomingDay)
             .onDisappear { model.mask() }
             .onChange(of: scenePhase) { _, phase in if phase != .active { model.mask() } }

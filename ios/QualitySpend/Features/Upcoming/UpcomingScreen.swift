@@ -3,6 +3,8 @@ import SwiftUI
 
 /// Upcoming, pushed from Overview's card "See all". The tab bar stays.
 struct UpcomingRoute: View {
+    /// An Upcoming notification's one series: its sheet opens once (or a message says it's gone).
+    var seriesId: String? = nil
     @Environment(AppContainer.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var model: UpcomingModel?
@@ -21,7 +23,12 @@ struct UpcomingRoute: View {
                 Color.clear
             }
         }
-        .onAppear { if model == nil { model = UpcomingModel(app: app) } }
+        .onAppear {
+            guard model == nil else { return }
+            let m = UpcomingModel(app: app)
+            model = m
+            if let seriesId { m.openFromNotification(seriesId) }
+        }
     }
 }
 

@@ -1,0 +1,17 @@
+{
+  "Simulator Target Bundle": "com.qualityspend.app.dev",
+  "aps": {
+    "alert": {
+      "title": "3 charges coming up",
+      "body": "About $120 in the next few days."
+    },
+    "category": "UPCOMING",
+    "thread-id": "upcoming",
+    "interruption-level": "active",
+    "sound": "default"
+  },
+  "v": "1",
+  "to": "simulator",
+  "type": "upcoming_many",
+  "nid": "sample-upcoming-many"
+}

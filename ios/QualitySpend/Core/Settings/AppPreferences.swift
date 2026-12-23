@@ -69,6 +69,14 @@ final class AppPreferences: @unchecked Sendable {
         set { defaults.set(newValue.sorted(), forKey: Keys.collapsedAccountGroups) }
     }
 
+    /// This install has shown the notification prompt (shared `NotificationPermissionStore.PREF_KEY`, settings.md §2.7).
+    /// Written just before the prompt and kept at sign-out. iOS's state machine doesn't need it (the OS says
+    /// `.notDetermined`); it's kept so both apps record the same thing.
+    var notificationPermissionRequested: Bool {
+        get { defaults.bool(forKey: NotificationPermissionStoreCompanion.shared.PREF_KEY) }
+        set { defaults.set(newValue, forKey: NotificationPermissionStoreCompanion.shared.PREF_KEY) }
+    }
+
     private enum Keys {
         static let collapsedAccountGroups = "collapsed_account_groups"
         static let budgetsView = "budgets_view"

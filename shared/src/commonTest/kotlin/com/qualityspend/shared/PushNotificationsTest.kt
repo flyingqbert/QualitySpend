@@ -186,4 +186,40 @@ class PushNotificationsTest {
         assertEquals(MuteStep.Remove, runner(api).run(three, undo = true, tappedAt = 0))
         assertEquals(listOf("DELETE c1 2026-12", "DELETE c2 2026-12", "DELETE c3 2026-12"), api.calls)
     }
+
+    @Test fun `iOS mute request - from the routing keys of a budget alert only`() {
+        fun route(type: PushType, extra: Map<String, String> = emptyMap()) =
+            checkNotNull(PushPayload.parseRouting(mapOf("v" to "1", "type" to type.wire, "nid" to "nid-1", "to" to "row-1") + extra))
+        val one = PushNotifications.muteRequest(route(PushType.OverBudget, mapOf("categoryId" to "groc", "categoryName" to "Groceries", "month" to "2026-12")))
+        assertEquals(MuteRequest("nid-1", listOf("groc"), "2026-12", "Groceries"), one)
+        assertEquals(listOf("dine"), PushNotifications.muteRequest(route(PushType.BudgetWarn, mapOf("categoryId" to "dine", "month" to "2026-12")))?.categoryIds)
+        val many = PushNotifications.muteRequest(route(PushType.OverBudgetMany, mapOf("categoryIds" to "groc,dine", "month" to "2026-12")))
+        assertEquals(MuteRequest("nid-1", listOf("groc", "dine"), "2026-12"), many)
+        assertTrue(many!!.many)
+        // Missing ids or month, or not a budget alert: no mute.
+        assertNull(PushNotifications.muteRequest(route(PushType.OverBudget, mapOf("categoryId" to "groc"))))
+        assertNull(PushNotifications.muteRequest(route(PushType.OverBudgetMany, mapOf("month" to "2026-12"))))
+        assertNull(PushNotifications.muteRequest(route(PushType.Reauth, mapOf("itemId" to "item-1", "month" to "2026-12"))))
+    }
+
+    @Test fun `recipient guard - the same rule for a payload, a routing-only push and a recipient id`() {
+        val route = checkNotNull(PushPayload.parseRouting(mapOf("v" to "1", "type" to "reauth", "nid" to "n", "to" to "row-1")))
+        assertTrue(PushNotifications.accept(route, "row-1"))
+        assertFalse(PushNotifications.accept(route, "row-2"))
+        assertFalse(PushNotifications.accept(route, null))
+        assertTrue(PushNotifications.accept("row-1", "row-1"))
+        assertFalse(PushNotifications.accept(null as String?, "row-1"))
+        assertFalse(PushNotifications.accept("row-1", null))
+    }
+
+    @Test fun `mute request codec - round trip, beside a route, and incomplete maps`() {
+        val one = MuteRequest("nid-1", listOf("groc"), "2026-12", "Groceries")
+        val all = MuteRequest("nid-2", listOf("a", "b"), "2026-12")
+        assertEquals(one, MuteRequest.decode(one.encode()))
+        assertEquals(all, MuteRequest.decode(all.encode()))
+        assertEquals(one, MuteRequest.decode(one.encode() + NotificationRoute.CategoryMonth("groc", "2026-12").encode()))
+        assertNull(MuteRequest.decode(one.encode() - "nid"))
+        assertNull(MuteRequest.decode(one.encode() + ("categoryIds" to "")))
+        assertNull(MuteRequest.decode(one.encode() - "month"))
+    }
 }

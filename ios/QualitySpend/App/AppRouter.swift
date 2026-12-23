@@ -27,6 +27,22 @@ struct JoinFamilyRequest: Identifiable {
     var code: String?
 }
 
+/// A notification's Accounts: the re-auth row's bank, and (Fix connection) the bank whose update flow opens once.
+struct AccountsRequest: Equatable {
+    let id = UUID()
+    var fixConnectionId: String?
+
+    static func == (a: Self, b: Self) -> Bool { a.id == b.id }
+}
+
+/// A notification's Upcoming, over Overview, with its one series' sheet when set.
+struct UpcomingRequest: Equatable {
+    let id = UUID()
+    var seriesId: String?
+
+    static func == (a: Self, b: Self) -> Bool { a.id == b.id }
+}
+
 /// The selected tab, and hand-offs between tabs.
 @MainActor @Observable
 final class AppRouter {
@@ -38,6 +54,12 @@ final class AppRouter {
     var budgetsRequest: BudgetsRequest?
     /// The screens pushed on the Budgets tab; a request starts from none.
     var budgetsPath = NavigationPath()
+    /// The screens pushed on the Transactions tab (a notification's purchase to review).
+    var transactionsPath = NavigationPath()
+    /// Read and cleared by Accounts (a re-auth notification).
+    var accountsRequest: AccountsRequest?
+    /// Read and cleared by Overview, which pushes Upcoming (an Upcoming notification).
+    var upcomingRequest: UpcomingRequest?
 
     /// The Join a family sheet is open (code from an invite link, or nil to type or scan one).
     var joinFamily: JoinFamilyRequest?
@@ -50,6 +72,7 @@ final class AppRouter {
     func familyLeftOrJoined() {
         familyChanges += 1
         budgetsPath = NavigationPath()
+        transactionsPath = NavigationPath()
         tab = .overview
     }
 
@@ -70,5 +93,35 @@ final class AppRouter {
     func openTransactions(_ request: TransactionsRequest) {
         transactionsRequest = request
         tab = .transactions
+    }
+
+    /// A notification's tap or Fix connection (shared `NotificationRoute`, events.md §2): the tab, then the pushed screen,
+    /// as on Android. Each tab reads its request when it shows.
+    func open(_ route: NotificationRoute) {
+        switch onEnum(of: route) {
+        case .categoryMonth(let r):
+            guard let month = Self.month(r.month) else { return openBudgets(.spending) }
+            openBudgets(.spending, month: month)
+            budgetsPath.append(BudgetsDestination.category(id: r.categoryId, month: month))
+        case .budgets(let r):
+            openBudgets(.spending, month: r.month.flatMap(Self.month))
+        case .accounts(let r):
+            accountsRequest = AccountsRequest(fixConnectionId: r.fixConnectionId)
+            tab = .accounts
+        case .upcoming(let r):
+            upcomingRequest = UpcomingRequest(seriesId: r.seriesId)
+            tab = .overview
+        case .review(let r):
+            transactionsPath = NavigationPath()
+            openTransactions(TransactionsRequest(view: .needsReview))
+            if let id = r.transactionId { transactionsPath.append(TransactionRoute(id: id, fromReview: true)) }
+        }
+    }
+
+    /// "2026-12" → December 2026.
+    static func month(_ s: String) -> Kotlinx_datetimeYearMonth? {
+        let parts = s.split(separator: "-")
+        guard parts.count == 2, let y = Int32(parts[0]), let m = Int32(parts[1]), (1...12).contains(m) else { return nil }
+        return Kotlinx_datetimeYearMonth(year: y, month: m)
     }
 }

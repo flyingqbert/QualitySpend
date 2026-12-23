@@ -127,10 +127,7 @@ class PushNotifier(private val context: Context) {
 object NotificationIntents {
     const val ACTION_OPEN = "com.qualityspend.app.OPEN_NOTIFICATION"
     private const val PREFIX = "qs.notification."
-    private const val NID = "qs.mute.nid"
-    private const val IDS = "qs.mute.categoryIds"
-    private const val MONTH = "qs.mute.month"
-    private const val NAME = "qs.mute.categoryName"
+    private const val MUTE_PREFIX = "qs.mute."
 
     fun open(context: Context, route: NotificationRoute, requestCode: Int): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).setAction(ACTION_OPEN).putExtras(routeExtras(route))
@@ -146,21 +143,11 @@ object NotificationIntents {
         return if (map.isEmpty()) null else NotificationRoute.decode(map)
     }
 
-    fun muteExtras(req: MuteRequest): Bundle = Bundle().apply {
-        putString(NID, req.nid)
-        putString(IDS, req.categoryIds.joinToString(","))
-        putString(MONTH, req.month)
-        req.categoryName?.let { putString(NAME, it) }
-    }
+    /** Shared [MuteRequest.encode] under [MUTE_PREFIX], like the route under [PREFIX]. */
+    fun muteExtras(req: MuteRequest): Bundle = Bundle().apply { req.encode().forEach { (k, v) -> putString(MUTE_PREFIX + k, v) } }
 
     fun muteRequest(extras: Bundle?): MuteRequest? {
         extras ?: return null
-        val ids = extras.getString(IDS)?.split(",")?.filter { it.isNotEmpty() }.orEmpty()
-        return MuteRequest(
-            nid = extras.getString(NID) ?: return null,
-            categoryIds = ids.ifEmpty { return null },
-            month = extras.getString(MONTH) ?: return null,
-            categoryName = extras.getString(NAME),
-        )
+        return MuteRequest.decode(extras.keySet().filter { it.startsWith(MUTE_PREFIX) }.associate { it.removePrefix(MUTE_PREFIX) to extras.getString(it) })
     }
 }

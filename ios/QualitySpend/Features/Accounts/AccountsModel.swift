@@ -277,6 +277,26 @@ final class AccountsModel {
         }
     }
 
+    /// A re-auth notification's Fix connection (events.md §2.2, shared `NotificationOpening.fixConnection`): after the
+    /// connections load, that bank's update flow, or a message when it was fixed meanwhile; nothing for a member.
+    func fixFromNotification(_ itemId: String) {
+        Task { [repos, plaid, toasts] in
+            let r = try? await repos.connections.refresh()
+            var list: [Connection]?
+            if let r, case .ok(let ok) = onEnum(of: r) { list = ok.value as? [Connection] }
+            // Read-only Kotlin values, handed to the shared helper and not touched here again.
+            nonisolated(unsafe) let loaded = list ?? repos.connections.connections.value.value as? [Connection]
+            guard let outcome = try? await NotificationOpening.shared.fixConnection(
+                itemId: itemId, connections: loaded, session: repos.session, meWaitMs: NotificationOpening.shared.ME_WAIT_MS
+            ) else { return }
+            switch onEnum(of: outcome) {
+            case .launch(let l): plaid.fix(l.itemId)
+            case .alreadyConnected(let a): toasts.show(a.message)
+            case .ignore: break
+            }
+        }
+    }
+
     func link() { plaid.link() }
     func fix(_ id: String) { plaid.fix(id) }
 

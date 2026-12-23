@@ -721,3 +721,22 @@ the next free number at that time; no migration is reserved for a later phase.
   the list and the hidden merchants reads "That charge isn't coming up anymore."
 - Not built in P2: the `push-token` / `push-token-delete` WorkManager jobs (registration still runs on each start, and
   `deleteToken` is best effort), and E4's "reviewed meanwhile → open the list instead".
+
+## As built (N4, Dec 23 2026): iOS display
+
+- `ios/QualitySpend/Core/Push/`: `PushCenter` (delegate, categories, token, sign-out) and `NotificationResponder` (guard,
+  routes, mute flow). `AppDelegate` (`@UIApplicationDelegateAdaptor`) now owns the `AppContainer`, so the delegate is set
+  in `didFinishLaunching`. Shared additions: `PushNotifications.muteRequest(route)`; iosMain `UserDefaultsPushTokenStore`
+  and `IosPush`.
+- The retry is MuteRunner's: the second try, after **8 s** (not §6.2's 30 s, which with two calls would outlast iOS's
+  ~30 s background budget), runs with `tappedAt` a full retry window back, so it answers with the failure instead of
+  `Retry`. The confirmation isn't removed by a 10 s sleep (step 4) either: the next foreground or launch removes
+  confirmations over 10 s old; Undo removes it at once. The background task's expiry handler calls the delegate's
+  completion and ends the task. Local notices: `muting-<nid>`, `mute-done-<nid>`, `mute-failed-<nid>`,
+  `undo-failed-<nid>`; they carry the shared `MuteRequest.encode()` and the `to` they were posted for, so the shared
+  guard (`PushNotifications.accept`) covers them too. Android's intents and MuteWorker input use the same codec.
+- Tokens are FCM registration tokens (`Messaging.token()`), which the pinned 13.2.0 SDK marks deprecated in favor of
+  installation-id registration; the server sends to tokens, so this stays until the backend changes.
+- No team yet (gate G1): the `.dev` configurations carry `aps-environment`, registration fails quietly. Debug in the
+  simulator accepts `to: "simulator"` for `ios/dev/push/*.apns`.
+

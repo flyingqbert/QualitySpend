@@ -1,0 +1,18 @@
+{
+  "Simulator Target Bundle": "com.qualityspend.app.dev",
+  "aps": {
+    "alert": {
+      "title": "BCU stopped syncing",
+      "body": "Sign in to BCU again to keep purchases coming in."
+    },
+    "category": "REAUTH",
+    "thread-id": "bank",
+    "interruption-level": "active",
+    "sound": "default"
+  },
+  "v": "1",
+  "to": "simulator",
+  "type": "reauth",
+  "nid": "sample-reauth",
+  "itemId": "ITEM_ID"
+}

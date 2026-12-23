@@ -50,6 +50,29 @@ and the four-page walkthrough. `BillsModel` mirrors Android's view model; `bills
 - Bills' Undo messages stay 8 seconds (`ToastCenter.show(_:undo:seconds:)`).
 - `export-icons.py` rewrites only the icon sets it generates; hand-added icons (`Tv`, `Bolt` and the other card icons) are kept.
 
+## Push notifications (N4)
+
+`design/push-notifications/delivery.md` §6.2 over the shared push code (`shared/CONTRACT.md` › iOS, N3/N4 entries).
+- **`Core/Push/PushCenter`**: the `UNUserNotificationCenter` delegate and categories (set in `AppDelegate`'s
+  `didFinishLaunching`, so a tap that launched the app arrives), APNs → `FirebaseMessaging` (swizzling off) → shared
+  `PushTokenRegistrar` after every sign-in, and sign-out cleanup (store first, then shown notifications, APNs, FCM).
+  **`NotificationResponder`** is the testable half: the recipient guard (`to` = the registered device row), taps and Fix
+  connection → `AppRouter.open(NotificationRoute)` (guard and `MuteRequest` codec are shared), and Mute / Mute all /
+  Undo (shared `MuteRunner`; one retry after 8 s with a passive "Muting…" notice, then the confirmation with Undo or
+  the failure). All of it fits iOS's ~30 s for a background action; the confirmation isn't slept on but removed at the
+  next foreground or launch once it's over 10 s old. If iOS ends the task early, its expiry handler completes cleanly.
+- **No Apple team yet (gate G1):** Debug and Cloud (`.dev`) carry `aps-environment` (`QualitySpend.entitlements`);
+  Release has nothing. Unsigned builds can't register with APNs, so `didFailToRegister` logs once and no token reaches
+  the server. Real pushes need the team, the APNs key in Firebase, and a signed `.dev` build.
+- **Simulator testing:** `ios/dev/push/send.sh <event> [CATEGORY_ID=… ITEM_ID=… SERIES_ID=… TRANSACTION_ID=…]` sends
+  one of the `*.apns` samples with `xcrun simctl push`. Debug in the simulator accepts `to: "simulator"` while signed in,
+  so taps and actions work without a registration. simctl can't set `apns-collapse-id`, so after a Mute the sample alert
+  itself stays (on a phone it's removed by its `nid`).
+- **Accounts › Notifications** (`Features/Notifications`): the row (Bell, trailing `Off` from shared
+  `NotificationSettingsDisplay.entryTrailing`) opens one sheet; Starts / Ends swap in the time list (`QsSheetContent`'s
+  back chevron returns; `SizedSheet(scrollTarget:)` centers the current time). The OS prompt is asked only from the
+  sheet (banner, or turning a switch on while `.notDetermined`).
+
 ## Layout
 
 | Folder | What |

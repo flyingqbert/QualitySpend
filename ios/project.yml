@@ -58,11 +58,14 @@ targets:
       configs:
         Debug:
           PRODUCT_BUNDLE_IDENTIFIER: com.qualityspend.app.dev
+          # Push Notifications on the .dev id only (delivery.md §2.1); Release's capability is gate G1.
+          CODE_SIGN_ENTITLEMENTS: QualitySpend/QualitySpend.entitlements
           QS_API_BASE_URL: "http:/$()/localhost:8080"
           QS_DEV_AUTH: "YES"
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG DEV_AUTH"
         Cloud:
           PRODUCT_BUNDLE_IDENTIFIER: com.qualityspend.app.dev
+          CODE_SIGN_ENTITLEMENTS: QualitySpend/QualitySpend.entitlements
           QS_API_BASE_URL: "https:/$()/qualityspend.web.app"
           QS_DEV_AUTH: "NO"
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG"
@@ -76,6 +79,9 @@ targets:
         embed: false
       - package: Firebase
         product: FirebaseAuth
+      # Push (delivery.md §2.1): FCM for APNs, from the same pinned firebase-ios-sdk.
+      - package: Firebase
+        product: FirebaseMessaging
       - package: GoogleSignIn
         product: GoogleSignIn
       - package: LinkKit

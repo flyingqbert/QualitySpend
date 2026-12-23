@@ -20,6 +20,8 @@ final class AppContainer {
     private(set) var baseUrl: String
     /// Plaid Link (link a bank, Fix connection), shared by Overview and Accounts.
     private(set) var plaid: PlaidLinkController!
+    /// Push notifications (delivery.md §6.2); nil on fake data (previews, tests).
+    private(set) var push: PushCenter?
 
     private init(prefs: AppPreferences, auth: AuthManager, baseUrl: String, fake: FakeBackend?) {
         self.prefs = prefs
@@ -33,8 +35,16 @@ final class AppContainer {
         }
         let repos = SharedRepositories()
         self.repos = repos
-        self.session = SessionController(auth: auth, session: repos.session)
+        self.session = SessionController(auth: auth, session: repos.session, push: nil)
         self.shell = AppShellModel(transactions: repos.transactions, connections: repos.connections)
+        if fake == nil {
+            let push = PushCenter(
+                tokens: FirebasePushTokenSource.make(), push: { IosPush() },
+                deviceId: { [unowned self] in self.recipientDeviceId() }, open: { [router] in router.open($0) }
+            )
+            self.push = push
+            session = SessionController(auth: auth, session: repos.session, push: push)
+        }
         session.start()
         plaid = PlaidLinkController(
             connections: { [unowned self] in self.repos.connections }, toasts: toasts,
@@ -65,9 +75,19 @@ final class AppContainer {
         prefs.baseUrlOverride = url == AppConfig.apiBaseUrl ? nil : url
         IosKoinKt.startQualitySpend(auth: auth.tokens, device: Self.device(prefs), config: ApiConfig(baseUrl: url, clientVersion: AppConfig.version))
         repos = SharedRepositories()
-        session = SessionController(auth: auth, session: repos.session)
+        session = SessionController(auth: auth, session: repos.session, push: push)
         shell = AppShellModel(transactions: repos.transactions, connections: repos.connections)
         session.start()
+    }
+
+    /// The recipient guard's device row: what this install registered (cleared first at sign-out). Debug in the
+    /// simulator also accepts `to: "simulator"` while signed in, so `ios/dev/push/*.apns` can be tapped without a team.
+    private func recipientDeviceId() -> String? {
+        if let id = IosPush().registeredDeviceId() { return id }
+        #if DEV_AUTH && targetEnvironment(simulator)
+        if case .signedIn = auth.state { return "simulator" }
+        #endif
+        return nil
     }
 
     private static func device(_ prefs: AppPreferences) -> DeviceInfo {

@@ -308,7 +308,7 @@ final class OverviewModel {
     // MARK: Upcoming
 
     /// "See all": the Upcoming screen.
-    func openUpcomingScreen() { destination = .upcoming }
+    func openUpcomingScreen() { destination = .upcoming(seriesId: nil) }
     /// A card row: its series sheet.
     func openUpcoming(_ id: String) { upcomingSeries.open(id) }
     func retryUpcoming() { Task { [repos] in _ = try? await repos.upcoming.refresh() } }

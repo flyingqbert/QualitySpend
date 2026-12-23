@@ -3,9 +3,14 @@ import SwiftUI
 /// The inside of a QualitySpend sheet (Android `QsSheetContent`): title (18pt heading) + optional subtitle and a muted
 /// Close button, the body (12pt gaps), and an optional footer pinned under a hairline. Ground background.
 /// Rendered by `.qsSheet` in the app and directly in snapshot tests (same code).
+///
+/// `onBack`: a sheet whose content swapped to a sub-list (the notifications sheet's time list) shows a back chevron before
+/// the title, read as `backLabel`; it returns to the main content. Never a second sheet over this one.
 struct QsSheetContent<Body: View, Footer: View>: View {
     let title: String
     var subtitle: String? = nil
+    var onBack: (() -> Void)? = nil
+    var backLabel = "Back"
     let onClose: () -> Void
     @ViewBuilder let content: Body
     @ViewBuilder let footer: Footer
@@ -13,6 +18,9 @@ struct QsSheetContent<Body: View, Footer: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .center, spacing: 0) {
+                if let onBack {
+                    QsIconButton(icon: .chevronLeft, accessibilityLabel: backLabel, action: onBack).foregroundStyle(QsColors.ink)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).qsStyle(QsType.monthTitle).foregroundStyle(QsColors.ink).accessibilityAddTraits(.isHeader)
                     if let subtitle { Text(subtitle).qsStyle(QsType.caption).foregroundStyle(QsColors.muted) }
@@ -21,7 +29,7 @@ struct QsSheetContent<Body: View, Footer: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 QsIconButton(icon: .close, accessibilityLabel: "Close", action: onClose).foregroundStyle(QsColors.muted)
             }
-            .padding(.leading, QsSpacing.l)
+            .padding(.leading, onBack != nil ? QsSpacing.xs : QsSpacing.l)
             .padding(.trailing, QsSpacing.xs)
             .padding(.top, QsSpacing.s)
             VStack(alignment: .leading, spacing: QsSpacing.m) { content }
@@ -42,8 +50,11 @@ struct QsSheetContent<Body: View, Footer: View>: View {
 }
 
 extension QsSheetContent where Footer == EmptyView {
-    init(title: String, subtitle: String? = nil, onClose: @escaping () -> Void, @ViewBuilder content: () -> Body) {
-        self.init(title: title, subtitle: subtitle, onClose: onClose, content: content, footer: { EmptyView() })
+    init(
+        title: String, subtitle: String? = nil, onBack: (() -> Void)? = nil, backLabel: String = "Back",
+        onClose: @escaping () -> Void, @ViewBuilder content: () -> Body
+    ) {
+        self.init(title: title, subtitle: subtitle, onBack: onBack, backLabel: backLabel, onClose: onClose, content: content, footer: { EmptyView() })
     }
 }
 
@@ -65,18 +76,29 @@ extension View {
 
 /// A sheet's content sized to its height, scrolling when taller than the screen (what `.qsSheet` presents). For a
 /// presentation whose content changes kind (Bills' one sheet), put it inside the `.sheet` yourself.
+///
+/// `scrollTarget`: the `.id` of a row to center whenever it changes (a long list opened at its selected row, such as the
+/// quiet-hours times).
 struct SizedSheet<Content: View>: View {
+    var scrollTarget: String? = nil
     @ViewBuilder let content: Content
     @State private var height: CGFloat = 320
     @Environment(AppContainer.self) private var app: AppContainer?
 
     var body: some View {
-        ScrollView {
-            content
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-                // Number pads have no Done key: a tap off the field closes the keyboard, as does scrolling.
-                .contentShape(Rectangle())
-                .onTapGesture { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+        ScrollViewReader { proxy in
+            ScrollView {
+                content
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+                    // Number pads have no Done key: a tap off the field closes the keyboard, as does scrolling.
+                    .contentShape(Rectangle())
+                    .onTapGesture { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+            }
+            .onChange(of: scrollTarget, initial: true) { _, target in
+                guard let target else { return }
+                // After the swapped-in content's first layout.
+                Task { @MainActor in proxy.scrollTo(target, anchor: .center) }
+            }
         }
         .scrollDismissesKeyboard(.interactively)
         .scrollBounceBehavior(.basedOnSize)

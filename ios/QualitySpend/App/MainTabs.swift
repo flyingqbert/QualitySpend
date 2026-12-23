@@ -46,10 +46,12 @@ struct MainTabs: View {
         .qsSheet(item: Bindable(app.router).joinFamily) { JoinFamilyRoute(request: $0) }
     }
 
-    /// Budgets' path is the router's: Overview's "See all budgets" clears what's pushed there.
+    /// Budgets' and Transactions' paths are the router's: Overview's "See all budgets" and notification taps set them.
     @ViewBuilder private func stack(for tab: AppTab) -> some View {
         if tab == .budgets {
             NavigationStack(path: Bindable(app.router).budgetsPath) { root(for: tab) }
+        } else if tab == .transactions {
+            NavigationStack(path: Bindable(app.router).transactionsPath) { root(for: tab) }
         } else {
             NavigationStack { root(for: tab) }
         }

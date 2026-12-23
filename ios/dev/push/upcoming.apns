@@ -1,0 +1,18 @@
+{
+  "Simulator Target Bundle": "com.qualityspend.app.dev",
+  "aps": {
+    "alert": {
+      "title": "Netflix, $15.49 on Friday",
+      "body": "Upcoming charge on your card."
+    },
+    "category": "UPCOMING",
+    "thread-id": "upcoming",
+    "interruption-level": "active",
+    "sound": "default"
+  },
+  "v": "1",
+  "to": "simulator",
+  "type": "upcoming",
+  "nid": "sample-upcoming",
+  "seriesId": "SERIES_ID"
+}

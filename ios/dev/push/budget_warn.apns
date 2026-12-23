@@ -1,0 +1,20 @@
+{
+  "Simulator Target Bundle": "com.qualityspend.app.dev",
+  "aps": {
+    "alert": {
+      "title": "Dining out is at 80%",
+      "body": "$40 left for December, 8 days to go."
+    },
+    "category": "OVER_BUDGET",
+    "thread-id": "over-budget",
+    "interruption-level": "active",
+    "sound": "default"
+  },
+  "v": "1",
+  "to": "simulator",
+  "type": "budget_warn",
+  "nid": "sample-budget-warn",
+  "categoryId": "CATEGORY_ID",
+  "categoryName": "Dining out",
+  "month": "2026-12"
+}

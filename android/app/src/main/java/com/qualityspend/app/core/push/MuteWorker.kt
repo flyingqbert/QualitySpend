@@ -89,10 +89,6 @@ class MuteWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     companion object {
         const val TAG = "push-mute"
         private const val FOREGROUND_ID = 2
-        private const val KEY_NID = "nid"
-        private const val KEY_IDS = "categoryIds"
-        private const val KEY_MONTH = "month"
-        private const val KEY_NAME = "categoryName"
         private const val KEY_UNDO = "undo"
         private const val KEY_TAPPED_AT = "tappedAt"
 
@@ -120,23 +116,14 @@ class MuteWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
         const val BACKOFF_SECONDS = 30L
 
+        /** Shared [MuteRequest.encode] plus the job's own keys. */
         internal fun data(req: MuteRequest, undo: Boolean, tappedAt: Long): Data = Data.Builder()
-            .putString(KEY_NID, req.nid)
-            .putString(KEY_IDS, req.categoryIds.joinToString(","))
-            .putString(KEY_MONTH, req.month)
-            .putString(KEY_NAME, req.categoryName)
+            .apply { req.encode().forEach { (k, v) -> putString(k, v) } }
             .putBoolean(KEY_UNDO, undo)
             .putLong(KEY_TAPPED_AT, tappedAt)
             .build()
 
-        internal fun request(data: Data): MuteRequest? {
-            val ids = data.getString(KEY_IDS)?.split(",")?.filter { it.isNotEmpty() }.orEmpty()
-            return MuteRequest(
-                nid = data.getString(KEY_NID) ?: return null,
-                categoryIds = ids.ifEmpty { return null },
-                month = data.getString(KEY_MONTH) ?: return null,
-                categoryName = data.getString(KEY_NAME),
-            )
-        }
+        internal fun request(data: Data): MuteRequest? =
+            MuteRequest.decode(data.keyValueMap.mapNotNull { (k, v) -> (v as? String)?.let { k to it } }.toMap())
     }
 }

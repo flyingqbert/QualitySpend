@@ -20,6 +20,10 @@ import com.qualityspend.shared.repo.UpcomingRepository
 import com.qualityspend.shared.repo.RulesRepository
 import com.qualityspend.shared.repo.SessionRepository
 import com.qualityspend.shared.repo.TransactionsRepository
+import com.qualityspend.shared.prefs.PushTokenStore
+import com.qualityspend.shared.repo.NotificationSettingsRepository
+import com.qualityspend.shared.repo.PushTokenRegistrar
+import com.qualityspend.shared.repo.PushTokenRegistrarImpl
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import org.koin.dsl.module
@@ -40,6 +44,10 @@ fun startQualitySpend(auth: AuthProvider, device: DeviceInfo, config: ApiConfig)
             single { auth }
             single { device }
             single { config }
+            // Push (delivery.md §6.2): the token store in UserDefaults and the shared register-on-start rule.
+            single { UserDefaultsPushTokenStore() }
+            single<PushTokenStore> { get<UserDefaultsPushTokenStore>() }
+            single<PushTokenRegistrar> { PushTokenRegistrarImpl(get(), get(), get()) }
         },
         sharedModule,
     )
@@ -70,4 +78,5 @@ class SharedRepositories : KoinComponent {
     val family: FamilyRepository by inject()
     val upcoming: UpcomingRepository by inject()
     val dateTicker: LocalDateTicker by inject()
+    val notificationSettings: NotificationSettingsRepository by inject()
 }

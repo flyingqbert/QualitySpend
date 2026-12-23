@@ -12,16 +12,22 @@ enum AccountsDestination: Hashable {
 struct AccountsRoute: View {
     @Environment(AppContainer.self) private var app
     @State private var model: AccountsModel?
+    @State private var notifications: NotificationsModel?
 
     var body: some View {
         Group {
-            if let model {
-                AccountsScreen(model: model).task { await model.run() }
+            if let model, let notifications {
+                AccountsScreen(model: model, notifications: notifications)
+                    .task { await model.run() }
+                    .task { await notifications.run() }
             } else {
                 Color.clear
             }
         }
-        .onAppear { if model == nil { model = AccountsModel(app: app) } }
+        .onAppear {
+            if model == nil { model = AccountsModel(app: app) }
+            if notifications == nil { notifications = NotificationsModel(app: app) }
+        }
     }
 }
 
@@ -44,21 +50,24 @@ struct AccountsActions {
     var retryDevices: () -> Void = {}
     var requestSignOut: (SignOutTarget) -> Void = { _ in }
     var openDelete: () -> Void = {}
+    var openNotifications: () -> Void = {}
 }
 
 extension AccountsActions {
-    @MainActor init(_ m: AccountsModel, navigate: @escaping (AccountsDestination) -> Void) {
+    @MainActor init(_ m: AccountsModel, navigate: @escaping (AccountsDestination) -> Void, openNotifications: @escaping () -> Void = {}) {
         self.init(
             retry: m.retry, syncAll: m.syncAll, syncNow: m.syncNow, fix: m.fix, link: m.link, toggleBanks: m.toggleBanks,
             toggleGroup: m.toggleGroup, togglePeek: m.togglePeek, openSettings: m.openSettings, openManage: m.openManageAccounts,
             setHideBalances: m.setHideBalances, navigate: navigate, toggleDevices: m.toggleDevices, toggleDeviceGroup: m.toggleDeviceGroup,
-            retryDevices: m.retryDevices, requestSignOut: m.requestSignOut, openDelete: m.openDeleteAccount
+            retryDevices: m.retryDevices, requestSignOut: m.requestSignOut, openDelete: m.openDeleteAccount,
+            openNotifications: openNotifications
         )
     }
 }
 
 struct AccountsScreen: View {
     @Bindable var model: AccountsModel
+    let notifications: NotificationsModel
     @State private var destination: AccountsDestination?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(AppContainer.self) private var app
@@ -72,7 +81,10 @@ struct AccountsScreen: View {
 
     var body: some View {
         let s = screenState
-        AccountsContent(state: s, actions: AccountsActions(model, navigate: { destination = $0 }), versionText: AppConfig.versionText)
+        AccountsContent(
+            state: s, actions: AccountsActions(model, navigate: { destination = $0 }, openNotifications: notifications.show),
+            versionText: AppConfig.versionText, notificationsTrailing: notifications.state.entryTrailing
+        )
             .navigationDestination(item: $destination) { d in
                 switch d {
                 case .rules: RulesRoute()
@@ -122,8 +134,19 @@ struct AccountsScreen: View {
                 Button("Cancel", role: .cancel) { model.dismissSignOut() }
                 Button("Sign out", role: .destructive) { model.confirmSignOut() }
             } message: { Text($0.message) }
+            .notificationsSheet(notifications)
             .onChange(of: scenePhase) { _, phase in if phase != .active { model.maskAll() } }
             .onDisappear { model.maskAll() }
+            // A re-auth notification: Accounts with nothing pushed, and (Fix connection) that bank's update flow once.
+            .onAppear(perform: consumeRequest)
+            .onChange(of: app.router.accountsRequest) { consumeRequest() }
+    }
+
+    private func consumeRequest() {
+        guard let r = app.router.accountsRequest else { return }
+        app.router.accountsRequest = nil
+        destination = nil
+        if let id = r.fixConnectionId { model.fixFromNotification(id) }
     }
 }
 
@@ -134,6 +157,8 @@ struct AccountsContent: View {
     let actions: AccountsActions
     /// "Version 0.1.0 (292)", the screen's last line; nil leaves it out.
     var versionText: String? = nil
+    /// The Notifications row's trailing: "Off" when this phone can't show any of them, else nil.
+    var notificationsTrailing: String? = nil
 
     var body: some View {
         ScrollView {
@@ -142,7 +167,7 @@ struct AccountsContent: View {
                 VStack(spacing: QsSpacing.m) {
                     banks
                     if state.canManageBanks && !state.loading && state.error == nil && !state.connections.isEmpty { linkAnother }
-                    SettingsCard(state: state, actions: actions)
+                    SettingsCard(state: state, actions: actions, notificationsTrailing: notificationsTrailing)
                     QsListCard {
                         NavigationRow(title: "Delete account", icon: .trash, showChevron: false, destructive: true, action: actions.openDelete)
                     }
@@ -409,6 +434,7 @@ struct AccountBalanceRow: View {
 struct SettingsCard: View {
     let state: AccountsUiState
     let actions: AccountsActions
+    var notificationsTrailing: String? = nil
 
     var body: some View {
         QsListCard {
@@ -417,6 +443,9 @@ struct SettingsCard: View {
                 description: "Bank balances and retirement amounts stay hidden on this device until you tap the eye.", icon: .eyeOff
             )
             .padding(.horizontal, QsSpacing.l).padding(.vertical, QsSpacing.s)
+            QsDivider()
+            // Per person (the server's settings) and per phone (the permission): opens the notifications sheet.
+            NavigationRow(title: NotificationSettingsDisplay.shared.ENTRY_TITLE, icon: .bell, trailing: notificationsTrailing, action: actions.openNotifications)
             QsDivider()
             NavigationRow(title: "Rules", icon: .rules, trailing: state.rulesCount.map(String.init)) { actions.navigate(.rules) }
             QsDivider()

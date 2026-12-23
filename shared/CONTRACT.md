@@ -64,6 +64,10 @@ On `401 unauthorized` the client retries once with `token(forceRefresh = true)`.
 - SKIE 0.10.16 (pinned to the Kotlin version; analytics off) makes the API Swift-friendly: `Flow`/`StateFlow` →
   `AsyncSequence` (`for await x in repo.items`), `suspend fun` → `async throws`, sealed classes (`ApiResult`,
   `AppError`) and enums → exhaustive `switch onEnum(of: result) { case .ok(let v): … }`.
+- Push (N4, iosMain): `startQualitySpend` also provides `UserDefaultsPushTokenStore` (the `PushTokenStore` keys in
+  `UserDefaults`) and `PushTokenRegistrar`; `IosPush()` gives Swift the `registrar`, `registeredDeviceId()` (the recipient
+  guard's synchronous read) and `muteRunner()` (over `setCategoryMuted`). Not on the fake graph. `SharedRepositories()
+  .notificationSettings` is the settings repository.
 - `RetirementMath.NAME_MAX` / `GoalMath.NAME_MAX` clash with the `<limits.h>` macro, so their ObjC name is
   `nameMaxLength` (`@ObjCName`); Swift still sees `NAME_MAX`. Avoid other C macro names (`PATH_MAX`, `INT_MAX` …) for public constants.
 - iOS formatting/time zone come from `commonMain` (kotlinx-datetime); the HTTP engine is Darwin.
@@ -819,6 +823,8 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   `Mute` or `Undo` with a `MuteRequest(nid, categoryIds, month, categoryName)`). `fromPayload(payload)` is the Android
   payload → notification mapping; `muting` / `unmuting` / `muteDone` (Undo, 10 s timeout) / `muteFailed` / `undoFailed`
   are the mute flow's states on the same tag; `accept(payload, registeredDeviceId)` is the recipient guard.
+  `muteRequest(route)` (iOS, N4): the `MuteRequest` a remote alert's Mute / Mute all acts on, from its routing keys
+  (budget alerts with ids and month; otherwise null), since iOS's action comes from the category, not the payload.
 - `repo/NotificationOpening` (N3): `MuteRunner(setMuted, signedIn, now).run(req, undo, tappedAt)` → `MuteStep.Show` /
   `Remove` / `Retry` (each category in turn; idempotent, so a retry repeats them all). `NotificationOpening
   .fixConnection(itemId, connections, session)` → `FixConnectionOutcome.Launch(itemId)` / `AlreadyConnected(message)`
