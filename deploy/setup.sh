@@ -81,12 +81,19 @@ exists g iam service-accounts describe "$API_SA" \
   || g iam service-accounts create qs-api --display-name "QualitySpend API (Cloud Run)"
 exists g iam service-accounts describe "$TASKS_SA" \
   || g iam service-accounts create qs-tasks --display-name "QualitySpend background calls (Cloud Tasks, Scheduler)"
-# The API: connect to Cloud SQL, queue syncs, and sign those tasks as qs-tasks. Nothing else.
+# The API: connect to Cloud SQL, queue syncs, sign those tasks as qs-tasks, and delete Firebase users. Nothing else.
 for role in roles/cloudsql.client roles/cloudtasks.enqueuer; do
   g projects add-iam-policy-binding "$PROJECT" --member "serviceAccount:$API_SA" --role "$role" --condition None >/dev/null
 done
 g iam service-accounts add-iam-policy-binding "$TASKS_SA" --member "serviceAccount:$API_SA" \
   --role roles/iam.serviceAccountUser >/dev/null
+# Delete account also removes the person's Firebase sign-in record (AccountDeletionService): a custom role with only
+# that permission, rather than Firebase Auth Admin (which could also read, create and edit every user).
+exists g iam roles describe qsAuthUserDelete \
+  || g iam roles create qsAuthUserDelete --title "QualitySpend: delete Firebase users" \
+       --permissions firebaseauth.users.delete --stage GA >/dev/null
+g projects add-iam-policy-binding "$PROJECT" --member "serviceAccount:$API_SA" \
+  --role "projects/$PROJECT/roles/qsAuthUserDelete" --condition None >/dev/null
 
 step "Secrets"
 new_secret() { # name, value-producer...: creates the secret with one version, only if it doesn't exist yet

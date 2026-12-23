@@ -1,11 +1,13 @@
 package com.qualityspend.service
 
 import com.qualityspend.auth.AuthUser
+import com.qualityspend.cloud.AuthUsers
 import com.qualityspend.crypto.TokenCipher
 import com.qualityspend.db.Db
 import com.qualityspend.db.uuid
 import com.qualityspend.plaid.PlaidApi
 import com.qualityspend.plaid.PlaidException
+import org.slf4j.LoggerFactory
 import java.util.UUID
 
 /**
@@ -18,12 +20,20 @@ import java.util.UUID
  *
  * A Plaid failure other than "already gone" stops the delete (nothing of ours is removed), so the
  * person can retry rather than leave a live, billable connection behind.
+ *
+ * Last, the person's Firebase sign-in record goes too ([authUsers]; null locally, where there's no Firebase admin
+ * access). Our data is already gone by then, so a failure there is logged ("Couldn't delete the Firebase user"), not
+ * returned: the `deleted_accounts` marker still refuses their old tokens. Members keep theirs: they keep an account.
+ * Dev users have no Firebase record.
  */
 class AccountDeletionService(
     private val db: Db,
     private val plaid: PlaidApi,
     private val cipher: TokenCipher,
+    private val authUsers: AuthUsers? = null,
 ) {
+    private val log = LoggerFactory.getLogger(AccountDeletionService::class.java)
+
     /** [userId]: the signed-in person (UserContext.personId), not the family's data owner. */
     suspend fun delete(userId: UUID, auth: AuthUser) {
         val tokens = db.tx {
@@ -37,8 +47,13 @@ class AccountDeletionService(
             }
         }
         // A member joining or leaving between reading the members and locking them changes the set: start over.
-        repeat(LOCK_ATTEMPTS) { if (deleteRows(userId, auth)) return }
-        throw IllegalStateException("Family changed during account deletion $LOCK_ATTEMPTS times")
+        val deleted = (1..LOCK_ATTEMPTS).any { deleteRows(userId, auth) }
+        check(deleted) { "Family changed during account deletion $LOCK_ATTEMPTS times" }
+        val firebase = authUsers
+        if (firebase != null && !auth.isDevUser) {
+            runCatching { firebase.delete(auth.firebaseUid) }
+                .onFailure { log.error("Couldn't delete the Firebase user for deleted account {}: {}", userId, it.message) }
+        }
     }
 
     /** False when the family's members changed before they were locked (the transaction is rolled back). */

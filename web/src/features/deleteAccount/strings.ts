@@ -22,6 +22,7 @@ export const DELETE_ACCOUNT_PAGE = {
     "Your banks are unlinked at Plaid, so no new transactions are fetched.",
     "Every transaction, category, budget, rule, label, bill and retirement entry is deleted.",
     "Every device signed in to the account is signed out.",
+    "Your sign-in record (your email address and how you sign in) is removed from our sign-in provider.",
   ],
   familyOwner:
     "If you started a family, the family's data is deleted too. Each person you invited keeps their sign-in and gets a new, empty account.",
@@ -31,7 +32,6 @@ export const DELETE_ACCOUNT_PAGE = {
   kept: [
     "Copies in our database backups are removed within 7 days.",
     "A note that the account was deleted is kept for 30 days, so an old sign-in can't reopen it.",
-    "Your sign-in record (your email address and how you sign in) stays with our sign-in provider. Email us to remove it too.",
   ],
 
   helpTitle: "Can't sign in?",

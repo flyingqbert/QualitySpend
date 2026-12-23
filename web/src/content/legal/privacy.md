@@ -1,6 +1,6 @@
 # QualitySpend Privacy Policy
 
-Last updated: December 21, 2026
+Last updated: December 22, 2026
 
 QualitySpend uses your bank transactions only to show you your own budget. We don't sell your data, show ads, or share it for marketing, and you can delete it at any time.
 
@@ -95,7 +95,7 @@ We keep your information while your account is open, because your budget history
 - **Delete your account:** we end every bank connection at Plaid and delete your profile, devices, categories, budgets, rules, labels, bills, goals, retirement and 529 entries and all financial data right away. If you started a family, the family's data is deleted too, and each member keeps their sign-in and gets a new, empty account.
 - **Backups and logs:** copies in our encrypted database backups are removed within 7 days, and server logs within 30 days.
 - **Deleted-account note:** we keep a note that the account was deleted for 30 days, so an old sign-in can't reopen it.
-- **Sign-in record:** your email address and how you sign in stay with our sign-in provider until you ask us to remove them too.
+- **Sign-in record:** when you delete your account, we also remove your email address and how you sign in from our sign-in provider. If you joined a family that's deleted, your sign-in record stays, because you keep an account.
 
 We may keep a minimal record longer where the law requires it or to resolve a dispute. To delete your account, open Accounts › Delete account in the app or on the website, see [how to delete your account](/delete-account/), or email [support@channelqdevelopment.com](mailto:support@channelqdevelopment.com) from the address you sign in with.
 

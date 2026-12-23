@@ -90,6 +90,8 @@ class Services(
     pushTimings: com.qualityspend.service.notify.PushTimings = com.qualityspend.service.notify.PushTimings(),
     /** The notification tick every minute in-process; off in tests (they run it directly) and in Google Cloud (Cloud Scheduler). */
     val runNotificationTicker: Boolean = false,
+    /** Firebase sign-in records, removed on Delete account; null (locally) leaves them. */
+    authUsers: com.qualityspend.cloud.AuthUsers? = null,
 ) {
     val budgets = BudgetService(db, clock)
     val upcoming = UpcomingService(db, clock)
@@ -123,7 +125,7 @@ class Services(
     val connections = ConnectionService(db, plaid, cipher, scheduler, sync, plaidWebhookUrl, clock, plaidWebRedirectUris, institutions)
     val overview = OverviewService(db, budgets, transactions, connections, savings)
     val dev = DevService(db, sync)
-    val accountDeletion = AccountDeletionService(db, plaid, cipher)
+    val accountDeletion = AccountDeletionService(db, plaid, cipher, authUsers)
     val notifications = com.qualityspend.service.NotificationService(db, clock, upcoming, notificationHooks)
     val webhookVerifier = WebhookVerifier(plaid)
     /** POST /v1/goals/preview and /v1/retirement/preview, together: about 10 a second per user. */
@@ -154,13 +156,19 @@ fun main() {
     db.txBlocking { rekeyRecurringDismissalsOnStart(this) }
     val cloud = config.cloud
     // Google Cloud: background syncs become Cloud Tasks, authorized with this service's own service account.
-    val schedulerFactory: (SyncService) -> SyncScheduler = if (cloud != null) {
-        val googleApis = io.ktor.client.HttpClient(io.ktor.client.engine.cio.CIO)
-        val tokens = com.qualityspend.cloud.MetadataAccessTokens(googleApis)
+    // Google Cloud: Delete account also removes the person's Firebase sign-in record.
+    val googleApis = cloud?.let { io.ktor.client.HttpClient(io.ktor.client.engine.cio.CIO) }
+    val tokens = googleApis?.let { com.qualityspend.cloud.MetadataAccessTokens(it) }
+    val schedulerFactory: (SyncService) -> SyncScheduler = if (cloud != null && googleApis != null && tokens != null) {
         val cloudTasks: (SyncService) -> SyncScheduler = { com.qualityspend.cloud.CloudTasksSyncScheduler(googleApis, cloud, tokens::get) }
         cloudTasks
     } else {
         ::InProcessSyncScheduler
+    }
+    val authUsers = if (googleApis != null && tokens != null) {
+        com.qualityspend.cloud.FirebaseAuthUsers(googleApis, config.firebaseProjectId, tokens::get)
+    } else {
+        null
     }
 
     val services = Services(
@@ -183,6 +191,7 @@ fun main() {
             com.qualityspend.config.PushSenderKind.Off -> null
         },
         runNotificationTicker = cloud == null,
+        authUsers = authUsers,
     )
     val log = LoggerFactory.getLogger("QualitySpend")
     log.info(

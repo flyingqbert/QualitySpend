@@ -2,6 +2,7 @@ package com.qualityspend
 
 import com.qualityspend.shared.api.TransactionSummaryDto
 import com.qualityspend.support.TestClock
+import com.qualityspend.support.TestDb
 import com.qualityspend.shared.api.LinkedAccountDto
 import kotlin.test.assertNotEquals
 import com.qualityspend.auth.AuthUser
@@ -600,6 +601,36 @@ class ApiFlowTest {
             services.accountDeletion.delete(services.users.upsert(user), user)
             assertTrue(services.users.deletedSinceSignIn(user))
             assertFalse(services.users.deletedSinceSignIn(user.copy(authTime = java.time.Instant.now().plusSeconds(5))))
+        }
+    }
+
+    @Test fun `delete account removes the Firebase sign-in record last, and a failure there still deletes the account`() {
+        TestDb.reset()
+        val removed = mutableListOf<String>()
+        var fail = false
+        val firebase = com.qualityspend.cloud.AuthUsers { uid ->
+            // The record goes only once our rows are gone.
+            val rows = TestDb.db.txBlocking { one("SELECT count(*) FROM users WHERE firebase_uid = ?", uid) { it.getInt(1) }!! }
+            assertEquals(0, rows)
+            if (fail) error("Identity Toolkit answered 403") else removed += uid
+        }
+        val services = com.qualityspend.support.testServices(FakePlaid(), authUsers = firebase)
+        kotlinx.coroutines.runBlocking {
+            val a = AuthUser("fb-uid-a", "a@example.com", "A", authTime = java.time.Instant.now())
+            services.accountDeletion.delete(services.users.upsert(a), a)
+            assertEquals(listOf("fb-uid-a"), removed)
+
+            // Dev users have no Firebase record to remove.
+            val dev = AuthUser("dev-sam", null, "Sam", authTime = null, isDevUser = true)
+            services.accountDeletion.delete(services.users.upsert(dev), dev)
+            assertEquals(listOf("fb-uid-a"), removed)
+
+            // Firebase refusing is logged, not returned: the account is gone and its old tokens are still refused.
+            fail = true
+            val b = AuthUser("fb-uid-b", "b@example.com", "B", authTime = java.time.Instant.now().minusSeconds(60))
+            services.accountDeletion.delete(services.users.upsert(b), b)
+            assertEquals(0, TestDb.db.txBlocking { one("SELECT count(*) FROM users WHERE firebase_uid = 'fb-uid-b'") { it.getInt(1) }!! })
+            assertTrue(services.users.deletedSinceSignIn(b))
         }
     }
 

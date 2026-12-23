@@ -185,6 +185,7 @@ fun testServices(
     notificationHooks: com.qualityspend.service.NotificationHooks = com.qualityspend.service.NotificationHooks.None,
     pushSender: com.qualityspend.service.notify.PushSender? = null,
     pushTimings: com.qualityspend.service.notify.PushTimings = com.qualityspend.service.notify.PushTimings(),
+    authUsers: com.qualityspend.cloud.AuthUsers? = null,
 ) = Services(
     db = TestDb.db,
     plaid = plaid,
@@ -205,6 +206,7 @@ fun testServices(
     extraNotificationHooks = notificationHooks,
     pushSender = pushSender,
     pushTimings = pushTimings,
+    authUsers = authUsers,
 )
 
 /** Runs [block] against the real app with a fake Plaid. */
