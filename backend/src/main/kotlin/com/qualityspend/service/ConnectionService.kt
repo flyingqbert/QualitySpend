@@ -69,6 +69,7 @@ class ConnectionService(
                 accounts = byItem[id].orEmpty(),
                 logoUrl = logoUrl,
                 brandColor = if (logoUrl != null) it.getString("primary_color") else null,
+                bankCheckedAt = it.instantOrNull("bank_checked_at")?.toString(),
             )
         }
     }
@@ -272,11 +273,47 @@ class ConnectionService(
         return list(userId).first { it.id == itemId.toString() }
     }
 
-    /** "Sync now": the same job the webhook triggers, run right away. */
+    /**
+     * "Sync now": asks Plaid to check the bank right away ([requestRefresh]), then runs the same job the webhook
+     * triggers. The sync only gets what Plaid already has; what the refresh finds comes minutes later by webhook.
+     */
     suspend fun syncNow(userId: UUID, itemId: UUID): SyncResultDto {
         db.tx { requireOwned(Owned.ITEM, itemId, userId) }
-        return sync.sync(itemId)
+        val refreshing = requestRefresh(itemId)
+        return sync.sync(itemId).copy(refreshing = refreshing)
     }
+
+    /**
+     * `/transactions/refresh`, at most once per item every [REFRESH_EVERY] (one still in flight counts as refreshing).
+     * Where Plaid refuses the product (INVALID_PRODUCT: not on this plan) it isn't asked again until the server
+     * restarts. Never throws: Sync now works without it.
+     */
+    private suspend fun requestRefresh(itemId: UUID): Boolean {
+        if (refreshUnavailable.get()) return false
+        val now = clock.instant()
+        lastRefresh[itemId]?.let { if (now < it.plus(REFRESH_EVERY)) return true }
+        val token = db.tx {
+            one("SELECT access_token_enc FROM plaid_items WHERE id = ? AND status = 'connected'", itemId) { cipher.decrypt(it.getBytes(1)) }
+        } ?: return false
+        return try {
+            plaid.refreshTransactions(token)
+            lastRefresh[itemId] = now
+            true
+        } catch (e: PlaidException) {
+            if (e.errorType == "INVALID_PRODUCT" || e.errorCode == "PRODUCTS_NOT_SUPPORTED") {
+                if (refreshUnavailable.compareAndSet(false, true)) log.info("Plaid transactions refresh isn't available: {}", e.message)
+            } else {
+                log.warn("Item {}: transactions refresh failed: {}", itemId, e.message)
+            }
+            false
+        } catch (e: Exception) {
+            log.warn("Item {}: transactions refresh failed: {}", itemId, e.message)
+            false
+        }
+    }
+
+    private val lastRefresh = java.util.concurrent.ConcurrentHashMap<UUID, java.time.Instant>()
+    private val refreshUnavailable = java.util.concurrent.atomic.AtomicBoolean(false)
 
     /** Unlinks a bank: tells Plaid to forget the login, then deletes its accounts and transactions here. */
     suspend fun remove(userId: UUID, itemId: UUID) {
@@ -354,11 +391,12 @@ internal fun investmentOnly(accounts: List<AccountDto>): Boolean =
     accounts.isNotEmpty() && accounts.all { it.type == "investment" }
 
 internal const val CONNECTIONS_SQL =
-    """SELECT i.id, i.institution_name, i.status, i.last_synced_at, i.history_ready, i.institution_id,
+    """SELECT i.id, i.institution_name, i.status, i.last_synced_at, i.bank_checked_at, i.history_ready, i.institution_id,
               ins.logo_version, ins.primary_color
        FROM plaid_items i LEFT JOIN institutions ins ON ins.institution_id = i.institution_id
        WHERE i.user_id = ? ORDER BY i.created_at"""
 
+private val REFRESH_EVERY: java.time.Duration = java.time.Duration.ofMinutes(10)
 private const val MAX_INSTITUTION_NAME = 100
 private const val MAX_INPUT_ID = 64
 private val LINK_PLATFORMS = listOf("android", "ios", "web")

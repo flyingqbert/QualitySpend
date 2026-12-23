@@ -16,7 +16,7 @@ describe("syncConnections (Sync now)", () => {
       return ok(2);
     });
     expect(seen).toEqual(["a", "b"]);
-    expect(o.totals).toEqual({ added: 4, modified: 2, removed: 0 });
+    expect(o.totals).toEqual({ added: 4, modified: 2, removed: 0, refreshing: false });
     expect(o.failed).toEqual([]);
     expect(o.reauth.map((c) => c.id)).toEqual(["c"]);
     expect(overviewSyncOutcome(o)).toBe("4 new transactions.");
@@ -38,7 +38,7 @@ describe("syncConnections (Sync now)", () => {
 
   it("one bank fails: keeps the other bank's totals and names the one that failed", async () => {
     const o = await syncConnections(conns, async (id) => (id === "a" ? ok(3) : { ok: false, error: SERVER }));
-    expect(o.totals).toEqual({ added: 3, modified: 1, removed: 0 });
+    expect(o.totals).toEqual({ added: 3, modified: 1, removed: 0, refreshing: false });
     expect(o.synced.map((c) => c.id)).toEqual(["a"]);
     expect(o.failed.map((f) => f.connection.id)).toEqual(["b"]);
     expect(overviewSyncOutcome(o)).toBe("Synced 3 new from BCU, but Checking failed: Couldn't load. Try again.");

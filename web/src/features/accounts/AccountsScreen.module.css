@@ -35,6 +35,7 @@
 .banksHeader { padding-block: var(--s-3); }
 .bankBodies > * + * { border-top: 1px solid var(--hairline); }
 .bankBody { padding: var(--s-4); }
+.syncAll { padding: var(--s-4); }
 .pinnedRows { list-style: none; margin: 0; padding: 0; }
 .pinnedRows > * + * { border-top: 1px solid var(--hairline); }
 .tile,

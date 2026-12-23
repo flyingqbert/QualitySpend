@@ -181,6 +181,15 @@ class DisplayTest {
         assertEquals("Connected", connectionSubtitle(data.bcu.copy(lastSyncedAt = null), data.now))
     }
 
+    @Test fun `when Plaid last checked the bank wins over our own sync time`() {
+        val checked = data.bcu.copy(bankCheckedAt = data.now - kotlin.time.Duration.parse("13h"))
+        assertEquals("updated 13 hours ago", connectionSyncDetail(checked, data.now))
+        assertEquals("Connected · updated 13 hours ago", connectionSubtitle(checked, data.now))
+        assertEquals("Bank checked 13 hours ago · updates arrive automatically", connectionDetail(checked, data.now))
+        assertEquals("syncing history…", connectionSyncDetail(checked.copy(historyPending = true), data.now))
+        assertEquals("syncing paused", connectionSyncDetail(data.sampleBank.copy(bankCheckedAt = data.now), data.now))
+    }
+
     @Test fun `account rules name the account`() {
         val byMask = RuleDraft.forAccount(data.bcuVisa, FakeQualitySpendData.CAT_SHOPPING)
         assertEquals("4417", byMask.value)

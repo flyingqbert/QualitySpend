@@ -104,6 +104,10 @@ object AccountsDisplay {
     /** A plate channel at or above this is near-white (see [bankLogo]). */
     private const val NEAR_WHITE = 0xF8L
 
+    /** The banks card's button that syncs every Connected bank in one tap (same as pull to refresh). */
+    const val SYNC_ALL = "Sync all banks"
+    const val SYNC_ALL_LOADING = "Syncing all banks…"
+
     /** The summary's status when no bank needs re-auth (the single bank's "Connected" label). */
     const val BANKS_CONNECTED = "Connected"
 
@@ -115,9 +119,11 @@ object AccountsDisplay {
      * - [BanksSummary.status]: "k of n need(s) attention" when any bank needs re-auth, else "Connected".
      * - [BanksSummary.detail], first match wins: [syncing] → "syncing…"; then among Connected banks only (re-auth
      *   banks are ignored): any history pending → "syncing history…"; any never synced → "not synced yet"; else the
-     *   oldest sync → "synced 3 hours ago"; no Connected banks → null.
+     *   every bank's Plaid check known → the oldest, "updated 3 hours ago"; else the oldest sync, "synced 3 hours ago";
+     *   no Connected banks → null.
      * - [BanksSummary.pinned]: the re-auth banks in order, each with its Fix name; [BanksSummary.showFix] =
      *   [canManageBanks]; a member's [BanksSummary.ownerNoteCount] = pinned.size (picks "it" or "them").
+     * - [BanksSummary.showSyncAll]: any bank is Connected ([SYNC_ALL] under the header, owners and members alike).
      */
     /**
      * The banks in display order: the ones needing re-auth first, then the server's order (oldest link first). Web's
@@ -140,6 +146,7 @@ object AccountsDisplay {
             connected.isEmpty() -> null
             connected.any { it.historyPending } -> "syncing history…"
             connected.any { it.lastSyncedAt == null } -> "not synced yet"
+            connected.all { it.bankCheckedAt != null } -> "updated " + Formatters.ago(connected.minOf { it.bankCheckedAt!! }, now)
             else -> "synced " + Formatters.ago(connected.minOf { it.lastSyncedAt!! }, now)
         }
         val pinned = reauth.map { c -> connectionTitle(c).let { PinnedBank(c.id, it, fixLabel(it), bankLogo(c)) } }
@@ -152,6 +159,7 @@ object AccountsDisplay {
             pinned = pinned,
             showFix = canManageBanks,
             ownerNoteCount = if (canManageBanks) 0 else pinned.size,
+            showSyncAll = connected.isNotEmpty(),
         )
     }
 }
@@ -188,4 +196,6 @@ data class BanksSummary(
     val showFix: Boolean,
     /** 0 for an owner; for a member, how many banks the owner-fixes note covers (1 = "it", more = "them"). */
     val ownerNoteCount: Int,
+    /** Show [AccountsDisplay.SYNC_ALL] under the header: at least one bank is Connected. */
+    val showSyncAll: Boolean = false,
 )

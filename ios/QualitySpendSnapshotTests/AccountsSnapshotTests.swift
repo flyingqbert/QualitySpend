@@ -43,6 +43,30 @@ final class AccountsSnapshotTests: XCTestCase {
         snap(AccountsContent(state: m.state, actions: .init()).environment(app), named: "accounts_banks_open", looks: [.light, .largeFont])
     }
 
+    /// Honest sync: banks Plaid last checked 13 hours ago say "updated 13 hours ago" (summary and each card).
+    func testAccountsBanksCheckedByPlaid() async throws {
+        let app = AppContainer.fake(backend: FakeBackend(data: FakeQualitySpendData(includeReauthExample: false, includeBcuChecking: true, include529Example: true, includeRetirementExample: false, thisDevice: .ios)))
+        let m = try await model(app)
+        m.toggleBanks()
+        let now = app.repos.clock.now()
+        let checked = KotlinInstant.companion.fromEpochMilliseconds(epochMilliseconds: now.toEpochMilliseconds() - 13 * 3_600_000)
+        let list = (app.repos.connections.connections.value.value as? [Connection] ?? []).map {
+            Connection(
+                id: $0.id, institutionName: $0.institutionName, status: $0.status, lastSyncedAt: $0.lastSyncedAt, historyPending: $0.historyPending,
+                accounts: $0.accounts, logoUrl: $0.logoUrl, brandColor: $0.brandColor, bankCheckedAt: checked
+            )
+        }
+        XCTAssertGreaterThan(list.count, 1)
+        var s = m.state
+        s.rows = AccountsRowsKt.accountsRows(
+            connections: list, now: now, goals: app.repos.goals.goals.value.value as? [SavingsGoal], hideBalances: KotlinBoolean(bool: false),
+            collapsedGroups: [], peeking: nil
+        )
+        s.banks = AccountsDisplay.shared.banksSummary(connections: list, canManageBanks: s.canManageBanks, syncing: false, now: now)
+        XCTAssertEqual(s.banks?.detail, "updated 13 hours ago")
+        snap(AccountsContent(state: s, actions: .init()).environment(app), named: "accounts_bank_checked", looks: [.light, .largeFont])
+    }
+
     func testAccountsOneBank() async throws {
         let app = oneBank()
         let m = try await model(app)

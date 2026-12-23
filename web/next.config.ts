@@ -14,6 +14,8 @@ const catalog = process.env.QS_CATALOG === "1";
 /** "0.1.0+a9060c5": X-Client-Version, and /version.json (polled on focus to offer a reload: PLAN §7). */
 function appVersion(): string {
   const { version } = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")) as { version: string };
+  // The catalog (Playwright snapshots) shows Accounts' version line: a fixed build keeps them from changing every commit.
+  if (catalog) return `${version}+catalog`;
   let sha = "nogit";
   try {
     sha = execSync("git rev-parse --short HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();

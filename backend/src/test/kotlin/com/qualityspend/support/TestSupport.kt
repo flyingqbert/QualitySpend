@@ -7,6 +7,9 @@ import com.qualityspend.db.Db
 import com.qualityspend.module
 import com.qualityspend.plaid.AccountsResponse
 import com.qualityspend.plaid.InstitutionResponse
+import com.qualityspend.plaid.ItemGetResponse
+import com.qualityspend.plaid.ItemProductStatus
+import com.qualityspend.plaid.ItemStatusInfo
 import com.qualityspend.plaid.JwkKey
 import com.qualityspend.plaid.LinkTokenCreate
 import com.qualityspend.plaid.LinkTokenCreated
@@ -104,6 +107,22 @@ class FakePlaid : PlaidApi {
     override suspend fun updateItemWebhook(accessToken: String, webhook: String) {
         if (accessToken == failWebhookUpdateFor) throw PlaidException(400, "INVALID_INPUT", "ITEM_NOT_FOUND", "gone")
         webhookUpdates += accessToken to webhook
+    }
+
+    /** /item/get's last_successful_update (null = Plaid doesn't say); [itemGetError] makes the call fail. */
+    var bankCheckedAt: String? = null
+    var itemGetError: Exception? = null
+    override suspend fun getItem(accessToken: String): ItemGetResponse {
+        itemGetError?.let { throw it }
+        return ItemGetResponse(ItemStatusInfo(ItemProductStatus(bankCheckedAt)))
+    }
+
+    /** /transactions/refresh calls. Refused like the Trial plan (INVALID_PRODUCT) unless [refreshError] is set to null. */
+    val refreshCalls = mutableListOf<String>()
+    var refreshError: PlaidException? = PlaidException(400, "INVALID_PRODUCT", "INVALID_PRODUCT", "not enabled")
+    override suspend fun refreshTransactions(accessToken: String) {
+        refreshCalls += accessToken
+        refreshError?.let { throw it }
     }
 
     var webhookKeyFetches = 0

@@ -4148,7 +4148,7 @@ components:
           type: boolean
     ConnectionDto:
       type: object
-      required: [id, institutionName, status, lastSyncedAt, historyPending, accounts, logoUrl, brandColor]
+      required: [id, institutionName, status, lastSyncedAt, historyPending, accounts, logoUrl, brandColor, bankCheckedAt]
       properties:
         id:
           type: string
@@ -4168,6 +4168,8 @@ components:
         logoUrl:
           type: [string, "null"]
         brandColor:
+          type: [string, "null"]
+        bankCheckedAt:
           type: [string, "null"]
     CreateBillTypeRequest:
       type: object
@@ -5566,7 +5568,7 @@ components:
             "$ref": "#/components/schemas/SplitDto"
     SyncResultDto:
       type: object
-      required: [added, modified, removed]
+      required: [added, modified, removed, refreshing]
       properties:
         added:
           type: integer
@@ -5577,6 +5579,8 @@ components:
         removed:
           type: integer
           format: int32
+        refreshing:
+          type: boolean
     TransactionDto:
       type: object
       required: [id, accountId, date, merchant, amountCents, pending, categoryId, categorySource, plaidCategory, excluded, needsReview, note, labelIds, splits, paidFromGoal, ruleId, bankOrder]

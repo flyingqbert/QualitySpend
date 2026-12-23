@@ -90,9 +90,10 @@ internal fun ConnectionDto.toDomain() = Connection(
     accounts = accounts.map { it.toDomain() },
     logoUrl = logoUrl,
     brandColor = brandColor,
+    bankCheckedAt = bankCheckedAt?.let { Instant.parse(it) },
 )
 
-internal fun SyncResultDto.toDomain() = SyncResult(added, modified, removed)
+internal fun SyncResultDto.toDomain() = SyncResult(added, modified, removed, refreshing)
 internal fun MeResponse.toDomain() = Me(userId, email, displayName, deviceId, FamilyRole.from(role), familyOwnerName, seenGuides)
 internal fun DeviceDto.toDomain() = Device(id, displayName, platform, Instant.parse(lastActiveAt), current)
 

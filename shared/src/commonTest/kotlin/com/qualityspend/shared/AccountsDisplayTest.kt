@@ -124,6 +124,9 @@ class AccountsDisplayTest {
         assertEquals(emptyList(), s.pinned)
         assertTrue(s.showFix)
         assertEquals(0, s.ownerNoteCount)
+        assertTrue(s.showSyncAll)
+        assertTrue(summary(bank("a"), bank("b", ConnectionStatus.NeedsReauth), owner = false)!!.showSyncAll)
+        assertFalse(summary(bank("a", ConnectionStatus.NeedsReauth), bank("b", ConnectionStatus.NeedsReauth))!!.showSyncAll)
     }
 
     @Test fun `the oldest sync wins`() {
@@ -131,6 +134,15 @@ class AccountsDisplayTest {
         assertEquals("3 banks connected", s.title)
         assertEquals("synced 3 hours ago", s.detail)
         assertEquals("3 banks connected. Connected, synced 3 hours ago", s.accessibilityLabel)
+    }
+
+    @Test fun `the oldest Plaid check wins once every bank has one`() {
+        val a = bank("a").copy(bankCheckedAt = now - 2.hours)
+        val b = bank("b").copy(bankCheckedAt = now - 13.hours)
+        assertEquals("updated 13 hours ago", summary(a, b)!!.detail)
+        assertEquals("2 banks connected. Connected, updated 13 hours ago", summary(a, b)!!.accessibilityLabel)
+        assertEquals("synced 5 min ago", summary(a, bank("c"))!!.detail) // one without: our own sync times
+        assertEquals("updated 2 hours ago", summary(a, b.copy(status = ConnectionStatus.NeedsReauth))!!.detail)
     }
 
     @Test fun `a never synced bank doesn't hide behind a fresh or stale one`() {

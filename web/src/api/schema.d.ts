@@ -1657,6 +1657,7 @@ export interface components {
             accounts: components["schemas"]["AccountDto"][];
             logoUrl: string | null;
             brandColor: string | null;
+            bankCheckedAt: string | null;
         };
         CreateBillTypeRequest: {
             createId: string;
@@ -2548,6 +2549,7 @@ export interface components {
             modified: number;
             /** Format: int32 */
             removed: number;
+            refreshing: boolean;
         };
         TransactionDto: {
             id: string;

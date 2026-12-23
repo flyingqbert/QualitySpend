@@ -183,7 +183,10 @@ describe("connected banks summary", () => {
     const conns = c.connections;
     const s = banksSummary(conns, c.canManageBanks, c.syncing, golden.now);
     // The golden's pinned entries leave the logo out: it's `bankLogo` of that bank (tested above).
-    expect(s && { ...s, pinned: s.pinned.map((p) => ({ id: p.id, title: p.title, fixLabel: p.fixLabel })) }).toEqual(c.summary);
+    // `showSyncAll` isn't exported to the golden (`WebGolden.kt`): it's "any bank Connected", checked here and in test/honest-sync.test.ts.
+    const { showSyncAll, ...rest } = s ?? { showSyncAll: false };
+    expect(s && { ...rest, pinned: s.pinned.map((p) => ({ id: p.id, title: p.title, fixLabel: p.fixLabel })) }).toEqual(c.summary);
+    if (s) expect(showSyncAll).toBe(conns.some((x) => x.status !== "needs_reauth"));
     for (const p of s?.pinned ?? []) expect(p.logo).toEqual(bankLogo(conns.find((x) => x.id === p.id)!));
     expect(banksSummary([...conns].reverse(), c.canManageBanks, c.syncing, golden.now)?.pinned.length).toBe(c.summary?.pinned.length);
   });

@@ -19,7 +19,7 @@ import { banksExpandedStore } from "./expandedBanks";
 
 /**
  * Accounts' Banks with 2+ connections (design/connected-banks/plan.md): one summary card, collapsed by default and
- * remembered per screen; pinned re-auth rows with their own Fix; Sync now only in the expanded bodies; a member's note;
+ * remembered per screen; pinned re-auth rows with their own Fix; Sync all banks under the header, Sync now only in the expanded bodies; a member's note;
  * 1 ↔ 2 banks swaps layouts keeping the flag; a failed Fix says why and keeps the row.
  */
 
@@ -158,6 +158,43 @@ describe("Accounts › banks summary", () => {
     expect(await header(syncing.accessibilityLabel)).toHaveTextContent(`${syncing.status} · syncing…`);
     await act(async () => answer({ status: 200, body: { added: 2, modified: 0, removed: 0 } }));
     expect(await screen.findByText("2 new transactions.")).toBeInTheDocument();
+  });
+
+  it("Sync all banks: under the header (collapsed), syncs every Connected bank in turn, \"Syncing all banks…\" and \"syncing…\" while it runs", async () => {
+    let answer!: (a: { status: number; body: unknown }) => void;
+    const s = server(reauthOne.connections);
+    s.override = (m, p) => {
+      if (m !== "POST") return undefined;
+      if (p === "/v1/connections/item-bcu/sync") return new Promise((r) => (answer = r));
+      if (p === "/v1/connections/item-529/sync") return { status: 200, body: { added: 0, modified: 0, removed: 0, refreshing: true } };
+      return undefined;
+    };
+    setup(s);
+    const user = userEvent.setup();
+    expect(await header()).toHaveAttribute("aria-expanded", "false");
+    const button = screen.getByRole("button", { name: "Sync all banks" });
+    expect(button).toBeVisible();
+    await user.click(button);
+    expect(button).toHaveTextContent("Syncing all banks…");
+    const syncing = cases.find((c) => c.name === "re-auth and syncing")!.summary!;
+    expect(await header(syncing.accessibilityLabel)).toHaveTextContent(`${syncing.status} · syncing…`);
+    await act(async () => answer({ status: 200, body: { added: 0, modified: 0, removed: 0, refreshing: false } }));
+    expect(await screen.findByText("Nothing new yet. Asked the bank to check again; sync again in a few minutes.")).toBeInTheDocument();
+    expect(s.sent.filter((r) => r.startsWith("POST"))).toEqual(["POST /v1/connections/item-bcu/sync", "POST /v1/connections/item-529/sync"]);
+    expect(screen.getByRole("button", { name: "Sync all banks" })).toHaveTextContent("Sync all banks");
+  });
+
+  it("Sync all banks: stays when opened, and each bank keeps its Sync now", async () => {
+    banksExpandedStore.setExpanded("accounts", true);
+    setup(server(reauthOne.connections));
+    expect(await screen.findByRole("button", { name: "Sync all banks" })).toBeVisible();
+    expect(screen.getAllByRole("button", { name: /^Sync now/ })).toHaveLength(2);
+  });
+
+  it("Sync all banks: none when every bank needs re-auth", async () => {
+    setup(server(cases.find((c) => c.name === "all re-auth")!.connections));
+    await header();
+    expect(screen.queryByRole("button", { name: "Sync all banks" })).toBeNull();
   });
 
   it("1 → 2 → 1 banks: the single card, then the summary as stored, then the single card again with the flag kept", async () => {

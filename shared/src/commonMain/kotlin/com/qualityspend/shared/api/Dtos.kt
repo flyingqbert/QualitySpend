@@ -176,10 +176,19 @@ data class ConnectionDto(
     val logoUrl: String? = null,
     /** Plaid's `primary_color` (`#RRGGBB`), only sent with a [logoUrl]. */
     val brandColor: String? = null,
+    /**
+     * When Plaid last pulled this bank's transactions (ISO-8601), which is what "updated" means to a person; null until
+     * a sync has read it. [lastSyncedAt] is only when we last asked Plaid, which says nothing about the bank.
+     */
+    val bankCheckedAt: String? = null,
 )
 
+/**
+ * Sync now's answer. [refreshing]: the server also asked Plaid to check the bank right away (`/transactions/refresh`);
+ * anything it finds arrives within minutes through the webhook, after this answer. False where Plaid doesn't offer it.
+ */
 @Serializable
-data class SyncResultDto(val added: Int, val modified: Int, val removed: Int)
+data class SyncResultDto(val added: Int, val modified: Int, val removed: Int, val refreshing: Boolean = false)
 
 /** LOCAL ONLY (`POST /v1/dev/reset`): delete transactions (optionally rules and labels) and sync again. */
 @Serializable

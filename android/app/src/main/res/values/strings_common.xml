@@ -13,6 +13,8 @@
     <string name="common_move_up_named">Move %1$s up</string>
     <string name="common_move_down_named">Move %1$s down</string>
     <string name="common_sync_up_to_date">Up to date. No new transactions.</string>
+    <!-- Same text as shared OverviewDisplay.SYNC_CHECKING_BANK. -->
+    <string name="common_sync_checking_bank">Nothing new yet. Asked the bank to check again; sync again in a few minutes.</string>
     <plurals name="common_sync_new">
         <item quantity="one">%d new transaction.</item>
         <item quantity="other">%d new transactions.</item>

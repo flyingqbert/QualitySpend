@@ -3,8 +3,11 @@
 import { useState } from "react";
 import { useIsMutating } from "@tanstack/react-query";
 import { SYNC_CONNECTION_KEY, sortConnections, useConnections, useSyncConnection, type Account, type Connection } from "@/data/connections";
+import { SYNC_ALL_KEY, useSyncAll } from "@/data/overview";
 import { familyOwnerName, useCapabilities, useFamily } from "@/data/family";
 import {
+  ACCOUNTS_SYNC_ALL,
+  ACCOUNTS_SYNC_ALL_LOADING,
   ACCOUNTS_SYNC_FIX,
   accountGroups,
   accountsActiveSummary,
@@ -18,6 +21,7 @@ import {
   connectionDetail,
   connectionSourceText,
   connectionTitle,
+  overviewSyncOutcome,
   overviewSyncResult,
   type AccountBalanceDisplay,
   type BanksSummary,
@@ -81,8 +85,8 @@ export function Banks() {
   const peek = useAmountPeek<string>(hideBalances);
   // Which account groups this browser keeps closed (every group starts open).
   const [collapsed, toggleGroup] = useCollapsedGroups();
-  // 2+ banks: one summary card; "syncing…" while any bank's Sync now runs.
-  const syncing = useIsMutating({ mutationKey: SYNC_CONNECTION_KEY }) > 0;
+  // 2+ banks: one summary card; "syncing…" while any bank's Sync now (or Sync all banks) runs.
+  const syncing = useIsMutating({ mutationKey: SYNC_CONNECTION_KEY }) + useIsMutating({ mutationKey: SYNC_ALL_KEY }) > 0;
   const summary = list ? banksSummary(list, caps.canManageBanks, syncing, now) : null;
 
   let body;
@@ -212,6 +216,14 @@ const memberAccount = (list: readonly Connection[], id: string | null): Account 
  */
 function BanksCard({ list, summary, now, ownerName }: { list: readonly Connection[]; summary: BanksSummary; now: Date; ownerName: string | null }) {
   const plaid = usePlaidLink();
+  const syncAll = useSyncAll();
+  const toast = useToast();
+  // Sync all banks: the same run as Overview's Sync now (every Connected bank in turn), worded by `overviewSyncOutcome`.
+  const onSyncAll = () =>
+    syncAll.mutate(undefined, {
+      onSuccess: (o) => toast.show({ message: overviewSyncOutcome(o) }),
+      onError: (e) => toast.show({ message: e.readMessage }),
+    });
   const [expanded, toggle] = useBanksExpanded("accounts");
   const listId = "banks-list-accounts";
   const attention = summary.tone === "attention";
@@ -237,6 +249,14 @@ function BanksCard({ list, summary, now, ownerName }: { list: readonly Connectio
           {summary.detail ?? ""}
         </span>
       </div>
+      {/* Under the header, collapsed or expanded, while any bank is Connected; each bank keeps its own Sync now. */}
+      {summary.showSyncAll ? (
+        <div className={styles.syncAll}>
+          <Button icon="Sync" fullWidth onClick={onSyncAll} loading={syncAll.isPending} loadingText={ACCOUNTS_SYNC_ALL_LOADING}>
+            {ACCOUNTS_SYNC_ALL}
+          </Button>
+        </div>
+      ) : null}
       <div id={listId} hidden={!expanded} className={styles.bankBodies}>
         {list.map((c) => (
           <ConnectionCardContent key={c.id} connection={c} now={now} canFix={summary.showFix} ownerName={ownerName} />
@@ -297,7 +317,7 @@ function ConnectionCardContent({
   const id = `connection-${c.id}`;
   const onSync = () =>
     sync.mutate(c.id, {
-      onSuccess: (r) => toast.show({ message: overviewSyncResult(r.added) }),
+      onSuccess: (r) => toast.show({ message: overviewSyncResult(r.added, r.refreshing ?? false) }),
       onError: (e) => toast.show({ message: e.kind === "needs_reauth" ? ACCOUNTS_SYNC_FIX : e.readMessage }),
     });
   const body = (

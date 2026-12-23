@@ -246,6 +246,25 @@ final class AccountsTests: XCTestCase {
         try await waitUntil { m.state.rulesCount != nil && m.state.categoriesCount != nil && m.state.familyPeople != nil }
         XCTAssertGreaterThan(m.state.categoriesCount ?? 0, 0)
     }
+
+    // MARK: Honest sync
+
+    func testNothingNewWhileTheBankIsCheckedSaysSo() {
+        let checking = ApiResultOk(value: SyncResult(added: 0, modified: 0, removed: 0, refreshing: true))
+        XCTAssertEqual(TransactionsModel.syncMessage(checking), OverviewDisplay.shared.SYNC_CHECKING_BANK)
+        let upToDate = ApiResultOk(value: SyncResult(added: 0, modified: 0, removed: 0, refreshing: false))
+        XCTAssertEqual(TransactionsModel.syncMessage(upToDate), OverviewDisplay.shared.SYNC_UP_TO_DATE)
+        let found = ApiResultOk(value: SyncResult(added: 3, modified: 0, removed: 0, refreshing: true))
+        XCTAssertEqual(TransactionsModel.syncMessage(found), "3 new transactions.")
+    }
+
+    func testSyncAllShowsTheButtonAndTheResult() async throws {
+        let m = try await model()
+        XCTAssertEqual(m.state.banks?.showSyncAll, true, "2 banks, one Connected: Sync all banks")
+        await m.syncAll()
+        XCTAssertFalse(m.state.syncingAll)
+        XCTAssertEqual(app.toasts.message, OverviewDisplay.shared.SYNC_UP_TO_DATE)
+    }
 }
 
 /// I5: Plaid Link (link token → Link → exchange / re-auth complete) with the stub opener against FakeBackend.

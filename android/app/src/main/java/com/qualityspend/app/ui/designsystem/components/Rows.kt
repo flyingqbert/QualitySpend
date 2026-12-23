@@ -188,6 +188,8 @@ fun NavigationRow(
  * `groupTitle` (Space Grotesk 600, 14: below the card title), the row is a TalkBack heading, 52dp tall with 16dp
  * above the title, and at 1.5× the [trailing] count moves under the (wrapping) title with the chevron on line 1.
  * Callers draw no hairline between the header and its first row.
+ *
+ * [below]: drawn under the header whether expanded or not, before [content] (the banks summary's "Sync all banks").
  */
 @Composable
 fun ExpandableNavigationRow(
@@ -204,6 +206,7 @@ fun ExpandableNavigationRow(
     accessibilityLabel: String? = null,
     liveRegion: Boolean = false,
     groupHeading: Boolean = false,
+    below: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = QsTheme.colors
@@ -261,6 +264,7 @@ fun ExpandableNavigationRow(
                 modifier = Modifier.padding(top = chevronTop).size(18.dp).rotate(if (expanded) 180f else 0f),
             )
         }
+        below?.invoke(this)
         if (expanded) content()
     }
 }

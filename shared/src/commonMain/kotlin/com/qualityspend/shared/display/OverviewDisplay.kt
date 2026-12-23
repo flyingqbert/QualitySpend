@@ -17,6 +17,8 @@ import com.qualityspend.shared.core.AppError
 object OverviewDisplay {
     const val RECENT = "Recent transactions"
     const val SYNC_UP_TO_DATE = "Up to date. No new transactions."
+    /** Sync now found nothing, but the bank was asked to check (Plaid's transactions refresh). */
+    const val SYNC_CHECKING_BANK = "Nothing new yet. Asked the bank to check again; sync again in a few minutes."
 
     /** "6 transactions need review", "1 transaction needs review". */
     fun reviewTitle(count: Int): String = if (count == 1) "1 transaction needs review" else "$count transactions need review"
@@ -59,9 +61,12 @@ object OverviewDisplay {
     /** The month bar's value: "78% of budget used, $615.63 left". */
     fun budgetBarState(percent: Int, leftText: String): String = "$percent% of budget used, $leftText"
 
-    /** Sync now's result: [SYNC_UP_TO_DATE], "1 new transaction.", "3 new transactions." */
-    fun syncResult(added: Int): String = when (added) {
-        0 -> SYNC_UP_TO_DATE
+    /**
+     * Sync now's result: [SYNC_UP_TO_DATE], "1 new transaction.", "3 new transactions."; nothing new while the bank is
+     * being checked ([refreshing]) → [SYNC_CHECKING_BANK].
+     */
+    fun syncResult(added: Int, refreshing: Boolean = false): String = when (added) {
+        0 -> if (refreshing) SYNC_CHECKING_BANK else SYNC_UP_TO_DATE
         1 -> "1 new transaction."
         else -> "$added new transactions."
     }
@@ -75,7 +80,7 @@ object OverviewDisplay {
      * - all failed: [firstReadMessage].
      * - nothing synced, every bank needs re-auth: "BCU needs reconnecting" / "2 banks need reconnecting".
      */
-    fun syncOutcome(added: Int, syncedNames: List<String>, failedNames: List<String>, firstReadMessage: String?, reauthNames: List<String>): String {
+    fun syncOutcome(added: Int, syncedNames: List<String>, failedNames: List<String>, firstReadMessage: String?, reauthNames: List<String>, refreshing: Boolean = false): String {
         if (failedNames.isNotEmpty()) {
             val failed = "${nameList(failedNames)} failed: ${firstReadMessage.orEmpty()}"
             if (syncedNames.isEmpty()) return firstReadMessage.orEmpty()
@@ -85,7 +90,7 @@ object OverviewDisplay {
         if (syncedNames.isEmpty() && reauthNames.isNotEmpty()) {
             return if (reauthNames.size == 1) "${reauthNames[0]} needs reconnecting" else "${reauthNames.size} banks need reconnecting"
         }
-        return syncResult(added)
+        return syncResult(added, refreshing)
     }
 
     /** "BCU", "BCU and Checking", "BCU, Checking and Savings". */

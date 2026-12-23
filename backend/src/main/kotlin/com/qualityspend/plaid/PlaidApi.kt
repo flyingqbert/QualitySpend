@@ -21,6 +21,14 @@ interface PlaidApi {
     suspend fun getWebhookVerificationKey(keyId: String): JwkKey
     /** `/institutions/get_by_id` with optional metadata (logo, primary color). Client id/secret only, no access token. */
     suspend fun getInstitution(institutionId: String): InstitutionResponse
+    /** `/item/get`: the item's status, including when Plaid last pulled transactions from the bank. */
+    suspend fun getItem(accessToken: String): ItemGetResponse
+    /**
+     * `/transactions/refresh`: asks Plaid to pull from the bank now instead of on its own schedule (about once a day
+     * for some banks). Plaid answers at once and sends SYNC_UPDATES_AVAILABLE when new data lands. A paid add-on:
+     * refused with INVALID_PRODUCT where it isn't enabled.
+     */
+    suspend fun refreshTransactions(accessToken: String)
 }
 
 /** An error response from Plaid, e.g. ITEM_LOGIN_REQUIRED. */
@@ -73,6 +81,16 @@ data class PublicTokenExchanged(
 
 @Serializable
 data class AccountsResponse(val accounts: List<PlaidAccount>, val item: PlaidItemInfo)
+
+@Serializable
+data class ItemGetResponse(val status: ItemStatusInfo? = null)
+
+@Serializable
+data class ItemStatusInfo(val transactions: ItemProductStatus? = null)
+
+/** [lastSuccessfulUpdate]: ISO-8601, when Plaid last pulled this item's transactions from the bank. */
+@Serializable
+data class ItemProductStatus(@SerialName("last_successful_update") val lastSuccessfulUpdate: String? = null)
 
 @Serializable
 data class PlaidItemInfo(

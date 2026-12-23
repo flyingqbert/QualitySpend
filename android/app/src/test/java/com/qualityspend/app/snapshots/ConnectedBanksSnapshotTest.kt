@@ -37,6 +37,9 @@ class ConnectedBanksSnapshotTest {
         if (it.status == ConnectionStatus.NeedsReauth) it.copy(status = ConnectionStatus.Connected, lastSyncedAt = data.now - 1.hours) else it
     }
 
+    /** All 3 fine, and the server knows when Plaid last checked each bank (13 hours for the oldest): "updated … ago". */
+    private val bankChecked: List<Connection> = allFine.mapIndexed { i, c -> c.copy(bankCheckedAt = data.now - (13 - i * 5).hours) }
+
     /** Sample bank and BCU need re-auth. */
     private val twoReauth: List<Connection> = data.connections.map {
         if (it.id == FakeQualitySpendData.ITEM_BCU) it.copy(status = ConnectionStatus.NeedsReauth) else it
@@ -82,5 +85,8 @@ class ConnectedBanksSnapshotTest {
     @Test fun accountsExpanded() = accountsSnap("accounts_banks_expanded") { previewAccountsState(data, banksExpanded = true) }
     @Test fun accountsReauth() = accountsSnap("accounts_banks_reauth") { previewAccountsState(data) }
     @Test fun accountsMemberReauth() = accountsSnap("accounts_banks_member_reauth") { previewAccountsState(data, member = true, connections = twoReauth) }
+    @Test fun accountsBankChecked() = accountsSnap("accounts_banks_bank_checked") {
+        previewAccountsState(data, banksExpanded = true, connections = bankChecked)
+    }
     @Test fun accountsSyncing() = accountsSnap("accounts_banks_syncing") { previewAccountsState(data, syncingAll = true) }
 }

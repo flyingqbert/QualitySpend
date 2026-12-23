@@ -228,6 +228,8 @@ export interface ConnectionCardLike {
   institutionName: string | null;
   status: string;
   lastSyncedAt: string | null;
+  /** When Plaid last pulled the bank's transactions; null (or absent) until a sync has read it. */
+  bankCheckedAt?: string | null;
   historyPending: boolean;
   accounts: readonly { name: string; mask?: string | null }[];
 }
@@ -239,10 +241,14 @@ export function connectionSourceText(c: ConnectionCardLike): string {
   return source + (c.accounts.length > 1 ? ` · ${c.accounts.length} accounts` : "");
 }
 
-/** The card's detail line: "Last synced 2 min ago · updates arrive automatically", the history note, or the re-auth one. */
+/**
+ * The card's detail line: "Bank checked 13 hours ago · updates arrive automatically" (when Plaid last pulled from the
+ * bank), "Last synced 2 min ago · …" until the server has read that, the history note, or the re-auth one.
+ */
 export function connectionDetail(c: ConnectionCardLike, now: string | Date): string {
   if (c.status === "needs_reauth") return "Syncing is paused. Fix opens Plaid to sign in again; every device resumes.";
   if (c.historyPending) return "Syncing your history. This can take a few minutes.";
+  if (c.bankCheckedAt != null) return `Bank checked ${ago(c.bankCheckedAt, now)} · updates arrive automatically`;
   return c.lastSyncedAt !== null ? `Last synced ${ago(c.lastSyncedAt, now)} · updates arrive automatically` : "Updates arrive automatically";
 }
 
@@ -257,6 +263,9 @@ export const accountsLinked = (institutionName: string | null): string =>
   `Linked ${institutionName ?? "your bank"}. Transactions appear here and on your other devices within a few minutes.`;
 export const accountsActiveSummary = (active: number, total: number): string => `${active} of ${total} ${total === 1 ? "account" : "accounts"} active`;
 export const accountsManageLabel = (active: number, total: number): string => `Manage Plaid accounts, ${active} of ${total} active`;
+/** The banks card's button that syncs every Connected bank in one tap. */
+export const ACCOUNTS_SYNC_ALL = "Sync all banks";
+export const ACCOUNTS_SYNC_ALL_LOADING = "Syncing all banks…";
 export const accountsSyncLabel = (title: string): string => `Sync now: check ${title} for new transactions`;
 export const accountsFixLabel = (title: string): string => `Fix connection for ${title}`;
 export const accountsShowLabel = (title: string): string => `Show ${title} in QualitySpend`;
@@ -405,7 +414,7 @@ export interface BanksSummary {
   tone: BanksTone;
   /** "Connected" or "1 of 3 needs attention". */
   status: string;
-  /** "synced 3 hours ago", "syncing…", "syncing history…", "not synced yet", or null (every bank needs re-auth). */
+  /** "updated 3 hours ago", "synced 3 hours ago", "syncing…", "syncing history…", "not synced yet", or null (every bank needs re-auth). */
   detail: string | null;
   /** The header's name: "3 banks connected. Connected, synced 3 hours ago". */
   accessibilityLabel: string;
@@ -415,12 +424,14 @@ export interface BanksSummary {
   showFix: boolean;
   /** 0 for an owner; for a member, how many banks the owner-fixes note covers (1 = "it", more = "them"). */
   ownerNoteCount: number;
+  /** Show `ACCOUNTS_SYNC_ALL` under the header: at least one bank is Connected. */
+  showSyncAll: boolean;
 }
 
 /**
  * Port of `AccountsDisplay.banksSummary`: null for 0 or 1 connection. [connections] in any order (sorted here).
  * [syncing]: Accounts passes "any bank syncing", Overview always false. Detail, first match wins: syncing; then among
- * Connected banks only: history pending, never synced, else the oldest sync; no Connected bank → null.
+ * Connected banks only: history pending, never synced, every bank's Plaid check known → the oldest ("updated …"), else the oldest sync; no Connected bank → null.
  */
 export function banksSummary(
   connections: readonly (ConnectionCardLike & BankLogoLike & { id: string })[],
@@ -441,7 +452,10 @@ export function banksSummary(
   else if (connected.length === 0) detail = null;
   else if (connected.some((c) => c.historyPending)) detail = "syncing history…";
   else if (connected.some((c) => c.lastSyncedAt === null)) detail = "not synced yet";
-  else {
+  else if (connected.every((c) => c.bankCheckedAt != null)) {
+    const oldest = connected.reduce((a, c) => (new Date(c.bankCheckedAt!).getTime() < new Date(a).getTime() ? c.bankCheckedAt! : a), connected[0]!.bankCheckedAt!);
+    detail = `updated ${ago(oldest, now)}`;
+  } else {
     const oldest = connected.reduce((a, c) => (new Date(c.lastSyncedAt!).getTime() < new Date(a).getTime() ? c.lastSyncedAt! : a), connected[0]!.lastSyncedAt!);
     detail = `synced ${ago(oldest, now)}`;
   }
@@ -458,5 +472,6 @@ export function banksSummary(
     pinned,
     showFix: canManageBanks,
     ownerNoteCount: canManageBanks ? 0 : pinned.length,
+    showSyncAll: connected.length > 0,
   };
 }

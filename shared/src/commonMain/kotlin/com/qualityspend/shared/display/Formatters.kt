@@ -113,18 +113,20 @@ fun deviceSubtitle(device: com.qualityspend.shared.model.Device, now: Instant): 
     return "$platform · $active"
 }
 
-/** Connection row: "Connected · synced 2 min ago", "Needs re-auth", "Connected · syncing history…". */
+/** Connection row: "Connected · updated 2 min ago", "Needs re-auth", "Connected · syncing history…". */
 fun connectionSubtitle(c: com.qualityspend.shared.model.Connection, now: Instant): String =
     if (c.status == com.qualityspend.shared.model.ConnectionStatus.NeedsReauth) "Needs re-auth"
     else listOfNotNull("Connected", connectionSyncDetail(c, now)).joinToString(" · ")
 
 /**
- * Just the sync part, for a row that shows the status as a chip: "synced 2 min ago", "syncing history…",
- * "syncing paused" (needs re-auth), or null before the first sync.
+ * Just the sync part, for a row that shows the status as a chip: "updated 2 min ago" (when Plaid last checked the
+ * bank), "synced 2 min ago" (only when the server hasn't read that yet), "syncing history…", "syncing paused" (needs
+ * re-auth), or null before the first sync.
  */
 fun connectionSyncDetail(c: com.qualityspend.shared.model.Connection, now: Instant): String? = when {
     c.status == com.qualityspend.shared.model.ConnectionStatus.NeedsReauth -> "syncing paused"
     c.historyPending -> "syncing history…"
+    c.bankCheckedAt != null -> "updated " + Formatters.ago(c.bankCheckedAt, now)
     c.lastSyncedAt != null -> "synced " + Formatters.ago(c.lastSyncedAt, now)
     else -> null
 }
@@ -158,6 +160,10 @@ fun connectionDetail(c: com.qualityspend.shared.model.Connection, now: Instant):
     else -> Formatters.syncedDetail(c, now)
 }
 
-/** "Last synced 2 min ago · updates arrive automatically", or "Updates arrive automatically" before the first sync. */
+/**
+ * "Bank checked 13 hours ago · updates arrive automatically" (when Plaid last pulled from the bank), "Last synced 2 min
+ * ago · updates arrive automatically" until the server has read that, or "Updates arrive automatically" before the first sync.
+ */
 fun Formatters.syncedDetail(c: com.qualityspend.shared.model.Connection, now: Instant): String =
-    c.lastSyncedAt?.let { "Last synced ${ago(it, now)} · updates arrive automatically" } ?: "Updates arrive automatically"
+    c.bankCheckedAt?.let { "Bank checked ${ago(it, now)} · updates arrive automatically" }
+        ?: c.lastSyncedAt?.let { "Last synced ${ago(it, now)} · updates arrive automatically" } ?: "Updates arrive automatically"

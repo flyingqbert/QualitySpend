@@ -240,6 +240,14 @@ private struct BanksCard: View {
     var body: some View {
         QsListCard {
             BanksSummaryHeader(summary: banks, expanded: state.banksExpanded, onToggle: actions.toggleBanks)
+            if banks.showSyncAll {
+                QsDivider()
+                QsSecondaryButton(
+                    text: AccountsDisplay.shared.SYNC_ALL, icon: .sync, loading: state.syncingAll,
+                    loadingText: AccountsDisplay.shared.SYNC_ALL_LOADING, accessibilityLabel: AccountsDisplay.shared.SYNC_ALL
+                ) { Task { await actions.syncAll() } }
+                    .padding(.horizontal, QsSpacing.l).padding(.vertical, QsSpacing.m)
+            }
             if state.banksExpanded {
                 ForEach(state.connections, id: \.id) { card in
                     QsDivider()

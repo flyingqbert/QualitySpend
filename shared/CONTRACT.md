@@ -176,7 +176,8 @@ DTOs are in `shared.api` (`QualitySpendApi.bulkUpdate` / `restoreTransactions`).
   "2 of 3 need attention") when any bank needs re-auth (tone `Attention`), else "Connected". "Needs attention" only ever
   means needs re-auth. `detail`, first match wins: `syncing` → "syncing…" (Accounts: any bank or Sync all; Overview passes
   false); then among **Connected** banks only (re-auth banks ignored): any `historyPending` → "syncing history…"; any never
-  synced → "not synced yet"; else the **oldest** `lastSyncedAt` → "synced 3 hours ago" (`Formatters.ago`); no Connected
+  synced → "not synced yet"; every Connected bank has `bankCheckedAt` → the **oldest** → "updated 3 hours ago"; else the
+  **oldest** `lastSyncedAt` → "synced 3 hours ago" (`Formatters.ago`); no Connected
   bank → null. `accessibilityLabel` = "title. status" plus ", detail" when there is one. `pinned` = the re-auth banks in
   that order (`connectionTitle`, `fixLabel`); `showFix` = `canManageBanks`; `ownerNoteCount` = 0 for an owner, else
   `pinned.size` (the client picks "it" / "them"). Exported (every field, with the input connections) to
@@ -359,7 +360,10 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   `RuleDraft(field, op, value, categoryId, labelIds, enabled)`; `rule.conditionText()` → `Merchant contains “Holiday”`.
 - `Connection(id, institutionName, status: ConnectionStatus /*Connected, NeedsReauth*/, lastSyncedAt, historyPending,
   accounts: List<Account(id, name, mask, type, subtype, shown, balance, available, creditLimit, manualCreditLimit, inOverview)>,
-  logoUrl: String? = null, brandColor: String? = null)`; `logoUrl` is the bank's logo relative to the API base, versioned
+  logoUrl: String? = null, brandColor: String? = null, bankCheckedAt: Instant? = null)`; `bankCheckedAt` is when Plaid
+  last pulled the bank (rows say "updated 3 hours ago" / "Bank checked 3 hours ago" from it, else "synced …" from
+  `lastSyncedAt`, which is only when we last asked Plaid). `SyncResult(added, modified, removed, refreshing = false)`:
+  `refreshing` = the server also asked the bank to check now (`OverviewDisplay.SYNC_CHECKING_BANK` when nothing new); `logoUrl` is the bank's logo relative to the API base, versioned
   (`/v1/institutions/ins_…/logo?v=…`, public, no auth header; null = generic bank icon); `brandColor` is Plaid's raw
   `#RRGGBB`, only with a `logoUrl` (shown through `AccountsDisplay.bankLogo`, below);
   `account.displayName` → `BCU Visa Signature ••4417`; `effectiveCreditLimit` = the typed-in limit, else the bank's.

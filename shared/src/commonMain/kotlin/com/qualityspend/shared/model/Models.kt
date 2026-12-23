@@ -225,9 +225,12 @@ data class Connection(
     val logoUrl: String? = null,
     /** Plaid's brand color (`#RRGGBB`); only ever set with [logoUrl]. */
     val brandColor: String? = null,
+    /** When Plaid last pulled this bank's transactions ("updated 3 hours ago"); null until the server has read it. */
+    val bankCheckedAt: Instant? = null,
 )
 
-data class SyncResult(val added: Int, val modified: Int, val removed: Int)
+/** [refreshing]: the server also asked the bank to check now; what it finds arrives in a few minutes. */
+data class SyncResult(val added: Int, val modified: Int, val removed: Int, val refreshing: Boolean = false)
 
 /**
  * The signed-in person ([userId]; in a family, not the data owner). [role]: whose data this is; a member sees and

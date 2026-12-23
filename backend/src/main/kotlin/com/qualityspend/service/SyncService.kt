@@ -126,6 +126,10 @@ class SyncService(
         // Every sync refreshes balances (Plaid's cached ones; free with Transactions) and picks up
         // accounts that show up after linking (e.g. a second card on the same login).
         val accounts = plaid.getAccounts(item.token).accounts
+        // When Plaid last pulled from the bank: what "updated" means to a person. Best effort; a sync never fails on it.
+        val bankCheckedAt = runCatching { plaid.getItem(item.token).status?.transactions?.lastSuccessfulUpdate }
+            .onFailure { log.warn("Item {}: /item/get failed: {}", itemId, it.message) }
+            .getOrNull()?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant() }.getOrNull() }
         db.tx {
             lockItem(itemId)
             upsertAccounts(item.userId, itemId, accounts)
@@ -168,9 +172,10 @@ class SyncService(
             touched += spendingKeysByPlaid(item.userId, added.map { it.transactionId } + modified.map { it.transactionId })
             update(
                 """UPDATE plaid_items SET sync_cursor = ?, last_synced_at = now(),
-                       history_ready = history_ready OR ?, dates_backfilled = true
+                       history_ready = history_ready OR ?, dates_backfilled = true,
+                       bank_checked_at = COALESCE(?::timestamptz, bank_checked_at)
                    WHERE id = ?""",
-                cursor, added.isNotEmpty() || historyComplete, itemId,
+                cursor, added.isNotEmpty() || historyComplete, bankCheckedAt, itemId,
             )
             // A sync that worked means the login works: Connected, unless Plaid warned it will stop (only re-auth clears
             // that). Plaid's status settles it even when its webhook never comes (a bank with nothing to sync).

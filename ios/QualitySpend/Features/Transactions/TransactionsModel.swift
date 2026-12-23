@@ -255,12 +255,14 @@ final class TransactionsModel {
         }
     }
 
+    /// Sync now's / pull to refresh's message (every screen that syncs): shared `OverviewDisplay.syncResult`, which says
+    /// the bank is being checked when nothing is new but the server asked Plaid to refresh.
     static func syncMessage(_ r: ApiResult?) -> String {
         guard let r else { return AppErrorOffline.shared.readMessage }
         switch onEnum(of: r) {
         case .ok(let ok):
-            let added = (ok.value as? SyncResult)?.added ?? 0
-            return added == 0 ? "Up to date. No new transactions." : (added == 1 ? "1 new transaction." : "\(added) new transactions.")
+            let result = ok.value as? SyncResult
+            return OverviewDisplay.shared.syncResult(added: result?.added ?? 0, refreshing: result?.refreshing ?? false)
         case .err(let e):
             return e.error is AppErrorNeedsReauth ? "Fix the bank connection to sync again." : e.error.readMessage
         }

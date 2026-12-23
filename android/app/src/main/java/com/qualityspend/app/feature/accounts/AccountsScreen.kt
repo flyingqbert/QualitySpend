@@ -262,8 +262,9 @@ private fun ConnectionCard(
 
 /**
  * Banks with 2+ connections: one card. Its header (the shared [BanksSummary]: bank tile, "3 banks connected", status
- * line; no Sync now) opens in place to every bank's [ConnectionCardContent]; collapsed, the banks needing re-auth stay
- * pinned under it, each with its own Fix (a member: none, and the owner-fixes note once).
+ * line) opens in place to every bank's [ConnectionCardContent]; collapsed, the banks needing re-auth stay pinned under
+ * it, each with its own Fix (a member: none, and the owner-fixes note once). While any bank is Connected, "Sync all
+ * banks" sits under the header, collapsed or expanded; each bank keeps its own Sync now.
  */
 @Composable
 private fun BanksCard(state: AccountsUiState, banks: BanksSummary, onAction: (AccountsAction) -> Unit, ownerName: String) {
@@ -285,6 +286,15 @@ private fun BanksCard(state: AccountsUiState, banks: BanksSummary, onAction: (Ac
             supporting = { BanksStatusLine(banks, compact = false, modifier = Modifier.padding(top = 2.dp)) },
             accessibilityLabel = banks.accessibilityLabel,
             liveRegion = true,
+            below = if (banks.showSyncAll) ({
+                QsDivider()
+                Column(Modifier.padding(16.dp)) {
+                    QsSecondaryButton(
+                        stringResource(R.string.accounts_sync_all), { onAction(AccountsAction.SyncAll) }, Modifier.fillMaxWidth(),
+                        icon = QsIcons.Sync, loading = state.syncingAll, loadingText = stringResource(R.string.accounts_sync_all_loading),
+                    )
+                }
+            }) else null,
         ) {
             state.connections.forEach { model ->
                 QsDivider()

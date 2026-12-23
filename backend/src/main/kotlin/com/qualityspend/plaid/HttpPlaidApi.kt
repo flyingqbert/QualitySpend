@@ -50,6 +50,12 @@ class HttpPlaidApi(
     override suspend fun getInstitution(institutionId: String): InstitutionResponse =
         call("/institutions/get_by_id", InstitutionBody(institutionId))
 
+    override suspend fun getItem(accessToken: String): ItemGetResponse = call("/item/get", AccessTokenBody(accessToken))
+
+    override suspend fun refreshTransactions(accessToken: String) {
+        call<AccessTokenBody, Ignored>("/transactions/refresh", AccessTokenBody(accessToken))
+    }
+
     private suspend inline fun <reified Req : Any, reified Res> call(path: String, body: Req): Res {
         val response: HttpResponse = client.post(baseUrl + path) {
             contentType(ContentType.Application.Json)

@@ -94,6 +94,21 @@ class AccountsBanksTest : VmTest() {
         assertTrue(vm.state.value.banksExpanded)
     }
 
+    @Test fun `Sync all banks shows while one bank is Connected and syncs them all`() = runVm {
+        val b = FakeBackend()
+        val gate = CompletableDeferred<Unit>()
+        val slow = object : ConnectionsRepository by b.connectionsRepo {
+            override suspend fun syncAll(): ApiResult<SyncResult> { gate.await(); return b.connectionsRepo.syncAll() }
+        }
+        val vm = started(b, slow)
+        assertTrue(assertNotNull(vm.state.value.banks).showSyncAll)
+        vm.onAction(AccountsAction.SyncAll)
+        assertTrue(vm.state.value.syncingAll)
+        gate.complete(Unit)
+        assertFalse(vm.state.value.syncingAll)
+        assertNotNull(vm.state.value.message)
+    }
+
     @Test fun `one bank's Sync now makes the summary say syncing, warning kept`() = runVm {
         val b = FakeBackend()
         val gate = CompletableDeferred<Unit>()

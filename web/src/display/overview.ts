@@ -241,6 +241,8 @@ export interface ConnectionLike {
   institutionName: string | null;
   status: string;
   lastSyncedAt: string | null;
+  /** When Plaid last pulled the bank's transactions; null (or absent) until a sync has read it. */
+  bankCheckedAt?: string | null;
   historyPending: boolean;
   accounts: readonly { name: string; mask?: string | null }[];
 }
@@ -252,10 +254,11 @@ export function connectionTitle(c: Pick<ConnectionLike, "institutionName" | "acc
   return c.institutionName ?? (first ? accountDisplayName(first) : "Bank account");
 }
 
-/** `connectionSyncDetail`: "synced 2 min ago", "syncing history…", "syncing paused"; null before the first sync. */
+/** `connectionSyncDetail`: "updated 2 min ago" (Plaid's last check of the bank), else "synced 2 min ago", "syncing history…", "syncing paused"; null before the first sync. */
 export function connectionSyncDetail(c: ConnectionLike, now: string | Date): string | null {
   if (c.status === "needs_reauth") return "syncing paused";
   if (c.historyPending) return "syncing history…";
+  if (c.bankCheckedAt != null) return `updated ${ago(c.bankCheckedAt, now)}`;
   if (c.lastSyncedAt !== null) return `synced ${ago(c.lastSyncedAt, now)}`;
   return null;
 }
@@ -266,6 +269,8 @@ export function connectionSyncDetail(c: ConnectionLike, now: string | Date): str
  */
 export const OVERVIEW_RECENT = "Recent transactions";
 export const OVERVIEW_SYNC_UP_TO_DATE = "Up to date. No new transactions.";
+/** Sync now found nothing, but the bank was asked to check (Plaid's transactions refresh). Shared wording, as is. */
+export const OVERVIEW_SYNC_CHECKING_BANK = "Nothing new yet. Asked the bank to check again; sync again in a few minutes.";
 
 /** "6 transactions need review", "1 transaction needs review". */
 export const overviewReviewTitle = (count: number): string => (count === 1 ? "1 transaction needs review" : `${count} transactions need review`);
@@ -305,9 +310,12 @@ export const overviewSpentIn = (monthName: string): string => `Spent in ${monthN
 export const overviewBudgetBarLabel = (monthName: string): string => `${monthName} budget`;
 /** "78% of budget used, $615.63 left". */
 export const overviewBudgetBarState = (percent: number, leftText: string): string => `${percent}% of budget used, ${leftText}`;
-/** Sync now's result: "Up to date. No new transactions.", "1 new transaction.", "3 new transactions." */
-export const overviewSyncResult = (added: number): string =>
-  added === 0 ? OVERVIEW_SYNC_UP_TO_DATE : added === 1 ? "1 new transaction." : `${added} new transactions.`;
+/**
+ * Sync now's result: "Up to date. No new transactions.", "1 new transaction.", "3 new transactions."; nothing new
+ * while the bank is being checked ([refreshing]) → `OVERVIEW_SYNC_CHECKING_BANK`.
+ */
+export const overviewSyncResult = (added: number, refreshing = false): string =>
+  added === 0 ? (refreshing ? OVERVIEW_SYNC_CHECKING_BANK : OVERVIEW_SYNC_UP_TO_DATE) : added === 1 ? "1 new transaction." : `${added} new transactions.`;
 
 /** "BCU", "BCU and Checking", "BCU, Checking and Savings". */
 const nameList = (names: readonly string[]): string =>
@@ -324,6 +332,7 @@ export function overviewSyncOutcomeText(
   failedNames: readonly string[],
   firstReadMessage: string | null,
   reauthNames: readonly string[],
+  refreshing = false,
 ): string {
   if (failedNames.length > 0) {
     const failed = `${nameList(failedNames)} failed: ${firstReadMessage ?? ""}`;
@@ -334,14 +343,14 @@ export function overviewSyncOutcomeText(
   if (syncedNames.length === 0 && reauthNames.length > 0) {
     return reauthNames.length === 1 ? `${reauthNames[0]} needs reconnecting` : `${reauthNames.length} banks need reconnecting`;
   }
-  return overviewSyncResult(added);
+  return overviewSyncResult(added, refreshing);
 }
 
 type Named = Pick<ConnectionLike, "institutionName" | "accounts">;
 
 /** Sync now's toast from what `syncConnections` did: names each bank by `connectionTitle`, then `overviewSyncOutcomeText`. */
 export function overviewSyncOutcome(o: {
-  totals: { added: number };
+  totals: { added: number; refreshing?: boolean };
   synced: readonly Named[];
   failed: readonly { connection: Named; error: { readMessage: string } }[];
   reauth: readonly Named[];
@@ -352,6 +361,7 @@ export function overviewSyncOutcome(o: {
     o.failed.map((f) => connectionTitle(f.connection)),
     o.failed[0]?.error.readMessage ?? null,
     o.reauth.map(connectionTitle),
+    o.totals.refreshing ?? false,
   );
 }
 

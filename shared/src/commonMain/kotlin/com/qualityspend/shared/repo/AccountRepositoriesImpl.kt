@@ -222,7 +222,10 @@ internal class ConnectionsRepositoryImpl(
         var firstError: AppError? = null
         items.filter { it.status == ConnectionStatus.Connected }.forEach { item ->
             when (val r = api.syncConnection(item.id).map { it.toDomain() }) {
-                is ApiResult.Ok -> total = SyncResult(total.added + r.value.added, total.modified + r.value.modified, total.removed + r.value.removed)
+                is ApiResult.Ok -> total = SyncResult(
+                    total.added + r.value.added, total.modified + r.value.modified, total.removed + r.value.removed,
+                    refreshing = total.refreshing || r.value.refreshing,
+                )
                 is ApiResult.Err -> {
                     if (r.error is AppError.NeedsReauth) setStatus(item.id, ConnectionStatus.NeedsReauth)
                     if (firstError == null) firstError = r.error

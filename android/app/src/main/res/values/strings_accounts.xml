@@ -26,6 +26,9 @@
     <string name="accounts_syncing_now">Syncing now…</string>
     <string name="accounts_sync_now">Sync now</string>
     <string name="accounts_syncing">Syncing…</string>
+    <!-- The banks summary (2+ banks): same text as shared AccountsDisplay.SYNC_ALL / SYNC_ALL_LOADING. -->
+    <string name="accounts_sync_all">Sync all banks</string>
+    <string name="accounts_sync_all_loading">Syncing all banks…</string>
     <!-- A pinned re-auth row under the banks summary: "Needs re-auth · syncing paused". -->
     <string name="accounts_syncing_paused">syncing paused</string>
     <string name="accounts_in_app">Accounts in QualitySpend</string>

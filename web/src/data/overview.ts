@@ -9,7 +9,8 @@ import { setupKeys } from "./transactions";
 
 export type Overview = components["schemas"]["OverviewDto"];
 export type Retirement = components["schemas"]["RetirementDto"];
-export type SyncTotals = { added: number; modified: number; removed: number };
+/** One bank's (or every bank's) Sync now totals. `refreshing`: the server also asked Plaid to check the bank (ORed across banks). */
+export type SyncTotals = { added: number; modified: number; removed: number; refreshing?: boolean };
 
 /** Query keys mirror the shared repositories (PLAN §7). */
 export const overviewKeys = {
@@ -54,10 +55,14 @@ export function useRetirement() {
  * totals (`SyncOutcome`). Then everything a sync can change refetches
  * (PLAN §7 freshness map: all but `me` and `devices`; retirement balances sync from linked accounts).
  */
+/** Every Sync now across all banks in flight (`useIsMutating`): Accounts' banks summary says "syncing…". */
+export const SYNC_ALL_KEY = ["connections", "syncAll"] as const;
+
 export function useSyncAll() {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation<SyncOutcome, AppError>({
+    mutationKey: SYNC_ALL_KEY,
     mutationFn: async () => {
       const connections = await qc.fetchQuery({
         queryKey: setupKeys.connections,
@@ -100,7 +105,7 @@ export async function syncConnections<C extends SyncConnection>(
   connections: readonly C[],
   syncOne: (id: string) => Promise<ApiResult<SyncTotals>>,
 ): Promise<SyncOutcome> {
-  const totals: SyncTotals = { added: 0, modified: 0, removed: 0 };
+  const totals: SyncTotals = { added: 0, modified: 0, removed: 0, refreshing: false };
   const synced: SyncConnection[] = [];
   const failed: SyncOutcome["failed"] = [];
   const reauth: SyncConnection[] = [];
@@ -114,6 +119,7 @@ export async function syncConnections<C extends SyncConnection>(
       totals.added += r.value.added;
       totals.modified += r.value.modified;
       totals.removed += r.value.removed;
+      totals.refreshing = totals.refreshing || (r.value.refreshing ?? false);
       synced.push(c);
     } else if (r.error.kind === "needs_reauth") reauth.push(c);
     else failed.push({ connection: c, error: r.error });
