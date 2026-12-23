@@ -53,7 +53,7 @@ Project $PROJECT ($PROJECT_NUMBER), region $REGION
   Cloud Run      $SERVICE  →  $SERVICE_URL
   Cloud SQL      $SQL_INSTANCE (Postgres 16, db-f1-micro, 10 GB SSD, daily backups x7, deletion protection)  ~\$11-13/month
   Tasks queue    $QUEUE;  Scheduler jobs $SCHEDULER_JOB (hourly), $TICK_JOB (every 5 minutes), $RETIREMENT_JOB (daily 06:00)
-  Push           dark launch: PUSH_SENDER=log (decided and logged, nothing sent)
+  Push           PUSH_SENDER=fcm (sent through FCM; switched on Dec 23, 2026)
   Sign-up        invite-only: $(tr ',' '\n' <<<"$ALLOWED_EMAILS" | wc -l | tr -d ' ') email(s)
 Creating the Cloud SQL instance takes about 10 minutes.
 EOF
@@ -164,11 +164,11 @@ ALLOWED_EMAILS: "$ALLOWED_EMAILS"
 CLOUD_TASKS_QUEUE: "projects/$PROJECT/locations/$REGION/queues/$QUEUE"
 INTERNAL_BASE_URL: "$SERVICE_URL"
 INTERNAL_INVOKER: "$TASKS_SA"
-# Push (delivery.md §10): log = dark launch, decided and logged, nothing sent. To send for real (N3), set
-# PUSH_SENDER: "fcm" and delete PUSH_DARK_LAUNCH, then rerun this script. Back to logged-only: this log + dark launch;
-# kill switch: PUSH_SENDER: "off" (nothing evaluated or sent). Unset or anything else refuses to start in production.
-PUSH_SENDER: "log"
-PUSH_DARK_LAUNCH: "true"
+# Push (delivery.md §10): fcm = sent for real (since Dec 23, 2026). Back to logged-only: PUSH_SENDER: "log" plus
+# PUSH_DARK_LAUNCH: "true"; kill switch: PUSH_SENDER: "off" (nothing evaluated or sent). Unset or anything else
+# refuses to start in production. Quick switch without this script:
+#   gcloud run services update qualityspend-api --region us-central1 --update-env-vars PUSH_SENDER=off
+PUSH_SENDER: "fcm"
 NOTIFICATIONS_TICK_SCHEDULED: "true"
 EOF
 run_flags=(

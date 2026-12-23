@@ -3,7 +3,7 @@
 Matt's running list. Bigger plans live in `ios/PLAN.md`, `web/PLAN.md` and `deploy/PLAN.md`.
 
 ## Features
-- **Push notifications.** N1–N4 built: FCM sender, Android and iOS display, Accounts › Notifications sheet on both apps. Production still runs log-only (`PUSH_SENDER=log`, nothing is sent). Left: enable the FCM API and `qsFcmSend` role in production, switch `PUSH_SENDER=fcm`, deploy backend + a Play build; iOS delivery waits on gate G1 (`design/push-notifications/delivery.md` §10).
+- **Push notifications.** N1–N4 built: FCM sender, Android and iOS display, Accounts › Notifications sheet on both apps. Production sends through FCM since Dec 23, 2026 (revision 00027). Left: watch the first real pushes on a phone; iOS delivery waits on gate G1 (`design/push-notifications/delivery.md` §10).
 
 ## Store / release
 **Decided 2026-12-18: family only, no public listing.** iOS through TestFlight internal testers, Android through Google
