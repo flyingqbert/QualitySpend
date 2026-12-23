@@ -4,8 +4,6 @@ Matt's running list. Bigger plans live in `ios/PLAN.md`, `web/PLAN.md` and `depl
 
 ## Features
 - **Push notifications.** N1 and N2 built and deployed in log-only mode (nothing is sent yet); N3 and N4 are left: `design/push-notifications/` (phases in delivery.md §10).
-- **Try retirement balances from Plaid on a real account.** Built and deployed 2026-12-18
-  ([`design/retirement-balances/plan.md`](design/retirement-balances/plan.md)); linking a real retirement account is untested.
 
 ## Store / release
 **Decided 2026-12-18: family only, no public listing.** iOS through TestFlight internal testers, Android through Google
