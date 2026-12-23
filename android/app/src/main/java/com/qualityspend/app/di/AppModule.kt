@@ -69,7 +69,15 @@ val appModule = module {
     single<AuthProvider> { get<AuthManager>() }
     single<com.qualityspend.shared.prefs.PushTokenStore> { get<AppPreferences>() }
     single<PushTokenRegistrar> { PushTokenRegistrarImpl(get(), get(), get()) }
-    single { PushTokenSync(get(), FirebasePushTokenSource.create(androidContext()), get(AppScope)) }
+    single {
+        val context = androidContext()
+        PushTokenSync(get(), FirebasePushTokenSource.create(context), get(AppScope), clearNotifications = { com.qualityspend.app.core.push.PushNotifier.clearAll(context) })
+    }
+    single { com.qualityspend.app.core.push.NotificationOpens() }
+    single<com.qualityspend.app.core.push.CategoryMuter> {
+        val api = get<com.qualityspend.shared.api.QualitySpendApi>()
+        com.qualityspend.app.core.push.CategoryMuter { id, month, muted -> api.setCategoryMuted(id, month, muted) }
+    }
     single { SessionController(get(), get(), get(AppScope), get()) }
     single<SignOutThisDevice> { get<SessionController>() }
     single<DeleteAccount> { get<SessionController>() }

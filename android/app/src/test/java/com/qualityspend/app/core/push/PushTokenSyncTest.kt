@@ -60,6 +60,11 @@ class PushTokenSyncTest {
         assertEquals(listOf("store cleared", "deleteToken"), calls)
     }
 
+    @Test fun `sign-out removes the shown notifications right after the store is cleared`() = runTest(StandardTestDispatcher()) {
+        PushTokenSync(FakeRegistrar(), FakeSource("tok"), this, logLine = {}, clearNotifications = { calls += "notifications cleared" }).signedOut()
+        assertEquals(listOf("store cleared", "notifications cleared"), calls)
+    }
+
     @Test fun `unregister calls DELETE through the registrar`() = runTest {
         assertEquals(ApiResult.Ok(Unit), sync(FakeSource("tok")).unregister())
         assertEquals(listOf("unregister"), calls)

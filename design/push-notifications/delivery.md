@@ -700,3 +700,24 @@ the next free number at that time; no migration is reserved for a later phase.
   FIREBASE_PROJECT_ID`, since user credentials otherwise bill gcloud's own OAuth project, where FCM isn't enabled.
 - Tests: `FcmPushSenderTest` (request JSON per platform, the error table, timeout, network, auth, no token in logs,
   token caching); `PushSenderContractTest` runs `FcmPushSender` against a mock FCM for every scripted outcome.
+
+## As built (N3 P2, Dec 23 2026): Android display
+
+- `core/push/`: `QsMessagingService` (parse → recipient guard → post), `PushNotifier` (NotificationCompat, channels,
+  intents), `NotificationActionReceiver` and one `MuteWorker` for Mute, Mute all and Undo (an `undo` flag, not a separate
+  `UnmuteWorker`; unique work per `nid` with REPLACE, so an Undo cancels a mute still waiting), `NotificationOpens` (the
+  tap waiting for the signed-in shell). The platform-free parts are shared: `display/PushNotifications` (payload →
+  notification, the mute flow's states, the guard) and `repo/NotificationOpening` (`MuteRunner`, Fix connection and
+  series outcomes). Notification opens always make a new back stack entry (no `launchSingleTop`), so Fix connection
+  while on Accounts still launches Link. WorkManager `work-runtime-ktx` 2.11.2 (minCompileSdk 35, AGP 8.6+;
+  `work-testing` for tests).
+- The recipient guard reads only `PushTokenStore.registration()?.deviceId` (cleared first at sign-out), not the auth
+  state, which isn't known yet in a cold process.
+- The mute job retries offline and 5xx errors (shared `NotificationMutes`) with exponential backoff from 30 s, for an
+  hour after the tap; a `month_closed` answer removes the notification (the mute has ended either way).
+- `POST_NOTIFICATIONS` is declared again (the N2 `tools:node="remove"` is gone); nothing asks for it until P3's sheet.
+- `AccountsRoute(fixConnectionId)` and `UpcomingRoute(seriesId)` are read once in their ViewModels. A series gone from
+  the list says `NotificationCopy.seriesGone(merchant)`; the payload carries no merchant, so a series missing from both
+  the list and the hidden merchants reads "That charge isn't coming up anymore."
+- Not built in P2: the `push-token` / `push-token-delete` WorkManager jobs (registration still runs on each start, and
+  `deleteToken` is best effort), and E4's "reviewed meanwhile → open the list instead".

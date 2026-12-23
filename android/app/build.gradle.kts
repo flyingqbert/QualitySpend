@@ -140,8 +140,10 @@ dependencies {
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
-    // Push token registration only until N3 (no display yet); off without google-services.json (FIREBASE_CONFIGURED).
+    // Push (N2 registration, N3 display); off without google-services.json (FIREBASE_CONFIGURED).
     implementation(libs.firebase.messaging)
+    // Notification actions (Mute, Mute all, Undo) run as WorkManager jobs, so they survive the process.
+    implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.googleid)
@@ -163,6 +165,7 @@ dependencies {
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.work.testing)
 }
 
 // Robolectric (Compose UI tests) and Paparazzi (layoutlib) each load Android's native runtime, and one JVM can't hold

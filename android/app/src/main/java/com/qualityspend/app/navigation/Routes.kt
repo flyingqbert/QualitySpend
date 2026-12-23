@@ -24,7 +24,11 @@ import kotlin.reflect.KClass
  * with Overview's [month] ("YYYY-MM"), and Saving for its "All goals". Null (a tab tap): the side shown last, this month.
  */
 @Serializable data class BudgetsRoute(val view: String? = null, val month: String? = null)
-@Serializable data object AccountsRoute
+/**
+ * [fixConnectionId]: a re-auth notification's Fix connection; Accounts launches that bank's update flow once (read once in
+ * the ViewModel), or says it's connected again. Null (a tab tap, the notification's body): just Accounts.
+ */
+@Serializable data class AccountsRoute(val fixConnectionId: String? = null)
 
 // ---- Pushed screens ----
 /** [fromReview] = opened from the review queue: "Mark reviewed" auto-advances. */
@@ -47,8 +51,11 @@ import kotlin.reflect.KClass
 @Serializable data object RetirementRoute
 /** Accounts › Family: members, invites, leave. */
 @Serializable data object FamilyRoute
-/** Upcoming expenses (Overview's Upcoming card "See all"): every recurring series by section; the tab bar stays. */
-@Serializable data object UpcomingRoute
+/**
+ * Upcoming expenses (Overview's Upcoming card "See all"): every recurring series by section; the tab bar stays.
+ * [seriesId]: an Upcoming notification's series, whose sheet opens once (or a snackbar says it isn't coming up anymore).
+ */
+@Serializable data class UpcomingRoute(val seriesId: String? = null)
 /** Retirement's Add person wizard (5 steps + review); Save returns to Retirement. */
 @Serializable data object AddRetirementPersonRoute
 
@@ -57,7 +64,7 @@ enum class TopLevelDestination(val label: String, val icon: ImageVector, val rou
     Overview("Overview", QsIcons.Overview, OverviewRoute::class, OverviewRoute),
     Transactions("Transactions", QsIcons.Transactions, TransactionsRoute::class, TransactionsRoute()),
     Budgets("Budgets", QsIcons.Budgets, BudgetsRoute::class, BudgetsRoute()),
-    Accounts("Accounts", QsIcons.Accounts, AccountsRoute::class, AccountsRoute),
+    Accounts("Accounts", QsIcons.Accounts, AccountsRoute::class, AccountsRoute()),
 }
 
 /**

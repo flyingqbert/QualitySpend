@@ -1,6 +1,10 @@
 package com.qualityspend.app.feature.upcoming
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import com.qualityspend.app.feature.common.UiText
+import com.qualityspend.shared.repo.NotificationOpening
+import com.qualityspend.shared.repo.SeriesOpenOutcome
 import androidx.lifecycle.viewModelScope
 import com.qualityspend.app.feature.common.syncMessage
 import com.qualityspend.app.feature.common.UiMessage
@@ -29,6 +33,8 @@ class UpcomingViewModel(
     private val categories: CategoriesRepository,
     private val labels: LabelsRepository,
     ticker: LocalDateTicker,
+    /** `UpcomingRoute.seriesId` (an Upcoming notification's one series), read once. */
+    savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
     private data class Local(val dismissedOpen: Boolean = false, val syncing: Boolean = false, val message: UiMessage? = null)
 
@@ -48,7 +54,13 @@ class UpcomingViewModel(
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
-        viewModelScope.launch { upcoming.refreshIfStale() }
+        val seriesId = savedStateHandle.get<String>(SERIES_KEY)
+        // Read once: Back to this screen (or a recreated one) doesn't reopen the sheet.
+        if (seriesId != null) savedStateHandle[SERIES_KEY] = null
+        viewModelScope.launch {
+            upcoming.refreshIfStale()
+            if (seriesId != null) openFromNotification(seriesId)
+        }
         viewModelScope.launch { categories.refresh() }
         viewModelScope.launch { labels.refresh() }
     }
@@ -65,6 +77,14 @@ class UpcomingViewModel(
         }
     }
 
+    /** The notification's series: its sheet, or a snackbar when it's gone (shared [NotificationOpening.series]). */
+    private suspend fun openFromNotification(id: String) {
+        when (val o = NotificationOpening.series(upcoming, id)) {
+            is SeriesOpenOutcome.Open -> series.open(o.seriesId)
+            is SeriesOpenOutcome.Gone -> local.update { it.copy(message = UiMessage(UiText.Plain(o.message))) }
+        }
+    }
+
     private fun sync() {
         if (local.value.syncing) return
         local.update { it.copy(syncing = true) }
@@ -73,5 +93,9 @@ class UpcomingViewModel(
             upcoming.refresh()
             local.update { it.copy(syncing = false, message = r.syncMessage()) }
         }
+    }
+
+    private companion object {
+        const val SERIES_KEY = "seriesId"
     }
 }

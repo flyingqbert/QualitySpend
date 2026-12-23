@@ -12,7 +12,11 @@ import com.qualityspend.app.feature.common.UiText
 import com.qualityspend.app.feature.common.UiMessage
 import com.qualityspend.app.R
 import com.qualityspend.shared.model.Money
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import com.qualityspend.shared.core.getOrNull
+import com.qualityspend.shared.repo.FixConnectionOutcome
+import com.qualityspend.shared.repo.NotificationOpening
 import androidx.lifecycle.viewModelScope
 import com.qualityspend.app.core.auth.SignOutThisDevice
 import com.qualityspend.app.core.plaid.PlaidLinkController
@@ -85,6 +89,8 @@ class AccountsViewModel(
     private val retirement: RetirementRepository,
     /** Whether the connected banks summary (2+ banks) is open on Accounts, on this device. */
     private val banksStore: BanksExpandedStore = MemoryBanksExpandedStore(),
+    /** `AccountsRoute.fixConnectionId` (a re-auth notification's Fix connection), read once. */
+    savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
 
     private val local = MutableStateFlow(AccountsUiState())
@@ -174,11 +180,18 @@ class AccountsViewModel(
     )
 
     init {
-        load()
+        val fixId = savedStateHandle.get<String>(FIX_CONNECTION_KEY)
+        // Read once: a recreated screen (or Back to it) doesn't launch Link again.
+        if (fixId != null) savedStateHandle[FIX_CONNECTION_KEY] = null
+        load(fixId)
     }
 
-    private fun load() {
-        viewModelScope.launch { connections.refresh() }
+    /** [fixId]: after the connections load, launch that bank's update flow, or say it's fixed already (events.md §2.2). */
+    private fun load(fixId: String? = null) {
+        viewModelScope.launch {
+            val r = connections.refresh()
+            if (fixId != null) fixFromNotification(fixId, r.getOrNull() ?: connections.connections.value.value)
+        }
         viewModelScope.launch { session.refreshDevices() }
         viewModelScope.launch { rules.refresh() }
         viewModelScope.launch { categories.refresh() }
@@ -189,6 +202,14 @@ class AccountsViewModel(
     }
 
     private val capabilities: FamilyCapabilities get() = FamilyCapabilities.of(session.me.value.value)
+
+    private suspend fun fixFromNotification(itemId: String, list: List<com.qualityspend.shared.model.Connection>?) {
+        when (val o = NotificationOpening.fixConnection(itemId, list, session)) {
+            is FixConnectionOutcome.Launch -> plaid.fix(o.itemId)
+            is FixConnectionOutcome.AlreadyConnected -> local.update { it.copy(message = UiMessage(UiText.Plain(o.message))) }
+            FixConnectionOutcome.Ignore -> Unit
+        }
+    }
 
     fun onAction(action: AccountsAction) {
         when (action) {
@@ -507,5 +528,9 @@ class AccountsViewModel(
                 is SignOutTarget.Platform -> signOutSeveral(target.bulk)
             }
         }
+    }
+
+    private companion object {
+        const val FIX_CONNECTION_KEY = "fixConnectionId"
     }
 }

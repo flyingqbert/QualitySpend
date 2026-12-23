@@ -3,4 +3,6 @@
     <color name="ground">#F6F6F3</color>
     <color name="ink">#17181A</color>
     <color name="launcher_background">#17181A</color>
+    <!-- Notification tint (setColor), the same for every event: color never tells them apart (events.md §4.4). -->
+    <color name="notification_accent">#2153C4</color>
 </resources>

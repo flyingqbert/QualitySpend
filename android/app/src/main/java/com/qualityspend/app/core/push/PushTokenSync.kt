@@ -12,7 +12,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Android's side of the register-on-start rule (delivery.md §6.1; the rule itself is shared [PushTokenRegistrar]).
- * N2 registers only: nothing is displayed until N3. With no [source] (no `google-services.json`) every call is a no-op
+ * Display is [QsMessagingService] (N3). With no [source] (no `google-services.json`) every call is a no-op
  * apart from clearing the store at sign-out.
  * - [signedIn]: `SessionController.onSignedIn` (after sign-in and on every start while signed in), with `Me.deviceId`.
  * - [onNewToken]: `QsMessagingService.onNewToken`; registers only if this install is already registered.
@@ -25,6 +25,8 @@ class PushTokenSync(
     private val source: PushTokenSource?,
     private val scope: CoroutineScope,
     private val logLine: (String) -> Unit = { Log.i(TAG, it) },
+    /** After the store is cleared at sign-out: remove the shown notifications and pending mutes (N3, [PushNotifier.clearAll]). */
+    private val clearNotifications: () -> Unit = {},
 ) {
     suspend fun signedIn(deviceId: String): PushTokenSyncResult? {
         val token = source?.token() ?: return null
@@ -40,6 +42,7 @@ class PushTokenSync(
 
     suspend fun signedOut() = withContext(NonCancellable) {
         registrar.signedOut()
+        clearNotifications()
         // Not awaited: offline it would stall sign-out. A failure leaves the token alive at FCM; the server already
         // dropped it (revoke / the next person's registration), and N3's WorkManager job retries it.
         source?.let { s -> scope.launch { s.deleteToken() } }

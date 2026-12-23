@@ -27,6 +27,7 @@ import com.qualityspend.app.core.auth.AuthState
 import com.qualityspend.app.core.auth.SessionController
 import com.qualityspend.app.core.family.FamilyJoinRequests
 import com.qualityspend.app.core.family.rememberQrScanner
+import com.qualityspend.app.core.push.NotificationOpens
 import com.qualityspend.app.feature.common.MessageEffect
 import com.qualityspend.app.feature.family.JoinFamilyAction
 import com.qualityspend.app.feature.family.JoinFamilySheet
@@ -65,6 +66,7 @@ private fun MainScaffold(
     shell: AppShellViewModel = koinViewModel(),
     join: JoinFamilyViewModel = koinViewModel(),
     joinRequests: FamilyJoinRequests = koinInject(),
+    notificationOpens: NotificationOpens = koinInject(),
 ) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
@@ -122,6 +124,16 @@ private fun MainScaffold(
         )
     }
     JoinFamilyHost(join, joinRequests, onJoined = onDataSwapped)
+    // A notification tap (here at sign-in too, if it arrived while the app was signed out).
+    val openRoute by notificationOpens.pending.collectAsStateWithLifecycle()
+    // Waits for the nav graph (the first back stack entry), which NavHost sets while the Scaffold lays out.
+    val graphReady = entry != null
+    LaunchedEffect(openRoute, graphReady) {
+        if (graphReady) openRoute?.let {
+            navController.openNotification(it)
+            notificationOpens.consumed()
+        }
+    }
 }
 
 /**

@@ -3,9 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- firebase-messaging merges this in. Until N3 builds display (and the Notifications screen asks for it), keep it
-         out, so on Android 13+ nothing can be posted at all during the N2 dark launch. N3 deletes this line. -->
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove" />
+    <!-- Push display (N3). Never asked for at start: only the Accounts Notifications sheet asks (P3). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".QualitySpendApp"
@@ -22,8 +21,8 @@
         <!-- The QR code scanner (Join a family) is a Play services module: fetch it at install, not on first scan. -->
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
 
-        <!-- Push (N2): token rotation only; messages are dropped until N3 adds display. Outranks the SDK's own
-             default service (priority -500), so nothing reaches it. -->
+        <!-- Push: token rotation and display (data-only messages). Outranks the SDK's own default service
+             (priority -500), so nothing reaches it. -->
         <service
             android:name=".core.push.QsMessagingService"
             android:exported="false">
@@ -31,6 +30,16 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+
+        <!-- Mute, Mute all and Undo from a notification (explicit, immutable broadcasts; not exported). -->
+        <receiver
+            android:name=".core.push.NotificationActionReceiver"
+            android:exported="false" />
+
+        <!-- Never used (the server sends no `notification` block), but FCM wants a default. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="review" />
 
         <activity
             android:name=".MainActivity"

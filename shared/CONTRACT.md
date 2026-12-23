@@ -761,7 +761,7 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   "2 banks need reconnecting" when every bank needs re-auth; golden `overview.json` › `words.syncOutcomes`). The caller
   aggregates per bank (sync every bank not already `needs_reauth`; a `needs_reauth` answer counts as re-auth, not failure).
 
-## Notifications (push; design/push-notifications, builds N1a–N2: data, API, copy, payload and token registration)
+## Notifications (push; design/push-notifications, builds N1a–N3: data, API, copy, payload, token registration, routes)
 
 - `QualitySpendApi`: `registerPushToken(token)` / `clearPushToken()` (the **current** device only; 409
   `push_token_conflict` means retry later; 400 `push_unsupported` from the web), `notificationSettings()`,
@@ -807,7 +807,30 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   install is registered, for the stored device row. `unregister()` sends `DELETE /v1/devices/push-token` when registered
   ("Sign out of this device", best effort; revoking the device clears it on the server anyway). `signedOut()` runs
   first at every local sign-out: it clears the store, and an answer still in flight is dropped (`Superseded`).
-- Not built yet: `NotificationSettingsRepository`, `NotificationRoute` (builds N3–N4).
+- `model/NotificationRoute` (N3, Android display): where a tap opens the app. `NotificationRoute.tap(PushRoute)`:
+  E1 single → `CategoryMonth(categoryId, month)` (over Budgets › Spending; missing ids → `Budgets(month)`), E1 combined →
+  `Budgets(month)`, E2 → `Accounts()` (the body never launches Link), E3 one → `Upcoming(seriesId)`, several →
+  `Upcoming()`, E4 → `Review(transactionId)`. `fix(route)` → `Accounts(fixConnectionId = itemId)` (re-auth's Fix
+  connection only); `muteFailed(ids, month)` → the category's month, or Budgets for Mute all. `encode()` / `decode(map)`
+  carry it through intent extras or a local notification's `userInfo`. `PushPayload.route()` is the Android payload's
+  `PushRoute` (equal to `parseRouting(build())`).
+- `display/PushNotifications` (N3): `PostedNotification` (tag = `nid`, channel, title, body, public version, lines,
+  `whenMs`, silent, autoCancel, timeout, `tap: NotificationRoute`, one `NotificationAction`: `Open` (Fix connection),
+  `Mute` or `Undo` with a `MuteRequest(nid, categoryIds, month, categoryName)`). `fromPayload(payload)` is the Android
+  payload → notification mapping; `muting` / `unmuting` / `muteDone` (Undo, 10 s timeout) / `muteFailed` / `undoFailed`
+  are the mute flow's states on the same tag; `accept(payload, registeredDeviceId)` is the recipient guard.
+- `repo/NotificationOpening` (N3): `MuteRunner(setMuted, signedIn, now).run(req, undo, tappedAt)` → `MuteStep.Show` /
+  `Remove` / `Retry` (each category in turn; idempotent, so a retry repeats them all). `NotificationOpening
+  .fixConnection(itemId, connections, session)` → `FixConnectionOutcome.Launch(itemId)` / `AlreadyConnected(message)`
+  ("BCU is connected again.") / `Ignore` (a member, or the item is gone); it waits up to `ME_WAIT_MS` for `me`.
+  `NotificationOpening.series(upcomingRepo, id)` → `SeriesOpenOutcome.Open(id)` or `Gone(merchant)` (`.message`),
+  refetching once when the cached list lacks the series. The apps' ViewModels read the route argument once and call these.
+- `NotificationMutes`: the background mute/undo calls retry `retryable(error)` (offline, 5xx) for `RETRY_WINDOW_MS`
+  (1 hour) after the tap, then show `AppError.message`; `alreadyEnded(error)` (`month_closed`) means nothing is left to do.
+- `NotificationCopy` additions (N3): `unmutingAll(count)`, `channelDescriptions` (Android channel descriptions),
+  `reconnected(institution)`, `seriesGone(merchant?)` ("Netflix isn't coming up anymore."; "That charge" when the
+  series isn't in the list at all).
+- Not built yet: `NotificationSettingsRepository` (P3).
 
 ## Preferences (`shared.prefs`)
 

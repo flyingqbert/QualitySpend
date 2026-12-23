@@ -30,6 +30,7 @@ import com.qualityspend.app.feature.split.SplitRoute as SplitScreenRoute
 import com.qualityspend.app.feature.transactions.TransactionsRoute as TransactionsScreenRoute
 import com.qualityspend.app.feature.upcoming.UpcomingRoute as UpcomingScreenRoute
 import com.qualityspend.app.feature.yearreview.YearInReviewRoute as YearInReviewScreenRoute
+import com.qualityspend.shared.model.NotificationRoute
 import kotlinx.datetime.YearMonth
 
 /**
@@ -63,9 +64,9 @@ fun AppNavHost(
                 },
                 // "All goals": Budgets on its Saving side, even if the tab was left on Spending.
                 onOpenSaving = { navController.navigateToTab(BudgetsRoute(view = BudgetsView.Saving.name), restore = false) },
-                onOpenAccounts = { navController.navigateToTab(AccountsRoute) },
+                onOpenAccounts = { navController.navigateToTab(AccountsRoute()) },
                 onOpenRetirement = { navController.navigate(RetirementRoute) },
-                onOpenUpcoming = { navController.navigate(UpcomingRoute) },
+                onOpenUpcoming = { navController.navigate(UpcomingRoute()) },
                 // A charge in the Upcoming series sheet: its purchase (not the review queue).
                 onOpenCharge = { id -> navController.navigate(TransactionDetailRoute(id)) },
                 // Before setup: straight to the wizard (Cancel comes back here; Save lands on Retirement).
@@ -215,6 +216,39 @@ fun NavHostController.navigateToTab(route: Any, restore: Boolean = true) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = restore
+    }
+}
+
+/**
+ * A notification tap (events.md §2): the tab root, then the pushed screen, built once. Every destination is a new back
+ * stack entry, even when it's already showing (no `launchSingleTop`), so its ViewModel starts with the route's
+ * arguments (Fix connection while on Accounts launches Link; a second Upcoming series opens its sheet).
+ */
+fun NavHostController.openNotification(route: NotificationRoute) {
+    when (route) {
+        is NotificationRoute.CategoryMonth -> {
+            navigateToTabFresh(BudgetsRoute(view = BudgetsView.Spending.name, month = route.month))
+            navigate(CategoryTransactionsRoute(route.categoryId, route.month))
+        }
+        is NotificationRoute.Budgets -> navigateToTabFresh(BudgetsRoute(view = BudgetsView.Spending.name, month = route.month))
+        is NotificationRoute.Accounts -> navigateToTabFresh(AccountsRoute(route.fixConnectionId))
+        is NotificationRoute.Upcoming -> {
+            // Overview is the start destination: popping to it keeps the one Overview entry; Upcoming is pushed fresh.
+            navigateToTab(OverviewRoute, restore = false)
+            navigate(UpcomingRoute(route.seriesId))
+        }
+        is NotificationRoute.Review -> {
+            navigateToTabFresh(TransactionsRoute(needsReview = true))
+            route.transactionId?.let { navigate(TransactionDetailRoute(it, fromReview = true)) }
+        }
+    }
+}
+
+/** [navigateToTab] with restore = false and a new entry even when that tab is on top (not for the start destination). */
+private fun NavHostController.navigateToTabFresh(route: Any) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        restoreState = false
     }
 }
 

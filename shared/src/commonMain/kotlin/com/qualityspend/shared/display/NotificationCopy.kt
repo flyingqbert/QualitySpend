@@ -90,6 +90,7 @@ object NotificationCopy {
     fun muting(category: String) = "Muting $category…"
     fun mutingAll(count: Int) = "Muting $count categories…"
     fun unmuting(category: String) = "Unmuting $category…"
+    fun unmutingAll(count: Int) = "Unmuting $count categories…"
     const val UNDO_FAILED = "Couldn't undo the mute"
 
     // ---------- E2: bank needs re-auth
@@ -211,6 +212,23 @@ object NotificationCopy {
         "upcoming" to "Upcoming charges",
         "review" to "Purchases to review",
     )
+
+    /** Android channel descriptions by channel id (shown in the phone's notification settings). */
+    val channelDescriptions: Map<String, String> = linkedMapOf(
+        "over_budget" to "When a category goes over its budget, or nears it if the warning is on.",
+        "bank_stopped" to "When a bank connection stops syncing until you sign in to the bank again.",
+        "bank_soon" to "When a bank connection will stop syncing soon unless you sign in to the bank again.",
+        "upcoming" to "Recurring charges expected in the next few days.",
+        "review" to "A daily reminder of purchases waiting for review.",
+    )
+
+    // ---------- opening the app from a notification (events.md §2.2, §2.3)
+
+    /** Fix connection, but the bank was fixed meanwhile: "BCU is connected again." */
+    fun reconnected(institution: String?) = "${institution ?: "Your bank"} is connected again."
+
+    /** An Upcoming series that's gone by the time it's opened: "Netflix isn't coming up anymore." */
+    fun seriesGone(merchant: String?) = "${merchant ?: "That charge"} isn't coming up anymore."
 
     /** iOS hidden-preview placeholder and summary format by category. */
     val iosCategories: Map<String, Pair<String, String>> = linkedMapOf(
