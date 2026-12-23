@@ -17,7 +17,13 @@ fun FeatureSheet(
     footer: (@Composable ColumnScope.() -> Unit)? = null,
     /** Messages about what this sheet just did show over it ([QsBottomSheet]'s `snackbar`). */
     snackbar: androidx.compose.material3.SnackbarHostState? = null,
+    /** Content swapped to a sub-list: a back button before the title returns to the main content. */
+    onBack: (() -> Unit)? = null,
+    backLabel: String = "Back",
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    QsBottomSheet(title = title, onDismiss = onDismiss, subtitle = subtitle, footer = footer, inline = !asSheet, snackbar = snackbar, content = content)
+    QsBottomSheet(
+        title = title, onDismiss = onDismiss, subtitle = subtitle, footer = footer, inline = !asSheet, snackbar = snackbar,
+        onBack = onBack, backLabel = backLabel, content = content,
+    )
 }

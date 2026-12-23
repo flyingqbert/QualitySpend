@@ -36,6 +36,8 @@ import com.qualityspend.app.ui.designsystem.theme.QsTheme
  * then [content]. Sheets save a navigation step: prefer them for pick-one / short forms.
  *
  * [footer] is pinned below the content (e.g. a primary "Save" button).
+ * [onBack]: a sheet whose content swapped to a sub-list (the notifications sheet's time list) shows a back button before
+ * the title, read as [backLabel]; it returns to the main content. Never a second sheet over this one.
  * [snackbar]: a host drawn over the sheet's bottom, for messages about what the sheet just did (a tick's "Roth IRA
  * ••0912 moved to Matt." with Undo); the app's host sits under the sheet's window and would be covered.
  */
@@ -50,10 +52,12 @@ fun QsBottomSheet(
     /** Previews / Paparazzi: render the sheet's content inline (no window) from the same call. */
     inline: Boolean = false,
     snackbar: SnackbarHostState? = null,
+    onBack: (() -> Unit)? = null,
+    backLabel: String = "Back",
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (inline) {
-        QsSheetContent(title = title, onClose = onDismiss, modifier = modifier, subtitle = subtitle, footer = footer, content = content)
+        QsSheetContent(title = title, onClose = onDismiss, modifier = modifier, subtitle = subtitle, footer = footer, onBack = onBack, backLabel = backLabel, content = content)
         return
     }
     val c = QsTheme.colors
@@ -71,10 +75,10 @@ fun QsBottomSheet(
         },
     ) {
         if (snackbar == null) {
-            QsSheetContent(title = title, onClose = onDismiss, subtitle = subtitle, footer = footer, content = content)
+            QsSheetContent(title = title, onClose = onDismiss, subtitle = subtitle, footer = footer, onBack = onBack, backLabel = backLabel, content = content)
         } else {
             Box {
-                QsSheetContent(title = title, onClose = onDismiss, subtitle = subtitle, footer = footer, content = content)
+                QsSheetContent(title = title, onClose = onDismiss, subtitle = subtitle, footer = footer, onBack = onBack, backLabel = backLabel, content = content)
                 // The screen's pinned bars are under the sheet: no clearance here.
                 CompositionLocalProvider(LocalSnackbarClearance provides remember { SnackbarClearance() }) {
                     QsSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
@@ -95,14 +99,17 @@ fun QsSheetContent(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
+    onBack: (() -> Unit)? = null,
+    backLabel: String = "Back",
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = QsTheme.colors
     Column(modifier.fillMaxWidth().clip(QsTheme.shapes.sheet).background(c.ground).navigationBarsPadding().padding(top = 8.dp)) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+            Modifier.fillMaxWidth().padding(start = if (onBack != null) 4.dp else 16.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (onBack != null) QsIconButton(QsIcons.ChevronLeft, contentDescription = backLabel, onClick = onBack, tint = c.ink)
             Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                 Text(title, style = QsTheme.type.cardTitle.copy(fontSize = QsTheme.type.monthTitle.fontSize), color = c.ink, modifier = Modifier.semantics { heading() })
                 if (subtitle != null) Text(subtitle, style = QsTheme.type.caption, color = c.muted)

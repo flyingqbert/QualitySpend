@@ -89,6 +89,10 @@ import com.qualityspend.app.feature.common.OwnerFixesNote
 import com.qualityspend.app.feature.common.SyncRow
 import com.qualityspend.shared.display.BanksSummary
 import com.qualityspend.shared.display.BanksTone
+import com.qualityspend.shared.display.NotificationSettingsDisplay
+import com.qualityspend.app.feature.notifications.NotificationsAction
+import com.qualityspend.app.feature.notifications.NotificationsHost
+import com.qualityspend.app.feature.notifications.NotificationsViewModel
 
 /** Stateful entry point: ViewModel, Plaid launcher, snackbar, dialogs. */
 @Composable
@@ -97,8 +101,10 @@ fun AccountsRoute(
     onOpenCategories: () -> Unit,
     onOpenFamily: () -> Unit = {},
     vm: AccountsViewModel = koinViewModel(),
+    notifications: NotificationsViewModel = koinViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val notificationsState by notifications.state.collectAsStateWithLifecycle()
     val openPlaid = rememberPlaidLinkLauncher { vm.onAction(AccountsAction.PlaidFinished(it)) }
 
     LaunchedEffect(state.pendingPlaidLink) {
@@ -116,7 +122,10 @@ fun AccountsRoute(
     AccountsScreen(
         state, vm::onAction, onOpenRules, onOpenCategories, devTools = BuildConfig.DEV_AUTH_ENABLED, onOpenFamily = onOpenFamily,
         versionText = AccountsDisplay.versionText(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.toString()),
+        notificationsTrailing = notificationsState.entryTrailing,
+        onOpenNotifications = { notifications.onAction(NotificationsAction.Open) },
     )
+    NotificationsHost(notifications)
 
     if (state.manageAccountsOpen) ManageAccountsSheet(state, vm::onAction)
     state.devReset?.let { DevResetSheet(it, vm::onAction) }
@@ -157,6 +166,9 @@ fun AccountsScreen(
     onOpenFamily: () -> Unit = {},
     /** "Version 0.1.0 (292)", the screen's last line; null leaves it out. */
     versionText: String? = null,
+    /** The Notifications row's trailing: "Off" when this phone can't show any of them, else null. */
+    notificationsTrailing: String? = null,
+    onOpenNotifications: () -> Unit = {},
 ) {
     val ownerName = state.familyOwnerName ?: stringResource(R.string.family_owner_fallback)
     // Hide balances: a peek ends when this screen stops (background, rotation, navigating on).
@@ -218,7 +230,7 @@ fun AccountsScreen(
                 if (state.connections.isNotEmpty() && state.canManageBanks) {
                     LinkAnotherAccount(preparing = linkingNew, onClick = { onAction(AccountsAction.LinkAnother) })
                 }
-                SettingsCard(state, onAction, onOpenRules, onOpenCategories, onOpenFamily)
+                SettingsCard(state, onAction, onOpenRules, onOpenCategories, onOpenFamily, notificationsTrailing, onOpenNotifications)
                 DeleteAccountCard(onOpen = { onAction(AccountsAction.OpenDeleteAccount) })
                 if (devTools) DevToolsSection(onOpen = { onAction(AccountsAction.OpenDevReset) })
                 versionText?.let {
@@ -404,6 +416,8 @@ internal fun SettingsCard(
     onOpenRules: () -> Unit,
     onOpenCategories: () -> Unit,
     onOpenFamily: () -> Unit,
+    notificationsTrailing: String? = null,
+    onOpenNotifications: () -> Unit = {},
 ) {
     val c = QsTheme.colors
     QsListCard {
@@ -417,6 +431,9 @@ internal fun SettingsCard(
             icon = QsIcons.EyeOff,
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
         )
+        QsDivider()
+        // Per person (the server's settings) and per phone (the permission): opens the notifications sheet.
+        NavigationRow(NotificationSettingsDisplay.ENTRY_TITLE, onOpenNotifications, icon = QsIcons.Bell, trailing = notificationsTrailing)
         QsDivider()
         NavigationRow(stringResource(R.string.accounts_rules), onOpenRules, icon = QsIcons.Rules, trailing = state.rulesCount?.toString())
         QsDivider()

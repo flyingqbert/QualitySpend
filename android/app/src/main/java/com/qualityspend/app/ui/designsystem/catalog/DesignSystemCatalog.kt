@@ -550,7 +550,14 @@ fun CatalogPrivacy() = CatalogPage("Hide balances") {
             icon = QsIcons.EyeOff, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
         )
         QsDivider()
+        NavigationRow("Notifications", {}, icon = QsIcons.Bell, trailing = "Off")
+        QsDivider()
         NavigationRow("Rules", {}, icon = QsIcons.Rules, trailing = "3")
+    }
+    Caption("Bell and BellOff (the notifications banner's muted icon)")
+    androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Icon(QsIcons.Bell, contentDescription = null, tint = QsTheme.colors.ink)
+        Icon(QsIcons.BellOff, contentDescription = null, tint = QsTheme.colors.muted)
     }
     Caption("PeekButton: masked (Eye) and peeked (EyeOff)")
     androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -17,7 +17,7 @@ startKoin { modules(fakeSharedModule()) }             // previews / Paparazzi / 
 ```
 
 - `sharedModule: Module` (`shared.di`) — `QualitySpendApi`, all repositories (incl. `FamilyRepository`; iOS `SharedRepositories().family`,
-  and `UpcomingRepository` + `LocalDateTicker`; iOS `.upcoming`, `.dateTicker`) as singletons, and
+  and `UpcomingRepository` + `LocalDateTicker`; iOS `.upcoming`, `.dateTicker`; `NotificationSettingsRepository`) as singletons, and
   `AppClock` (`now()`, `today()`, `currentMonth()`; `SystemAppClock` = device time zone). Override `AppClock` in your
   module if needed. `sharedModule(engine = { MockEngine(...) })` for instrumented tests.
 - `fakeSharedModule(backend: FakeBackend = FakeBackend())` (`shared.fake`) — the same repository interfaces
@@ -830,7 +830,34 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
 - `NotificationCopy` additions (N3): `unmutingAll(count)`, `channelDescriptions` (Android channel descriptions),
   `reconnected(institution)`, `seriesGone(merchant?)` ("Netflix isn't coming up anymore."; "That charge" when the
   series isn't in the list at all).
-- Not built yet: `NotificationSettingsRepository` (P3).
+- `repo/NotificationSettingsRepository` (P3; settings-sheet.md, settings.md §3.1): `settings: StateFlow<Loadable<NotificationSettings>>`
+  (`NotificationSettings` = `NotificationSettingsDto`), `refresh()`, `refreshIfStale()` (null = no request; stale when
+  nothing is cached, after `STALE_AFTER` 5 min, or once the device's date changed), `setEnabled(NotificationSwitch, on)`
+  and `setQuietTime(QuietEdge, "HH:mm")`. Each is one field's PATCH, optimistic, with the **per-key ordering rule**
+  (`LatestWinsSaves`): one request in flight per key and at most one pending (a newer tap replaces it); a failure rolls
+  back to the last confirmed value only when nothing newer is pending, and only then returns Err (show `.message`). A
+  refresh keeps the on-screen value of a key with a save pending. A member's `Reauth` fails locally, and a 403
+  `owner_only` rolls back, returns `OwnerOnly("Only the family owner gets bank alerts.")` and refetches. Quiet start =
+  end or a time off the half hour fails locally (`Validation`). Cleared at sign-out. Per-category and per-series calls
+  (`setCategoryOff`, mutes) aren't in the repository yet: v1's sheet has no such controls.
+- `model/NotificationSwitch` (`OverBudget`, `Reauth`, `Upcoming`, `ReviewDigest`, `QuietHours`: `read` / `write` /
+  `update(on)`, Android `channels`) and `QuietEdge` (`Start`, `End`, `other`). `NotificationSettingsRules.defaults(isOwner,
+  mutesMonth)` for fakes and previews.
+- `model/NotificationPermission` (settings.md §3.2): `NotificationPermission.from(PermissionInputs.Android(sdkInt,
+  runtimeGranted, shouldShowRationale, requestedOnce, appNotificationsEnabled, blockedChannels) | PermissionInputs.Ios(
+  status: IosAuthorization, alertsEnabled))` → `status` (`Granted`, `NotAsked`, `CanAskAgain`, `Blocked`, `Quiet`) and
+  `blockedChannels` (`NotificationChannelId`; Android only, and only while the app itself is allowed). `canShow`,
+  `shouldAskOnSwitchOn` (`NotAsked`: turning a switch on asks the OS). The apps collect the raw inputs on resume; ask the
+  OS only from the notifications UI, never at launch.
+- `display/NotificationSettingsDisplay` (P3): every word of the Accounts row and sheet and what shows: `sheet(settings,
+  permission, is24Hour)` → `NotificationsSheetView` (loading / error `readMessage` with `LOAD_ERROR_TITLE` / `staleError`
+  / `content`: `banner` (`PermissionBanner` with `Request` or `OpenSettings`), `events` (`NotificationEventRow.Toggle`,
+  or `ChannelOff` when every channel of the event is off in the phone's settings; a member gets no `Reauth` row), and
+  `quietHours` (switch + `QuietTimeRow`s only while on)); `timeList(settings, edge, is24Hour)` (48 half-hour
+  `PickerOption`s, the current one selected, the other edge's time `enabled = false` with "Quiet hours end then" /
+  "Quiet hours start then", `selectedIndex` to scroll to); `timeLabel(time, is24Hour)`; `entryTrailing(settings,
+  permission)` ("Off" when this phone can't show any: permission not granted, or every event off here or in the phone's
+  settings; else null). `PickerOption.enabled` (default true) is new for the time list.
 
 ## Preferences (`shared.prefs`)
 
@@ -852,6 +879,11 @@ Per-device UI state whose contract is shared; each platform supplies only the st
   `push_registered_at` (epoch ms), `push_registered_device_id`. Written only by `PushTokenRegistrar`; cleared at every
   sign-out; excluded from backup. `MemoryPushTokenStore(value)` for tests. Android: `AppPreferences` (DataStore); iOS
   later: `UserDefaults`, same keys. No web version (the web has no push).
+- `NotificationPermissionStore`: `requestedOnce: Flow<Boolean>` and `setRequestedOnce()`, key
+  `notification_permission_requested`. Set (and written) just before the app launches the OS permission request, so
+  Android can tell "never asked" from "denied for good". **Kept at sign-out** (the OS permission survives it); excluded
+  from backup and device transfer. `MemoryNotificationPermissionStore(initial)` for tests. Android: `AppPreferences`
+  (DataStore); iOS: `UserDefaults`, same key.
 
 ## Repositories (`shared.repo`)
 

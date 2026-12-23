@@ -87,5 +87,8 @@ fun sharedModule(engine: (() -> HttpClientEngine)? = null): Module = module {
     single<RetirementRepository> { RetirementRepositoryImpl(get(), get(), get()) }
     single<FamilyRepository> { FamilyRepositoryImpl(get(), get(), get()) }
     single<LocalDateTicker> { ClockDateTicker(get()) }
+    single<com.qualityspend.shared.repo.NotificationSettingsRepository> {
+        com.qualityspend.shared.repo.NotificationSettingsRepositoryImpl(com.qualityspend.shared.repo.ServerNotificationSettingsApi(get()), get(), get(), get(SharedScope))
+    }
     single<UpcomingRepository> { UpcomingRepositoryImpl(get(), get(), get(), get(), get(), get(SharedScope)) }
 }

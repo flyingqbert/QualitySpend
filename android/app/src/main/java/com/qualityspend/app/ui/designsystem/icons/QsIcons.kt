@@ -102,6 +102,16 @@ object QsIcons {
         "M9.9 9.9a3 3 0 0 0 4.2 4.2",
         "M3 3l18 18",
     )
+    /** Notifications: Accounts' row and the settings sheet. */
+    val Bell = icon("Bell", "M6 16V10.5a6 6 0 0 1 12 0V16l1.5 2h-15z", "M10 20.5a2.2 2.2 0 0 0 4 0")
+    /** Notifications are off on this phone (the settings sheet's permission banner; muted, never colored). */
+    val BellOff = icon(
+        "BellOff",
+        "M8.2 5.9A6 6 0 0 1 18 10.5V14",
+        "M6 10.5V16l-1.5 2h12.5",
+        "M10 20.5a2.2 2.2 0 0 0 4 0",
+        "M3 3l18 18",
+    )
     val Bank = icon("Bank", "M3 10h18L12 4z", "M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18")
 }
 

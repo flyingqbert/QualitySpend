@@ -54,6 +54,78 @@ object NotificationSettingsRules {
     /** Quiet hours must not start and end at the same time. */
     fun quietHoursProblem(start: String, end: String): String? = if (start == end) "Quiet hours can't start and end at the same time" else null
 
+    /** A person's settings before they change anything (a member has no re-auth setting). */
+    fun defaults(isOwner: Boolean, mutesMonth: String): NotificationSettings = NotificationSettings(
+        overBudgetEnabled = OVER_BUDGET_DEFAULT, warnPercent = null, reauthEnabled = if (isOwner) REAUTH_DEFAULT else null,
+        upcomingEnabled = UPCOMING_DEFAULT, upcomingDaysBefore = UPCOMING_DAYS_BEFORE_DEFAULT, upcomingMinCents = UPCOMING_MIN_CENTS_DEFAULT,
+        upcomingIncludeWeekly = UPCOMING_INCLUDE_WEEKLY_DEFAULT, upcomingTime = UPCOMING_TIME_DEFAULT,
+        reviewDigestEnabled = REVIEW_DIGEST_DEFAULT, reviewDigestTime = REVIEW_DIGEST_TIME_DEFAULT,
+        quietHoursEnabled = QUIET_HOURS_DEFAULT, quietStart = QUIET_START_DEFAULT, quietEnd = QUIET_END_DEFAULT,
+        offCategoryIds = emptyList(), mutesMonth = mutesMonth, mutedCategoryIds = emptyList(), mutedSeries = emptyList(),
+    )
+
     private const val TIME_MESSAGE = "Times must look like 07:30, on the hour or half hour"
     private fun pad(n: Int) = if (n < 10) "0$n" else "$n"
+}
+
+/** The notification settings as the apps hold them: the server's GET / PATCH body (events.md §5). */
+typealias NotificationSettings = com.qualityspend.shared.api.NotificationSettingsDto
+
+/** One on/off setting the Accounts sheet shows (design/push-notifications/settings-sheet.md), with its field. */
+enum class NotificationSwitch {
+    OverBudget, Reauth, Upcoming, ReviewDigest, QuietHours;
+
+    /** Null: not this person's setting (a family member's [Reauth]). */
+    fun read(s: NotificationSettings): Boolean? = when (this) {
+        OverBudget -> s.overBudgetEnabled
+        Reauth -> s.reauthEnabled
+        Upcoming -> s.upcomingEnabled
+        ReviewDigest -> s.reviewDigestEnabled
+        QuietHours -> s.quietHoursEnabled
+    }
+
+    fun write(s: NotificationSettings, on: Boolean): NotificationSettings = when (this) {
+        OverBudget -> s.copy(overBudgetEnabled = on)
+        Reauth -> s.copy(reauthEnabled = on)
+        Upcoming -> s.copy(upcomingEnabled = on)
+        ReviewDigest -> s.copy(reviewDigestEnabled = on)
+        QuietHours -> s.copy(quietHoursEnabled = on)
+    }
+
+    /** The one-field PATCH. */
+    fun update(on: Boolean): NotificationSettingsUpdate = when (this) {
+        OverBudget -> NotificationSettingsUpdate(overBudgetEnabled = on)
+        Reauth -> NotificationSettingsUpdate(reauthEnabled = on)
+        Upcoming -> NotificationSettingsUpdate(upcomingEnabled = on)
+        ReviewDigest -> NotificationSettingsUpdate(reviewDigestEnabled = on)
+        QuietHours -> NotificationSettingsUpdate(quietHoursEnabled = on)
+    }
+
+    /** The Android channels this switch's notifications use. */
+    val channels: List<NotificationChannelId>
+        get() = when (this) {
+            OverBudget -> listOf(NotificationChannelId.OverBudget)
+            Reauth -> listOf(NotificationChannelId.BankStopped, NotificationChannelId.BankSoon)
+            Upcoming -> listOf(NotificationChannelId.Upcoming)
+            ReviewDigest -> listOf(NotificationChannelId.Review)
+            QuietHours -> emptyList()
+        }
+
+    companion object {
+        /** The event switches, in the sheet's order (quiet hours has its own card). */
+        val events: List<NotificationSwitch> = listOf(OverBudget, Reauth, Upcoming, ReviewDigest)
+    }
+}
+
+/** Quiet hours' two times ("HH:mm", half hours). */
+enum class QuietEdge {
+    Start, End;
+
+    fun read(s: NotificationSettings): String = if (this == Start) s.quietStart else s.quietEnd
+    fun write(s: NotificationSettings, time: String): NotificationSettings = if (this == Start) s.copy(quietStart = time) else s.copy(quietEnd = time)
+    fun update(time: String): NotificationSettingsUpdate =
+        if (this == Start) NotificationSettingsUpdate(quietStart = time) else NotificationSettingsUpdate(quietEnd = time)
+
+    /** The other edge: quiet hours can't start and end at the same time. */
+    val other: QuietEdge get() = if (this == Start) End else Start
 }

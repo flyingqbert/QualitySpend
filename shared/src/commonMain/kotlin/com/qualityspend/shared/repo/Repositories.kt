@@ -531,3 +531,32 @@ interface UpcomingRepository {
     /** "Bring back" / Undo: optimistic (Undo puts the row back where it was); rolled back on failure; then refetched. */
     suspend fun restore(id: String): ApiResult<Unit>
 }
+
+/**
+ * This person's notification settings (`GET` / `PATCH /v1/notifications/settings`; design/push-notifications/settings.md
+ * §3.1). Every write is one field (a key) and optimistic: per key one request in flight and at most one pending (a newer
+ * tap replaces it); a failure rolls back to the last confirmed value only when nothing newer is pending, and only then
+ * returns Err (show `.message`). A refresh keeps the on-screen value of keys with a save pending.
+ */
+interface NotificationSettingsRepository {
+    val settings: StateFlow<Loadable<com.qualityspend.shared.model.NotificationSettings>>
+    /** Failures keep the cached settings (`Loadable.error`: show `readMessage`). */
+    suspend fun refresh(): ApiResult<com.qualityspend.shared.model.NotificationSettings>
+    /**
+     * Screen resume: fetches when nothing is cached, the copy is over [STALE_AFTER] old, or the device's date changed
+     * since it loaded (a new month's mutes). Otherwise null (no request).
+     */
+    suspend fun refreshIfStale(): ApiResult<com.qualityspend.shared.model.NotificationSettings>?
+    /**
+     * One switch. A member's [com.qualityspend.shared.model.NotificationSwitch.Reauth] fails locally (`OwnerOnly`, no
+     * request); a 403 `owner_only` from the server (the role changed) rolls back with "Only the family owner gets bank
+     * alerts." and refetches.
+     */
+    suspend fun setEnabled(switch: com.qualityspend.shared.model.NotificationSwitch, on: Boolean): ApiResult<Unit>
+    /** A quiet-hours time ("22:00"). Fails locally (`Validation`, no request) on a time off the half hour or equal to the other edge. */
+    suspend fun setQuietTime(edge: com.qualityspend.shared.model.QuietEdge, time: String): ApiResult<Unit>
+
+    companion object {
+        val STALE_AFTER: kotlin.time.Duration = kotlin.time.Duration.parse("5m")
+    }
+}

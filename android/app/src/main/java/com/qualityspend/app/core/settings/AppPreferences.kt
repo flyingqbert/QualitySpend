@@ -25,6 +25,7 @@ import com.qualityspend.shared.prefs.SpendingGraph
 import com.qualityspend.shared.prefs.SpendingGraphStore
 import com.qualityspend.shared.prefs.PushTokenRegistration
 import com.qualityspend.shared.prefs.PushTokenStore
+import com.qualityspend.shared.prefs.NotificationPermissionStore
 import androidx.datastore.preferences.core.longPreferencesKey
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -46,8 +47,10 @@ private val Context.qsDataStore: DataStore<Preferences> by preferencesDataStore(
  * - **Spending graph**: which graph Overview's Spent card shows ([SpendingGraphStore], shared contract).
  * - **Push token registration**: the token, time and device row last registered ([PushTokenStore], shared contract;
  *   cleared at sign-out).
+ * - **Notification permission asked**: this install has asked the OS once ([NotificationPermissionStore], shared contract;
+ *   kept at sign-out; nothing here is backed up, see `data_extraction_rules.xml`).
  */
-class AppPreferences(private val store: DataStore<Preferences>) : BudgetsViewMemory, HideBalancesStore, AccountGroupsStore, BanksExpandedStore, SpendingGraphStore, PushTokenStore {
+class AppPreferences(private val store: DataStore<Preferences>) : BudgetsViewMemory, HideBalancesStore, AccountGroupsStore, BanksExpandedStore, SpendingGraphStore, PushTokenStore, NotificationPermissionStore {
     constructor(context: Context) : this(context.applicationContext.qsDataStore)
 
     /** Returns the persisted device id, creating it on first call. */
@@ -97,6 +100,9 @@ class AppPreferences(private val store: DataStore<Preferences>) : BudgetsViewMem
     override val spendingGraph: Flow<SpendingGraph> = store.data.map { SpendingGraph.of(it[SPENDING_GRAPH]) }.distinctUntilChanged()
     override suspend fun setSpendingGraph(graph: SpendingGraph) { store.edit { it[SPENDING_GRAPH] = graph.id } }
 
+    override val requestedOnce: Flow<Boolean> = store.data.map { it[PERMISSION_REQUESTED] == true }.distinctUntilChanged()
+    override suspend fun setRequestedOnce() { store.edit { it[PERMISSION_REQUESTED] = true } }
+
     override suspend fun registration(): PushTokenRegistration? {
         val prefs = store.data.first()
         val token = prefs[PUSH_TOKEN] ?: return null
@@ -114,6 +120,7 @@ class AppPreferences(private val store: DataStore<Preferences>) : BudgetsViewMem
     override suspend fun clearRegistration() { store.edit { it.remove(PUSH_TOKEN); it.remove(PUSH_AT); it.remove(PUSH_DEVICE) } }
 
     private companion object {
+        val PERMISSION_REQUESTED = booleanPreferencesKey(NotificationPermissionStore.PREF_KEY)
         val PUSH_TOKEN = stringPreferencesKey(PushTokenStore.TOKEN_KEY)
         val PUSH_AT = longPreferencesKey(PushTokenStore.AT_KEY)
         val PUSH_DEVICE = stringPreferencesKey(PushTokenStore.DEVICE_KEY)

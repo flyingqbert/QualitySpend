@@ -11,6 +11,8 @@ data class PickerOption<out T>(
     val suggested: Boolean = false,
     /** A muted second line ("$1,700 saved"). */
     val subtitle: String? = null,
+    /** False: shown but can't be picked (quiet hours' end time in the start list); [subtitle] says why. */
+    val enabled: Boolean = true,
 )
 
 /**

@@ -35,5 +35,6 @@ fun fakeSharedModule(backend: FakeBackend = FakeBackend()): Module = module {
     single<RetirementRepository> { backend.retirement }
     single<FamilyRepository> { backend.family }
     single<UpcomingRepository> { backend.upcoming }
+    single<com.qualityspend.shared.repo.NotificationSettingsRepository> { backend.notificationSettings }
     single<LocalDateTicker> { backend.dateTicker }
 }

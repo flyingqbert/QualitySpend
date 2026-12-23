@@ -43,6 +43,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModelOf
+import com.qualityspend.app.feature.notifications.NotificationsViewModel
 import com.qualityspend.app.feature.upcoming.UpcomingViewModel
 import com.qualityspend.app.feature.goals.GoalsViewModel
 import com.qualityspend.app.feature.retirement.RetirementViewModel
@@ -68,6 +69,7 @@ val appModule = module {
     single { AuthManager(get(), FirebaseAuthGateway.create(androidContext()), get(AppScope)) }
     single<AuthProvider> { get<AuthManager>() }
     single<com.qualityspend.shared.prefs.PushTokenStore> { get<AppPreferences>() }
+    single<com.qualityspend.shared.prefs.NotificationPermissionStore> { get<AppPreferences>() }
     single<PushTokenRegistrar> { PushTokenRegistrarImpl(get(), get(), get()) }
     single {
         val context = androidContext()
@@ -109,6 +111,7 @@ val viewModelsModule = module {
     viewModelOf(::AppShellViewModel)
     viewModelOf(::SignInViewModel)
     viewModelOf(::AccountsViewModel)
+    viewModelOf(::NotificationsViewModel)
     viewModelOf(::OverviewViewModel)
     viewModelOf(::YearInReviewViewModel)
     viewModelOf(::UpcomingViewModel)

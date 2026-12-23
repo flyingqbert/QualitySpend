@@ -84,6 +84,17 @@ class AccountsSnapshotTest {
         }
     }
 
+    /** The settings card while this phone can't show notifications: the Notifications row's muted "Off". */
+    @Test fun notificationsOff() {
+        for (look in Look.entries) {
+            paparazzi.snap("accounts_notifications_off", look) {
+                androidx.compose.foundation.layout.Box(Modifier.padding(16.dp)) {
+                    com.qualityspend.app.feature.accounts.SettingsCard(previewAccountsState(), {}, {}, {}, {}, notificationsTrailing = "Off")
+                }
+            }
+        }
+    }
+
     /** With the tab bar, as in the app: last card clears the bar; Accounts tab shows the re-auth dot. */
     @Test fun inShell() = paparazzi.snap("accounts_in_shell") {
         androidx.compose.foundation.layout.Column {

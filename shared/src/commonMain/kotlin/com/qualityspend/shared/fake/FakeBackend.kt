@@ -199,6 +199,7 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
     val retirement: RetirementRepository = FakeRetirementRepository(this)
     val family: FamilyRepository = FakeFamilyRepository(this)
     val upcoming: com.qualityspend.shared.repo.UpcomingRepository = FakeUpcomingRepository(this)
+    val notificationSettings: com.qualityspend.shared.repo.NotificationSettingsRepository = FakeNotificationSettingsRepository(this)
     val dateTicker: com.qualityspend.shared.repo.LocalDateTicker = com.qualityspend.shared.repo.FixedDateTicker(clock)
 
     /**
