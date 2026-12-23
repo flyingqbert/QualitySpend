@@ -127,6 +127,7 @@ export {
   accountGroup,
   accountGroups,
   accountsGroupCount,
+  accountsVersionText,
   type AccountGroupKey,
   type AccountGroupSection,
   accountsActiveSummary,

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { useSession } from "@/auth/SessionProvider";
-import { isLocalApiBase } from "@/config";
+import { APP_VERSION, isLocalApiBase } from "@/config";
 import { timeZone } from "@/api/device";
 import { useDeleteAccount, useDevices, useMe, useSignOutDevice, useSignOutOtherDevices, useSignOutThisDevice, type Me } from "@/data/account";
 import { useConnections } from "@/data/connections";
@@ -12,6 +12,7 @@ import { useCategories } from "@/data/transactions";
 import { localToday } from "@/data/today";
 import {
   DEVICES_IDLE_NOTE,
+  accountsVersionText,
   bulkSignOutDone,
   deleteAccountDeletesFamilyData,
   deviceList,
@@ -70,6 +71,7 @@ export function AccountsScreen() {
           <Devices />
           <DeleteAccount />
           {devTools ? <DevTools /> : null}
+          <p className={`${styles.caption} ${styles.version}`}>{accountsVersionText(APP_VERSION)}</p>
         </div>
       </div>
     </>

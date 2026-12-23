@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ACCOUNT_GROUPS,
+  accountsVersionText,
   ACCOUNTS_COLLAPSED_GROUPS_KEY,
   accountGroup,
   accountGroups,
@@ -201,5 +202,12 @@ describe("connected banks summary", () => {
     ];
     expect(sortConnections(list).map((c) => c.id)).toEqual(["b", "d", "a", "c"]);
     expect(dataSortConnections).toBe(sortConnections);
+  });
+});
+
+describe("version line", () => {
+  it("names the version and the commit, like AccountsDisplay.versionText", () => {
+    expect(accountsVersionText("0.1.0+02754a6")).toBe("Version 0.1.0 (02754a6)");
+    expect(accountsVersionText("0.1.0")).toBe("Version 0.1.0");
   });
 });

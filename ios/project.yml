@@ -88,6 +88,18 @@ targets:
             echo "error: ios/build/Shared.xcframework is missing. Run ios/dev/build-shared.sh $CONFIGURATION (the scheme's pre-action does this)."
             exit 1
           fi
+    postBuildScripts:
+      # Accounts shows "Version 0.1.0 (292)": local builds get the commit count as their build number, like Android's
+      # versionCode. upload.sh passes CURRENT_PROJECT_VERSION itself, so archives keep the number it chose.
+      - name: Build number
+        basedOnDependencyAnalysis: false
+        # The processed Info.plist as input: Xcode then runs this after Process Info.plist, not alongside it.
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
+        script: |
+          if [ "$CURRENT_PROJECT_VERSION" = "1" ] && n="$(git -C "$SRCROOT" rev-list --count HEAD 2>/dev/null)"; then
+            /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $n" "$TARGET_BUILD_DIR/$INFOPLIST_PATH"
+          fi
   QualitySpendTests:
     type: bundle.unit-test
     platform: iOS

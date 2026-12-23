@@ -48,6 +48,13 @@ class AccountsDisplayTest {
 
     private fun acc(id: String, type: String, subtype: String?) = Account(id, id, null, type, subtype)
 
+    @Test fun `version line names the version and the build`() {
+        assertEquals("Version 0.1.0 (292)", AccountsDisplay.versionText("0.1.0", "292"))
+        assertEquals("Version 0.1.0 (02754a6)", AccountsDisplay.versionText("0.1.0", "02754a6"))
+        assertEquals("Version 0.1.0", AccountsDisplay.versionText("0.1.0", null))
+        assertEquals("Version 0.1.0", AccountsDisplay.versionText("0.1.0", " "))
+    }
+
     @Test fun `each account type lands in its group`() {
         assertEquals(AccountGroup.CardsAndLoans, acc("a", "credit", "credit card").group)
         assertEquals(AccountGroup.CardsAndLoans, acc("a", "loan", "auto").group)

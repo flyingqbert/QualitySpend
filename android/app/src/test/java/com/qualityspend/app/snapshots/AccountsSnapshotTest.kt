@@ -76,6 +76,14 @@ class AccountsSnapshotTest {
         AccountsScreen(s.copy(syncingItemId = s.connections.first().id), {}, {}, {})
     }
 
+    /** The whole screen, down to its last line: the version and build under Delete account. */
+    @Test fun wholeScreen() {
+        val tall = Phone.copy(screenHeight = 6400)
+        for (look in Look.entries) {
+            paparazzi.snap("accounts_whole", look, tall) { AccountsScreen(previewAccountsState(), {}, {}, {}, versionText = "Version 0.1.0 (292)") }
+        }
+    }
+
     /** With the tab bar, as in the app: last card clears the bar; Accounts tab shows the re-auth dot. */
     @Test fun inShell() = paparazzi.snap("accounts_in_shell") {
         androidx.compose.foundation.layout.Column {

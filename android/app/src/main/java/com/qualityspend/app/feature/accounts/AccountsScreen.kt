@@ -31,6 +31,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextAlign
+import com.qualityspend.shared.display.AccountsDisplay
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -111,7 +113,10 @@ fun AccountsRoute(
     CompositionLocalProvider(LocalSnackbarHostState provides host) {
         MessageEffect(state.message, onShown = { vm.onAction(AccountsAction.MessageShown) }, onUndo = { vm.onAction(AccountsAction.Undo(it)) })
     }
-    AccountsScreen(state, vm::onAction, onOpenRules, onOpenCategories, devTools = BuildConfig.DEV_AUTH_ENABLED, onOpenFamily = onOpenFamily)
+    AccountsScreen(
+        state, vm::onAction, onOpenRules, onOpenCategories, devTools = BuildConfig.DEV_AUTH_ENABLED, onOpenFamily = onOpenFamily,
+        versionText = AccountsDisplay.versionText(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.toString()),
+    )
 
     if (state.manageAccountsOpen) ManageAccountsSheet(state, vm::onAction)
     state.devReset?.let { DevResetSheet(it, vm::onAction) }
@@ -150,6 +155,8 @@ fun AccountsScreen(
     /** Debug builds (local backend): show "Remove all transactions" at the bottom. */
     devTools: Boolean = false,
     onOpenFamily: () -> Unit = {},
+    /** "Version 0.1.0 (292)", the screen's last line; null leaves it out. */
+    versionText: String? = null,
 ) {
     val ownerName = state.familyOwnerName ?: stringResource(R.string.family_owner_fallback)
     // Hide balances: a peek ends when this screen stops (background, rotation, navigating on).
@@ -214,6 +221,15 @@ fun AccountsScreen(
                 SettingsCard(state, onAction, onOpenRules, onOpenCategories, onOpenFamily)
                 DeleteAccountCard(onOpen = { onAction(AccountsAction.OpenDeleteAccount) })
                 if (devTools) DevToolsSection(onOpen = { onAction(AccountsAction.OpenDevReset) })
+                versionText?.let {
+                    Text(
+                        it,
+                        Modifier.fillMaxWidth().padding(top = 4.dp),
+                        style = QsTheme.type.caption,
+                        color = QsTheme.colors.muted,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
     }

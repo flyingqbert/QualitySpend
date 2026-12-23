@@ -26,6 +26,10 @@ final class AccountsSnapshotTests: XCTestCase {
         AppContainer.fake(backend: FakeBackend(data: FakeQualitySpendData(includeReauthExample: false, includeBcuChecking: true, include529Example: false, includeRetirementExample: false, thisDevice: .ios)))
     }
 
+    func testVersionLine() {
+        snap(VersionLine(text: "Version 0.1.0 (292)").padding(QsSpacing.gutter).frame(width: 393), named: "version_line", fullScreen: false)
+    }
+
     func testAccountsTwoBanks() async throws {
         let app = AppContainer.fake()
         let m = try await model(app)

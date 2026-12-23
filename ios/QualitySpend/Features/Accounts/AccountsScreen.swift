@@ -72,7 +72,7 @@ struct AccountsScreen: View {
 
     var body: some View {
         let s = screenState
-        AccountsContent(state: s, actions: AccountsActions(model, navigate: { destination = $0 }))
+        AccountsContent(state: s, actions: AccountsActions(model, navigate: { destination = $0 }), versionText: AppConfig.versionText)
             .navigationDestination(item: $destination) { d in
                 switch d {
                 case .rules: RulesRoute()
@@ -132,6 +132,8 @@ struct AccountsScreen: View {
 struct AccountsContent: View {
     let state: AccountsUiState
     let actions: AccountsActions
+    /// "Version 0.1.0 (292)", the screen's last line; nil leaves it out.
+    var versionText: String? = nil
 
     var body: some View {
         ScrollView {
@@ -150,6 +152,7 @@ struct AccountsContent: View {
                         NavigationRow(title: "Design system catalog", icon: .settings) { actions.navigate(.catalog) }
                     }
                     #endif
+                    if let versionText { VersionLine(text: versionText) }
                 }
                 .padding(.horizontal, QsSpacing.gutter)
                 .padding(.bottom, QsSpacing.xl)
@@ -506,5 +509,15 @@ private struct DeviceRowView: View {
             }
         }
         .padding(.leading, indent).padding(.trailing, QsSpacing.s).padding(.vertical, 4)
+    }
+}
+
+/// Accounts' last line (Android's version Text): "Version 0.1.0 (292)", centered and muted.
+struct VersionLine: View {
+    let text: String
+
+    var body: some View {
+        Text(text).qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
+            .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, QsSpacing.xs)
     }
 }

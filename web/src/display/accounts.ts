@@ -298,6 +298,15 @@ export function accountGroup(a: { type: string; subtype: string | null }): Accou
   return "other";
 }
 
+/**
+ * `AccountsDisplay.versionText`: Accounts' last line. [appVersion] is the build's "0.1.0+02754a6" (version + commit):
+ * "Version 0.1.0 (02754a6)"; with no commit, "Version 0.1.0".
+ */
+export function accountsVersionText(appVersion: string): string {
+  const [name, build] = appVersion.split("+");
+  return build ? `Version ${name} (${build})` : `Version ${name}`;
+}
+
 /** `AccountsDisplay.groupCount`: "1 account", "2 accounts". */
 export const accountsGroupCount = (n: number): string => `${n} ${n === 1 ? "account" : "accounts"}`;
 

@@ -16,6 +16,13 @@ import kotlin.time.Instant
  * `strings_common.xml` `common_sync_fix`) say the same words, so changing that wording means editing both places.
  */
 object AccountsDisplay {
+    /**
+     * The last line of Accounts: "Version 0.1.0 (292)". [build]: the build number (the commit count, as Play and
+     * TestFlight see it; the web's commit sha). Blank or missing: "Version 0.1.0".
+     */
+    fun versionText(versionName: String, build: String?): String =
+        if (build.isNullOrBlank()) "Version $versionName" else "Version $versionName ($build)"
+
     /** After Fix (Plaid Link update mode, then `reauth-complete`). */
     const val FIXED = "Connection fixed. Syncing resumes on every device."
 
