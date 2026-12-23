@@ -64,7 +64,8 @@ fi
 
 step "APIs"
 g services enable run.googleapis.com sqladmin.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
-  secretmanager.googleapis.com cloudtasks.googleapis.com cloudscheduler.googleapis.com iam.googleapis.com
+  secretmanager.googleapis.com cloudtasks.googleapis.com cloudscheduler.googleapis.com iam.googleapis.com \
+  fcm.googleapis.com
 
 # Newly enabled APIs take a minute or two to answer.
 for _ in $(seq 1 30); do
@@ -81,7 +82,7 @@ exists g iam service-accounts describe "$API_SA" \
   || g iam service-accounts create qs-api --display-name "QualitySpend API (Cloud Run)"
 exists g iam service-accounts describe "$TASKS_SA" \
   || g iam service-accounts create qs-tasks --display-name "QualitySpend background calls (Cloud Tasks, Scheduler)"
-# The API: connect to Cloud SQL, queue syncs, sign those tasks as qs-tasks, and delete Firebase users. Nothing else.
+# The API: connect to Cloud SQL, queue syncs, sign those tasks as qs-tasks, delete Firebase users and send pushes. Nothing else.
 for role in roles/cloudsql.client roles/cloudtasks.enqueuer; do
   g projects add-iam-policy-binding "$PROJECT" --member "serviceAccount:$API_SA" --role "$role" --condition None >/dev/null
 done
@@ -94,6 +95,13 @@ exists g iam roles describe qsAuthUserDelete \
        --permissions firebaseauth.users.delete --stage GA >/dev/null
 g projects add-iam-policy-binding "$PROJECT" --member "serviceAccount:$API_SA" \
   --role "projects/$PROJECT/roles/qsAuthUserDelete" --condition None >/dev/null
+# Push notifications (design/push-notifications/delivery.md §2.2, FcmPushSender): send FCM messages and nothing else,
+# rather than Firebase Cloud Messaging Admin (which also manages topics and app instances).
+exists g iam roles describe qsFcmSend \
+  || g iam roles create qsFcmSend --title "QualitySpend: send push notifications" \
+       --permissions cloudmessaging.messages.create --stage GA >/dev/null
+g projects add-iam-policy-binding "$PROJECT" --member "serviceAccount:$API_SA" \
+  --role "projects/$PROJECT/roles/qsFcmSend" --condition None >/dev/null
 
 step "Secrets"
 new_secret() { # name, value-producer...: creates the secret with one version, only if it doesn't exist yet
@@ -156,6 +164,9 @@ ALLOWED_EMAILS: "$ALLOWED_EMAILS"
 CLOUD_TASKS_QUEUE: "projects/$PROJECT/locations/$REGION/queues/$QUEUE"
 INTERNAL_BASE_URL: "$SERVICE_URL"
 INTERNAL_INVOKER: "$TASKS_SA"
+# Push (delivery.md §10): log = dark launch, decided and logged, nothing sent. To send for real (N3), set
+# PUSH_SENDER: "fcm" and delete PUSH_DARK_LAUNCH, then rerun this script. Back to logged-only: this log + dark launch;
+# kill switch: PUSH_SENDER: "off" (nothing evaluated or sent). Unset or anything else refuses to start in production.
 PUSH_SENDER: "log"
 PUSH_DARK_LAUNCH: "true"
 NOTIFICATIONS_TICK_SCHEDULED: "true"

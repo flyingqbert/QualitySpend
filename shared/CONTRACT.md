@@ -793,6 +793,11 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   Android channel ids; `PushType` carries each type's iOS category, thread id and passive level; `PushActionKind` is
   `mute` / `mute_all` / `fix`. `nid` is the notification id (the same on every device and resend); `to` is the recipient
   device row id (the apps' recipient guard). Worst case stays under `MAX_BYTES` (2 KB).
+- **Which parse each app uses** (N3a): Android gets every key as FCM `data` and parses with `PushPayload.parse(map)`.
+  iOS gets an `aps.alert` (title, body) plus only `PushPayload.ROUTING_KEYS` (v, type, nid, to, categoryId(s),
+  categoryName, month, itemId, seriesId, transactionId) beside it, built by `payload.routing()`, and parses those with
+  `PushPayload.parseRouting(userInfo)` → `PushRoute` (null for an unknown version or type, or no `nid` / `to`; extra keys
+  such as `gcm.message_id` are ignored). Its text comes from `aps.alert`, never from the routing map.
 - `repo/PushTokenRegistrar` (N2; `PushTokenRegistrarImpl(api, store, clock)`): the **register-on-start rule** both apps
   follow. After sign-in and on every app start while signed in, the app reads its push token and calls
   `sync(token, Me.deviceId)`: it posts `POST /v1/devices/push-token` only when nothing is stored, the token or the device

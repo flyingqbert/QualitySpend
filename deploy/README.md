@@ -20,7 +20,7 @@ How it's built and why: `deploy/PLAN.md`. This file is the runbook. Run everythi
 Settings (env vars, secrets, sizes, IAM, Scheduler jobs) live in `./deploy/setup.sh`; rerun it after changing them.
 Alerts live in `./deploy/alerts.sh`.
 
-**Push notifications:** the API runs with push `off` until the dark launch (design/push-notifications N2). Before
+**Push notifications:** the API ran with push `off` until the dark launch (design/push-notifications N2). Before
 setting `PUSH_SENDER` to anything else, the `notifications-tick` Cloud Scheduler job (every 5 minutes →
 `/internal/notifications/tick`) must exist. `setup.sh` creates it and sets `NOTIFICATIONS_TICK_SCHEDULED=true` together
 with it. Without that flag the API refuses to start with push on, because nothing else releases or retries notifications.
@@ -30,9 +30,17 @@ logged (type and ids only, never titles or amounts) and marked sent, but nothing
 (`./deploy/deploy-backend.sh`) first, then `./deploy/setup.sh` (an older image has no tick route, so the job would log a
 Scheduler ERROR every 5 minutes), then `./deploy/alerts.sh` for the tick alert. Install the `cloud` build; its first token
 registration writes the baselines. Watch a week of it:
-`gcloud logging read 'jsonPayload.message:"Notification"' --freshness=1d --limit 100`. Turning push off again:
-set `PUSH_SENDER: "off"` in `setup.sh` and rerun it, then pause the job
-(`gcloud scheduler jobs pause notifications-tick --location us-central1`), or the tick alert fires.
+`gcloud logging read 'jsonPayload.message:"Notification"' --freshness=1d --limit 100`.
+
+**Real sends (N3):** `FcmPushSender` calls FCM HTTP v1 (`fcm.googleapis.com`, enabled by `setup.sh`) as `qs-api`, which
+`setup.sh` gives a custom role `qsFcmSend` with only `cloudmessaging.messages.create` (no key file, no secret). To switch:
+deploy an API with N3 first, then in `setup.sh` set `PUSH_SENDER: "fcm"`, delete `PUSH_DARK_LAUNCH`, and rerun it. In
+production the API only starts with `fcm`, or `log` with `PUSH_DARK_LAUNCH=true`, so a forgotten setting fails the deploy
+instead of silently sending nothing; an explicit `off` also starts. Two ways back: `log` + `PUSH_DARK_LAUNCH: "true"`
+keeps deciding and logging every notification (nothing sent); `PUSH_SENDER: "off"` is the kill switch and stops
+everything (nothing evaluated, logged or sent; then pause the `notifications-tick` job, or the tick alert fires). Watch sends: `gcloud logging read 'jsonPayload.message:"FCM" OR
+jsonPayload.message:"Notification batch"' --freshness=1d --limit 100` (dead tokens are cleared and logged as INFO; a
+refused credential, a missing APNs key or a rejected payload is an ERROR, which the email policy picks up).
 
 After a deploy that touches the API, do the smoke check below. Migrations must stay compatible with the previous
 revision (add columns, don't rename or drop in the same release), or a rollback breaks.

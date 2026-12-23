@@ -671,3 +671,32 @@ the next free number at that time; no migration is reserved for a later phase.
   retries, reclaims and the daily Upcoming and digest runs can be up to 5 minutes late. The 1- and 5-minute backoffs
   and the 2-minute reclaim stay as minimums, so in practice each happens at the next tick. Local development still
   ticks every minute in-process. The tick-absence alert waits 20 minutes (4 missed runs) before emailing.
+
+## As built (N3a, Dec 23 2026): the FCM sender
+
+- `cloud/FcmPushSender.kt`: FCM HTTP v1 `messages:send` over the backend's Ktor client, no Firebase Admin SDK. Its own
+  4 s call timeout (under the dispatcher's 5 s) answers `timeout`; network errors `network`; a failed token fetch
+  `auth`. Nothing throws, and log lines carry the device id, never the token or the text.
+- **IAM:** a custom role `qsFcmSend` with only `cloudmessaging.messages.create` for `qs-api` (like `qsAuthUserDelete`),
+  not `roles/firebasecloudmessaging.admin` as §2.2 and §7 say. `setup.sh` also enables `fcm.googleapis.com`.
+- **Error table (§3.3) as mapped:** `UNREGISTERED`, `SENDER_ID_MISMATCH`, and `INVALID_ARGUMENT` whose `BadRequest`
+  names `message.token` → `TokenDead`; any other 400 → `BadPayload` (detail = code, message, field names; FCM doesn't
+  echo values); `THIRD_PARTY_AUTH_ERROR` and 401/403 on our credential → `Transient` + ERROR log; **a 404 without
+  `UNREGISTERED`** (a wrong project or URL) → `Transient` + ERROR, never a cleared token; 429/5xx → `Transient` with
+  `Retry-After` (seconds or HTTP date).
+- **iOS payload:** shared `PushPayload.routing()` (the keys in `PushPayload.ROUTING_KEYS`: `v`, `type`, `nid`, `to`,
+  `categoryId(s)`, `categoryName`, `month`, `itemId`, `seriesId`, `transactionId`) goes in `message.data`, which FCM
+  delivers as top-level keys beside `aps`; title and body are only in `aps.alert`. iOS parses it with
+  `PushPayload.parseRouting` → `PushRoute`; Android parses the full map with `PushPayload.parse`
+  (shared/CONTRACT.md). `apns-expiration` = `sentAt` + TTL, in seconds.
+- **Production rule (§7), amended:** on Cloud Run (`K_SERVICE`) `PUSH_SENDER` must be set: `fcm`; `log` with
+  `PUSH_DARK_LAUNCH=true` (keeps deciding and logging, sends nothing); or an explicit `off`, the emergency kill switch
+  (stops everything: nothing evaluated, logged or sent; it needs no tick job). Unset, unknown values and `log` without
+  the dark launch refuse to start. Outside Cloud Run with `APP_ENV≠local` (tests, other hosts) unset still means `off`.
+  Production stays on the dark launch (`log`) until `setup.sh` is switched (its comment says how).
+- **Local opt-in (§11 decision 3):** `PUSH_SENDER=fcm` needs `FCM_ACCESS_TOKEN_SOURCE=gcloud` off Google Cloud
+  (`metadata` is the default on it; `gcloud` refuses on Cloud Run). `GcloudAccessTokens` shells out to
+  `gcloud auth print-access-token`, reuses it for 50 minutes, and the sender adds `x-goog-user-project:
+  FIREBASE_PROJECT_ID`, since user credentials otherwise bill gcloud's own OAuth project, where FCM isn't enabled.
+- Tests: `FcmPushSenderTest` (request JSON per platform, the error table, timeout, network, auth, no token in logs,
+  token caching); `PushSenderContractTest` runs `FcmPushSender` against a mock FCM for every scripted outcome.

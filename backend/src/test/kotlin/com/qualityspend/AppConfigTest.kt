@@ -1,6 +1,7 @@
 package com.qualityspend
 
 import com.qualityspend.config.AppConfig
+import com.qualityspend.config.FcmTokenSource
 import com.qualityspend.config.PushSenderKind
 import java.io.File
 import java.util.Base64
@@ -68,18 +69,63 @@ class AppConfigTest {
         )
         val e = assertFailsWith<IllegalStateException> { AppConfig.load(cloudRun, noFile) }
         assertTrue("ALLOWED_EMAILS" in e.message.orEmpty())
-        assertEquals(setOf("matt@example.com"), AppConfig.load(cloudRun + ("ALLOWED_EMAILS" to "matt@example.com"), noFile).allowedEmails)
+        val push = mapOf("PUSH_SENDER" to "fcm", "NOTIFICATIONS_TICK_SCHEDULED" to "true")
+        assertEquals(setOf("matt@example.com"), AppConfig.load(cloudRun + push + ("ALLOWED_EMAILS" to "matt@example.com"), noFile).allowedEmails)
     }
 
-    @Test fun `PUSH_SENDER is log locally by default, off in production unless dark-launched, and fcm isn't built yet`() {
+    @Test fun `PUSH_SENDER is log locally by default, off outside local unless set, and log only while dark-launched`() {
         val prod = base + prodDb + mapOf("APP_ENV" to "production")
         assertEquals(PushSenderKind.Log, load("APP_ENV" to "local").pushSender)
         assertEquals(PushSenderKind.Off, load("APP_ENV" to "local", "PUSH_SENDER" to "off").pushSender)
         assertEquals(PushSenderKind.Off, AppConfig.load(prod, noFile).pushSender)
         assertFailsWith<IllegalStateException> { AppConfig.load(prod + ("PUSH_SENDER" to "log"), noFile) }
         assertEquals(PushSenderKind.Log, AppConfig.load(prod + mapOf("PUSH_SENDER" to "log", "PUSH_DARK_LAUNCH" to "true"), noFile).pushSender)
-        assertFailsWith<IllegalStateException> { load("APP_ENV" to "local", "PUSH_SENDER" to "fcm") }
         assertFailsWith<IllegalStateException> { load("APP_ENV" to "local", "PUSH_SENDER" to "apns") }
+        assertEquals(null, load("APP_ENV" to "local").fcmTokenSource)
+    }
+
+    @Test fun `PUSH_SENDER=fcm locally needs the gcloud token source, and production takes fcm, the dark launch or off`() {
+        // Locally: real sends are opt-in, with the developer's gcloud login (no metadata server off Google Cloud).
+        val e = assertFailsWith<IllegalStateException> { load("APP_ENV" to "local", "PUSH_SENDER" to "fcm") }
+        assertTrue("FCM_ACCESS_TOKEN_SOURCE=gcloud" in e.message.orEmpty())
+        val local = load("APP_ENV" to "local", "PUSH_SENDER" to "fcm", "FCM_ACCESS_TOKEN_SOURCE" to "gcloud")
+        assertEquals(PushSenderKind.Fcm, local.pushSender)
+        assertEquals(FcmTokenSource.Gcloud, local.fcmTokenSource)
+        assertFailsWith<IllegalStateException> { load("APP_ENV" to "local", "PUSH_SENDER" to "fcm", "FCM_ACCESS_TOKEN_SOURCE" to "keyfile") }
+
+        val cloudRun = base + prodDb + mapOf(
+            "APP_ENV" to "production",
+            "K_SERVICE" to "api",
+            "CLOUD_TASKS_QUEUE" to "projects/p/locations/l/queues/q",
+            "INTERNAL_BASE_URL" to "https://api.example.test",
+            "INTERNAL_INVOKER" to "tasks@p.iam.gserviceaccount.com",
+            "ALLOWED_EMAILS" to "matt@example.com",
+            "NOTIFICATIONS_TICK_SCHEDULED" to "true",
+        )
+        // Production, one combination at a time.
+        val fcm = AppConfig.load(cloudRun + ("PUSH_SENDER" to "fcm"), noFile)
+        assertEquals(PushSenderKind.Fcm, fcm.pushSender)
+        assertEquals(FcmTokenSource.Metadata, fcm.fcmTokenSource)
+        val dark = AppConfig.load(cloudRun + mapOf("PUSH_SENDER" to "log", "PUSH_DARK_LAUNCH" to "true"), noFile)
+        assertEquals(PushSenderKind.Log, dark.pushSender)
+        assertEquals(null, dark.fcmTokenSource)
+        // The kill switch: an explicit off starts, and needs no tick job (nothing is evaluated or sent).
+        val off = AppConfig.load(cloudRun - "NOTIFICATIONS_TICK_SCHEDULED" + ("PUSH_SENDER" to "off"), noFile)
+        assertEquals(PushSenderKind.Off, off.pushSender)
+        assertEquals(PushSenderKind.Off, AppConfig.load(cloudRun + ("PUSH_SENDER" to "off"), noFile).pushSender)
+        // fcm and log still need the tick job.
+        for (on in listOf(mapOf("PUSH_SENDER" to "fcm"), mapOf("PUSH_SENDER" to "log", "PUSH_DARK_LAUNCH" to "true"))) {
+            val err = assertFailsWith<IllegalStateException> { AppConfig.load(cloudRun - "NOTIFICATIONS_TICK_SCHEDULED" + on, noFile) }
+            assertTrue("NOTIFICATIONS_TICK_SCHEDULED" in err.message.orEmpty(), err.message)
+        }
+        // Refused: unset, unknown, log without the dark launch, and the local-only gcloud token source.
+        for (bad in listOf(emptyMap(), mapOf("PUSH_SENDER" to "apns"), mapOf("PUSH_SENDER" to "log"))) {
+            val err = assertFailsWith<IllegalStateException> { AppConfig.load(cloudRun + bad, noFile) }
+            assertTrue("PUSH_SENDER" in err.message.orEmpty(), err.message)
+        }
+        assertFailsWith<IllegalStateException> {
+            AppConfig.load(cloudRun + mapOf("PUSH_SENDER" to "fcm", "FCM_ACCESS_TOKEN_SOURCE" to "gcloud"), noFile)
+        }
     }
 
     @Test fun `on Google Cloud, push other than off needs the notification tick scheduled`() {

@@ -58,6 +58,13 @@ Plaid can't send webhooks to `localhost`, so locally new transactions come in wi
 `Authorization: Bearer dev-<any-name>`, which signs you in as that test user. This shortcut is switched
 off whenever `APP_ENV` isn't `local`.
 
+**Push notifications locally.** `PUSH_SENDER=log` (the default) decides every notification and logs it; nothing is sent.
+For real pushes to your phone, opt in with `PUSH_SENDER=fcm` and `FCM_ACCESS_TOKEN_SOURCE=gcloud`: the server sends
+through FCM HTTP v1 as your `gcloud` login (`gcloud auth print-access-token`, cached 50 minutes, billed to
+`FIREBASE_PROJECT_ID` via `x-goog-user-project`; no key file), so you need `cloudmessaging.messages.create` on the
+Firebase project (Owner has it). `POST /v1/dev/notifications/test` then sends each type to your devices. `fcm` without the
+`gcloud` source refuses to start off Google Cloud. On Cloud Run the sender uses the service account's metadata token.
+
 **Tests** run against the `qualityspend_test` database:
 
 ```bash
@@ -113,7 +120,7 @@ and request changes are additive only (new fields with defaults); anything break
 | GET | `/v1/transactions` | Filters: `month`, `from`/`to` (inclusive ISO dates), `category` (id or `uncategorized`; repeat for any of several), `accountId`, `labelId`, `needsReview`, `pending`, `excluded`, `categorySource` (`plaid`/`rule`/`manual`/`none`; repeatable), `search`, `overview` (only accounts counted on Overview), `spending` (only what budgets count: accounts counted on Overview, not excluded, not paid from savings; with `month` and `category` the rows add up to that budget line, a split matching by its lines only). `sort` = `date` (default) / `amount` / `merchant`, `order` = `asc` / `desc` (default desc, merchant asc); ties newest first, and the cursor carries the order (a cursor from another order is 400). `limit` (max 200), `cursor`. The review queue is `needsReview=true` in the default order (date, then id, newest first: the apps' queue order), `limit=200` |
 | GET | `/v1/transactions/summary` | Same filters; totals over every match: `count`, `totalCents` (purchases minus refunds), `excludedCount` (payments/transfers/income, not added) |
 | POST | `/v1/dev/reset` | **Local only** (dev sign-in on): delete your transactions (`removeRules`, `removeLabels` optional), clear sync cursors and re-sync |
-| POST | `/v1/dev/notifications/test` | **Local only** (dev sign-in on): one sample notification of `{type}` (a `PushType` wire value; no body = one of every type) to your devices through the configured push sender, nothing logged in `notification_log`. Returns `{sent}`; 400 for an unknown type, 409 `push_off` with `PUSH_SENDER=off` |
+| POST | `/v1/dev/notifications/test` | **Local only** (dev sign-in on): one sample notification of `{type}` (a `PushType` wire value; no body = one of every type) to your devices through the configured push sender (real pushes with `PUSH_SENDER=fcm`, see "Push notifications locally"), nothing logged in `notification_log`. Returns `{sent}`; 400 for an unknown type, 409 `push_off` with `PUSH_SENDER=off` |
 | POST | `/internal/notifications/tick` | **Google Cloud only** (Cloud Scheduler, every 5 minutes, OIDC as the invoker like the other `/internal/` routes): releases deferred notifications, retries and reclaims, runs each person's daily Upcoming and digest evaluations by their local time, deletes rows older than 13 months. 204 even when sends failed. Locally the same pass runs in-process every minute |
 | POST | `/internal/retirement/refresh` | **Google Cloud only** (Cloud Scheduler job `retirement-refresh`, daily 06:00 America/Chicago, OIDC like the other `/internal/` routes): queues the usual `/internal/sync/{itemId}` task for each connected bank holding a linked retirement account that hasn't synced in 20 hours (investment-only banks rarely send webhooks). Logs `{selected, enqueued}`; 204 |
 | GET / PATCH | `/v1/transactions/{id}` | Read (rows carry `ruleId`: the rule that filed it while `categorySource` is `rule`); set category, note, labels, reviewed or excluded |
@@ -190,7 +197,8 @@ that don't use `shared` (the web app). It's generated, not hand-written: after a
 ## Not built yet
 
 - Moving to Google Cloud: Cloud Run, Cloud SQL, Cloud Tasks for background syncs, Cloud KMS instead of the local encryption key
-- Push notifications: delivery through FCM (build N3) and the apps' side (N3–N4). The server already decides and logs
-  every notification (design/push-notifications, N1); `PUSH_SENDER=log` (the local default) writes each one to the
-  log instead of sending it, `off` turns evaluation off
+- Push notifications: the apps' side (N3 Android display, N4 iOS). The server decides, logs and can send every
+  notification (design/push-notifications): `PUSH_SENDER=fcm` sends through FCM HTTP v1 (`FcmPushSender`), `log` (the
+  local default) writes each one to the log instead, `off` turns evaluation off. Production still runs the dark launch
+  (`log`) until it's switched in `deploy/setup.sh`
 - The iOS and web apps (Android is in progress)

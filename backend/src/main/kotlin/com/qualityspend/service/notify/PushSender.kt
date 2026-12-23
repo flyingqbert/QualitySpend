@@ -45,7 +45,7 @@ sealed interface SendOutcome {
 
 /**
  * Sends one message to one device. `LogPushSender` locally (the default, `PUSH_SENDER=log`), `RecordingPushSender`
- * in tests; FCM comes in build N3. Implementations never throw for a send that failed: they return an outcome.
+ * in tests, `FcmPushSender` (`PUSH_SENDER=fcm`) for real. Implementations never throw for a send that failed: they return an outcome.
  */
 interface PushSender {
     suspend fun send(device: PushDevice, message: PushMessage): SendOutcome

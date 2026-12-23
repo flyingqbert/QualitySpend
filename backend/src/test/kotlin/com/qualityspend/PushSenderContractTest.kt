@@ -3,6 +3,10 @@ package com.qualityspend
 import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
+import com.qualityspend.FcmPushSenderTest.Companion.err
+import com.qualityspend.FcmPushSenderTest.Companion.fcmError
+import com.qualityspend.FcmPushSenderTest.Companion.ok
+import com.qualityspend.cloud.FcmPushSender
 import com.qualityspend.service.notify.LogPushSender
 import com.qualityspend.service.notify.Person
 import com.qualityspend.service.notify.PushDevice
@@ -12,6 +16,12 @@ import com.qualityspend.service.notify.SendOutcome
 import com.qualityspend.shared.model.PushPayload
 import com.qualityspend.shared.model.PushType
 import com.qualityspend.support.RecordingPushSender
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 import java.time.Instant
@@ -24,11 +34,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * delivery.md §9's sender contract: every [PushSender] answers with a [SendOutcome] and never throws (FCM's own run of
- * it comes with build N3); [LogPushSender] always accepts and never logs a token. Plus the zone rules the tick relies
+ * delivery.md §9's sender contract: every [PushSender] answers with a [SendOutcome] and never throws; the scripted
+ * [RecordingPushSender] the pipeline tests use and [FcmPushSender] against a fake FCM give the same outcome for each
+ * case, so the fake can't drift from FCM; [LogPushSender] always accepts and never logs a token. Plus the zone rules the tick relies
  * on (events.md §3.2, §4.1: quiet hours across midnight, DST).
  */
 class PushSenderContractTest {
@@ -51,6 +63,30 @@ class PushSenderContractTest {
         contract(scripted, SendOutcome.Transient("UNAVAILABLE"))
         contract(scripted, SendOutcome.Accepted)
         contract(scripted, SendOutcome.Accepted)
+    }
+
+    /** Each case the pipeline tests script, with the FCM answer that produces it. */
+    private val cases: List<Pair<SendOutcome, suspend MockRequestHandleScope.() -> HttpResponseData>> = listOf(
+        SendOutcome.Accepted to { ok() },
+        SendOutcome.TokenDead to { fcmError(HttpStatusCode.NotFound, err(404, "NOT_FOUND", "UNREGISTERED")) },
+        SendOutcome.TokenDead to { fcmError(HttpStatusCode.Forbidden, err(403, "PERMISSION_DENIED", "SENDER_ID_MISMATCH")) },
+        SendOutcome.TokenDead to { fcmError(HttpStatusCode.BadRequest, err(400, "INVALID_ARGUMENT", "INVALID_ARGUMENT", field = "message.token")) },
+        SendOutcome.BadPayload("INVALID_ARGUMENT: Request failed: message.data") to
+            { fcmError(HttpStatusCode.BadRequest, err(400, "INVALID_ARGUMENT", "INVALID_ARGUMENT", field = "message.data")) },
+        SendOutcome.Transient("QUOTA_EXCEEDED", retryAfter = 10.minutes) to
+            { fcmError(HttpStatusCode.TooManyRequests, err(429, "RESOURCE_EXHAUSTED", "QUOTA_EXCEEDED"), "600") },
+        SendOutcome.Transient("UNAVAILABLE") to { fcmError(HttpStatusCode.ServiceUnavailable, err(503, "UNAVAILABLE", "UNAVAILABLE")) },
+        SendOutcome.Transient("timeout") to { delay(2_000); ok() },
+        SendOutcome.Transient("THIRD_PARTY_AUTH_ERROR") to
+            { fcmError(HttpStatusCode.Unauthorized, err(401, "UNAUTHENTICATED", "THIRD_PARTY_AUTH_ERROR")) },
+    )
+
+    @Test fun `the FCM sender answers the same outcomes as the recording sender`() {
+        for ((expected, answer) in cases) {
+            contract(RecordingPushSender(default = expected), expected)
+            val fcm = FcmPushSender(HttpClient(MockEngine { answer() }), "qualityspend", { "access" }, callTimeout = 300.milliseconds)
+            contract(fcm, expected)
+        }
     }
 
     @Test fun `the log sender accepts and logs only the type and ids, never the token or the text`() {

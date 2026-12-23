@@ -2,6 +2,7 @@ package com.qualityspend.shared
 
 import com.qualityspend.shared.model.PushActionKind
 import com.qualityspend.shared.model.PushPayload
+import com.qualityspend.shared.model.PushRoute
 import com.qualityspend.shared.model.PushType
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -43,6 +44,31 @@ class PushPayloadTest {
             val p = sample(type)
             assertEquals(p, PushPayload.parse(p.build()), type.wire)
         }
+    }
+
+    @Test fun `the iOS routing map the server sends parses, for every type, and carries no text`() {
+        for (type in PushType.entries) {
+            val p = sample(type)
+            val routing = p.routing() // exactly what FcmPushSender puts in an iOS message's data block
+            assertTrue(PushPayload.ROUTING_KEYS.containsAll(routing.keys), type.wire)
+            assertTrue(PushPayload.KEYS.containsAll(PushPayload.ROUTING_KEYS))
+            for (k in listOf("title", "body", "lines", "publicTitle", "publicBody", "action", "channel", "sentAt")) {
+                assertTrue(k !in routing, "${type.wire}: $k")
+            }
+            val expected = PushRoute(
+                type = p.type, nid = p.nid, to = p.to, categoryId = p.categoryId, categoryIds = p.categoryIds,
+                categoryName = p.categoryName, month = p.month, itemId = p.itemId, seriesId = p.seriesId,
+                transactionId = p.transactionId,
+            )
+            assertEquals(expected, PushPayload.parseRouting(routing), type.wire)
+            // FCM adds its own keys (gcm.message_id, aps) beside ours on iOS: ignored.
+            assertEquals(expected, PushPayload.parseRouting(routing + ("gcm.message_id" to "1")), type.wire)
+        }
+        val routing = sample(PushType.OverBudget).routing()
+        assertNull(PushPayload.parseRouting(routing + ("v" to "2")))
+        assertNull(PushPayload.parseRouting(routing + ("type" to "balance_low")))
+        assertNull(PushPayload.parseRouting(routing - "nid"))
+        assertNull(PushPayload.parseRouting(routing - "to"))
     }
 
     @Test fun `unknown version or type, or a missing key, parses to null`() {

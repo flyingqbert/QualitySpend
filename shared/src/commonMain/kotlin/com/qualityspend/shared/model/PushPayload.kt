@@ -79,6 +79,12 @@ data class PushPayload(
         put(SENT_AT, sentAt.toString())
     }
 
+    /**
+     * The routing-only map an iOS push carries beside `aps` (its text is in `aps.alert`): [build] filtered to
+     * [ROUTING_KEYS]. The apps read it back with [parseRouting].
+     */
+    fun routing(): Map<String, String> = build().filterKeys { it in ROUTING_KEYS }
+
     companion object {
         const val VERSION = 1
         const val V = "v"
@@ -107,6 +113,31 @@ data class PushPayload(
             V, TYPE, NID, TO, CHANNEL, TITLE, BODY, LINES, PUBLIC_TITLE, PUBLIC_BODY, ACTION, ACTION_KIND,
             CATEGORY_ID, CATEGORY_IDS, CATEGORY_NAME, MONTH, ITEM_ID, SERIES_ID, TRANSACTION_ID, SENT_AT,
         )
+
+        /**
+         * The keys an iOS push carries beside `aps` (delivery.md §2.3): version, type, ids and routing ids. Android gets
+         * every key in [KEYS] and parses with [parse]; iOS gets only these and parses with [parseRouting].
+         */
+        val ROUTING_KEYS: Set<String> = setOf(
+            V, TYPE, NID, TO, CATEGORY_ID, CATEGORY_IDS, CATEGORY_NAME, MONTH, ITEM_ID, SERIES_ID, TRANSACTION_ID,
+        )
+
+        /** The routing part of a push (an iOS `userInfo`), or null for an unknown version or type, or no `nid` / `to`. */
+        fun parseRouting(map: Map<String, String>): PushRoute? {
+            if (map[V]?.toIntOrNull() != VERSION) return null
+            return PushRoute(
+                type = PushType.parse(map[TYPE]) ?: return null,
+                nid = map[NID] ?: return null,
+                to = map[TO] ?: return null,
+                categoryId = map[CATEGORY_ID],
+                categoryIds = map[CATEGORY_IDS]?.split(",")?.filter { it.isNotEmpty() }.orEmpty(),
+                categoryName = map[CATEGORY_NAME],
+                month = map[MONTH],
+                itemId = map[ITEM_ID],
+                seriesId = map[SERIES_ID],
+                transactionId = map[TRANSACTION_ID],
+            )
+        }
 
         /** The Android channel ids (events.md §4.4). */
         val CHANNELS: Set<String> = setOf("over_budget", "bank_stopped", "bank_soon", "upcoming", "review")
@@ -145,3 +176,20 @@ data class PushPayload(
         }
     }
 }
+
+/**
+ * What a push routes to, without its text: what iOS reads from a remote notification's `userInfo` (the title and body
+ * are in `aps.alert`, the action labels in the category registered at launch). See [PushPayload.parseRouting].
+ */
+data class PushRoute(
+    val type: PushType,
+    val nid: String,
+    val to: String,
+    val categoryId: String? = null,
+    val categoryIds: List<String> = emptyList(),
+    val categoryName: String? = null,
+    val month: String? = null,
+    val itemId: String? = null,
+    val seriesId: String? = null,
+    val transactionId: String? = null,
+)

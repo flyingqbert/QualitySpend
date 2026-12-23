@@ -4,10 +4,16 @@ import java.io.File
 import java.util.Base64
 
 /**
- * PUSH_SENDER (design/push-notifications/delivery.md §7): `log` writes each push to the log instead of sending it
- * (the local default); `off` evaluates and sends nothing. `fcm` comes with build N3.
+ * PUSH_SENDER (design/push-notifications/delivery.md §7): `fcm` sends through FCM HTTP v1; `log` writes each push to
+ * the log instead of sending it (the local default); `off` evaluates and sends nothing.
  */
-enum class PushSenderKind { Log, Off }
+enum class PushSenderKind { Fcm, Log, Off }
+
+/**
+ * Where `PUSH_SENDER=fcm` gets its access token: the Cloud Run service account (metadata server), or locally, opt-in,
+ * the developer's `gcloud` login (`FCM_ACCESS_TOKEN_SOURCE=gcloud`; delivery.md §11 decision 3).
+ */
+enum class FcmTokenSource { Metadata, Gcloud }
 
 enum class PlaidEnv(val baseUrl: String) {
     SANDBOX("https://sandbox.plaid.com"),
@@ -53,6 +59,8 @@ data class AppConfig(
     val cloud: com.qualityspend.cloud.CloudSettings? = null,
     /** PUSH_SENDER: see [PushSenderKind]. */
     val pushSender: PushSenderKind = PushSenderKind.Off,
+    /** FCM_ACCESS_TOKEN_SOURCE: set only when [pushSender] is [PushSenderKind.Fcm]. */
+    val fcmTokenSource: FcmTokenSource? = null,
 ) {
     companion object {
         /** The web app's dev server (`pnpm dev` in web/), allowed by CORS when APP_ENV=local and CORS_ORIGINS is unset. */
@@ -92,7 +100,8 @@ data class AppConfig(
             val key = Base64.getDecoder().decode(keyB64)
             require(key.size == 32) { "TOKEN_ENCRYPTION_KEY must be 32 bytes (base64 of 32 random bytes)" }
 
-            val pushSender = pushSender(opt("PUSH_SENDER"), isLocal, opt("PUSH_DARK_LAUNCH")?.toBoolean() == true)
+            val pushSender = pushSender(opt("PUSH_SENDER"), isLocal, opt("PUSH_DARK_LAUNCH")?.toBoolean() == true, onCloudRun)
+            val fcmTokenSource = fcmTokenSource(pushSender, opt("FCM_ACCESS_TOKEN_SOURCE"), cloud != null, onCloudRun)
             // In Google Cloud only Cloud Scheduler runs the notification tick (releases, retries, daily runs): without
             // it, deferred and failed sends would sit forever. N2's setup.sh creates the job and sets this flag with it.
             check(cloud == null || pushSender == PushSenderKind.Off || opt("NOTIFICATIONS_TICK_SCHEDULED")?.toBoolean() == true) {
@@ -130,22 +139,49 @@ data class AppConfig(
                 allowedEmails = allowedEmails,
                 cloud = cloud,
                 pushSender = pushSender,
+                fcmTokenSource = fcmTokenSource,
             )
         }
 
         /**
-         * PUSH_SENDER: `log` (the local default) or `off`. Outside local, `log` needs PUSH_DARK_LAUNCH=true (the N2 dark
-         * launch) and unset means `off`: nothing is evaluated or sent until FCM ships (`fcm`, build N3).
+         * PUSH_SENDER: `log` (the local default), `fcm` or `off`. Outside local, `log` needs PUSH_DARK_LAUNCH=true (the N2
+         * dark launch) and unset means `off`. In production (Cloud Run) it must be set: `fcm`, `log` while dark-launched
+         * (decides and logs, sends nothing), or an explicit `off` (the kill switch: nothing evaluated or sent). A deploy
+         * that forgets the setting fails instead of silently sending nothing (delivery.md §7).
          */
-        internal fun pushSender(raw: String?, isLocal: Boolean, darkLaunch: Boolean): PushSenderKind = when (raw?.lowercase()) {
-            null -> if (isLocal) PushSenderKind.Log else PushSenderKind.Off
-            "off" -> PushSenderKind.Off
-            "log" -> {
-                check(isLocal || darkLaunch) { "PUSH_SENDER=log outside local needs PUSH_DARK_LAUNCH=true (the dark launch)" }
-                PushSenderKind.Log
+        internal fun pushSender(raw: String?, isLocal: Boolean, darkLaunch: Boolean, onCloudRun: Boolean = false): PushSenderKind {
+            val kind = when (raw?.lowercase()) {
+                null -> if (isLocal) PushSenderKind.Log else PushSenderKind.Off
+                "off" -> PushSenderKind.Off
+                "log" -> {
+                    check(isLocal || darkLaunch) { "PUSH_SENDER=log outside local needs PUSH_DARK_LAUNCH=true (the dark launch)" }
+                    PushSenderKind.Log
+                }
+                "fcm" -> PushSenderKind.Fcm
+                else -> throw IllegalStateException("PUSH_SENDER must be fcm, log or off")
             }
-            "fcm" -> throw IllegalStateException("PUSH_SENDER=fcm isn't built yet (push notifications build N3); use log or off")
-            else -> throw IllegalStateException("PUSH_SENDER must be log or off")
+            check(!onCloudRun || raw != null) {
+                "In production set PUSH_SENDER: fcm, log with PUSH_DARK_LAUNCH=true, or off (the kill switch)"
+            }
+            return kind
+        }
+
+        /**
+         * FCM_ACCESS_TOKEN_SOURCE, for `PUSH_SENDER=fcm` only: `metadata` (the default on Google Cloud) or `gcloud` (local
+         * only, opt-in). Off Google Cloud there's no metadata server, so `fcm` there must say `gcloud`.
+         */
+        internal fun fcmTokenSource(push: PushSenderKind, raw: String?, onGoogleCloud: Boolean, onCloudRun: Boolean): FcmTokenSource? {
+            if (push != PushSenderKind.Fcm) return null
+            val source = when (raw?.lowercase()) {
+                null -> if (onGoogleCloud) FcmTokenSource.Metadata else throw IllegalStateException(
+                    "PUSH_SENDER=fcm off Google Cloud needs FCM_ACCESS_TOKEN_SOURCE=gcloud (your gcloud login; real pushes)",
+                )
+                "metadata" -> FcmTokenSource.Metadata
+                "gcloud" -> FcmTokenSource.Gcloud
+                else -> throw IllegalStateException("FCM_ACCESS_TOKEN_SOURCE must be metadata or gcloud")
+            }
+            check(!(onCloudRun && source == FcmTokenSource.Gcloud)) { "FCM_ACCESS_TOKEN_SOURCE=gcloud is for local development only" }
+            return source
         }
 
         /**

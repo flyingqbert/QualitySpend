@@ -187,6 +187,7 @@ fun main() {
         internalAuth = cloud?.let { com.qualityspend.cloud.InternalAuth(audience = it.baseUrl, invoker = it.invoker) },
         allowedEmails = config.allowedEmails,
         pushSender = when (config.pushSender) {
+            com.qualityspend.config.PushSenderKind.Fcm -> fcmPushSender(config, googleApis, tokens)
             com.qualityspend.config.PushSenderKind.Log -> com.qualityspend.service.notify.LogPushSender()
             com.qualityspend.config.PushSenderKind.Off -> null
         },
@@ -200,6 +201,28 @@ fun main() {
         config.pushSender.name.lowercase(),
     )
     embeddedServer(Netty, port = config.port) { module(services) }.start(wait = true)
+}
+
+/**
+ * `PUSH_SENDER=fcm` (delivery.md §2.2): on Google Cloud, as the service account (the shared metadata tokens); locally,
+ * opt-in, as the developer's `gcloud` login, billed to our project.
+ */
+private fun fcmPushSender(
+    config: com.qualityspend.config.AppConfig,
+    googleApis: io.ktor.client.HttpClient?,
+    tokens: com.qualityspend.cloud.MetadataAccessTokens?,
+): com.qualityspend.service.notify.PushSender {
+    val http = googleApis ?: io.ktor.client.HttpClient(io.ktor.client.engine.cio.CIO)
+    return when (config.fcmTokenSource) {
+        com.qualityspend.config.FcmTokenSource.Gcloud -> {
+            val gcloud = com.qualityspend.cloud.GcloudAccessTokens()
+            com.qualityspend.cloud.FcmPushSender(http, config.firebaseProjectId, gcloud::get, quotaProject = config.firebaseProjectId)
+        }
+        else -> {
+            val metadata = tokens ?: com.qualityspend.cloud.MetadataAccessTokens(http)
+            com.qualityspend.cloud.FcmPushSender(http, config.firebaseProjectId, metadata::get)
+        }
+    }
 }
 
 fun Application.module(services: Services) {
