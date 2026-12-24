@@ -98,7 +98,7 @@ and request changes are additive only (new fields with defaults); anything break
 |---|---|---|
 | GET | `/health` | Server and database are up |
 | GET | `/v1/me` | Who's signed in, on which device; `role` (`owner` / `member`) and, for a member, `familyOwnerName`; `seenGuides` (walkthroughs this person has seen) |
-| PUT | `/v1/me/guides/{guide}` | Mark a walkthrough (`bills`) seen by the signed-in person. Idempotent; an unknown guide is 400 |
+| PUT | `/v1/me/guides/{guide}` | Mark a walkthrough (`bills`, `welcome`, `welcome_web`) seen by the signed-in person. Idempotent; an unknown guide is 400 |
 | DELETE | `/v1/me` | Delete account: ends every bank connection at Plaid and deletes all of the person's data. Older tokens for that sign-in then get 401 `account_deleted`; a new sign-in starts a fresh account. A family member deletes only themselves; an owner with members deletes the family's data (members get a fresh, empty account) |
 | GET | `/v1/family` | Family: the caller's `role`, the `owner`, `members` (`isYou`, `joinedAt`) and, for the owner, pending `invites`. A member reads and edits the owner's data (every route below acts on it), except the **owner-only** routes (403 `owner_only`): Plaid link/exchange, reauth-complete, unlinking, `PATCH /v1/accounts/{id}`, family invites/removal, and `reauthEnabled` in `PATCH /v1/notifications/settings` |
 | POST | `/v1/family/invites` | Owner: invite an `email` (replaces its pending invite; 409 `already_member`). Returns `code` (`ABCD-EFGH`, shown only now; only its hash is stored) and `joinUrl` (the QR). Expires in 7 days. A verified email with a pending invite may sign up even when it isn't in `ALLOWED_EMAILS` |

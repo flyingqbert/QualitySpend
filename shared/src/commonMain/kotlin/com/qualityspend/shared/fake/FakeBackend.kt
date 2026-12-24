@@ -27,7 +27,6 @@ import com.qualityspend.shared.repo.OverviewRepository
 import com.qualityspend.shared.repo.RetirementRepository
 import com.qualityspend.shared.repo.RulesRepository
 import com.qualityspend.shared.model.Retirement
-import com.qualityspend.shared.repo.SeenGuides
 import com.qualityspend.shared.repo.SessionRepository
 import com.qualityspend.shared.repo.TransactionFilter
 import com.qualityspend.shared.repo.TransactionsRepository
@@ -190,10 +189,7 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
     val bills: BillsRepository by lazy {
         billsServer.otherLabels = { labels.value }
         billsServer.onLabelMade = { l -> labels.update { (it + l).sortedBy { x -> x.name.lowercase() } } }
-        val caches = CacheCoordinator()
-        val guides = SeenGuides(caches)
-        guides.onSeen { meState.update { l -> l.copy(value = l.value?.let(guides::applyTo)) } }
-        FakeBillsRepository(this, guides, caches)
+        FakeBillsRepository(this, CacheCoordinator())
     }
     val goals: GoalsRepository = FakeGoalsRepository(this)
     val retirement: RetirementRepository = FakeRetirementRepository(this)
@@ -224,8 +220,20 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
         meState.value = Loadable(meFor(f))
     }
 
-    /** The guides `me` has seen: an empty list opens Bills' walkthrough, null (as here at first) never does. */
+    /**
+     * The guides `me` has seen: an empty list opens Bills' walkthrough and Getting started, null (as here at first)
+     * never does.
+     */
     fun setSeenGuides(guides: List<String>?) { meState.update { l -> l.copy(value = l.value?.copy(seenGuides = guides)) } }
+
+    /**
+     * Every `PUT /v1/me/guides/{guide}` that reached the "server", in order (a replay must add none). [failNext] fails
+     * one before it gets there (it stays pending, and isn't listed).
+     */
+    val guidePuts: MutableList<String> = mutableListOf()
+
+    /** This device's pending guides (design/onboarding/plan.md §1.3): written before each PUT, cleared when it lands. */
+    val pendingGuides: com.qualityspend.shared.prefs.MemoryPendingGuidesStore = com.qualityspend.shared.prefs.MemoryPendingGuidesStore()
 
     internal fun meFor(f: Family): Me {
         val you = f.members.firstOrNull { it.isYou }

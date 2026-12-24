@@ -87,7 +87,7 @@ class QualitySpendApi(
 
     // ---------- Account & devices ----------
     suspend fun me(): ApiResult<MeResponse> = get("/v1/me")
-    /** The signed-in person has seen a walkthrough ("bills"). Idempotent. */
+    /** The signed-in person has seen a walkthrough ("bills", "welcome", "welcome_web"). Idempotent; an unknown one is 400. */
     suspend fun markGuideSeen(guide: String): ApiResult<Unit> = send(HttpMethod.Put, "/v1/me/guides/${guide.p}")
     suspend fun devices(): ApiResult<List<DeviceDto>> = get("/v1/devices")
     suspend fun signOutDevice(id: String): ApiResult<Unit> = send(HttpMethod.Delete, "/v1/devices/${id.p}")

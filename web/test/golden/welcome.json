@@ -1,0 +1,1634 @@
+{
+  "guides": {
+    "bills": "bills",
+    "welcome": "welcome",
+    "welcomeWeb": "welcome_web"
+  },
+  "text": {
+    "title": "Getting started",
+    "accountsRow": "Getting started",
+    "skipToAlerts": "Skip to alerts",
+    "skip": "Skip",
+    "skipSpoken": "Skip getting started",
+    "close": "Close",
+    "closeSpoken": "Close getting started",
+    "back": "Back",
+    "next": "Next",
+    "gotIt": "Got it",
+    "turnOn": "Turn on notifications",
+    "turnOnAlerts": "Turn on alerts",
+    "openSettings": "Open settings",
+    "notNow": "Not now",
+    "done": "Done",
+    "notificationsOn": "Notifications are on. Change them in Accounts.",
+    "notificationsOff": "Notifications are off. Turn them on in Accounts."
+  },
+  "pages": [
+    {
+      "platform": "phone",
+      "role": "owner",
+      "canManageBanks": true,
+      "canJoinFamily": false,
+      "ownerName": null,
+      "pages": [
+        {
+          "kind": "Bank",
+          "title": "Link your bank once",
+          "text": "Connect your card through Plaid. Purchases come in by themselves, on every device.",
+          "helper": null
+        },
+        {
+          "kind": "Review",
+          "title": "Review in three taps",
+          "text": "Open a purchase, tap its category, then Mark reviewed. The next one opens by itself.",
+          "helper": "A suggestion confirms in one tap."
+        },
+        {
+          "kind": "Rules",
+          "title": "Rules do the rest",
+          "text": "Write a rule once, like Hy-Vee is Groceries. Purchases that match are filed for you and skip review.",
+          "helper": null
+        },
+        {
+          "kind": "BudgetsAndBills",
+          "title": "Budgets and bills",
+          "text": "Set a monthly budget for each category and see what's left as you spend. Bills shows what you owe this month and what's left after.",
+          "helper": null
+        },
+        {
+          "kind": "Alerts",
+          "title": "Get alerts",
+          "text": "QualitySpend can tell you when a category goes over budget, a charge is coming up, or a bank needs you to sign in again.",
+          "helper": "Change them any time in Accounts › Notifications."
+        }
+      ]
+    },
+    {
+      "platform": "phone",
+      "role": "owner who may join",
+      "canManageBanks": true,
+      "canJoinFamily": true,
+      "ownerName": null,
+      "pages": [
+        {
+          "kind": "Bank",
+          "title": "Link your bank once",
+          "text": "Connect your card through Plaid. Purchases come in by themselves, on every device.",
+          "helper": "Joining someone's family? Tap Have an invite code? on Overview."
+        },
+        {
+          "kind": "Review",
+          "title": "Review in three taps",
+          "text": "Open a purchase, tap its category, then Mark reviewed. The next one opens by itself.",
+          "helper": "A suggestion confirms in one tap."
+        },
+        {
+          "kind": "Rules",
+          "title": "Rules do the rest",
+          "text": "Write a rule once, like Hy-Vee is Groceries. Purchases that match are filed for you and skip review.",
+          "helper": null
+        },
+        {
+          "kind": "BudgetsAndBills",
+          "title": "Budgets and bills",
+          "text": "Set a monthly budget for each category and see what's left as you spend. Bills shows what you owe this month and what's left after.",
+          "helper": null
+        },
+        {
+          "kind": "Alerts",
+          "title": "Get alerts",
+          "text": "QualitySpend can tell you when a category goes over budget, a charge is coming up, or a bank needs you to sign in again.",
+          "helper": "Change them any time in Accounts › Notifications."
+        }
+      ]
+    },
+    {
+      "platform": "phone",
+      "role": "member",
+      "canManageBanks": false,
+      "canJoinFamily": false,
+      "ownerName": "Matt",
+      "pages": [
+        {
+          "kind": "Bank",
+          "title": "Matt links the banks",
+          "text": "Purchases from the family's banks come in by themselves, on every device. You review and budget them together.",
+          "helper": null
+        },
+        {
+          "kind": "Review",
+          "title": "Review in three taps",
+          "text": "Open a purchase, tap its category, then Mark reviewed. The next one opens by itself.",
+          "helper": "A suggestion confirms in one tap."
+        },
+        {
+          "kind": "Rules",
+          "title": "Rules do the rest",
+          "text": "Write a rule once, like Hy-Vee is Groceries. Purchases that match are filed for you and skip review.",
+          "helper": null
+        },
+        {
+          "kind": "BudgetsAndBills",
+          "title": "Budgets and bills",
+          "text": "Set a monthly budget for each category and see what's left as you spend. Bills shows what you owe this month and what's left after.",
+          "helper": null
+        },
+        {
+          "kind": "Alerts",
+          "title": "Get alerts",
+          "text": "QualitySpend can tell you when a category goes over budget or a charge is coming up.",
+          "helper": "Change them any time in Accounts › Notifications."
+        }
+      ]
+    },
+    {
+      "platform": "web",
+      "role": "owner",
+      "canManageBanks": true,
+      "canJoinFamily": false,
+      "ownerName": null,
+      "pages": [
+        {
+          "kind": "Bank",
+          "title": "Link your bank once",
+          "text": "Connect your card through Plaid. Purchases come in by themselves, on every device.",
+          "helper": null
+        },
+        {
+          "kind": "Review",
+          "title": "Review in three taps",
+          "text": "Open a purchase, tap its category, then Mark reviewed. The next one opens by itself.",
+          "helper": "A suggestion confirms in one tap."
+        },
+        {
+          "kind": "Rules",
+          "title": "Rules do the rest",
+          "text": "Write a rule once, like Hy-Vee is Groceries. Purchases that match are filed for you and skip review.",
+          "helper": null
+        },
+        {
+          "kind": "BudgetsAndBills",
+          "title": "Budgets and bills",
+          "text": "Set a monthly budget for each category and see what's left as you spend. Bills shows what you owe this month and what's left after.",
+          "helper": "Alerts come through the phone app."
+        }
+      ]
+    },
+    {
+      "platform": "web",
+      "role": "owner who may join",
+      "canManageBanks": true,
+      "canJoinFamily": true,
+      "ownerName": null,
+      "pages": [
+        {
+          "kind": "Bank",
+          "title": "Link your bank once",
+          "text": "Connect your card through Plaid. Purchases come in by themselves, on every device.",
+          "helper": "Joining someone's family? Tap Have an invite code? on Overview."
+        },
+        {
+          "kind": "Review",
+          "title": "Review in three taps",
+          "text": "Open a purchase, tap its category, then Mark reviewed. The next one opens by itself.",
+          "helper": "A suggestion confirms in one tap."
+        },
+        {
+          "kind": "Rules",
+          "title": "Rules do the rest",
+          "text": "Write a rule once, like Hy-Vee is Groceries. Purchases that match are filed for you and skip review.",
+          "helper": null
+        },
+        {
+          "kind": "BudgetsAndBills",
+          "title": "Budgets and bills",
+          "text": "Set a monthly budget for each category and see what's left as you spend. Bills shows what you owe this month and what's left after.",
+          "helper": "Alerts come through the phone app."
+        }
+      ]
+    },
+    {
+      "platform": "web",
+      "role": "member",
+      "canManageBanks": false,
+      "canJoinFamily": false,
+      "ownerName": "Matt",
+      "pages": [
+        {
+          "kind": "Bank",
+          "title": "Matt links the banks",
+          "text": "Purchases from the family's banks come in by themselves, on every device. You review and budget them together.",
+          "helper": null
+        },
+        {
+          "kind": "Review",
+          "title": "Review in three taps",
+          "text": "Open a purchase, tap its category, then Mark reviewed. The next one opens by itself.",
+          "helper": "A suggestion confirms in one tap."
+        },
+        {
+          "kind": "Rules",
+          "title": "Rules do the rest",
+          "text": "Write a rule once, like Hy-Vee is Groceries. Purchases that match are filed for you and skip review.",
+          "helper": null
+        },
+        {
+          "kind": "BudgetsAndBills",
+          "title": "Budgets and bills",
+          "text": "Set a monthly budget for each category and see what's left as you spend. Bills shows what you owe this month and what's left after.",
+          "helper": "Alerts come through the phone app."
+        }
+      ]
+    },
+    {
+      "platform": "phone",
+      "role": "member, no owner name",
+      "canManageBanks": false,
+      "canJoinFamily": false,
+      "ownerName": null,
+      "pages": [
+        {
+          "kind": "Bank",
+          "title": "The family owner links the banks",
+          "text": "Purchases from the family's banks come in by themselves, on every device. You review and budget them together.",
+          "helper": null
+        },
+        {
+          "kind": "Review",
+          "title": "Review in three taps",
+          "text": "Open a purchase, tap its category, then Mark reviewed. The next one opens by itself.",
+          "helper": "A suggestion confirms in one tap."
+        },
+        {
+          "kind": "Rules",
+          "title": "Rules do the rest",
+          "text": "Write a rule once, like Hy-Vee is Groceries. Purchases that match are filed for you and skip review.",
+          "helper": null
+        },
+        {
+          "kind": "BudgetsAndBills",
+          "title": "Budgets and bills",
+          "text": "Set a monthly budget for each category and see what's left as you spend. Bills shows what you owe this month and what's left after.",
+          "helper": null
+        },
+        {
+          "kind": "Alerts",
+          "title": "Get alerts",
+          "text": "QualitySpend can tell you when a category goes over budget or a charge is coming up.",
+          "helper": "Change them any time in Accounts › Notifications."
+        }
+      ]
+    }
+  ],
+  "finish": [
+    {
+      "platform": "phone",
+      "permission": null,
+      "finish": {
+        "note": null,
+        "primary": "Turn on notifications",
+        "action": "RequestPermission",
+        "secondary": "Not now"
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "Granted",
+      "finish": {
+        "note": "Notifications are already on.",
+        "primary": "Done",
+        "action": "Close",
+        "secondary": null
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "NotAsked",
+      "finish": {
+        "note": null,
+        "primary": "Turn on notifications",
+        "action": "RequestPermission",
+        "secondary": "Not now"
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "CanAskAgain",
+      "finish": {
+        "note": null,
+        "primary": "Turn on notifications",
+        "action": "RequestPermission",
+        "secondary": "Not now"
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "Blocked",
+      "finish": {
+        "note": "Notifications are off for QualitySpend in this phone's settings.",
+        "primary": "Open settings",
+        "action": "OpenSettings",
+        "secondary": "Not now"
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "Quiet",
+      "finish": {
+        "note": "Alerts arrive quietly right now.",
+        "primary": "Turn on alerts",
+        "action": "RequestPermission",
+        "secondary": "Not now"
+      }
+    },
+    {
+      "platform": "web",
+      "permission": null,
+      "finish": {
+        "note": null,
+        "primary": "Got it",
+        "action": "Close",
+        "secondary": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": "Granted",
+      "finish": {
+        "note": null,
+        "primary": "Got it",
+        "action": "Close",
+        "secondary": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": "NotAsked",
+      "finish": {
+        "note": null,
+        "primary": "Got it",
+        "action": "Close",
+        "secondary": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": "CanAskAgain",
+      "finish": {
+        "note": null,
+        "primary": "Got it",
+        "action": "Close",
+        "secondary": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": "Blocked",
+      "finish": {
+        "note": null,
+        "primary": "Got it",
+        "action": "Close",
+        "secondary": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": "Quiet",
+      "finish": {
+        "note": null,
+        "primary": "Got it",
+        "action": "Close",
+        "secondary": null
+      }
+    }
+  ],
+  "skip": [
+    {
+      "platform": "phone",
+      "permission": null,
+      "page": 0,
+      "skip": {
+        "label": "Skip to alerts",
+        "spokenLabel": "Skip to alerts",
+        "jumpToPage": 4
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": null,
+      "page": 1,
+      "skip": {
+        "label": "Skip to alerts",
+        "spokenLabel": "Skip to alerts",
+        "jumpToPage": 4
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": null,
+      "page": 2,
+      "skip": {
+        "label": "Skip to alerts",
+        "spokenLabel": "Skip to alerts",
+        "jumpToPage": 4
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": null,
+      "page": 3,
+      "skip": {
+        "label": "Skip to alerts",
+        "spokenLabel": "Skip to alerts",
+        "jumpToPage": 4
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": null,
+      "page": 4,
+      "skip": null
+    },
+    {
+      "platform": "phone",
+      "permission": "Granted",
+      "page": 0,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "Granted",
+      "page": 1,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "Granted",
+      "page": 2,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "Granted",
+      "page": 3,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "Granted",
+      "page": 4,
+      "skip": null
+    },
+    {
+      "platform": "phone",
+      "permission": "NotAsked",
+      "page": 0,
+      "skip": {
+        "label": "Skip to alerts",
+        "spokenLabel": "Skip to alerts",
+        "jumpToPage": 4
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "NotAsked",
+      "page": 1,
+      "skip": {
+        "label": "Skip to alerts",
+        "spokenLabel": "Skip to alerts",
+        "jumpToPage": 4
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "NotAsked",
+      "page": 2,
+      "skip": {
+        "label": "Skip to alerts",
+        "spokenLabel": "Skip to alerts",
+        "jumpToPage": 4
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "NotAsked",
+      "page": 3,
+      "skip": {
+        "label": "Skip to alerts",
+        "spokenLabel": "Skip to alerts",
+        "jumpToPage": 4
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "NotAsked",
+      "page": 4,
+      "skip": null
+    },
+    {
+      "platform": "phone",
+      "permission": "CanAskAgain",
+      "page": 0,
+      "skip": {
+        "label": "Skip to alerts",
+        "spokenLabel": "Skip to alerts",
+        "jumpToPage": 4
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "CanAskAgain",
+      "page": 1,
+      "skip": {
+        "label": "Skip to alerts",
+        "spokenLabel": "Skip to alerts",
+        "jumpToPage": 4
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "CanAskAgain",
+      "page": 2,
+      "skip": {
+        "label": "Skip to alerts",
+        "spokenLabel": "Skip to alerts",
+        "jumpToPage": 4
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "CanAskAgain",
+      "page": 3,
+      "skip": {
+        "label": "Skip to alerts",
+        "spokenLabel": "Skip to alerts",
+        "jumpToPage": 4
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "CanAskAgain",
+      "page": 4,
+      "skip": null
+    },
+    {
+      "platform": "phone",
+      "permission": "Blocked",
+      "page": 0,
+      "skip": {
+        "label": "Skip to alerts",
+        "spokenLabel": "Skip to alerts",
+        "jumpToPage": 4
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "Blocked",
+      "page": 1,
+      "skip": {
+        "label": "Skip to alerts",
+        "spokenLabel": "Skip to alerts",
+        "jumpToPage": 4
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "Blocked",
+      "page": 2,
+      "skip": {
+        "label": "Skip to alerts",
+        "spokenLabel": "Skip to alerts",
+        "jumpToPage": 4
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "Blocked",
+      "page": 3,
+      "skip": {
+        "label": "Skip to alerts",
+        "spokenLabel": "Skip to alerts",
+        "jumpToPage": 4
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "Blocked",
+      "page": 4,
+      "skip": null
+    },
+    {
+      "platform": "phone",
+      "permission": "Quiet",
+      "page": 0,
+      "skip": {
+        "label": "Skip to alerts",
+        "spokenLabel": "Skip to alerts",
+        "jumpToPage": 4
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "Quiet",
+      "page": 1,
+      "skip": {
+        "label": "Skip to alerts",
+        "spokenLabel": "Skip to alerts",
+        "jumpToPage": 4
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "Quiet",
+      "page": 2,
+      "skip": {
+        "label": "Skip to alerts",
+        "spokenLabel": "Skip to alerts",
+        "jumpToPage": 4
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "Quiet",
+      "page": 3,
+      "skip": {
+        "label": "Skip to alerts",
+        "spokenLabel": "Skip to alerts",
+        "jumpToPage": 4
+      }
+    },
+    {
+      "platform": "phone",
+      "permission": "Quiet",
+      "page": 4,
+      "skip": null
+    },
+    {
+      "platform": "web",
+      "permission": null,
+      "page": 0,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": null,
+      "page": 1,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": null,
+      "page": 2,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": null,
+      "page": 3,
+      "skip": null
+    },
+    {
+      "platform": "web",
+      "permission": "Granted",
+      "page": 0,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": "Granted",
+      "page": 1,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": "Granted",
+      "page": 2,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": "Granted",
+      "page": 3,
+      "skip": null
+    },
+    {
+      "platform": "web",
+      "permission": "NotAsked",
+      "page": 0,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": "NotAsked",
+      "page": 1,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": "NotAsked",
+      "page": 2,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": "NotAsked",
+      "page": 3,
+      "skip": null
+    },
+    {
+      "platform": "web",
+      "permission": "CanAskAgain",
+      "page": 0,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": "CanAskAgain",
+      "page": 1,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": "CanAskAgain",
+      "page": 2,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": "CanAskAgain",
+      "page": 3,
+      "skip": null
+    },
+    {
+      "platform": "web",
+      "permission": "Blocked",
+      "page": 0,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": "Blocked",
+      "page": 1,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": "Blocked",
+      "page": 2,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": "Blocked",
+      "page": 3,
+      "skip": null
+    },
+    {
+      "platform": "web",
+      "permission": "Quiet",
+      "page": 0,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": "Quiet",
+      "page": 1,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": "Quiet",
+      "page": 2,
+      "skip": {
+        "label": "Skip",
+        "spokenLabel": "Skip getting started",
+        "jumpToPage": null
+      }
+    },
+    {
+      "platform": "web",
+      "permission": "Quiet",
+      "page": 3,
+      "skip": null
+    }
+  ],
+  "due": [
+    {
+      "platform": "phone",
+      "seenGuides": null,
+      "pending": [],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": null,
+      "pending": [],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": null,
+      "pending": [
+        "welcome"
+      ],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": null,
+      "pending": [
+        "welcome"
+      ],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": null,
+      "pending": [
+        "welcome_web"
+      ],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": null,
+      "pending": [
+        "welcome_web"
+      ],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [],
+      "pending": [],
+      "shellBusy": false,
+      "due": true
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [],
+      "pending": [],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [],
+      "pending": [
+        "welcome"
+      ],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [],
+      "pending": [
+        "welcome"
+      ],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [],
+      "pending": [
+        "welcome_web"
+      ],
+      "shellBusy": false,
+      "due": true
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [],
+      "pending": [
+        "welcome_web"
+      ],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [
+        "bills",
+        "something_new"
+      ],
+      "pending": [],
+      "shellBusy": false,
+      "due": true
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [
+        "bills",
+        "something_new"
+      ],
+      "pending": [],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [
+        "bills",
+        "something_new"
+      ],
+      "pending": [
+        "welcome"
+      ],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [
+        "bills",
+        "something_new"
+      ],
+      "pending": [
+        "welcome"
+      ],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [
+        "bills",
+        "something_new"
+      ],
+      "pending": [
+        "welcome_web"
+      ],
+      "shellBusy": false,
+      "due": true
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [
+        "bills",
+        "something_new"
+      ],
+      "pending": [
+        "welcome_web"
+      ],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [
+        "welcome"
+      ],
+      "pending": [],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [
+        "welcome"
+      ],
+      "pending": [],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [
+        "welcome"
+      ],
+      "pending": [
+        "welcome"
+      ],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [
+        "welcome"
+      ],
+      "pending": [
+        "welcome"
+      ],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [
+        "welcome"
+      ],
+      "pending": [
+        "welcome_web"
+      ],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [
+        "welcome"
+      ],
+      "pending": [
+        "welcome_web"
+      ],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [
+        "welcome_web"
+      ],
+      "pending": [],
+      "shellBusy": false,
+      "due": true
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [
+        "welcome_web"
+      ],
+      "pending": [],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [
+        "welcome_web"
+      ],
+      "pending": [
+        "welcome"
+      ],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [
+        "welcome_web"
+      ],
+      "pending": [
+        "welcome"
+      ],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [
+        "welcome_web"
+      ],
+      "pending": [
+        "welcome_web"
+      ],
+      "shellBusy": false,
+      "due": true
+    },
+    {
+      "platform": "phone",
+      "seenGuides": [
+        "welcome_web"
+      ],
+      "pending": [
+        "welcome_web"
+      ],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": null,
+      "pending": [],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": null,
+      "pending": [],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": null,
+      "pending": [
+        "welcome"
+      ],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": null,
+      "pending": [
+        "welcome"
+      ],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": null,
+      "pending": [
+        "welcome_web"
+      ],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": null,
+      "pending": [
+        "welcome_web"
+      ],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [],
+      "pending": [],
+      "shellBusy": false,
+      "due": true
+    },
+    {
+      "platform": "web",
+      "seenGuides": [],
+      "pending": [],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [],
+      "pending": [
+        "welcome"
+      ],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [],
+      "pending": [
+        "welcome"
+      ],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [],
+      "pending": [
+        "welcome_web"
+      ],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [],
+      "pending": [
+        "welcome_web"
+      ],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [
+        "bills",
+        "something_new"
+      ],
+      "pending": [],
+      "shellBusy": false,
+      "due": true
+    },
+    {
+      "platform": "web",
+      "seenGuides": [
+        "bills",
+        "something_new"
+      ],
+      "pending": [],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [
+        "bills",
+        "something_new"
+      ],
+      "pending": [
+        "welcome"
+      ],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [
+        "bills",
+        "something_new"
+      ],
+      "pending": [
+        "welcome"
+      ],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [
+        "bills",
+        "something_new"
+      ],
+      "pending": [
+        "welcome_web"
+      ],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [
+        "bills",
+        "something_new"
+      ],
+      "pending": [
+        "welcome_web"
+      ],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [
+        "welcome"
+      ],
+      "pending": [],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [
+        "welcome"
+      ],
+      "pending": [],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [
+        "welcome"
+      ],
+      "pending": [
+        "welcome"
+      ],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [
+        "welcome"
+      ],
+      "pending": [
+        "welcome"
+      ],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [
+        "welcome"
+      ],
+      "pending": [
+        "welcome_web"
+      ],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [
+        "welcome"
+      ],
+      "pending": [
+        "welcome_web"
+      ],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [
+        "welcome_web"
+      ],
+      "pending": [],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [
+        "welcome_web"
+      ],
+      "pending": [],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [
+        "welcome_web"
+      ],
+      "pending": [
+        "welcome"
+      ],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [
+        "welcome_web"
+      ],
+      "pending": [
+        "welcome"
+      ],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [
+        "welcome_web"
+      ],
+      "pending": [
+        "welcome_web"
+      ],
+      "shellBusy": false,
+      "due": false
+    },
+    {
+      "platform": "web",
+      "seenGuides": [
+        "welcome_web"
+      ],
+      "pending": [
+        "welcome_web"
+      ],
+      "shellBusy": true,
+      "due": false
+    },
+    {
+      "platform": "phone",
+      "meLoaded": false,
+      "due": false
+    }
+  ],
+  "shell": {
+    "order": [
+      "NotificationRoute",
+      "Reauth",
+      "JoinFamily",
+      "Welcome",
+      "BillsGuide"
+    ],
+    "welcomeBlocked": [
+      {
+        "case": "nothing else",
+        "busy": [],
+        "thisRun": [],
+        "blocked": false
+      },
+      {
+        "case": "join waiting",
+        "busy": [
+          "JoinFamily"
+        ],
+        "thisRun": [],
+        "blocked": true
+      },
+      {
+        "case": "bills guide waiting",
+        "busy": [
+          "BillsGuide"
+        ],
+        "thisRun": [],
+        "blocked": false
+      },
+      {
+        "case": "run started from a notification",
+        "busy": [],
+        "thisRun": [
+          "NotificationRoute"
+        ],
+        "blocked": true
+      },
+      {
+        "case": "run went through re-auth",
+        "busy": [],
+        "thisRun": [
+          "Reauth"
+        ],
+        "blocked": true
+      }
+    ]
+  },
+  "devOptions": {
+    "taps": 7,
+    "maxGapMillis": 2000,
+    "countdownFrom": 4,
+    "title": "Developer options",
+    "walkthroughs": "Walkthroughs",
+    "showWelcome": "Show Getting started",
+    "showBillsGuide": "Show How to use Bills",
+    "walkthroughsHelper": "Opens them as a new person sees them. Doesn't change what you've seen.",
+    "debugBuild": "Debug build",
+    "showSwitch": "Show developer options",
+    "turnedOn": "Developer options are on.",
+    "alreadyOn": "Developer options are already on.",
+    "tapRun": [
+      {
+        "at": 0,
+        "count": 1,
+        "snackbar": null,
+        "turnOn": false
+      },
+      {
+        "at": 2000,
+        "count": 2,
+        "snackbar": null,
+        "turnOn": false
+      },
+      {
+        "at": 4000,
+        "count": 3,
+        "snackbar": null,
+        "turnOn": false
+      },
+      {
+        "at": 6000,
+        "count": 4,
+        "snackbar": "3 more taps",
+        "turnOn": false
+      },
+      {
+        "at": 8000,
+        "count": 5,
+        "snackbar": "2 more taps",
+        "turnOn": false
+      },
+      {
+        "at": 10000,
+        "count": 6,
+        "snackbar": "1 more tap",
+        "turnOn": false
+      },
+      {
+        "at": 12100,
+        "count": 1,
+        "snackbar": null,
+        "turnOn": false
+      },
+      {
+        "at": 12600,
+        "count": 2,
+        "snackbar": null,
+        "turnOn": false
+      },
+      {
+        "at": 13100,
+        "count": 3,
+        "snackbar": null,
+        "turnOn": false
+      },
+      {
+        "at": 13600,
+        "count": 4,
+        "snackbar": "3 more taps",
+        "turnOn": false
+      },
+      {
+        "at": 14100,
+        "count": 5,
+        "snackbar": "2 more taps",
+        "turnOn": false
+      },
+      {
+        "at": 14600,
+        "count": 6,
+        "snackbar": "1 more tap",
+        "turnOn": false
+      },
+      {
+        "at": 15100,
+        "count": 0,
+        "snackbar": "Developer options are on.",
+        "turnOn": true
+      }
+    ],
+    "tapWhenOn": "Developer options are already on."
+  }
+}

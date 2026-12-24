@@ -416,7 +416,7 @@ class BillsViewModelTest : VmTest() {
 
         vm.onAction(BillsAction.CloseGuide)
         assertFalse(vm.ui.guideDue)
-        assertEquals(1, server.sent("PUT /v1/me/guides/bills").size)
+        assertEquals(listOf(Me.GUIDE_BILLS), backend.guidePuts)
         vm.setMonth(YearMonth(2026, 12))
         assertFalse(vm.ui.guideDue)
         // From the hint: nothing to save.
@@ -425,7 +425,7 @@ class BillsViewModelTest : VmTest() {
         assertEquals(BillsOver.Guide, vm.ui.over)
         vm.onAction(BillsAction.CloseGuide)
         assertNull(vm.ui.over)
-        assertEquals(1, server.sent("PUT /v1/me/guides/bills").size)
+        assertEquals(listOf(Me.GUIDE_BILLS), backend.guidePuts)
     }
 
     @Test fun `no walkthrough when it's been seen, from an older server, or over another sheet`() = runVm {
@@ -442,7 +442,7 @@ class BillsViewModelTest : VmTest() {
         assertTrue(vm.ui.guideDue)
     }
 
-    @Test fun `a walkthrough that couldn't be saved stays closed and is sent again with the next load`() = runVm {
+    @Test fun `a walkthrough that couldn't be saved stays closed and is sent again after the next me load`() = runVm {
         val server = FakeBillsServer()
         val vm = vm(server); collect(vm.state)
         backend.setSeenGuides(emptyList())
@@ -451,9 +451,15 @@ class BillsViewModelTest : VmTest() {
         vm.onAction(BillsAction.CloseGuide)
         assertFalse(vm.ui.guideDue)
         assertNull(vm.ui.message)
-        assertTrue(server.sent("PUT /v1/me/guides/bills").isEmpty())
+        assertTrue(backend.guidePuts.isEmpty())
+        assertEquals(setOf(Me.GUIDE_BILLS), backend.pendingGuides.all.value.values.single())
+        // design/onboarding/plan.md §7.1: kept pending and sent again once `me` loads (no longer on a month load).
         vm.setMonth(YearMonth(2026, 12))
-        assertEquals(1, server.sent("PUT /v1/me/guides/bills").size)
+        assertTrue(backend.guidePuts.isEmpty())
+        backend.session.refreshMe()
+        assertEquals(listOf(Me.GUIDE_BILLS), backend.guidePuts)
+        assertTrue(backend.pendingGuides.all.value.isEmpty())
+        assertFalse(vm.ui.guideDue)
     }
 
     // ---------- Failures and month changes

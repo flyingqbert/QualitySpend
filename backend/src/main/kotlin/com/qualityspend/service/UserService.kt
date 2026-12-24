@@ -279,8 +279,11 @@ class UserService(
     private val log = org.slf4j.LoggerFactory.getLogger(UserService::class.java)
 
     companion object {
-        /** The walkthroughs a person can have seen (the column is text, so adding one needs no migration). */
-        val GUIDES = listOf("bills")
+        /**
+         * The walkthroughs a person can have seen (the column is text, so adding one needs no migration): Bills' "How to
+         * use Bills", and "Getting started" on the phones (`welcome`) and the web (`welcome_web`; design/onboarding/plan.md).
+         */
+        val GUIDES = listOf("bills", "welcome", "welcome_web")
 
         private const val PUSH_TOKEN_ATTEMPTS = 2
         private const val UNIQUE_VIOLATION = "23505"

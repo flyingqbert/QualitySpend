@@ -17,7 +17,6 @@ import com.qualityspend.shared.repo.BillsApi
 import com.qualityspend.shared.repo.BillsRepository
 import com.qualityspend.shared.repo.BillsRepositoryImpl
 import com.qualityspend.shared.repo.CacheCoordinator
-import com.qualityspend.shared.repo.SeenGuides
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -143,9 +142,10 @@ class FakeBillsRepository private constructor(private val real: BillsRepository)
         clock: AppClock = FakeAppClock(Instant.parse("2026-11-28T21:00:00Z"), LocalDate(2026, 11, 28)),
     ) : this(BillsRepositoryImpl(FakeBillsApi(server, clock, failNext), CacheCoordinator(), CoroutineScope(Dispatchers.Unconfined)))
 
-    internal constructor(backend: FakeBackend, guides: SeenGuides, coordinator: CacheCoordinator) : this(
+    internal constructor(backend: FakeBackend, coordinator: CacheCoordinator) : this(
         BillsRepositoryImpl(
-            FakeBillsApi(backend.billsServer, backend.clock, backend::takeFailure), coordinator, CoroutineScope(Dispatchers.Unconfined), backend.labelsRepo, guides,
+            FakeBillsApi(backend.billsServer, backend.clock, backend::takeFailure), coordinator, CoroutineScope(Dispatchers.Unconfined), backend.labelsRepo,
+            backend.session,
         ),
     )
 }

@@ -67,6 +67,14 @@ import kotlin.test.fail
 class DtoGoldenJsonTest {
 
     @Test fun transaction() = golden("transaction", transaction)
+    /** `GET /v1/me` with every guide the server knows (Bills, Getting started on the phones and on the web). */
+    @Test fun me() = golden(
+        "me",
+        com.qualityspend.shared.api.MeResponse(
+            "user-matt", "matt@example.com", "Matt", "device-pixel", "owner", null,
+            seenGuides = listOf("bills", "welcome", "welcome_web"),
+        ),
+    )
 
     /** An older server (or fixture) without the bank-logo fields still parses: both default to null (generic icon). */
     @Test fun connectionWithoutLogoFields() {

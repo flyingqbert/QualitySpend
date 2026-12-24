@@ -71,7 +71,11 @@ data class NotificationPermission(val status: PermissionStatus, val blockedChann
 
         val Granted = NotificationPermission(PermissionStatus.Granted)
 
-        /** The permission state machine (settings.md §3.2, test table rows 1–16). */
+        /**
+         * The permission state machine (settings.md §3.2, test table rows 1–16; design/onboarding/plan.md §2.2.1, which
+         * Getting started's last page reads). Android's Blocked comes from the platform signal (no rationale after a
+         * request), not from `requestedOnce` alone; below Android 13 there's no prompt (Granted, or Blocked when off).
+         */
         fun from(inputs: PermissionInputs): NotificationPermission = when (inputs) {
             is PermissionInputs.Android -> with(inputs) {
                 when {

@@ -33,7 +33,7 @@ data class MeResponse(
     val role: String = "owner",
     /** A member's family owner (display name, else email); null for an owner. */
     val familyOwnerName: String? = null,
-    /** The guides ("bills") this person has seen. Null from an older server: don't show any by itself. */
+    /** The guides ("bills", "welcome", "welcome_web") this person has seen. Null from an older server: don't show any by itself. */
     val seenGuides: List<String>? = null,
 )
 

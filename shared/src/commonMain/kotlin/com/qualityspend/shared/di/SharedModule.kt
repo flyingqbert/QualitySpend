@@ -35,6 +35,8 @@ import com.qualityspend.shared.repo.ClockDateTicker
 import com.qualityspend.shared.repo.LocalDateTicker
 import com.qualityspend.shared.repo.UpcomingRepository
 import com.qualityspend.shared.repo.UpcomingRepositoryImpl
+import com.qualityspend.shared.prefs.MemoryPendingGuidesStore
+import com.qualityspend.shared.prefs.PendingGuidesStore
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,7 +76,10 @@ fun sharedModule(engine: (() -> HttpClientEngine)? = null): Module = module {
         QualitySpendApi((engine ?: ::platformHttpEngine)(), get(), get(), get(), onSignedOut = events::signedOut)
     }
     single { SeenGuides(get()) }
-    single<SessionRepository> { SessionRepositoryImpl(get(), get(), get(), get()) }
+    // The platform's PendingGuidesStore (AppPreferences / UserDefaults) once it provides one; in memory until then.
+    single<SessionRepository> {
+        SessionRepositoryImpl(get(), get(), get(), get(), getOrNull<PendingGuidesStore>() ?: MemoryPendingGuidesStore(), get(SharedScope))
+    }
     single<ConnectionsRepository> { ConnectionsRepositoryImpl(get(), get(), get(), get(SharedScope)) }
     single<TransactionsRepository> { TransactionsRepositoryImpl(get(), get(), get(), get(SharedScope)) }
     single<CategoriesRepository> { CategoriesRepositoryImpl(get(), get(), get(), get(SharedScope)) }
@@ -83,7 +88,7 @@ fun sharedModule(engine: (() -> HttpClientEngine)? = null): Module = module {
     single<BudgetsRepository> { BudgetsRepositoryImpl(get(), get(), get(SharedScope)) }
     single<OverviewRepository> { OverviewRepositoryImpl(get(), get(), get(), get(SharedScope)) }
     single<GoalsRepository> { GoalsRepositoryImpl(get(), get(), get(), get()) }
-    single<BillsRepository> { BillsRepositoryImpl(ServerBillsApi(get(), get()), get(), get(SharedScope), get(), get()) }
+    single<BillsRepository> { BillsRepositoryImpl(ServerBillsApi(get(), get()), get(), get(SharedScope), get(), session = get()) }
     single<RetirementRepository> { RetirementRepositoryImpl(get(), get(), get()) }
     single<FamilyRepository> { FamilyRepositoryImpl(get(), get(), get()) }
     single<LocalDateTicker> { ClockDateTicker(get()) }

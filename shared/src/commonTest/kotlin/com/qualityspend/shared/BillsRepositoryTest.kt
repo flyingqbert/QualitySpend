@@ -22,6 +22,7 @@ import com.qualityspend.shared.repo.BillsRepositoryImpl
 import com.qualityspend.shared.repo.CacheCoordinator
 import com.qualityspend.shared.repo.LabelsRepositoryImpl
 import com.qualityspend.shared.repo.SeenGuides
+import com.qualityspend.shared.prefs.MemoryPendingGuidesStore
 import com.qualityspend.shared.repo.ServerBillsApi
 import com.qualityspend.shared.repo.SessionEvents
 import com.qualityspend.shared.repo.SessionRepositoryImpl
@@ -68,10 +69,11 @@ class BillsRepositoryTest {
         val server = FakeServer()
         val coordinator = CacheCoordinator()
         val guides = SeenGuides(coordinator)
+        val pending = MemoryPendingGuidesStore()
         private val api = testApi(server)
         val labels = LabelsRepositoryImpl(api, coordinator)
-        val session = SessionRepositoryImpl(api, coordinator, SessionEvents(), guides)
-        val repo = BillsRepositoryImpl(ServerBillsApi(api, Clock), coordinator, scope, labels, guides)
+        val session = SessionRepositoryImpl(api, coordinator, SessionEvents(), guides, pending)
+        val repo = BillsRepositoryImpl(ServerBillsApi(api, Clock), coordinator, scope, labels, session)
 
         fun serve(m: YearMonth, cards: List<BillCardDto> = listOf(phone, rent), suggestions: List<BillSuggestionDto> = listOf(gas, tv)) =
             BillMonthDto(m.toString(), cards, suggestions = suggestions).also { dto -> server.on("GET /v1/bills/$m") { ok(json(dto)) } }
@@ -628,6 +630,8 @@ class BillsRepositoryTest {
 
     @Test fun `a walkthrough save that fails after a sign-out isn't sent for the next person`() = test { scope ->
         serve(dec)
+        server.on("GET /v1/me") { ok(json(MeResponse("u", null, null, "d", seenGuides = emptyList()))) }
+        session.refreshMe()
         val gate = CompletableDeferred<Unit>()
         server.on("PUT /v1/me/guides/bills") { gate.await(); error(HttpStatusCode.InternalServerError, "oops") }
         val seen = scope.async(start = CoroutineStart.UNDISPATCHED) { repo.markWalkthroughSeen() }
@@ -635,22 +639,38 @@ class BillsRepositoryTest {
         coordinator.clearAll()
         gate.complete(Unit)
         assertIs<ApiResult.Err>(seen.await())
-        repo.refresh(dec)
+        // Someone else signs in on this device: u's pending guide isn't theirs to send.
+        server.on("GET /v1/me") { ok(json(MeResponse("v", null, null, "d", seenGuides = emptyList()))) }
+        session.refreshMe()
+        assertEquals(emptyList(), session.me.value.value!!.seenGuides)
         settle { count("PUT /v1/me/guides/bills") == 1 }
+        // u comes back: sent again, and cleared once it lands.
+        server.on("PUT /v1/me/guides/bills") { ok("", HttpStatusCode.NoContent) }
+        coordinator.clearAll()
+        server.on("GET /v1/me") { ok(json(MeResponse("u", null, null, "d", seenGuides = emptyList()))) }
+        session.refreshMe()
+        assertEquals(2, count("PUT /v1/me/guides/bills"))
+        assertEquals(emptyMap(), pending.all.value)
     }
 
-    @Test fun `the walkthrough is seen at once and a failed save is sent once more on the next load`() = test { _ ->
+    @Test fun `the walkthrough is seen at once and a failed save is sent again after the next me load`() = test { _ ->
         serve(dec)
         server.on("GET /v1/me") { ok(json(MeResponse("u", null, null, "d", seenGuides = emptyList()))) }
         session.refreshMe()
         server.on("PUT /v1/me/guides/bills") { error(HttpStatusCode.InternalServerError, "oops") }
         assertIs<ApiResult.Err>(repo.markWalkthroughSeen())
         assertEquals(listOf("bills"), session.me.value.value!!.seenGuides)
-        session.refreshMe() // the server doesn't know yet
+        assertEquals(mapOf("u" to setOf("bills")), pending.all.value)
+        repo.refresh(dec) // a month loading no longer sends it
+        assertEquals(1, count("PUT /v1/me/guides/bills"))
+        session.refreshMe() // the server doesn't know yet: still seen here, and sent again
         assertEquals(listOf("bills"), session.me.value.value!!.seenGuides)
-        repo.refresh(dec)
-        settle { count("PUT /v1/me/guides/bills") == 2 }
-        repo.refresh(dec)
-        settle { count("PUT /v1/me/guides/bills") == 2 }
+        assertEquals(2, count("PUT /v1/me/guides/bills"))
+        server.on("PUT /v1/me/guides/bills") { ok("", HttpStatusCode.NoContent) }
+        session.refreshMe()
+        assertEquals(3, count("PUT /v1/me/guides/bills"))
+        assertEquals(emptyMap(), pending.all.value)
+        session.refreshMe()
+        assertEquals(3, count("PUT /v1/me/guides/bills"))
     }
 }

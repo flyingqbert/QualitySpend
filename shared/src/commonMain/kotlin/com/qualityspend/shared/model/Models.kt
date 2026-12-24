@@ -243,12 +243,21 @@ data class Me(
     val deviceId: String,
     val role: FamilyRole = FamilyRole.Owner,
     val familyOwnerName: String? = null,
-    /** The guides this person has seen ([GUIDE_BILLS]); null from an older server: don't show any by itself. */
+    /**
+     * The guides this person has seen ([GUIDE_BILLS], [GUIDE_WELCOME], [GUIDE_WELCOME_WEB]); null from an older server:
+     * don't show any by itself. Unknown strings (a newer server's) are ignored.
+     */
     val seenGuides: List<String>? = null,
 ) {
     companion object {
         /** The walkthrough "How to use Bills". */
         const val GUIDE_BILLS = "bills"
+
+        /** "Getting started" on Android and iOS (design/onboarding/plan.md). Covers the web too. */
+        const val GUIDE_WELCOME = "welcome"
+
+        /** "Getting started" on the web (four pages, no alerts page). Never covers the phones. */
+        const val GUIDE_WELCOME_WEB = "welcome_web"
     }
 }
 

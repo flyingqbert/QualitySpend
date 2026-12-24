@@ -20,6 +20,9 @@ import com.qualityspend.shared.model.Device
 import com.qualityspend.shared.model.Me
 import com.qualityspend.shared.model.SyncResult
 import com.qualityspend.shared.model.toDomain
+import com.qualityspend.shared.prefs.MemoryPendingGuidesStore
+import com.qualityspend.shared.prefs.PendingGuidesStore
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -44,6 +47,9 @@ internal class SessionRepositoryImpl(
     private val coordinator: CacheCoordinator,
     sessionEvents: SessionEvents,
     private val guides: SeenGuides = SeenGuides(coordinator),
+    private val pendingGuides: PendingGuidesStore = MemoryPendingGuidesStore(),
+    /** Where pending guides are re-sent after a `me` load; null (tests) sends them before [refreshMe] returns. */
+    private val scope: CoroutineScope? = null,
 ) : SessionRepository {
     private val _me = MutableStateFlow(Loadable<Me>())
     private val _devices = MutableStateFlow(Loadable<List<Device>>())
@@ -61,8 +67,40 @@ internal class SessionRepositoryImpl(
 
     private fun applyGuides() = _me.update { l -> l.copy(value = l.value?.let(guides::applyTo)) }
 
-    override suspend fun refreshMe(): ApiResult<Me> =
-        _me.loadFrom(coordinator) { api.me().map { guides.applyTo(it.toDomain()) } }.also { applyGuides() }
+    override suspend fun refreshMe(): ApiResult<Me> {
+        val r = _me.loadFrom(coordinator) { api.me().map { guides.applyTo(it.toDomain()) } }
+        if (r !is ApiResult.Ok) return r.also { applyGuides() }
+        // Guides closed on an earlier run whose save never landed: seen here at once, and sent again (§7.1).
+        val person = r.value.userId
+        val pending = pendingGuides.pending(person).first()
+        pending.forEach(guides::add)
+        applyGuides()
+        if (pending.isNotEmpty()) {
+            val resend: suspend () -> Unit = { pending.forEach { send(person, it) } }
+            if (scope != null) scope.launch { resend() } else resend()
+        }
+        return ApiResult.Ok(guides.applyTo(r.value))
+    }
+
+    override suspend fun markGuideSeen(guide: String): ApiResult<Unit> {
+        val person = _me.value.value?.userId
+        // On disk first, so nothing after this (a crash, a failed save) can open it again.
+        if (person != null) pendingGuides.add(person, guide)
+        guides.add(guide)
+        return send(person, guide)
+    }
+
+    /**
+     * One `PUT /v1/me/guides/{guide}` under design/onboarding/plan.md §7.1: 2xx clears [person]'s pending entry; 400 (an
+     * older server that doesn't know the guide) clears it too and counts as saved; 401, offline and 5xx keep it for the
+     * next `me` load.
+     */
+    private suspend fun send(person: String?, guide: String): ApiResult<Unit> {
+        val r = api.markGuideSeen(guide)
+        val settled = r is ApiResult.Ok || (r is ApiResult.Err && r.error is AppError.Validation)
+        if (settled && person != null) pendingGuides.remove(person, guide)
+        return if (settled) ApiResult.Ok(Unit) else r
+    }
 
     override suspend fun refreshDevices(): ApiResult<List<Device>> =
         _devices.loadFrom(coordinator) { api.devices().map { list -> list.map { it.toDomain() } } }

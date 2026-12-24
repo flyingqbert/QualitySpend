@@ -2038,7 +2038,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [bills]
+            enum: [bills, welcome, welcome_web]
         - "$ref": "#/components/parameters/XDeviceId"
         - "$ref": "#/components/parameters/XDeviceName"
         - "$ref": "#/components/parameters/XDevicePlatform"

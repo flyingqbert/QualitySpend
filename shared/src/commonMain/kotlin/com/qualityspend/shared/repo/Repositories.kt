@@ -61,8 +61,18 @@ interface SessionRepository {
     val me: StateFlow<Loadable<Me>>
     val devices: StateFlow<Loadable<List<Device>>>
     val events: SharedFlow<SessionEvent>
-    /** Call right after sign-in: registers this device with the backend. */
+    /**
+     * Call right after sign-in: registers this device with the backend. On success, this person's pending guides
+     * ([com.qualityspend.shared.prefs.PendingGuidesStore]) are in `Me.seenGuides` at once and are sent again.
+     */
     suspend fun refreshMe(): ApiResult<Me>
+    /**
+     * A walkthrough ([Me.GUIDE_BILLS], [Me.GUIDE_WELCOME], [Me.GUIDE_WELCOME_WEB]) reached its write point. In this order:
+     * the guide goes into this person's persisted pending set, `Me.seenGuides` has it, then the `PUT` is sent. 2xx or
+     * 400 (older server) clears the pending entry and returns Ok; 401, offline or 5xx keep it, to be sent again after
+     * the next [refreshMe] as this person (design/onboarding/plan.md §7.1). Show no error. Replays never call this.
+     */
+    suspend fun markGuideSeen(guide: String): ApiResult<Unit>
     suspend fun refreshDevices(): ApiResult<List<Device>>
     /**
      * Optimistic: the row disappears at once and comes back on error. A device already gone (404 [AppError.NotFound])
@@ -395,10 +405,7 @@ interface BillsRepository {
     /** The month's "Balance before" (null clears it and hides the month's math). */
     suspend fun setBalanceBefore(month: YearMonth, balance: Money?): ApiResult<BillMonth>
 
-    /**
-     * The walkthrough was closed: `Me.seenGuides` has it at once. A save that fails is tried once more after the next
-     * month loads; show no error.
-     */
+    /** The walkthrough was closed: [SessionRepository.markGuideSeen] for [Me.GUIDE_BILLS]. Show no error. */
     suspend fun markWalkthroughSeen(): ApiResult<Unit>
 }
 

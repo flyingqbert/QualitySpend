@@ -181,7 +181,7 @@ object WebGolden {
         "web/test/golden/bills.json" to pretty(billsDisplay()),
         "web/test/golden/bills-setup.json" to pretty(BillsSetupGolden.build()),
         "web/test/golden/split.json" to pretty(splitDisplay()),
-    ) + RulesGolden.files() + GoalsGolden.files() + RetirementGolden.files() + RetirementLinkedGolden.files() + FamilyGolden.files() + Plan529Golden.files() + UpcomingGolden.files()
+    ) + RulesGolden.files() + GoalsGolden.files() + RetirementGolden.files() + RetirementLinkedGolden.files() + FamilyGolden.files() + Plan529Golden.files() + UpcomingGolden.files() + WelcomeGolden.files()
 
     // ---------- Wire forms of the fake data (what the server would send) ----------
 

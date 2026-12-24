@@ -461,7 +461,7 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   - `hideSuggestions(month, key?)` (null: all) → `HiddenBillSuggestions`; `restoreSuggestions(hidden?)` is its Undo, or (null)
     "Show suggestions". Optimistic, except the latter: only the server knows what was hidden.
   - `setAmount`, `removeAmount`, `setBalanceBefore`: as before, shown when saved.
-  - `markWalkthroughSeen()`: `Me.seenGuides` has "bills" at once; a failed save is sent once more after the next month loads.
+  - `markWalkthroughSeen()`: `SessionRepository.markGuideSeen("bills")` (pending set, retries: see Walkthroughs below).
   - After any change to cards, labels or suggestions, saved or failed, the loaded months refetch once. **Don't call `refresh`
     after them.** Errors are `.message`.
   Display (`BillsDisplay.kt`): `amountText`, `accessibilityText`, `BillHistory.stats()` (the server's average/high/low;
@@ -514,8 +514,8 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
     treat an unknown one as `new`. *Remove* returns `previous`, which *restore* (Undo) takes back.
   - New 409s are `AppError.Validation` with the server's sentence: `name_until` (`field = "name"`), `label_in_use`,
     `card_removed`, `undo_name_taken`, `undo_label_taken`, `undo_changed`. `duplicate_name` stays `DuplicateName`.
-  - `MeResponse.seenGuides` (null from an older server: show no walkthrough) and `PUT /v1/me/guides/bills` are the person's
-    own; cards, labels and hidden suggestions are the household's. Both roles can do everything in Bills.
+  - `MeResponse.seenGuides` (null from an older server: show no walkthrough) and `PUT /v1/me/guides/{bills|welcome|welcome_web}`
+    are the person's own; cards, labels and hidden suggestions are the household's. Both roles can do everything in Bills.
 
 - Family (`model/Family.kt`): `Family(role, owner: FamilyPerson(id, name, email, isYou), members: List<FamilyMember(id, name,
   email, joinedAt, isYou)> /*oldest first*/, invites: List<FamilyInvite(id, email, expiresAt)> /*pending; empty for a member*/)`
@@ -769,6 +769,39 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   "2 banks need reconnecting" when every bank needs re-auth; golden `overview.json` › `words.syncOutcomes`). The caller
   aggregates per bank (sync every bank not already `needs_reauth`; a `needs_reauth` answer counts as re-auth, not failure).
 
+### Walkthroughs (Bills' "How to use Bills", Getting started; design/onboarding/plan.md §1.1–1.4, §7.1)
+
+- Guide ids: `Me.GUIDE_BILLS` ("bills"), `Me.GUIDE_WELCOME` ("welcome", Android and iOS), `Me.GUIDE_WELCOME_WEB`
+  ("welcome_web", the web). A phone's `welcome` covers the web; the web's `welcome_web` never covers the phones.
+- `SessionRepository.markGuideSeen(guide)` at the guide's write point, in this order: the guide goes into this person's
+  `PendingGuidesStore` set, `Me.seenGuides` has it at once, then `PUT /v1/me/guides/{guide}`. Show no error. Replays
+  (Accounts › Getting started, Developer options) never call it. Each `refreshMe()` that succeeds puts this person's
+  pending guides into `Me.seenGuides` and sends them again. What each answer means:
+
+  | Answer | Action |
+  |---|---|
+  | 2xx | saved: clear the pending entry; Ok |
+  | 400 (older server: unknown guide) | treat as seen: clear pending, keep it in `Me.seenGuides`, never retry; Ok |
+  | 401 | keep pending; sent again after this person's next sign-in (`refreshMe`) |
+  | offline, timeout, 5xx | keep pending; sent again on the next `refreshMe` (app start / `me` load) |
+  | `seenGuides` null in `GET /v1/me` | older server: show no walkthrough; pending entries stay and retry |
+  | unknown strings in `seenGuides` | newer server: ignored |
+
+- Display (`WelcomeGuide.kt`): `WelcomePlatform` (`Phone` 5 pages / `Web` 4; `.guide`, `.lastPage`),
+  `welcomePages(canManageBanks, canJoinFamily, ownerName, platform)` (from `FamilyCapabilities`, never the role),
+  `welcomeDue(me, platform, pendingSeen, shellBusy)`, `welcomeSkip(page, permission, platform)` ("Skip to alerts" jumps
+  to the last page; plain "Skip" closes when Granted and on the web; null on the last page: × "Close"),
+  `welcomeFinish(permission, platform)` (note, primary + `WelcomeFinishAction`, secondary "Not now"),
+  `WelcomeSeen.writesOnPage` / `writesOnLeave` (the write point: the last page opening or the first way out; never on a
+  replay), `WelcomeText` (every word; Android's strings.xml is tested against it), `WelcomeGuideExample` (made-up
+  pictures). `ShellSheetOrder` (`ShellSheet` NotificationRoute > Reauth > JoinFamily > Welcome > BillsGuide;
+  `blocks(sheet, busy, thisRun)` is `welcomeDue`'s `shellBusy`; a run started from a notification tap or a re-auth
+  skips the welcome until the next plain start; `next(open, waiting, thisRun)`). `DevOptionsUnlock` (immutable;
+  `tap(atMillis, alreadyOn)` → `DevOptionsTap(next, snackbar, turnOn)`: 7 taps each within 2 s, countdown from tap 4;
+  `visible(debugBuild, optedIn)`, `showsSwitch(debugBuild)`) and `DevOptionsText`. Golden `web/test/golden/welcome.json`.
+- Fakes: `FakeBackend.setSeenGuides(emptyList())` makes them due; `FakeBackend.guidePuts` lists every PUT (a replay must
+  add none); `FakeBackend.pendingGuides` is the device's pending set; `failNext` fails one PUT (kept pending).
+
 ## Notifications (push; design/push-notifications, builds N1a–N3: data, API, copy, payload, token registration, routes)
 
 - `QualitySpendApi`: `registerPushToken(token)` / `clearPushToken()` (the **current** device only; 409
@@ -857,8 +890,10 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   runtimeGranted, shouldShowRationale, requestedOnce, appNotificationsEnabled, blockedChannels) | PermissionInputs.Ios(
   status: IosAuthorization, alertsEnabled))` → `status` (`Granted`, `NotAsked`, `CanAskAgain`, `Blocked`, `Quiet`) and
   `blockedChannels` (`NotificationChannelId`; Android only, and only while the app itself is allowed). `canShow`,
-  `shouldAskOnSwitchOn` (`NotAsked`: turning a switch on asks the OS). The apps collect the raw inputs on resume; ask the
-  OS only from the notifications UI, never at launch.
+  `shouldAskOnSwitchOn` (`NotAsked`: turning a switch on asks the OS). The apps collect the raw inputs on resume (Android
+  also reads the rationale in the permission launcher's result). Ask the OS only on a tap, never at launch: from the
+  notifications UI, or Getting started's last page (**Turn on notifications**; design/onboarding/plan.md §2.2.1 maps
+  every state; below Android 13 there is no prompt: `Granted`, or `Blocked` when turned off in settings).
 - `display/NotificationSettingsDisplay` (P3): every word of the Accounts row and sheet and what shows: `sheet(settings,
   permission, is24Hour)` → `NotificationsSheetView` (loading / error `readMessage` with `LOAD_ERROR_TITLE` / `staleError`
   / `content`: `banner` (`PermissionBanner` with `Request` or `OpenSettings`), `events` (`NotificationEventRow.Toggle`,
@@ -894,6 +929,13 @@ Per-device UI state whose contract is shared; each platform supplies only the st
   Android can tell "never asked" from "denied for good". **Kept at sign-out** (the OS permission survives it); excluded
   from backup and device transfer. `MemoryNotificationPermissionStore(initial)` for tests. Android: `AppPreferences`
   (DataStore); iOS: `UserDefaults`, same key.
+- `PendingGuidesStore` (design/onboarding/plan.md §1.3): per device, per person, the walkthroughs closed here whose
+  "seen" the server hasn't confirmed. `pending(personId): Flow<Set<String>>`, `add(personId, guide)`,
+  `remove(personId, guide)`; key `pending_guides_` + person id. Written by `SessionRepository.markGuideSeen` only.
+  **Kept at sign-out** (keyed by person, so the next person never sends someone else's; a 401 retries after this
+  person's next sign-in). `MemoryPendingGuidesStore(initial)` for tests (`all` is the whole map; pass the same one to a
+  new repository to "restart"). Android: `AppPreferences` (DataStore string set); iOS: `UserDefaults`; web:
+  `localStorage`; same key. Until the app's Koin module provides one, `sharedModule` uses a `MemoryPendingGuidesStore`.
 
 ## Repositories (`shared.repo`)
 
@@ -904,7 +946,8 @@ interface SessionRepository {
     val me: StateFlow<Loadable<Me>>
     val devices: StateFlow<Loadable<List<Device>>>
     val events: SharedFlow<SessionEvent>
-    suspend fun refreshMe(): ApiResult<Me>              // call after sign-in: registers this device
+    suspend fun refreshMe(): ApiResult<Me>              // call after sign-in: registers this device; re-sends pending guides
+    suspend fun markGuideSeen(guide: String): ApiResult<Unit>  // walkthroughs: pending first, then Me.seenGuides, then the PUT (below)
     suspend fun refreshDevices(): ApiResult<List<Device>>
     suspend fun signOutDevice(id: String): ApiResult<Unit>   // optimistic remove; NotFound (already gone) → Ok, row stays gone
     // Optimistic: drops every other device, or only `platform`'s; Err → back to the exact pre-call list; Ok → the

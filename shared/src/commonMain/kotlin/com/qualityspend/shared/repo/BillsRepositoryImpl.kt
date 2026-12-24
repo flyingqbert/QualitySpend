@@ -36,7 +36,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
@@ -88,7 +87,8 @@ internal class BillsRepositoryImpl(
     coordinator: CacheCoordinator,
     private val scope: CoroutineScope,
     private val labels: LabelsRepository? = null,
-    private val guides: SeenGuides = SeenGuides(coordinator),
+    /** Saves the walkthrough's "seen" (pending set, retries: [SessionRepository.markGuideSeen]); null sends it once. */
+    private val session: SessionRepository? = null,
 ) : BillsRepository {
 
     private class Edit(val apply: (BillMonth) -> BillMonth)
@@ -115,8 +115,6 @@ internal class BillsRepositoryImpl(
         val unanswered: Map<NewBillCard, String> = emptyMap(),
         /** By [NewBillCard.pendingId]. */
         val adds: Map<String, Add> = emptyMap(),
-        /** The walkthrough's "seen" wasn't saved; the next month that loads sends it once more. */
-        val guideUnsaved: Boolean = false,
     ) {
         fun slot(m: YearMonth) = slots[m] ?: Slot()
         fun with(m: YearMonth, slot: Slot) = copy(slots = slots + (m to slot))
@@ -188,7 +186,6 @@ internal class BillsRepositoryImpl(
                 s.with(m, slot.copy(seen = marks).fetched(if (r is ApiResult.Err) slot.load.copy(error = r.error) else Loadable(r.getOrNull())))
             }
             if (again && !onlyStale) continue
-            if (r is ApiResult.Ok) saveGuideAgain()
             return r.map { state.value.shown(it) }
         }
     }
@@ -427,20 +424,6 @@ internal class BillsRepositoryImpl(
 
     // ---------- Walkthrough
 
-    override suspend fun markWalkthroughSeen(): ApiResult<Unit> {
-        val epoch = state.value.epoch
-        guides.add(Me.GUIDE_BILLS)
-        // Unsaved until the server says so, also when the screen goes away first. Not for whoever signs in next.
-        var saved = false
-        try {
-            return api.markGuideSeen(Me.GUIDE_BILLS).onOk { saved = true }
-        } finally {
-            if (!saved) state.update { if (it.epoch == epoch) it.copy(guideUnsaved = true) else it }
-        }
-    }
-
-    private fun saveGuideAgain() {
-        if (!state.getAndUpdate { it.copy(guideUnsaved = false) }.guideUnsaved) return
-        scope.launch { api.markGuideSeen(Me.GUIDE_BILLS) }
-    }
+    override suspend fun markWalkthroughSeen(): ApiResult<Unit> =
+        session?.markGuideSeen(Me.GUIDE_BILLS) ?: api.markGuideSeen(Me.GUIDE_BILLS)
 }
