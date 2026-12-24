@@ -1629,6 +1629,409 @@
         "turnOn": true
       }
     ],
-    "tapWhenOn": "Developer options are already on."
+    "tapWhenOn": "Developer options are already on.",
+    "moreTaps": [
+      {
+        "left": 1,
+        "text": "1 more tap"
+      },
+      {
+        "left": 2,
+        "text": "2 more taps"
+      },
+      {
+        "left": 3,
+        "text": "3 more taps"
+      },
+      {
+        "left": 4,
+        "text": "4 more taps"
+      },
+      {
+        "left": 5,
+        "text": "5 more taps"
+      },
+      {
+        "left": 6,
+        "text": "6 more taps"
+      }
+    ],
+    "visibility": [
+      {
+        "debugBuild": false,
+        "optedIn": false,
+        "visible": false,
+        "showsSwitch": true
+      },
+      {
+        "debugBuild": false,
+        "optedIn": true,
+        "visible": true,
+        "showsSwitch": true
+      },
+      {
+        "debugBuild": true,
+        "optedIn": false,
+        "visible": true,
+        "showsSwitch": false
+      },
+      {
+        "debugBuild": true,
+        "optedIn": true,
+        "visible": true,
+        "showsSwitch": false
+      }
+    ]
+  },
+  "seen": {
+    "onPage": [
+      {
+        "platform": "phone",
+        "page": 0,
+        "alreadyWritten": false,
+        "replay": false,
+        "writes": false
+      },
+      {
+        "platform": "phone",
+        "page": 0,
+        "alreadyWritten": false,
+        "replay": true,
+        "writes": false
+      },
+      {
+        "platform": "phone",
+        "page": 0,
+        "alreadyWritten": true,
+        "replay": false,
+        "writes": false
+      },
+      {
+        "platform": "phone",
+        "page": 0,
+        "alreadyWritten": true,
+        "replay": true,
+        "writes": false
+      },
+      {
+        "platform": "phone",
+        "page": 1,
+        "alreadyWritten": false,
+        "replay": false,
+        "writes": false
+      },
+      {
+        "platform": "phone",
+        "page": 1,
+        "alreadyWritten": false,
+        "replay": true,
+        "writes": false
+      },
+      {
+        "platform": "phone",
+        "page": 1,
+        "alreadyWritten": true,
+        "replay": false,
+        "writes": false
+      },
+      {
+        "platform": "phone",
+        "page": 1,
+        "alreadyWritten": true,
+        "replay": true,
+        "writes": false
+      },
+      {
+        "platform": "phone",
+        "page": 2,
+        "alreadyWritten": false,
+        "replay": false,
+        "writes": false
+      },
+      {
+        "platform": "phone",
+        "page": 2,
+        "alreadyWritten": false,
+        "replay": true,
+        "writes": false
+      },
+      {
+        "platform": "phone",
+        "page": 2,
+        "alreadyWritten": true,
+        "replay": false,
+        "writes": false
+      },
+      {
+        "platform": "phone",
+        "page": 2,
+        "alreadyWritten": true,
+        "replay": true,
+        "writes": false
+      },
+      {
+        "platform": "phone",
+        "page": 3,
+        "alreadyWritten": false,
+        "replay": false,
+        "writes": false
+      },
+      {
+        "platform": "phone",
+        "page": 3,
+        "alreadyWritten": false,
+        "replay": true,
+        "writes": false
+      },
+      {
+        "platform": "phone",
+        "page": 3,
+        "alreadyWritten": true,
+        "replay": false,
+        "writes": false
+      },
+      {
+        "platform": "phone",
+        "page": 3,
+        "alreadyWritten": true,
+        "replay": true,
+        "writes": false
+      },
+      {
+        "platform": "phone",
+        "page": 4,
+        "alreadyWritten": false,
+        "replay": false,
+        "writes": true
+      },
+      {
+        "platform": "phone",
+        "page": 4,
+        "alreadyWritten": false,
+        "replay": true,
+        "writes": false
+      },
+      {
+        "platform": "phone",
+        "page": 4,
+        "alreadyWritten": true,
+        "replay": false,
+        "writes": false
+      },
+      {
+        "platform": "phone",
+        "page": 4,
+        "alreadyWritten": true,
+        "replay": true,
+        "writes": false
+      },
+      {
+        "platform": "web",
+        "page": 0,
+        "alreadyWritten": false,
+        "replay": false,
+        "writes": false
+      },
+      {
+        "platform": "web",
+        "page": 0,
+        "alreadyWritten": false,
+        "replay": true,
+        "writes": false
+      },
+      {
+        "platform": "web",
+        "page": 0,
+        "alreadyWritten": true,
+        "replay": false,
+        "writes": false
+      },
+      {
+        "platform": "web",
+        "page": 0,
+        "alreadyWritten": true,
+        "replay": true,
+        "writes": false
+      },
+      {
+        "platform": "web",
+        "page": 1,
+        "alreadyWritten": false,
+        "replay": false,
+        "writes": false
+      },
+      {
+        "platform": "web",
+        "page": 1,
+        "alreadyWritten": false,
+        "replay": true,
+        "writes": false
+      },
+      {
+        "platform": "web",
+        "page": 1,
+        "alreadyWritten": true,
+        "replay": false,
+        "writes": false
+      },
+      {
+        "platform": "web",
+        "page": 1,
+        "alreadyWritten": true,
+        "replay": true,
+        "writes": false
+      },
+      {
+        "platform": "web",
+        "page": 2,
+        "alreadyWritten": false,
+        "replay": false,
+        "writes": false
+      },
+      {
+        "platform": "web",
+        "page": 2,
+        "alreadyWritten": false,
+        "replay": true,
+        "writes": false
+      },
+      {
+        "platform": "web",
+        "page": 2,
+        "alreadyWritten": true,
+        "replay": false,
+        "writes": false
+      },
+      {
+        "platform": "web",
+        "page": 2,
+        "alreadyWritten": true,
+        "replay": true,
+        "writes": false
+      },
+      {
+        "platform": "web",
+        "page": 3,
+        "alreadyWritten": false,
+        "replay": false,
+        "writes": true
+      },
+      {
+        "platform": "web",
+        "page": 3,
+        "alreadyWritten": false,
+        "replay": true,
+        "writes": false
+      },
+      {
+        "platform": "web",
+        "page": 3,
+        "alreadyWritten": true,
+        "replay": false,
+        "writes": false
+      },
+      {
+        "platform": "web",
+        "page": 3,
+        "alreadyWritten": true,
+        "replay": true,
+        "writes": false
+      }
+    ],
+    "onLeave": [
+      {
+        "alreadyWritten": false,
+        "replay": false,
+        "writes": true
+      },
+      {
+        "alreadyWritten": false,
+        "replay": true,
+        "writes": false
+      },
+      {
+        "alreadyWritten": true,
+        "replay": false,
+        "writes": false
+      },
+      {
+        "alreadyWritten": true,
+        "replay": true,
+        "writes": false
+      }
+    ]
+  },
+  "example": {
+    "bankName": "Example Credit Union",
+    "justIn": [
+      {
+        "id": "example-hyvee",
+        "merchant": "Hy-Vee",
+        "amount": "$84.12",
+        "category": "Uncategorized",
+        "uncategorized": true,
+        "needsReview": true
+      },
+      {
+        "id": "example-coffee",
+        "merchant": "Example Coffee",
+        "amount": "$5.40",
+        "category": "Dining out",
+        "uncategorized": false,
+        "needsReview": true
+      }
+    ],
+    "toReview": {
+      "id": "example-hyvee",
+      "merchant": "Hy-Vee",
+      "amount": "$84.12",
+      "category": "Uncategorized",
+      "uncategorized": true,
+      "needsReview": true
+    },
+    "categories": [
+      "Groceries",
+      "Dining out",
+      "Household"
+    ],
+    "picked": "Groceries",
+    "markReviewed": "Mark reviewed",
+    "rule": {
+      "number": 1,
+      "condition": "Merchant contains “HY-VEE”",
+      "categoryName": "Groceries"
+    },
+    "filed": {
+      "id": "example-hyvee",
+      "merchant": "Hy-Vee",
+      "amount": "$84.12",
+      "category": "Groceries",
+      "uncategorized": false,
+      "needsReview": false
+    },
+    "budgets": [
+      {
+        "name": "Groceries",
+        "spent": "$412.00",
+        "ofBudget": "of $600",
+        "status": "$188.00 left",
+        "over": false,
+        "percent": 69
+      },
+      {
+        "name": "Dining out",
+        "spent": "$96.00",
+        "ofBudget": "of $250",
+        "status": "$154.00 left",
+        "over": false,
+        "percent": 38
+      }
+    ],
+    "bill": {
+      "name": "Internet",
+      "amount": "$70.00",
+      "payee": "Example Net",
+      "paid": true
+    }
   }
 }

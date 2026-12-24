@@ -6,6 +6,7 @@ import type { ApiResult } from "@/api/client";
 import { useMe } from "@/data/account";
 import { useBills, useBillsWriter, type AddedBillCard, type BillCard, type BillMonth, type BillSuggestion } from "@/data/bills";
 import { localToday } from "@/data/today";
+import { useWelcome } from "@/shell/WelcomeHost";
 import {
   BILLS_EDIT_TEXT,
   BILLS_GUIDE_KEY,
@@ -76,6 +77,7 @@ function placeIn(root: HTMLElement | null, place: Place): HTMLElement | null {
 export function Bills({ month }: { month: string }) {
   const bills = useBills(month);
   const me = useMe().data;
+  const welcome = useWelcome();
   const writer = useBillsWriter();
   const toast = useToast();
   const [editing, send] = useReducer(billsEditingOn, month, billsEditing);
@@ -104,7 +106,8 @@ export function Bills({ month }: { month: string }) {
   }
 
   const { data } = bills;
-  const due = billsWalkthroughDue(bills.isPlaceholderData ? undefined : data, me, open !== null);
+  // Getting started comes first (ShellSheetOrder): Bills' guide waits until it has closed.
+  const due = billsWalkthroughDue(bills.isPlaceholderData ? undefined : data, me, open !== null || welcome.busy);
   const sheetShown = open !== null || due;
   /** As it is now, for what runs after an answer or after a sheet is gone. */
   const now = useRef({ data, month, open, sheetShown });

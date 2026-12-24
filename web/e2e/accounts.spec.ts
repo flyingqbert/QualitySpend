@@ -245,9 +245,8 @@ for (const mode of MODES) {
       await expectAxeClean(page);
     });
 
-    test("dev tools: Remove all transactions matches the snapshot and is axe-clean", async ({ page }, info) => {
-      await open(page, mode);
-      await loaded(page);
+    test("dev tools (on Developer options): Remove all transactions matches the snapshot and is axe-clean", async ({ page }, info) => {
+      await open(page, { ...mode, path: "/accounts/developer/" });
       await page.getByRole("button", { name: "Remove all transactions…" }).click();
       const sheet = page.getByRole("dialog", { name: "Remove all transactions" });
       await expect(sheet.getByRole("switch", { name: "Also remove all rules" })).not.toBeChecked();
@@ -734,8 +733,7 @@ test.describe("delete account, devices, dev tools", () => {
   });
 
   test("dev tools: Remove and re-sync sends the switches and says what happened", async ({ page }) => {
-    const { sent } = await open(page);
-    await loaded(page);
+    const { sent } = await open(page, { path: "/accounts/developer/" });
     await page.getByRole("button", { name: "Remove all transactions…" }).click();
     const sheet = page.getByRole("dialog", { name: "Remove all transactions" });
     await sheet.getByRole("switch", { name: "Also remove all rules" }).click();
@@ -747,9 +745,9 @@ test.describe("delete account, devices, dev tools", () => {
 
   test("dev tools: a failure says why and keeps the sheet", async ({ page }) => {
     await open(page, {
+      path: "/accounts/developer/",
       override: (method, path) => (method === "POST" && path === "/v1/dev/reset" ? { status: 404, body: { code: "not_found", message: null, field: null } } : undefined),
     });
-    await loaded(page);
     await page.getByRole("button", { name: "Remove all transactions…" }).click();
     const sheet = page.getByRole("dialog", { name: "Remove all transactions" });
     await sheet.getByRole("button", { name: "Remove and re-sync" }).click();

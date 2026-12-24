@@ -4,11 +4,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { call } from "@/api/client";
 import { useApi } from "@/auth/SessionProvider";
+import { DEV_OPTIONS_TEXT } from "@/display";
 import { Button, LabeledSwitch, ListCard, Sheet, useToast } from "@/ui";
 import styles from "./AccountsScreen.module.css";
 
 /**
- * Dev builds against a local API only (Android's `DevToolsSection` + `DevResetSheet`): Remove all transactions, then
+ * Dev builds against a local API only (Android's `DevToolsSection` + `DevResetSheet`, on Developer options): Remove all transactions, then
  * re-sync every bank from the start; optionally remove every rule and label too. Callers render this only behind an
  * inline `process.env.NEXT_PUBLIC_DEV_AUTH === "1"` check, so production builds drop it with its strings (the bundle
  * check in `pnpm build` proves it). The server 404s `/v1/dev/reset` anywhere but local anyway.
@@ -19,7 +20,7 @@ export function DevTools() {
   return (
     <section aria-labelledby="dev-tools-title" className={styles.section}>
       <h2 id="dev-tools-title" className={styles.sectionTitle}>
-        Dev build
+        {DEV_OPTIONS_TEXT.debugBuild}
       </h2>
       <Button icon="Trash" fullWidth onClick={() => setOpen(true)}>
         Remove all transactions…

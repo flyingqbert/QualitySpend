@@ -5262,7 +5262,7 @@ export interface operations {
                 "X-Client-Platform"?: components["parameters"]["XClientPlatform"];
             };
             path: {
-                guide: "bills";
+                guide: "bills" | "welcome" | "welcome_web";
             };
             cookie?: never;
         };

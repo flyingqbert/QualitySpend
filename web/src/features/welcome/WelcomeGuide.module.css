@@ -1,0 +1,8 @@
+/* Getting started's pictures: real components, made-up data, stacked with arrows between (Bills' guide pattern). */
+.stack { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); }
+.stack > * { width: 100%; }
+.stack > svg { width: 20px; flex: none; }
+.list { width: 100%; }
+.options { width: 100%; background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-card); overflow: hidden; }
+.budgets { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
+.bill { width: 60%; align-self: center; }

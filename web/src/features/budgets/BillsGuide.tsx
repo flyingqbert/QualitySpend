@@ -35,7 +35,8 @@ const PICTURES: readonly ((large: boolean) => ReactNode)[] = [
   () => <MonthMath balanceBefore={EXAMPLE.balanceBefore} bills={EXAMPLE.bills} withholding={EXAMPLE.withholding} left={EXAMPLE.left} />,
 ];
 
-function ExampleCard({ card, caption }: { card: BillCardLike; caption?: string }) {
+/** A bill card as a picture (also Getting started's page 4). */
+export function ExampleCard({ card, caption }: { card: BillCardLike; caption?: string }) {
   return (
     <div className={styles.example}>
       {caption ? <span className={styles.exampleCaption}>{caption}</span> : null}
@@ -46,10 +47,11 @@ function ExampleCard({ card, caption }: { card: BillCardLike; caption?: string }
   );
 }
 
-const Arrow = ({ down }: { down: boolean }) => <Icon name="ArrowRight" size={20} className={`${styles.arrow} ${down ? styles.arrowDown : ""}`} />;
+/** The pictures' arrow, pointing down at large text. */
+export const Arrow = ({ down }: { down: boolean }) => <Icon name="ArrowRight" size={20} className={`${styles.arrow} ${down ? styles.arrowDown : ""}`} />;
 
-/** Two things with an arrow from one to the other: side by side, or stacked at large text. */
-function BeforeAfter({ large, before, after }: { large: boolean; before: ReactNode; after: ReactNode }) {
+/** Two things with an arrow from one to the other: side by side, or stacked at large text (also Getting started). */
+export function BeforeAfter({ large, before, after }: { large: boolean; before: ReactNode; after: ReactNode }) {
   return (
     <div className={large ? styles.pictureStack : styles.pictureSides}>
       <div>{before}</div>

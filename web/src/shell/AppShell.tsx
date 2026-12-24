@@ -17,6 +17,7 @@ import { CommandsProvider, useCommands } from "./commands";
 import { isActive, NAV_ITEMS, type NavItem } from "./nav";
 import { useIsMac } from "./platform";
 import { useNewVersion } from "./useNewVersion";
+import { WelcomeHost } from "./WelcomeHost";
 import styles from "./AppShell.module.css";
 
 /**
@@ -60,7 +61,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <main id="main" tabIndex={-1} className={styles.main} inert={upgradeRequired || undefined}>
             {/* Bank logo URLs are relative to the session's API (same origin in production: CSP img-src 'self'). */}
             {status === "signedIn" ? (
-              <BankLogoBase.Provider value={session?.apiBase ?? DEFAULT_API_BASE}>{children}</BankLogoBase.Provider>
+              <BankLogoBase.Provider value={session?.apiBase ?? DEFAULT_API_BASE}>
+                <WelcomeHost>{children}</WelcomeHost>
+              </BankLogoBase.Provider>
             ) : (
               <SkeletonList rows={4} />
             )}

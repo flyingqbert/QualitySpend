@@ -16,12 +16,26 @@ export interface GuidePage {
   picture: (large: boolean) => ReactNode;
 }
 
+/** The header's text button on a page before the last (shared `WelcomeSkip`): jumps to [jumpToPage], or with null closes. */
+export interface GuideSkip {
+  label: string;
+  /** Read in place of [label] when they differ ("Skip getting started"); it starts with the visible words. */
+  spokenLabel: string;
+  jumpToPage: number | null;
+}
+
 export interface GuideSheetProps {
   title: string;
   pages: readonly GuidePage[];
-  /** Left in any way: ×, a click outside, Esc, or Got it. */
+  /** Left in any way: ×, Skip that closes, a click outside, Esc, or Got it. */
   onClose: () => void;
   onCloseAutoFocus?: (event: Event) => void;
+  /** Getting started: the header's Skip for a page (in place of ×); null on that page shows ×. */
+  skip?: (page: number) => GuideSkip | null;
+  /** Each page as it opens, the first included (Getting started writes "seen" when its last page opens). */
+  onPage?: (page: number) => void;
+  /** The ×'s spoken label (default "Close"). */
+  closeLabel?: string;
 }
 
 const TEXT = { back: "Back", next: "Next", done: "Got it", example: "Example", more: "Scroll for more" } as const;
@@ -33,8 +47,11 @@ const NEXT_REST_MS = 300;
  * back swipe). Every page is as tall as the tallest, so the buttons don't move; one that still doesn't fit scrolls, with
  * "Scroll for more" until its end. Not in the ui barrel, as only a walkthrough needs it.
  */
-export function GuideSheet({ title, pages, onClose, onCloseAutoFocus }: GuideSheetProps) {
+export function GuideSheet({ title, pages, onClose, onCloseAutoFocus, skip, onPage, closeLabel }: GuideSheetProps) {
   const [index, setIndex] = useState(0);
+  const pageSeen = useRef(onPage);
+  pageSeen.current = onPage;
+  useEffect(() => pageSeen.current?.(index), [index]);
   const resting = useRef(false);
   const next = useRef<HTMLDivElement>(null);
   const { probeRef, large } = useLargeText();
@@ -58,6 +75,11 @@ export function GuideSheet({ title, pages, onClose, onCloseAutoFocus }: GuideShe
     if (last) onClose();
     else go(index + 1);
   };
+  const skipHere = skip?.(index) ?? null;
+  const onSkip = () => {
+    if (skipHere?.jumpToPage == null) onClose();
+    else go(skipHere.jumpToPage);
+  };
 
   return (
     <Sheet
@@ -67,6 +89,14 @@ export function GuideSheet({ title, pages, onClose, onCloseAutoFocus }: GuideShe
       title={title}
       focusTitle
       subtitle={position}
+      closeLabel={closeLabel}
+      headerAction={
+        skipHere ? (
+          <Button variant="text" onClick={onSkip} aria-label={skipHere.spokenLabel === skipHere.label ? undefined : skipHere.spokenLabel}>
+            {skipHere.label}
+          </Button>
+        ) : undefined
+      }
       footer={
         <div className={styles.buttons}>
           {index > 0 ? (

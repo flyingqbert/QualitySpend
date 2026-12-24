@@ -504,6 +504,21 @@ security header test passes against the chosen host's config; Lighthouse JS < 25
 - Not built: row collapse animation (rows just leave) and the haptic; "Show details" as an action hint (rows carry the
   shared spoken sentence as their name).
 
+**Getting started and Developer options (W4, design/onboarding/plan.md; built Dec 23, 2026, not deployed):**
+- Getting started on the web uses guide id `welcome_web`: four pages, no alerts page (the browser gets no push). It
+  opens by itself from the `(app)` layout (`shell/WelcomeHost.tsx`) once `me` loads and neither `welcome` nor
+  `welcome_web` is seen or pending. It waits while `/join` or Plaid Link is open, and Bills' guide waits for it. Skip
+  (pages 1–3) and Esc close it; page 4 has ×, Back and Got it. Seen is written once, when page 4 opens or on the first
+  way out. Replay: Accounts › Getting started (never PUTs). Its pictures load in their own chunk.
+- Seen state (`data/guides.ts`, shared `markGuideSeen` §7.1): localStorage `pending_guides_<personId>` is written before
+  the PUT; a 2xx or 400 clears it; 401, 5xx and offline keep it, and every `GET /v1/me` sends it again. Bills uses the
+  same path now.
+- `/accounts/developer/` Developer options: Show Getting started, Show How to use Bills, and the dev tools (dev builds
+  on a local API). Always on in dev builds. On the production site it turns on after 7 clicks on Accounts' version line
+  (localStorage `qs.devOptions`, per browser), and a Show developer options switch turns it off again.
+- Golden: `test/golden-welcome.test.ts` vs `welcome.json` (words, pages, skip, finish, due, seen grid, shell order,
+  DevOptionsUnlock, example data). e2e: `e2e/welcome.spec.ts`.
+
 Parity checklist: Sign in P0/P2 · Overview, Transactions, Detail, Review P1 · Accounts, devices, delete, dev reset P2 ·
 Budgets, Edit budgets, Bills, Categories, Split P3 · Rules, Goals, Pay from savings P4 · Retirement + wizard P5 ·
 Upcoming expenses (card, page, series panel).

@@ -15,6 +15,7 @@ export const ACCOUNTS = {
   showBalanceFor: (account: string) => `Show balance for ${account}`,
   hideBalanceFor: (account: string) => `Hide balance for ${account}`,
   title: "Accounts",
+  backToAccounts: "Back to Accounts",
   banks: "Banks",
   loading: "Loading accounts",
   fixConnection: "Fix connection",

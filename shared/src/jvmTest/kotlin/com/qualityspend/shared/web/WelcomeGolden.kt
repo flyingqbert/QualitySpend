@@ -4,7 +4,10 @@ import com.qualityspend.shared.display.DevOptionsText
 import com.qualityspend.shared.display.DevOptionsUnlock
 import com.qualityspend.shared.display.ShellSheet
 import com.qualityspend.shared.display.ShellSheetOrder
+import com.qualityspend.shared.display.TransactionRowModel
 import com.qualityspend.shared.display.WelcomeFinish
+import com.qualityspend.shared.display.WelcomeGuideExample
+import com.qualityspend.shared.display.WelcomeSeen
 import com.qualityspend.shared.display.WelcomePage
 import com.qualityspend.shared.display.WelcomePlatform
 import com.qualityspend.shared.display.WelcomeSkip
@@ -131,7 +134,52 @@ internal object WelcomeGolden {
                 }
             })
             put("tapWhenOn", DevOptionsUnlock().tap(0, alreadyOn = true).snackbar)
+            put("moreTaps", buildJsonArray { (1..6).forEach { add(buildJsonObject { put("left", it); put("text", DevOptionsText.moreTaps(it)) }) } })
+            put("visibility", buildJsonArray {
+                for (debug in listOf(false, true)) for (optedIn in listOf(false, true)) add(buildJsonObject {
+                    put("debugBuild", debug); put("optedIn", optedIn)
+                    put("visible", DevOptionsUnlock.visible(debug, optedIn)); put("showsSwitch", DevOptionsUnlock.showsSwitch(debug))
+                })
+            })
         }
+        putJsonObject("seen") {
+            val flags = listOf(false, true)
+            put("onPage", buildJsonArray {
+                for (platform in WelcomePlatform.entries) for (page in 0 until platform.pageCount) for (written in flags) for (replay in flags) add(buildJsonObject {
+                    put("platform", platformName(platform)); put("page", page); put("alreadyWritten", written); put("replay", replay)
+                    put("writes", WelcomeSeen.writesOnPage(page, platform, written, replay))
+                })
+            })
+            put("onLeave", buildJsonArray {
+                for (written in flags) for (replay in flags) add(buildJsonObject {
+                    put("alreadyWritten", written); put("replay", replay); put("writes", WelcomeSeen.writesOnLeave(written, replay))
+                })
+            })
+        }
+        putJsonObject("example") {
+            val e = WelcomeGuideExample
+            put("bankName", e.BANK_NAME)
+            put("justIn", buildJsonArray { e.justIn.forEach { add(row(it)) } })
+            put("toReview", row(e.toReview))
+            put("categories", buildJsonArray { e.categories.forEach { add(it) } })
+            put("picked", e.PICKED); put("markReviewed", e.MARK_REVIEWED)
+            put("rule", buildJsonObject { put("number", e.rule.number); put("condition", e.rule.condition); put("categoryName", e.rule.categoryName) })
+            put("filed", row(e.filed))
+            put("budgets", buildJsonArray {
+                e.budgets.forEach { b ->
+                    add(buildJsonObject {
+                        put("name", b.categoryName); put("spent", b.spent); put("ofBudget", b.ofBudget); put("status", b.status)
+                        put("over", b.over); put("percent", b.percent)
+                    })
+                }
+            })
+            put("bill", buildJsonObject { put("name", e.bill.name); put("amount", e.bill.amount); put("payee", e.bill.payee); put("paid", e.bill.paid) })
+        }
+    }
+
+    private fun row(r: TransactionRowModel) = buildJsonObject {
+        put("id", r.id); put("merchant", r.merchant); put("amount", r.amount); put("category", r.category)
+        put("uncategorized", r.uncategorized); put("needsReview", r.needsReview)
     }
 
     private fun page(p: WelcomePage) = buildJsonObject { put("kind", p.kind.name); put("title", p.title); put("text", p.text); put("helper", p.helper) }

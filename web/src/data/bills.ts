@@ -7,8 +7,8 @@ import { fromCode, OFFLINE } from "@/api/errors";
 import type { components } from "@/api/schema";
 import { useApi } from "@/auth/SessionProvider";
 import { BILL_PENDING_PREFIX, BILLS_GUIDE_KEY, billIsPending, billMonthWithAmount, billMonthWithBalance, billMonthWithCards, billNameKey, type BillKind } from "@/display";
-import { accountKeys, type Me } from "./account";
-import { addSeenGuide, forgetSeenGuides, withSeenGuides } from "./seenGuides";
+import { markGuideSeen } from "./guides";
+import { forgetSeenGuides } from "./seenGuides";
 import { localToday } from "./today";
 
 export type BillMonth = components["schemas"]["BillMonthDto"];
@@ -171,8 +171,6 @@ export class BillsWriter {
   /** Adds without a clear answer → the `createId` they used, which the same card uses again. */
   private readonly unanswered = new Map<string, string>();
   private readonly sending = new Map<string, Promise<ApiResult<AddedBillCard>>>();
-  /** The walkthrough's "seen" wasn't saved; the next month that loads sends it once more. */
-  private guideUnsaved = false;
   /** The cards, removals and hides handed out → their session: one from before a sign-out is refused after it. */
   private readonly handedOut = new WeakMap<object, object>();
   private readonly listeners = new Set<() => void>();
@@ -199,7 +197,6 @@ export class BillsWriter {
     this.draws = [];
     const waiting = [...this.adds.values()];
     for (const kept of [this.base, this.replied, this.canceled, this.adds, this.unanswered, this.sending]) kept.clear();
-    this.guideUnsaved = false;
     forgetSeenGuides(this.qc);
     for (const add of waiting) add.finish(SIGNED_OUT);
     this.notify();
@@ -229,7 +226,6 @@ export class BillsWriter {
     const m = await this.latest(session, () => unwrap(api.GET("/v1/bills/{month}", { params: { path: { month }, query: { today: localToday() } }, signal })));
     if (session !== this.session) return m;
     this.base.set(month, m);
-    this.saveGuideAgain();
     return this.shown(m);
   }
 
@@ -625,27 +621,13 @@ export class BillsWriter {
 
   // ---------- Walkthrough
 
-  /** The walkthrough was closed: `useMe` has it as seen at once. A save that fails is sent once more after the next month loads; show no error. */
+  /**
+   * The walkthrough was closed: `useMe` has it as seen at once (`markGuideSeen`: pending on this browser first, then the
+   * PUT; a save that fails is sent again on the next `GET /v1/me`). Show no error.
+   */
   async markWalkthroughSeen(): Promise<void> {
-    const session = this.begin();
-    addSeenGuide(this.qc, BILLS_GUIDE_KEY);
-    this.qc.setQueryData<Me>(accountKeys.me, (me) => me && withSeenGuides(this.qc, me));
-    let saved = false;
-    try {
-      saved = (await this.saveGuide()).ok;
-    } finally {
-      if (!saved && session === this.session) this.guideUnsaved = true;
-    }
-  }
-
-  private saveGuide() {
-    return call(this.api.PUT("/v1/me/guides/{guide}", { params: { path: { guide: BILLS_GUIDE_KEY } } }));
-  }
-
-  private saveGuideAgain() {
-    if (!this.guideUnsaved) return;
-    this.guideUnsaved = false;
-    void this.saveGuide();
+    this.begin();
+    await markGuideSeen(this.api, this.qc, BILLS_GUIDE_KEY);
   }
 }
 

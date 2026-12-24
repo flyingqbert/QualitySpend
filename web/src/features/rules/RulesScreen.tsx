@@ -185,7 +185,8 @@ export function RulesScreen() {
   );
 }
 
-function RuleRow({ row, onEdit, onEnabled }: { row: RuleRowModel; onEdit: () => void; onEnabled: (on: boolean) => void }) {
+/** One rule in the list (also Getting started's page 3 picture, inert). */
+export function RuleRow({ row, onEdit, onEnabled }: { row: RuleRowModel; onEdit: () => void; onEnabled: (on: boolean) => void }) {
   return (
     <li className={styles.row}>
       {/* The rule's text opens the editor too (one tab stop: the Edit button). */}

@@ -2,8 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { useSession } from "@/auth/SessionProvider";
-import { APP_VERSION, isLocalApiBase } from "@/config";
+import { APP_VERSION } from "@/config";
 import { timeZone } from "@/api/device";
 import { useDeleteAccount, useDevices, useMe, useSignOutDevice, useSignOutOtherDevices, useSignOutThisDevice, type Me } from "@/data/account";
 import { useConnections } from "@/data/connections";
@@ -12,14 +11,20 @@ import { useCategories } from "@/data/transactions";
 import { localToday } from "@/data/today";
 import {
   DEVICES_IDLE_NOTE,
+  DEV_OPTIONS_START,
+  DEV_OPTIONS_TEXT,
+  WELCOME_TEXT,
   accountsVersionText,
   bulkSignOutDone,
   deleteAccountDeletesFamilyData,
   deviceList,
+  devOptionsTap,
+  devOptionsVisible,
   familyRole,
   type BulkSignOut,
   type DevicePlatform,
   type DeviceRowDisplay,
+  type DevOptionsUnlock,
 } from "@/display";
 import { familyPeopleText } from "@/features/family/FamilyScreen";
 import { FAMILY } from "@/features/family/strings";
@@ -27,6 +32,7 @@ import { isPreparing, usePlaidLink } from "@/features/plaid/PlaidLinkProvider";
 import { PageHeader } from "@/shell/AppShell";
 import { useHideBalances } from "@/shell/hideBalances";
 import { useTheme, type ThemePreference } from "@/shell/theme";
+import { useWelcome } from "@/shell/WelcomeHost";
 import {
   Button,
   Card,
@@ -42,7 +48,7 @@ import {
 } from "@/ui";
 import { useShortcuts } from "@/ui/shortcuts";
 import { Banks } from "./Banks";
-import { DevTools } from "./DevTools";
+import { isDevBuild, setDevOptionsOptIn, useDevOptionsOptIn } from "./devOptions";
 import { Section } from "./Section";
 import { ACCOUNTS } from "./strings";
 import styles from "./AccountsScreen.module.css";
@@ -56,9 +62,6 @@ const THEME_LABELS = ["System", "Light", "Dark"] as const;
  * in its own card, like Android); one column below 1024px. Dev builds against a local API add Android's dev tools.
  */
 export function AccountsScreen() {
-  const { session } = useSession();
-  // Inline check (not a shared constant) so production builds drop the dev tools and their strings.
-  const devTools = process.env.NEXT_PUBLIC_DEV_AUTH === "1" && !!session && isLocalApiBase(session.apiBase);
   return (
     <>
       <PageHeader title={ACCOUNTS.title} actions={<LinkAnother />} />
@@ -70,8 +73,7 @@ export function AccountsScreen() {
           <Keyboard />
           <Devices />
           <DeleteAccount />
-          {devTools ? <DevTools /> : null}
-          <p className={`${styles.caption} ${styles.version}`}>{accountsVersionText(APP_VERSION)}</p>
+          <VersionLine />
         </div>
       </div>
     </>
@@ -94,10 +96,13 @@ function LinkAnother() {
 
 /**
  * Android's Settings card: Hide balances (per browser, applies at once; off until hydration reads it), Family (with how
- * many people, once someone joined) and Manage categories (how many).
+ * many people, once someone joined), Manage categories (how many), Getting started (a replay: never changes what's
+ * seen) and, once on, Developer options (design/onboarding/plan.md §2.3, §9).
  */
-function Settings() {
+export function Settings() {
   const router = useRouter();
+  const welcome = useWelcome();
+  const optedIn = useDevOptionsOptIn();
   const count = useCategories().data?.length;
   const people = familyPeopleText(useFamily().data);
   const [hideBalances, setHideBalances] = useHideBalances();
@@ -133,8 +138,44 @@ function Settings() {
             router.push("/categories/");
           }}
         />
+        <NavigationRow title={WELCOME_TEXT.accountsRow} icon="Info" onClick={welcome.replay} />
+        {devOptionsVisible(isDevBuild(), optedIn) ? (
+          <NavigationRow
+            title={DEV_OPTIONS_TEXT.title}
+            icon="Settings"
+            href="/accounts/developer/"
+            onClick={(e) => {
+              e.preventDefault();
+              router.push("/accounts/developer/");
+            }}
+          />
+        ) : null}
       </ListCard>
     </Section>
+  );
+}
+
+/**
+ * "Version 0.1.0 (a9060c5)". On the production site, 7 clicks (each within 2 s of the last) turn on Developer options
+ * for this browser, with a countdown from the 4th; a hidden gesture on purpose, so it isn't a button. Leaving Accounts
+ * starts the count again. Dev builds don't count: the row is always there.
+ */
+export function VersionLine() {
+  const toast = useToast();
+  const optedIn = useDevOptionsOptIn();
+  const unlock = useRef<DevOptionsUnlock>(DEV_OPTIONS_START);
+  const onClick = isDevBuild()
+    ? undefined
+    : () => {
+        const r = devOptionsTap(unlock.current, performance.now(), optedIn);
+        unlock.current = r.next;
+        if (r.turnOn) setDevOptionsOptIn(true);
+        if (r.snackbar) toast.show({ message: r.snackbar });
+      };
+  return (
+    <p className={`${styles.caption} ${styles.version}`} onClick={onClick}>
+      {accountsVersionText(APP_VERSION)}
+    </p>
   );
 }
 

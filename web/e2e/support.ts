@@ -143,7 +143,10 @@ export async function mockApi(
     upcoming?: "sample" | "empty";
     /** What Bills starts with, on a fake of the server's rules with its own state (default: November's imported cards, no suggestions). */
     bills?: FakeBillsStart;
-    /** `GET /v1/me`'s walkthroughs seen: `[]` opens Bills' (default null, an older server: it never opens). */
+    /**
+     * `GET /v1/me`'s walkthroughs seen: `[]` opens Getting started on any page (and then Bills'); `["welcome_web"]`
+     * opens just Bills' (default null, an older server: neither opens).
+     */
     seenGuides?: string[] | null;
     /** Answers first: a status + body, "hang" (never answers: a loading state), or undefined for the default. */
     override?: (method: string, path: string, query: URLSearchParams) => { status: number; body?: unknown } | "hang" | undefined;
@@ -479,8 +482,9 @@ export async function mockApi(
       const reply = bills.handle(req.method(), path + url.search, body);
       if (reply) return json(reply.status, reply.body ?? undefined);
     }
-    if (req.method() === "PUT" && path === "/v1/me/guides/bills") {
-      meNow = { ...meNow, seenGuides: [...(meNow.seenGuides ?? []), "bills"] };
+    const guide = /^\/v1\/me\/guides\/(bills|welcome|welcome_web)$/.exec(path)?.[1];
+    if (req.method() === "PUT" && guide) {
+      meNow = { ...meNow, seenGuides: [...new Set([...(meNow.seenGuides ?? []), guide])] };
       return json(204);
     }
     if (get && path === "/v1/labels") return json(200, labelList());

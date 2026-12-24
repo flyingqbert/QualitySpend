@@ -4,6 +4,8 @@
   .columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); max-width: 1200px; align-items: start; }
 }
 .stack { display: flex; flex-direction: column; gap: var(--s-5); min-width: 0; }
+/* Developer options: one column, as wide as Accounts' settings column. */
+.single { display: flex; flex-direction: column; gap: var(--s-5); max-width: 588px; min-width: 0; }
 .section { display: flex; flex-direction: column; gap: var(--s-2); }
 .sectionTitle {
   font-family: var(--font-body);

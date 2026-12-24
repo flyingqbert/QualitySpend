@@ -42,7 +42,7 @@ async function setup(start: FakeBillsStart = START, months: readonly string[] = 
   const server = new FakeBillsServer(start);
   const hooks: Hook[] = [];
   const requests: { call: string; query: URLSearchParams; body: Record<string, unknown> }[] = [];
-  const me = { status: 200, seenGuides: [] as string[] };
+  const me = { status: 200, seenGuides: [] as string[], userId: "u" };
   holder.api = createClient<ApiPaths>({
     baseUrl: "http://api.test",
     Request: class extends Request {
@@ -57,7 +57,7 @@ async function setup(start: FakeBillsStart = START, months: readonly string[] = 
       const call = `${req.method} ${url.pathname}`;
       requests.push({ call, query: url.searchParams, body });
       const answer = (): FakeReply => {
-        if (call === "GET /v1/me") return { status: 200, body: { id: "u", seenGuides: me.seenGuides } };
+        if (call === "GET /v1/me") return { status: 200, body: { id: me.userId, userId: me.userId, seenGuides: me.seenGuides } };
         if (call === "PUT /v1/me/guides/bills") return me.status === 200 ? { status: 204, body: null } : { status: me.status, body: { code: "internal", message: "boom", field: null } };
         return server.handle(req.method, url.pathname + url.search, body) ?? { status: 404, body: { code: "not_found", message: "Not found", field: null } };
       };
@@ -736,24 +736,33 @@ describe("signing out", () => {
 
 describe("the walkthrough", () => {
   const seen = (qc: QueryClient) => qc.getQueryData<Me>(accountKeys.me)?.seenGuides;
+  beforeEach(() => localStorage.clear());
 
-  it("is seen at once, also when /me refetches first; a failed save is sent once more after the next month loads", async () => {
+  it("is seen at once, also when /me refetches first; a failed save stays pending here and is sent again on the next /me", async () => {
     const e = await setup();
     renderHook(() => useMe(), { wrapper: e.wrapper });
     await waitFor(() => expect(seen(e.qc)).toEqual([]));
     e.me.status = 500;
     await act(() => e.writer.markWalkthroughSeen());
     expect(seen(e.qc)).toEqual(["bills"]);
+    expect(JSON.parse(localStorage.getItem("pending_guides_u")!)).toEqual(["bills"]);
+    // A month load no longer sends it; the next /me does (shared markGuideSeen, design/onboarding/plan.md §7.1).
+    await act(() => e.qc.refetchQueries({ queryKey: billKeys.month(DEC) }));
+    await settle();
+    expect(e.count("PUT /v1/me/guides/bills")).toBe(1);
+    e.me.status = 200;
     await act(() => e.qc.refetchQueries({ queryKey: accountKeys.me }));
     expect(e.count("GET /v1/me")).toBe(2);
     expect(seen(e.qc)).toEqual(["bills"]);
-    for (let i = 0; i < 2; i++) await act(() => e.qc.refetchQueries({ queryKey: billKeys.month(DEC) }));
     await settle();
     expect(e.count("PUT /v1/me/guides/bills")).toBe(2);
+    expect(localStorage.getItem("pending_guides_u")).toBe("[]");
   });
 
   it("a save that fails after a sign-out isn't sent for the next person, who hasn't seen it", async () => {
     const e = await setup();
+    renderHook(() => useMe(), { wrapper: e.wrapper });
+    await waitFor(() => expect(seen(e.qc)).toEqual([]));
     e.me.status = 500;
     const release = e.hold(/guides/);
     const marking = e.writer.markWalkthroughSeen();
@@ -762,9 +771,13 @@ describe("the walkthrough", () => {
     await e.signOut();
     await release();
     await marking;
+    e.me.userId = "someone-else";
     await e.qc.fetchQuery({ queryKey: billKeys.month(DEC), queryFn: () => e.writer.fetchMonth(DEC) });
     renderHook(() => useMe(), { wrapper: e.wrapper });
     await waitFor(() => expect(seen(e.qc)).toEqual([]));
+    await settle();
     expect(e.count("PUT /v1/me/guides/bills")).toBe(1);
+    // Still pending for the person who closed it, for their next sign-in.
+    expect(JSON.parse(localStorage.getItem("pending_guides_u")!)).toEqual(["bills"]);
   });
 });

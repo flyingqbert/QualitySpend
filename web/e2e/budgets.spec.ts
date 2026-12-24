@@ -84,7 +84,7 @@ const BILLS_SCREENS: readonly { name: string; bills: BillsStart; month?: string;
   { name: "locked", bills: SOME_BILLS, month: "2026-10", locked: true },
   { name: "unlocked", bills: SOME_BILLS, month: "2026-10", locked: true, go: async (p) => (await press(p, "Unlock October 2026"), await press(p, "Edit bills")) },
   ...BILLS_GUIDE.map((page, i) => ({
-    name: `guide-${i + 1}`, bills: FIRST_VISIT, seenGuides: [], sheet: true,
+    name: `guide-${i + 1}`, bills: FIRST_VISIT, seenGuides: ["welcome_web"], sheet: true,
     go: async (p: Page) => {
       for (let n = 1; n <= i; n++) {
         await expect(p.getByText(`${n} of 4`, { exact: true })).toBeVisible();
@@ -476,7 +476,7 @@ test.describe("budgets", () => {
   });
 
   test("Bills: from nothing to a card with a label, from the keyboard", async ({ page }) => {
-    const sent = await openBills(page, FIRST_VISIT, { seenGuides: [], ready: (p) => expect(p.getByRole("dialog", { name: "How to use Bills" })).toBeVisible() });
+    const sent = await openBills(page, FIRST_VISIT, { seenGuides: ["welcome_web"], ready: (p) => expect(p.getByRole("dialog", { name: "How to use Bills" })).toBeVisible() });
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect.poll(() => sent.filter((s) => s.path === "/v1/me/guides/bills").length).toBe(1);

@@ -36,13 +36,34 @@ export interface SheetProps {
   focusTitle?: boolean;
   /** Catalog / tests only: draw the sheet in place, without a modal layer. */
   inline?: boolean;
+  /**
+   * A text button in the header's trailing slot instead of × (a walkthrough's "Skip"; QsBottomSheet `headerAction`).
+   * Esc and a click outside still close it.
+   */
+  headerAction?: ReactNode;
+  /** The ×'s spoken label (default "Close"): "Close getting started". */
+  closeLabel?: string;
 }
 
 /**
  * Twin of QsBottomSheet, one API for all breakpoints (PLAN §5). Radix Dialog: traps focus, closes on Esc or a scrim
  * click, returns focus to the opener.
  */
-export function Sheet({ open, onOpenChange, title, subtitle, footer, children, variant = "dialog", inline = false, onCloseAutoFocus, scrollFocusable = false, focusTitle = false }: SheetProps) {
+export function Sheet({
+  open,
+  onOpenChange,
+  title,
+  subtitle,
+  footer,
+  children,
+  variant = "dialog",
+  inline = false,
+  onCloseAutoFocus,
+  scrollFocusable = false,
+  focusTitle = false,
+  headerAction,
+  closeLabel = "Close",
+}: SheetProps) {
   const inlineId = useId();
   const returnFocus = useReturnFocus(open && !inline);
   // Callback refs: Radix's portal mounts the content a render after the Sheet, so plain refs are still empty in its
@@ -63,7 +84,7 @@ export function Sheet({ open, onOpenChange, title, subtitle, footer, children, v
         <SheetHeader
           title={<h2 id={`${inlineId}-t`} className={styles.title}>{title}</h2>}
           subtitle={subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
-          close={<IconButton icon="Close" label="Close" tone="muted" onClick={() => onOpenChange(false)} />}
+          close={headerAction ? <span className={styles.action}>{headerAction}</span> : <IconButton icon="Close" label={closeLabel} tone="muted" onClick={() => onOpenChange(false)} />}
         />
         <div className={styles.body}>{children}</div>
         {footer ? <div className={styles.footer}>{footer}</div> : null}
@@ -97,9 +118,13 @@ export function Sheet({ open, onOpenChange, title, subtitle, footer, children, v
             }
             subtitle={subtitle ? <Dialog.Description className={styles.subtitle}>{subtitle}</Dialog.Description> : null}
             close={
-              <Dialog.Close asChild>
-                <IconButton icon="Close" label="Close" tone="muted" />
-              </Dialog.Close>
+              headerAction ? (
+                <span className={styles.action}>{headerAction}</span>
+              ) : (
+                <Dialog.Close asChild>
+                  <IconButton icon="Close" label={closeLabel} tone="muted" />
+                </Dialog.Close>
+              )
             }
           />
           <div ref={setBodyEl} className={styles.body} data-scroll-cue="" {...(scrollFocusable ? { tabIndex: 0, role: "region", "aria-label": title } : {})}>

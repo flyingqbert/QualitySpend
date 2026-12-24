@@ -6,6 +6,7 @@ import { fromCode } from "@/api/errors";
 import type { components } from "@/api/schema";
 import { useApi, useSession } from "@/auth/SessionProvider";
 import { devicePlatformFromWire, type DevicePlatform } from "@/display";
+import { withPendingGuides } from "./guides";
 import { withSeenGuides } from "./seenGuides";
 
 export type Me = components["schemas"]["MeResponse"];
@@ -17,11 +18,17 @@ export const accountKeys = {
   devices: ["devices"] as const,
 };
 
-/** `GET /v1/me`: who's signed in; also registers this browser as a device. */
+/**
+ * `GET /v1/me`: who's signed in; also registers this browser as a device. Walkthroughs seen in this session or still
+ * pending on this browser are in `seenGuides`, and the pending ones are sent again (`guides.ts`).
+ */
 export function useMe() {
   const api = useApi();
   const qc = useQueryClient();
-  return useQuery({ queryKey: accountKeys.me, queryFn: async ({ signal }) => withSeenGuides(qc, await unwrap(api.GET("/v1/me", { signal }))) });
+  return useQuery({
+    queryKey: accountKeys.me,
+    queryFn: async ({ signal }) => withPendingGuides(api, qc, withSeenGuides(qc, await unwrap(api.GET("/v1/me", { signal })))),
+  });
 }
 
 /** Signed-in devices, this one first, then most recently active (as Android). */
