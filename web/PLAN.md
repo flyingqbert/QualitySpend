@@ -504,7 +504,7 @@ security header test passes against the chosen host's config; Lighthouse JS < 25
 - Not built: row collapse animation (rows just leave) and the haptic; "Show details" as an action hint (rows carry the
   shared spoken sentence as their name).
 
-**Getting started and Developer options (W4, design/onboarding/plan.md; built Dec 23, 2026, not deployed):**
+**Getting started and Developer options (W4, design/onboarding/plan.md; built Dec 23, 2026, deployed Dec 24, 2026):**
 - Getting started on the web uses guide id `welcome_web`: four pages, no alerts page (the browser gets no push). It
   opens by itself from the `(app)` layout (`shell/WelcomeHost.tsx`) once `me` loads and neither `welcome` nor
   `welcome_web` is seen or pending. It waits while `/join` or Plaid Link is open, and Bills' guide waits for it. Skip
