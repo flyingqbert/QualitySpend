@@ -71,7 +71,23 @@ and the four-page walkthrough. `BillsModel` mirrors Android's view model; `bills
 - **Accounts › Notifications** (`Features/Notifications`): the row (Bell, trailing `Off` from shared
   `NotificationSettingsDisplay.entryTrailing`) opens one sheet; Starts / Ends swap in the time list (`QsSheetContent`'s
   back chevron returns; `SizedSheet(scrollTarget:)` centers the current time). The OS prompt is asked only from the
-  sheet (banner, or turning a switch on while `.notDetermined`).
+  sheet (banner, or turning a switch on while `.notDetermined`) and from Getting started's last page, always on a tap.
+
+## Getting started and Developer options (W3)
+
+`design/onboarding/plan.md` over shared `WelcomeGuide.kt`, `ShellSheetOrder`, `DevOptionsUnlock` and `markGuideSeen`.
+- **`Features/Onboarding`**: `WelcomeModel` is hosted once by `MainTabs` (`welcomeHost`) and opens by itself when shared
+  `welcomeDue` says so. It waits for Join a family and Plaid Link, and skips a run that a notification tap
+  (`AppRouter.openedFromNotification`) or Fix connection (`PlaidLinkController.fixStarted`) started. Seen is written
+  when the alerts page opens or on any way out; replays (Accounts › Getting started, Developer options) never write it.
+  Bills' guide waits while it's open. The pending set is `UserDefaultsPendingGuidesStore` (shared `iosMain`, key
+  `pending_guides_<person>`); `IosGuides().pendingNow` reads it.
+- **`GuideSheet`** takes `skip` (a header text button in place of ×, through `QsSheetContent.headerAction`), `finish` (the
+  last page's buttons, stacked at large text), `closeLabel` and `onPage`. `BeforeAfter` and `GuideArrow` are in
+  `Features/Common/GuidePictures.swift`.
+- **`Features/DeveloperOptions`**: `DevOptions` is always on in Debug (`QS_DEV_AUTH`). Cloud and Release need 7 taps on
+  the version line (`AppPreferences.devOptionsOn`, this device only). The screen holds the two walkthroughs, the design
+  system catalog (Debug only; moved off Accounts) and the Show developer options switch (production only).
 
 ## Layout
 

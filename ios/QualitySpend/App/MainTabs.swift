@@ -27,9 +27,18 @@ enum AppTab: Hashable, CaseIterable {
 /// Accounts (a number and a VoiceOver phrase, never color alone).
 struct MainTabs: View {
     @Environment(AppContainer.self) private var app
+    /// Getting started, hosted once here so it opens over whichever tab shows (and replays from Accounts).
+    @State private var welcome: WelcomeModel?
 
     var body: some View {
         let shell = app.shell
+        tabs(shell)
+            .environment(welcome)
+            .onAppear { if welcome == nil { welcome = WelcomeModel(app: app) } }
+            .welcomeHost(welcome, app: app)
+    }
+
+    private func tabs(_ shell: AppShellModel) -> some View {
         TabView(selection: Bindable(app.router).tab) {
             ForEach(AppTab.allCases, id: \.self) { tab in
                 stack(for: tab)

@@ -4,6 +4,9 @@ import SwiftUI
 /// Close button, the body (12pt gaps), and an optional footer pinned under a hairline. Ground background.
 /// Rendered by `.qsSheet` in the app and directly in snapshot tests (same code).
 ///
+/// `headerAction`: a text button in place of × (a walkthrough's "Skip to alerts"), one line, never cut short; the title
+/// wraps beside it. `closeLabel`: what × says to VoiceOver ("Close getting started").
+///
 /// `onBack`: a sheet whose content swapped to a sub-list (the notifications sheet's time list) shows a back chevron before
 /// the title, read as `backLabel`; it returns to the main content. Never a second sheet over this one.
 struct QsSheetContent<Body: View, Footer: View>: View {
@@ -11,13 +14,17 @@ struct QsSheetContent<Body: View, Footer: View>: View {
     var subtitle: String? = nil
     var onBack: (() -> Void)? = nil
     var backLabel = "Back"
+    var closeLabel = "Close"
+    var headerAction: QsSheetHeaderAction? = nil
     let onClose: () -> Void
     @ViewBuilder let content: Body
     @ViewBuilder let footer: Footer
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(alignment: .center, spacing: 0) {
+            // A wrapped title keeps the header's button at the top.
+            HStack(alignment: headerAction != nil && typeSize.isLargeFontScale ? .top : .center, spacing: 0) {
                 if let onBack {
                     QsIconButton(icon: .chevronLeft, accessibilityLabel: backLabel, action: onBack).foregroundStyle(QsColors.ink)
                 }
@@ -27,7 +34,14 @@ struct QsSheetContent<Body: View, Footer: View>: View {
                 }
                 .padding(.vertical, QsSpacing.s)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                QsIconButton(icon: .close, accessibilityLabel: "Close", action: onClose).foregroundStyle(QsColors.muted)
+                if let headerAction {
+                    QsTextButton(text: headerAction.label, accessibilityLabel: headerAction.spokenLabel, action: headerAction.action)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.trailing, QsSpacing.xs)
+                } else {
+                    QsIconButton(icon: .close, accessibilityLabel: closeLabel, action: onClose).foregroundStyle(QsColors.muted)
+                }
             }
             .padding(.leading, onBack != nil ? QsSpacing.xs : QsSpacing.l)
             .padding(.trailing, QsSpacing.xs)
@@ -47,6 +61,13 @@ struct QsSheetContent<Body: View, Footer: View>: View {
         .frame(maxWidth: .infinity, alignment: .top)
         .background(QsColors.ground)
     }
+}
+
+/// A sheet header's text button (`QsSheetContent.headerAction`): its words, what VoiceOver says, and what it does.
+struct QsSheetHeaderAction {
+    let label: String
+    let spokenLabel: String
+    let action: () -> Void
 }
 
 extension QsSheetContent where Footer == EmptyView {

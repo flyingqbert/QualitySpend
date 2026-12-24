@@ -217,6 +217,8 @@ final class BudgetsTests: XCTestCase {
     }
 
     private func sent(_ prefix: String) -> [String] { backend.billsServer.calls.filter { $0.hasPrefix(prefix) } }
+    /// The walkthrough's `PUT /v1/me/guides/{guide}`s that landed (sent by `SessionRepository.markGuideSeen` since W1).
+    private var guidePuts: [String] { (backend.guidePuts as NSArray) as? [String] ?? [] }
     private var november: Kotlinx_datetimeYearMonth { ym(2026, 11) }
 
     func testASuggestionAddsInTwoTapsAndALabelTappedBeforeTheAddReturnsWaitsForIt() async throws {
@@ -357,7 +359,7 @@ final class BudgetsTests: XCTestCase {
 
         m.dismissAll() // swiped away
         XCTAssertFalse(m.state.guideDue)
-        try await waitUntil { self.sent("PUT /v1/me/guides/bills").count == 1 }
+        try await waitUntil { self.guidePuts == [Me.companion.GUIDE_BILLS] }
         m.setMonth(ym(2026, 12))
         try await waitUntil { m.state.content != nil }
         XCTAssertFalse(m.state.guideDue, "it opens once")
@@ -368,7 +370,7 @@ final class BudgetsTests: XCTestCase {
         m.closeGuide()
         XCTAssertNil(m.state.over)
         try await Task.sleep(for: .milliseconds(100))
-        XCTAssertEqual(sent("PUT /v1/me/guides/bills").count, 1)
+        XCTAssertEqual(guidePuts, [Me.companion.GUIDE_BILLS])
     }
 
     func testNoWalkthroughWhenSeenFromAnOlderServerOrOverAnotherSheet() async throws {
@@ -389,7 +391,7 @@ final class BudgetsTests: XCTestCase {
         XCTAssertTrue(m.state.guideDue)
     }
 
-    func testAWalkthroughThatCouldntBeSavedStaysClosedAndIsSentAgainWithTheNextLoad() async throws {
+    func testAWalkthroughThatCouldntBeSavedStaysClosedAndIsSentAgainAfterTheNextMeLoad() async throws {
         let m = setup()
         backend.setSeenGuides(guides: [])
         m.setMonth(november)
@@ -399,9 +401,14 @@ final class BudgetsTests: XCTestCase {
         XCTAssertFalse(m.state.guideDue)
         try await Task.sleep(for: .milliseconds(100))
         XCTAssertNil(app.toasts.message, "no error is shown")
-        XCTAssertTrue(sent("PUT /v1/me/guides/bills").isEmpty)
+        XCTAssertTrue(guidePuts.isEmpty)
+        // design/onboarding/plan.md §7.1: kept pending and sent again once `me` loads (no longer on a month load).
         m.setMonth(ym(2026, 12))
-        try await waitUntil { self.sent("PUT /v1/me/guides/bills").count == 1 }
+        try await waitUntil { m.state.content != nil }
+        XCTAssertTrue(guidePuts.isEmpty)
+        _ = try await app.repos.session.refreshMe()
+        XCTAssertEqual(guidePuts, [Me.companion.GUIDE_BILLS])
+        XCTAssertFalse(m.state.guideDue)
     }
 
     // MARK: Bills: a month change while something is under way (its answer is for the old month)
@@ -533,7 +540,7 @@ final class BudgetsTests: XCTestCase {
         XCTAssertTrue(pager.isLast)
         leave(m)
         XCTAssertFalse(m.state.showsGuide)
-        try await waitUntil { self.sent("PUT /v1/me/guides/bills").count == 1 }
+        try await waitUntil { self.guidePuts == [Me.companion.GUIDE_BILLS] }
     }
 
     func testGotItOnTheLastPageMarksTheWalkthroughSeen() async throws {

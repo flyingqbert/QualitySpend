@@ -128,7 +128,7 @@ struct RulesScreen: View {
     }
 }
 
-private struct RuleRow: View {
+struct RuleRow: View {
     let rule: RuleRowModel
     /// The widest number ("24"): every number gets its width so rows line up.
     let numberWidth: String

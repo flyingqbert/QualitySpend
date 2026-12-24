@@ -44,6 +44,12 @@ final class GuidePager {
 
     func back() { if page > 0 { go(page - 1) } }
 
+    /// Straight to `p` (a header's "Skip to alerts"), whatever the Next pause.
+    func jump(to p: Int) {
+        let target = min(max(p, 0), max(count - 1, 0))
+        if target != page { go(target) }
+    }
+
     /// A sideways swipe: one page, and nothing past either end.
     func swipe(forward: Bool) {
         if forward { if !isLast { go(page + 1) } } else { back() }
@@ -59,8 +65,28 @@ final class GuidePager {
     static func animation(reduceMotion: Bool) -> Animation? { reduceMotion ? nil : .easeInOut(duration: 0.3) }
 }
 
+/// The header's text button on a page before the last (Android `GuideSkip`, design/onboarding/plan.md §2.1), in place
+/// of ×: "Skip to alerts" jumps to `jumpTo`; plain "Skip" (`jumpTo` nil) closes, as × would.
+struct GuideSkip {
+    let label: String
+    let spokenLabel: String
+    let jumpTo: Int?
+}
+
+/// The last page's footer in place of Got it (Android `GuideFinish`): a primary button and an optional secondary
+/// ("Not now") beside it, stacked with the primary on top at large text.
+struct GuideFinish {
+    let primary: String
+    let onPrimary: () -> Void
+    var secondary: String? = nil
+    var onSecondary: () -> Void = {}
+}
+
 /// A walkthrough (Android `GuideSheet`): short pages under a sheet's title, moved with Next, Back or a sideways swipe;
 /// × leaves from any page, as Got it does on the last (`onClose`).
+///
+/// `skip` (per page; nil on the last) puts a text button in the header in place of ×; `finish` replaces Back and Got it
+/// on the last page; `closeLabel` is what × says; `onPage` hears every page that opens, the first included.
 ///
 /// Every page is as tall as the tallest, so the buttons stay put. When the pages don't fit, they scroll above the pinned
 /// buttons, with "Scroll for more" until the end; at large text the words come before the picture. Each page is one
@@ -73,6 +99,10 @@ struct GuideSheet: View {
     var onNaturalHeight: ((CGFloat) -> Void)? = nil
     /// Whether the pages scroll (they didn't fit), each time that's known: for tests.
     var onScrolls: ((Bool) -> Void)? = nil
+    var skip: ((Int) -> GuideSkip?)? = nil
+    var finish: GuideFinish? = nil
+    var closeLabel = "Close"
+    var onPage: ((Int) -> Void)? = nil
 
     @State private var pager: GuidePager
     @State private var drag: CGFloat = 0
@@ -87,40 +117,77 @@ struct GuideSheet: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     init(title: String, pages: [GuidePage], initialPage: Int = 0, onClose: @escaping () -> Void, onNaturalHeight: ((CGFloat) -> Void)? = nil,
-         onScrolls: ((Bool) -> Void)? = nil) {
+         onScrolls: ((Bool) -> Void)? = nil, skip: ((Int) -> GuideSkip?)? = nil, finish: GuideFinish? = nil, closeLabel: String = "Close",
+         onPage: ((Int) -> Void)? = nil) {
         self.title = title
         self.pages = pages
         self.onClose = onClose
         self.onNaturalHeight = onNaturalHeight
         self.onScrolls = onScrolls
+        self.skip = skip
+        self.finish = finish
+        self.closeLabel = closeLabel
+        self.onPage = onPage
         _pager = State(initialValue: GuidePager(count: pages.count, page: initialPage))
     }
 
     private var animation: Animation? { GuidePager.animation(reduceMotion: reduceMotion) }
 
     var body: some View {
-        QsSheetContent(title: title, subtitle: pager.position(pager.page), onClose: onClose) {
+        QsSheetContent(title: title, subtitle: pager.position(pager.page), closeLabel: closeLabel, headerAction: headerAction, onClose: onClose) {
             QsStepProgress(done: pager.page + 1, total: pages.count)
             pagesArea
         } footer: {
-            HStack(spacing: QsSpacing.s) {
-                if !pager.isFirst {
-                    QsSecondaryButton(text: "Back") { withAnimation(animation) { pager.back() } }
-                        .frame(maxWidth: .infinity)
+            if pager.isLast, let finish {
+                finishButtons(finish)
+            } else {
+                HStack(spacing: QsSpacing.s) {
+                    if !pager.isFirst {
+                        QsSecondaryButton(text: "Back") { withAnimation(animation) { pager.back() } }
+                            .frame(maxWidth: .infinity)
+                    }
+                    QsPrimaryButton(text: pager.isLast ? "Got it" : "Next", size: .medium) {
+                        if withAnimation(animation, { pager.next() }) { onClose() }
+                    }
+                    .frame(maxWidth: .infinity)
                 }
-                QsPrimaryButton(text: pager.isLast ? "Got it" : "Next", size: .medium) {
-                    if withAnimation(animation, { pager.next() }) { onClose() }
-                }
-                .frame(maxWidth: .infinity)
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sheetHeight = $0; report() }
+        .onChange(of: pager.page, initial: true) { onPage?(pager.page) }
         .onChange(of: pager.moves) {
             // After the new page is drawn.
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(150))
                 focused = pager.page
             }
+        }
+    }
+
+    /// The header's Skip on this page (none on the last): it jumps, or closes.
+    private var headerAction: QsSheetHeaderAction? {
+        guard !pager.isLast, let s = skip?(pager.page) else { return nil }
+        return QsSheetHeaderAction(label: s.label, spokenLabel: s.spokenLabel) {
+            if let to = s.jumpTo { withAnimation(animation) { pager.jump(to: to) } } else { onClose() }
+        }
+    }
+
+    /// Side by side (secondary first, as Back / Next); stacked at large text, primary on top, both full width.
+    @ViewBuilder private func finishButtons(_ f: GuideFinish) -> some View {
+        let primary = QsPrimaryButton(text: f.primary, size: .medium, action: f.onPrimary)
+        if typeSize.isLargeFontScale {
+            VStack(spacing: QsSpacing.s) {
+                primary.frame(maxWidth: .infinity)
+                if let secondary = f.secondary { QsSecondaryButton(text: secondary, action: f.onSecondary).frame(maxWidth: .infinity) }
+            }
+        } else if let secondary = f.secondary {
+            // The primary keeps its words on one line ("Turn on notifications"); the secondary takes the rest.
+            FooterPair(spacing: QsSpacing.s) {
+                QsSecondaryButton(text: secondary, action: f.onSecondary)
+                primary
+            }
+        } else {
+            primary.frame(maxWidth: .infinity)
         }
     }
 
@@ -284,6 +351,35 @@ extension View {
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(QsRadius.sheet)
             .presentationBackground(QsColors.ground)
+    }
+}
+
+/// Two footer buttons (secondary, primary) in halves; when the primary's words don't fit half, it gets their width on one
+/// line and the secondary the rest.
+private struct FooterPair: Layout {
+    let spacing: CGFloat
+
+    private func widths(_ total: CGFloat, _ subviews: Subviews) -> (CGFloat, CGFloat) {
+        let half = (total - spacing) / 2
+        let primary = subviews[1].sizeThatFits(.unspecified).width
+        let p = primary <= half ? half : min(primary, total - spacing - 96)
+        return (total - spacing - p, p)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard subviews.count == 2 else { return .zero }
+        let total = proposal.width ?? subviews.map { $0.sizeThatFits(.unspecified).width }.reduce(spacing, +)
+        let (s, p) = widths(total, subviews)
+        let h = max(subviews[0].sizeThatFits(ProposedViewSize(width: s, height: nil)).height,
+                    subviews[1].sizeThatFits(ProposedViewSize(width: p, height: nil)).height)
+        return CGSize(width: total, height: h)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 2 else { return }
+        let (s, p) = widths(bounds.width, subviews)
+        subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.minY), proposal: ProposedViewSize(width: s, height: bounds.height))
+        subviews[1].place(at: CGPoint(x: bounds.minX + s + spacing, y: bounds.minY), proposal: ProposedViewSize(width: p, height: bounds.height))
     }
 }
 

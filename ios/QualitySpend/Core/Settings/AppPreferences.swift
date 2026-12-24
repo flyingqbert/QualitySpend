@@ -77,7 +77,15 @@ final class AppPreferences: @unchecked Sendable {
         set { defaults.set(newValue, forKey: NotificationPermissionStoreCompanion.shared.PREF_KEY) }
     }
 
+    /// Developer options turned on with 7 taps on Accounts' version line (design/onboarding/plan.md §9). This device
+    /// only; kept at sign-out.
+    var devOptionsOn: Bool {
+        get { defaults.bool(forKey: Keys.devOptionsOn) }
+        set { defaults.set(newValue, forKey: Keys.devOptionsOn) }
+    }
+
     private enum Keys {
+        static let devOptionsOn = "dev_options_on"
         static let collapsedAccountGroups = "collapsed_account_groups"
         static let budgetsView = "budgets_view"
         static let banksExpanded = "banks_expanded"

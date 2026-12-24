@@ -13,6 +13,8 @@ final class AppContainer {
     let upcomingWrites = UpcomingWrites()
     /// Overview's and a category's graph, from one saved choice.
     let graphs: SpendingGraphChoice
+    /// Accounts › Developer options: on for debug builds, or after 7 taps on the version line (this device).
+    let devOptions: DevOptions
     private(set) var repos: SharedRepositories
     private(set) var session: SessionController
     private(set) var shell: AppShellModel
@@ -27,6 +29,7 @@ final class AppContainer {
         self.prefs = prefs
         self.auth = auth
         graphs = SpendingGraphChoice(prefs: prefs)
+        devOptions = DevOptions(prefs: prefs)
         self.baseUrl = baseUrl
         if let fake {
             IosKoinKt.startQualitySpendFake(backend: fake)

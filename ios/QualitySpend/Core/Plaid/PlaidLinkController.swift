@@ -32,7 +32,11 @@ final class PlaidLinkController {
     /// paused balance) read again when it changes.
     private(set) var fixedCount = 0
     /// Which flow the Link that's open right now belongs to.
-    @ObservationIgnored private var inFlight: LinkTarget?
+    @ObservationIgnored private var inFlight: LinkTarget? { didSet { linkOpen = inFlight != nil } }
+    /// Plaid Link is on screen (the shell holds Getting started back meanwhile).
+    private(set) var linkOpen = false
+    /// A Fix connection flow started on this run (Getting started waits for the next start).
+    private(set) var fixStarted = false
     @ObservationIgnored private let connections: () -> ConnectionsRepository
     @ObservationIgnored private let toasts: ToastCenter
     @ObservationIgnored var opener: PlaidLinkOpening
@@ -49,6 +53,7 @@ final class PlaidLinkController {
     private func prepare(_ target: LinkTarget) {
         guard preparing == nil, inFlight == nil else { return }
         preparing = target
+        if case .fix = target { fixStarted = true }
         let fixId: String? = if case .fix(let id) = target { id } else { nil }
         Task {
             let r = try? await connections().createLinkToken(fixItemId: fixId, androidPackageName: nil)

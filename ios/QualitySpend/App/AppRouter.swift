@@ -63,6 +63,8 @@ final class AppRouter {
 
     /// The Join a family sheet is open (code from an invite link, or nil to type or scan one).
     var joinFamily: JoinFamilyRequest?
+    /// A notification's tap or Fix connection reached the app on this run (Getting started waits for the next start).
+    private(set) var openedFromNotification = false
     /// Bumped after joining or leaving a family: every tab's data is someone else's now, so the app shows Overview.
     private(set) var familyChanges = 0
 
@@ -98,6 +100,7 @@ final class AppRouter {
     /// A notification's tap or Fix connection (shared `NotificationRoute`, events.md §2): the tab, then the pushed screen,
     /// as on Android. Each tab reads its request when it shows.
     func open(_ route: NotificationRoute) {
+        openedFromNotification = true
         switch onEnum(of: route) {
         case .categoryMonth(let r):
             guard let month = Self.month(r.month) else { return openBudgets(.spending) }

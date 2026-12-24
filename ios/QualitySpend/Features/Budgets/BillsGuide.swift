@@ -18,37 +18,6 @@ struct BillsGuide: View {
 
 private typealias Example = BillsGuideExample
 
-private struct Arrow: View {
-    let down: Bool
-
-    var body: some View {
-        QsIconView(.arrowRight, size: 20).foregroundStyle(QsColors.muted).rotationEffect(.degrees(down ? 90 : 0))
-    }
-}
-
-/// Two things with an arrow from one to the other: side by side, or stacked at large text.
-private struct BeforeAfter<Before: View, After: View>: View {
-    @ViewBuilder let before: Before
-    @ViewBuilder let after: After
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        if typeSize.isLargeFontScale {
-            VStack(spacing: QsSpacing.s) {
-                before
-                Arrow(down: true)
-                after
-            }
-        } else {
-            HStack(spacing: QsSpacing.s) {
-                before.frame(maxWidth: .infinity)
-                Arrow(down: false)
-                after.frame(maxWidth: .infinity)
-            }
-        }
-    }
-}
-
 private struct AddPicture: View {
     var body: some View {
         BeforeAfter {
@@ -71,7 +40,7 @@ private struct LabelPicture: View {
                     needsReview: false, splitCategories: nil, splitCount: 0, labels: [e.label], paidFrom: nil, note: nil
                 ))
             }
-            Arrow(down: true)
+            GuideArrow(down: true)
             HalfWidth(half: !typeSize.isLargeFontScale) { BillCardView(card: e.filledIn) }
         }
     }

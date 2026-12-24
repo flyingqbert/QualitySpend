@@ -20,6 +20,7 @@ import com.qualityspend.shared.repo.UpcomingRepository
 import com.qualityspend.shared.repo.RulesRepository
 import com.qualityspend.shared.repo.SessionRepository
 import com.qualityspend.shared.repo.TransactionsRepository
+import com.qualityspend.shared.prefs.PendingGuidesStore
 import com.qualityspend.shared.prefs.PushTokenStore
 import com.qualityspend.shared.repo.NotificationSettingsRepository
 import com.qualityspend.shared.repo.PushTokenRegistrar
@@ -48,6 +49,9 @@ fun startQualitySpend(auth: AuthProvider, device: DeviceInfo, config: ApiConfig)
             single { UserDefaultsPushTokenStore() }
             single<PushTokenStore> { get<UserDefaultsPushTokenStore>() }
             single<PushTokenRegistrar> { PushTokenRegistrarImpl(get(), get(), get()) }
+            // Walkthroughs closed whose "seen" the server hasn't confirmed (design/onboarding/plan.md §1.3).
+            single { UserDefaultsPendingGuidesStore() }
+            single<PendingGuidesStore> { get<UserDefaultsPendingGuidesStore>() }
         },
         sharedModule,
     )

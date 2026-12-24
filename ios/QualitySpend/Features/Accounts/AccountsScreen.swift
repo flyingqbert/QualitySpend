@@ -2,10 +2,7 @@ import SwiftUI
 @preconcurrency import Shared
 
 enum AccountsDestination: Hashable {
-    case rules, categories, family
-    #if DEBUG
-    case catalog
-    #endif
+    case rules, categories, family, developerOptions
 }
 
 /// The Accounts tab: owns its model for as long as the tab lives.
@@ -51,16 +48,23 @@ struct AccountsActions {
     var requestSignOut: (SignOutTarget) -> Void = { _ in }
     var openDelete: () -> Void = {}
     var openNotifications: () -> Void = {}
+    /// Accounts › Getting started: the walkthrough again, at page 1 (never counted as seen).
+    var openWelcome: () -> Void = {}
+    /// A tap on the version line (7 quick ones turn on Developer options).
+    var tapVersion: () -> Void = {}
 }
 
 extension AccountsActions {
-    @MainActor init(_ m: AccountsModel, navigate: @escaping (AccountsDestination) -> Void, openNotifications: @escaping () -> Void = {}) {
+    @MainActor init(
+        _ m: AccountsModel, navigate: @escaping (AccountsDestination) -> Void, openNotifications: @escaping () -> Void = {},
+        openWelcome: @escaping () -> Void = {}, tapVersion: @escaping () -> Void = {}
+    ) {
         self.init(
             retry: m.retry, syncAll: m.syncAll, syncNow: m.syncNow, fix: m.fix, link: m.link, toggleBanks: m.toggleBanks,
             toggleGroup: m.toggleGroup, togglePeek: m.togglePeek, openSettings: m.openSettings, openManage: m.openManageAccounts,
             setHideBalances: m.setHideBalances, navigate: navigate, toggleDevices: m.toggleDevices, toggleDeviceGroup: m.toggleDeviceGroup,
             retryDevices: m.retryDevices, requestSignOut: m.requestSignOut, openDelete: m.openDeleteAccount,
-            openNotifications: openNotifications
+            openNotifications: openNotifications, openWelcome: openWelcome, tapVersion: tapVersion
         )
     }
 }
@@ -71,6 +75,7 @@ struct AccountsScreen: View {
     @State private var destination: AccountsDestination?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(AppContainer.self) private var app
+    @Environment(WelcomeModel.self) private var welcome: WelcomeModel?
 
     /// The model's state plus which Plaid Link is getting ready (the app's controller).
     private var screenState: AccountsUiState {
@@ -82,17 +87,20 @@ struct AccountsScreen: View {
     var body: some View {
         let s = screenState
         AccountsContent(
-            state: s, actions: AccountsActions(model, navigate: { destination = $0 }, openNotifications: notifications.show),
-            versionText: AppConfig.versionText, notificationsTrailing: notifications.state.entryTrailing
+            state: s,
+            actions: AccountsActions(
+                model, navigate: { destination = $0 }, openNotifications: notifications.show, openWelcome: { welcome?.replay() },
+                tapVersion: tapVersion
+            ),
+            versionText: AppConfig.versionText, notificationsTrailing: notifications.state.entryTrailing,
+            devOptionsRow: app.devOptions.visible
         )
             .navigationDestination(item: $destination) { d in
                 switch d {
                 case .rules: RulesRoute()
                 case .categories: ManageCategoriesRoute()
                 case .family: FamilyRoute()
-                #if DEBUG
-                case .catalog: CatalogScreen()
-                #endif
+                case .developerOptions: DeveloperOptionsRoute()
                 }
             }
             .qsSheet(isPresented: Binding(get: { s.manageAccountsOpen }, set: { if !$0 { model.closeManageAccounts() } })) {
@@ -136,10 +144,17 @@ struct AccountsScreen: View {
             } message: { Text($0.message) }
             .notificationsSheet(notifications)
             .onChange(of: scenePhase) { _, phase in if phase != .active { model.maskAll() } }
-            .onDisappear { model.maskAll() }
+            .onDisappear {
+                model.maskAll()
+                app.devOptions.resetCount()
+            }
             // A re-auth notification: Accounts with nothing pushed, and (Fix connection) that bank's update flow once.
             .onAppear(perform: consumeRequest)
             .onChange(of: app.router.accountsRequest) { consumeRequest() }
+    }
+
+    private func tapVersion() {
+        if let message = app.devOptions.tapVersion() { app.toasts.show(message) }
     }
 
     private func consumeRequest() {
@@ -159,6 +174,8 @@ struct AccountsContent: View {
     var versionText: String? = nil
     /// The Notifications row's trailing: "Off" when this phone can't show any of them, else nil.
     var notificationsTrailing: String? = nil
+    /// The Developer options row (debug builds, or turned on on this device).
+    var devOptionsRow = false
 
     var body: some View {
         ScrollView {
@@ -167,17 +184,12 @@ struct AccountsContent: View {
                 VStack(spacing: QsSpacing.m) {
                     banks
                     if state.canManageBanks && !state.loading && state.error == nil && !state.connections.isEmpty { linkAnother }
-                    SettingsCard(state: state, actions: actions, notificationsTrailing: notificationsTrailing)
+                    SettingsCard(state: state, actions: actions, notificationsTrailing: notificationsTrailing, devOptionsRow: devOptionsRow)
                     QsListCard {
                         NavigationRow(title: "Delete account", icon: .trash, showChevron: false, destructive: true, action: actions.openDelete)
                     }
                     .padding(.top, QsSpacing.m)
-                    #if DEBUG
-                    QsListCard {
-                        NavigationRow(title: "Design system catalog", icon: .settings) { actions.navigate(.catalog) }
-                    }
-                    #endif
-                    if let versionText { VersionLine(text: versionText) }
+                    if let versionText { VersionLine(text: versionText, onTap: actions.tapVersion) }
                 }
                 .padding(.horizontal, QsSpacing.gutter)
                 .padding(.bottom, QsSpacing.xl)
@@ -443,6 +455,7 @@ struct SettingsCard: View {
     let state: AccountsUiState
     let actions: AccountsActions
     var notificationsTrailing: String? = nil
+    var devOptionsRow = false
 
     var body: some View {
         QsListCard {
@@ -461,9 +474,16 @@ struct SettingsCard: View {
             QsDivider()
             NavigationRow(title: "Family", icon: .people, trailing: state.familyPeople.map { $0 == 1 ? "Just you" : "\($0) people" }) { actions.navigate(.family) }
             QsDivider()
+            // Help, not an account action: before the devices group.
+            NavigationRow(title: WelcomeText.shared.ACCOUNTS_ROW, icon: .info, action: actions.openWelcome)
+            QsDivider()
             DevicesSection(state: state, actions: actions)
             QsDivider()
             NavigationRow(title: "Sign out of this device", icon: .signOut, showChevron: false) { actions.requestSignOut(.thisDevice) }
+            if devOptionsRow {
+                QsDivider()
+                NavigationRow(title: DevOptionsText.shared.TITLE, icon: .settings) { actions.navigate(.developerOptions) }
+            }
         }
     }
 }
@@ -549,12 +569,17 @@ private struct DeviceRowView: View {
     }
 }
 
-/// Accounts' last line (Android's version Text): "Version 0.1.0 (292)", centered and muted.
+/// Accounts' last line (Android's version Text): "Version 0.1.0 (292)", centered and muted. Tapping it 7 times turns
+/// on Developer options: a hidden gesture on purpose, so it isn't announced as a button.
 struct VersionLine: View {
     let text: String
+    var onTap: () -> Void = {}
 
     var body: some View {
         Text(text).qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
             .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, QsSpacing.xs)
+            .frame(minHeight: QsSpacing.touchTarget)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onTap)
     }
 }

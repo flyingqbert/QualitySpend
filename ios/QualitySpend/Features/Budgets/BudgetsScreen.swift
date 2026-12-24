@@ -12,6 +12,7 @@ enum BudgetsDestination: Hashable {
 /// The Budgets tab: owns its model for as long as the tab lives.
 struct BudgetsRoute: View {
     @Environment(AppContainer.self) private var app
+    @Environment(WelcomeModel.self) private var welcome: WelcomeModel?
     @State private var model: BudgetsModel?
     @State private var bills: BillsModel?
     @State private var goals: GoalsModel?
@@ -35,9 +36,10 @@ struct BudgetsRoute: View {
                     .onAppear { bills.resume() }
                     .onDisappear { bills.stop() }
                     .onChange(of: model.state.view) { was, _ in if was == .bills { bills.leftBills() } }
-                    // Bills' one sheet (its content swaps); the walkthrough opens by itself only over Bills.
+                    // Bills' one sheet (its content swaps); the walkthrough opens by itself only over Bills, and only once
+                    // Getting started has closed (shared ShellSheetOrder).
                     .sheet(isPresented: Binding(
-                        get: { model.state.view == .bills && bills.state.sheetOpen },
+                        get: { model.state.view == .bills && bills.state.sheetOpen && !(bills.state.showsGuide && welcome?.showing != nil) },
                         set: { if !$0 { bills.dismissAll() } }
                     ), onDismiss: bills.sheetClosed) {
                         BillsSheetHost(state: bills.state, model: bills)
