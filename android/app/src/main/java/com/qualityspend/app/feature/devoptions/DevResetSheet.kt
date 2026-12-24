@@ -1,4 +1,4 @@
-package com.qualityspend.app.feature.accounts
+package com.qualityspend.app.feature.devoptions
 
 import com.qualityspend.app.R
 import androidx.compose.ui.res.stringResource
@@ -23,7 +23,7 @@ import com.qualityspend.app.ui.designsystem.components.SectionHeader
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
 
-/** Debug builds only: start over from a clean sync. */
+/** Debug builds only (Developer options): start over from a clean sync. */
 @Composable
 internal fun DevToolsSection(onOpen: () -> Unit) {
     Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -33,22 +33,25 @@ internal fun DevToolsSection(onOpen: () -> Unit) {
     }
 }
 
+/** The reset's choices; [running] while the server deletes and re-syncs. */
+data class DevResetForm(val removeRules: Boolean = false, val removeLabels: Boolean = false, val running: Boolean = false)
+
 /**
  * Debug builds only: delete every transaction (optionally every rule and label) and re-sync.
  * [asSheet] = false renders the inside inline for snapshots.
  */
 @Composable
-fun DevResetSheet(form: DevResetForm, onAction: (AccountsAction) -> Unit, asSheet: Boolean = true) {
+fun DevResetSheet(form: DevResetForm, onAction: (DevOptionsAction) -> Unit, asSheet: Boolean = true) {
     val c = QsTheme.colors
     FeatureSheet(
         title = stringResource(R.string.accounts_dev_reset_title),
-        onDismiss = { onAction(AccountsAction.CloseDevReset) },
+        onDismiss = { onAction(DevOptionsAction.CloseDevReset) },
         subtitle = stringResource(R.string.accounts_dev_reset_subtitle),
         asSheet = asSheet,
         footer = {
             QsPrimaryButton(
                 stringResource(R.string.accounts_dev_reset_confirm),
-                { onAction(AccountsAction.ConfirmDevReset) },
+                { onAction(DevOptionsAction.ConfirmDevReset) },
                 Modifier.fillMaxWidth(),
                 icon = QsIcons.Trash,
                 loading = form.running,
@@ -67,7 +70,7 @@ fun DevResetSheet(form: DevResetForm, onAction: (AccountsAction) -> Unit, asShee
                 QsLabeledSwitch(
                     label = stringResource(R.string.accounts_dev_reset_rules),
                     checked = form.removeRules,
-                    onCheckedChange = { onAction(AccountsAction.EditDevReset(form.copy(removeRules = it))) },
+                    onCheckedChange = { onAction(DevOptionsAction.EditDevReset(form.copy(removeRules = it))) },
                     description = stringResource(R.string.accounts_dev_reset_rules_desc),
                     enabled = !form.running,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -76,7 +79,7 @@ fun DevResetSheet(form: DevResetForm, onAction: (AccountsAction) -> Unit, asShee
                 QsLabeledSwitch(
                     label = stringResource(R.string.accounts_dev_reset_labels),
                     checked = form.removeLabels,
-                    onCheckedChange = { onAction(AccountsAction.EditDevReset(form.copy(removeLabels = it))) },
+                    onCheckedChange = { onAction(DevOptionsAction.EditDevReset(form.copy(removeLabels = it))) },
                     description = stringResource(R.string.accounts_dev_reset_labels_desc),
                     enabled = !form.running,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),

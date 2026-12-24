@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,6 +46,7 @@ import com.qualityspend.app.ui.designsystem.components.QsButtonSize
 import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
 import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
 import com.qualityspend.app.ui.designsystem.components.QsStepProgress
+import com.qualityspend.app.ui.designsystem.components.QsTextButton
 import com.qualityspend.app.ui.designsystem.components.reduceMotion
 import com.qualityspend.app.ui.designsystem.components.rememberTalkBackFocus
 import com.qualityspend.app.ui.designsystem.icons.QsIcons
@@ -61,6 +63,23 @@ import kotlinx.coroutines.launch
 @Immutable
 class GuidePage(val title: String, val text: String, val helper: String? = null, val picture: @Composable () -> Unit)
 
+/**
+ * The header's text button on a page before the last, in place of × ("Skip to alerts"). [jumpToPage]: the page it moves
+ * to; null closes the sheet ([GuideSheet]'s `onClose`). [spokenLabel]: what TalkBack says, when it isn't [label].
+ */
+@Immutable
+class GuideSkip(val label: String, val spokenLabel: String = label, val jumpToPage: Int? = null)
+
+@Immutable
+class GuideButton(val label: String, val onClick: () -> Unit)
+
+/**
+ * The last page's footer in place of Back and "Got it" (Getting started's "Turn on notifications" / "Not now"). Side by
+ * side, [secondary] first; stacked at large text, [primary] on top.
+ */
+@Immutable
+class GuideFinish(val primary: GuideButton, val secondary: GuideButton? = null)
+
 /** How long Next ignores taps after a page change, so a double tap can't skip a page or close the sheet. */
 private const val NEXT_PAUSE_MS = 300L
 
@@ -71,9 +90,22 @@ private const val NEXT_PAUSE_MS = 300L
  * Every page is as tall as the tallest, so the buttons stay put. A page that doesn't fit scrolls, with "Scroll for more"
  * above the pinned buttons until its end; at large text the words come before the picture. It starts at the first page each
  * time it opens ([initialPage] is for previews) and keeps its page over a rotation.
+ *
+ * [skip]: the header's text button on [page] (null for that page, or no [skip] at all: ×). [finish]: the last page's
+ * buttons. [closeLabel]: what TalkBack says for ×. [onPageShown]: a page has settled on screen (the first one too).
  */
 @Composable
-fun GuideSheet(title: String, pages: List<GuidePage>, onClose: () -> Unit, asSheet: Boolean = true, initialPage: Int = 0) {
+fun GuideSheet(
+    title: String,
+    pages: List<GuidePage>,
+    onClose: () -> Unit,
+    asSheet: Boolean = true,
+    initialPage: Int = 0,
+    skip: ((page: Int) -> GuideSkip?)? = null,
+    finish: GuideFinish? = null,
+    closeLabel: String = "Close",
+    onPageShown: (page: Int) -> Unit = {},
+) {
     val pager = rememberPagerState(initialPage) { pages.size }
     val scrolls = pages.map { rememberScrollState() }
     val scope = rememberCoroutineScope()
@@ -100,15 +132,33 @@ fun GuideSheet(title: String, pages: List<GuidePage>, onClose: () -> Unit, asShe
     fun go(page: Int) {
         scope.launch { if (reduce) pager.scrollToPage(page) else pager.animateScrollToPage(page) }
     }
+    val pageShown by rememberUpdatedState(onPageShown)
+    LaunchedEffect(pager.settledPage) { pageShown(pager.settledPage) }
+    val headerSkip = skip?.invoke(shown)
 
     FeatureSheet(
         title = title,
         subtitle = stringResource(R.string.guide_position, shown + 1, pages.size),
         onDismiss = onClose,
         asSheet = asSheet,
+        closeLabel = closeLabel,
+        headerAction = headerSkip?.let { s ->
+            {
+                QsTextButton(
+                    s.label,
+                    onClick = {
+                        val to = s.jumpToPage
+                        if (to == null) onClose() else if (to != shown) { pauseNext(); go(to) }
+                    },
+                    accessibilityLabel = s.spokenLabel.takeIf { it != s.label },
+                )
+            }
+        },
         footer = {
             ScrollHint(scrolls[shown])
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (last && finish != null) {
+                FinishButtons(finish, enabled = { !paused })
+            } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (shown > 0) {
                     QsSecondaryButton(stringResource(R.string.common_back), onClick = { go(shown - 1) }, modifier = Modifier.weight(1f))
                 }
@@ -160,6 +210,29 @@ fun GuideSheet(title: String, pages: List<GuidePage>, onClose: () -> Unit, asShe
 }
 
 const val GUIDE_PAGER_TAG = "guide-pager"
+
+/** The last page's [GuideFinish]: secondary then primary side by side; at large text stacked, primary on top. */
+@Composable
+private fun FinishButtons(finish: GuideFinish, enabled: () -> Boolean) {
+    val primary = @Composable { m: Modifier ->
+        QsPrimaryButton(finish.primary.label, onClick = { if (enabled()) finish.primary.onClick() }, size = QsButtonSize.Medium, modifier = m)
+    }
+    val secondary = finish.secondary?.let { b ->
+        @Composable { m: Modifier -> QsSecondaryButton(b.label, onClick = { if (enabled()) b.onClick() }, modifier = m) }
+    }
+    if (isLargeFontScale() || secondary == null) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            primary(Modifier.fillMaxWidth())
+            secondary?.invoke(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            secondary(Modifier.weight(1f))
+            // The longer label ("Turn on notifications") gets the room.
+            primary(Modifier.weight(1.6f))
+        }
+    }
+}
 
 private fun pageKey(page: Int) = "page-$page"
 

@@ -26,6 +26,7 @@ import com.qualityspend.shared.prefs.SpendingGraphStore
 import com.qualityspend.shared.prefs.PushTokenRegistration
 import com.qualityspend.shared.prefs.PushTokenStore
 import com.qualityspend.shared.prefs.NotificationPermissionStore
+import com.qualityspend.shared.prefs.PendingGuidesStore
 import androidx.datastore.preferences.core.longPreferencesKey
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -49,8 +50,14 @@ private val Context.qsDataStore: DataStore<Preferences> by preferencesDataStore(
  *   cleared at sign-out).
  * - **Notification permission asked**: this install has asked the OS once ([NotificationPermissionStore], shared contract;
  *   kept at sign-out; nothing here is backed up, see `data_extraction_rules.xml`).
+ * - **Pending guides**: walkthroughs a person left whose "seen" the server hasn't confirmed ([PendingGuidesStore], shared
+ *   contract; a string set per person id, kept at sign-out).
+ * - **Developer options on**: Accounts › Developer options turned on with 7 taps on the version line ([DevOptionsStore];
+ *   per device, kept at sign-out).
  */
-class AppPreferences(private val store: DataStore<Preferences>) : BudgetsViewMemory, HideBalancesStore, AccountGroupsStore, BanksExpandedStore, SpendingGraphStore, PushTokenStore, NotificationPermissionStore {
+class AppPreferences(private val store: DataStore<Preferences>) :
+    BudgetsViewMemory, HideBalancesStore, AccountGroupsStore, BanksExpandedStore, SpendingGraphStore, PushTokenStore,
+    NotificationPermissionStore, PendingGuidesStore, DevOptionsStore {
     constructor(context: Context) : this(context.applicationContext.qsDataStore)
 
     /** Returns the persisted device id, creating it on first call. */
@@ -103,6 +110,23 @@ class AppPreferences(private val store: DataStore<Preferences>) : BudgetsViewMem
     override val requestedOnce: Flow<Boolean> = store.data.map { it[PERMISSION_REQUESTED] == true }.distinctUntilChanged()
     override suspend fun setRequestedOnce() { store.edit { it[PERMISSION_REQUESTED] = true } }
 
+    override fun pending(personId: String): Flow<Set<String>> =
+        store.data.map { it[pendingKey(personId)] ?: emptySet() }.distinctUntilChanged()
+    override suspend fun add(personId: String, guide: String) {
+        store.edit { val key = pendingKey(personId); it[key] = (it[key] ?: emptySet()) + guide }
+    }
+    override suspend fun remove(personId: String, guide: String) {
+        store.edit {
+            val key = pendingKey(personId)
+            val left = (it[key] ?: emptySet()) - guide
+            if (left.isEmpty()) it.remove(key) else it[key] = left
+        }
+    }
+    private fun pendingKey(personId: String) = stringSetPreferencesKey(PendingGuidesStore.PREF_KEY_PREFIX + personId)
+
+    override val devOptionsOn: Flow<Boolean> = store.data.map { it[DEV_OPTIONS] == true }.distinctUntilChanged()
+    override suspend fun setDevOptionsOn(on: Boolean) { store.edit { if (on) it[DEV_OPTIONS] = true else it.remove(DEV_OPTIONS) } }
+
     override suspend fun registration(): PushTokenRegistration? {
         val prefs = store.data.first()
         val token = prefs[PUSH_TOKEN] ?: return null
@@ -120,6 +144,7 @@ class AppPreferences(private val store: DataStore<Preferences>) : BudgetsViewMem
     override suspend fun clearRegistration() { store.edit { it.remove(PUSH_TOKEN); it.remove(PUSH_AT); it.remove(PUSH_DEVICE) } }
 
     private companion object {
+        val DEV_OPTIONS = booleanPreferencesKey(DevOptionsStore.PREF_KEY)
         val PERMISSION_REQUESTED = booleanPreferencesKey(NotificationPermissionStore.PREF_KEY)
         val PUSH_TOKEN = stringPreferencesKey(PushTokenStore.TOKEN_KEY)
         val PUSH_AT = longPreferencesKey(PushTokenStore.AT_KEY)
@@ -157,4 +182,23 @@ class MemoryAccountGroupsStore(initial: Set<String> = emptySet()) : AccountGroup
     val value = MutableStateFlow(initial)
     override val collapsedAccountGroups: Flow<Set<String>> = value
     override suspend fun toggleAccountGroup(key: String) = value.update { if (key in it) it - key else it + key }
+}
+
+/**
+ * Accounts › Developer options on a production build (design/onboarding/plan.md §9): on after 7 taps on Accounts' version
+ * line, off with the screen's Show developer options switch. Per device; kept at sign-out. Debug builds always show it.
+ */
+interface DevOptionsStore {
+    val devOptionsOn: Flow<Boolean>
+    suspend fun setDevOptionsOn(on: Boolean)
+
+    companion object {
+        const val PREF_KEY = "dev_options_on"
+    }
+}
+
+class MemoryDevOptionsStore(initial: Boolean = false) : DevOptionsStore {
+    val value = MutableStateFlow(initial)
+    override val devOptionsOn: Flow<Boolean> = value
+    override suspend fun setDevOptionsOn(on: Boolean) { value.value = on }
 }

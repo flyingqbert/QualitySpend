@@ -20,7 +20,8 @@ import kotlinx.coroutines.launch
 /**
  * The notifications sheet, hosted by Accounts (its row's trailing `Off` reads the same state). Settings come from the
  * shared [NotificationSettingsRepository] (optimistic, per-key rollback); the permission from what the Route reads on
- * resume plus [permissionStore]'s `requestedOnce`, which is written just before the system request launches.
+ * resume plus [permissionStore]'s `requestedOnce`, which the host's `rememberNotificationPermissionRequest` writes just
+ * before the system request launches.
  */
 class NotificationsViewModel(
     private val repo: NotificationSettingsRepository,
@@ -69,11 +70,8 @@ class NotificationsViewModel(
 
     private fun requestPermission() {
         if (!NotificationDeviceRead.hasRuntimePermission) return
-        viewModelScope.launch {
-            // Written before the request launches: Android can't tell "never asked" from "denied for good" otherwise.
-            permissionStore.setRequestedOnce()
-            local.update { it.copy(ask = true) }
-        }
+        // The host's rememberNotificationPermissionRequest writes requestedOnce before the prompt launches.
+        local.update { it.copy(ask = true) }
     }
 
     /** Saves report `.message` (the repository already rolled back). */

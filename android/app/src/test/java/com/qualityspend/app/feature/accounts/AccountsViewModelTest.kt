@@ -260,26 +260,6 @@ class AccountsViewModelTest {
         assertFalse(rows(vm).first { it.id == chk }.shown)
     }
 
-    @Test fun `debug reset removes rules when asked, reports counts, and keeps the sheet on failure`() = runTest {
-        val vm = vm()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
-        vm.onAction(AccountsAction.OpenDevReset)
-        assertEquals(DevResetForm(), vm.state.value.devReset)
-
-        backend.failNext = com.qualityspend.shared.core.AppError.Offline
-        vm.onAction(AccountsAction.ConfirmDevReset)
-        assertEquals(DevResetForm(), vm.state.value.devReset) // still open, not running
-        assertNotNull(vm.state.value.message)
-        vm.onAction(AccountsAction.MessageShown)
-
-        vm.onAction(AccountsAction.EditDevReset(DevResetForm(removeRules = true)))
-        vm.onAction(AccountsAction.ConfirmDevReset)
-        assertNull(vm.state.value.devReset)
-        assertEquals(0, vm.state.value.rulesCount)
-        assertEquals(R.string.accounts_dev_reset_done, (vm.state.value.message!!.text as UiText.Res).id)
-        assertTrue(backend.labelsRepo.labels.value.value.orEmpty().isNotEmpty()) // labels kept
-    }
-
     @Test fun `account settings toggle Overview and validate, save and remove a credit limit`() = runTest {
         val vm = vm()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }

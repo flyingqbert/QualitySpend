@@ -1,9 +1,6 @@
 package com.qualityspend.app.feature.notifications
 
-import android.Manifest
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -63,7 +60,7 @@ import com.qualityspend.shared.model.NotificationChannelId
 
 /**
  * Hosts the notifications sheet for a screen (Accounts): reads the phone's permission on resume and after the system
- * request, launches that request (Android 13+, only from this UI), opens the phone's settings pages, shows messages.
+ * request, launches that request (Android 13+, only from this UI and Getting started's last page), opens the phone's settings pages, shows messages.
  */
 @Composable
 fun NotificationsHost(vm: NotificationsViewModel) {
@@ -74,11 +71,12 @@ fun NotificationsHost(vm: NotificationsViewModel) {
         read()
         vm.onAction(NotificationsAction.Resumed)
     }
-    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { read() }
+    // Writes requestedOnce first, then shows the system prompt (the path Getting started uses too).
+    val request = rememberNotificationPermissionRequest { read() }
     LaunchedEffect(state.askPermission) {
         if (!state.askPermission) return@LaunchedEffect
         vm.onAction(NotificationsAction.PermissionAsked)
-        if (NotificationDeviceRead.hasRuntimePermission) request.launch(Manifest.permission.POST_NOTIFICATIONS)
+        request()
     }
     val sheetSnackbar = remember { SnackbarHostState() }
     CompositionLocalProvider(LocalSnackbarHostState provides if (state.open) sheetSnackbar else LocalSnackbarHostState.current) {

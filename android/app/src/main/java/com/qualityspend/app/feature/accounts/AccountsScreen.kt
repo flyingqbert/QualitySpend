@@ -93,6 +93,16 @@ import com.qualityspend.shared.display.NotificationSettingsDisplay
 import com.qualityspend.app.feature.notifications.NotificationsAction
 import com.qualityspend.app.feature.notifications.NotificationsHost
 import com.qualityspend.app.feature.notifications.NotificationsViewModel
+import com.qualityspend.app.feature.devoptions.DevOptionsAction
+import com.qualityspend.app.feature.devoptions.DevOptionsViewModel
+import com.qualityspend.app.core.welcome.WelcomeRequests
+import com.qualityspend.shared.display.DevOptionsUnlock
+import android.os.SystemClock
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import org.koin.compose.koinInject
 
 /** Stateful entry point: ViewModel, Plaid launcher, snackbar, dialogs. */
 @Composable
@@ -100,8 +110,11 @@ fun AccountsRoute(
     onOpenRules: () -> Unit,
     onOpenCategories: () -> Unit,
     onOpenFamily: () -> Unit = {},
+    onOpenDevOptions: () -> Unit = {},
     vm: AccountsViewModel = koinViewModel(),
     notifications: NotificationsViewModel = koinViewModel(),
+    devOptions: DevOptionsViewModel = koinViewModel(),
+    welcome: WelcomeRequests = koinInject(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val notificationsState by notifications.state.collectAsStateWithLifecycle()
@@ -119,16 +132,24 @@ fun AccountsRoute(
     CompositionLocalProvider(LocalSnackbarHostState provides host) {
         MessageEffect(state.message, onShown = { vm.onAction(AccountsAction.MessageShown) }, onUndo = { vm.onAction(AccountsAction.Undo(it)) })
     }
+    // Developer options: always on debug builds; on the production app after 7 taps on the version line (this device).
+    val devState by devOptions.state.collectAsStateWithLifecycle()
+    val debugBuild = BuildConfig.DEV_AUTH_ENABLED
+    MessageEffect(devState.message, onShown = { devOptions.onAction(DevOptionsAction.MessageShown) })
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { devOptions.onAction(DevOptionsAction.ResetTaps) }
     AccountsScreen(
-        state, vm::onAction, onOpenRules, onOpenCategories, devTools = BuildConfig.DEV_AUTH_ENABLED, onOpenFamily = onOpenFamily,
+        state, vm::onAction, onOpenRules, onOpenCategories, onOpenFamily = onOpenFamily,
         versionText = AccountsDisplay.versionText(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.toString()),
         notificationsTrailing = notificationsState.entryTrailing,
         onOpenNotifications = { notifications.onAction(NotificationsAction.Open) },
+        onOpenGettingStarted = welcome::replay,
+        devOptions = DevOptionsUnlock.visible(debugBuild, devState.optedIn),
+        onOpenDevOptions = onOpenDevOptions,
+        onVersionTap = if (debugBuild) null else ({ devOptions.onAction(DevOptionsAction.VersionTapped(SystemClock.uptimeMillis())) }),
     )
     NotificationsHost(notifications)
 
     if (state.manageAccountsOpen) ManageAccountsSheet(state, vm::onAction)
-    state.devReset?.let { DevResetSheet(it, vm::onAction) }
     state.deleteAccount?.let { DeleteAccountSheet(it, vm::onAction) }
     state.accountSettings?.let { AccountSettingsSheet(it, vm::onAction, countsToward = state.countsToward, countsTowardOpen = state.countsTowardOpen, snackbar = sheetSnackbar) }
 
@@ -161,14 +182,19 @@ fun AccountsScreen(
     onOpenRules: () -> Unit,
     onOpenCategories: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Debug builds (local backend): show "Remove all transactions" at the bottom. */
-    devTools: Boolean = false,
     onOpenFamily: () -> Unit = {},
     /** "Version 0.1.0 (292)", the screen's last line; null leaves it out. */
     versionText: String? = null,
     /** The Notifications row's trailing: "Off" when this phone can't show any of them, else null. */
     notificationsTrailing: String? = null,
     onOpenNotifications: () -> Unit = {},
+    /** Replays Getting started over this screen. */
+    onOpenGettingStarted: () -> Unit = {},
+    /** The Developer options row, last in the settings card (debug builds, or opted in on this device). */
+    devOptions: Boolean = false,
+    onOpenDevOptions: () -> Unit = {},
+    /** A tap on the version line (production builds count 7 to turn Developer options on); null: not counted. */
+    onVersionTap: (() -> Unit)? = null,
 ) {
     val ownerName = state.familyOwnerName ?: stringResource(R.string.family_owner_fallback)
     // Hide balances: a peek ends when this screen stops (background, rotation, navigating on).
@@ -230,13 +256,17 @@ fun AccountsScreen(
                 if (state.connections.isNotEmpty() && state.canManageBanks) {
                     LinkAnotherAccount(preparing = linkingNew, onClick = { onAction(AccountsAction.LinkAnother) })
                 }
-                SettingsCard(state, onAction, onOpenRules, onOpenCategories, onOpenFamily, notificationsTrailing, onOpenNotifications)
+                SettingsCard(
+                    state, onAction, onOpenRules, onOpenCategories, onOpenFamily, notificationsTrailing, onOpenNotifications,
+                    onOpenGettingStarted = onOpenGettingStarted, onOpenDevOptions = onOpenDevOptions.takeIf { devOptions },
+                )
                 DeleteAccountCard(onOpen = { onAction(AccountsAction.OpenDeleteAccount) })
-                if (devTools) DevToolsSection(onOpen = { onAction(AccountsAction.OpenDevReset) })
                 versionText?.let {
                     Text(
                         it,
-                        Modifier.fillMaxWidth().padding(top = 4.dp),
+                        // A hidden gesture on purpose: not announced as a button (design/onboarding/plan.md §9).
+                        Modifier.fillMaxWidth().padding(top = 4.dp)
+                            .then(if (onVersionTap != null) Modifier.pointerInput(onVersionTap) { detectTapGestures { onVersionTap() } } else Modifier),
                         style = QsTheme.type.caption,
                         color = QsTheme.colors.muted,
                         textAlign = TextAlign.Center,
@@ -428,6 +458,9 @@ internal fun SettingsCard(
     onOpenFamily: () -> Unit,
     notificationsTrailing: String? = null,
     onOpenNotifications: () -> Unit = {},
+    onOpenGettingStarted: () -> Unit = {},
+    /** Null: no Developer options row. */
+    onOpenDevOptions: (() -> Unit)? = null,
 ) {
     val c = QsTheme.colors
     QsListCard {
@@ -454,6 +487,9 @@ internal fun SettingsCard(
             trailing = state.familyPeople?.takeIf { it > 1 }?.let { pluralStringResource(R.plurals.family_row_people, it, it) },
         )
         QsDivider()
+        // Help, not an account action: replays the first-run walkthrough over this screen.
+        NavigationRow(stringResource(R.string.accounts_getting_started), onOpenGettingStarted, icon = QsIcons.Info)
+        QsDivider()
         DevicesSection(state, onAction)
         QsDivider()
         NavigationRow(
@@ -462,6 +498,10 @@ internal fun SettingsCard(
             icon = QsIcons.SignOut,
             showChevron = false,
         )
+        if (onOpenDevOptions != null) {
+            QsDivider()
+            NavigationRow(stringResource(R.string.dev_options_title), onOpenDevOptions, icon = QsIcons.Settings)
+        }
     }
 }
 

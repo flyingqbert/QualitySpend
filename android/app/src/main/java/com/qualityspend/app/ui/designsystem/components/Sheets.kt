@@ -40,6 +40,9 @@ import com.qualityspend.app.ui.designsystem.theme.QsTheme
  * the title, read as [backLabel]; it returns to the main content. Never a second sheet over this one.
  * [snackbar]: a host drawn over the sheet's bottom, for messages about what the sheet just did (a tick's "Roth IRA
  * ••0912 moved to Matt." with Undo); the app's host sits under the sheet's window and would be covered.
+ * [headerAction]: a text button in the header's trailing slot **instead of ×** (a walkthrough's "Skip to alerts"); the
+ * header then top-aligns, so a title that wraps at large text sits beside the one-line button. [closeLabel]: what
+ * TalkBack says for × ("Close getting started").
  */
 @Composable
 fun QsBottomSheet(
@@ -54,10 +57,15 @@ fun QsBottomSheet(
     snackbar: SnackbarHostState? = null,
     onBack: (() -> Unit)? = null,
     backLabel: String = "Back",
+    headerAction: (@Composable () -> Unit)? = null,
+    closeLabel: String = "Close",
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (inline) {
-        QsSheetContent(title = title, onClose = onDismiss, modifier = modifier, subtitle = subtitle, footer = footer, onBack = onBack, backLabel = backLabel, content = content)
+        QsSheetContent(
+            title = title, onClose = onDismiss, modifier = modifier, subtitle = subtitle, footer = footer, onBack = onBack, backLabel = backLabel,
+            headerAction = headerAction, closeLabel = closeLabel, content = content,
+        )
         return
     }
     val c = QsTheme.colors
@@ -75,10 +83,16 @@ fun QsBottomSheet(
         },
     ) {
         if (snackbar == null) {
-            QsSheetContent(title = title, onClose = onDismiss, subtitle = subtitle, footer = footer, onBack = onBack, backLabel = backLabel, content = content)
+            QsSheetContent(
+                title = title, onClose = onDismiss, subtitle = subtitle, footer = footer, onBack = onBack, backLabel = backLabel,
+                headerAction = headerAction, closeLabel = closeLabel, content = content,
+            )
         } else {
             Box {
-                QsSheetContent(title = title, onClose = onDismiss, subtitle = subtitle, footer = footer, onBack = onBack, backLabel = backLabel, content = content)
+                QsSheetContent(
+                title = title, onClose = onDismiss, subtitle = subtitle, footer = footer, onBack = onBack, backLabel = backLabel,
+                headerAction = headerAction, closeLabel = closeLabel, content = content,
+            )
                 // The screen's pinned bars are under the sheet: no clearance here.
                 CompositionLocalProvider(LocalSnackbarClearance provides remember { SnackbarClearance() }) {
                     QsSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
@@ -101,20 +115,22 @@ fun QsSheetContent(
     footer: (@Composable ColumnScope.() -> Unit)? = null,
     onBack: (() -> Unit)? = null,
     backLabel: String = "Back",
+    headerAction: (@Composable () -> Unit)? = null,
+    closeLabel: String = "Close",
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = QsTheme.colors
     Column(modifier.fillMaxWidth().clip(QsTheme.shapes.sheet).background(c.ground).navigationBarsPadding().padding(top = 8.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(start = if (onBack != null) 4.dp else 16.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = if (headerAction != null) Alignment.Top else Alignment.CenterVertically,
         ) {
             if (onBack != null) QsIconButton(QsIcons.ChevronLeft, contentDescription = backLabel, onClick = onBack, tint = c.ink)
             Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                 Text(title, style = QsTheme.type.cardTitle.copy(fontSize = QsTheme.type.monthTitle.fontSize), color = c.ink, modifier = Modifier.semantics { heading() })
                 if (subtitle != null) Text(subtitle, style = QsTheme.type.caption, color = c.muted)
             }
-            QsIconButton(QsIcons.Close, contentDescription = "Close", onClick = onClose, tint = c.muted)
+            if (headerAction != null) headerAction() else QsIconButton(QsIcons.Close, contentDescription = closeLabel, onClick = onClose, tint = c.muted)
         }
         // weight(fill = false): a tall body shrinks (and scrolls, if the caller made it scrollable)
         // instead of pushing the pinned footer off screen.

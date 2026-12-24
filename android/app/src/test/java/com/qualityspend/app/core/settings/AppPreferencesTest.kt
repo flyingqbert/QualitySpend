@@ -57,4 +57,22 @@ class AppPreferencesTest {
         assertEquals(null, withPrefs { it.registration() })
         assertEquals(deviceId, withPrefs { it.deviceId() })
     }
+
+    @Test fun `pending guides are per person, survive a new AppPreferences, and clear one at a time`() {
+        withPrefs { it.add("matt", "welcome"); it.add("matt", "bills"); it.add("kelly", "welcome") }
+        assertEquals(setOf("welcome", "bills"), withPrefs { it.pending("matt").first() })
+        withPrefs { it.remove("matt", "welcome") }
+        assertEquals(setOf("bills"), withPrefs { it.pending("matt").first() })
+        assertEquals(setOf("welcome"), withPrefs { it.pending("kelly").first() })
+        withPrefs { it.remove("matt", "bills") }
+        assertEquals(emptySet(), withPrefs { it.pending("matt").first() })
+    }
+
+    @Test fun `developer options stay on until switched off`() {
+        assertEquals(false, withPrefs { it.devOptionsOn.first() })
+        withPrefs { it.setDevOptionsOn(true) }
+        assertEquals(true, withPrefs { it.devOptionsOn.first() })
+        withPrefs { it.setDevOptionsOn(false) }
+        assertEquals(false, withPrefs { it.devOptionsOn.first() })
+    }
 }

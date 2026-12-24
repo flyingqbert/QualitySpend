@@ -33,6 +33,11 @@ import com.qualityspend.app.feature.family.JoinFamilyAction
 import com.qualityspend.app.feature.family.JoinFamilySheet
 import com.qualityspend.app.feature.family.JoinFamilyViewModel
 import com.qualityspend.app.feature.signin.SignInRoute
+import com.qualityspend.app.feature.welcome.WelcomeHost
+import com.qualityspend.app.feature.welcome.WelcomeViewModel
+import com.qualityspend.app.core.plaid.LinkTarget
+import com.qualityspend.app.core.plaid.PlaidLinkController
+import com.qualityspend.shared.display.ShellSheet
 import com.qualityspend.app.ui.designsystem.components.BottomBarItem
 import com.qualityspend.app.ui.designsystem.components.QsBottomBar
 import com.qualityspend.app.ui.designsystem.components.QsSnackbarHost
@@ -67,6 +72,8 @@ private fun MainScaffold(
     join: JoinFamilyViewModel = koinViewModel(),
     joinRequests: FamilyJoinRequests = koinInject(),
     notificationOpens: NotificationOpens = koinInject(),
+    welcome: WelcomeViewModel = koinViewModel(),
+    plaid: PlaidLinkController = koinInject(),
 ) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
@@ -126,6 +133,17 @@ private fun MainScaffold(
     JoinFamilyHost(join, joinRequests, onJoined = onDataSwapped)
     // A notification tap (here at sign-in too, if it arrived while the app was signed out).
     val openRoute by notificationOpens.pending.collectAsStateWithLifecycle()
+    // Getting started waits for everything above it in the shell order (shared ShellSheetOrder), one sheet at a time.
+    val joinState by join.state.collectAsStateWithLifecycle()
+    val joinPending by joinRequests.pending.collectAsStateWithLifecycle()
+    val plaidState by plaid.state.collectAsStateWithLifecycle()
+    val fixing = plaidState.preparing is LinkTarget.Fix || plaidState.pending?.fixItemId != null
+    val shellBusy = buildSet {
+        if (openRoute != null) add(ShellSheet.NotificationRoute)
+        if (fixing) add(ShellSheet.Reauth)
+        if (joinState.open || joinPending != null) add(ShellSheet.JoinFamily)
+    }
+    WelcomeHost(welcome, busy = shellBusy, thisRun = shellBusy intersect setOf(ShellSheet.NotificationRoute, ShellSheet.Reauth))
     // Waits for the nav graph (the first back stack entry), which NavHost sets while the Scaffold lays out.
     val graphReady = entry != null
     LaunchedEffect(openRoute, graphReady) {

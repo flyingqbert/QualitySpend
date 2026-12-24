@@ -4,8 +4,6 @@ import com.qualityspend.shared.display.accountSettingsModel
 import com.qualityspend.shared.display.AmountVisibility
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
-import com.qualityspend.app.feature.accounts.DevResetForm
-import com.qualityspend.app.feature.accounts.DevResetSheet
 import com.qualityspend.app.feature.accounts.AccountsScreen
 import com.qualityspend.app.feature.accounts.AccountsInQualitySpendCard
 import androidx.compose.ui.Modifier
@@ -143,19 +141,6 @@ class AccountsSnapshotTest {
             paparazzi.snap("delete_account_sheet", look) {
                 SheetFrame { com.qualityspend.app.feature.accounts.DeleteAccountSheet(com.qualityspend.app.feature.accounts.DeleteAccountForm(), {}, asSheet = false) }
             }
-        }
-    }
-
-    @Test fun devTools() {
-        for (look in listOf(Look.Light, Look.LargeFont)) {
-            paparazzi.snap("accounts_dev_tools", look) {
-                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
-                    com.qualityspend.app.feature.accounts.DevToolsSection {}
-                }
-            }
-        }
-        for (look in Look.entries) {
-            paparazzi.snap("dev_reset_sheet", look) { SheetFrame { DevResetSheet(DevResetForm(removeRules = true), {}, asSheet = false) } }
         }
     }
 

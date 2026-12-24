@@ -19,6 +19,7 @@ import com.qualityspend.app.feature.categories.NewCategoryRoute as NewCategorySc
 import com.qualityspend.app.feature.common.parseMonthArg
 import com.qualityspend.app.feature.common.toArg
 import com.qualityspend.app.feature.family.FamilyRoute as FamilyScreenRoute
+import com.qualityspend.app.feature.devoptions.DevOptionsRoute as DevOptionsScreenRoute
 import com.qualityspend.app.feature.detail.TransactionDetailRoute as TransactionDetailScreenRoute
 import com.qualityspend.app.feature.overview.OverviewRoute as OverviewScreenRoute
 import com.qualityspend.app.feature.retirement.RetirementRoute as RetirementScreenRoute
@@ -94,6 +95,7 @@ fun AppNavHost(
                 onOpenRules = { navController.navigate(RulesRoute) },
                 onOpenCategories = { navController.navigate(ManageCategoriesRoute) },
                 onOpenFamily = { navController.navigate(FamilyRoute) },
+                onOpenDevOptions = { navController.navigate(DeveloperOptionsRoute) },
             )
         }
 
@@ -130,6 +132,7 @@ fun AppNavHost(
                 onLeft = onDataSwapped,
             )
         }
+        composable<DeveloperOptionsRoute> { DevOptionsScreenRoute(onBack = { navController.popBackStack() }) }
         composable<SplitRoute> { SplitScreenRoute(onBack = { navController.popBackStack() }) }
         composable<BudgetEditRoute> { BudgetEditScreenRoute(onBack = { navController.popBackStack() }) }
         composable<RulesRoute> { RulesScreenRoute(onBack = { navController.popBackStack() }) }

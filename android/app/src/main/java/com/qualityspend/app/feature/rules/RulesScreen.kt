@@ -192,7 +192,7 @@ fun RulesScreen(state: RulesUiState, onAction: (RulesAction) -> Unit, onBack: ()
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RuleRow(rule: RuleRowModel, reordering: Boolean, onAction: (RulesAction) -> Unit, numberWidth: Dp, numberStyle: TextStyle) {
+internal fun RuleRow(rule: RuleRowModel, reordering: Boolean, onAction: (RulesAction) -> Unit, numberWidth: Dp, numberStyle: TextStyle) {
     val c = QsTheme.colors
     val target = rule.categoryName ?: rule.labels.joinToString().ifEmpty { stringResource(R.string.rules_no_category) }
     val name = stringResource(R.string.rules_enabled_a11y, rule.number, rule.condition, target)

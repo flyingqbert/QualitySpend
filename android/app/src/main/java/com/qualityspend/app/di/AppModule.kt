@@ -70,6 +70,11 @@ val appModule = module {
     single<AuthProvider> { get<AuthManager>() }
     single<com.qualityspend.shared.prefs.PushTokenStore> { get<AppPreferences>() }
     single<com.qualityspend.shared.prefs.NotificationPermissionStore> { get<AppPreferences>() }
+    // On disk, so a walkthrough left offline (or just before the app is killed) never opens again; sharedModule's
+    // SessionRepository picks it up instead of its in-memory default.
+    single<com.qualityspend.shared.prefs.PendingGuidesStore> { get<AppPreferences>() }
+    single<com.qualityspend.app.core.settings.DevOptionsStore> { get<AppPreferences>() }
+    single { com.qualityspend.app.core.welcome.WelcomeRequests() }
     single<PushTokenRegistrar> { PushTokenRegistrarImpl(get(), get(), get()) }
     single {
         val context = androidContext()
@@ -129,6 +134,8 @@ val viewModelsModule = module {
     viewModelOf(::NewCategoryViewModel)
     viewModel { FamilyViewModel(get(), get()) }
     viewModelOf(::JoinFamilyViewModel)
+    viewModel { com.qualityspend.app.feature.welcome.WelcomeViewModel(get(), get(), get(), get()) }
+    viewModel { com.qualityspend.app.feature.devoptions.DevOptionsViewModel(get(), get(), get()) }
     viewModel { RetirementViewModel(get(), get(), get(), get(), get()) }
     viewModel { AddRetirementPersonViewModel(get(), get(), get()) }
 }

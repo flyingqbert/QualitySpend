@@ -118,8 +118,6 @@ data class AccountsUiState(
     val hideBalances: Boolean? = false,
     /** The Manage Plaid accounts bottom sheet is open. */
     val manageAccountsOpen: Boolean = false,
-    /** Debug builds: the "Remove all transactions" sheet; null = closed. */
-    val devReset: DevResetForm? = null,
     /** The Delete account confirmation sheet; null = closed. */
     val deleteAccount: DeleteAccountForm? = null,
     /** Screen-local: which account's settings sheet is open and the limit being typed. */
@@ -158,7 +156,6 @@ data class DeleteAccountForm(
     val memberOf: String? = null,
 )
 
-data class DevResetForm(val removeRules: Boolean = false, val removeLabels: Boolean = false, val running: Boolean = false)
 
 /** "4 of 9 accounts active" */
 val AccountsUiState.activeAccountsSummary: String
@@ -200,11 +197,6 @@ sealed interface AccountsAction {
     data object OpenDeleteAccount : AccountsAction
     data object CloseDeleteAccount : AccountsAction
     data object ConfirmDeleteAccount : AccountsAction
-    /** Debug builds: "Remove all transactions" and its sheet. */
-    data object OpenDevReset : AccountsAction
-    data object CloseDevReset : AccountsAction
-    data class EditDevReset(val form: DevResetForm) : AccountsAction
-    data object ConfirmDevReset : AccountsAction
     /** Tap an account row: its settings sheet. */
     data class OpenAccountSettings(val accountId: String) : AccountsAction
     data object CloseAccountSettings : AccountsAction

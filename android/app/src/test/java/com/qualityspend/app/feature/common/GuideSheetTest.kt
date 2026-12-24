@@ -152,4 +152,67 @@ class GuideSheetTest {
         open = true; settle()
         at(1)
     }
+
+    private val shownPages = mutableListOf<Int>()
+    private var finished = ""
+
+    /** Getting started's header and footer: Skip jumps to the last page (or closes), the last page has its own buttons. */
+    private fun showWithSkip(jump: Boolean = true) = compose.setContent {
+        QualitySpendTheme {
+            GuideSheet(
+                "Guide", pages, onClose = { closed++ }, asSheet = false,
+                skip = { page -> if (page < 2) GuideSkip("Skip to end", if (jump) "Skip to end" else "Skip the guide", jumpToPage = if (jump) 2 else null) else null },
+                finish = GuideFinish(GuideButton("Turn on") { finished += "primary" }, GuideButton("Not now") { finished += "secondary" }),
+                closeLabel = "Close guide",
+                onPageShown = { shownPages += it },
+            )
+        }
+    }
+
+    @Test fun `Skip jumps to the last page and moves TalkBack there, and the last page has its own buttons and a labeled close`() {
+        shadowOf(app.getSystemService(AccessibilityManager::class.java)).setTouchExplorationEnabled(true)
+        showWithSkip()
+        settle()
+        compose.onNodeWithContentDescription("Close guide").assertDoesNotExist()
+        tap("Skip to end"); at(3)
+        compose.onNodeWithContentDescription("3 of 3. Three. About Three.").assertIsFocused()
+        compose.onNodeWithText("Skip to end").assertDoesNotExist()
+        compose.onNodeWithText("Back").assertDoesNotExist()
+        compose.onNodeWithText("Got it").assertDoesNotExist()
+        assertEquals(listOf(0, 2), shownPages)
+        tap("Not now"); tap("Turn on")
+        assertEquals("secondaryprimary", finished)
+        compose.onNodeWithContentDescription("Close guide").performClick(); settle()
+        assertEquals(1, closed)
+    }
+
+    @Test fun `a Skip without a page to jump to closes, and is read by its spoken label`() {
+        showWithSkip(jump = false)
+        settle()
+        compose.onNodeWithContentDescription("Skip the guide").performClick(); settle()
+        assertEquals(1, closed)
+    }
+
+    @Test fun `a double tap on Next into the last page can't hit its primary button`() {
+        showWithSkip()
+        compose.mainClock.autoAdvance = false
+        tap("Next")
+        compose.onNodeWithText("Next").performClick()
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("Turn on").performClick()
+        compose.mainClock.advanceTimeBy(1_500)
+        at(3)
+        assertEquals("", finished)
+    }
+
+    /** WelcomeHost keys the sheet by its ViewModel instance: a process death (a new one) opens it at page 1 again. */
+    @Test fun `a new instance key after a restore starts at the first page`() {
+        var instance = 1
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent { QualitySpendTheme { androidx.compose.runtime.key(instance) { GuideSheet("Guide", pages, onClose = {}, asSheet = false) } } }
+        tap("Next"); at(2)
+        instance = 2
+        restoration.emulateSavedInstanceStateRestore(); settle()
+        at(1)
+    }
 }

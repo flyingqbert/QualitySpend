@@ -145,7 +145,6 @@ class AccountsViewModel(
             confirmSignOut = l.confirmSignOut,
             // Nothing to manage once every connection is gone.
             manageAccountsOpen = l.manageAccountsOpen && base.connections.isNotEmpty() && caps.canEditAccountSettings,
-            devReset = l.devReset,
             deleteAccount = l.deleteAccount?.copy(
                 deletesFamilyData = fam.value?.deleteAccountDeletesFamilyData == true,
                 memberOf = if (member) me?.familyOwnerName ?: fam.value?.owner?.displayName.orEmpty() else null,
@@ -244,10 +243,6 @@ class AccountsViewModel(
             AccountsAction.OpenDeleteAccount -> local.update { it.copy(deleteAccount = DeleteAccountForm()) }
             AccountsAction.CloseDeleteAccount -> local.update { if (it.deleteAccount?.deleting == true) it else it.copy(deleteAccount = null) }
             AccountsAction.ConfirmDeleteAccount -> confirmDeleteAccount()
-            AccountsAction.OpenDevReset -> local.update { it.copy(devReset = DevResetForm()) }
-            AccountsAction.CloseDevReset -> local.update { if (it.devReset?.running == true) it else it.copy(devReset = null) }
-            is AccountsAction.EditDevReset -> local.update { if (it.devReset?.running == true) it else it.copy(devReset = action.form) }
-            AccountsAction.ConfirmDevReset -> devReset()
             is AccountsAction.OpenAccountSettings -> {
                 val account = connections.connections.value.value.orEmpty().flatMap { it.accounts }.firstOrNull { it.id == action.accountId } ?: return
                 val owner = capabilities.canEditAccountSettings
@@ -438,30 +433,6 @@ class AccountsViewModel(
             val r = deleteAccount.deleteAccount()
             if (r is ApiResult.Err) {
                 local.update { it.copy(deleteAccount = DeleteAccountForm(), message = UiMessage.writeFailed(r.error)) }
-            }
-        }
-    }
-
-    private fun devReset() {
-        val form = local.value.devReset ?: return
-        if (form.running) return
-        local.update { it.copy(devReset = form.copy(running = true)) }
-        viewModelScope.launch {
-            val r = connections.devResetAndResync(form.removeRules, form.removeLabels)
-            if (r is ApiResult.Ok && form.removeRules) rules.refresh()
-            local.update {
-                when (r) {
-                    is ApiResult.Err -> it.copy(devReset = form, message = UiMessage.error(r.error.message))
-                    is ApiResult.Ok -> it.copy(
-                        devReset = null,
-                        message = UiMessage(
-                            r.value.run {
-                                if (failedConnections > 0) UiText.Plural(R.plurals.accounts_dev_reset_failed, failedConnections, listOf(removed, added, failedConnections))
-                                else UiText.res(R.string.accounts_dev_reset_done, removed, added)
-                            },
-                        ),
-                    )
-                }
             }
         }
     }

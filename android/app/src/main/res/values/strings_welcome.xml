@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Getting started (design/onboarding/plan.md) and Developer options (§9). Each equals its shared WelcomeText /
+     DevOptionsText value (WelcomeStringsTest); the walkthrough's pages, skip and finish words come from shared directly. -->
+<resources>
+    <string name="welcome_title">Getting started</string>
+    <string name="welcome_close_spoken">Close getting started</string>
+    <string name="welcome_notifications_on">Notifications are on. Change them in Accounts.</string>
+    <string name="welcome_notifications_off">Notifications are off. Turn them on in Accounts.</string>
+    <string name="accounts_getting_started">Getting started</string>
+
+    <string name="dev_options_title">Developer options</string>
+    <string name="dev_options_walkthroughs">Walkthroughs</string>
+    <string name="dev_options_show_welcome">Show Getting started</string>
+    <string name="dev_options_show_bills">Show How to use Bills</string>
+    <string name="dev_options_walkthroughs_helper">Opens them as a new person sees them. Doesn\'t change what you\'ve seen.</string>
+    <string name="dev_options_show_switch">Show developer options</string>
+</resources>

@@ -20,10 +20,14 @@ fun FeatureSheet(
     /** Content swapped to a sub-list: a back button before the title returns to the main content. */
     onBack: (() -> Unit)? = null,
     backLabel: String = "Back",
+    /** A text button in place of × (a walkthrough's "Skip to alerts"). */
+    headerAction: (@Composable () -> Unit)? = null,
+    /** What TalkBack says for ×. */
+    closeLabel: String = "Close",
     content: @Composable ColumnScope.() -> Unit,
 ) {
     QsBottomSheet(
         title = title, onDismiss = onDismiss, subtitle = subtitle, footer = footer, inline = !asSheet, snackbar = snackbar,
-        onBack = onBack, backLabel = backLabel, content = content,
+        onBack = onBack, backLabel = backLabel, headerAction = headerAction, closeLabel = closeLabel, content = content,
     )
 }
