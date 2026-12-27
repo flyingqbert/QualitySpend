@@ -104,12 +104,7 @@
       "hasBudgets": true,
       "daysLeftText": "2 days left",
       "totalSpentText": "$2,219.36",
-      "totalCaption": "total, incl. $34.99 uncategorized",
-      "spentText": "$2,184.37",
-      "ofText": "of $2,800 · 78%",
-      "leftText": "$615.63 left",
-      "over": false,
-      "percent": 78
+      "totalCaption": "total, incl. $34.99 uncategorized"
     },
     {
       "budget": {
@@ -213,12 +208,7 @@
       "hasBudgets": true,
       "daysLeftText": null,
       "totalSpentText": "$2,219.36",
-      "totalCaption": "total, incl. $34.99 uncategorized",
-      "spentText": "$2,184.37",
-      "ofText": "of $2,800 · 78%",
-      "leftText": "$615.63 left",
-      "over": false,
-      "percent": 78
+      "totalCaption": "total, incl. $34.99 uncategorized"
     },
     {
       "budget": {
@@ -322,12 +312,7 @@
       "hasBudgets": true,
       "daysLeftText": "2 days left",
       "totalSpentText": "$2,219.36",
-      "totalCaption": "total, incl. $34.99 uncategorized",
-      "spentText": "$2,184.37",
-      "ofText": "of $2,000 · 109%",
-      "leftText": "Over by $184.37",
-      "over": true,
-      "percent": 109
+      "totalCaption": "total, incl. $34.99 uncategorized"
     },
     {
       "budget": {
@@ -431,12 +416,7 @@
       "hasBudgets": true,
       "daysLeftText": "Last day",
       "totalSpentText": "$2,219.36",
-      "totalCaption": "total",
-      "spentText": "$2,184.37",
-      "ofText": "of $2,800 · 78%",
-      "leftText": "$615.63 left",
-      "over": false,
-      "percent": 78
+      "totalCaption": "total"
     },
     {
       "budget": {
@@ -540,12 +520,7 @@
       "hasBudgets": false,
       "daysLeftText": "2 days left",
       "totalSpentText": "$2,219.36",
-      "totalCaption": "total, incl. $34.99 uncategorized",
-      "spentText": "$0.00",
-      "ofText": "of $0 · 0%",
-      "leftText": "$0.00 left",
-      "over": false,
-      "percent": 0
+      "totalCaption": "total, incl. $34.99 uncategorized"
     }
   ],
   "topCategoryIds": [
@@ -3943,30 +3918,11 @@
     "months": [
       {
         "monthName": "November",
-        "spentIn": "Spent in November",
-        "budgetBarLabel": "November budget"
+        "spentIn": "Spent in November"
       },
       {
         "monthName": "October",
-        "spentIn": "Spent in October",
-        "budgetBarLabel": "October budget"
-      }
-    ],
-    "barStates": [
-      {
-        "percent": 78,
-        "leftText": "$615.63 left",
-        "text": "78% of budget used, $615.63 left"
-      },
-      {
-        "percent": 109,
-        "leftText": "Over by $184.37",
-        "text": "109% of budget used, Over by $184.37"
-      },
-      {
-        "percent": 0,
-        "leftText": "$0.00 left",
-        "text": "0% of budget used, $0.00 left"
+        "spentIn": "Spent in October"
       }
     ],
     "loadErrorBodies": [

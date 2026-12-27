@@ -26,9 +26,6 @@ class OverviewViewModelTest : VmTest() {
         val sum = assertNotNull(s.summary)
         assertEquals("\$2,219.36", sum.totalSpent)
         assertEquals("total, incl. \$34.99 uncategorized", sum.totalCaption)
-        assertEquals("\$2,184.37", sum.budgetSpent)
-        assertEquals("of \$2,800 · 78%", sum.budgetOf)
-        assertEquals("\$615.63 left", sum.left)
         assertEquals("2 days left", sum.daysLeft)
         // 6 need review: the Spent card's link opens Transactions › Needs review instead of Recent transactions.
         val link = assertNotNull(s.spentLink)

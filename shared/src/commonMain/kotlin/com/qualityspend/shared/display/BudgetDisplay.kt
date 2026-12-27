@@ -93,7 +93,7 @@ internal fun BudgetMonth.localPercent(): Int {
     return if (totalBudget.cents == 0L) 0 else (spent.cents * 100.0 / totalBudget.cents).roundToInt()
 }
 
-/** The month header on Overview and Budgets. */
+/** The month's figures behind Overview's Spent card and Budgets' Total budget card and subtitle. */
 data class BudgetMonthSummary(
     /** "November 2026" */
     val title: String,
@@ -101,8 +101,6 @@ data class BudgetMonthSummary(
     val spentText: String,
     /** "of $2,800 · 78%" */
     val ofText: String,
-    /** "$2,184.37 of $2,800 · 78% · 2 days left" */
-    val line: String,
     /** "$615.63 left" or "Over by $12.00" */
     val leftText: String,
     val over: Boolean,
@@ -134,7 +132,6 @@ fun BudgetMonth.summary(today: LocalDate): BudgetMonthSummary {
         title = Formatters.monthTitle(month),
         spentText = spent.format(),
         ofText = "of ${totalBudget.formatShort()} · $pct%",
-        line = "${spent.format()} of ${totalBudget.formatShort()} · $pct%" + (days?.let { " · $it" } ?: ""),
         leftText = if (left.isNegative) "Over by ${left.abs.format()}" else "${left.format()} left",
         over = left.isNegative,
         progress = if (totalBudget.cents == 0L) 0f else (spent.cents.toFloat() / totalBudget.cents).coerceIn(0f, 1f),

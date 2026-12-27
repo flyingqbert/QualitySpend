@@ -158,11 +158,10 @@ class OverviewSnapshotTest {
         for (look in Look.entries) paparazzi.snap("overview_graph_picker", look) { GraphPickerSheet(SpendingGraph.Total, {}, {}, asSheet = false) }
     }
 
-    /** No budgets set: the summary is just the total, and Top categories show amounts only (no bars). */
+    /** No budgets set: Top categories show amounts only (no bars). */
     @Test fun noBudgets() {
         val base = previewOverviewState()
         val state = base.copy(
-            summary = base.summary?.copy(hasBudget = false),
             topCategories = base.topCategories.map { it.copy(hasBudget = false) },
         )
         for (look in listOf(Look.Light, Look.LargeFont)) paparazzi.snap("overview_no_budgets", look) { OverviewScreen(state, {}, {}, {}, {}, {}) }

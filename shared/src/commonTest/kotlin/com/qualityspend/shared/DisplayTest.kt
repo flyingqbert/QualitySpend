@@ -72,7 +72,7 @@ class DisplayTest {
 
     @Test fun `month summary matches the wireframes`() {
         val s = data.budget.summary(data.today)
-        assertEquals("$2,184.37 of $2,800 · 78% · 2 days left", s.line)
+        assertEquals("$2,184.37", s.spentText)
         assertEquals("of $2,800 · 78%", s.ofText)
         assertEquals("$615.63 left", s.leftText)
         assertEquals("$2,219.36", s.totalSpentText)

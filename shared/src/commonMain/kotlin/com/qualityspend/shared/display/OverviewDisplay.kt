@@ -5,12 +5,12 @@ import com.qualityspend.shared.core.AppError
 /**
  * Overview's sentences that carry a count, a name or a state (web Overview, and iOS when it lands): the Spent card's
  * link ([spentCardLink]: "Recent transactions" or "3 transactions need review"), the re-auth card, the account card's
- * controls, the Spent card's heading and bar, Sync now's result, and the error state's body.
+ * controls, the Spent card's heading, Sync now's result, and the error state's body.
  *
  * Intentional exception (as [ReviewDisplay]): Android takes [spentCardLink]'s state but shows the same words from its
  * own pluralized, localizable resources (`strings_overview.xml` `overview_recent`, `overview_review_title`,
  * `overview_review_link_a11y`, `overview_reauth_title`, `overview_fix_a11y`, `overview_manage_connection`,
- * `overview_spent_in`, `overview_budget_bar`, `overview_budget_state`; `strings_common.xml` `common_sync_up_to_date` /
+ * `overview_spent_in`; `strings_common.xml` `common_sync_up_to_date` /
  * `common_sync_new`), so changing that wording means editing both places. [loadErrorBody] has no Android equivalent
  * (Android's ErrorState shows `readMessage`).
  */
@@ -54,12 +54,6 @@ object OverviewDisplay {
 
     /** "Spent in November". */
     fun spentIn(monthName: String): String = "Spent in $monthName"
-
-    /** The month bar's name: "November budget". */
-    fun budgetBarLabel(monthName: String): String = "$monthName budget"
-
-    /** The month bar's value: "78% of budget used, $615.63 left". */
-    fun budgetBarState(percent: Int, leftText: String): String = "$percent% of budget used, $leftText"
 
     /**
      * Sync now's result: [SYNC_UP_TO_DATE], "1 new transaction.", "3 new transactions."; nothing new while the bank is

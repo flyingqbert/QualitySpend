@@ -74,17 +74,6 @@ data class MonthSummaryModel(
     val totalSpent: String,
     /** "total, incl. $34.99 uncategorized" */
     val totalCaption: String,
-    /** "$2,184.37" */
-    val budgetSpent: String,
-    /** "of $2,800 · 78%" */
-    val budgetOf: String,
-    /** "$615.63 left" / "Over by $12.00" */
-    val left: String,
-    val over: Boolean,
-    val progress: Float,
-    val percent: Int,
-    /** False when no category has a budget: the card shows only the total spent (no bar or budget line). */
-    val hasBudget: Boolean = true,
 )
 
 fun BudgetMonth.monthSummary(month: YearMonth, today: LocalDate): MonthSummaryModel {
@@ -94,13 +83,6 @@ fun BudgetMonth.monthSummary(month: YearMonth, today: LocalDate): MonthSummaryMo
         daysLeft = s.daysLeftText,
         totalSpent = s.totalSpentText,
         totalCaption = s.totalCaption,
-        budgetSpent = s.spentText,
-        budgetOf = s.ofText,
-        left = s.leftText,
-        over = s.over,
-        progress = s.progress,
-        percent = s.percent,
-        hasBudget = hasBudgets,
     )
 }
 

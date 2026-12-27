@@ -26,8 +26,6 @@ data class SpendSegmentModel(val key: String, val colorSlot: Int?, val weight: F
 
 /** What Budgets › Spending shows for a loaded month (Android and iOS). */
 data class BudgetsContent(
-    /** "$2,184.37 of $2,800 · 78% · 2 days left". Removed in T5 (design/total-budget/plan.md): use [totalBudget] and [daysLeftText]. */
-    val summaryLine: String,
     /** "$34.99", null when nothing is uncategorized. */
     val uncategorizedAmount: String?,
     /** "Not in any budget · 1 transaction" */
@@ -40,7 +38,7 @@ data class BudgetsContent(
     val segments: List<SpendSegmentModel>,
     /** "$2,184" spent in categories this month. */
     val spentText: String,
-    /** The Total budget card under the spending bar; null when the month has no budgets (or all are $0). */
+    /** The Total budget card above the spending bar; null when the month has no budgets (or all are $0). */
     val totalBudget: TotalBudgetModel?,
     /** The month switcher's subtitle: "2 days left", "Last day", or null for another month. */
     val daysLeftText: String?,
@@ -105,7 +103,7 @@ fun BudgetMonth.totalBudgetModel(today: LocalDate): TotalBudgetModel? {
         percent = s.percent,
         caption = caption,
         barLabel = "Total budget, " + s.title,
-        barState = OverviewDisplay.budgetBarState(s.percent, s.leftText),
+        barState = "${s.percent}% of budget used, ${s.leftText}",
         accessibilityText = s.spentText + " of " + totalBudget.formatShort() + ", " + s.percent + "%, " + s.leftText + ". " + a11yCaption,
     )
 }
@@ -120,7 +118,6 @@ fun BudgetMonth.budgetsContent(today: LocalDate, uncategorizedCount: Int?): Budg
     }
     val trackOnly = lines.filter { it.budget == null }.map { TrackOnlyRow(it.categoryId, it.categoryName, it.spent.format(), it.colorSlot) }
     return BudgetsContent(
-        summaryLine = summary(today).line,
         uncategorizedAmount = uncategorized.takeIf { !it.isZero }?.format(),
         uncategorizedCaption = uncategorizedCaption(uncategorizedCount ?: 0),
         rows = rows,

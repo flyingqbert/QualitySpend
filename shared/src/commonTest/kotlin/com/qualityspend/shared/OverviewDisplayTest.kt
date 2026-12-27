@@ -33,9 +33,8 @@ class OverviewDisplayTest {
         assertNull(OverviewDisplay.spentCardLink(needsReviewCount = 0, isCurrentMonth = false))
     }
 
-    @Test fun `re-auth and the Spent card`() {
+    @Test fun `re-auth title`() {
         assertEquals("Checking ••0000 needs re-auth", OverviewDisplay.reauthTitle("Checking ••0000"))
-        assertEquals("78% of budget used, $615.63 left", OverviewDisplay.budgetBarState(78, "$615.63 left"))
     }
 
     @Test fun `sync result and error body`() {

@@ -306,10 +306,6 @@ export const overviewFixA11y = (name: string): string => `Fix connection for ${n
 export const overviewManageConnection = (name: string): string => `Manage ${name} connection`;
 /** "Spent in November". */
 export const overviewSpentIn = (monthName: string): string => `Spent in ${monthName}`;
-/** "November budget". */
-export const overviewBudgetBarLabel = (monthName: string): string => `${monthName} budget`;
-/** "78% of budget used, $615.63 left". */
-export const overviewBudgetBarState = (percent: number, leftText: string): string => `${percent}% of budget used, ${leftText}`;
 /**
  * Sync now's result: "Up to date. No new transactions.", "1 new transaction.", "3 new transactions."; nothing new
  * while the bank is being checked ([refreshing]) → `OVERVIEW_SYNC_CHECKING_BANK`.

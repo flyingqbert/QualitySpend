@@ -100,7 +100,6 @@
         "asOf": "2026-11-28",
         "daysLeft": 2
       },
-      "summaryLine": "$2,184.37 of $2,800 · 78% · 2 days left",
       "daysLeftText": "2 days left",
       "totalBudget": {
         "spentText": "$2,184.37",
@@ -377,7 +376,6 @@
         "asOf": "2026-11-28",
         "daysLeft": 2
       },
-      "summaryLine": "$2,184.47 of $2,800 · 78% · 2 days left",
       "daysLeftText": "2 days left",
       "totalBudget": {
         "spentText": "$2,184.47",
@@ -651,7 +649,6 @@
         "asOf": "2026-11-28",
         "daysLeft": 2
       },
-      "summaryLine": "$0.00 of $2,800 · 0% · 2 days left",
       "daysLeftText": "2 days left",
       "totalBudget": {
         "spentText": "$0.00",
@@ -849,7 +846,6 @@
         "asOf": "2026-11-28",
         "daysLeft": 2
       },
-      "summaryLine": "$2,994.97 of $2,800 · 107% · 2 days left",
       "daysLeftText": "2 days left",
       "totalBudget": {
         "spentText": "$2,994.97",
@@ -1090,7 +1086,6 @@
         "asOf": "2026-11-28",
         "daysLeft": 2
       },
-      "summaryLine": "$742.18 of $900 · 82% · 2 days left",
       "daysLeftText": "2 days left",
       "totalBudget": {
         "spentText": "$742.18",
@@ -1307,7 +1302,6 @@
         "asOf": "2026-11-28",
         "daysLeft": 2
       },
-      "summaryLine": "$742.18 of $900 · 82% · 2 days left",
       "daysLeftText": "2 days left",
       "totalBudget": {
         "spentText": "$742.18",
@@ -1541,7 +1535,6 @@
         "asOf": "2026-11-28",
         "daysLeft": 2
       },
-      "summaryLine": "$2,196.37 of $2,800 · 78% · 2 days left",
       "daysLeftText": "2 days left",
       "totalBudget": {
         "spentText": "$2,196.37",
@@ -1793,7 +1786,6 @@
         "asOf": "2026-11-28",
         "daysLeft": 2
       },
-      "summaryLine": "$2,184.37 of $0 · 0% · 2 days left",
       "daysLeftText": "2 days left",
       "totalBudget": null,
       "spentText": "$2,184.37",
@@ -2023,7 +2015,6 @@
         "asOf": "2026-11-28",
         "daysLeft": 2
       },
-      "summaryLine": "$2,184.37 of $2,800 · 78% · 2 days left",
       "daysLeftText": "2 days left",
       "totalBudget": {
         "spentText": "$2,184.37",
@@ -2264,7 +2255,6 @@
         "asOf": "2026-11-28",
         "daysLeft": 2
       },
-      "summaryLine": "$0.00 of $0 · 0% · 2 days left",
       "daysLeftText": "2 days left",
       "totalBudget": null,
       "spentText": "$2,184.37",
@@ -2494,7 +2484,6 @@
         "asOf": "2026-12-01",
         "daysLeft": null
       },
-      "summaryLine": "$2,184.37 of $2,800 · 78%",
       "daysLeftText": null,
       "totalBudget": {
         "spentText": "$2,184.37",

@@ -12,8 +12,6 @@ import {
   goalRowDisplay,
   OVERVIEW_RECENT,
   OVERVIEW_SYNC_UP_TO_DATE,
-  overviewBudgetBarLabel,
-  overviewBudgetBarState,
   overviewFixA11y,
   overviewLoadErrorBody,
   overviewManageConnection,
@@ -57,18 +55,12 @@ describe("Spent card's graph", () => {
 });
 
 describe("Spent card", () => {
-  it.each(golden.summaries)("$today $ofText $totalCaption", (c) => {
+  it.each(golden.summaries)("$today $totalCaption", (c) => {
     const s = budgetSummary(c.budget);
     expect(s.hasBudgets).toBe(c.hasBudgets);
     expect(s.daysLeftText).toBe(c.daysLeftText);
     expect(s.totalSpentText).toBe(c.totalSpentText);
     expect(s.totalCaption).toBe(c.totalCaption);
-    if (!c.hasBudgets) return;
-    expect(s.spentText).toBe(c.spentText);
-    expect(s.ofText).toBe(c.ofText);
-    expect(s.leftText).toBe(c.leftText);
-    expect(s.over).toBe(c.over);
-    expect(s.percent).toBe(c.percent);
   });
   it("the fixture is the first case", () => expect(overview.budget).toEqual(golden.summaries[0]!.budget));
 });
@@ -146,9 +138,7 @@ describe("Overview sentences (OverviewDisplay)", () => {
   });
   it.each(w.months)("$monthName", (m) => {
     expect(overviewSpentIn(m.monthName)).toBe(m.spentIn);
-    expect(overviewBudgetBarLabel(m.monthName)).toBe(m.budgetBarLabel);
   });
-  it.each(w.barStates)("$text", (b) => expect(overviewBudgetBarState(b.percent, b.leftText)).toBe(b.text));
   it.each(w.loadErrorBodies.map((c, i) => ({ ...c, i })))("error body $i", (c) => {
     const e = "offline" in c ? OFFLINE : fromCode(c.status!, c.code ?? null, c.message ?? null);
     expect(overviewLoadErrorBody(e)).toBe(c.body);

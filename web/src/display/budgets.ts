@@ -1,6 +1,6 @@
 import { count, monthTitle } from "./dates";
 import { formatMoney, formatMoneyShort, parseMoney } from "./money";
-import { barFill, budgetSummary, type BudgetMonthLike, type BudgetSummaryDisplay } from "./overview";
+import { barFill, budgetSummary, type BudgetMonthLike } from "./overview";
 
 /**
  * Ports of the `:shared` words and shares the Budgets › Spending side shows (display/BudgetDisplay.kt). The month's
@@ -77,11 +77,6 @@ export const segmentKey = (l: { categoryId: string; colorSlot: number | null }):
 /** `BudgetMonth.categoriesSpentText`: the bar's whole, "$2,184.37" (whole dollars drop ".00"). */
 export function categoriesSpentText(lines: readonly { spentCents: number }[]): string {
   return formatMoneyShort(lines.filter((l) => l.spentCents > 0).reduce((s, l) => s + l.spentCents, 0));
-}
-
-/** `BudgetMonthSummary.line`: "$2,184.37 of $2,800 · 78% · 2 days left" (no days for another month). */
-export function budgetSummaryLine(s: Pick<BudgetSummaryDisplay, "spentText" | "ofText" | "daysLeftText">): string {
-  return `${s.spentText} ${s.ofText}${s.daysLeftText ? ` · ${s.daysLeftText}` : ""}`;
 }
 
 /** The wire `BudgetLineDto` fields the Total budget card's caption counts. */

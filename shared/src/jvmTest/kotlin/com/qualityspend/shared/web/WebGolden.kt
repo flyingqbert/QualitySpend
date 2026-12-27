@@ -545,8 +545,6 @@ object WebGolden {
                     put("budget", QualitySpendJson.encodeToJsonElement(dto)); put("today", day.toString())
                     put("hasBudgets", m.hasBudgets); put("daysLeftText", s.daysLeftText)
                     put("totalSpentText", s.totalSpentText); put("totalCaption", s.totalCaption)
-                    put("spentText", s.spentText); put("ofText", s.ofText); put("leftText", s.leftText)
-                    put("over", s.over); put("percent", s.percent)
                 })
             }
         })
@@ -700,13 +698,8 @@ object WebGolden {
             put("months", buildJsonArray {
                 listOf("November", "October").forEach { m ->
                     add(buildJsonObject {
-                        put("monthName", m); put("spentIn", OverviewDisplay.spentIn(m)); put("budgetBarLabel", OverviewDisplay.budgetBarLabel(m))
+                        put("monthName", m); put("spentIn", OverviewDisplay.spentIn(m))
                     })
-                }
-            })
-            put("barStates", buildJsonArray {
-                listOf(78 to "$615.63 left", 109 to "Over by $184.37", 0 to "$0.00 left").forEach { (p, left) ->
-                    add(buildJsonObject { put("percent", p); put("leftText", left); put("text", OverviewDisplay.budgetBarState(p, left)) })
                 }
             })
             put("loadErrorBodies", buildJsonArray {
@@ -797,7 +790,6 @@ object WebGolden {
                     put("name", name)
                     put("today", today.toString())
                     put("budget", QualitySpendJson.encodeToJsonElement(dto))
-                    put("summaryLine", s.line)
                     put("daysLeftText", s.daysLeftText?.let(::JsonPrimitive) ?: JsonNull)
                     put("totalBudget", m.totalBudgetModel(today)?.let { t ->
                         buildJsonObject {

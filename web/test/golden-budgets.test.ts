@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 import {
   budgetLineDisplay,
   budgetSummary,
-  budgetSummaryLine,
   categoriesSpentText,
   linesBySpent,
   spendingSegments,
@@ -19,7 +18,6 @@ import golden from "./golden/budgets.json";
 import budget from "./fixtures/budget-2026-11.json";
 
 describe.each(golden.months)("$name", (m) => {
-  it("summary line", () => expect(budgetSummaryLine(budgetSummary(m.budget))).toBe(m.summaryLine));
   it("days left", () => expect(budgetSummary(m.budget).daysLeftText).toBe(m.daysLeftText));
   it("total budget card", () => {
     const t = totalBudget(m.budget);

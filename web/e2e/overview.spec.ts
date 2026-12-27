@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import golden from "../test/golden/overview.json" with { type: "json" };
 import fixture from "../test/fixtures/overview-2026-11.json" with { type: "json" };
 import accounts from "../test/golden/accounts.json" with { type: "json" };
+import budgets from "../test/golden/budgets.json" with { type: "json" };
 import { CHROME_ON_MAC, expectAxeClean, expectElementScreenshot, expectNoHorizontalOverflow, expectPageScreenshot, logoBanks, mockApi, MODES, signedIn, type Txn } from "./support";
 
 /**
@@ -54,7 +55,7 @@ for (const mode of MODES) {
       const spent = page.getByRole("region", { name: "Spent in November" });
       await expect(spent).toBeVisible();
       await expect(spent.getByRole("meter")).toHaveCount(0);
-      await expect(spent.getByText(summary.leftText)).toHaveCount(0);
+      await expect(spent.getByText(budgets.months[0]!.totalBudget!.leftText)).toHaveCount(0);
       await expect(page.getByRole("link", { name: "6 transactions need review. Show them in Transactions" })).toBeVisible();
       await expect(page.getByRole("link", { name: golden.retirement[0]!.overview!.description })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Checking ••0000 needs re-auth" })).toBeVisible();
