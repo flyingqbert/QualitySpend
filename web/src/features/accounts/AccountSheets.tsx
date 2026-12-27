@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { PLAN529_WORDS } from "@/display";
 import { useUpdateAccount, type Account, type AccountUpdate, type Connection } from "@/data/connections";
@@ -8,6 +8,16 @@ import { useCapabilities } from "@/data/family";
 import { useRetirement } from "@/data/overview";
 import { retirementKeys, useRetirementWriter, type RetirementPlan } from "@/data/retirement";
 import { countsToward, linkOutcome, pickTarget, type RetirementCountsToward } from "@/display/retirementBalance";
+import {
+  balanceAlertIsNoChange,
+  balanceAlertList,
+  balanceAlertListKind,
+  balanceAlertSaveFailed,
+  balanceAlertSheetItem,
+  type BalanceAlertKind,
+  type BalanceAlertList,
+  type BalanceAlertSheetItem,
+} from "@/display/balanceAlerts";
 import {
   ACCOUNTS_LIMIT_INVALID,
   accountDisplayName,
@@ -39,8 +49,10 @@ function useAccountSwitch() {
  * One account's settings, from its row (Android `AccountSettingsSheet`, a right-side panel from 640px): a 529's
  * Projection, what's set aside and Free to spend, Show in QualitySpend, Count in Overview & budgets, Pending charges come in reversed (cards) and (cards and
  * credit lines) a typed-in credit limit. Switches apply at once (no Done: the header's Close shuts it); the limit saves
- * with Save limit or Enter. A 529's draw start opens its month grid in place (Close goes back). [editable] false: a
- * family member's read-only 529 (projection and breakdown only, no switches at all).
+ * with Save limit or Enter. A 529's draw start opens its month grid in place (Close goes back). The owner's balance
+ * alert row (design/balance-alerts §3: Near-limit under a card's limit, Low balance after checking/savings' switches)
+ * swaps in its level list the same way: a click saves and goes back (Close or Esc goes back without a change).
+ * [editable] false: a family member's read-only 529 (projection and breakdown only, no switches at all).
  */
 export function AccountSettingsSheet({
   account,
@@ -67,6 +79,12 @@ export function AccountSettingsSheet({
   const counts = useCountsToward(editable ? account : null);
   const [countsFor, setCountsFor] = useState<string | null>(null);
   const picking = account !== null && counts !== null && counts.model.canChange && countsFor === account.id;
+  // A balance alert's level list: open for this account (and, back from it, focus returns to its row).
+  const [alertFor, setAlertFor] = useState<{ id: string; open: boolean } | null>(null);
+  const alertKind = balanceAlertListKind(account, editable);
+  const alerts = account !== null && alertKind !== null && alertFor?.id === account.id && alertFor.open ? balanceAlertList(account, alertKind) : null;
+  const alertBack = account !== null && alertFor?.id === account.id && !alertFor.open;
+  const saveAlert = useBalanceAlertSave();
   return (
     <Sheet
       open={account !== null}
@@ -74,14 +92,17 @@ export function AccountSettingsSheet({
         if (open) return;
         if (editing) setDrawStart({ id: account.id, open: false });
         else if (picking) setCountsFor(null);
+        else if (alerts && account) setAlertFor({ id: account.id, open: false });
         else {
           setDrawStart(null);
           setCountsFor(null);
+          setAlertFor(null);
           onClose();
         }
       }}
-      title={editing ? PLAN529_WORDS.EDITOR_TITLE : picking ? counts.model.sheetTitle : account ? accountDisplayName(account) : ""}
-      subtitle={editing ? accountDisplayName(account) : picking ? counts.model.sheetSubtitle : account ? typeLabel(account) : undefined}
+      title={editing ? PLAN529_WORDS.EDITOR_TITLE : picking ? counts.model.sheetTitle : alerts ? alerts.title : account ? accountDisplayName(account) : ""}
+      subtitle={editing ? accountDisplayName(account) : picking ? counts.model.sheetSubtitle : alerts ? alerts.subtitle : account ? typeLabel(account) : undefined}
+      closeLabel={alerts?.backLabel}
       variant="panel"
     >
       {account === null ? null : editing ? (
@@ -103,6 +124,14 @@ export function AccountSettingsSheet({
             ))}
           </OptionGroup>
         </ListCard>
+      ) : alerts ? (
+        <BalanceAlertLevels
+          list={alerts}
+          onPick={(value) => {
+            setAlertFor({ id: account.id, open: false });
+            saveAlert(account, alerts.kind, value);
+          }}
+        />
       ) : (
         <AccountSettings
           account={account}
@@ -114,9 +143,79 @@ export function AccountSettingsSheet({
           focusDrawStart={back}
           countsToward={counts?.model ?? null}
           onOpenCountsToward={() => setCountsFor(account.id)}
+          onOpenBalanceAlert={() => setAlertFor({ id: account.id, open: true })}
+          focusBalanceAlert={alertBack}
         />
       )}
     </Sheet>
+  );
+}
+
+/**
+ * A balance alert level pick (shared `ConnectionsRepository.setCreditAlert` / `setLowBalance`): one field, or its clear
+ * for Off; nothing is sent when it's the saved level. Optimistic in [useUpdateAccount]; a failure rolls the row's value
+ * back and says "Couldn't save the alert. {AppError.message}".
+ */
+function useBalanceAlertSave() {
+  const update = useUpdateAccount();
+  const toast = useToast();
+  return (a: Account, kind: BalanceAlertKind, value: number | null) => {
+    if (balanceAlertListKind(a, true) !== kind || balanceAlertIsNoChange(a, kind, value)) return;
+    const change: AccountUpdate =
+      kind === "nearLimit"
+        ? value === null
+          ? { clearCreditAlert: true }
+          : { creditAlertPercent: value }
+        : value === null
+          ? { clearLowBalance: true }
+          : { lowBalanceCents: value };
+    update.mutate({ id: a.id, update: change }, { onError: (e) => toast.show({ message: balanceAlertSaveFailed(e.message) }) });
+  };
+}
+
+/**
+ * A balance alert's level list, in place of the account's settings (§3.2): a radio group of levels (arrows move, a
+ * click or Space/Enter saves and goes back; no Done), then the help lines. Opens with focus on the saved level, so it's
+ * read first and scrolled into view. The web has no notification settings, so there's no "off for you" note.
+ */
+function BalanceAlertLevels({ list, onPick }: { list: BalanceAlertList; onPick: (value: number | null) => void }) {
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    root.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+  }, []);
+  return (
+    <div ref={root} className={styles.settings}>
+      <ListCard>
+        <OptionGroup label={list.title}>
+          {list.options.map((o) => (
+            <OptionRow key={o.value ?? "off"} title={o.label} selected={o.selected} onSelect={() => onPick(o.value)} />
+          ))}
+        </OptionGroup>
+      </ListCard>
+      <div className={styles.alertHelp}>
+        {list.help.map((h) => (
+          <p key={h} className={styles.caption}>
+            {h}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The sheet's Near-limit / Low balance row (one stop, its value stacked under the subtitle at large text), or a card's no-limit line. */
+function BalanceAlertItem({ item, onOpen, focus }: { item: BalanceAlertSheetItem; onOpen: () => void; focus: boolean }) {
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (focus) root.current?.querySelector<HTMLElement>("button")?.focus();
+  }, [focus]);
+  if (item.type === "helper") return <p className={styles.caption}>{item.text}</p>;
+  return (
+    <div ref={root}>
+      <ListCard>
+        <NavigationRow title={item.title} subtitle={item.subtitle} trailing={item.trailing} stackTrailing accessibilityLabel={item.accessibilityLabel} onClick={onOpen} />
+      </ListCard>
+    </div>
   );
 }
 
@@ -174,6 +273,8 @@ export function AccountSettings({
   focusDrawStart = false,
   countsToward = null,
   onOpenCountsToward = () => undefined,
+  onOpenBalanceAlert = () => undefined,
+  focusBalanceAlert = false,
 }: {
   account: Account;
   shownCount: number;
@@ -185,8 +286,15 @@ export function AccountSettings({
   /** "Counts toward retirement" (eligible accounts while Retirement has someone); null hides the row. */
   countsToward?: RetirementCountsToward | null;
   onOpenCountsToward?: () => void;
+  /** The owner's balance alert row opens its level list; back from it, [focusBalanceAlert] puts focus on the row. */
+  onOpenBalanceAlert?: () => void;
+  focusBalanceAlert?: boolean;
 }) {
   const setSwitch = useAccountSwitch();
+  // Owner only, as the credit limit: levels are the household's, set by the owner.
+  const alertItem = editable ? balanceAlertSheetItem(a) : null;
+  const alert = alertItem ? <BalanceAlertItem item={alertItem} onOpen={onOpenBalanceAlert} focus={focusBalanceAlert} /> : null;
+  const limitBlock = editable && canSetCreditLimit(a);
   const group = breakdownGroup(a.id);
   // Masked unless the pref is off or this breakdown peeks: the real lines are never worded while hidden.
   const breakdown = setAsideBreakdown(a, peek.visibility(group));
@@ -233,13 +341,16 @@ export function AccountSettings({
           ) : null}
         </ListCard>
       ) : null}
+      {/* Checking and savings: right after the switches. Cards: under the credit limit, since its meaning depends on it. */}
+      {limitBlock ? null : alert}
       {/* Owner only: a member never edits account settings (only a 529's read-only projection opens for them). */}
       {editable && countsToward?.canChange ? (
         <ListCard>
           <NavigationRow title={countsToward.title} subtitle={countsToward.subtitle} onClick={onOpenCountsToward} />
         </ListCard>
       ) : null}
-      {editable && canSetCreditLimit(a) ? <CreditLimit key={a.id} account={a} /> : null}
+      {limitBlock ? <CreditLimit key={a.id} account={a} /> : null}
+      {limitBlock ? alert : null}
     </div>
   );
 }

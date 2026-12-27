@@ -183,7 +183,7 @@ object WebGolden {
         "web/test/golden/bills.json" to pretty(billsDisplay()),
         "web/test/golden/bills-setup.json" to pretty(BillsSetupGolden.build()),
         "web/test/golden/split.json" to pretty(splitDisplay()),
-    ) + RulesGolden.files() + GoalsGolden.files() + RetirementGolden.files() + RetirementLinkedGolden.files() + FamilyGolden.files() + Plan529Golden.files() + UpcomingGolden.files() + WelcomeGolden.files()
+    ) + RulesGolden.files() + GoalsGolden.files() + RetirementGolden.files() + RetirementLinkedGolden.files() + FamilyGolden.files() + Plan529Golden.files() + UpcomingGolden.files() + WelcomeGolden.files() + BalanceAlertsGolden.files()
 
     // ---------- Wire forms of the fake data (what the server would send) ----------
 
@@ -211,6 +211,7 @@ object WebGolden {
     private fun Account.toWire() = AccountDto(
         id, name, mask, type, subtype, shown, balance?.cents, available?.cents, creditLimit?.cents, manualCreditLimit?.cents,
         inOverview, balanceUpdatedAt = null, setAsideCents = setAside.cents, plan529 = plan529?.toDto(),
+        creditAlertPercent = creditAlertPercent, lowBalanceCents = lowBalanceCents,
     )
 
     private fun Connection.toWire() = ConnectionDto(id, institutionName, status.wire, lastSyncedAt?.toString(), historyPending, accounts.map { it.toWire() }, logoUrl, brandColor)

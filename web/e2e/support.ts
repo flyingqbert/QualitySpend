@@ -505,7 +505,19 @@ export async function mockApi(
       const delay = options.delayMs?.(req.method(), path, body) ?? 0;
       if (delay > 0) await new Promise((r) => setTimeout(r, delay));
       const a = conns.flatMap((c) => c.accounts).find((x) => x.id === account[1])!;
-      const u = body as { shown?: boolean; inOverview?: boolean; pendingReversed?: boolean; creditLimitCents?: number; clearCreditLimit?: boolean; plan529?: Conn["accounts"][number]["plan529"]; clearPlan529?: boolean };
+      const u = body as {
+        shown?: boolean;
+        inOverview?: boolean;
+        pendingReversed?: boolean;
+        creditLimitCents?: number;
+        clearCreditLimit?: boolean;
+        plan529?: Conn["accounts"][number]["plan529"];
+        clearPlan529?: boolean;
+        creditAlertPercent?: number;
+        clearCreditAlert?: boolean;
+        lowBalanceCents?: number;
+        clearLowBalance?: boolean;
+      };
       if (typeof u.shown === "boolean") a.shown = u.shown;
       if (typeof u.inOverview === "boolean") a.inOverview = u.inOverview;
       if (typeof u.pendingReversed === "boolean") a.pendingReversed = u.pendingReversed;
@@ -513,6 +525,10 @@ export async function mockApi(
       if (u.clearCreditLimit) a.manualCreditLimitCents = null;
       if (u.plan529) a.plan529 = u.plan529;
       if (u.clearPlan529) a.plan529 = null;
+      if (typeof u.creditAlertPercent === "number") a.creditAlertPercent = u.creditAlertPercent;
+      if (u.clearCreditAlert) a.creditAlertPercent = null;
+      if (typeof u.lowBalanceCents === "number") a.lowBalanceCents = u.lowBalanceCents;
+      if (u.clearLowBalance) a.lowBalanceCents = null;
       return json(200, a);
     }
     if (get && path === "/v1/rules") return json(200, [...ruleList].sort((a, b) => a.position - b.position));

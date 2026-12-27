@@ -21,6 +21,12 @@ interface NavigationRowBase {
   /** Muted value at the end ("3", "System"). Never money: use [amount]. */
   trailing?: string;
   /**
+   * At large text (root font ≥ 20px) [trailing] moves to its own line under the subtitle (caption, muted) and the
+   * chevron stays on the title's first line; inline otherwise. Twin of Android's `NavigationRow(stackTrailing = true)`
+   * (a balance alert's "90%", "Below $2,500").
+   */
+  stackTrailing?: boolean;
+  /**
    * Money the row is about ("$15.49", "about $84"; Upcoming's rows): ink and tabular like a transaction's amount,
    * before the chevron. At large text (root font ≥ 20px) it moves under the subtitle, so the title keeps the width.
    * Twin of Android's `NavigationRow(amount)`.
@@ -77,8 +83,9 @@ export function NavigationRow(props: NavigationRowProps) {
   // Large text with a supporting line: the leading content and the chevron sit on the title's first line.
   // A group heading at large text: its trailing count moves under the title, the chevron stays on line 1.
   const { probeRef, large } = useLargeText();
-  const probe = Boolean(supporting) || heading !== undefined || amount !== undefined;
-  const stackTrailing = heading !== undefined && large && Boolean(trailing);
+  const stackable = props.stackTrailing === true && heading === undefined;
+  const probe = Boolean(supporting) || heading !== undefined || amount !== undefined || stackable;
+  const stackTrailing = (heading !== undefined || stackable) && large && Boolean(trailing);
   const stackAmount = amount !== undefined && large;
   const { titleRef, wraps } = useTitleWraps(heading !== undefined);
   const classes = [
@@ -87,6 +94,7 @@ export function NavigationRow(props: NavigationRowProps) {
     shortTitle ? styles.shortTitle : null,
     supporting ? styles.withSupporting : null,
     amount !== undefined ? styles.withAmount : null,
+    stackable ? styles.stackable : null,
     heading !== undefined ? styles.groupHeading : null,
     (supporting || stackTrailing) && large ? styles.topAligned : null,
     stackTrailing || wraps ? styles.padEnd : null,

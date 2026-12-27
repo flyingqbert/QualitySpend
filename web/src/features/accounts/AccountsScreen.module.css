@@ -107,6 +107,8 @@
 
 /* ---------- Account settings panel ---------- */
 .settings { display: flex; flex-direction: column; gap: var(--s-4); }
+/* A balance alert level list's help lines, under its options. */
+.alertHelp { display: flex; flex-direction: column; gap: var(--s-1); margin-top: calc(var(--s-3) - var(--s-4)); }
 .switchRow { padding: var(--s-3) var(--s-4); }
 .limit { display: flex; flex-direction: column; gap: var(--s-2); }
 .limitActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }

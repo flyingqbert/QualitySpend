@@ -62,6 +62,10 @@ function errorWords(code: string | null): { message: string; readMessage: string
 const visa = golden.accounts.find((a) => a.account.id === "acc-bcu-4417")!;
 const checking = golden.accounts.find((a) => a.account.id === "acc-sample-0000")!;
 
+/** The fixture with checking's Low balance level at [cents]. */
+const withLowBalance = (l: Conn[], cents: number): Conn[] =>
+  l.map((c) => ({ ...c, accounts: c.accounts.map((a) => (a.id === "acc-sample-0000" ? { ...a, lowBalanceCents: cents } : a)) }));
+
 /** Banks loaded: the summary header (2+ banks) or the one bank's card. */
 async function loaded(page: Page) {
   await expect(page.getByRole("button", { name: /^\d banks connected\./ }).or(page.getByRole("heading", { level: 3, name: "BCU Visa Signature ••4417" })).first()).toBeVisible();
@@ -176,6 +180,40 @@ for (const mode of MODES) {
       await expect(panel.getByText(visa.creditLimitHelp)).toBeVisible();
       // The dialog alone: where the page behind it scrolled to (to reach the opener) isn't part of it.
       await expect(panel).toHaveScreenshot(`accounts-card-settings-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+    });
+
+    test("balance alerts: a card's Near-limit list matches the snapshot and is axe-clean", async ({ page }, info) => {
+      await open(page, mode);
+      await page.getByRole("button", { name: visa.accessibilityLabel }).click();
+      await page.getByRole("dialog", { name: "BCU Visa Signature ••4417" }).getByRole("button", { name: /^Near-limit alert, 90%/ }).click();
+      const list = page.getByRole("dialog", { name: "Near-limit alert" });
+      await expect(list.getByRole("radio", { name: "90% of the limit" })).toBeFocused();
+      await expect(list).toHaveScreenshot(`accounts-alert-near-limit-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+    });
+
+    test("balance alerts: checking below $500 (row) and its Low balance list match the snapshots and are axe-clean", async ({ page }, info) => {
+      await open(page, { ...mode, connections: (l: Conn[]) => withLowBalance(l, 50_000) });
+      await page.getByRole("button", { name: checking.accessibilityLabel }).click();
+      const panel = page.getByRole("dialog", { name: "Checking ••0000" });
+      const row = panel.getByRole("button", { name: "Low balance alert, Below $500, When a sync brings it below $500." });
+      // The row alone (the whole panel is accounts-settings): at 150% its value sits under the subtitle.
+      await row.scrollIntoViewIfNeeded();
+      await expect(row).toHaveScreenshot(`accounts-alert-low-row-${info.project.name}-${mode.name}.png`);
+      await row.click();
+      const list = page.getByRole("dialog", { name: "Low balance alert" });
+      await expect(list.getByRole("radio", { name: "Below $500" })).toBeFocused();
+      await expect(list).toHaveScreenshot(`accounts-alert-low-list-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+    });
+
+    test("balance alerts: a card without a limit shows the helper line (snapshot)", async ({ page }, info) => {
+      await open(page, { ...mode, connections: (l: Conn[]) => l.map((c) => ({ ...c, accounts: c.accounts.map((a) => (a.type === "credit" ? { ...a, creditLimitCents: null } : a)) })) });
+      await page.getByRole("button", { name: /^BCU Visa Signature ••4417, credit card/ }).click();
+      const panel = page.getByRole("dialog", { name: "BCU Visa Signature ••4417" });
+      await expect(panel.getByText("Add a credit limit to get a near-limit alert.")).toBeVisible();
+      await expect(panel).toHaveScreenshot(`accounts-alert-no-limit-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
     });
 
@@ -648,6 +686,34 @@ test.describe("account settings", () => {
     await expect.poll(() => sent.find((r) => r.method === "PATCH")?.body).toEqual({ shown: false });
     await sheet.getByRole("button", { name: "Close" }).click();
     await expect(page.getByRole("button", { name: checking.accessibilityLabel })).toHaveCount(0);
+  });
+
+  test("balance alerts: a pick saves and goes back; the keyboard picks; a failure rolls back and says why", async ({ page }) => {
+    let fail = false;
+    const { sent } = await open(page, {
+      override: (method, path) => (fail && method === "PATCH" && path.startsWith("/v1/accounts/") ? { status: 500, body: { code: "internal", message: "boom", field: null } } : undefined),
+    });
+    await page.getByRole("button", { name: visa.accessibilityLabel }).click();
+    const panel = page.getByRole("dialog", { name: "BCU Visa Signature ••4417" });
+    await panel.getByRole("button", { name: /^Near-limit alert, 90%/ }).click();
+    await page.getByRole("dialog", { name: "Near-limit alert" }).getByRole("radio", { name: "80% of the limit" }).click();
+    await expect(panel.getByRole("button", { name: /^Near-limit alert, 80%/ })).toBeFocused();
+    await expect.poll(() => sent.filter((r) => r.method === "PATCH").at(-1)?.body).toEqual({ creditAlertPercent: 80 });
+
+    // Keyboard: Enter opens the list, arrows move, Space picks; focus comes back to the row.
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("radio", { name: "80% of the limit" })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Space");
+    await expect(panel.getByRole("button", { name: /^Near-limit alert, 90%/ })).toBeFocused();
+    await expect.poll(() => sent.filter((r) => r.method === "PATCH").at(-1)?.body).toEqual({ creditAlertPercent: 90 });
+
+    fail = true;
+    await page.keyboard.press("Enter");
+    await page.getByRole("radio", { name: "Off" }).click();
+    await expect(page.getByRole("status").filter({ hasText: `Couldn't save the alert. ${errorWords("internal").message}` })).toBeVisible();
+    await expect(panel.getByRole("button", { name: /^Near-limit alert, 90%/ })).toBeVisible();
+    await expect.poll(() => sent.filter((r) => r.method === "PATCH").at(-1)?.body).toEqual({ clearCreditAlert: true });
   });
 
   test("credit limit: a bad amount says how; Save sends cents; Remove goes back to the bank's", async ({ page }) => {

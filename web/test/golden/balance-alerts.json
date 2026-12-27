@@ -1,0 +1,1196 @@
+{
+  "words": {
+    "saveFailedTitle": "Couldn't save the alert",
+    "saveFailed": "Couldn't save the alert. You're offline.",
+    "change": "Change",
+    "off": "Off"
+  },
+  "creditChoices": [
+    null,
+    50,
+    75,
+    80,
+    90,
+    95
+  ],
+  "lowChoices": [
+    null,
+    5000,
+    10000,
+    25000,
+    50000,
+    100000,
+    250000
+  ],
+  "cases": [
+    {
+      "name": "card at 90%",
+      "account": {
+        "id": "acc-visa",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": null,
+        "creditAlertPercent": 90,
+        "lowBalanceCents": null
+      },
+      "item": {
+        "kind": "nearLimit",
+        "type": "row",
+        "title": "Near-limit alert",
+        "subtitle": "When this card passes 90% of its limit.",
+        "trailing": "90%",
+        "accessibilityLabel": "Near-limit alert, 90%, When this card passes 90% of its limit.",
+        "actionLabel": "Change"
+      },
+      "listKind": "nearLimit",
+      "listKindMember": null,
+      "list": {
+        "kind": "nearLimit",
+        "title": "Near-limit alert",
+        "subtitle": "BCU Visa Signature ••4417",
+        "backLabel": "Back to BCU Visa Signature ending in 4417 settings",
+        "options": [
+          {
+            "value": null,
+            "label": "Off",
+            "selected": false
+          },
+          {
+            "value": 50,
+            "label": "50% of the limit",
+            "selected": false
+          },
+          {
+            "value": 75,
+            "label": "75% of the limit",
+            "selected": false
+          },
+          {
+            "value": 80,
+            "label": "80% of the limit",
+            "selected": false
+          },
+          {
+            "value": 90,
+            "label": "90% of the limit",
+            "selected": true
+          },
+          {
+            "value": 95,
+            "label": "95% of the limit",
+            "selected": false
+          }
+        ],
+        "selectedIndex": 4,
+        "help": [
+          "Everyone in the family with Near credit limit on gets it.",
+          "Count in Overview doesn't change this; hidden accounts get no alerts."
+        ]
+      },
+      "noChange": [
+        {
+          "value": null,
+          "noChange": false
+        },
+        {
+          "value": 50,
+          "noChange": false
+        },
+        {
+          "value": 75,
+          "noChange": false
+        },
+        {
+          "value": 80,
+          "noChange": false
+        },
+        {
+          "value": 90,
+          "noChange": true
+        },
+        {
+          "value": 95,
+          "noChange": false
+        }
+      ]
+    },
+    {
+      "name": "card off",
+      "account": {
+        "id": "acc-visa",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
+      },
+      "item": {
+        "kind": "nearLimit",
+        "type": "row",
+        "title": "Near-limit alert",
+        "subtitle": "Get an alert before this card reaches its limit.",
+        "trailing": "Off",
+        "accessibilityLabel": "Near-limit alert, Off, Get an alert before this card reaches its limit.",
+        "actionLabel": "Change"
+      },
+      "listKind": "nearLimit",
+      "listKindMember": null,
+      "list": {
+        "kind": "nearLimit",
+        "title": "Near-limit alert",
+        "subtitle": "BCU Visa Signature ••4417",
+        "backLabel": "Back to BCU Visa Signature ending in 4417 settings",
+        "options": [
+          {
+            "value": null,
+            "label": "Off",
+            "selected": true
+          },
+          {
+            "value": 50,
+            "label": "50% of the limit",
+            "selected": false
+          },
+          {
+            "value": 75,
+            "label": "75% of the limit",
+            "selected": false
+          },
+          {
+            "value": 80,
+            "label": "80% of the limit",
+            "selected": false
+          },
+          {
+            "value": 90,
+            "label": "90% of the limit",
+            "selected": false
+          },
+          {
+            "value": 95,
+            "label": "95% of the limit",
+            "selected": false
+          }
+        ],
+        "selectedIndex": 0,
+        "help": [
+          "Everyone in the family with Near credit limit on gets it.",
+          "Count in Overview doesn't change this; hidden accounts get no alerts."
+        ]
+      },
+      "noChange": [
+        {
+          "value": null,
+          "noChange": true
+        },
+        {
+          "value": 50,
+          "noChange": false
+        },
+        {
+          "value": 75,
+          "noChange": false
+        },
+        {
+          "value": 80,
+          "noChange": false
+        },
+        {
+          "value": 90,
+          "noChange": false
+        },
+        {
+          "value": 95,
+          "noChange": false
+        }
+      ]
+    },
+    {
+      "name": "card at 85% (saved elsewhere)",
+      "account": {
+        "id": "acc-visa",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": null,
+        "creditAlertPercent": 85,
+        "lowBalanceCents": null
+      },
+      "item": {
+        "kind": "nearLimit",
+        "type": "row",
+        "title": "Near-limit alert",
+        "subtitle": "When this card passes 85% of its limit.",
+        "trailing": "85%",
+        "accessibilityLabel": "Near-limit alert, 85%, When this card passes 85% of its limit.",
+        "actionLabel": "Change"
+      },
+      "listKind": "nearLimit",
+      "listKindMember": null,
+      "list": {
+        "kind": "nearLimit",
+        "title": "Near-limit alert",
+        "subtitle": "BCU Visa Signature ••4417",
+        "backLabel": "Back to BCU Visa Signature ending in 4417 settings",
+        "options": [
+          {
+            "value": null,
+            "label": "Off",
+            "selected": false
+          },
+          {
+            "value": 50,
+            "label": "50% of the limit",
+            "selected": false
+          },
+          {
+            "value": 75,
+            "label": "75% of the limit",
+            "selected": false
+          },
+          {
+            "value": 80,
+            "label": "80% of the limit",
+            "selected": false
+          },
+          {
+            "value": 85,
+            "label": "85% of the limit",
+            "selected": true
+          },
+          {
+            "value": 90,
+            "label": "90% of the limit",
+            "selected": false
+          },
+          {
+            "value": 95,
+            "label": "95% of the limit",
+            "selected": false
+          }
+        ],
+        "selectedIndex": 4,
+        "help": [
+          "Everyone in the family with Near credit limit on gets it.",
+          "Count in Overview doesn't change this; hidden accounts get no alerts."
+        ]
+      },
+      "noChange": [
+        {
+          "value": null,
+          "noChange": false
+        },
+        {
+          "value": 50,
+          "noChange": false
+        },
+        {
+          "value": 75,
+          "noChange": false
+        },
+        {
+          "value": 80,
+          "noChange": false
+        },
+        {
+          "value": 90,
+          "noChange": false
+        },
+        {
+          "value": 95,
+          "noChange": false
+        }
+      ]
+    },
+    {
+      "name": "card with a typed limit only",
+      "account": {
+        "id": "acc-visa",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "creditLimitCents": null,
+        "manualCreditLimitCents": 300000,
+        "creditAlertPercent": 95,
+        "lowBalanceCents": null
+      },
+      "item": {
+        "kind": "nearLimit",
+        "type": "row",
+        "title": "Near-limit alert",
+        "subtitle": "When this card passes 95% of its limit.",
+        "trailing": "95%",
+        "accessibilityLabel": "Near-limit alert, 95%, When this card passes 95% of its limit.",
+        "actionLabel": "Change"
+      },
+      "listKind": "nearLimit",
+      "listKindMember": null,
+      "list": {
+        "kind": "nearLimit",
+        "title": "Near-limit alert",
+        "subtitle": "BCU Visa Signature ••4417",
+        "backLabel": "Back to BCU Visa Signature ending in 4417 settings",
+        "options": [
+          {
+            "value": null,
+            "label": "Off",
+            "selected": false
+          },
+          {
+            "value": 50,
+            "label": "50% of the limit",
+            "selected": false
+          },
+          {
+            "value": 75,
+            "label": "75% of the limit",
+            "selected": false
+          },
+          {
+            "value": 80,
+            "label": "80% of the limit",
+            "selected": false
+          },
+          {
+            "value": 90,
+            "label": "90% of the limit",
+            "selected": false
+          },
+          {
+            "value": 95,
+            "label": "95% of the limit",
+            "selected": true
+          }
+        ],
+        "selectedIndex": 5,
+        "help": [
+          "Everyone in the family with Near credit limit on gets it.",
+          "Count in Overview doesn't change this; hidden accounts get no alerts."
+        ]
+      },
+      "noChange": [
+        {
+          "value": null,
+          "noChange": false
+        },
+        {
+          "value": 50,
+          "noChange": false
+        },
+        {
+          "value": 75,
+          "noChange": false
+        },
+        {
+          "value": 80,
+          "noChange": false
+        },
+        {
+          "value": 90,
+          "noChange": false
+        },
+        {
+          "value": 95,
+          "noChange": true
+        }
+      ]
+    },
+    {
+      "name": "card without a limit",
+      "account": {
+        "id": "acc-visa",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "creditAlertPercent": 90,
+        "lowBalanceCents": null
+      },
+      "item": {
+        "kind": "nearLimit",
+        "type": "helper",
+        "text": "Add a credit limit to get a near-limit alert."
+      },
+      "listKind": null,
+      "listKindMember": null,
+      "list": null,
+      "noChange": []
+    },
+    {
+      "name": "card with no mask",
+      "account": {
+        "id": "acc-visa",
+        "name": "BCU Visa Signature",
+        "mask": null,
+        "type": "credit",
+        "subtype": "credit card",
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": null,
+        "creditAlertPercent": 50,
+        "lowBalanceCents": null
+      },
+      "item": {
+        "kind": "nearLimit",
+        "type": "row",
+        "title": "Near-limit alert",
+        "subtitle": "When this card passes 50% of its limit.",
+        "trailing": "50%",
+        "accessibilityLabel": "Near-limit alert, 50%, When this card passes 50% of its limit.",
+        "actionLabel": "Change"
+      },
+      "listKind": "nearLimit",
+      "listKindMember": null,
+      "list": {
+        "kind": "nearLimit",
+        "title": "Near-limit alert",
+        "subtitle": "BCU Visa Signature",
+        "backLabel": "Back to BCU Visa Signature settings",
+        "options": [
+          {
+            "value": null,
+            "label": "Off",
+            "selected": false
+          },
+          {
+            "value": 50,
+            "label": "50% of the limit",
+            "selected": true
+          },
+          {
+            "value": 75,
+            "label": "75% of the limit",
+            "selected": false
+          },
+          {
+            "value": 80,
+            "label": "80% of the limit",
+            "selected": false
+          },
+          {
+            "value": 90,
+            "label": "90% of the limit",
+            "selected": false
+          },
+          {
+            "value": 95,
+            "label": "95% of the limit",
+            "selected": false
+          }
+        ],
+        "selectedIndex": 1,
+        "help": [
+          "Everyone in the family with Near credit limit on gets it.",
+          "Count in Overview doesn't change this; hidden accounts get no alerts."
+        ]
+      },
+      "noChange": [
+        {
+          "value": null,
+          "noChange": false
+        },
+        {
+          "value": 50,
+          "noChange": true
+        },
+        {
+          "value": 75,
+          "noChange": false
+        },
+        {
+          "value": 80,
+          "noChange": false
+        },
+        {
+          "value": 90,
+          "noChange": false
+        },
+        {
+          "value": 95,
+          "noChange": false
+        }
+      ]
+    },
+    {
+      "name": "credit line with a limit",
+      "account": {
+        "id": "acc-heloc",
+        "name": "Home equity line",
+        "mask": "7788",
+        "type": "loan",
+        "subtype": "line of credit",
+        "creditLimitCents": 2500000,
+        "manualCreditLimitCents": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
+      },
+      "item": {
+        "kind": "nearLimit",
+        "type": "row",
+        "title": "Near-limit alert",
+        "subtitle": "Get an alert before this card reaches its limit.",
+        "trailing": "Off",
+        "accessibilityLabel": "Near-limit alert, Off, Get an alert before this card reaches its limit.",
+        "actionLabel": "Change"
+      },
+      "listKind": "nearLimit",
+      "listKindMember": null,
+      "list": {
+        "kind": "nearLimit",
+        "title": "Near-limit alert",
+        "subtitle": "Home equity line ••7788",
+        "backLabel": "Back to Home equity line ending in 7788 settings",
+        "options": [
+          {
+            "value": null,
+            "label": "Off",
+            "selected": true
+          },
+          {
+            "value": 50,
+            "label": "50% of the limit",
+            "selected": false
+          },
+          {
+            "value": 75,
+            "label": "75% of the limit",
+            "selected": false
+          },
+          {
+            "value": 80,
+            "label": "80% of the limit",
+            "selected": false
+          },
+          {
+            "value": 90,
+            "label": "90% of the limit",
+            "selected": false
+          },
+          {
+            "value": 95,
+            "label": "95% of the limit",
+            "selected": false
+          }
+        ],
+        "selectedIndex": 0,
+        "help": [
+          "Everyone in the family with Near credit limit on gets it.",
+          "Count in Overview doesn't change this; hidden accounts get no alerts."
+        ]
+      },
+      "noChange": [
+        {
+          "value": null,
+          "noChange": true
+        },
+        {
+          "value": 50,
+          "noChange": false
+        },
+        {
+          "value": 75,
+          "noChange": false
+        },
+        {
+          "value": 80,
+          "noChange": false
+        },
+        {
+          "value": 90,
+          "noChange": false
+        },
+        {
+          "value": 95,
+          "noChange": false
+        }
+      ]
+    },
+    {
+      "name": "loan without a limit",
+      "account": {
+        "id": "acc-auto",
+        "name": "Auto loan",
+        "mask": "1200",
+        "type": "loan",
+        "subtype": "auto",
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
+      },
+      "item": null,
+      "listKind": null,
+      "listKindMember": null,
+      "list": null,
+      "noChange": []
+    },
+    {
+      "name": "checking off",
+      "account": {
+        "id": "acc-chk",
+        "name": "Checking",
+        "mask": "0000",
+        "type": "depository",
+        "subtype": "checking",
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
+      },
+      "item": {
+        "kind": "lowBalance",
+        "type": "row",
+        "title": "Low balance alert",
+        "subtitle": "Get an alert when this account runs low.",
+        "trailing": "Off",
+        "accessibilityLabel": "Low balance alert, Off, Get an alert when this account runs low.",
+        "actionLabel": "Change"
+      },
+      "listKind": "lowBalance",
+      "listKindMember": null,
+      "list": {
+        "kind": "lowBalance",
+        "title": "Low balance alert",
+        "subtitle": "Checking ••0000",
+        "backLabel": "Back to Checking ending in 0000 settings",
+        "options": [
+          {
+            "value": null,
+            "label": "Off",
+            "selected": true
+          },
+          {
+            "value": 5000,
+            "label": "Below $50",
+            "selected": false
+          },
+          {
+            "value": 10000,
+            "label": "Below $100",
+            "selected": false
+          },
+          {
+            "value": 25000,
+            "label": "Below $250",
+            "selected": false
+          },
+          {
+            "value": 50000,
+            "label": "Below $500",
+            "selected": false
+          },
+          {
+            "value": 100000,
+            "label": "Below $1,000",
+            "selected": false
+          },
+          {
+            "value": 250000,
+            "label": "Below $2,500",
+            "selected": false
+          }
+        ],
+        "selectedIndex": 0,
+        "help": [
+          "Everyone in the family with Low balance on gets it.",
+          "Count in Overview doesn't change this; hidden accounts get no alerts."
+        ]
+      },
+      "noChange": [
+        {
+          "value": null,
+          "noChange": true
+        },
+        {
+          "value": 5000,
+          "noChange": false
+        },
+        {
+          "value": 10000,
+          "noChange": false
+        },
+        {
+          "value": 25000,
+          "noChange": false
+        },
+        {
+          "value": 50000,
+          "noChange": false
+        },
+        {
+          "value": 100000,
+          "noChange": false
+        },
+        {
+          "value": 250000,
+          "noChange": false
+        }
+      ]
+    },
+    {
+      "name": "checking below $500",
+      "account": {
+        "id": "acc-chk",
+        "name": "Checking",
+        "mask": "0000",
+        "type": "depository",
+        "subtype": "checking",
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": 50000
+      },
+      "item": {
+        "kind": "lowBalance",
+        "type": "row",
+        "title": "Low balance alert",
+        "subtitle": "When a sync brings it below $500.",
+        "trailing": "Below $500",
+        "accessibilityLabel": "Low balance alert, Below $500, When a sync brings it below $500.",
+        "actionLabel": "Change"
+      },
+      "listKind": "lowBalance",
+      "listKindMember": null,
+      "list": {
+        "kind": "lowBalance",
+        "title": "Low balance alert",
+        "subtitle": "Checking ••0000",
+        "backLabel": "Back to Checking ending in 0000 settings",
+        "options": [
+          {
+            "value": null,
+            "label": "Off",
+            "selected": false
+          },
+          {
+            "value": 5000,
+            "label": "Below $50",
+            "selected": false
+          },
+          {
+            "value": 10000,
+            "label": "Below $100",
+            "selected": false
+          },
+          {
+            "value": 25000,
+            "label": "Below $250",
+            "selected": false
+          },
+          {
+            "value": 50000,
+            "label": "Below $500",
+            "selected": true
+          },
+          {
+            "value": 100000,
+            "label": "Below $1,000",
+            "selected": false
+          },
+          {
+            "value": 250000,
+            "label": "Below $2,500",
+            "selected": false
+          }
+        ],
+        "selectedIndex": 4,
+        "help": [
+          "Everyone in the family with Low balance on gets it.",
+          "Count in Overview doesn't change this; hidden accounts get no alerts."
+        ]
+      },
+      "noChange": [
+        {
+          "value": null,
+          "noChange": false
+        },
+        {
+          "value": 5000,
+          "noChange": false
+        },
+        {
+          "value": 10000,
+          "noChange": false
+        },
+        {
+          "value": 25000,
+          "noChange": false
+        },
+        {
+          "value": 50000,
+          "noChange": true
+        },
+        {
+          "value": 100000,
+          "noChange": false
+        },
+        {
+          "value": 250000,
+          "noChange": false
+        }
+      ]
+    },
+    {
+      "name": "checking below $300.50 (saved elsewhere)",
+      "account": {
+        "id": "acc-chk",
+        "name": "Checking",
+        "mask": "0000",
+        "type": "depository",
+        "subtype": "checking",
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": 30050
+      },
+      "item": {
+        "kind": "lowBalance",
+        "type": "row",
+        "title": "Low balance alert",
+        "subtitle": "When a sync brings it below $300.50.",
+        "trailing": "Below $300.50",
+        "accessibilityLabel": "Low balance alert, Below $300.50, When a sync brings it below $300.50.",
+        "actionLabel": "Change"
+      },
+      "listKind": "lowBalance",
+      "listKindMember": null,
+      "list": {
+        "kind": "lowBalance",
+        "title": "Low balance alert",
+        "subtitle": "Checking ••0000",
+        "backLabel": "Back to Checking ending in 0000 settings",
+        "options": [
+          {
+            "value": null,
+            "label": "Off",
+            "selected": false
+          },
+          {
+            "value": 5000,
+            "label": "Below $50",
+            "selected": false
+          },
+          {
+            "value": 10000,
+            "label": "Below $100",
+            "selected": false
+          },
+          {
+            "value": 25000,
+            "label": "Below $250",
+            "selected": false
+          },
+          {
+            "value": 30050,
+            "label": "Below $300.50",
+            "selected": true
+          },
+          {
+            "value": 50000,
+            "label": "Below $500",
+            "selected": false
+          },
+          {
+            "value": 100000,
+            "label": "Below $1,000",
+            "selected": false
+          },
+          {
+            "value": 250000,
+            "label": "Below $2,500",
+            "selected": false
+          }
+        ],
+        "selectedIndex": 4,
+        "help": [
+          "Everyone in the family with Low balance on gets it.",
+          "Count in Overview doesn't change this; hidden accounts get no alerts."
+        ]
+      },
+      "noChange": [
+        {
+          "value": null,
+          "noChange": false
+        },
+        {
+          "value": 5000,
+          "noChange": false
+        },
+        {
+          "value": 10000,
+          "noChange": false
+        },
+        {
+          "value": 25000,
+          "noChange": false
+        },
+        {
+          "value": 50000,
+          "noChange": false
+        },
+        {
+          "value": 100000,
+          "noChange": false
+        },
+        {
+          "value": 250000,
+          "noChange": false
+        }
+      ]
+    },
+    {
+      "name": "savings below $2,500",
+      "account": {
+        "id": "acc-sav",
+        "name": "Savings",
+        "mask": "2231",
+        "type": "depository",
+        "subtype": "savings",
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": 250000
+      },
+      "item": {
+        "kind": "lowBalance",
+        "type": "row",
+        "title": "Low balance alert",
+        "subtitle": "When a sync brings it below $2,500.",
+        "trailing": "Below $2,500",
+        "accessibilityLabel": "Low balance alert, Below $2,500, When a sync brings it below $2,500.",
+        "actionLabel": "Change"
+      },
+      "listKind": "lowBalance",
+      "listKindMember": null,
+      "list": {
+        "kind": "lowBalance",
+        "title": "Low balance alert",
+        "subtitle": "Savings ••2231",
+        "backLabel": "Back to Savings ending in 2231 settings",
+        "options": [
+          {
+            "value": null,
+            "label": "Off",
+            "selected": false
+          },
+          {
+            "value": 5000,
+            "label": "Below $50",
+            "selected": false
+          },
+          {
+            "value": 10000,
+            "label": "Below $100",
+            "selected": false
+          },
+          {
+            "value": 25000,
+            "label": "Below $250",
+            "selected": false
+          },
+          {
+            "value": 50000,
+            "label": "Below $500",
+            "selected": false
+          },
+          {
+            "value": 100000,
+            "label": "Below $1,000",
+            "selected": false
+          },
+          {
+            "value": 250000,
+            "label": "Below $2,500",
+            "selected": true
+          }
+        ],
+        "selectedIndex": 6,
+        "help": [
+          "Everyone in the family with Low balance on gets it.",
+          "Count in Overview doesn't change this; hidden accounts get no alerts."
+        ]
+      },
+      "noChange": [
+        {
+          "value": null,
+          "noChange": false
+        },
+        {
+          "value": 5000,
+          "noChange": false
+        },
+        {
+          "value": 10000,
+          "noChange": false
+        },
+        {
+          "value": 25000,
+          "noChange": false
+        },
+        {
+          "value": 50000,
+          "noChange": false
+        },
+        {
+          "value": 100000,
+          "noChange": false
+        },
+        {
+          "value": 250000,
+          "noChange": true
+        }
+      ]
+    },
+    {
+      "name": "money market (capitalized subtype)",
+      "account": {
+        "id": "acc-mm",
+        "name": "Money Market",
+        "mask": "8080",
+        "type": "depository",
+        "subtype": "Money Market",
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": 100000
+      },
+      "item": {
+        "kind": "lowBalance",
+        "type": "row",
+        "title": "Low balance alert",
+        "subtitle": "When a sync brings it below $1,000.",
+        "trailing": "Below $1,000",
+        "accessibilityLabel": "Low balance alert, Below $1,000, When a sync brings it below $1,000.",
+        "actionLabel": "Change"
+      },
+      "listKind": "lowBalance",
+      "listKindMember": null,
+      "list": {
+        "kind": "lowBalance",
+        "title": "Low balance alert",
+        "subtitle": "Money Market ••8080",
+        "backLabel": "Back to Money Market ending in 8080 settings",
+        "options": [
+          {
+            "value": null,
+            "label": "Off",
+            "selected": false
+          },
+          {
+            "value": 5000,
+            "label": "Below $50",
+            "selected": false
+          },
+          {
+            "value": 10000,
+            "label": "Below $100",
+            "selected": false
+          },
+          {
+            "value": 25000,
+            "label": "Below $250",
+            "selected": false
+          },
+          {
+            "value": 50000,
+            "label": "Below $500",
+            "selected": false
+          },
+          {
+            "value": 100000,
+            "label": "Below $1,000",
+            "selected": true
+          },
+          {
+            "value": 250000,
+            "label": "Below $2,500",
+            "selected": false
+          }
+        ],
+        "selectedIndex": 5,
+        "help": [
+          "Everyone in the family with Low balance on gets it.",
+          "Count in Overview doesn't change this; hidden accounts get no alerts."
+        ]
+      },
+      "noChange": [
+        {
+          "value": null,
+          "noChange": false
+        },
+        {
+          "value": 5000,
+          "noChange": false
+        },
+        {
+          "value": 10000,
+          "noChange": false
+        },
+        {
+          "value": 25000,
+          "noChange": false
+        },
+        {
+          "value": 50000,
+          "noChange": false
+        },
+        {
+          "value": 100000,
+          "noChange": true
+        },
+        {
+          "value": 250000,
+          "noChange": false
+        }
+      ]
+    },
+    {
+      "name": "CD",
+      "account": {
+        "id": "acc-cd",
+        "name": "12-month CD",
+        "mask": "5555",
+        "type": "depository",
+        "subtype": "cd",
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
+      },
+      "item": null,
+      "listKind": null,
+      "listKindMember": null,
+      "list": null,
+      "noChange": []
+    },
+    {
+      "name": "529",
+      "account": {
+        "id": "acc-529",
+        "name": "Ava's 529",
+        "mask": "3333",
+        "type": "investment",
+        "subtype": "529",
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
+      },
+      "item": null,
+      "listKind": null,
+      "listKindMember": null,
+      "list": null,
+      "noChange": []
+    }
+  ]
+}
