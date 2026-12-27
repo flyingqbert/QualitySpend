@@ -1,0 +1,107 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Total budget on Budgets: mockups (rev 1)</title>
+<!-- Low-fidelity mockups for plan.md (rev 1), in QualitySpend tokens. Layout and copy follow the plan; spacing and type come from the design system at build time. Example data is made up (the fake November 2026 month). No network. -->
+<style>
+:root{--ground:#F6F6F3;--surface:#FFFFFF;--ink:#17181A;--muted:#55575C;--hairline:#DADBD6;--strong:#B9BAB4;--accent:#2153C4;--accent-soft:#E6ECFA;--warning:#A9480A;--frame:#E9E9E4;--s0:#2A78D6;--s1:#1BAF7A;--s2:#EDA100;--s3:#E87BA4;--s4:#008300;--s5:#6250D6;--so:#9C9A92;--fs:1}
+.dark{--ground:#111214;--surface:#1B1C1F;--ink:#ECECEA;--muted:#A4A6AB;--hairline:#35373B;--strong:#55575C;--accent:#8FADF2;--accent-soft:#1F2B4A;--warning:#F2A46E;--frame:#2A2B2E}
+.f150{--fs:1.5}
+body{margin:24px;background:#F6F6F3;color:#17181A;font-family:Inter,system-ui,sans-serif}
+h1{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:22px;margin:0 0 4px}
+h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:17px;margin:28px 0 10px}
+.intro{color:#55575C;font-size:13px;margin:0 0 16px;max-width:860px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,340px));gap:20px;align-items:start}
+.lab{font-size:13px;font-weight:600;margin:0 0 6px}
+.note{font-size:11px;color:#55575C;margin:6px 2px 0;max-width:340px}
+.ph{background:var(--frame);border-radius:18px;padding:10px;color:var(--ink);font-size:calc(13px*var(--fs))}
+.scr{background:var(--ground);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:9px}
+.top{display:flex;align-items:center;justify-content:space-between;font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:calc(20px*var(--fs))}
+.top a{font-family:Inter,sans-serif;font-size:calc(12px*var(--fs));color:var(--accent);font-weight:600}
+.seg{display:flex;border:1px solid var(--hairline);border-radius:999px;background:var(--surface);padding:3px;font-size:calc(12px*var(--fs))}
+.seg span{flex:1;text-align:center;padding:5px 0;color:var(--muted)}.seg span.on{background:var(--accent-soft);color:var(--accent);font-weight:600;border-radius:999px}
+.ms{display:flex;align-items:center;gap:8px}
+.ms .b{width:34px;height:34px;border:1px solid var(--hairline);border-radius:8px;background:var(--surface);display:flex;align-items:center;justify-content:center;flex:none}
+.ms .b.dis{color:var(--hairline)}
+.ms .c{flex:1;text-align:center}.ms .t{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:calc(16px*var(--fs))}.ms .s{font-size:calc(11px*var(--fs));color:var(--muted)}
+.cd{background:var(--surface);border:1px solid var(--hairline);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:7px}
+.cd.dash{border-style:dashed;flex-direction:row;align-items:center}
+.cap{font-size:calc(11px*var(--fs));color:var(--muted)}
+.capm{font-size:calc(11.5px*var(--fs));color:var(--muted);font-weight:500}
+.hero{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}.hero b{font-family:"Space Grotesk",Inter,sans-serif;font-size:calc(17px*var(--fs));font-variant-numeric:tabular-nums}
+.sbar{display:flex;gap:2px;height:18px}.sbar i{display:block;height:100%}.sbar i:first-child{border-radius:5px 0 0 5px}.sbar i:last-child{border-radius:0 5px 5px 0}
+.info{float:right;color:var(--muted);opacity:.7;font-size:12px;border:1.5px solid currentColor;border-radius:50%;width:14px;height:14px;line-height:14px;text-align:center}
+.pb{height:10px;border-radius:5px;background:var(--hairline);overflow:hidden}.pb i{display:block;height:100%;background:var(--accent);border-radius:5px}.pb.over i{background:var(--warning)}
+.amt{display:flex;justify-content:space-between;gap:8px;font-size:calc(12px*var(--fs));font-variant-numeric:tabular-nums}
+.f150 .amt{flex-direction:column;gap:2px}
+.amt .l b{color:var(--ink)}.amt .l span,.amt .r{color:var(--muted)}
+.overby{color:var(--warning)!important;font-weight:600}
+.new{outline:2px dashed var(--accent);outline-offset:3px}
+.row{background:var(--surface);border:1px solid var(--hairline);border-radius:12px;overflow:hidden}
+.row .r{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:calc(12px*var(--fs))}.row .r+.r{border-top:1px solid var(--hairline)}
+.sq{width:8px;height:8px;border-radius:2px;flex:none}
+.rv{color:var(--accent);font-weight:600;font-size:calc(12px*var(--fs));white-space:nowrap}
+.empty{background:var(--surface);border:1px solid var(--hairline);border-radius:12px;padding:16px;text-align:center}
+.empty .t{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:calc(14px*var(--fs))}
+.btn{display:inline-block;margin-top:8px;background:var(--accent);color:var(--surface);border-radius:8px;padding:8px 14px;font-weight:600;font-size:calc(12px*var(--fs))}
+.graph{height:46px;border-bottom:1px solid var(--hairline);position:relative;background:linear-gradient(transparent 60%,var(--accent-soft) 60%)}
+.link{color:var(--accent);font-weight:600;font-size:calc(12px*var(--fs))}
+.gone{border:1px dashed var(--strong);border-radius:8px;padding:6px;color:var(--muted);font-size:11px;text-decoration:line-through}
+</style></head><body>
+<h1>Total budget moves to Budgets</h1>
+<p class="intro">A new "Total budget" card goes directly under the colored spending bar on Budgets › Spending (shown with a dashed accent outline here for review only; the real card has none). It follows the selected month and is hidden when no budgets are set. The month subtitle keeps only days left, and Overview's Spent card loses the bar and the "of / left" row.</p>
+
+<h2>Budgets › Spending</h2>
+<div class="g" id="g1"></div>
+
+<h2>Overview Spent card, before and after</h2>
+<div class="g" id="g2"></div>
+
+<script>
+const bar = (w) => `<div class="sbar">${[["s0",34],["s1",18],["s2",13],["s3",13],["s4",10],["s5",8],["so",4]].map(([c,p])=>`<i style="flex:${p};background:var(--${c})"></i>`).join("")}</div>`;
+function screen({month="November 2026", sub="2 days left", spending=true, total=true, over=false, zero=false, note=false, single=false, empty=false, canNext=false}){
+  const spent = zero ? "$0.00" : over ? "$2,812.00" : "$2,184.37";
+  const pct = zero ? 0 : over ? 100 : 78;
+  const pctText = zero ? "0%" : over ? "100%" : "78%";
+  const right = zero ? `<span class="r">$2,800.00 left</span>` : over ? `<span class="r overby">&#9888; Over by $12.00</span>` : `<span class="r">$615.63 left</span>`;
+  const cap = single ? "Only Groceries has a budget" : "Sum of all 7 category budgets" + (note ? ". Spending in categories without a budget isn't counted." : "");
+  const of = single ? "$900" : "$2,800";
+  return `<div class="scr">
+   <div class="top">Budgets <a>Edit budgets</a></div>
+   <div class="seg"><span class="on">Spending</span><span>Saving</span><span>Bills</span></div>
+   <div class="ms"><div class="b">&#8249;</div><div class="c"><div class="t">${month}</div>${sub?`<div class="s">${sub}</div>`:""}</div><div class="b ${canNext?"":"dis"}">&#8250;</div></div>
+   ${spending?`<div class="cd"><div><span class="info">i</span><div class="hero"><b>${note?"$2,400.36":spent}</b><span class="cap">spent in ${month}</span></div></div>${bar()}<div class="cap">Tap a color to find its category</div></div>`:""}
+   ${total?`<div class="cd new" aria-label="Total budget card">
+      <div class="capm">Total budget</div>
+      <div class="pb ${over?"over":""}"><i style="width:${pct}%"></i></div>
+      <div class="amt"><span class="l"><b>${spent}</b> <span>of ${of} · ${pctText}</span></span>${right}</div>
+      <div class="cap">${cap}</div></div>`:""}
+   ${!zero && !empty?`<div class="cd dash"><div style="flex:1"><div style="font-size:calc(13px*var(--fs))"><b style="font-weight:500">Uncategorized</b> <span class="cap">· $34.99</span></div><div class="cap">Not in any budget · 1 transaction</div></div><span class="rv">Review &#8250;</span></div>`:""}
+   ${empty?`<div class="empty"><div class="t">No budgets yet</div><div class="cap">Give a category a monthly amount to track it here.</div><span class="btn">Edit budgets</span></div>`
+     :`<div class="row"><div class="r"><i class="sq" style="background:var(--s0)"></i><span style="flex:1">Groceries</span><b>${zero?"$0.00":"$742.18"}</b><span class="cap">of $900</span></div><div class="r"><i class="sq" style="background:var(--s1)"></i><span style="flex:1">Dining out</span><b>${zero?"$0.00":"$389.40"}</b><span class="cap">of $350</span></div></div>`}
+  </div>`;
+}
+const frames1 = [
+  ["Current month, under budget (light)", "", screen({}), "Own card under the bar card. Heading names it, caption says it's all category budgets added up. The month subtitle drops the money it used to repeat."],
+  ["Dark", "dark", screen({}), "Same tokens as Overview's row had: accent fill, hairline track, ink/muted text."],
+  ["Over budget", "", screen({over:true}), "Warning fill plus warning icon and \"Over by\" text, so color never carries the state alone."],
+  ["150% font", "f150", screen({}), "Amount row stacks via isLargeFontScale() (iOS ViewThatFits); caption wraps."],
+  ["Dark, 150%, over", "dark f150", screen({over:true}), ""],
+  ["1st of the month: nothing spent yet", "", screen({spending:false, zero:true}), "Bar card hidden as today; Total budget still shows $0.00 of $2,800, which is why it isn't inside the bar card."],
+  ["A category without a budget has spending", "", screen({note:true}), "Bar card says $2,400.36 (every category); Total budget says $2,184.37 (budgeted only). The caption's second sentence explains the gap."],
+  ["Only one budget", "", screen({single:true}), "Caption names the one category instead of \"Sum of all 1\"."],
+  ["Past month", "", screen({month:"October 2026", sub:"", canNext:true}), "Follows the selected month. No days left for past months, so the subtitle is empty."],
+  ["No budgets set", "", screen({total:false, empty:true, spending:true}), "Card hidden; the existing empty state handles it. Subtitle no longer shows \"$0.00 of $0 · 0%\"."],
+];
+const card = (before) => `<div class="scr"><div class="cd">
+  <div style="display:flex;justify-content:space-between"><span class="capm">Spent in November</span><span class="cap">2 days left &#9881;</span></div>
+  <div class="hero"><b style="font-size:calc(24px*var(--fs))">$2,219.36</b><span class="cap">total, incl. $34.99 uncategorized</span></div>
+  <div class="graph"></div>
+  ${before?`<div class="gone"><div class="pb" style="margin-bottom:4px"><i style="width:78%"></i></div>$2,184.37 of $2,800 · 78% &nbsp; $615.63 left</div>`:""}
+  <div class="link">&#10003; 3 transactions need review</div></div></div>`;
+const frames2 = [
+  ["Before (removed part struck through)", "", card(true), ""],
+  ["After (light)", "", card(false), "Total, caption, graph, review link. The 12dp spacing closes the gap."],
+  ["After (dark, 150%)", "dark f150", card(false), ""],
+];
+const render = (id, fs) => document.getElementById(id).innerHTML = fs.map(([l,c,h,n]) => `<div><p class="lab">${l}</p><div class="ph ${c}">${h}</div>${n?`<p class="note">${n}</p>`:""}</div>`).join("");
+render("g1", frames1); render("g2", frames2);
+</script>
+</body></html>
