@@ -229,7 +229,7 @@ private struct MonthButton: View {
     }
 }
 
-/// "Spent in November": total, the month's budget bar, and the review / recent link.
+/// "Spent in November": total, the graph, and the review / recent link (the budget bar is on Budgets' Total budget card).
 struct SummaryCard: View {
     let summary: MonthSummaryModel
     let link: SpentCardLink?
@@ -264,19 +264,6 @@ struct SummaryCard: View {
             }
             .accessibilityElement(children: .combine)
             if let chart { SpentGraph(chart: chart, graph: graph).id("\(summary.monthName) \(graph.id)") }
-            if summary.hasBudget {
-                BudgetProgressBar(
-                    progress: summary.progress, over: summary.over,
-                    label: OverviewDisplay.shared.budgetBarLabel(monthName: summary.monthName),
-                    stateDescription: OverviewDisplay.shared.budgetBarState(percent: summary.percent, leftText: summary.left),
-                    height: 10
-                )
-                ViewThatFits(in: .horizontal) {
-                    HStack { budgetLine.frame(maxWidth: .infinity, alignment: .leading); left }
-                    VStack(alignment: .leading, spacing: QsSpacing.xs) { budgetLine; left }
-                }
-                .accessibilityElement(children: .combine)
-            }
             if let link {
                 QsTextButton(text: link.label, icon: link.opensReview ? .checkCircle : .clock, accessibilityLabel: link.accessibilityLabel, action: onOpenLink)
                     .padding(.leading, -QsSpacing.m)
@@ -286,17 +273,6 @@ struct SummaryCard: View {
 
     private var total: some View { MoneyText(text: summary.totalSpent, style: QsType.heroAmount) }
     private var caption: some View { Text(summary.totalCaption).qsStyle(QsType.caption).foregroundStyle(QsColors.muted) }
-
-    private var budgetLine: some View {
-        (Text(summary.budgetSpent).font(QsType.smallMedium.font).foregroundStyle(QsColors.ink) + Text(" \(summary.budgetOf)").foregroundStyle(QsColors.muted))
-            .qsStyle(QsType.small).monospacedDigit()
-    }
-
-    @ViewBuilder private var left: some View {
-        if summary.over { OverByText(text: summary.left, style: QsType.small) } else {
-            Text(summary.left).qsStyle(QsType.small).foregroundStyle(QsColors.muted).monospacedDigit().lineLimit(1)
-        }
-    }
 }
 
 /// Re-auth surfaced first: warning tile, what's wrong, one tap to Plaid (an owner) or who fixes it (a member).

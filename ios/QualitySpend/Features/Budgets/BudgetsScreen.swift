@@ -131,7 +131,7 @@ struct BudgetsContentView: View {
                         case .spending: spending(proxy)
                         case .saving: saving
                         case .bills:
-                            MonthSwitcher(state: state, actions: actions, showSummary: false)
+                            MonthSwitcher(state: state, actions: actions, showDaysLeft: false)
                             bills?(proxy)
                         }
                     }
@@ -154,6 +154,8 @@ struct BudgetsContentView: View {
             ErrorState(message: error, onRetry: actions.retry)
         } else if let c = state.content {
             if let stale = state.staleError { InlineErrorBanner(message: stale, onRetry: actions.retry) }
+            // Every category budget added up, first under the month (Matt's call); follows the month, hidden without budgets.
+            if let total = c.totalBudget { TotalBudgetCard(model: total) }
             if !c.segments.isEmpty {
                 SpendingBarCard(
                     content: c, monthTitle: state.monthTitle, selected: state.selectedSegment,
@@ -185,19 +187,19 @@ struct BudgetsContentView: View {
     }
 }
 
-/// ‹ November 2026 › with the month's one-line summary under it.
+/// ‹ November 2026 › with "2 days left" under it (the current month only).
 struct MonthSwitcher: View {
     let state: BudgetsUiState
     let actions: BudgetsActions
-    var showSummary = true
+    var showDaysLeft = true
 
     var body: some View {
         HStack(spacing: QsSpacing.s) {
             StepButton(icon: .chevronLeft, label: "Previous month, \(state.prevTitle)", enabled: true, action: actions.prevMonth)
             VStack(spacing: 2) {
                 Text(state.monthTitle).qsStyle(QsType.monthTitle).foregroundStyle(QsColors.ink).accessibilityAddTraits(.isHeader)
-                if showSummary, let line = state.content?.summaryLine, !line.isEmpty {
-                    Text(line).qsStyle(QsType.caption).foregroundStyle(QsColors.muted).monospacedDigit().multilineTextAlignment(.center)
+                if showDaysLeft, let days = state.content?.daysLeftText {
+                    Text(days).qsStyle(QsType.caption).foregroundStyle(QsColors.muted).monospacedDigit().multilineTextAlignment(.center)
                 }
             }
             .frame(maxWidth: .infinity)

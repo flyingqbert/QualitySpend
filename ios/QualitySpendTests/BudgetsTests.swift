@@ -50,6 +50,30 @@ final class BudgetsTests: XCTestCase {
         XCTAssertTrue(m.state.canGoNext)
     }
 
+    /// The Total budget card and the month subtitle come from shared (design/total-budget/plan.md §3a).
+    func testTotalBudgetCardAndDaysLeftFollowTheMonth() async throws {
+        let m = try await budgets()
+        let total = try XCTUnwrap(m.state.content?.totalBudget)
+        XCTAssertTrue(total.caption.hasPrefix("Sum of all "), total.caption)
+        XCTAssertEqual(total.barLabel, "Total budget, November 2026")
+        XCTAssertTrue(total.accessibilityText.hasSuffix(total.caption + "."), total.accessibilityText)
+        XCTAssertEqual(m.state.content?.daysLeftText, "2 days left")
+        m.prevMonth()
+        try await waitUntil { m.state.content?.totalBudget?.barLabel == "Total budget, October 2026" }
+        XCTAssertNil(m.state.content?.daysLeftText, "a past month has no days left")
+    }
+
+    func testNoBudgetsHidesTheCard() {
+        let b = backend.data.budget
+        let lines = b.lines.map {
+            BudgetLine(categoryId: $0.categoryId, categoryName: $0.categoryName, budget: nil, carryIn: 0, spent: $0.spent, remaining: nil, rollover: false, colorSlot: $0.colorSlot, figures: nil)
+        }
+        let month = BudgetMonth(month: b.month, lines: lines, totalBudget: 0, totalSpent: b.totalSpent, uncategorized: b.uncategorized, figures: nil)
+        let s = BudgetsUiState.map(source: Loadable(value: month, loading: false, error: nil), month: b.month, today: backend.data.today, uncategorizedCount: nil, local: BudgetsUiState())
+        XCTAssertNil(s.content?.totalBudget)
+        XCTAssertEqual(s.content?.daysLeftText, "2 days left")
+    }
+
     func testTappingASegmentSelectsItAndTappingAgainClears() async throws {
         let m = try await budgets()
         let key = try XCTUnwrap(m.state.content?.segments.first?.key)
