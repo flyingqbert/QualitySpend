@@ -974,7 +974,11 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   closedMessage)` (show `error` under the field; closing drops the text and shows `closedMessage` on Accounts).
   `AccountSettingsForm` holds `limitText` / `limitError`, `alertText` (null = the saved amount) / `alertError` (a
   parse error, or a failed save's `AppError.message` until edited) and `rememberedAlertCents` (what the switch turns
-  back on with, `prefillCents(…, remembered)`); there is no Save-limit state.
+  back on with, `prefillCents(…, remembered)`); there is no Save-limit state. Every platform closes through
+  `ConnectionsRepository.saveClosingFields(accountId, saveLimit, limitCents, kind, alertCents)`: the limit is queued
+  before the amount, so the amount is checked against the new limit (both are queued before either is sent; it returns
+  `ClosingSaves(limit, alert)`, null = nothing to save, each result its own field's). `accountWithManualLimit(account, cents)` is
+  the account with the limit just typed in (checking the amount against it; Swift never builds `Money`).
 - `NotificationCopy` additions: `accountName(institution, type, subtype, mask, name)` ("BCU card ending in 4417"),
   `nearLimit(name, leftCents, atLimit)` ("It has $500 or less of credit left."), `lowBalance(name, levelCents,
   isOwner)`. Inputs are an amount and flags, never a balance (events.md §7: alert amounts may appear, balances never;

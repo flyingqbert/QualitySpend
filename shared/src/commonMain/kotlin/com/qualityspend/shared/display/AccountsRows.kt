@@ -1,5 +1,6 @@
 package com.qualityspend.shared.display
 
+import kotlinx.coroutines.async
 import com.qualityspend.shared.auth.DevicePlatform
 import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.Connection
@@ -340,5 +341,33 @@ fun creditLimitText(cents: Long?): String = cents?.let { Money(it).toPlainString
 /** The account's typed-in limit as the field shows it ("5000.00"), or "". */
 val Account.manualLimitText: String get() = manualCreditLimit?.toPlainString().orEmpty()
 
+/**
+ * [account] with a typed-in limit of [cents] (null: none), for a sheet closing with both fields typed: the alert amount
+ * is checked against the limit saved in the same close (custom-amounts.md §3.3).
+ */
+fun accountWithManualLimit(account: Account, cents: Long?): Account = account.copy(manualCreditLimit = cents?.let(::Money))
+
 suspend fun ConnectionsRepository.setCreditLimitCents(accountId: String, cents: Long?): ApiResult<Unit> =
     setCreditLimit(accountId, cents?.let(::Money))
+
+/** What each of [saveClosingFields]'s saves came to; null = that field had nothing to save. */
+data class ClosingSaves(val limit: ApiResult<Unit>?, val alert: ApiResult<Unit>?)
+
+/**
+ * The account settings sheet closing with typed text in both fields (custom-amounts.md §3.3): the credit limit (when
+ * [saveLimit]; [limitCents] null removes it) is queued **before** the alert amount ([kind] + [alertCents]), so the server
+ * checks the amount against the new limit. Both are queued before either is sent, in this order on every platform (two
+ * separate Swift tasks can reach the queue in either order); each settles on its own.
+ */
+suspend fun ConnectionsRepository.saveClosingFields(
+    accountId: String,
+    saveLimit: Boolean,
+    limitCents: Long?,
+    kind: BalanceAlertKind?,
+    alertCents: Long?,
+): ClosingSaves = kotlinx.coroutines.coroutineScope {
+    val undispatched = kotlinx.coroutines.CoroutineStart.UNDISPATCHED
+    val limit = if (saveLimit) async(start = undispatched) { setCreditLimitCents(accountId, limitCents) } else null
+    val alert = if (kind != null && alertCents != null) async(start = undispatched) { saveBalanceAlertAmount(accountId, kind, alertCents) } else null
+    ClosingSaves(limit?.await(), alert?.await())
+}

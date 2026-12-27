@@ -307,6 +307,8 @@ holds. Amounts use `Money.formatShort()` (whole dollars drop `.00`; `$300.50` ke
   Credit limit the same); drop the content-swap list and `stackTrailing`.
 - **Web** (desktop and phone): `AccountSheets.tsx` switch + money input (the credit limit input's component), save on
   Enter/blur/close for both fields; `display/balanceAlerts.ts` ported again; drop the radio list and Save limit.
+  Closing port of shared `saveClosingFields`: the limit is queued before the amount, so the amount is checked against
+  the new limit (both queued before either is sent; each field reports its own failure).
 
 ## 9. Tests and snapshots
 

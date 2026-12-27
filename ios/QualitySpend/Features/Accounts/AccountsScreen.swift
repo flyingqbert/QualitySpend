@@ -117,10 +117,11 @@ struct AccountsScreen: View {
                 } else if let settings = model.state.settings {
                     AccountSettingsSheet(
                         model: settings, onInOverview: { model.setInOverview(settings.accountId, $0) }, onEditLimit: model.editLimit,
-                        onSaveLimit: { model.saveLimit() }, onClearLimit: { model.saveLimit(clear: true) },
+                        onSaveLimit: model.saveLimit, onClearLimit: model.clearLimit,
                         onPendingReversed: { model.setPendingReversed(settings.accountId, $0) }, plan: Plan529Actions(model),
                         onTogglePeek: model.togglePeek, countsToward: model.state.countsToward, onOpenCountsToward: model.openCountsToward,
-                        onSetBalanceAlert: model.setBalanceAlert,
+                        onSetBalanceAlert: model.setBalanceAlert, onEditAlertAmount: model.editAlertAmount,
+                        onSaveAlertAmount: model.saveAlertAmount,
                         onTurnOnBalanceAlerts: { sw in
                             // Saves the person's own switch, then asks for the OS permission if it was never asked.
                             model.turnOnBalanceAlerts(sw)

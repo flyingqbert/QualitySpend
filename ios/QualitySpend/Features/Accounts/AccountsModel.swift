@@ -354,9 +354,17 @@ final class AccountsModel {
     }
 
     func closeSettings() {
-        // Closing blurs the contribution field: a valid typed amount saves, an invalid one is dropped.
+        // Closing blurs every field: valid typed text saves (the limit first, so the alert amount is checked against it);
+        // bad text is dropped and Accounts says what wasn't saved (custom-amounts.md §3.3). Then the contribution field.
+        let accountId = local.settingsForm?.accountId
+        let limit = commitLimit(closing: true)
+        let account = alertAccount.map { a in limit.saved.map { AccountsRowsKt.accountWithManualLimit(account: a, cents: $0.cents) } ?? a }
+        let alert = commitAlertAmount(closing: true, account: account)
+        let notSaved = [limit.closedMessage, alert.closedMessage].compactMap { $0 }
+        if let accountId, limit.saved != nil || alert.save != nil { saveClosingFields(accountId, limit.saved, alert.save) }
         commitContribution(closing: true)
         update { $0.settingsForm = nil; $0.countsTowardOpen = false }
+        if !notSaved.isEmpty { toasts.show(notSaved.joined(separator: " ")) }
         // A peeked breakdown or projection hides again with its sheet.
         if peeking is AccountsPeekBreakdown || peeking is AccountsPeekProjection { maskAll() }
     }
@@ -386,24 +394,90 @@ final class AccountsModel {
         return allAccounts.first { $0.id == form.accountId }
     }
 
-    /// The alert's switch (custom-amounts.md §3.3): on sends the default amount (shared `prefillCents`), off its clear.
-    /// The repository's per-account queue saves optimistically and rolls back; a failure says why. (The field: phase C3.)
+    /// The alert's switch (custom-amounts.md §3.3): on sends the pre-fill (shared `prefillCents`: the amount it held when
+    /// it was turned off in this sheet, else the default), off its clear. The repository's per-account queue saves
+    /// optimistically and rolls back; a failure says why.
     func setBalanceAlert(_ on: Bool) {
-        guard state.canEditAccountSettings, let account = alertAccount,
+        guard state.canEditAccountSettings, let account = alertAccount, let form = local.settingsForm,
               let control = BalanceAlertDisplay.shared.sheetItem(account: account, settings: nil) as? BalanceAlertSheetItemControl else { return }
         let kind = control.kind
+        let saved = BalanceAlertDisplay.shared.savedCents(account: account, kind: kind)
         let cents: KotlinLong?
         if on {
-            guard let c = BalanceAlertDisplay.shared.prefillCents(account: account, kind: kind, remembered: nil) else { return }
+            guard let c = BalanceAlertDisplay.shared.prefillCents(account: account, kind: kind, remembered: form.rememberedAlertCents) else { return }
             cents = c
         } else {
             cents = nil
         }
+        let remembered = on ? form.rememberedAlertCents : saved
+        update { $0.settingsForm = $0.settingsForm?.with(alertText: .some(nil), alertError: .some(nil), rememberedAlertCents: .some(remembered)) }
         let id = account.id
         Task { [repos, toasts] in
             let r = try? await repos.connections.setBalanceAlert(accountId: id, kind: kind, cents: cents)
             if let message = Self.failure(r) { toasts.show(BalanceAlertDisplay.shared.saveFailed(message: message)) }
         }
+    }
+
+    /// The alert's amount field, as typed (clears its error).
+    func editAlertAmount(_ text: String) {
+        guard state.canEditAccountSettings else { return }
+        update { $0.settingsForm = $0.settingsForm?.with(alertText: .some(text), alertError: .some(nil)) }
+    }
+
+    /// Keyboard Done or blur on the alert amount.
+    func saveAlertAmount() { _ = commitAlertAmount() }
+
+    /// What committing the alert amount did: the toast text for bad text on close, or (closing) the save to send.
+    private struct AlertCommit {
+        var closedMessage: String?
+        var save: (kind: BalanceAlertKind, cents: Int64)?
+    }
+
+    /// The sheet closed with text to save in the limit and/or the amount: shared `saveClosingFields` queues the limit
+    /// first, so the server checks the amount against it. The sheet is gone, so a failure says so on Accounts.
+    private func saveClosingFields(_ accountId: String, _ limit: FieldCommitSave?, _ alert: (kind: BalanceAlertKind, cents: Int64)?) {
+        Task { [repos, toasts] in
+            let r = try? await AccountsRowsKt.saveClosingFields(
+                repos.connections, accountId: accountId, saveLimit: limit != nil, limitCents: limit?.cents,
+                kind: alert?.kind, alertCents: alert.map { KotlinLong(value: $0.cents) }
+            )
+            if limit != nil, let message = Self.failure(r?.limit) { toasts.show(message) }
+            if alert != nil, let message = Self.failure(r?.alert) { toasts.show(BalanceAlertDisplay.shared.saveFailed(message: message)) }
+        }
+    }
+
+    /// Keyboard Done, blur or the sheet closing on the alert amount (custom-amounts.md §3.3, shared `AccountSettingsFields`).
+    /// Bad text shows its error, or (`closing` the sheet) is dropped and its toast text returned. A save that fails puts the
+    /// typed text back with `AppError.message` as its error while the sheet is open. `closing`: the save is returned for
+    /// `saveClosingFields`, not sent here. `account`: the open account, with a credit limit saved in the same close applied.
+    private func commitAlertAmount(closing: Bool = false, account: Account?? = nil) -> AlertCommit {
+        guard state.canEditAccountSettings, let account = account ?? alertAccount, let form = local.settingsForm,
+              let text = form.alertText else { return AlertCommit() }
+        switch onEnum(of: AccountSettingsFields.shared.alert(account: account, text: text)) {
+        case .unchanged:
+            update { $0.settingsForm = $0.settingsForm?.with(alertText: .some(nil), alertError: .some(nil)) }
+        case .invalid(let c):
+            if closing { return AlertCommit(closedMessage: c.closedMessage) }
+            update { $0.settingsForm = $0.settingsForm?.with(alertError: .some(c.error)) }
+        case .save(let c):
+            guard let cents = c.cents?.int64Value,
+                  let kind = (BalanceAlertDisplay.shared.sheetItem(account: account, settings: nil) as? BalanceAlertSheetItemControl)?.kind
+            else { return AlertCommit() }
+            // Back to showing the saved amount: the queue already shows the new one.
+            update { $0.settingsForm = $0.settingsForm?.with(alertText: .some(nil), alertError: .some(nil)) }
+            if closing { return AlertCommit(save: (kind, cents)) }
+            let id = account.id
+            Task { [repos, toasts] in
+                let r = try? await repos.connections.saveBalanceAlertAmount(accountId: id, kind: kind, cents: cents)
+                guard let message = Self.failure(r) else { return }
+                if let f = self.local.settingsForm, f.accountId == id, f.alertText == nil {
+                    self.update { $0.settingsForm = f.with(alertText: .some(text), alertError: .some(message)) }
+                } else {
+                    toasts.show(BalanceAlertDisplay.shared.saveFailed(message: message))
+                }
+            }
+        }
+        return AlertCommit()
     }
 
     /// The alert's "off for you" note: turns this person's own switch on (optimistic in the repository, so the
@@ -476,24 +550,51 @@ final class AccountsModel {
         update { $0.settingsForm = $0.settingsForm?.with(limitText: text, limitError: nil) }
     }
 
-    /// A typed-in credit limit: more than $0, or `clear` to go back to what the bank reports.
-    func saveLimit(clear: Bool = false) {
-        guard state.canEditAccountSettings, let form = local.settingsForm else { return }
-        let cents: Int64? = clear ? nil : AccountsRowsKt.parseCreditLimitCents(text: form.limitText)?.int64Value
-        if !clear && cents == nil {
-            update { $0.settingsForm = form.with(limitError: AccountsDisplay.shared.LIMIT_INVALID) }
-            return
+    /// Keyboard Done or blur on the credit limit: saves when it parses and differs (cleared = Remove limit).
+    func saveLimit() { _ = commitLimit() }
+
+    /// Remove limit: back to what the bank reports.
+    func clearLimit() { _ = commitLimit(clear: true) }
+
+    /// What committing the credit limit did: the limit it `saved` (if any), or the toast text for bad text on close.
+    private struct LimitCommit {
+        var saved: FieldCommitSave?
+        var closedMessage: String?
+    }
+
+    /// Keyboard Done, blur, the sheet closing or Remove limit (`clear`) on the credit limit (custom-amounts.md §3.3, shared
+    /// `AccountSettingsFields`): more than $0, or cleared to go back to what the bank reports. Through the account's
+    /// settings queue, so a limit and an alert amount reach the server in the order they were typed. A failed save puts
+    /// the typed text back with `AppError.message` as its error while the sheet is open, else says so on Accounts.
+    /// `closing`: the save is returned for `saveClosingFields`, not sent here.
+    private func commitLimit(closing: Bool = false, clear: Bool = false) -> LimitCommit {
+        guard state.canEditAccountSettings, let account = alertAccount, account.canSetCreditLimit, let form = local.settingsForm else { return LimitCommit() }
+        let text = clear ? "" : form.limitText
+        let save: FieldCommitSave
+        switch onEnum(of: AccountSettingsFields.shared.limit(account: account, text: text)) {
+        case .save(let c): save = c
+        case .invalid(let c):
+            if closing { return LimitCommit(closedMessage: c.closedMessage) }
+            update { $0.settingsForm = $0.settingsForm?.with(limitError: .some(c.error)) }
+            return LimitCommit()
+        case .unchanged:
+            update { $0.settingsForm = $0.settingsForm?.with(limitText: account.manualLimitText, limitError: .some(nil)) }
+            return LimitCommit()
         }
-        update { $0.settingsForm = form.with(limitError: nil) }
-        Task { [repos] in
-            let r = try? await AccountsRowsKt.setCreditLimitCents(repos.connections, accountId: form.accountId, cents: cents.map { KotlinLong(value: $0) })
-            let ok: Bool = if let r, case .ok = onEnum(of: r) { true } else { false }
-            self.update { l in
-                guard let f = l.settingsForm, f.accountId == form.accountId else { return }
-                if ok { l.settingsForm = f.with(limitText: AccountsRowsKt.creditLimitText(cents: cents.map { KotlinLong(value: $0) })) }
+        let shown = AccountsRowsKt.creditLimitText(cents: save.cents)
+        update { $0.settingsForm = $0.settingsForm?.with(limitText: shown, limitError: .some(nil)) }
+        if closing { return LimitCommit(saved: save) }
+        let id = account.id
+        Task { [repos, toasts] in
+            let r = try? await AccountsRowsKt.setCreditLimitCents(repos.connections, accountId: id, cents: save.cents)
+            guard let message = Self.failure(r) else { return }
+            if let f = self.local.settingsForm, f.accountId == id, f.limitText == shown {
+                self.update { $0.settingsForm = f.with(limitText: text, limitError: .some(message)) }
+            } else {
+                toasts.show(message)
             }
-            if !ok { Self.toastIfFailed(r, self.toasts) }
         }
+        return LimitCommit(saved: save)
     }
 
     // MARK: 529 projection
@@ -662,12 +763,14 @@ final class AccountsModel {
 extension AccountSettingsForm {
     /// Kotlin `copy` with Swift defaults (SKIE's `doCopy` needs every argument). `.some(nil)` clears an optional.
     func with(
-        limitText: String? = nil, limitError: String?? = nil, contributionText: String?? = nil,
+        limitText: String? = nil, limitError: String?? = nil, alertText: String?? = nil, alertError: String?? = nil,
+        rememberedAlertCents: KotlinLong?? = nil, contributionText: String?? = nil,
         contributionError: String?? = nil, growthDragBp: KotlinInt?? = nil, drawStartOpen: Bool? = nil, showPlanTable: Bool? = nil
     ) -> AccountSettingsForm {
         doCopy(
             accountId: accountId, limitText: limitText ?? self.limitText, limitError: limitError ?? self.limitError,
-            alertText: alertText, alertError: alertError, rememberedAlertCents: rememberedAlertCents, readOnly: readOnly, contributionText: contributionText ?? self.contributionText,
+            alertText: alertText ?? self.alertText, alertError: alertError ?? self.alertError,
+            rememberedAlertCents: rememberedAlertCents ?? self.rememberedAlertCents, readOnly: readOnly, contributionText: contributionText ?? self.contributionText,
             contributionError: contributionError ?? self.contributionError, growthDragBp: growthDragBp ?? self.growthDragBp,
             drawStartOpen: drawStartOpen ?? self.drawStartOpen, showPlanTable: showPlanTable ?? self.showPlanTable
         )

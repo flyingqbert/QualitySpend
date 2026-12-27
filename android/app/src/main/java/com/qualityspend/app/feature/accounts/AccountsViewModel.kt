@@ -27,6 +27,9 @@ import com.qualityspend.shared.display.FieldCommit
 import com.qualityspend.shared.display.creditLimitText
 import com.qualityspend.shared.display.manualLimitText
 import com.qualityspend.shared.display.setCreditLimitCents
+import com.qualityspend.shared.display.saveClosingFields
+import com.qualityspend.shared.display.accountWithManualLimit
+import com.qualityspend.shared.display.BalanceAlertKind
 import kotlinx.coroutines.flow.first
 import androidx.lifecycle.viewModelScope
 import com.qualityspend.app.core.auth.SignOutThisDevice
@@ -285,21 +288,23 @@ class AccountsViewModel(
     /**
      * Keyboard Done, blur or the sheet closing on the alert amount (custom-amounts.md §3.3, shared [AccountSettingsFields]).
      * Bad text shows its error, or [closing] the sheet, is dropped and its snackbar text returned. A save that fails
-     * puts the typed text back with `AppError.message` as its error while the sheet is open, else says so on Accounts.
-     * [account]: the open account, with a credit limit saved in the same close applied.
+     * puts the typed text back with `AppError.message` as its error while the sheet is open. [closing]: the save is
+     * returned for [saveClosingFields], not sent here. [account]: the open account, with a credit limit saved in the same
+     * close applied.
      */
-    private fun commitAlertAmount(closing: Boolean = false, account: Account? = alertAccount()): String? {
-        if (!capabilities.canEditAccountSettings || account == null) return null
-        val form = local.value.accountSettingsForm ?: return null
-        val text = form.alertText ?: return null
+    private fun commitAlertAmount(closing: Boolean = false, account: Account? = alertAccount()): AlertCommit {
+        if (!capabilities.canEditAccountSettings || account == null) return AlertCommit()
+        val form = local.value.accountSettingsForm ?: return AlertCommit()
+        val text = form.alertText ?: return AlertCommit()
         when (val c = AccountSettingsFields.alert(account, text)) {
             FieldCommit.Unchanged -> editSettingsForm { it.copy(alertText = null, alertError = null) }
-            is FieldCommit.Invalid -> if (closing) return c.closedMessage else editSettingsForm { it.copy(alertError = c.error) }
+            is FieldCommit.Invalid -> if (closing) return AlertCommit(closedMessage = c.closedMessage) else editSettingsForm { it.copy(alertError = c.error) }
             is FieldCommit.Save -> {
-                val cents = c.cents ?: return null
-                val kind = (BalanceAlertDisplay.sheetItem(account) as? BalanceAlertSheetItem.Control)?.kind ?: return null
+                val cents = c.cents ?: return AlertCommit()
+                val kind = (BalanceAlertDisplay.sheetItem(account) as? BalanceAlertSheetItem.Control)?.kind ?: return AlertCommit()
                 // Back to showing the saved amount: the queue already shows the new one.
                 editSettingsForm { it.copy(alertText = null, alertError = null) }
+                if (closing) return AlertCommit(kind = kind, cents = cents)
                 viewModelScope.launch {
                     val r = connections.saveBalanceAlertAmount(account.id, kind, cents)
                     if (r is ApiResult.Err) local.update { l ->
@@ -310,7 +315,23 @@ class AccountsViewModel(
                 }
             }
         }
-        return null
+        return AlertCommit()
+    }
+
+    /** What committing the alert amount did: the snackbar text for bad text on close, or (closing) the save to send. */
+    private data class AlertCommit(val closedMessage: String? = null, val kind: BalanceAlertKind? = null, val cents: Long? = null)
+
+    /**
+     * The sheet closed with text to save in the limit and/or the amount: shared [saveClosingFields] (every platform's one
+     * close path) queues the limit first, so the server checks the amount against it. The sheet is gone, so a failure
+     * says so on Accounts.
+     */
+    private fun saveClosingFields(accountId: String, limit: FieldCommit.Save?, alert: AlertCommit) {
+        viewModelScope.launch {
+            val r = connections.saveClosingFields(accountId, limit != null, limit?.cents, alert.kind, alert.cents)
+            (r.limit as? ApiResult.Err)?.let { e -> local.update { it.copy(message = UiMessage.error(e.error.message)) } }
+            (r.alert as? ApiResult.Err)?.let { e -> local.update { it.copy(message = UiMessage.error(BalanceAlertDisplay.saveFailed(e.error.message))) } }
+        }
     }
 
     fun onAction(action: AccountsAction) {
@@ -379,9 +400,12 @@ class AccountsViewModel(
             AccountsAction.CloseAccountSettings -> {
                 // Closing the sheet blurs every field: valid typed text saves (the limit first, so the alert amount is
                 // checked against it); bad text is dropped and Accounts says what wasn't saved (custom-amounts.md §3.3).
+                val accountId = local.value.accountSettingsForm?.accountId
                 val limit = commitCreditLimit(closing = true)
-                val account = alertAccount()?.let { a -> limit.saved?.let { a.copy(manualCreditLimit = it.cents?.let(::Money)) } ?: a }
-                val notSaved = listOfNotNull(limit.closedMessage, commitAlertAmount(closing = true, account = account))
+                val account = alertAccount()?.let { a -> limit.saved?.let { accountWithManualLimit(a, it.cents) } ?: a }
+                val alert = commitAlertAmount(closing = true, account = account)
+                val notSaved = listOfNotNull(limit.closedMessage, alert.closedMessage)
+                if (accountId != null && (limit.saved != null || alert.cents != null)) saveClosingFields(accountId, limit.saved, alert)
                 commitContribution(closing = true)
                 local.update {
                     it.copy(
@@ -535,7 +559,8 @@ class AccountsViewModel(
      * Keyboard Done, blur, the sheet closing or Remove limit ([clear]) on the credit limit (custom-amounts.md §3.3, shared
      * [AccountSettingsFields]): more than $0, or cleared to go back to what the bank reports. Through the account's
      * settings queue, so a limit and an alert amount reach the server in the order they were typed. A failed save puts
-     * the typed text back with `AppError.message` as its error while the sheet is open, else says so on Accounts.
+     * the typed text back with `AppError.message` as its error while the sheet is open. [closing]: the save is returned
+     * for [saveClosingFields], not sent here.
      */
     private fun commitCreditLimit(closing: Boolean = false, clear: Boolean = false): LimitCommit {
         if (!capabilities.canEditAccountSettings) return LimitCommit()
@@ -556,6 +581,7 @@ class AccountsViewModel(
         }
         val shown = creditLimitText(c.cents)
         editSettingsForm { it.copy(limitText = shown, limitError = null) }
+        if (closing) return LimitCommit(saved = c)
         viewModelScope.launch {
             val r = connections.setCreditLimitCents(account.id, c.cents)
             if (r is ApiResult.Err) local.update { l ->

@@ -3,10 +3,13 @@ import XCTest
 @preconcurrency import Shared
 @testable import QualitySpend
 
-/// Accounts › account settings with a balance alert (design/balance-alerts/custom-amounts.md §3, phase C1: the switch;
-/// the amount field comes in C3; Android `AccountsBalanceAlertsSnapshotTest`), each light, dark and AX1: the card on at
-/// $500, off, Paused under a lowered limit, its no-limit helper; checking off, and on with the "off for you" note (AX1:
-/// Turn on under its text); a failed save rolled back with its message. A member has no sheet for these accounts.
+/// Accounts › account settings with a balance alert (design/balance-alerts/custom-amounts.md §3, §9; Android
+/// `AccountsBalanceAlertsSnapshotTest`), each light, dark and AX1 (sheets are drawn at full height, so AX1 shows the
+/// field, its error and every line under it): the card on at $500 with its amount field and the credit limit without
+/// Save, a typed limit with Remove limit beside its helper (AX1: under it), off, Paused under a lowered limit (plain
+/// field, the switch says why), its no-limit helper; checking off, on with its field, and on with the "off for you" note
+/// (AX1: Turn on under its text); field errors (empty, above the limit); a failed save rolled back with its message; bad
+/// text on close: Accounts with its message. A member has no sheet for these accounts.
 @MainActor
 final class AccountsBalanceAlertsSnapshotTests: XCTestCase {
     private let data = FakeQualitySpendData(includeReauthExample: true, includeBcuChecking: false, include529Example: false, includeRetirementExample: false, thisDevice: .ios)
@@ -26,8 +29,10 @@ final class AccountsBalanceAlertsSnapshotTests: XCTestCase {
         )
     }
 
-    /// `account` in place of its fake, through the real mapper.
-    private func model(_ account: Account, settings: NotificationSettingsDto? = nil) throws -> AccountSettingsModel {
+    /// `account` in place of its fake, through the real mapper; `alertText` / `alertError`: what's typed in the amount.
+    private func model(
+        _ account: Account, settings: NotificationSettingsDto? = nil, alertText: String? = nil, alertError: String? = nil
+    ) throws -> AccountSettingsModel {
         let connections = data.connections.map { c in
             Connection(
                 id: c.id, institutionName: c.institutionName, status: c.status, lastSyncedAt: c.lastSyncedAt, historyPending: c.historyPending,
@@ -35,7 +40,7 @@ final class AccountsBalanceAlertsSnapshotTests: XCTestCase {
             )
         }
         let form = AccountSettingsForm(
-            accountId: account.id, limitText: account.manualLimitText, limitError: nil, alertText: nil, alertError: nil,
+            accountId: account.id, limitText: account.manualLimitText, limitError: nil, alertText: alertText, alertError: alertError,
             rememberedAlertCents: nil, readOnly: false,
             contributionText: nil, contributionError: nil, growthDragBp: nil, drawStartOpen: false, showPlanTable: false
         )
@@ -46,8 +51,12 @@ final class AccountsBalanceAlertsSnapshotTests: XCTestCase {
         return m.withAlertSettings(settings: settings ?? owner)
     }
 
-    private func sheet(_ account: Account, _ name: String, settings: NotificationSettingsDto? = nil, looks: [Look] = Look.allCases, testName: String = #function) throws {
-        snap(AccountSettingsSheet(model: try model(account, settings: settings), onClose: {}), named: name, fullScreen: false, looks: looks, testName: testName)
+    private func sheet(
+        _ account: Account, _ name: String, settings: NotificationSettingsDto? = nil, alertText: String? = nil, alertError: String? = nil,
+        looks: [Look] = Look.allCases, testName: String = #function
+    ) throws {
+        let m = try model(account, settings: settings, alertText: alertText, alertError: alertError)
+        snap(AccountSettingsSheet(model: m, onClose: {}), named: name, fullScreen: false, looks: looks, testName: testName)
     }
 
     func testCardOn() throws { try sheet(visa, "balance_alert_card") }
@@ -77,5 +86,42 @@ final class AccountsBalanceAlertsSnapshotTests: XCTestCase {
             QsToast(text: BalanceAlertDisplay.shared.saveFailed(message: AppErrorOffline.shared.message)).padding(.horizontal, QsSpacing.gutter)
         }
         snap(view, named: "balance_alert_save_failed", fullScreen: false)
+    }
+
+    /// A typed-in $4,000 limit: Remove limit beside the bank's helper (under it at AX1).
+    func testCardTypedLimit() throws {
+        try sheet(AccountsRowsKt.accountWithManualLimit(account: visa, cents: KotlinLong(value: 400_000)), "balance_alert_card_typed_limit")
+    }
+
+    /// Keyboard Done on an empty field: its error, ink border; the description still shows the saved $500.
+    func testFieldErrorEmpty() throws {
+        try sheet(visa, "balance_alert_field_error_empty", alertText: "", alertError: BalanceAlertLevels.Errors.shared.EMPTY)
+    }
+
+    func testFieldErrorAboveLimit() throws {
+        try sheet(visa, "balance_alert_field_error_above_limit", alertText: "6000", alertError: BalanceAlertLevels.Errors.shared.belowLimit(limitCents: 500_000))
+    }
+
+    /// Checking on at $500, the viewer's own switch on: the field and the help lines.
+    func testCheckingOn() throws { try sheet(with(checking, lowBalanceCents: KotlinLong(value: 50_000)), "balance_alert_checking_on") }
+
+    /// Closed with "abc" in the field: the sheet is gone, and Accounts' message says the amount wasn't saved and why.
+    func testNotSavedOnClose() async throws {
+        let app = AppContainer.fake(backend: FakeBackend(data: data))
+        let m = AccountsModel(app: app)
+        let run = Task { await m.run() }
+        defer { run.cancel() }
+        let end = Date().addingTimeInterval(3)
+        while m.state.rows?.activeAccounts.isEmpty != false || !m.state.canEditAccountSettings || m.state.devices == nil || m.state.familyPeople == nil {
+            if Date() > end { XCTFail("timed out"); break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        try await Task.sleep(for: .milliseconds(200))
+        let view = ZStack(alignment: .bottom) {
+            AccountsContent(state: m.state, actions: .init())
+            QsToast(text: BalanceAlertDisplay.shared.amountNotSaved(error: BalanceAlertLevels.Errors.shared.NOT_A_NUMBER))
+                .padding(.horizontal, QsSpacing.gutter).padding(.bottom, QsSpacing.l)
+        }
+        snap(view.environment(app), named: "balance_alert_not_saved_on_close")
     }
 }

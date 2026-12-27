@@ -63,6 +63,15 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
      * server" (and take [failNext] then), so a test can queue more saves behind one in flight.
      */
     var settingsSaveGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+    /** For Swift tests (Swift can't make a `CompletableDeferred`): sets [settingsSaveGate] to a new, closed gate. */
+    fun holdSettingsSaves() {
+        settingsSaveGate = kotlinx.coroutines.CompletableDeferred()
+    }
+
+    /** Opens [settingsSaveGate]: the saves waiting on it go on to the "server". */
+    fun releaseSettingsSaves() {
+        settingsSaveGate?.complete(Unit)
+    }
     /** Every account settings PATCH that reached the "server", in order. */
     val settingsSent = mutableListOf<com.qualityspend.shared.api.AccountUpdate>()
     /**

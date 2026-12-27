@@ -84,7 +84,7 @@ final class AccountsTests: XCTestCase {
         m.saveLimit()
         try await waitUntil { m.state.settings?.savedLimit != nil && m.state.settings?.form.limitText == "7500.00" }
         XCTAssertEqual(m.state.settings?.savedLimit, "7500.00")
-        m.saveLimit(clear: true)
+        m.clearLimit()
         try await waitUntil { m.state.settings?.savedLimit == nil && m.state.settings?.form.limitText == "" }
         XCTAssertEqual(m.state.settings?.form.limitText, "")
     }

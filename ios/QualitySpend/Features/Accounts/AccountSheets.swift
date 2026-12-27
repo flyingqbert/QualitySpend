@@ -32,12 +32,14 @@ struct ManageAccountsSheet: View {
 
 /// One account's settings: Count in Overview & budgets and (cards, credit lines) a typed-in credit limit. A savings
 /// account shows its set-aside breakdown first, a 529 its Projection. A member sees no switches at all. The owner's
-/// balance alert switch (`model.balanceAlert`) sits under the credit limit for cards, after the switches for checking
-/// and savings.
+/// balance alert switch and amount (`model.balanceAlert`) sit under the credit limit for cards, after the switches for
+/// checking and savings. The credit limit and the alert amount save on the keyboard's Done (its toolbar), blur and the
+/// sheet closing (custom-amounts.md §3.3): no Save button.
 struct AccountSettingsSheet: View {
     let model: AccountSettingsModel
     var onInOverview: (Bool) -> Void = { _ in }
     var onEditLimit: (String) -> Void = { _ in }
+    /// Keyboard Done or blur on the credit limit.
     var onSaveLimit: () -> Void = {}
     var onClearLimit: () -> Void = {}
     var onPendingReversed: (Bool) -> Void = { _ in }
@@ -46,11 +48,16 @@ struct AccountSettingsSheet: View {
     /// "Counts toward retirement" (eligible accounts while Retirement has someone); nil hides the row.
     var countsToward: RetirementCountsToward? = nil
     var onOpenCountsToward: () -> Void = {}
-    /// The Near-limit / Low balance switch: on saves the default amount, off clears it.
+    /// The Near-limit / Low balance switch: on saves the pre-fill, off clears it.
     var onSetBalanceAlert: (Bool) -> Void = { _ in }
+    /// The alert's amount field, as typed.
+    var onEditAlertAmount: (String) -> Void = { _ in }
+    /// Keyboard Done or blur on the alert amount.
+    var onSaveAlertAmount: () -> Void = {}
     /// The alert's "off for you" note: Turn on this person's own switch.
     var onTurnOnBalanceAlerts: (NotificationSwitch) -> Void = { _ in }
     let onClose: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         QsSheetContent(title: model.title, subtitle: model.typeLabel, onClose: onClose) {
@@ -89,10 +96,14 @@ struct AccountSettingsSheet: View {
         } footer: {
             QsPrimaryButton(text: "Done", size: .medium, action: onClose)
         }
+        // The decimal pad has no return key: Done over the keyboard ends editing, which saves (blur).
+        .keyboardDone()
     }
 
     private func alertView(_ alert: BalanceAlertSheetItem) -> some View {
-        BalanceAlertItemView(item: alert, onSet: onSetBalanceAlert, onTurnOn: onTurnOnBalanceAlerts)
+        BalanceAlertItemView(
+            item: alert, onSet: onSetBalanceAlert, onEditAmount: onEditAlertAmount, onSaveAmount: onSaveAlertAmount, onTurnOn: onTurnOnBalanceAlerts
+        )
     }
 
     /// The person it counts for ("Matt" / "No"); opens the picker. Read-only (no chevron) for whoever can't change it.
@@ -106,24 +117,30 @@ struct AccountSettingsSheet: View {
         }
     }
 
-    /// The field differs from the saved limit (until phase C3 drops Save limit for save-on-Done / blur / close).
-    private var limitChanged: Bool { model.form.limitText.trimmingCharacters(in: .whitespaces) != (model.savedLimit ?? "") }
-
+    /// Saves on Done and blur like the alert amount (custom-amounts.md §3.3); Remove limit beside the helper (under it at
+    /// large sizes) once a limit is typed in.
     private var limit: some View {
         VStack(alignment: .leading, spacing: QsSpacing.s) {
             QsTextField(
                 label: "Credit limit", text: Binding(get: { model.form.limitText }, set: onEditLimit),
                 placeholder: model.bankLimit.map { String($0.drop(while: { $0 == "$" })) } ?? "5,000.00", error: model.form.limitError,
-                keyboard: .decimalPad, onSubmit: { if limitChanged { onSaveLimit() } }, prefix: "$"
+                keyboard: .decimalPad, onSubmit: onSaveLimit, prefix: "$",
+                onFocusChange: { on in if !on { onSaveLimit() } }
             )
-            HelperText(text: model.bankLimit.map { "Your bank reports \($0). Enter a different limit to use yours instead." }
+            let helper = HelperText(text: model.bankLimit.map { "Your bank reports \($0). Enter a different limit to use yours instead." }
                 ?? "Your bank doesn't report a limit. Enter it to see how much credit is left.")
-            HStack(spacing: QsSpacing.s) {
-                QsSecondaryButton(text: "Save limit", size: .small, action: onSaveLimit)
-                    .fixedSize()
-                    .disabled(!limitChanged || model.form.limitText.trimmingCharacters(in: .whitespaces).isEmpty)
-                if model.savedLimit != nil {
-                    QsTextButton(text: "Remove limit", muted: true, action: onClearLimit)
+            if model.savedLimit == nil {
+                helper.frame(maxWidth: .infinity, alignment: .leading)
+            } else if typeSize.isLargeFontScale {
+                VStack(alignment: .leading, spacing: 0) {
+                    helper
+                    // The button's own 12pt inset: its label lines up with the helper's text.
+                    QsTextButton(text: "Remove limit", muted: true, action: onClearLimit).padding(.leading, QsSpacing.xs - QsSpacing.m)
+                }
+            } else {
+                HStack(spacing: QsSpacing.s) {
+                    helper.frame(maxWidth: .infinity, alignment: .leading)
+                    QsTextButton(text: "Remove limit", muted: true, action: onClearLimit).fixedSize()
                 }
             }
         }
