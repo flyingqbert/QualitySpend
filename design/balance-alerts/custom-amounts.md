@@ -342,6 +342,12 @@ holds. Amounts use `Money.formatShort()` (whole dollars drop `.00`; `$300.50` ke
 
 Decided Dec 27 2026: the Credit limit field drops its Save button and saves like the alert field (§3.3).
 
+**Decided (Matt, Dec 27 2026):** 1 yes ($500 pre-fill), 2 keep and pause, 4 yes (V36 drops `credit_alert_percent`).
+**3 overridden:** nobody runs build 323, so **delete the percent logic everywhere**: no derived `creditAlertPercent` in
+the DTO, no percent PATCH conversion or no-op, no old-client tests. The server stops reading and writing
+`credit_alert_percent` in this release (V35 still converts its values; the column itself goes in V36). Where this file
+says otherwise (§5.2 and its tests), this line wins.
+
 1. **Low balance pre-fill $500?** *Recommend:* yes (a cushion against one big bill; it's only a starting value).
 2. **A lowered limit at or under the amount: keep and pause, or reset to 10%?** *Recommend:* keep and pause, with the
    words in the sheet; never rewrite a typed number silently.
