@@ -103,8 +103,11 @@ afterEach(() => {
 describe("Budgets › Spending, November 2026", () => {
   it("shows the server's figures, worded as the golden JSON says (desktop table)", async () => {
     setup(<BudgetsScreen />);
-    expect(await screen.findByText(NOV.summaryLine)).toBeInTheDocument();
-    expect(screen.getByText(NOV.spentText)).toBeInTheDocument();
+    const total = await screen.findByRole("region", { name: "Total budget" });
+    expect(screen.getByText(NOV.daysLeftText!)).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Spending by category" })).getByText(NOV.spentText)).toBeInTheDocument();
+    // The card comes first, above the spending bar.
+    expect(total.compareDocumentPosition(screen.getByRole("region", { name: "Spending by category" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const bar = screen.getByRole("group", { name: "Spending by category" });
     expect(within(bar).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(NOV.segments.map((s) => `${s.text}. Find in list`));
     const table = screen.getByRole("table", { name: "Category budgets, November 2026" });
@@ -153,6 +156,56 @@ describe("Budgets › Spending, November 2026", () => {
   it("a failed load shows the read message with Try again", async () => {
     setup(<BudgetsScreen />, { script: (m, p) => (m === "GET" && p === "/v1/budgets/2026-11" ? { status: 500, body: { code: "internal", message: "Boom", field: null } } : undefined) });
     expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+});
+
+describe("Total budget card", () => {
+  const month = (name: string) => golden.months.find((m) => m.name === name)!;
+  const serve = (name: string): Script => (method, path) => (method === "GET" && path === "/v1/budgets/2026-11" ? { status: 200, body: month(name).budget } : undefined);
+
+  it.each(["november", "over", "single", "singleSuffix", "shapes", "empty"])("%s: the golden words, read as one sentence", async (name) => {
+    const t = month(name).totalBudget!;
+    setup(<BudgetsScreen />, { script: serve(name) });
+    const card = await screen.findByRole("region", { name: "Total budget" });
+    expect(within(card).getByRole("heading", { level: 2, name: "Total budget" })).toBeInTheDocument();
+    const bar = within(card).getByRole("meter", { name: t.barLabel });
+    expect(bar).toHaveAttribute("aria-valuetext", t.barState);
+    expect(bar).toHaveAttribute("aria-valuenow", String(Math.min(100, t.percent)));
+    expect(within(card).getByText(t.accessibilityText)).toBeInTheDocument();
+    // Verbatim, as a text node (a name with &, quotes and % shows as stored).
+    expect(within(card).getByText(t.caption)).toBeInTheDocument();
+    expect(within(card).getByText(t.leftText)).toBeInTheDocument();
+    expect(within(card).getByText(t.spentText)).toBeInTheDocument();
+    expect(within(card).getByText(t.ofText)).toBeInTheDocument();
+  });
+
+  it("over: the warning icon and Over by text, never color alone", async () => {
+    setup(<BudgetsScreen />, { script: serve("over") });
+    const card = await screen.findByRole("region", { name: "Total budget" });
+    const over = within(card).getByText(month("over").totalBudget!.leftText);
+    expect(over.parentElement!.querySelector("svg")).not.toBeNull();
+  });
+
+  it.each(["noBudgets", "allZero"])("%s: no card, the subtitle is days left only", async (name) => {
+    setup(<BudgetsScreen />, { script: serve(name) });
+    expect(await screen.findByText(month(name).daysLeftText!)).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Total budget" })).toBeNull();
+  });
+
+  it("a past month: the card, and no days left", async () => {
+    vi.setSystemTime(new Date("2026-12-01T15:00:00"));
+    setup(<BudgetsScreen />, { params: "month=2026-11", script: serve("pastMonth") });
+    await screen.findByRole("region", { name: "Total budget" });
+    expect(screen.queryByText(/days left|Last day/)).toBeNull();
+  });
+
+  it("not on Saving or Bills", async () => {
+    for (const view of ["saving", "bills"]) {
+      const { qc } = setup(<BudgetsScreen />, { params: `view=${view}` });
+      await act(async () => {});
+      expect(screen.queryByRole("region", { name: "Total budget" })).toBeNull();
+      qc.clear();
+    }
   });
 });
 

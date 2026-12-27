@@ -10,16 +10,28 @@ import {
   categoriesSpentText,
   linesBySpent,
   spendingSegments,
+  totalBudget,
   typedBudgetTotals,
   uncategorizedCaption,
+  type SpendLineLike,
 } from "@/display";
 import golden from "./golden/budgets.json";
 import budget from "./fixtures/budget-2026-11.json";
 
 describe.each(golden.months)("$name", (m) => {
   it("summary line", () => expect(budgetSummaryLine(budgetSummary(m.budget))).toBe(m.summaryLine));
+  it("days left", () => expect(budgetSummary(m.budget).daysLeftText).toBe(m.daysLeftText));
+  it("total budget card", () => {
+    const t = totalBudget(m.budget);
+    if (m.totalBudget === null) return expect(t).toBeNull();
+    // `:shared`'s Float progress is spent ÷ total; the web draws the server's percent capped (`fill`), never dividing cents.
+    const { progress, ...words } = m.totalBudget;
+    const { fill, ...rest } = t!;
+    expect(rest).toEqual(words);
+    expect(fill / 100).toBeCloseTo(progress, 2);
+  });
   it("bar total", () => expect(categoriesSpentText(m.budget.lines)).toBe(m.spentText));
-  it("rows most spent first", () => expect(linesBySpent(m.budget.lines).map((l) => l.categoryId)).toEqual(m.linesBySpent));
+  it("rows most spent first", () => expect(linesBySpent<SpendLineLike>(m.budget.lines).map((l) => l.categoryId)).toEqual(m.linesBySpent));
   it("bar pieces", () => {
     const segs = spendingSegments(m.budget.lines);
     expect(segs.map((s) => [s.key, s.colorSlot, s.text])).toEqual(m.segments.map((s) => [s.key, s.colorSlot, s.text]));

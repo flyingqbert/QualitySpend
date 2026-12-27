@@ -12,8 +12,6 @@ import {
   connectionTitle,
   goalRowDisplay,
   monthTitle,
-  overviewBudgetBarLabel as budgetBarLabel,
-  overviewBudgetBarState as budgetBarState,
   overviewFixA11y as fixA11y,
   overviewLoadErrorBody,
   overviewReauthTitle as reauthTitle,
@@ -232,22 +230,6 @@ function SpentCard({ data, current }: { data: Overview; current: boolean }) {
       caption={s.totalCaption}
       chart={chart}
       chartKey={data.month}
-      budget={
-        s.hasBudgets
-          ? {
-              percent: s.percent,
-              over: s.over,
-              barLabel: budgetBarLabel(monthName),
-              barState: budgetBarState(s.percent, s.leftText),
-              line: (
-                <>
-                  <strong>{s.spentText}</strong> <span className={styles.muted}>{s.ofText}</span>
-                </>
-              ),
-              status: s.leftText,
-            }
-          : null
-      }
     >
       {link ? (
         <div>

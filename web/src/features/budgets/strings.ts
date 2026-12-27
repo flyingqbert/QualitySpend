@@ -8,6 +8,7 @@ export const BUDGETS = {
   views: ["Spending", "Saving", "Bills"] as const,
   viewLabel: "Budgets view",
   edit: "Edit budgets",
+  totalTitle: "Total budget",
   spentIn: (month: string) => `spent in ${month}`,
   barLabel: "Spending by category",
   barHint: "Select a color to find its category",

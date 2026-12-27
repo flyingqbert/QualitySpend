@@ -51,7 +51,7 @@ async function open(
   await page.goto(path);
   // The walkthrough opens over the page, which then has no headings for a screen reader.
   if (!seenGuides) await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await (ready ? ready(page) : expect(page.getByText(NOV.summaryLine)).toBeVisible());
+  await (ready ? ready(page) : expect(page.getByRole("meter", { name: NOV.totalBudget!.barLabel })).toBeVisible());
   if (!bills && fontScale !== 1) await page.addStyleTag({ content: largeText });
   await page.evaluate(() => document.fonts.ready);
   return sent;
@@ -139,6 +139,9 @@ const noBudgets: Override = (method, p) =>
   method === "GET" && p === "/v1/budgets/2026-11"
     ? { status: 200, body: { ...NOV.budget, lines: [], totalBudgetCents: 0, totalSpentCents: 0, uncategorizedCents: 0, spentInBudgetedCents: 0, leftCents: 0, percent: 0 } }
     : undefined;
+/** November as another golden month (`over`, `singleSuffix`): the Total budget card's other states. */
+const goldenMonth = (name: string): Override => (method, p) =>
+  method === "GET" && p === "/v1/budgets/2026-11" ? { status: 200, body: golden.months.find((m) => m.name === name)!.budget } : undefined;
 
 for (const mode of MODES) {
   test.describe(`budgets ${mode.name}`, () => {
@@ -215,8 +218,20 @@ for (const mode of MODES) {
       await check(page, `budgets-error-${info.project.name}-${mode.name}.png`);
     });
 
+    test("Total budget over: the warning fill and Over by text", async ({ page }, info) => {
+      await open(page, "/budgets/", { ...mode, override: goldenMonth("over") });
+      await expect(page.getByRole("region", { name: "Total budget" }).getByText("Over by $194.97", { exact: true })).toBeVisible();
+      await check(page, `budgets-total-over-${info.project.name}-${mode.name}.png`);
+    });
+
+    test("Total budget with one budget: its name as stored, and the not-counted sentence", async ({ page }, info) => {
+      await open(page, "/budgets/", { ...mode, override: goldenMonth("singleSuffix") });
+      await check(page, `budgets-total-single-${info.project.name}-${mode.name}.png`);
+    });
+
     test("no budgets yet", async ({ page }, info) => {
       await open(page, "/budgets/", { ...mode, override: noBudgets, ready: (p) => expect(p.getByRole("heading", { name: "No budgets yet" })).toBeVisible() });
+      await expect(page.getByRole("region", { name: "Total budget" })).toHaveCount(0);
       await check(page, `budgets-empty-${info.project.name}-${mode.name}.png`);
     });
 
@@ -338,8 +353,12 @@ for (const mode of MODES) {
 test.describe("budgets", () => {
   test("November's numbers are the golden ones, as the server sent them", async ({ page }, info) => {
     await open(page, "/budgets/");
-    await expect(page.getByText(NOV.summaryLine)).toBeVisible();
-    await expect(page.getByText(NOV.spentText, { exact: true })).toBeVisible();
+    const total = page.getByRole("region", { name: "Total budget" });
+    await expect(total.getByRole("meter", { name: NOV.totalBudget!.barLabel })).toHaveAttribute("aria-valuetext", NOV.totalBudget!.barState);
+    await expect(total.getByText(NOV.totalBudget!.caption, { exact: true })).toBeVisible();
+    await expect(total.getByText(NOV.totalBudget!.leftText, { exact: true })).toBeVisible();
+    await expect(page.getByText(NOV.daysLeftText!, { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Spending by category" }).getByText(NOV.spentText, { exact: true })).toBeVisible();
     const pieces = page.getByRole("group", { name: "Spending by category" }).getByRole("button");
     await expect(pieces).toHaveCount(NOV.segments.length);
     for (const [i, s] of NOV.segments.entries()) await expect(pieces.nth(i)).toHaveAttribute("aria-label", `${s.text}. Find in list`);

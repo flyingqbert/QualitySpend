@@ -1,6 +1,6 @@
-import { count } from "./dates";
+import { count, monthTitle } from "./dates";
 import { formatMoney, formatMoneyShort, parseMoney } from "./money";
-import type { BudgetSummaryDisplay } from "./overview";
+import { barFill, budgetSummary, type BudgetMonthLike, type BudgetSummaryDisplay } from "./overview";
 
 /**
  * Ports of the `:shared` words and shares the Budgets › Spending side shows (display/BudgetDisplay.kt). The month's
@@ -82,6 +82,76 @@ export function categoriesSpentText(lines: readonly { spentCents: number }[]): s
 /** `BudgetMonthSummary.line`: "$2,184.37 of $2,800 · 78% · 2 days left" (no days for another month). */
 export function budgetSummaryLine(s: Pick<BudgetSummaryDisplay, "spentText" | "ofText" | "daysLeftText">): string {
   return `${s.spentText} ${s.ofText}${s.daysLeftText ? ` · ${s.daysLeftText}` : ""}`;
+}
+
+/** The wire `BudgetLineDto` fields the Total budget card's caption counts. */
+export interface CaptionLineLike {
+  categoryName: string;
+  budgetCents: number | null;
+  spentCents: number;
+}
+
+/** `TOTAL_BUDGET_UNCOUNTED`: added when a category without a budget has spending. */
+export const TOTAL_BUDGET_UNCOUNTED = ". Spending in categories without a budget isn't counted.";
+
+/**
+ * `totalBudgetCaption`: N = lines budgeted above $0. N ≥ 2 → "Sum of all N category budgets", N = 1 → "Only <name> has
+ * a budget" (the name as stored), plus [TOTAL_BUDGET_UNCOUNTED] when a no-budget line has spending. Null when N = 0.
+ * A count of lines, not money math.
+ */
+export function totalBudgetCaption(lines: readonly CaptionLineLike[]): string | null {
+  const budgeted = lines.filter((l) => l.budgetCents !== null && l.budgetCents > 0);
+  if (budgeted.length === 0) return null;
+  const head = budgeted.length === 1 ? "Only " + budgeted[0]!.categoryName + " has a budget" : "Sum of all " + budgeted.length + " category budgets";
+  return lines.some((l) => l.budgetCents === null && l.spentCents > 0) ? head + TOTAL_BUDGET_UNCOUNTED : head;
+}
+
+/**
+ * `TotalBudgetModel` (design/total-budget/plan.md §3a, §7): Budgets › Spending's Total budget card. Every amount is
+ * [budgetSummary]'s, from the server's figures; `:shared`'s Float `progress` is [fill] here (the server's percent
+ * capped to 0–100, what BudgetProgressBar draws), so the web never divides cents.
+ */
+export interface TotalBudgetDisplay {
+  /** "$2,184.37" spent in budgeted categories ($0 budgets included). */
+  spentText: string;
+  /** "of $2,800 · 78%". */
+  ofText: string;
+  /** "$615.63 left" or "Over by $12.00". */
+  leftText: string;
+  over: boolean;
+  /** Uncapped, e.g. 107. */
+  percent: number;
+  /** 0–100: the bar's fill. */
+  fill: number;
+  /** "Sum of all 7 category budgets" | "Only Groceries has a budget", maybe + [TOTAL_BUDGET_UNCOUNTED]. Plain text. */
+  caption: string;
+  /** "Total budget, November 2026". */
+  barLabel: string;
+  /** "78% of budget used, $615.63 left". */
+  barState: string;
+  /** "$2,184.37 of $2,800, 78%, $615.63 left. Sum of all 7 category budgets." */
+  accessibilityText: string;
+}
+
+/** `BudgetMonth.totalBudgetModel`: the card for this month, or null without budgets (or without the server's figures). */
+export function totalBudget(b: BudgetMonthLike & { month: string; lines: readonly CaptionLineLike[] }): TotalBudgetDisplay | null {
+  const s = budgetSummary(b);
+  if (!s.hasBudgets) return null;
+  const caption = totalBudgetCaption(b.lines);
+  if (caption === null) return null;
+  const a11yCaption = caption.endsWith(".") ? caption : `${caption}.`;
+  return {
+    spentText: s.spentText,
+    ofText: s.ofText,
+    leftText: s.leftText,
+    over: s.over,
+    percent: s.percent,
+    fill: s.over ? 100 : barFill(s.percent),
+    caption,
+    barLabel: "Total budget, " + monthTitle(b.month),
+    barState: `${s.percent}% of budget used, ${s.leftText}`,
+    accessibilityText: `${s.spentText} of ${formatMoneyShort(b.totalBudgetCents)}, ${s.percent}%, ${s.leftText}. ${a11yCaption}`,
+  };
 }
 
 /** `uncategorizedCaption`: "Not in any budget · 1 transaction". */

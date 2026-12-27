@@ -559,7 +559,9 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   progress/percent/hasBudget` and `OverviewDisplay.budgetBarLabel/budgetBarState` (the Spent card's budget bar) are removed
   in T5 of `design/total-budget/plan.md`: the bar moves to Budgets' Total budget card. Android and iOS no longer read these
   budget fields (T2 Android, T3 iOS: their Spent cards have no bar, and Budgets' `TotalBudgetCard` reads `totalBudget`/`daysLeftText`,
-  not `summaryLine`).
+  not `summaryLine`). Web (T4) neither: it ports `totalBudget`/`totalBudgetCaption` in `web/src/display/budgets.ts` from
+  `budgetSummary` (no new money math; `fill` is the server percent capped, checked against `progress` to 2dp in
+  `golden-budgets.test.ts`, every other field exact). Web's own `budgetSummaryLine` and `overviewBudgetBarLabel/State` go in T5.
 - Budgets › Spending (Android and iOS): `display/BudgetsRows` (`BudgetMonth.budgetsContent(today, uncategorizedCount)` →
   `BudgetsContent`: rows, track-only rows, the spending bar, `totalBudget: TotalBudgetModel?` and `daysLeftText` ("2 days
   left", "Last day", null for another month: the month switcher's subtitle). `summaryLine` is removed in T5.)

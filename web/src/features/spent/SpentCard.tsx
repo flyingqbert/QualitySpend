@@ -22,12 +22,12 @@ export interface SpentCardProps {
   chart?: SpendingChartDisplay | null;
   /** What the graph is of: another one starts without the last one's scrubbed day. */
   chartKey?: string;
-  /** The budget's bar, what's under it on the left, and its status on the right; null = none set. */
+  /** The budget's bar, what's under it on the left, and its status on the right; null = none set. Only a category's month passes it (Overview's total budget moved to Budgets › Spending). */
   budget?: { percent: number; over: boolean; barLabel: string; barState: string; line: ReactNode; status: string } | null;
   children?: ReactNode;
 }
 
-/** The Spent card (Overview; a category's month; the year's total): the amount, its graph and gear, how the budget stands. */
+/** The Spent card (Overview; a category's month; the year's total): the amount, its graph and gear, and on a category's month how its budget stands. */
 export function SpentCard({ id, heading, daysLeft, amount, caption, chart, chartKey, budget, children }: SpentCardProps) {
   const graph = useSpendingGraph();
   return (

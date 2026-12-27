@@ -11,7 +11,6 @@ import {
   budgetLineDisplay,
   budgetStatusLine,
   budgetSummary,
-  budgetSummaryLine,
   categoriesSpentText,
   categoryRowPart,
   formatMoney,
@@ -25,6 +24,7 @@ import {
   restoreBudgetLabel,
   segmentKey,
   spendingSegments,
+  totalBudget,
   uncategorizedCaption,
   weekdayDate,
 } from "@/display";
@@ -59,6 +59,7 @@ import { lookups } from "../transactions/rowModel";
 import { Bills } from "./Bills";
 import { categoryFilter, categoryMonthHref } from "./categoryMonth";
 import { SpendingBar } from "./SpendingBar";
+import { TotalBudgetCard } from "./TotalBudgetCard";
 import { BUDGETS } from "./strings";
 import styles from "./BudgetsScreen.module.css";
 
@@ -188,6 +189,7 @@ function Spending({ month, selectedCategory, onSelectCategory }: { month: string
   const lines = linesBySpent(data.lines);
   const segments = spendingSegments(data.lines);
   const summary = budgetSummary(data);
+  const total = totalBudget(data);
   const selectedLine = wide ? lines.find((l) => l.categoryId === selectedCategory) ?? null : null;
   const uncategorizedCount = overview.data?.month === data.month ? overview.data.uncategorizedCount : null;
 
@@ -203,7 +205,9 @@ function Spending({ month, selectedCategory, onSelectCategory }: { month: string
   const main = (
     <div className={styles.column} aria-busy={budgets.isPlaceholderData || undefined}>
       {budgets.error ? <InlineErrorBanner message={budgets.error.readMessage} onRetry={() => void budgets.refetch()} /> : null}
-      {summary.hasBudgets ? <p className={`${styles.summary} num`}>{budgetSummaryLine(summary)}</p> : null}
+      {/* The month's subtitle: days left only (none for another month); the amounts are the Total budget card's. */}
+      {summary.daysLeftText ? <p className={`${styles.summary} num`}>{summary.daysLeftText}</p> : null}
+      {total ? <TotalBudgetCard t={total} /> : null}
       {segments.length ? (
         <SpendingBar spentText={categoriesSpentText(data.lines)} monthTitle={monthTitle(data.month)} segments={segments} selected={piece} onSelect={selectPiece} />
       ) : null}

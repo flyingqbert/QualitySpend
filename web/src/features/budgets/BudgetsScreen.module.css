@@ -34,6 +34,13 @@
 .piece.faded::before { opacity: 0.3; }
 .summary { margin: 0; font-size: var(--t-label); color: var(--muted); }
 
+/* ---- Total budget ---- */
+.totalCard { display: flex; flex-direction: column; gap: var(--s-2); }
+.eyebrow { font-family: var(--font-body); font-size: var(--t-caption); font-weight: 500; color: var(--muted); line-height: 1.35; }
+.totalText { display: flex; flex-direction: column; gap: var(--s-1); }
+/* Wraps (left under the amounts, left-aligned) when there isn't room, as at large text. */
+.totalLine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-1) var(--s-3); margin: 0; font-size: var(--t-label); }
+
 /* ---- Spending bar ---- */
 .barCard { display: flex; flex-direction: column; gap: var(--s-2); }
 .barHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-2); margin: 0; }

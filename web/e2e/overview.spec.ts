@@ -50,7 +50,11 @@ for (const mode of MODES) {
     test("November matches the snapshot, is axe-clean, doesn't overflow", async ({ page }, info) => {
       await open(page, "/", mode);
       await expect(page.getByText(summary.totalSpentText)).toBeVisible();
-      await expect(page.getByText(summary.leftText)).toBeVisible();
+      // The total budget moved to Budgets › Spending: no bar or "of / left" on the Spent card.
+      const spent = page.getByRole("region", { name: "Spent in November" });
+      await expect(spent).toBeVisible();
+      await expect(spent.getByRole("meter")).toHaveCount(0);
+      await expect(spent.getByText(summary.leftText)).toHaveCount(0);
       await expect(page.getByRole("link", { name: "6 transactions need review. Show them in Transactions" })).toBeVisible();
       await expect(page.getByRole("link", { name: golden.retirement[0]!.overview!.description })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Checking ••0000 needs re-auth" })).toBeVisible();
