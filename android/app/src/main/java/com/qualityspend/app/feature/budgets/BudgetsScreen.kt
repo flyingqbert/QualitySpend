@@ -189,6 +189,8 @@ fun BudgetsScreen(
                     state.error != null -> ErrorState(state.error, onRetry = { onAction(BudgetsAction.Retry) })
                     else -> {
                         state.staleError?.let { InlineErrorBanner(it, onRetry = { onAction(BudgetsAction.Retry) }) }
+                        // Every category budget added up; follows the month, hidden without budgets. Above the spending bar (Matt's call).
+                        state.totalBudget?.let { TotalBudgetCard(it) }
                         if (state.segments.isNotEmpty()) {
                             SpendingBar(
                                 state, selected,
@@ -200,8 +202,6 @@ fun BudgetsScreen(
                                 onColorsInfo = { colorsInfo = true },
                             )
                         }
-                        // Every category budget added up; follows the month, hidden without budgets.
-                        state.totalBudget?.let { TotalBudgetCard(it) }
                         state.uncategorizedAmount?.let { UncategorizedCard(it, state.uncategorizedCaption, onReviewUncategorized) }
                         if (state.rows.isEmpty() && state.trackOnly.isEmpty()) {
                             EmptyState(

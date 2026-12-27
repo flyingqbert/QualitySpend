@@ -11,6 +11,9 @@ and each phase updates `shared/CONTRACT.md`; the mockup bar is 10px, to match th
 Matt's request: the month's total budget bar and its amounts leave Overview's Spent card and sit on Budgets › Spending,
 directly beneath the colored spending bar, labeled clearly as all category budgets added up.
 
+**Change (Dec 27, Matt):** the two cards are flipped: Total budget sits first, directly under the month switcher,
+and the spending bar card follows it. Wherever this plan says the card is under or after the spending bar, read above it.
+
 Why it reads better there: Budgets is where the per-category bars are, so the total sits right above the rows it
 sums. Overview's Spent card goes back to one job (what went out this month: total, graph, review link).
 
@@ -32,16 +35,16 @@ still show their own Over by text, so being over budget is still visible there (
 ‹   November 2026   ›                              MonthSwitcher: subtitle is now just "2 days left" (current month)
     2 days left                                     and nothing for past months (was "$2,184.37 of $2,800 · 78% · 2 days left")
 (InlineErrorBanner when stale)                     unchanged
-┌ QsCard: SpendingBar ─────────────────────── (i) ┐ unchanged
-│ $2,184.37  spent in November 2026               │
-│ ███████████████▓▓▓▓▓▒▒▒▒░░░                     │
-│ Tap a color to find its category                │
-└─────────────────────────────────────────────────┘
 ┌ QsCard: TotalBudgetCard (new, ~25 lines) ───────┐ only when content.totalBudget != null (§3a)
 │ Total budget                                    │ captionMedium, muted, heading()
 │ ██████████████████████░░░░░░░                   │ BudgetProgressBar, height 10dp (same as Overview had)
 │ $2,184.37 of $2,800 · 78%         $615.63 left  │ small: spent SemiBold ink + " of … · 78%" muted | left muted
 │ Sum of all 7 category budgets                   │ caption, muted, wraps (no maxLines)
+└─────────────────────────────────────────────────┘
+┌ QsCard: SpendingBar ─────────────────────── (i) ┐ unchanged
+│ $2,184.37  spent in November 2026               │
+│ ███████████████▓▓▓▓▓▒▒▒▒░░░                     │
+│ Tap a color to find its category                │
 └─────────────────────────────────────────────────┘
 ┌ Uncategorized · $34.99            Review › ┐      unchanged (dashed QsCard)
 [ category rows: BudgetProgressRow / track-only ]  unchanged
@@ -170,9 +173,9 @@ No saves happen on this card, so there's no `.message` path and no optimistic ro
   (`barLabel`, `barState`, `caption`, `accessibilityText`), so there's one source and the golden covers it. `R.string.overview_budget_bar` /
   `overview_budget_state` are deleted with the Overview block (T2), and only the heading "Total budget" is a new
   resource (`budgets_total_title`). `SummaryCard` loses lines 101-121.
-- **iOS:** same card in `BudgetsScreen.swift` after `SpendingBarCard`, reading the same model. Remove the bar/`budgetLine`/`left`
+- **iOS:** same card in `BudgetsScreen.swift` before `SpendingBarCard`, reading the same model. Remove the bar/`budgetLine`/`left`
   block from the Overview card (`OverviewScreen.swift:266-277`).
-- **Web (desktop and phone):** replace the `<p className={styles.summary}>` line (`BudgetsScreen.tsx:203`) with the card below
+- **Web (desktop and phone):** replace the `<p className={styles.summary}>` line (`BudgetsScreen.tsx:203`) with the card above
   `SpendingBar`, in the left column on desktop (the table/detail split is unchanged). Drop `budget` from the Overview
   `MonthSpentCard` (`OverviewScreen.tsx:236-241`, and the `overviewBudgetBar*` imports on line 15-16). Web ports
   `totalBudget` into `web/src/display/budgets.ts` (§7). It builds on the existing `budgetSummary` (server figures only) and is checked against the golden.
