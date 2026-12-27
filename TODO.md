@@ -9,6 +9,10 @@ Matt's running list. Bigger plans live in `ios/PLAN.md`, `web/PLAN.md` and `depl
 - **Moving from the free Trial to a paid plan** (needed once we pass 10 bank logins): steps, costs and open
   questions in [`TODO-plaid-upgrade.md`](TODO-plaid-upgrade.md).
 
+## Public launch
+- **Google Play and App Store for anyone, with paid plans by number of bank connections**: blockers, pricing
+  decisions and to-dos in [`TODO-public-launch.md`](TODO-public-launch.md).
+
 ## Store / release
 **Decided 2026-12-18: family only, no public listing.** iOS through TestFlight internal testers, Android through Google
 Play internal testing. Sign-up stays invite-only.
