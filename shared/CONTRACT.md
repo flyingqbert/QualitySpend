@@ -557,7 +557,8 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   `BudgetLine.toOverviewRow` → `BudgetRowModel`, `syncRows` (re-auth first) → `SyncRowModel`, `recentDayRows` for the
   Recent sheet). Android's `OverviewUiState` keeps typealiases to these. `MonthSummaryModel.budgetSpent/budgetOf/left/over/
   progress/percent/hasBudget` and `OverviewDisplay.budgetBarLabel/budgetBarState` (the Spent card's budget bar) are removed
-  in T5 of `design/total-budget/plan.md`: the bar moves to Budgets' Total budget card.
+  in T5 of `design/total-budget/plan.md`: the bar moves to Budgets' Total budget card. Android no longer reads these budget
+  fields (T2: its Spent card has no bar, and Budgets' `TotalBudgetCard` reads `totalBudget`/`daysLeftText`, not `summaryLine`).
 - Budgets › Spending (Android and iOS): `display/BudgetsRows` (`BudgetMonth.budgetsContent(today, uncategorizedCount)` →
   `BudgetsContent`: rows, track-only rows, the spending bar, `totalBudget: TotalBudgetModel?` and `daysLeftText` ("2 days
   left", "Last day", null for another month: the month switcher's subtitle). `summaryLine` is removed in T5.)

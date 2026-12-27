@@ -37,14 +37,12 @@ import androidx.compose.ui.unit.dp
 import com.qualityspend.app.R
 import com.qualityspend.app.core.plaid.LinkTarget
 import com.qualityspend.shared.display.GoalRow
-import com.qualityspend.app.ui.designsystem.components.BudgetProgressBar
 import com.qualityspend.app.ui.designsystem.components.BudgetProgressRow
 import com.qualityspend.app.ui.designsystem.components.ConnectionState
 import com.qualityspend.app.ui.designsystem.components.ConnectionStatusText
 import com.qualityspend.app.ui.designsystem.components.CountUpText
 import com.qualityspend.app.ui.designsystem.components.IconTile
 import com.qualityspend.app.ui.designsystem.components.MoneyText
-import com.qualityspend.app.ui.designsystem.components.OverByText
 import com.qualityspend.app.ui.designsystem.components.QsButtonSize
 import com.qualityspend.app.ui.designsystem.components.QsCard
 import com.qualityspend.app.ui.designsystem.components.QsDivider
@@ -100,28 +98,6 @@ internal fun SummaryCard(
                 Text(s.totalCaption, style = QsTheme.type.caption, color = c.muted)
             }
             if (chart != null && graph != null && graph != SpendingGraph.None) SpentGraph(chart, graph)
-            // With no budgets set, the card is just the total: no bar, no "of $X" line.
-            if (s.hasBudget) {
-                BudgetProgressBar(
-                    progress = s.progress,
-                    over = s.over,
-                    label = stringResource(R.string.overview_budget_bar, s.monthName),
-                    stateDescription = stringResource(R.string.overview_budget_state, s.percent, s.left),
-                    height = 10.dp,
-                )
-                Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        buildAnnotatedString {
-                            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = c.ink)) { append(s.budgetSpent) }
-                            withStyle(SpanStyle(color = c.muted)) { append(" ${s.budgetOf}") }
-                        },
-                        style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers),
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (s.over) OverByText(s.left, style = QsTheme.type.small)
-                    else Text(s.left, style = QsTheme.type.small.copy(fontFeatureSettings = TabularNumbers), color = c.muted, maxLines = 1)
-                }
-            }
             link?.let {
                 // "3 transactions need review" (Transactions › Needs review for this month) or "Recent transactions".
                 // Pulled left by the button's own 12dp padding so the icon lines up with the card's text.

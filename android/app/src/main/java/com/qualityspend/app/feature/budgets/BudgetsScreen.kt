@@ -168,7 +168,7 @@ fun BudgetsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (state.view == BudgetsView.Bills) {
-                    MonthSwitcher(state, onAction, showSummary = false)
+                    MonthSwitcher(state, onAction, showDaysLeft = false)
                     BillsContent(bills, onBillsAction)
                     return@Column
                 }
@@ -200,6 +200,8 @@ fun BudgetsScreen(
                                 onColorsInfo = { colorsInfo = true },
                             )
                         }
+                        // Every category budget added up; follows the month, hidden without budgets.
+                        state.totalBudget?.let { TotalBudgetCard(it) }
                         state.uncategorizedAmount?.let { UncategorizedCard(it, state.uncategorizedCaption, onReviewUncategorized) }
                         if (state.rows.isEmpty() && state.trackOnly.isEmpty()) {
                             EmptyState(
@@ -223,14 +225,14 @@ fun BudgetsScreen(
 }
 
 @Composable
-private fun MonthSwitcher(state: BudgetsUiState, onAction: (BudgetsAction) -> Unit, showSummary: Boolean = true) {
+private fun MonthSwitcher(state: BudgetsUiState, onAction: (BudgetsAction) -> Unit, showDaysLeft: Boolean = true) {
     val c = QsTheme.colors
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         QsIconButton(QsIcons.ChevronLeft, stringResource(R.string.budgets_prev, state.prevTitle), { onAction(BudgetsAction.PrevMonth) }, outlined = true)
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(state.monthTitle, style = QsTheme.type.monthTitle, color = c.ink, modifier = Modifier.semantics { heading() })
-            if (showSummary && state.summaryLine.isNotEmpty()) {
-                Text(state.summaryLine, style = QsTheme.type.caption.copy(fontFeatureSettings = TabularNumbers), color = c.muted, textAlign = TextAlign.Center)
+            if (showDaysLeft) state.daysLeftText?.let {
+                Text(it, style = QsTheme.type.caption.copy(fontFeatureSettings = TabularNumbers), color = c.muted, textAlign = TextAlign.Center)
             }
         }
         QsIconButton(

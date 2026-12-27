@@ -4,6 +4,7 @@
     <string name="budgets_view_spending">Spending</string>
     <string name="budgets_view_saving">Saving</string>
     <string name="budgets_spent_in">spent in %1$s</string>
+    <string name="budgets_total_title">Total budget</string>
     <string name="budgets_bar_label">Spending by category</string>
     <string name="budgets_bar_hint">Tap a color to find its category</string>
     <string name="budgets_bar_find">Find in list</string>

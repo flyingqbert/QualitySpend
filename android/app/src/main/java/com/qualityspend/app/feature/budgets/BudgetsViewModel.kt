@@ -32,6 +32,7 @@ import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minusMonth
 import kotlinx.datetime.plusMonth
 
+typealias TotalBudgetModel = com.qualityspend.shared.display.TotalBudgetModel
 typealias TrackOnlyRow = com.qualityspend.shared.display.TrackOnlyRow
 typealias BudgetsLine = com.qualityspend.shared.display.BudgetsLine
 typealias SpendSegmentModel = com.qualityspend.shared.display.SpendSegmentModel
@@ -44,8 +45,10 @@ data class BudgetsUiState(
     val prevTitle: String = "",
     val nextTitle: String = "",
     val canGoNext: Boolean = false,
-    /** "$2,184.37 of $2,800 · 78% · 2 days left" */
-    val summaryLine: String = "",
+    /** "2 days left" / "Last day"; null for past months (the month switcher's subtitle). */
+    val daysLeftText: String? = null,
+    /** The Total budget card; null when no category has a budget above $0 (card hidden). */
+    val totalBudget: TotalBudgetModel? = null,
     /** "$34.99", null when nothing is uncategorized. */
     val uncategorizedAmount: String? = null,
     /** "Not in any budget · 1 transaction" */
@@ -100,7 +103,8 @@ fun budgetsUiState(
     b ?: return base
     val c = b.budgetsContent(today, uncategorizedCount)
     return base.copy(
-        summaryLine = c.summaryLine,
+        daysLeftText = c.daysLeftText,
+        totalBudget = c.totalBudget,
         uncategorizedAmount = c.uncategorizedAmount,
         uncategorizedCaption = c.uncategorizedCaption,
         rows = c.rows,
