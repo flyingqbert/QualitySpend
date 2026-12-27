@@ -37,6 +37,11 @@ sealed interface NotificationsAction {
     /** The banner's Turn on: show the system dialog. */
     data object RequestPermission : NotificationsAction
     data object PermissionAsked : NotificationsAction
+    /**
+     * A switch turned on somewhere else (a balance alert list's Turn on, which saves through the same repository): ask
+     * for the OS permission if it was never asked, like a switch turned on here.
+     */
+    data object SwitchTurnedOnElsewhere : NotificationsAction
     data class DeviceRead(val read: com.qualityspend.app.core.push.NotificationDeviceRead) : NotificationsAction
     data object MessageShown : NotificationsAction
 }

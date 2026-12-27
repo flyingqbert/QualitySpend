@@ -5,6 +5,7 @@ import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.getOrNull
 import com.qualityspend.shared.display.MuteRequest
 import com.qualityspend.shared.display.NotificationCopy
+import com.qualityspend.shared.display.group
 import com.qualityspend.shared.display.PostedNotification
 import com.qualityspend.shared.display.PushNotifications
 import com.qualityspend.shared.model.Connection
@@ -70,6 +71,19 @@ sealed interface FixConnectionOutcome {
     }
 }
 
+/** What opening Accounts with a balance alert's account does (balance-alerts plan §4, §7). Never a sheet, for anyone. */
+sealed interface AccountOpenOutcome {
+    /**
+     * Scroll that account's row into view and move TalkBack / VoiceOver focus to it. [groupKey]: its "Accounts in
+     * QualitySpend" group (`AccountGroup.key`), opened first when it's closed.
+     */
+    data class Reveal(val accountId: String, val groupKey: String) : AccountOpenOutcome
+    /** Gone, or hidden from QualitySpend: no scroll; the snackbar says [message]. */
+    data class Gone(val message: String = NotificationCopy.ACCOUNT_GONE) : AccountOpenOutcome
+    /** The accounts couldn't load: just Accounts (its own error state says so). */
+    data object Ignore : AccountOpenOutcome
+}
+
 /** What opening Upcoming with a notification's series does (events.md §2.3). */
 sealed interface SeriesOpenOutcome {
     /** Open the series' sheet. */
@@ -100,6 +114,16 @@ object NotificationOpening {
     ): FixConnectionOutcome {
         val me = session.me.value.value ?: withTimeoutOrNull(meWaitMs) { session.me.first { it.value != null } }?.value
         return FixConnectionOutcome.of(itemId, connections?.firstOrNull { it.id == itemId }, FamilyCapabilities.of(me).canManageBanks)
+    }
+
+    /**
+     * A balance alert's [accountId] among the [connections] just loaded (null = they couldn't load). Only accounts shown
+     * in QualitySpend have a row; owner and member alike get the scroll, never the account's sheet.
+     */
+    fun account(accountId: String, connections: List<Connection>?): AccountOpenOutcome {
+        val list = connections ?: return AccountOpenOutcome.Ignore
+        val account = list.flatMap { it.accounts }.firstOrNull { it.id == accountId && it.shown } ?: return AccountOpenOutcome.Gone()
+        return AccountOpenOutcome.Reveal(account.id, account.group.key)
     }
 
     /**

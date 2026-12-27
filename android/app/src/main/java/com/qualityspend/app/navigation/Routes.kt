@@ -27,8 +27,10 @@ import kotlin.reflect.KClass
 /**
  * [fixConnectionId]: a re-auth notification's Fix connection; Accounts launches that bank's update flow once (read once in
  * the ViewModel), or says it's connected again. Null (a tab tap, the notification's body): just Accounts.
+ * [accountId]: a balance alert's account; Accounts scrolls its row into view and moves TalkBack focus to it, once (no
+ * sheet, owner or member), or says it's gone.
  */
-@Serializable data class AccountsRoute(val fixConnectionId: String? = null)
+@Serializable data class AccountsRoute(val fixConnectionId: String? = null, val accountId: String? = null)
 
 // ---- Pushed screens ----
 /** [fromReview] = opened from the review queue: "Mark reviewed" auto-advances. */

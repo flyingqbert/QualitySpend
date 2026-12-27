@@ -50,7 +50,7 @@ class Plan529ViewModelTest {
         family = backend.family,
         prefs = FakeHideBalances(false),
         groupsStore = com.qualityspend.app.core.settings.MemoryAccountGroupsStore(),
-        retirement = backend.retirement,
+        retirement = backend.retirement, notificationSettings = backend.notificationSettings,
     )
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())

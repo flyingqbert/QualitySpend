@@ -232,6 +232,20 @@ class BalanceAlertsTest {
         assertEquals("Couldn't save the alert", BalanceAlertDisplay.SAVE_FAILED)
         assertEquals("Couldn't turn on alerts", BalanceAlertDisplay.TURN_ON_FAILED)
         assertEquals("That account isn't in QualitySpend anymore.", BalanceAlertDisplay.ACCOUNT_GONE)
+        assertEquals("Couldn't save the alert. You're offline.", BalanceAlertDisplay.saveFailed("You're offline."))
+        assertEquals("Couldn't turn on alerts. You're offline.", BalanceAlertDisplay.turnOnFailed("You're offline."))
+    }
+
+    @Test fun `the account settings sheet carries the alert row for the owner, never for a member`() {
+        val data = com.qualityspend.shared.fake.FakeQualitySpendData()
+        val month = data.month
+        fun model(id: String, editable: Boolean = true) = com.qualityspend.shared.display.accountSettingsModel(
+            com.qualityspend.shared.display.AccountSettingsForm(id, ""), data.connections + data.plans529, hideBalances = false, today = month, editable = editable,
+        )
+        assertEquals("90%", assertIs<BalanceAlertSheetItem.Row>(model(com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_BCU)!!.balanceAlert).trailing)
+        assertEquals("Off", assertIs<BalanceAlertSheetItem.Row>(model(com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_SAMPLE)!!.balanceAlert).trailing)
+        assertNull(model(com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_KIDS_529)!!.balanceAlert)
+        assertNull(model(com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_KIDS_529, editable = false)!!.balanceAlert)
     }
 
     // ---------- ConnectionsRepository: optimistic, rolled back on failure

@@ -41,7 +41,7 @@ class AccountsBanksTest : VmTest() {
         family = b.family,
         prefs = FakeHideBalances(false),
         groupsStore = MemoryAccountGroupsStore(),
-        retirement = b.retirement,
+        retirement = b.retirement, notificationSettings = b.notificationSettings,
         banksStore = store,
     ).also { collect(it.state) }
 

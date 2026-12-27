@@ -151,7 +151,17 @@ fun AccountsRoute(
 
     if (state.manageAccountsOpen) ManageAccountsSheet(state, vm::onAction)
     state.deleteAccount?.let { DeleteAccountSheet(it, vm::onAction) }
-    state.accountSettings?.let { AccountSettingsSheet(it, vm::onAction, countsToward = state.countsToward, countsTowardOpen = state.countsTowardOpen, snackbar = sheetSnackbar) }
+    // A level list's Turn on saves the person's own switch here and asks for the OS permission once (Notifications' VM).
+    val onSheetAction: (AccountsAction) -> Unit = { a ->
+        if (a is AccountsAction.TurnOnBalanceAlerts) notifications.onAction(NotificationsAction.SwitchTurnedOnElsewhere)
+        vm.onAction(a)
+    }
+    state.accountSettings?.let {
+        AccountSettingsSheet(
+            it, onSheetAction, countsToward = state.countsToward, countsTowardOpen = state.countsTowardOpen, snackbar = sheetSnackbar,
+            nearLimitList = state.nearLimitList, lowBalanceList = state.lowBalanceList,
+        )
+    }
 
     state.confirmSignOut?.let { SignOutConfirmDialog(it, vm::onAction) }
 }
@@ -249,6 +259,8 @@ fun AccountsScreen(
                             canOpen = { editable || it in state.plan529AccountIds },
                             onTogglePeek = { onAction(AccountsAction.TogglePeek(AccountsPeek.Row(it), peekMillis)) },
                             onToggleGroup = { onAction(AccountsAction.ToggleAccountGroup(it)) },
+                            revealAccountId = state.revealAccountId,
+                            onRevealed = { onAction(AccountsAction.AccountRevealed) },
                         )
                         if (state.isMember) InfoNote(stringResource(R.string.family_owner_manages_banks, ownerName), QsIcons.People)
                     }

@@ -63,6 +63,7 @@ class NotificationsViewModel(
             }
             NotificationsAction.RequestPermission -> requestPermission()
             NotificationsAction.PermissionAsked -> local.update { it.copy(ask = false) }
+            NotificationsAction.SwitchTurnedOnElsewhere -> if (permission.value?.shouldAskOnSwitchOn == true) requestPermission()
             is NotificationsAction.DeviceRead -> device.value = action.read
             NotificationsAction.MessageShown -> local.update { it.copy(message = null) }
         }

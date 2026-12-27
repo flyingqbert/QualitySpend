@@ -32,7 +32,7 @@ class AccountsFixFromNotificationTest : VmTest() {
         family = backend.family,
         prefs = FakeHideBalances(false),
         groupsStore = MemoryAccountGroupsStore(),
-        retirement = backend.retirement,
+        retirement = backend.retirement, notificationSettings = backend.notificationSettings,
         savedStateHandle = handle,
     )
 

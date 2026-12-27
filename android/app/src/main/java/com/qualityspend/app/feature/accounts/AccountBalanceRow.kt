@@ -16,6 +16,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import com.qualityspend.app.ui.designsystem.components.rememberTalkBackFocus
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -67,8 +72,13 @@ internal fun AccountsInQualitySpendCard(
     onToggleGroup: (String) -> Unit = {},
     /** Which rows [onOpenAccount] opens (a family member: 529 rows only); the others get no chevron. */
     canOpen: (String) -> Boolean = { true },
+    /** A balance alert's account (one-shot): its row scrolls into view and takes TalkBack focus, then [onRevealed]. */
+    revealAccountId: String? = null,
+    onRevealed: () -> Unit = {},
 ) {
     val c = QsTheme.colors
+    val focus = rememberTalkBackFocus()
+    val reveal = remember { BringIntoViewRequester() }
     QsCard(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -78,7 +88,19 @@ internal fun AccountsInQualitySpendCard(
             val groups = state.accountGroups
             val row = @Composable { a: Hideable<AccountBalanceDisplay> ->
                 val id = a.value.id
-                AccountBalanceRow(a, onClick = onOpenAccount?.takeIf { canOpen(id) }?.let { open -> { open(id) } }, onTogglePeek = { onTogglePeek(id) })
+                val target = id == revealAccountId
+                AccountBalanceRow(
+                    a, onClick = onOpenAccount?.takeIf { canOpen(id) }?.let { open -> { open(id) } }, onTogglePeek = { onTogglePeek(id) },
+                    // The focus target goes before the row's own click and semantics.
+                    modifier = if (target) Modifier.bringIntoViewRequester(reveal).then(focus.target(id)) else Modifier,
+                )
+                if (target) {
+                    LaunchedEffect(id) {
+                        reveal.bringIntoView()
+                        focus.moveTo(id)
+                        onRevealed()
+                    }
+                }
             }
             if (groups != null) {
                 // Cards and loans, checking and savings, …: each heading opens or closes its rows in place. The rows keep
@@ -137,7 +159,7 @@ internal fun AccountBalanceRow(model: AccountBalanceDisplay, onClick: (() -> Uni
  * "Show balance" / "Hide balance" custom action, and the real sentence once (polite live region) on a peek.
  */
 @Composable
-internal fun AccountBalanceRow(item: Hideable<AccountBalanceDisplay>, onClick: (() -> Unit)?, onTogglePeek: () -> Unit) {
+internal fun AccountBalanceRow(item: Hideable<AccountBalanceDisplay>, onClick: (() -> Unit)?, onTogglePeek: () -> Unit, modifier: Modifier = Modifier) {
     val model = item.value
     val peeked = item.peekable && !item.hidden
     val peekActionLabel = stringResource(if (item.hidden) R.string.peek_show_balance else R.string.peek_hide_balance)
@@ -160,7 +182,7 @@ internal fun AccountBalanceRow(item: Hideable<AccountBalanceDisplay>, onClick: (
     val typeLine = if (model.notInOverview) stringResource(R.string.accounts_not_in_overview, model.typeLabel) else model.typeLabel
     val settingsLabel = stringResource(R.string.accounts_account_settings)
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = settingsLabel, onClick = onClick) else Modifier)
             .clearAndSetSemantics {

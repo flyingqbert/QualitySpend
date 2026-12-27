@@ -284,6 +284,9 @@ fun CatalogAmountRows() {
         NavigationRow("Xcel Energy", {}, subtitle = "Dec 16–19 · Monthly", amount = "about $84")
         QsDivider()
         NavigationRow("Little Sprouts Daycare", {}, subtitle = "Tomorrow · Weekly", amount = "$310.00")
+        QsDivider()
+        // stackTrailing: a long value goes under the subtitle at 1.5× (balance alert levels).
+        NavigationRow("Low balance alert", {}, subtitle = "When a sync brings it below $2,500.", trailing = "Below $2,500", stackTrailing = true)
     }
 }
 

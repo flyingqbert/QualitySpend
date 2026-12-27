@@ -47,7 +47,7 @@ class AccountsViewModelTest {
         family = backend.family,
         prefs = prefs,
         groupsStore = groups,
-        retirement = backend.retirement,
+        retirement = backend.retirement, notificationSettings = backend.notificationSettings,
     )
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -107,7 +107,7 @@ class AccountsViewModelTest {
         family = backend.family,
         prefs = prefs,
         groupsStore = groups,
-        retirement = backend.retirement,
+        retirement = backend.retirement, notificationSettings = backend.notificationSettings,
     )
 
     private fun webGroup(vm: AccountsViewModel) =

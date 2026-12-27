@@ -234,7 +234,7 @@ fun NavHostController.openNotification(route: NotificationRoute) {
             navigate(CategoryTransactionsRoute(route.categoryId, route.month))
         }
         is NotificationRoute.Budgets -> navigateToTabFresh(BudgetsRoute(view = BudgetsView.Spending.name, month = route.month))
-        is NotificationRoute.Accounts -> navigateToTabFresh(AccountsRoute(route.fixConnectionId))
+        is NotificationRoute.Accounts -> navigateToTabFresh(AccountsRoute(route.fixConnectionId, route.accountId))
         is NotificationRoute.Upcoming -> {
             // Overview is the start destination: popping to it keeps the one Overview entry; Upcoming is pushed fresh.
             navigateToTab(OverviewRoute, restore = false)

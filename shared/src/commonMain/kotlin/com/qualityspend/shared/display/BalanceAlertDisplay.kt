@@ -77,6 +77,12 @@ object BalanceAlertDisplay {
     /** Tapped a balance alert whose account is gone or hidden (Accounts opens without scrolling). */
     const val ACCOUNT_GONE = NotificationCopy.ACCOUNT_GONE
 
+    /** A level that didn't save (rolled back): "Couldn't save the alert. {AppError.message}". */
+    fun saveFailed(message: String): String = "$SAVE_FAILED. $message"
+
+    /** The note's Turn on that didn't save: "Couldn't turn on alerts. {AppError.message}". */
+    fun turnOnFailed(message: String): String = "$TURN_ON_FAILED. $message"
+
     /** "90%" / "Off". */
     fun percentText(percent: Int?): String = percent?.let { "$it%" } ?: OFF
 

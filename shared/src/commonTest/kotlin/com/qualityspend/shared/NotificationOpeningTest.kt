@@ -7,6 +7,8 @@ import com.qualityspend.shared.fake.FakeQualitySpendData
 import com.qualityspend.shared.fake.FakeUpcoming
 import com.qualityspend.shared.model.FamilyRole
 import com.qualityspend.shared.repo.FixConnectionOutcome
+import com.qualityspend.shared.repo.AccountOpenOutcome
+import com.qualityspend.shared.display.AccountGroup
 import com.qualityspend.shared.repo.NotificationOpening
 import com.qualityspend.shared.repo.SeriesOpenOutcome
 import kotlinx.coroutines.delay
@@ -28,6 +30,18 @@ class NotificationOpeningTest {
             NotificationOpening.fixConnection(FakeQualitySpendData.ITEM_BCU, conns, backend.session))
         assertEquals(FixConnectionOutcome.Ignore, NotificationOpening.fixConnection("gone", conns, backend.session))
         assertEquals(FixConnectionOutcome.Ignore, NotificationOpening.fixConnection(FakeQualitySpendData.ITEM_SAMPLE, null, backend.session))
+    }
+
+    @Test fun `balance alert - reveals a shown account in its group, says a gone or hidden one is gone`() = runTest {
+        backend.connectionsRepo.refresh()
+        assertEquals(AccountOpenOutcome.Reveal(FakeQualitySpendData.ACCOUNT_BCU, AccountGroup.CardsAndLoans.key),
+            NotificationOpening.account(FakeQualitySpendData.ACCOUNT_BCU, conns))
+        assertEquals(AccountOpenOutcome.Reveal(FakeQualitySpendData.ACCOUNT_SAMPLE, AccountGroup.CheckingAndSavings.key),
+            NotificationOpening.account(FakeQualitySpendData.ACCOUNT_SAMPLE, conns))
+        assertEquals(AccountOpenOutcome.Gone("That account isn't in QualitySpend anymore."), NotificationOpening.account("gone", conns))
+        val hidden = conns!!.map { c -> c.copy(accounts = c.accounts.map { if (it.id == FakeQualitySpendData.ACCOUNT_BCU) it.copy(shown = false) else it }) }
+        assertEquals(AccountOpenOutcome.Gone(), NotificationOpening.account(FakeQualitySpendData.ACCOUNT_BCU, hidden))
+        assertEquals(AccountOpenOutcome.Ignore, NotificationOpening.account(FakeQualitySpendData.ACCOUNT_BCU, null))
     }
 
     @Test fun `fix connection - a member never gets Link`() = runTest {

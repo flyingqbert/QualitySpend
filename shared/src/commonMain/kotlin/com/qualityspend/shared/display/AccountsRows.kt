@@ -218,6 +218,11 @@ data class AccountSettingsModel(
     val readOnly: Boolean = false,
     /** 529 accounts (`Account.group == Plans529`): the Projection section; null for every other account. */
     val plan529: Plan529SectionModel? = null,
+    /**
+     * The Near-limit / Low balance alert row, or a card's no-limit helper (balance-alerts plan §3.1): under the credit
+     * limit for cards, after the switches for checking and savings. Owner only (null for a member's read-only sheet).
+     */
+    val balanceAlert: BalanceAlertSheetItem? = null,
 ) {
     /** Save is offered only when the field differs from what's saved. */
     val limitChanged: Boolean get() = form.limitText.trim() != savedLimit.orEmpty()
@@ -257,6 +262,7 @@ fun accountSettingsModel(
             .let { h -> h.value?.let { Hideable(it, h.hidden, h.peekable) } },
         readOnly = !editable,
         plan529 = plan,
+        balanceAlert = if (editable) BalanceAlertDisplay.sheetItem(account) else null,
     )
 }
 

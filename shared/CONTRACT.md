@@ -886,7 +886,10 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   .fixConnection(itemId, connections, session)` → `FixConnectionOutcome.Launch(itemId)` / `AlreadyConnected(message)`
   ("BCU is connected again.") / `Ignore` (a member, or the item is gone); it waits up to `ME_WAIT_MS` for `me`.
   `NotificationOpening.series(upcomingRepo, id)` → `SeriesOpenOutcome.Open(id)` or `Gone(merchant)` (`.message`),
-  refetching once when the cached list lacks the series. The apps' ViewModels read the route argument once and call these.
+  refetching once when the cached list lacks the series. `NotificationOpening.account(accountId, connections)` (a
+  balance alert) → `AccountOpenOutcome.Reveal(accountId, groupKey)` (scroll to the row, opening its group first if
+  closed; owner and member alike, never a sheet) / `Gone(message)` (gone or hidden) / `Ignore` (accounts couldn't load).
+  The apps' ViewModels read the route argument once and call these.
 - `NotificationMutes`: the background mute/undo calls retry `retryable(error)` (offline, 5xx) for `RETRY_WINDOW_MS`
   (1 hour) after the tap, then show `AppError.message`; `alreadyEnded(error)` (`month_closed`) means nothing is left to do.
 - `NotificationCopy` additions (N3): `unmutingAll(count)`, `channelDescriptions` (Android channel descriptions),
@@ -953,7 +956,10 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   get a near-limit alert.") or null; `nearLimitList` / `lowBalanceList(account, settings?)` → `BalanceAlertList`
   (title, the account as subtitle, `backLabel` "Back to … ending in 4417 settings", `offNote` only once settings loaded
   and the viewer's switch is off, `PickerOption`s with the level as id (null = Off; a non-choice level saved elsewhere
-  is an extra checked row), `selectedIndex`, two `help` lines); `SAVE_FAILED`, `TURN_ON_FAILED`, `ACCOUNT_GONE`.
+  is an extra checked row), `selectedIndex`, two `help` lines); `SAVE_FAILED`, `TURN_ON_FAILED`, `ACCOUNT_GONE`;
+  snackbar text `saveFailed(AppError.message)` / `turnOnFailed(AppError.message)` ("Couldn't save the alert. …").
+  `AccountSettingsModel.balanceAlert` carries `sheetItem(account)` for the owner (null on a member's read-only sheet):
+  under the credit limit for cards, after the switches for checking and savings.
 - `NotificationCopy` additions: `accountName(institution, type, subtype, mask, name)` ("BCU card ending in 4417"),
   `nearLimit(name, percent, atLimit)`, `lowBalance(name, levelCents, isOwner)`. Inputs are a level and flags, never a
   balance (events.md §7: alert levels may appear, balances never; lock screens show neither name nor amount).
