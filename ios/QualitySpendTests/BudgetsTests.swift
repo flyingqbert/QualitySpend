@@ -83,6 +83,42 @@ final class BudgetsTests: XCTestCase {
         XCTAssertNil(m.state.selectedSegment)
     }
 
+    /// "Only categories with budgets": off by default; on swaps the bar to budgeted categories, clears the selected
+    /// piece and is remembered on this device.
+    func testOnlyBudgetedSwitchNarrowsTheBarAndIsRemembered() async throws {
+        let m = try await budgets()
+        let c = try XCTUnwrap(m.state.content)
+        XCTAssertFalse(m.state.budgetedOnly)
+        XCTAssertTrue(m.state.showsBudgetedSwitch)
+        XCTAssertEqual(m.state.barSegments.map(\.key), c.segments.map(\.key))
+        XCTAssertEqual(m.state.barSpentText, c.spentText)
+        m.selectSegment(try XCTUnwrap(c.segments.first?.key))
+        m.setBudgetedOnly(true)
+        XCTAssertTrue(m.state.barBudgetedOnly)
+        XCTAssertNil(m.state.selectedSegment, "toggling clears the selected piece")
+        XCTAssertEqual(m.state.barSegments.map(\.key), c.budgetedSegments.map(\.key))
+        XCTAssertEqual(m.state.barSpentText, c.budgetedSpentText)
+        XCTAssertTrue(BudgetsModel(app: app).state.budgetedOnly, "remembered on this device")
+        m.setBudgetedOnly(false)
+        XCTAssertFalse(BudgetsModel(app: app).state.budgetedOnly)
+        XCTAssertEqual(m.state.barSegments.map(\.key), c.segments.map(\.key))
+    }
+
+    /// A month without budgets hides the switch, and the bar is every category even with it on.
+    func testOnlyBudgetedSwitchHidesWithoutBudgets() {
+        let b = backend.data.budget
+        let lines = b.lines.map {
+            BudgetLine(categoryId: $0.categoryId, categoryName: $0.categoryName, budget: nil, carryIn: 0, spent: $0.spent, remaining: nil, rollover: false, colorSlot: $0.colorSlot, figures: nil)
+        }
+        let month = BudgetMonth(month: b.month, lines: lines, totalBudget: 0, totalSpent: b.totalSpent, uncategorized: b.uncategorized, figures: nil)
+        var local = BudgetsUiState()
+        local.budgetedOnly = true
+        let s = BudgetsUiState.map(source: Loadable(value: month, loading: false, error: nil), month: b.month, today: backend.data.today, uncategorizedCount: nil, local: local)
+        XCTAssertFalse(s.showsBudgetedSwitch)
+        XCTAssertFalse(s.barBudgetedOnly)
+        XCTAssertEqual(s.barSegments.map(\.key), s.content?.segments.map(\.key))
+    }
+
     func testTheViewIsRememberedOnThisDevice() async throws {
         let m = try await budgets()
         m.show(.bills)

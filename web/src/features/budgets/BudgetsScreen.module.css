@@ -73,12 +73,13 @@
 .piece[aria-pressed="true"]::before { box-shadow: inset 0 0 0 2px var(--ink); }
 .captionOn { color: var(--ink); }
 .barActions { display: flex; flex-wrap: wrap; gap: 0 var(--s-2); }
+/* "Only categories with budgets": a hairline above, as a row inside the card. */
+.barSwitch { border-top: 1px solid var(--hairline); padding-top: var(--s-1); }
+/* In place of the bar (and its caption) when the switch is on and nothing budgeted has spent anything. */
+.barEmpty { min-height: 2rem; display: flex; align-items: center; margin: 0; }
 .about { display: flex; flex-direction: column; gap: var(--s-3); padding-bottom: var(--s-2); }
 .about p { margin: 0; }
 
-.shareTable { width: 100%; border-collapse: collapse; font-size: var(--t-table); }
-.shareTable th, .shareTable td { padding: 0.5rem var(--s-2); border-top: 1px solid var(--hairline); text-align: start; font-weight: 400; }
-.shareTable thead th { border-top: 0; color: var(--muted); font-size: var(--t-caption); font-weight: 600; }
 .nameCell { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--s-1) var(--s-2); }
 
 /* ---- Uncategorized ---- */

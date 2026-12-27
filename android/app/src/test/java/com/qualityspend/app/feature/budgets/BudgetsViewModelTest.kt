@@ -43,6 +43,8 @@ class BudgetsViewModelTest : VmTest() {
             var view = BudgetsView.Spending
             override suspend fun view() = view
             override suspend fun setView(view: BudgetsView) { this.view = view }
+            override suspend fun budgetedOnly() = false
+            override suspend fun setBudgetedOnly(on: Boolean) {}
         }
         fun vm(link: BudgetsView? = null, month: String? = null) = BudgetsViewModel(
             backend.budgets, backend.overview, backend.connectionsRepo, backend.clock, backend.goals,
@@ -72,6 +74,25 @@ class BudgetsViewModelTest : VmTest() {
         val tab = vm(); collect(tab.state)
         assertEquals(BudgetsView.Bills, tab.state.value.view)
         assertEquals("November 2026", tab.state.value.monthTitle)
+    }
+
+    @Test fun `only categories with budgets switch is remembered and swaps the bar`() = runVm {
+        val memory = object : BudgetsViewMemory {
+            var on = false
+            override suspend fun view() = BudgetsView.Spending
+            override suspend fun setView(view: BudgetsView) {}
+            override suspend fun budgetedOnly() = on
+            override suspend fun setBudgetedOnly(on: Boolean) { this.on = on }
+        }
+        fun vm() = BudgetsViewModel(backend.budgets, backend.overview, backend.connectionsRepo, backend.clock, backend.goals, SavedStateHandle(), memory)
+        val first = vm(); collect(first.state)
+        assertFalse(first.state.value.budgetedOnly) // off by default
+        assertTrue(first.state.value.budgetedSegments.isNotEmpty())
+        first.onAction(BudgetsAction.SetBudgetedOnly(true))
+        assertTrue(first.state.value.budgetedOnly)
+        assertTrue(memory.on) // remembered
+        val again = vm(); collect(again.state)
+        assertTrue(again.state.value.budgetedOnly) // opens on next time
     }
 
     @Test fun `month switcher`() = runVm {

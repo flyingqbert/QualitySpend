@@ -15,7 +15,21 @@ export interface SpendLineLike {
   categoryName: string;
   spentCents: number;
   colorSlot: number | null;
+  budgetCents: number | null;
 }
+
+/** `BudgetLine.countsAsBudgeted`: a budget above $0, the Total budget card's rule and the budgeted-only bar's. */
+export const countsAsBudgeted = (l: { budgetCents: number | null }): boolean => l.budgetCents !== null && l.budgetCents > 0;
+
+/** `SpendingBarText`: the spending bar's "Only categories with budgets" switch copy (same words on every client). */
+export const SPENDING_BAR_TEXT = {
+  /** The switch's label, under the bar. Off (default) = every category. */
+  onlyBudgeted: "Only categories with budgets",
+  /** The headline's caption when the switch is on, in place of "spent in November 2026". */
+  spentInBudgeted: "spent in budgeted categories",
+  /** In place of the bar when the switch is on and no budgeted category has spent anything this month. */
+  budgetedEmpty: "Nothing spent in categories with budgets yet",
+} as const;
 
 /** `BudgetMonth.linesBySpent`: most spent first (the bar's order, and the rows under it); ties by name, case-blind. */
 export function linesBySpent<T extends SpendLineLike>(lines: readonly T[]): T[] {
@@ -36,16 +50,16 @@ export interface SpendSegment {
   spentCents: number;
   share: number;
   text: string;
-  /** The table alternative's cells: "Groceries" / "Other", "$742.18", "34%" (or "<1%"), and "3 categories" for Other. */
-  name: string;
-  amountText: string;
-  percentText: string;
-  countText: string | null;
 }
 
-/** `BudgetMonth.spendingSegments`: a piece per colored category that spent money, biggest first, then one gray "Other". */
-export function spendingSegments(lines: readonly SpendLineLike[]): SpendSegment[] {
-  const spending = linesBySpent(lines).filter((l) => l.spentCents > 0);
+/**
+ * `BudgetMonth.spendingSegments`: a piece per colored category that spent money, biggest first, then one gray "Other".
+ * [budgetedOnly] (the "Only categories with budgets" switch) keeps only [countsAsBudgeted] lines; shares and percents
+ * are then of that spending ("34% of budgeted spending").
+ */
+export function spendingSegments(lines: readonly SpendLineLike[], budgetedOnly = false): SpendSegment[] {
+  const spending = linesBySpent(lines).filter((l) => l.spentCents > 0 && (!budgetedOnly || countsAsBudgeted(l)));
+  const of = budgetedOnly ? "of budgeted spending" : "of spending";
   const total = spending.reduce((s, l) => s + l.spentCents, 0);
   if (total <= 0) return [];
   const pct = (cents: number) => {
@@ -59,11 +73,7 @@ export function spendingSegments(lines: readonly SpendLineLike[]): SpendSegment[
     colorSlot,
     spentCents: cents,
     share: cents / total,
-    text: `${name} · ${formatMoney(cents)} · ${pct(cents)} of spending${countText ? ` · ${countText}` : ""}`,
-    name,
-    amountText: formatMoney(cents),
-    percentText: pct(cents),
-    countText,
+    text: `${name} · ${formatMoney(cents)} · ${pct(cents)} ${of}${countText ? ` · ${countText}` : ""}`,
   });
   const pieces = colored.map((l) => piece(l.categoryId, l.colorSlot, l.categoryName, l.spentCents, null));
   if (rest.length === 0) return pieces;
@@ -74,9 +84,9 @@ export function spendingSegments(lines: readonly SpendLineLike[]): SpendSegment[
 /** Which bar piece a row belongs to: its category, or the gray "Other". */
 export const segmentKey = (l: { categoryId: string; colorSlot: number | null }): string => (l.colorSlot !== null ? l.categoryId : SPEND_OTHER);
 
-/** `BudgetMonth.categoriesSpentText`: the bar's whole, "$2,184.37" (whole dollars drop ".00"). */
-export function categoriesSpentText(lines: readonly { spentCents: number }[]): string {
-  return formatMoneyShort(lines.filter((l) => l.spentCents > 0).reduce((s, l) => s + l.spentCents, 0));
+/** `BudgetMonth.categoriesSpentText`: the bar's whole, "$2,184.37" (whole dollars drop ".00"); [budgetedOnly] as above. */
+export function categoriesSpentText(lines: readonly { spentCents: number; budgetCents: number | null }[], budgetedOnly = false): string {
+  return formatMoneyShort(lines.filter((l) => l.spentCents > 0 && (!budgetedOnly || countsAsBudgeted(l))).reduce((s, l) => s + l.spentCents, 0));
 }
 
 /** The wire `BudgetLineDto` fields the Total budget card's caption counts. */

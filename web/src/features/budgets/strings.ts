@@ -15,11 +15,6 @@ export const BUDGETS = {
   barFind: (segment: string) => `${segment}. Find in list`,
   previousPiece: "Previous category",
   nextPiece: "Next category",
-  showTable: "Show as table",
-  hideTable: "Hide table",
-  tableCategory: "Category",
-  tableSpent: "Spent",
-  tableShare: "Share of spending",
   colorsTitle: "About the colors",
   colorsBody:
     "Your 6 biggest categories over the last 12 months each get their own color, so a category keeps the same color in every month you look at.",

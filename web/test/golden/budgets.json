@@ -167,6 +167,51 @@
           "text": "Other · $97.48 · 4% of spending · 1 category"
         }
       ],
+      "budgetedSpentText": "$2,184.37",
+      "budgetedSegments": [
+        {
+          "key": "cat-groceries",
+          "colorSlot": 0,
+          "share": 0.3397684395313263,
+          "text": "Groceries · $742.18 · 34% of budgeted spending"
+        },
+        {
+          "key": "cat-dining",
+          "colorSlot": 1,
+          "share": 0.1782664954662323,
+          "text": "Dining out · $389.40 · 18% of budgeted spending"
+        },
+        {
+          "key": "cat-shopping",
+          "colorSlot": 2,
+          "share": 0.13236768543720245,
+          "text": "Shopping · $289.14 · 13% of budgeted spending"
+        },
+        {
+          "key": "cat-kids",
+          "colorSlot": 3,
+          "share": 0.13134221732616425,
+          "text": "Kids & school · $286.90 · 13% of budgeted spending"
+        },
+        {
+          "key": "cat-household",
+          "colorSlot": 4,
+          "share": 0.09661825001239777,
+          "text": "Household · $211.05 · 10% of budgeted spending"
+        },
+        {
+          "key": "cat-gas",
+          "colorSlot": 5,
+          "share": 0.07701076567173004,
+          "text": "Gas & transit · $168.22 · 8% of budgeted spending"
+        },
+        {
+          "key": "other",
+          "colorSlot": null,
+          "share": 0.0446261391043663,
+          "text": "Other · $97.48 · 4% of budgeted spending · 1 category"
+        }
+      ],
       "lines": [
         {
           "categoryId": "cat-groceries",
@@ -446,6 +491,51 @@
           "text": "Other · $363.18 · 16% of spending · 3 categories"
         }
       ],
+      "budgetedSpentText": "$2,184.47",
+      "budgetedSegments": [
+        {
+          "key": "cat-groceries",
+          "colorSlot": 0,
+          "share": 0.3397528827190399,
+          "text": "Groceries · $742.18 · 34% of budgeted spending"
+        },
+        {
+          "key": "cat-dining",
+          "colorSlot": 1,
+          "share": 0.17825834453105927,
+          "text": "Dining out · $389.40 · 18% of budgeted spending"
+        },
+        {
+          "key": "cat-shopping",
+          "colorSlot": 2,
+          "share": 0.13236162066459656,
+          "text": "Shopping · $289.14 · 13% of budgeted spending"
+        },
+        {
+          "key": "cat-kids",
+          "colorSlot": 3,
+          "share": 0.13133621215820312,
+          "text": "Kids & school · $286.90 · 13% of budgeted spending"
+        },
+        {
+          "key": "cat-household",
+          "colorSlot": 4,
+          "share": 0.0966138243675232,
+          "text": "Household · $211.05 · 10% of budgeted spending"
+        },
+        {
+          "key": "cat-pets",
+          "colorSlot": 5,
+          "share": 4.577769504976459E-5,
+          "text": "pets · $0.10 · <1% of budgeted spending"
+        },
+        {
+          "key": "other",
+          "colorSlot": null,
+          "share": 0.12163133174180984,
+          "text": "Other · $265.70 · 12% of budgeted spending · 2 categories"
+        }
+      ],
       "lines": [
         {
           "categoryId": "cat-groceries",
@@ -673,6 +763,8 @@
         "cat-shopping"
       ],
       "segments": [],
+      "budgetedSpentText": "$0",
+      "budgetedSegments": [],
       "lines": [
         {
           "categoryId": "cat-groceries",
@@ -913,6 +1005,51 @@
           "text": "Other · $97.48 · 3% of spending · 1 category"
         }
       ],
+      "budgetedSpentText": "$2,994.97",
+      "budgetedSegments": [
+        {
+          "key": "cat-dining",
+          "colorSlot": 1,
+          "share": 0.4006717801094055,
+          "text": "Dining out · $1,200.00 · 40% of budgeted spending"
+        },
+        {
+          "key": "cat-groceries",
+          "colorSlot": 0,
+          "share": 0.24780882894992828,
+          "text": "Groceries · $742.18 · 25% of budgeted spending"
+        },
+        {
+          "key": "cat-shopping",
+          "colorSlot": 2,
+          "share": 0.0965418666601181,
+          "text": "Shopping · $289.14 · 10% of budgeted spending"
+        },
+        {
+          "key": "cat-kids",
+          "colorSlot": 3,
+          "share": 0.0957939475774765,
+          "text": "Kids & school · $286.90 · 10% of budgeted spending"
+        },
+        {
+          "key": "cat-household",
+          "colorSlot": 4,
+          "share": 0.07046815007925034,
+          "text": "Household · $211.05 · 7% of budgeted spending"
+        },
+        {
+          "key": "cat-gas",
+          "colorSlot": 5,
+          "share": 0.05616750568151474,
+          "text": "Gas & transit · $168.22 · 6% of budgeted spending"
+        },
+        {
+          "key": "other",
+          "colorSlot": null,
+          "share": 0.032547906041145325,
+          "text": "Other · $97.48 · 3% of budgeted spending · 1 category"
+        }
+      ],
       "lines": [
         {
           "categoryId": "cat-groceries",
@@ -1115,6 +1252,15 @@
           "colorSlot": 0,
           "share": 1.0,
           "text": "Groceries · $742.18 · 100% of spending"
+        }
+      ],
+      "budgetedSpentText": "$742.18",
+      "budgetedSegments": [
+        {
+          "key": "cat-groceries",
+          "colorSlot": 0,
+          "share": 1.0,
+          "text": "Groceries · $742.18 · 100% of budgeted spending"
         }
       ],
       "lines": [
@@ -1338,6 +1484,15 @@
           "colorSlot": null,
           "share": 0.032586876302957535,
           "text": "Other · $25.00 · 3% of spending · 1 category"
+        }
+      ],
+      "budgetedSpentText": "$742.18",
+      "budgetedSegments": [
+        {
+          "key": "cat-groceries",
+          "colorSlot": 0,
+          "share": 1.0,
+          "text": "Groceries · $742.18 · 100% of budgeted spending"
         }
       ],
       "lines": [
@@ -1603,6 +1758,51 @@
           "text": "Other · $109.48 · 5% of spending · 2 categories"
         }
       ],
+      "budgetedSpentText": "$2,184.37",
+      "budgetedSegments": [
+        {
+          "key": "cat-groceries",
+          "colorSlot": 0,
+          "share": 0.3397684395313263,
+          "text": "Groceries · $742.18 · 34% of budgeted spending"
+        },
+        {
+          "key": "cat-dining",
+          "colorSlot": 1,
+          "share": 0.1782664954662323,
+          "text": "Dining out · $389.40 · 18% of budgeted spending"
+        },
+        {
+          "key": "cat-shopping",
+          "colorSlot": 2,
+          "share": 0.13236768543720245,
+          "text": "Shopping · $289.14 · 13% of budgeted spending"
+        },
+        {
+          "key": "cat-kids",
+          "colorSlot": 3,
+          "share": 0.13134221732616425,
+          "text": "Kids & school · $286.90 · 13% of budgeted spending"
+        },
+        {
+          "key": "cat-household",
+          "colorSlot": 4,
+          "share": 0.09661825001239777,
+          "text": "Household · $211.05 · 10% of budgeted spending"
+        },
+        {
+          "key": "cat-gas",
+          "colorSlot": 5,
+          "share": 0.07701076567173004,
+          "text": "Gas & transit · $168.22 · 8% of budgeted spending"
+        },
+        {
+          "key": "other",
+          "colorSlot": null,
+          "share": 0.0446261391043663,
+          "text": "Other · $97.48 · 4% of budgeted spending · 1 category"
+        }
+      ],
       "lines": [
         {
           "categoryId": "cat-groceries",
@@ -1842,6 +2042,8 @@
           "text": "Other · $97.48 · 4% of spending · 1 category"
         }
       ],
+      "budgetedSpentText": "$0",
+      "budgetedSegments": [],
       "lines": [
         {
           "categoryId": "cat-groceries",
@@ -2082,6 +2284,51 @@
           "text": "Other · $97.48 · 4% of spending · 1 category"
         }
       ],
+      "budgetedSpentText": "$2,184.37",
+      "budgetedSegments": [
+        {
+          "key": "cat-groceries",
+          "colorSlot": 0,
+          "share": 0.3397684395313263,
+          "text": "Groceries · $742.18 · 34% of budgeted spending"
+        },
+        {
+          "key": "cat-dining",
+          "colorSlot": 1,
+          "share": 0.1782664954662323,
+          "text": "Dining out · $389.40 · 18% of budgeted spending"
+        },
+        {
+          "key": "cat-shopping",
+          "colorSlot": 2,
+          "share": 0.13236768543720245,
+          "text": "Shopping · $289.14 · 13% of budgeted spending"
+        },
+        {
+          "key": "cat-kids",
+          "colorSlot": 3,
+          "share": 0.13134221732616425,
+          "text": "Kids & school · $286.90 · 13% of budgeted spending"
+        },
+        {
+          "key": "cat-household",
+          "colorSlot": 4,
+          "share": 0.09661825001239777,
+          "text": "Household · $211.05 · 10% of budgeted spending"
+        },
+        {
+          "key": "cat-gas",
+          "colorSlot": 5,
+          "share": 0.07701076567173004,
+          "text": "Gas & transit · $168.22 · 8% of budgeted spending"
+        },
+        {
+          "key": "other",
+          "colorSlot": null,
+          "share": 0.0446261391043663,
+          "text": "Other · $97.48 · 4% of budgeted spending · 1 category"
+        }
+      ],
       "lines": [
         {
           "categoryId": "cat-groceries",
@@ -2311,6 +2558,8 @@
           "text": "Other · $97.48 · 4% of spending · 1 category"
         }
       ],
+      "budgetedSpentText": "$0",
+      "budgetedSegments": [],
       "lines": [
         {
           "categoryId": "cat-groceries",
@@ -2321,6 +2570,242 @@
           "over": false,
           "percent": null,
           "accessibilityText": "Groceries, $742.18 spent, no budget"
+        },
+        {
+          "categoryId": "cat-dining",
+          "name": "Dining out",
+          "spentText": "$389.40",
+          "ofText": null,
+          "statusText": "No budget",
+          "over": false,
+          "percent": null,
+          "accessibilityText": "Dining out, $389.40 spent, no budget"
+        },
+        {
+          "categoryId": "cat-gas",
+          "name": "Gas & transit",
+          "spentText": "$168.22",
+          "ofText": null,
+          "statusText": "No budget",
+          "over": false,
+          "percent": null,
+          "accessibilityText": "Gas & transit, $168.22 spent, no budget"
+        },
+        {
+          "categoryId": "cat-household",
+          "name": "Household",
+          "spentText": "$211.05",
+          "ofText": null,
+          "statusText": "No budget",
+          "over": false,
+          "percent": null,
+          "accessibilityText": "Household, $211.05 spent, no budget"
+        },
+        {
+          "categoryId": "cat-kids",
+          "name": "Kids & school",
+          "spentText": "$286.90",
+          "ofText": null,
+          "statusText": "No budget",
+          "over": false,
+          "percent": null,
+          "accessibilityText": "Kids & school, $286.90 spent, no budget"
+        },
+        {
+          "categoryId": "cat-entertainment",
+          "name": "Entertainment",
+          "spentText": "$97.48",
+          "ofText": null,
+          "statusText": "No budget",
+          "over": false,
+          "percent": null,
+          "accessibilityText": "Entertainment, $97.48 spent, no budget"
+        },
+        {
+          "categoryId": "cat-shopping",
+          "name": "Shopping",
+          "spentText": "$289.14",
+          "ofText": null,
+          "statusText": "No budget",
+          "over": false,
+          "percent": null,
+          "accessibilityText": "Shopping, $289.14 spent, no budget"
+        }
+      ]
+    },
+    {
+      "name": "budgetedNone",
+      "today": "2026-11-28",
+      "budget": {
+        "month": "2026-11",
+        "lines": [
+          {
+            "categoryId": "cat-groceries",
+            "categoryName": "Groceries",
+            "budgetCents": 90000,
+            "carryInCents": 0,
+            "spentCents": 0,
+            "remainingCents": 90000,
+            "rollover": true,
+            "colorSlot": 0,
+            "status": "under",
+            "percent": 0
+          },
+          {
+            "categoryId": "cat-dining",
+            "categoryName": "Dining out",
+            "budgetCents": null,
+            "carryInCents": 0,
+            "spentCents": 38940,
+            "remainingCents": null,
+            "rollover": false,
+            "colorSlot": 1,
+            "status": "no_budget",
+            "percent": null
+          },
+          {
+            "categoryId": "cat-gas",
+            "categoryName": "Gas & transit",
+            "budgetCents": null,
+            "carryInCents": 0,
+            "spentCents": 16822,
+            "remainingCents": null,
+            "rollover": false,
+            "colorSlot": 5,
+            "status": "no_budget",
+            "percent": null
+          },
+          {
+            "categoryId": "cat-household",
+            "categoryName": "Household",
+            "budgetCents": null,
+            "carryInCents": 0,
+            "spentCents": 21105,
+            "remainingCents": null,
+            "rollover": false,
+            "colorSlot": 4,
+            "status": "no_budget",
+            "percent": null
+          },
+          {
+            "categoryId": "cat-kids",
+            "categoryName": "Kids & school",
+            "budgetCents": null,
+            "carryInCents": 0,
+            "spentCents": 28690,
+            "remainingCents": null,
+            "rollover": false,
+            "colorSlot": 3,
+            "status": "no_budget",
+            "percent": null
+          },
+          {
+            "categoryId": "cat-entertainment",
+            "categoryName": "Entertainment",
+            "budgetCents": null,
+            "carryInCents": 0,
+            "spentCents": 9748,
+            "remainingCents": null,
+            "rollover": false,
+            "colorSlot": null,
+            "status": "no_budget",
+            "percent": null
+          },
+          {
+            "categoryId": "cat-shopping",
+            "categoryName": "Shopping",
+            "budgetCents": null,
+            "carryInCents": 0,
+            "spentCents": 28914,
+            "remainingCents": null,
+            "rollover": false,
+            "colorSlot": 2,
+            "status": "no_budget",
+            "percent": null
+          }
+        ],
+        "totalBudgetCents": 90000,
+        "totalSpentCents": 221936,
+        "uncategorizedCents": 3499,
+        "spentInBudgetedCents": 0,
+        "leftCents": 90000,
+        "percent": 0,
+        "asOf": "2026-11-28",
+        "daysLeft": 2
+      },
+      "daysLeftText": "2 days left",
+      "totalBudget": {
+        "spentText": "$0.00",
+        "ofText": "of $900 · 0%",
+        "leftText": "$900.00 left",
+        "over": false,
+        "percent": 0,
+        "progress": 0.0,
+        "caption": "Only Groceries has a budget. Spending in categories without a budget isn't counted.",
+        "barLabel": "Total budget, November 2026",
+        "barState": "0% of budget used, $900.00 left",
+        "accessibilityText": "$0.00 of $900, 0%, $900.00 left. Only Groceries has a budget. Spending in categories without a budget isn't counted."
+      },
+      "spentText": "$1,442.19",
+      "linesBySpent": [
+        "cat-dining",
+        "cat-shopping",
+        "cat-kids",
+        "cat-household",
+        "cat-gas",
+        "cat-entertainment",
+        "cat-groceries"
+      ],
+      "segments": [
+        {
+          "key": "cat-dining",
+          "colorSlot": 1,
+          "share": 0.2700060307979584,
+          "text": "Dining out · $389.40 · 27% of spending"
+        },
+        {
+          "key": "cat-shopping",
+          "colorSlot": 2,
+          "share": 0.20048676431179047,
+          "text": "Shopping · $289.14 · 20% of spending"
+        },
+        {
+          "key": "cat-kids",
+          "colorSlot": 3,
+          "share": 0.19893357157707214,
+          "text": "Kids & school · $286.90 · 20% of spending"
+        },
+        {
+          "key": "cat-household",
+          "colorSlot": 4,
+          "share": 0.14633993804454803,
+          "text": "Household · $211.05 · 15% of spending"
+        },
+        {
+          "key": "cat-gas",
+          "colorSlot": 5,
+          "share": 0.1166420504450798,
+          "text": "Gas & transit · $168.22 · 12% of spending"
+        },
+        {
+          "key": "other",
+          "colorSlot": null,
+          "share": 0.06759165227413177,
+          "text": "Other · $97.48 · 7% of spending · 1 category"
+        }
+      ],
+      "budgetedSpentText": "$0",
+      "budgetedSegments": [],
+      "lines": [
+        {
+          "categoryId": "cat-groceries",
+          "name": "Groceries",
+          "spentText": "$0.00",
+          "ofText": "of $900",
+          "statusText": "$900.00 left",
+          "over": false,
+          "percent": 0,
+          "accessibilityText": "Groceries, $0.00 of $900, $900.00 left, 0% of budget"
         },
         {
           "categoryId": "cat-dining",
@@ -2551,6 +3036,51 @@
           "text": "Other · $97.48 · 4% of spending · 1 category"
         }
       ],
+      "budgetedSpentText": "$2,184.37",
+      "budgetedSegments": [
+        {
+          "key": "cat-groceries",
+          "colorSlot": 0,
+          "share": 0.3397684395313263,
+          "text": "Groceries · $742.18 · 34% of budgeted spending"
+        },
+        {
+          "key": "cat-dining",
+          "colorSlot": 1,
+          "share": 0.1782664954662323,
+          "text": "Dining out · $389.40 · 18% of budgeted spending"
+        },
+        {
+          "key": "cat-shopping",
+          "colorSlot": 2,
+          "share": 0.13236768543720245,
+          "text": "Shopping · $289.14 · 13% of budgeted spending"
+        },
+        {
+          "key": "cat-kids",
+          "colorSlot": 3,
+          "share": 0.13134221732616425,
+          "text": "Kids & school · $286.90 · 13% of budgeted spending"
+        },
+        {
+          "key": "cat-household",
+          "colorSlot": 4,
+          "share": 0.09661825001239777,
+          "text": "Household · $211.05 · 10% of budgeted spending"
+        },
+        {
+          "key": "cat-gas",
+          "colorSlot": 5,
+          "share": 0.07701076567173004,
+          "text": "Gas & transit · $168.22 · 8% of budgeted spending"
+        },
+        {
+          "key": "other",
+          "colorSlot": null,
+          "share": 0.0446261391043663,
+          "text": "Other · $97.48 · 4% of budgeted spending · 1 category"
+        }
+      ],
       "lines": [
         {
           "categoryId": "cat-groceries",
@@ -2625,6 +3155,11 @@
       ]
     }
   ],
+  "spendingBarText": {
+    "onlyBudgeted": "Only categories with budgets",
+    "spentInBudgeted": "spent in budgeted categories",
+    "budgetedEmpty": "Nothing spent in categories with budgets yet"
+  },
   "uncategorizedCaptions": [
     {
       "count": 0,

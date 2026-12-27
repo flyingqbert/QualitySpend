@@ -38,6 +38,10 @@ data class BudgetsContent(
     val segments: List<SpendSegmentModel>,
     /** "$2,184" spent in categories this month. */
     val spentText: String,
+    /** [segments] with only categories with a budget above $0 (the "Only categories with budgets" switch); empty when none spent. */
+    val budgetedSegments: List<SpendSegmentModel>,
+    /** [spentText] for [budgetedSegments]. */
+    val budgetedSpentText: String,
     /** The Total budget card above the spending bar; null when the month has no budgets (or all are $0). */
     val totalBudget: TotalBudgetModel?,
     /** The month switcher's subtitle: "2 days left", "Last day", or null for another month. */
@@ -128,6 +132,8 @@ fun BudgetMonth.budgetsContent(today: LocalDate, uncategorizedCount: Int?): Budg
         },
         segments = spendingSegments().map { SpendSegmentModel(it.key, it.colorSlot, it.share, it.text) },
         spentText = categoriesSpentText(),
+        budgetedSegments = spendingSegments(budgetedOnly = true).map { SpendSegmentModel(it.key, it.colorSlot, it.share, it.text) },
+        budgetedSpentText = categoriesSpentText(budgetedOnly = true),
         totalBudget = totalBudgetModel(today),
         daysLeftText = summary(today).daysLeftText,
     )

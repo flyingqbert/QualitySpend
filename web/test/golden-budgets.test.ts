@@ -8,6 +8,7 @@ import {
   budgetSummary,
   categoriesSpentText,
   linesBySpent,
+  SPENDING_BAR_TEXT,
   spendingSegments,
   totalBudget,
   typedBudgetTotals,
@@ -35,6 +36,12 @@ describe.each(golden.months)("$name", (m) => {
     expect(segs.map((s) => [s.key, s.colorSlot, s.text])).toEqual(m.segments.map((s) => [s.key, s.colorSlot, s.text]));
     segs.forEach((s, i) => expect(s.share).toBeCloseTo(m.segments[i]!.share, 6));
   });
+  it("budgeted-only bar total", () => expect(categoriesSpentText(m.budget.lines, true)).toBe(m.budgetedSpentText));
+  it("budgeted-only bar pieces", () => {
+    const segs = spendingSegments(m.budget.lines, true);
+    expect(segs.map((s) => [s.key, s.colorSlot, s.text])).toEqual(m.budgetedSegments.map((s) => [s.key, s.colorSlot, s.text]));
+    segs.forEach((s, i) => expect(s.share).toBeCloseTo(m.budgetedSegments[i]!.share, 6));
+  });
   it.each(m.lines)("row $name", (l) => {
     const d = budgetLineDisplay(m.budget.lines.find((x) => x.categoryId === l.categoryId)!);
     expect(d).toEqual({
@@ -51,6 +58,10 @@ describe.each(golden.months)("$name", (m) => {
 
 describe("November 2026", () => {
   it("the fixture is what the server sends (with its figures)", () => expect(budget).toEqual(golden.months[0]!.budget));
+});
+
+describe("Spending bar switch copy", () => {
+  it("is SpendingBarText's", () => expect(SPENDING_BAR_TEXT).toEqual(golden.spendingBarText));
 });
 
 describe("Uncategorized caption", () => {

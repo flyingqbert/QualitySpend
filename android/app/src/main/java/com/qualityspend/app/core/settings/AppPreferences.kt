@@ -42,6 +42,7 @@ private val Context.qsDataStore: DataStore<Preferences> by preferencesDataStore(
  * - **Server URL override** (dev sign-in builds only): replaces `BuildConfig.API_BASE_URL` (e.g. a LAN machine).
  * - **Pending email**: the address an email sign-in link was sent to, needed to finish the sign-in.
  * - **Budgets view**: Spending, Saving or Bills, whichever was shown last.
+ * - **Budgeted only**: Budgets' spending bar shows only categories with budgets (default off).
  * - **Hide balances**: mask bank balances and retirement amounts on this device ([HiddenAmounts]).
  * - **Collapsed account groups**: the "Accounts in QualitySpend" groups closed on this device ([AccountGroupsStore]).
  * - **Banks summary open**: the connected banks summary expanded on Overview / Accounts ([BanksExpandedStore], shared contract).
@@ -87,6 +88,9 @@ class AppPreferences(private val store: DataStore<Preferences>) :
             ?: if (prefs[BUDGETS_SAVING] == true) BudgetsView.Saving else BudgetsView.Spending
     }
     override suspend fun setView(view: BudgetsView) { store.edit { it[BUDGETS_VIEW] = view.name } }
+
+    override suspend fun budgetedOnly(): Boolean = store.data.first()[BUDGETED_ONLY] == true
+    override suspend fun setBudgetedOnly(on: Boolean) { store.edit { if (on) it[BUDGETED_ONLY] = true else it.remove(BUDGETED_ONLY) } }
 
     /** Null until DataStore has been read (callers treat that as hidden), then the setting (default off). */
     override val hideBalances: Flow<Boolean?> =
@@ -155,6 +159,7 @@ class AppPreferences(private val store: DataStore<Preferences>) :
         val COLLAPSED_GROUPS = stringSetPreferencesKey(AccountsDisplay.COLLAPSED_GROUPS_PREF_KEY)
         val BUDGETS_SAVING = booleanPreferencesKey("budgets_shows_saving")
         val BUDGETS_VIEW = stringPreferencesKey("budgets_view")
+        val BUDGETED_ONLY = booleanPreferencesKey("budgets_bar_budgeted_only")
         val DEVICE_ID = stringPreferencesKey("device_id")
         val DEV_USER = stringPreferencesKey("dev_user")
         val BASE_URL = stringPreferencesKey("base_url_override")

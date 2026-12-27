@@ -53,6 +53,21 @@ class BudgetsSnapshotTest {
         for (look in Look.entries) paparazzi.snap("budgets_one_budget_long_name", look) { BudgetsScreen(state(month), {}, {}, {}, {}) }
     }
 
+    /** "Only categories with budgets" on: the bar, headline and caption count budgeted categories only. */
+    @Test fun budgetsBudgetedOnly() {
+        for (look in Look.entries) paparazzi.snap("budgets_budgeted_only", look) {
+            BudgetsScreen(previewBudgetsState().copy(budgetedOnly = true), {}, {}, {}, {})
+        }
+    }
+
+    /** Switch on with nothing spent in budgeted categories: a muted line in place of the bar; the switch stays. */
+    @Test fun budgetsBudgetedOnlyEmpty() {
+        // Groceries has no budget but spent; every budgeted category is at $0.
+        val month = edited { if (it.categoryId == CAT_GROCERIES) it.copy(budget = null, remaining = null) else it.spend(0) }
+            .let { m -> m.copy(totalBudget = Money(m.lines.sumOf { it.budget?.cents ?: 0 })) }
+        for (look in Look.entries) paparazzi.snap("budgets_budgeted_only_empty", look) { BudgetsScreen(state(month).copy(budgetedOnly = true), {}, {}, {}, {}) }
+    }
+
     private val data = FakeQualitySpendData()
     private fun edited(f: (BudgetLine) -> BudgetLine): BudgetMonth {
         val lines = data.budget.lines.map(f)

@@ -68,6 +68,14 @@ class AppPreferencesTest {
         assertEquals(emptySet(), withPrefs { it.pending("matt").first() })
     }
 
+    @Test fun `budgeted-only spending bar is off by default and persists`() {
+        assertEquals(false, withPrefs { it.budgetedOnly() })
+        withPrefs { it.setBudgetedOnly(true) }
+        assertEquals(true, withPrefs { it.budgetedOnly() })
+        withPrefs { it.setBudgetedOnly(false) }
+        assertEquals(false, withPrefs { it.budgetedOnly() })
+    }
+
     @Test fun `developer options stay on until switched off`() {
         assertEquals(false, withPrefs { it.devOptionsOn.first() })
         withPrefs { it.setDevOptionsOn(true) }

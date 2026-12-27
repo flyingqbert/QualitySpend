@@ -178,8 +178,9 @@ fun BudgetsScreen(
                     return@Column
                 }
                 MonthSwitcher(state, onAction)
-                // The piece of the spending bar that's selected (its category id, or "other"); cleared on a new month.
-                var selected by rememberSaveable(state.month?.toString()) { mutableStateOf<String?>(null) }
+                // The piece of the spending bar that's selected (its category id, or "other"); cleared on a new month
+                // and when "Only categories with budgets" flips.
+                var selected by rememberSaveable(state.month?.toString(), state.budgetedOnly) { mutableStateOf<String?>(null) }
                 var colorsInfo by rememberSaveable { mutableStateOf(false) }
                 if (colorsInfo) ColorsInfoSheet(onDismiss = { colorsInfo = false })
                 val finders = remember(state.lines.map { it.categoryId }) { state.lines.associate { it.categoryId to BringIntoViewRequester() } }
@@ -200,6 +201,7 @@ fun BudgetsScreen(
                                     first?.let { id -> scope.launch { finders[id]?.bringIntoView() } }
                                 },
                                 onColorsInfo = { colorsInfo = true },
+                                onBudgetedOnly = { onAction(BudgetsAction.SetBudgetedOnly(it)) },
                             )
                         }
                         state.uncategorizedAmount?.let { UncategorizedCard(it, state.uncategorizedCaption, onReviewUncategorized) }

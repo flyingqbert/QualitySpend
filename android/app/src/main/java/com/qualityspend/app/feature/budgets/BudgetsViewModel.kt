@@ -61,6 +61,12 @@ data class BudgetsUiState(
     val segments: List<SpendSegmentModel> = emptyList(),
     /** "$2,184" spent in categories this month. */
     val spentText: String = "",
+    /** [segments] with only categories with a budget above $0; empty when none of them spent. */
+    val budgetedSegments: List<SpendSegmentModel> = emptyList(),
+    /** [spentText] for [budgetedSegments]. */
+    val budgetedSpentText: String = "",
+    /** The spending bar's "Only categories with budgets" switch (per device; off = every category). */
+    val budgetedOnly: Boolean = false,
     val loading: Boolean = false,
     val error: String? = null,
     val staleError: String? = null,
@@ -78,6 +84,8 @@ sealed interface BudgetsAction {
     data object MessageShown : BudgetsAction
     /** The Spending / Saving / Bills switch. */
     data class ShowView(val view: BudgetsView) : BudgetsAction
+    /** The spending bar's "Only categories with budgets" switch. */
+    data class SetBudgetedOnly(val on: Boolean) : BudgetsAction
 }
 
 /** Pure mapper (m-budgets). */
@@ -112,6 +120,8 @@ fun budgetsUiState(
         lines = c.lines,
         segments = c.segments,
         spentText = c.spentText,
+        budgetedSegments = c.budgetedSegments,
+        budgetedSpentText = c.budgetedSpentText,
     )
 }
 
@@ -146,6 +156,7 @@ class BudgetsViewModel(
         // A link to one side wins; otherwise open on the side shown last.
         if (linkedView != null) viewModelScope.launch { viewMemory.setView(linkedView) }
         else viewModelScope.launch { val v = viewMemory.view(); local.update { it.copy(view = v) } }
+        viewModelScope.launch { val on = viewMemory.budgetedOnly(); local.update { it.copy(budgetedOnly = on) } }
     }
 
     private fun refresh() {
@@ -174,6 +185,10 @@ class BudgetsViewModel(
                 local.update { it.copy(view = action.view) }
                 viewModelScope.launch { viewMemory.setView(action.view) }
             }
+            is BudgetsAction.SetBudgetedOnly -> {
+                local.update { it.copy(budgetedOnly = action.on) }
+                viewModelScope.launch { viewMemory.setBudgetedOnly(action.on) }
+            }
         }
     }
 
@@ -184,14 +199,19 @@ class BudgetsViewModel(
 /** The sides of Budgets, in switch order. */
 enum class BudgetsView { Spending, Saving, Bills }
 
-/** Remembers the Budgets side between launches; [AppPreferences] in the app. */
+/** Remembers the Budgets side and the spending bar's "Only categories with budgets" switch between launches; [AppPreferences] in the app. */
 interface BudgetsViewMemory {
     suspend fun view(): BudgetsView
     suspend fun setView(view: BudgetsView)
+    /** Default off (every category in the bar). */
+    suspend fun budgetedOnly(): Boolean
+    suspend fun setBudgetedOnly(on: Boolean)
 
     /** Nothing remembered (previews, tests). */
     object None : BudgetsViewMemory {
         override suspend fun view() = BudgetsView.Spending
         override suspend fun setView(view: BudgetsView) {}
+        override suspend fun budgetedOnly() = false
+        override suspend fun setBudgetedOnly(on: Boolean) {}
     }
 }

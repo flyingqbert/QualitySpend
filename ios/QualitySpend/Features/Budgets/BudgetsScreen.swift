@@ -81,6 +81,7 @@ struct BudgetsActions {
     var prevMonth: () -> Void = {}
     var nextMonth: () -> Void = {}
     var selectSegment: (String?) -> Void = { _ in }
+    var setBudgetedOnly: (Bool) -> Void = { _ in }
     var openColorsInfo: () -> Void = {}
     var reviewUncategorized: () -> Void = {}
     var openCategory: (String) -> Void = { _ in }
@@ -96,6 +97,7 @@ struct BudgetsActions {
         prevMonth = m.prevMonth
         nextMonth = m.nextMonth
         selectSegment = m.selectSegment
+        setBudgetedOnly = m.setBudgetedOnly
         openColorsInfo = m.openColorsInfo
         reviewUncategorized = m.reviewUncategorized
         openCategory = { open(.category(id: $0, month: m.month)) }
@@ -158,7 +160,10 @@ struct BudgetsContentView: View {
             if let total = c.totalBudget { TotalBudgetCard(model: total) }
             if !c.segments.isEmpty {
                 SpendingBarCard(
-                    content: c, monthTitle: state.monthTitle, selected: state.selectedSegment,
+                    segments: state.barSegments, spentText: state.barSpentText,
+                    caption: state.barBudgetedOnly ? SpendingBarText.shared.SPENT_IN_BUDGETED : "spent in \(state.monthTitle)",
+                    budgetedOnly: state.showsBudgetedSwitch ? Binding(get: { state.budgetedOnly }, set: actions.setBudgetedOnly) : nil,
+                    selected: state.selectedSegment,
                     onSelect: { key in
                         let picking = state.selectedSegment != key
                         actions.selectSegment(key)
@@ -209,10 +214,15 @@ struct MonthSwitcher: View {
     }
 }
 
-/// The month's spending as one bar, most spent first; tapping a piece finds its category below.
+/// The month's spending as one bar, most spent first; tapping a piece finds its category below. With budgets, a switch
+/// under it narrows the bar to categories with budgets (shared `SpendingBarText`).
 struct SpendingBarCard: View {
-    let content: BudgetsContent
-    let monthTitle: String
+    let segments: [SpendSegmentModel]
+    let spentText: String
+    /// "spent in November 2026", or "spent in budgeted categories" with the switch on.
+    let caption: String
+    /// "Only categories with budgets"; nil hides the switch (a month without budgets).
+    let budgetedOnly: Binding<Bool>?
     let selected: String?
     let onSelect: (String) -> Void
     let onColorsInfo: () -> Void
@@ -221,8 +231,8 @@ struct SpendingBarCard: View {
         QsCard(spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: QsSpacing.s) {
                 ChipFlow(spacing: QsSpacing.s) {
-                    Text(content.spentText).qsStyle(QsType.monthTitle).foregroundStyle(QsColors.ink).monospacedDigit()
-                    Text("spent in \(monthTitle)").qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
+                    Text(spentText).qsStyle(QsType.monthTitle).foregroundStyle(QsColors.ink).monospacedDigit()
+                    Text(caption).qsStyle(QsType.caption).foregroundStyle(QsColors.muted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
@@ -230,39 +240,54 @@ struct SpendingBarCard: View {
                 QsIconButton(icon: .info, accessibilityLabel: "About the colors", tint: QsColors.muted.opacity(0.7), action: onColorsInfo)
                     .padding(-12)
             }
-            GeometryReader { geo in
-                let gaps = CGFloat(max(content.segments.count - 1, 0)) * 2
-                HStack(spacing: 2) {
-                    ForEach(Array(content.segments.enumerated()), id: \.element.key) { i, seg in
-                        let on = selected == nil || selected == seg.key
-                        Button { onSelect(seg.key) } label: {
-                            UnevenRoundedRectangle(
-                                topLeadingRadius: i == 0 ? 6 : 0, bottomLeadingRadius: i == 0 ? 6 : 0,
-                                bottomTrailingRadius: i == content.segments.count - 1 ? 6 : 0, topTrailingRadius: i == content.segments.count - 1 ? 6 : 0
-                            )
-                            .fill(QsColors.category(seg.colorSlot?.intValue))
-                            .opacity(on ? 1 : 0.3)
-                            .frame(height: 28)
-                            .frame(maxHeight: .infinity)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .frame(width: max((geo.size.width - gaps) * CGFloat(seg.weight), 2))
-                        .accessibilityLabel(seg.text)
-                        .accessibilityHint("Find in list")
-                        .accessibilityAddTraits(selected == seg.key ? .isSelected : [])
-                    }
-                }
-                .animation(.spring(duration: 0.35), value: content.segments.map(\.weight))
+            if segments.isEmpty {
+                // The switch is on and no budgeted category has spent anything: a line where the bar and its hint were.
+                Text(SpendingBarText.shared.BUDGETED_EMPTY)
+                    .qsStyle(QsType.body)
+                    .foregroundStyle(QsColors.muted)
+                    .frame(maxWidth: .infinity, minHeight: QsSpacing.touchTarget, alignment: .leading)
+            } else {
+                bar
             }
-            .frame(height: QsSpacing.touchTarget)
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel("Spending by category")
-            Text(content.segments.first { $0.key == selected }?.text ?? "Tap a color to find its category")
-                .qsStyle(QsType.caption)
-                .foregroundStyle(selected != nil ? QsColors.ink : QsColors.muted)
-                .monospacedDigit()
+            if let budgetedOnly {
+                QsLabeledSwitch(label: SpendingBarText.shared.ONLY_BUDGETED, isOn: budgetedOnly)
+            }
         }
+    }
+
+    @ViewBuilder private var bar: some View {
+        GeometryReader { geo in
+            let gaps = CGFloat(max(segments.count - 1, 0)) * 2
+            HStack(spacing: 2) {
+                ForEach(Array(segments.enumerated()), id: \.element.key) { i, seg in
+                    let on = selected == nil || selected == seg.key
+                    Button { onSelect(seg.key) } label: {
+                        UnevenRoundedRectangle(
+                            topLeadingRadius: i == 0 ? 6 : 0, bottomLeadingRadius: i == 0 ? 6 : 0,
+                            bottomTrailingRadius: i == segments.count - 1 ? 6 : 0, topTrailingRadius: i == segments.count - 1 ? 6 : 0
+                        )
+                        .fill(QsColors.category(seg.colorSlot?.intValue))
+                        .opacity(on ? 1 : 0.3)
+                        .frame(height: 28)
+                        .frame(maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .frame(width: max((geo.size.width - gaps) * CGFloat(seg.weight), 2))
+                    .accessibilityLabel(seg.text)
+                    .accessibilityHint("Find in list")
+                    .accessibilityAddTraits(selected == seg.key ? .isSelected : [])
+                }
+            }
+            .animation(.spring(duration: 0.35), value: segments.map(\.weight))
+        }
+        .frame(height: QsSpacing.touchTarget)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Spending by category")
+        Text(segments.first { $0.key == selected }?.text ?? "Tap a color to find its category")
+            .qsStyle(QsType.caption)
+            .foregroundStyle(selected != nil ? QsColors.ink : QsColors.muted)
+            .monospacedDigit()
     }
 }
 

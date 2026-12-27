@@ -92,6 +92,7 @@ const deferred = () => {
 };
 
 beforeEach(() => {
+  localStorage.clear();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-28T15:00:00"));
 });
@@ -128,7 +129,7 @@ describe("Budgets › Spending, November 2026", () => {
     expect(links[1]).toHaveAttribute("href", "/budgets/category/?month=2026-11&category=cat-dining");
   });
 
-  it("a bar piece finds its rows (the rest fade) and the table alternative lists every piece", async () => {
+  it("a bar piece finds its rows (the rest fade); there's no table alternative (the rows are the table)", async () => {
     setup(<BudgetsScreen />);
     const user = userEvent.setup();
     const piece = await screen.findByRole("button", { name: `${NOV.segments[1]!.text}. Find in list` });
@@ -141,10 +142,8 @@ describe("Budgets › Spending, November 2026", () => {
     await user.click(piece);
     expect(row("Groceries").className).not.toMatch(/faded/);
 
-    await user.click(screen.getByRole("button", { name: "Show as table" }));
-    const shares = screen.getByRole("table", { name: "Spending by category, November 2026" });
-    const cells = within(shares).getAllByRole("row").slice(1).map((r) => r.textContent);
-    expect(cells).toEqual(NOV.segments.map((s) => s.text.replace(/ · /g, "|").split("|")).map(([name, amount, pct, count]) => `${name}${count ? ` · ${count}` : ""}${amount}${pct!.replace(" of spending", "")}`));
+    expect(screen.queryByRole("button", { name: "Show as table" })).toBeNull();
+    expect(screen.queryByRole("table", { name: "Spending by category, November 2026" })).toBeNull();
   });
 
   it("a month with nothing budgeted says so and offers Edit budgets", async () => {
@@ -156,6 +155,70 @@ describe("Budgets › Spending, November 2026", () => {
   it("a failed load shows the read message with Try again", async () => {
     setup(<BudgetsScreen />, { script: (m, p) => (m === "GET" && p === "/v1/budgets/2026-11" ? { status: 500, body: { code: "internal", message: "Boom", field: null } } : undefined) });
     expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+});
+
+describe("Only categories with budgets", () => {
+  const month = (name: string) => golden.months.find((m) => m.name === name)!;
+  const serve = (name: string): Script => (method, path) => (method === "GET" && path === "/v1/budgets/2026-11" ? { status: 200, body: month(name).budget } : undefined);
+  const pieces = () => within(screen.getByRole("group", { name: "Spending by category" })).getAllByRole("button").map((b) => b.getAttribute("aria-label"));
+
+  it.each([true, false])("off by default; on shows the budgeted pieces, headline and caption, and is remembered (wide %s)", async (wide) => {
+    const m = month("shapes");
+    setup(<BudgetsScreen />, { script: serve("shapes"), wide });
+    const user = userEvent.setup();
+    const card = await screen.findByRole("region", { name: "Spending by category" });
+    const toggle = within(card).getByRole("switch", { name: golden.spendingBarText.onlyBudgeted });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    expect(within(card).getByText(m.spentText)).toBeInTheDocument();
+    expect(within(card).getByText("spent in November 2026")).toBeInTheDocument();
+    expect(pieces()).toEqual(m.segments.map((s) => `${s.text}. Find in list`));
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    expect(within(card).getByText(m.budgetedSpentText)).toBeInTheDocument();
+    expect(within(card).getByText(golden.spendingBarText.spentInBudgeted)).toBeInTheDocument();
+    expect(pieces()).toEqual(m.budgetedSegments.map((s) => `${s.text}. Find in list`));
+    expect(localStorage.getItem("spending_bar_budgeted_only")).toBe('["on"]');
+
+    await user.click(toggle);
+    expect(pieces()).toEqual(m.segments.map((s) => `${s.text}. Find in list`));
+    expect(localStorage.getItem("spending_bar_budgeted_only")).toBe("[]");
+  });
+
+  it("toggling clears the selected piece; with it on, a no-budget row never matches Other", async () => {
+    setup(<BudgetsScreen />, { script: serve("shapes") });
+    const user = userEvent.setup();
+    const m = month("shapes");
+    const piece = await screen.findByRole("button", { name: `${m.segments[0]!.text}. Find in list` });
+    await user.click(piece);
+    expect(piece).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("switch", { name: golden.spendingBarText.onlyBudgeted }));
+    expect(screen.queryAllByRole("button", { pressed: true })).toHaveLength(0);
+    const other = m.budgetedSegments.find((s) => s.key === "other")!;
+    await user.click(screen.getByRole("button", { name: `${other.text}. Find in list` }));
+    const table = screen.getByRole("table", { name: "Category budgets, November 2026" });
+    const row = (name: string) => within(table).getByRole("button", { name: `${name}: budget and transactions` }).closest("tr")!;
+    expect(row("Gifts").className).toMatch(/faded/);
+    expect(row("Gas & transit").className).not.toMatch(/faded/);
+  });
+
+  it("nothing budgeted spent: the empty line in place of the bar, the switch stays", async () => {
+    localStorage.setItem("spending_bar_budgeted_only", '["on"]');
+    setup(<BudgetsScreen />, { script: serve("budgetedNone") });
+    const card = await screen.findByRole("region", { name: "Spending by category" });
+    expect(within(card).getByText(golden.spendingBarText.budgetedEmpty)).toBeInTheDocument();
+    expect(within(card).queryByRole("group", { name: "Spending by category" })).toBeNull();
+    expect(within(card).getByText(month("budgetedNone").budgetedSpentText)).toBeInTheDocument();
+    expect(within(card).getByRole("switch", { name: golden.spendingBarText.onlyBudgeted })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it.each(["noBudgets", "allZero"])("%s: no switch, and the bar shows every category even if it was left on", async (name) => {
+    localStorage.setItem("spending_bar_budgeted_only", '["on"]');
+    setup(<BudgetsScreen />, { script: serve(name) });
+    const card = await screen.findByRole("region", { name: "Spending by category" });
+    expect(within(card).queryByRole("switch")).toBeNull();
+    expect(pieces()).toEqual(month(name).segments.map((s) => `${s.text}. Find in list`));
   });
 });
 

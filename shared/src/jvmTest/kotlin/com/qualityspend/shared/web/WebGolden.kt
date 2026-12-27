@@ -89,6 +89,7 @@ import com.qualityspend.shared.display.overBudgetNote
 import com.qualityspend.shared.display.TypedBudget
 import com.qualityspend.shared.display.categoriesSpentText
 import com.qualityspend.shared.display.linesBySpent
+import com.qualityspend.shared.display.SpendingBarText
 import com.qualityspend.shared.display.spendingSegments
 import com.qualityspend.shared.display.typedBudgetTotals
 import com.qualityspend.shared.display.uncategorizedCaption
@@ -775,13 +776,18 @@ object WebGolden {
             }
         })
         val noBudgets = summed(nov.lines.map { it.copy(budget = null, remaining = null, rollover = false) })
+        // Budgets, but nothing spent in them: the "Only categories with budgets" switch's empty line.
+        val budgetedNone = summed(nov.lines.map {
+            if (it.categoryId == FakeQualitySpendData.CAT_GROCERIES) it.copy(spent = Money.ZERO, remaining = it.budget, carryIn = Money.ZERO)
+            else it.copy(budget = null, remaining = null, rollover = false)
+        })
         val pastToday = LocalDate(2026, 12, 1)
         put("months", buildJsonArray {
             listOf(
                 Triple("november", nov, today), Triple("shapes", shapes, today), Triple("empty", empty, today),
                 Triple("over", over, today), Triple("single", single, today), Triple("singleSuffix", singleSuffix, today),
                 Triple("zeroBudget", zeroBudget, today), Triple("allZero", allZero, today), Triple("rollover", rollover, today),
-                Triple("noBudgets", noBudgets, today), Triple("pastMonth", nov, pastToday),
+                Triple("noBudgets", noBudgets, today), Triple("budgetedNone", budgetedNone, today), Triple("pastMonth", nov, pastToday),
             ).forEach { (name, b, today) ->
                 val dto = b.toWire().withFigures(today)
                 val m = dto.toDomain()
@@ -808,6 +814,16 @@ object WebGolden {
                             })
                         }
                     })
+                    // The "Only categories with budgets" switch: pieces of budgeted spending only (budget above $0).
+                    put("budgetedSpentText", m.categoriesSpentText(budgetedOnly = true))
+                    put("budgetedSegments", buildJsonArray {
+                        m.spendingSegments(budgetedOnly = true).forEach { seg ->
+                            add(buildJsonObject {
+                                put("key", seg.key); put("colorSlot", seg.colorSlot?.let(::JsonPrimitive) ?: JsonNull)
+                                put("share", seg.share.toDouble()); put("text", seg.text)
+                            })
+                        }
+                    })
                     put("lines", buildJsonArray {
                         m.lines.forEach { l ->
                             val d = l.display()
@@ -820,6 +836,11 @@ object WebGolden {
                     })
                 })
             }
+        })
+        put("spendingBarText", buildJsonObject {
+            put("onlyBudgeted", SpendingBarText.ONLY_BUDGETED)
+            put("spentInBudgeted", SpendingBarText.SPENT_IN_BUDGETED)
+            put("budgetedEmpty", SpendingBarText.BUDGETED_EMPTY)
         })
         put("uncategorizedCaptions", buildJsonArray {
             listOf(0, 1, 2).forEach { n -> add(buildJsonObject { put("count", n); put("text", uncategorizedCaption(n)) }) }

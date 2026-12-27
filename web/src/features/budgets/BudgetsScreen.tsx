@@ -13,6 +13,7 @@ import {
   budgetSummary,
   categoriesSpentText,
   categoryRowPart,
+  countsAsBudgeted,
   formatMoney,
   formatMoneyShort,
   linesBySpent,
@@ -59,6 +60,7 @@ import { lookups } from "../transactions/rowModel";
 import { Bills } from "./Bills";
 import { categoryFilter, categoryMonthHref } from "./categoryMonth";
 import { SpendingBar } from "./SpendingBar";
+import { setBudgetedOnly, useBudgetedOnly } from "./spendingBarPref";
 import { TotalBudgetCard } from "./TotalBudgetCard";
 import { BUDGETS } from "./strings";
 import styles from "./BudgetsScreen.module.css";
@@ -175,6 +177,7 @@ function Spending({ month, selectedCategory, onSelectCategory }: { month: string
     setPiece(null);
   }
   const list = useRef<HTMLDivElement>(null);
+  const budgetedOnlyPref = useBudgetedOnly();
 
   // Another month keeps the last one on screen (marked busy) until it arrives.
   const data = budgets.data;
@@ -187,16 +190,21 @@ function Spending({ month, selectedCategory, onSelectCategory }: { month: string
   }
 
   const lines = linesBySpent(data.lines);
-  const segments = spendingSegments(data.lines);
   const summary = budgetSummary(data);
   const total = totalBudget(data);
+  // "Only categories with budgets": offered only when the month has budgets (the Total budget card shows).
+  const budgetedOnly = total !== null && budgetedOnlyPref;
+  const allSegments = spendingSegments(data.lines);
+  const segments = budgetedOnly ? spendingSegments(data.lines, true) : allSegments;
+  // A row's bar piece; with the switch on, rows without a budget aren't in the bar (so never match a piece).
+  const pieceOf = (l: BudgetLine): string | null => (budgetedOnly && !countsAsBudgeted(l) ? null : segmentKey(l));
   const selectedLine = wide ? lines.find((l) => l.categoryId === selectedCategory) ?? null : null;
   const uncategorizedCount = overview.data?.month === data.month ? overview.data.uncategorizedCount : null;
 
   const selectPiece = (key: string | null) => {
     setPiece(key);
     if (!key) return;
-    const first = lines.find((l) => segmentKey(l) === key);
+    const first = lines.find((l) => pieceOf(l) === key);
     const el = first ? list.current?.querySelector<HTMLElement>(`[data-category="${CSS.escape(first.categoryId)}"]`) : null;
     const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     el?.scrollIntoView?.({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
@@ -208,17 +216,28 @@ function Spending({ month, selectedCategory, onSelectCategory }: { month: string
       {/* The month's subtitle: days left only (none for another month); the amounts are the Total budget card's. */}
       {summary.daysLeftText ? <p className={`${styles.summary} num`}>{summary.daysLeftText}</p> : null}
       {total ? <TotalBudgetCard t={total} /> : null}
-      {segments.length ? (
-        <SpendingBar spentText={categoriesSpentText(data.lines)} monthTitle={monthTitle(data.month)} segments={segments} selected={piece} onSelect={selectPiece} />
+      {allSegments.length ? (
+        <SpendingBar
+          spentText={categoriesSpentText(data.lines, budgetedOnly)}
+          monthTitle={monthTitle(data.month)}
+          segments={segments}
+          selected={piece}
+          onSelect={selectPiece}
+          budgetedOnly={total !== null ? budgetedOnly : null}
+          onBudgetedOnlyChange={(on) => {
+            setPiece(null);
+            setBudgetedOnly(on);
+          }}
+        />
       ) : null}
       {data.uncategorizedCents !== 0 ? <UncategorizedCard cents={data.uncategorizedCents} count={uncategorizedCount} /> : null}
       <div ref={list}>
         {lines.length === 0 ? (
           <EmptyState icon="Budgets" title={BUDGETS.emptyTitle} body={BUDGETS.emptyBody} actionLabel={BUDGETS.edit} onAction={() => router.push(`/budgets/edit/?month=${month}`)} />
         ) : wide ? (
-          <CategoryTable month={data.month} lines={lines} piece={piece} selected={selectedLine?.categoryId ?? null} onSelect={onSelectCategory} />
+          <CategoryTable month={data.month} lines={lines} piece={piece} pieceOf={pieceOf} selected={selectedLine?.categoryId ?? null} onSelect={onSelectCategory} />
         ) : (
-          <CategoryList month={data.month} lines={lines} piece={piece} />
+          <CategoryList month={data.month} lines={lines} piece={piece} pieceOf={pieceOf} />
         )}
       </div>
       <ListCard>
@@ -264,13 +283,13 @@ function UncategorizedCard({ cents, count }: { cents: number; count: number | nu
 }
 
 /** Phone and tablet: Android's list. Each row opens that category's month. */
-function CategoryList({ month, lines, piece }: { month: string; lines: readonly BudgetLine[]; piece: string | null }) {
+function CategoryList({ month, lines, piece, pieceOf }: { month: string; lines: readonly BudgetLine[]; piece: string | null; pieceOf: (l: BudgetLine) => string | null }) {
   return (
     <ListCard as="ul" aria-label={BUDGETS.categoryList} className={styles.list}>
       {lines.map((l) => {
         const d = budgetLineDisplay(l);
         return (
-          <li key={l.categoryId} data-category={l.categoryId} className={piece !== null && piece !== segmentKey(l) ? styles.faded : undefined}>
+          <li key={l.categoryId} data-category={l.categoryId} className={piece !== null && piece !== pieceOf(l) ? styles.faded : undefined}>
             <BudgetProgressRow
               model={{ ...d, rollsOver: l.rollover && d.ofText !== null, swatchSlot: l.colorSlot, caption: d.ofText === null ? BUDGETS.trackOnly : undefined }}
               href={categoryMonthHref(month, l.categoryId)}
@@ -287,12 +306,14 @@ function CategoryTable({
   month,
   lines,
   piece,
+  pieceOf,
   selected,
   onSelect,
 }: {
   month: string;
   lines: readonly BudgetLine[];
   piece: string | null;
+  pieceOf: (l: BudgetLine) => string | null;
   selected: string | null;
   onSelect: (id: string | null) => void;
 }) {
@@ -326,7 +347,7 @@ function CategoryTable({
               <tr
                 key={l.categoryId}
                 data-category={l.categoryId}
-                className={[styles.tr, on && styles.trOn, piece !== null && piece !== segmentKey(l) && styles.faded].filter(Boolean).join(" ")}
+                className={[styles.tr, on && styles.trOn, piece !== null && piece !== pieceOf(l) && styles.faded].filter(Boolean).join(" ")}
                 onClick={(e) => {
                   if ((e.target as HTMLElement).closest("button, a")) return;
                   onSelect(on ? null : l.categoryId);

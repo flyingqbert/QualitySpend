@@ -95,6 +95,40 @@ final class BudgetsSnapshotTests: XCTestCase {
         snapState(s, named: "budgets_no_budgets")
     }
 
+    // MARK: "Only categories with budgets" on the spending bar
+
+    private func budgetedOnly(_ month: BudgetMonth) -> BudgetsUiState {
+        var local = BudgetsUiState()
+        local.budgetedOnly = true
+        return BudgetsUiState.map(
+            source: Loadable(value: month, loading: false, error: nil), month: data.month, today: data.today,
+            uncategorizedCount: data.transactions.filter(\.isUncategorized).count, local: local
+        )
+    }
+
+    /// The switch on, Dining out without a budget: the bar, headline and caption are budgeted categories only.
+    func testBudgetsOnlyBudgeted() {
+        let dining = FakeQualitySpendData.companion.CAT_DINING
+        let diningBudget = cents(data.budget.lines.first { $0.categoryId == dining }!.budget)!
+        let month = edited(totalBudget: data.budget.totalBudget - diningBudget) { $0.categoryId == dining ? line($0, budget: .some(nil)) : $0 }
+        let s = budgetedOnly(month)
+        XCTAssertTrue(s.barBudgetedOnly)
+        XCTAssertNotEqual(s.barSpentText, s.content?.spentText)
+        XCTAssertFalse(s.barSegments.contains { $0.key == dining })
+        snapState(s, named: "budgets_only_budgeted")
+    }
+
+    /// The switch on and no budgeted category has spent: a muted line in place of the bar; the switch stays.
+    func testBudgetsOnlyBudgetedNothingSpent() {
+        let groceries = FakeQualitySpendData.companion.CAT_GROCERIES
+        let budget = cents(data.budget.lines.first { $0.categoryId == groceries }!.budget)!
+        let month = edited(totalBudget: budget) { $0.categoryId == groceries ? line($0, spent: 0) : line($0, budget: .some(nil)) }
+        let s = budgetedOnly(month)
+        XCTAssertTrue(s.barSegments.isEmpty)
+        XCTAssertFalse(s.content?.segments.isEmpty ?? true)
+        snapState(s, named: "budgets_only_budgeted_empty")
+    }
+
     /// One budget with a long name, and spending in categories without one: the caption names it, adds the suffix and wraps.
     func testBudgetsOneBudgetLongName() {
         let groceries = FakeQualitySpendData.companion.CAT_GROCERIES

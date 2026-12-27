@@ -51,6 +51,12 @@ final class AppPreferences: @unchecked Sendable {
         set { defaults.set(newValue, forKey: Keys.budgetsView) }
     }
 
+    /// Budgets' "Only categories with budgets" switch on the spending bar (default off: every category).
+    var budgetsBudgetedOnly: Bool {
+        get { defaults.bool(forKey: Keys.budgetsBudgetedOnly) }
+        set { defaults.set(newValue, forKey: Keys.budgetsBudgetedOnly) }
+    }
+
     /// The graph on Overview's Spent card (shared `SpendingGraphStore`: same key and ids; nothing stored = running total).
     var spendingGraph: SpendingGraph {
         get { SpendingGraph.companion.of(id: defaults.string(forKey: SpendingGraphStoreCompanion.shared.PREF_KEY)) }
@@ -88,6 +94,7 @@ final class AppPreferences: @unchecked Sendable {
         static let devOptionsOn = "dev_options_on"
         static let collapsedAccountGroups = "collapsed_account_groups"
         static let budgetsView = "budgets_view"
+        static let budgetsBudgetedOnly = "budgets_budgeted_only"
         static let banksExpanded = "banks_expanded"
         static let deviceId = "device_id"
         static let devUser = "dev_user"

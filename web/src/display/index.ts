@@ -166,6 +166,8 @@ export {
   spendingSegments,
   segmentKey,
   categoriesSpentText,
+  countsAsBudgeted,
+  SPENDING_BAR_TEXT,
   totalBudget,
   totalBudgetCaption,
   TOTAL_BUDGET_UNCOUNTED,

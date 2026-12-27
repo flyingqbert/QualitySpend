@@ -173,9 +173,14 @@ data class SpendSegment(val key: String, val colorSlot: Int?, val spent: Money, 
     }
 }
 
-/** The spending bar: one piece per colored category that spent money, biggest first, then one gray "Other". */
-fun BudgetMonth.spendingSegments(): List<SpendSegment> {
-    val spending = linesBySpent().filter { it.spent.cents > 0 }
+/**
+ * The spending bar: one piece per colored category that spent money, biggest first, then one gray "Other".
+ * [budgetedOnly] (Budgets' "Only categories with budgets" switch) keeps only categories with a budget above $0, the
+ * Total budget card's rule; shares and percents are then of that spending ("34% of budgeted spending").
+ */
+fun BudgetMonth.spendingSegments(budgetedOnly: Boolean = false): List<SpendSegment> {
+    val spending = linesBySpent().filter { it.spent.cents > 0 && (!budgetedOnly || it.countsAsBudgeted) }
+    val of = if (budgetedOnly) "of budgeted spending" else "of spending"
     val total = spending.sumOf { it.spent.cents }
     if (total <= 0) return emptyList()
     fun pct(cents: Long): String {
@@ -184,16 +189,20 @@ fun BudgetMonth.spendingSegments(): List<SpendSegment> {
     }
     val (colored, rest) = spending.partition { it.colorSlot != null }
     val pieces = colored.map { l ->
-        SpendSegment(l.categoryId, l.colorSlot, l.spent, l.spent.cents.toFloat() / total, "${l.categoryName} · ${l.spent.format()} · ${pct(l.spent.cents)} of spending")
+        SpendSegment(l.categoryId, l.colorSlot, l.spent, l.spent.cents.toFloat() / total, "${l.categoryName} · ${l.spent.format()} · ${pct(l.spent.cents)} $of")
     }
     if (rest.isEmpty()) return pieces
     val other = rest.sumOf { it.spent.cents }
     val names = Formatters.count(rest.size, "category", "categories")
-    return pieces + SpendSegment(SpendSegment.OTHER, null, Money(other), other.toFloat() / total, "Other · ${Money(other).format()} · ${pct(other)} of spending · $names")
+    return pieces + SpendSegment(SpendSegment.OTHER, null, Money(other), other.toFloat() / total, "Other · ${Money(other).format()} · ${pct(other)} $of · $names")
 }
 
-/** Total spent in categories this month (the bar's whole): "$2,184.37". */
-fun BudgetMonth.categoriesSpentText(): String = Money(lines.filter { it.spent.cents > 0 }.sumOf { it.spent.cents }).formatShort()
+/** Total spent in categories this month (the bar's whole): "$2,184.37"; [budgetedOnly] as in [spendingSegments]. */
+fun BudgetMonth.categoriesSpentText(budgetedOnly: Boolean = false): String =
+    Money(lines.filter { it.spent.cents > 0 && (!budgetedOnly || it.countsAsBudgeted) }.sumOf { it.spent.cents }).formatShort()
+
+/** A category with a budget above $0: what the Total budget card counts and the budgeted-only spending bar shows. */
+val BudgetLine.countsAsBudgeted: Boolean get() = (budget?.cents ?: 0) > 0
 
 
 /** The Uncategorized row on Budgets: "$34.99", "Not in any budget · 1 transaction". */
@@ -239,4 +248,14 @@ fun typedBudgetTotals(rows: List<TypedBudget>): TypedBudgetTotals {
     val budgeted = rows.mapNotNull { r -> com.qualityspend.shared.model.BudgetInput.parse(r.amountText).moneyOrNull?.let { it to r.rollover } }
     val total = Money(budgeted.sumOf { it.first.cents })
     return TypedBudgetTotals(total, total.format(), budgeted.size, budgeted.count { it.second })
+}
+
+/** Budgets' spending bar copy for the "Only categories with budgets" switch (same words on every client). */
+object SpendingBarText {
+    /** The switch's label, under the bar. Off (default) = every category, as before. */
+    const val ONLY_BUDGETED = "Only categories with budgets"
+    /** The headline's caption when the switch is on, in place of "spent in November 2026". */
+    const val SPENT_IN_BUDGETED = "spent in budgeted categories"
+    /** In place of the bar when the switch is on and no budgeted category has spent anything this month. */
+    const val BUDGETED_EMPTY = "Nothing spent in categories with budgets yet"
 }

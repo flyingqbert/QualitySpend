@@ -31,8 +31,18 @@ struct BudgetsUiState {
     /// The spending bar piece that's selected (a category id or "other"); cleared on a new month.
     var selectedSegment: String?
     var colorsInfoOpen = false
+    /// "Only categories with budgets" on the spending bar (remembered on this device; off = every category).
+    var budgetedOnly = false
 
     var isEmpty: Bool { content.map { $0.rows.isEmpty && $0.trackOnly.isEmpty } ?? false }
+
+    /// The switch shows only when the month has budgets; without them the bar is every category, whatever it's set to.
+    var showsBudgetedSwitch: Bool { content?.totalBudget != nil }
+    /// The bar shows budgeted categories only: the switch is on and showing.
+    var barBudgetedOnly: Bool { budgetedOnly && showsBudgetedSwitch }
+    /// The spending bar's pieces and headline, per the switch.
+    var barSegments: [SpendSegmentModel] { (barBudgetedOnly ? content?.budgetedSegments : content?.segments) ?? [] }
+    var barSpentText: String { (barBudgetedOnly ? content?.budgetedSpentText : content?.spentText) ?? "" }
 
     /// Pure mapper (Android `budgetsUiState`).
     static func map(
@@ -81,6 +91,7 @@ final class BudgetsModel {
         month = m
         source = app.repos.budgets.month(month: m).value
         local.view = BudgetsView(rawValue: app.prefs.budgetsView) ?? .spending
+        local.budgetedOnly = app.prefs.budgetsBudgetedOnly
         remap()
     }
 
@@ -163,6 +174,15 @@ final class BudgetsModel {
 
     /// A piece of the spending bar: select it (its rows stay, the rest fade), or clear it when tapped again.
     func selectSegment(_ key: String?) { update { $0.selectedSegment = $0.selectedSegment == key ? nil : key } }
+
+    /// The "Only categories with budgets" switch: remembered on this device; the selected piece clears (it may be gone).
+    func setBudgetedOnly(_ on: Bool) {
+        prefs.budgetsBudgetedOnly = on
+        update {
+            $0.budgetedOnly = on
+            $0.selectedSegment = nil
+        }
+    }
 
     func openColorsInfo() { update { $0.colorsInfoOpen = true } }
     func closeColorsInfo() { update { $0.colorsInfoOpen = false } }

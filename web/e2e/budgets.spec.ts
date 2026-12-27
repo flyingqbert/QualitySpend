@@ -151,11 +151,10 @@ for (const mode of MODES) {
       await check(page, `budgets-${info.project.name}-${mode.name}.png`);
     });
 
-    test("a selected bar piece with the table alternative", async ({ page }, info) => {
+    test("a selected bar piece", async ({ page }, info) => {
       await open(page, "/budgets/", mode);
       await page.getByRole("button", { name: `${NOV.segments[1]!.text}. Find in list` }).click();
-      await page.getByRole("button", { name: "Show as table" }).click();
-      await expect(page.getByRole("table", { name: "Spending by category, November 2026" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Show as table" })).toHaveCount(0);
       await page.evaluate(() => window.scrollTo(0, 0));
       await check(page, `budgets-selected-${info.project.name}-${mode.name}.png`);
     });
@@ -227,6 +226,29 @@ for (const mode of MODES) {
     test("Total budget with one budget: its name as stored, and the not-counted sentence", async ({ page }, info) => {
       await open(page, "/budgets/", { ...mode, override: goldenMonth("singleSuffix") });
       await check(page, `budgets-total-single-${info.project.name}-${mode.name}.png`);
+    });
+
+    test("Only categories with budgets, on: budgeted pieces, headline and caption", async ({ page }, info) => {
+      const m = golden.months.find((x) => x.name === "shapes")!;
+      await open(page, "/budgets/", { ...mode, override: goldenMonth("shapes") });
+      const card = page.getByRole("region", { name: "Spending by category" });
+      await card.getByRole("switch", { name: golden.spendingBarText.onlyBudgeted }).click();
+      await expect(card.getByRole("group", { name: "Spending by category" }).getByRole("button")).toHaveCount(m.budgetedSegments.length);
+      await expect(card.getByText(golden.spendingBarText.spentInBudgeted)).toBeVisible();
+      await expect(card.getByText(m.budgetedSpentText, { exact: true })).toBeVisible();
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await check(page, `budgets-budgeted-only-${info.project.name}-${mode.name}.png`);
+    });
+
+    test("Only categories with budgets, on, nothing budgeted spent: the empty line", async ({ page }, info) => {
+      await open(page, "/budgets/", { ...mode, override: goldenMonth("budgetedNone") });
+      const card = page.getByRole("region", { name: "Spending by category" });
+      await card.getByRole("switch", { name: golden.spendingBarText.onlyBudgeted }).click();
+      await expect(card.getByText(golden.spendingBarText.budgetedEmpty)).toBeVisible();
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await check(page, `budgets-budgeted-empty-${info.project.name}-${mode.name}.png`);
     });
 
     test("no budgets yet", async ({ page }, info) => {
