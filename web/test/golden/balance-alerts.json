@@ -2,29 +2,58 @@
   "words": {
     "saveFailedTitle": "Couldn't save the alert",
     "saveFailed": "Couldn't save the alert. You're offline.",
-    "change": "Change",
-    "off": "Off"
+    "amountNotSaved": "Alert amount not saved.",
+    "limitNotSaved": "Credit limit not saved."
   },
-  "creditChoices": [
-    null,
-    50,
-    75,
-    80,
-    90,
-    95
-  ],
-  "lowChoices": [
-    null,
-    5000,
-    10000,
-    25000,
-    50000,
-    100000,
-    250000
+  "defaults": [
+    {
+      "limitCents": 100,
+      "leftCents": 10
+    },
+    {
+      "limitCents": 1000,
+      "leftCents": 100
+    },
+    {
+      "limitCents": 1500,
+      "leftCents": 1000
+    },
+    {
+      "limitCents": 25000,
+      "leftCents": 3000
+    },
+    {
+      "limitCents": 500000,
+      "leftCents": 50000
+    },
+    {
+      "limitCents": 735000,
+      "leftCents": 74000
+    },
+    {
+      "limitCents": 1200000,
+      "leftCents": 120000
+    },
+    {
+      "limitCents": 2,
+      "leftCents": 1
+    },
+    {
+      "limitCents": 1,
+      "leftCents": null
+    },
+    {
+      "limitCents": 0,
+      "leftCents": null
+    },
+    {
+      "limitCents": 2000000000,
+      "leftCents": 100000000
+    }
   ],
   "cases": [
     {
-      "name": "card at 90%",
+      "name": "card at $500",
       "account": {
         "id": "acc-visa",
         "name": "BCU Visa Signature",
@@ -33,87 +62,81 @@
         "subtype": "credit card",
         "creditLimitCents": 500000,
         "manualCreditLimitCents": null,
-        "creditAlertPercent": 90,
+        "creditAlertLeftCents": 50000,
         "lowBalanceCents": null
       },
       "item": {
         "kind": "nearLimit",
-        "type": "row",
+        "type": "control",
         "title": "Near-limit alert",
-        "subtitle": "When this card passes 90% of its limit.",
-        "trailing": "90%",
-        "accessibilityLabel": "Near-limit alert, 90%, When this card passes 90% of its limit.",
-        "actionLabel": "Change"
-      },
-      "listKind": "nearLimit",
-      "listKindMember": null,
-      "list": {
-        "kind": "nearLimit",
-        "title": "Near-limit alert",
-        "subtitle": "BCU Visa Signature ••4417",
-        "backLabel": "Back to BCU Visa Signature ending in 4417 settings",
-        "options": [
-          {
-            "value": null,
-            "label": "Off",
-            "selected": false
-          },
-          {
-            "value": 50,
-            "label": "50% of the limit",
-            "selected": false
-          },
-          {
-            "value": 75,
-            "label": "75% of the limit",
-            "selected": false
-          },
-          {
-            "value": 80,
-            "label": "80% of the limit",
-            "selected": false
-          },
-          {
-            "value": 90,
-            "label": "90% of the limit",
-            "selected": true
-          },
-          {
-            "value": 95,
-            "label": "95% of the limit",
-            "selected": false
-          }
-        ],
-        "selectedIndex": 4,
+        "description": "When $500 or less of credit is left.",
+        "on": true,
+        "fieldLabel": "Credit left at or below",
+        "fieldText": "500",
+        "placeholder": "500",
+        "paused": false,
         "help": [
           "Everyone in the family with Near credit limit on gets it.",
           "Count in Overview doesn't change this; hidden accounts get no alerts."
         ]
       },
-      "noChange": [
+      "prefill": {
+        "none": 50000,
+        "remembered30000": 30000,
+        "remembered900000": 50000
+      },
+      "parse": [
         {
-          "value": null,
-          "noChange": false
+          "text": "",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 50,
-          "noChange": false
+          "text": "  ",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 75,
-          "noChange": false
+          "text": "500",
+          "cents": 50000
         },
         {
-          "value": 80,
-          "noChange": false
+          "text": "$1,250.50",
+          "cents": 125050
         },
         {
-          "value": 90,
-          "noChange": true
+          "text": "300.5",
+          "cents": 30050
         },
         {
-          "value": 95,
-          "noChange": false
+          "text": "0",
+          "error": "Enter an amount from $0.01 to $1,000,000."
+        },
+        {
+          "text": "-5",
+          "error": "Enter an amount from $0.01 to $1,000,000."
+        },
+        {
+          "text": "abc",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "1.234",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "4999.99",
+          "cents": 499999
+        },
+        {
+          "text": "5000",
+          "error": "Enter an amount less than the $5,000.00 limit."
+        },
+        {
+          "text": "1000000",
+          "error": "Enter an amount less than the $5,000.00 limit."
+        },
+        {
+          "text": "1000000.01",
+          "error": "Enter an amount from $0.01 to $1,000,000."
         }
       ]
     },
@@ -127,92 +150,83 @@
         "subtype": "credit card",
         "creditLimitCents": 500000,
         "manualCreditLimitCents": null,
-        "creditAlertPercent": null,
+        "creditAlertLeftCents": null,
         "lowBalanceCents": null
       },
       "item": {
         "kind": "nearLimit",
-        "type": "row",
+        "type": "control",
         "title": "Near-limit alert",
-        "subtitle": "Get an alert before this card reaches its limit.",
-        "trailing": "Off",
-        "accessibilityLabel": "Near-limit alert, Off, Get an alert before this card reaches its limit.",
-        "actionLabel": "Change"
+        "description": "Get an alert before this card reaches its limit.",
+        "on": false,
+        "fieldLabel": "Credit left at or below",
+        "fieldText": "",
+        "placeholder": "500",
+        "paused": false,
+        "help": []
       },
-      "listKind": "nearLimit",
-      "listKindMember": null,
-      "list": {
-        "kind": "nearLimit",
-        "title": "Near-limit alert",
-        "subtitle": "BCU Visa Signature ••4417",
-        "backLabel": "Back to BCU Visa Signature ending in 4417 settings",
-        "options": [
-          {
-            "value": null,
-            "label": "Off",
-            "selected": true
-          },
-          {
-            "value": 50,
-            "label": "50% of the limit",
-            "selected": false
-          },
-          {
-            "value": 75,
-            "label": "75% of the limit",
-            "selected": false
-          },
-          {
-            "value": 80,
-            "label": "80% of the limit",
-            "selected": false
-          },
-          {
-            "value": 90,
-            "label": "90% of the limit",
-            "selected": false
-          },
-          {
-            "value": 95,
-            "label": "95% of the limit",
-            "selected": false
-          }
-        ],
-        "selectedIndex": 0,
-        "help": [
-          "Everyone in the family with Near credit limit on gets it.",
-          "Count in Overview doesn't change this; hidden accounts get no alerts."
-        ]
+      "prefill": {
+        "none": 50000,
+        "remembered30000": 30000,
+        "remembered900000": 50000
       },
-      "noChange": [
+      "parse": [
         {
-          "value": null,
-          "noChange": true
+          "text": "",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 50,
-          "noChange": false
+          "text": "  ",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 75,
-          "noChange": false
+          "text": "500",
+          "cents": 50000
         },
         {
-          "value": 80,
-          "noChange": false
+          "text": "$1,250.50",
+          "cents": 125050
         },
         {
-          "value": 90,
-          "noChange": false
+          "text": "300.5",
+          "cents": 30050
         },
         {
-          "value": 95,
-          "noChange": false
+          "text": "0",
+          "error": "Enter an amount from $0.01 to $1,000,000."
+        },
+        {
+          "text": "-5",
+          "error": "Enter an amount from $0.01 to $1,000,000."
+        },
+        {
+          "text": "abc",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "1.234",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "4999.99",
+          "cents": 499999
+        },
+        {
+          "text": "5000",
+          "error": "Enter an amount less than the $5,000.00 limit."
+        },
+        {
+          "text": "1000000",
+          "error": "Enter an amount less than the $5,000.00 limit."
+        },
+        {
+          "text": "1000000.01",
+          "error": "Enter an amount from $0.01 to $1,000,000."
         }
       ]
     },
     {
-      "name": "card at 85% (saved elsewhere)",
+      "name": "card at $412.50",
       "account": {
         "id": "acc-visa",
         "name": "BCU Visa Signature",
@@ -221,92 +235,169 @@
         "subtype": "credit card",
         "creditLimitCents": 500000,
         "manualCreditLimitCents": null,
-        "creditAlertPercent": 85,
+        "creditAlertLeftCents": 41250,
         "lowBalanceCents": null
       },
       "item": {
         "kind": "nearLimit",
-        "type": "row",
+        "type": "control",
         "title": "Near-limit alert",
-        "subtitle": "When this card passes 85% of its limit.",
-        "trailing": "85%",
-        "accessibilityLabel": "Near-limit alert, 85%, When this card passes 85% of its limit.",
-        "actionLabel": "Change"
-      },
-      "listKind": "nearLimit",
-      "listKindMember": null,
-      "list": {
-        "kind": "nearLimit",
-        "title": "Near-limit alert",
-        "subtitle": "BCU Visa Signature ••4417",
-        "backLabel": "Back to BCU Visa Signature ending in 4417 settings",
-        "options": [
-          {
-            "value": null,
-            "label": "Off",
-            "selected": false
-          },
-          {
-            "value": 50,
-            "label": "50% of the limit",
-            "selected": false
-          },
-          {
-            "value": 75,
-            "label": "75% of the limit",
-            "selected": false
-          },
-          {
-            "value": 80,
-            "label": "80% of the limit",
-            "selected": false
-          },
-          {
-            "value": 85,
-            "label": "85% of the limit",
-            "selected": true
-          },
-          {
-            "value": 90,
-            "label": "90% of the limit",
-            "selected": false
-          },
-          {
-            "value": 95,
-            "label": "95% of the limit",
-            "selected": false
-          }
-        ],
-        "selectedIndex": 4,
+        "description": "When $412.50 or less of credit is left.",
+        "on": true,
+        "fieldLabel": "Credit left at or below",
+        "fieldText": "412.50",
+        "placeholder": "500",
+        "paused": false,
         "help": [
           "Everyone in the family with Near credit limit on gets it.",
           "Count in Overview doesn't change this; hidden accounts get no alerts."
         ]
       },
-      "noChange": [
+      "prefill": {
+        "none": 50000,
+        "remembered30000": 30000,
+        "remembered900000": 50000
+      },
+      "parse": [
         {
-          "value": null,
-          "noChange": false
+          "text": "",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 50,
-          "noChange": false
+          "text": "  ",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 75,
-          "noChange": false
+          "text": "500",
+          "cents": 50000
         },
         {
-          "value": 80,
-          "noChange": false
+          "text": "$1,250.50",
+          "cents": 125050
         },
         {
-          "value": 90,
-          "noChange": false
+          "text": "300.5",
+          "cents": 30050
         },
         {
-          "value": 95,
-          "noChange": false
+          "text": "0",
+          "error": "Enter an amount from $0.01 to $1,000,000."
+        },
+        {
+          "text": "-5",
+          "error": "Enter an amount from $0.01 to $1,000,000."
+        },
+        {
+          "text": "abc",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "1.234",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "4999.99",
+          "cents": 499999
+        },
+        {
+          "text": "5000",
+          "error": "Enter an amount less than the $5,000.00 limit."
+        },
+        {
+          "text": "1000000",
+          "error": "Enter an amount less than the $5,000.00 limit."
+        },
+        {
+          "text": "1000000.01",
+          "error": "Enter an amount from $0.01 to $1,000,000."
+        }
+      ]
+    },
+    {
+      "name": "card paused (limit lowered to $3,000)",
+      "account": {
+        "id": "acc-visa",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "creditLimitCents": 300000,
+        "manualCreditLimitCents": null,
+        "creditAlertLeftCents": 300000,
+        "lowBalanceCents": null
+      },
+      "item": {
+        "kind": "nearLimit",
+        "type": "control",
+        "title": "Near-limit alert",
+        "description": "Paused: the amount isn't less than the $3,000.00 limit.",
+        "on": true,
+        "fieldLabel": "Credit left at or below",
+        "fieldText": "3000",
+        "placeholder": "300",
+        "paused": true,
+        "help": [
+          "Everyone in the family with Near credit limit on gets it.",
+          "Count in Overview doesn't change this; hidden accounts get no alerts."
+        ]
+      },
+      "prefill": {
+        "none": 30000,
+        "remembered30000": 30000,
+        "remembered900000": 30000
+      },
+      "parse": [
+        {
+          "text": "",
+          "error": "Enter an amount, or turn the alert off."
+        },
+        {
+          "text": "  ",
+          "error": "Enter an amount, or turn the alert off."
+        },
+        {
+          "text": "500",
+          "cents": 50000
+        },
+        {
+          "text": "$1,250.50",
+          "cents": 125050
+        },
+        {
+          "text": "300.5",
+          "cents": 30050
+        },
+        {
+          "text": "0",
+          "error": "Enter an amount from $0.01 to $1,000,000."
+        },
+        {
+          "text": "-5",
+          "error": "Enter an amount from $0.01 to $1,000,000."
+        },
+        {
+          "text": "abc",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "1.234",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "4999.99",
+          "error": "Enter an amount less than the $3,000.00 limit."
+        },
+        {
+          "text": "5000",
+          "error": "Enter an amount less than the $3,000.00 limit."
+        },
+        {
+          "text": "1000000",
+          "error": "Enter an amount less than the $3,000.00 limit."
+        },
+        {
+          "text": "1000000.01",
+          "error": "Enter an amount from $0.01 to $1,000,000."
         }
       ]
     },
@@ -319,88 +410,82 @@
         "type": "credit",
         "subtype": "credit card",
         "creditLimitCents": null,
-        "manualCreditLimitCents": 300000,
-        "creditAlertPercent": 95,
+        "manualCreditLimitCents": 735000,
+        "creditAlertLeftCents": 74000,
         "lowBalanceCents": null
       },
       "item": {
         "kind": "nearLimit",
-        "type": "row",
+        "type": "control",
         "title": "Near-limit alert",
-        "subtitle": "When this card passes 95% of its limit.",
-        "trailing": "95%",
-        "accessibilityLabel": "Near-limit alert, 95%, When this card passes 95% of its limit.",
-        "actionLabel": "Change"
-      },
-      "listKind": "nearLimit",
-      "listKindMember": null,
-      "list": {
-        "kind": "nearLimit",
-        "title": "Near-limit alert",
-        "subtitle": "BCU Visa Signature ••4417",
-        "backLabel": "Back to BCU Visa Signature ending in 4417 settings",
-        "options": [
-          {
-            "value": null,
-            "label": "Off",
-            "selected": false
-          },
-          {
-            "value": 50,
-            "label": "50% of the limit",
-            "selected": false
-          },
-          {
-            "value": 75,
-            "label": "75% of the limit",
-            "selected": false
-          },
-          {
-            "value": 80,
-            "label": "80% of the limit",
-            "selected": false
-          },
-          {
-            "value": 90,
-            "label": "90% of the limit",
-            "selected": false
-          },
-          {
-            "value": 95,
-            "label": "95% of the limit",
-            "selected": true
-          }
-        ],
-        "selectedIndex": 5,
+        "description": "When $740 or less of credit is left.",
+        "on": true,
+        "fieldLabel": "Credit left at or below",
+        "fieldText": "740",
+        "placeholder": "740",
+        "paused": false,
         "help": [
           "Everyone in the family with Near credit limit on gets it.",
           "Count in Overview doesn't change this; hidden accounts get no alerts."
         ]
       },
-      "noChange": [
+      "prefill": {
+        "none": 74000,
+        "remembered30000": 30000,
+        "remembered900000": 74000
+      },
+      "parse": [
         {
-          "value": null,
-          "noChange": false
+          "text": "",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 50,
-          "noChange": false
+          "text": "  ",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 75,
-          "noChange": false
+          "text": "500",
+          "cents": 50000
         },
         {
-          "value": 80,
-          "noChange": false
+          "text": "$1,250.50",
+          "cents": 125050
         },
         {
-          "value": 90,
-          "noChange": false
+          "text": "300.5",
+          "cents": 30050
         },
         {
-          "value": 95,
-          "noChange": true
+          "text": "0",
+          "error": "Enter an amount from $0.01 to $1,000,000."
+        },
+        {
+          "text": "-5",
+          "error": "Enter an amount from $0.01 to $1,000,000."
+        },
+        {
+          "text": "abc",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "1.234",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "4999.99",
+          "cents": 499999
+        },
+        {
+          "text": "5000",
+          "cents": 500000
+        },
+        {
+          "text": "1000000",
+          "error": "Enter an amount less than the $7,350.00 limit."
+        },
+        {
+          "text": "1000000.01",
+          "error": "Enter an amount from $0.01 to $1,000,000."
         }
       ]
     },
@@ -414,7 +499,7 @@
         "subtype": "credit card",
         "creditLimitCents": null,
         "manualCreditLimitCents": null,
-        "creditAlertPercent": 90,
+        "creditAlertLeftCents": null,
         "lowBalanceCents": null
       },
       "item": {
@@ -422,10 +507,29 @@
         "type": "helper",
         "text": "Add a credit limit to get a near-limit alert."
       },
-      "listKind": null,
-      "listKindMember": null,
-      "list": null,
-      "noChange": []
+      "prefill": null,
+      "parse": []
+    },
+    {
+      "name": "card without a limit, amount kept",
+      "account": {
+        "id": "acc-visa",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null
+      },
+      "item": {
+        "kind": "nearLimit",
+        "type": "helper",
+        "text": "Add a credit limit to get a near-limit alert."
+      },
+      "prefill": null,
+      "parse": []
     },
     {
       "name": "card with no mask",
@@ -437,87 +541,81 @@
         "subtype": "credit card",
         "creditLimitCents": 500000,
         "manualCreditLimitCents": null,
-        "creditAlertPercent": 50,
+        "creditAlertLeftCents": 100000,
         "lowBalanceCents": null
       },
       "item": {
         "kind": "nearLimit",
-        "type": "row",
+        "type": "control",
         "title": "Near-limit alert",
-        "subtitle": "When this card passes 50% of its limit.",
-        "trailing": "50%",
-        "accessibilityLabel": "Near-limit alert, 50%, When this card passes 50% of its limit.",
-        "actionLabel": "Change"
-      },
-      "listKind": "nearLimit",
-      "listKindMember": null,
-      "list": {
-        "kind": "nearLimit",
-        "title": "Near-limit alert",
-        "subtitle": "BCU Visa Signature",
-        "backLabel": "Back to BCU Visa Signature settings",
-        "options": [
-          {
-            "value": null,
-            "label": "Off",
-            "selected": false
-          },
-          {
-            "value": 50,
-            "label": "50% of the limit",
-            "selected": true
-          },
-          {
-            "value": 75,
-            "label": "75% of the limit",
-            "selected": false
-          },
-          {
-            "value": 80,
-            "label": "80% of the limit",
-            "selected": false
-          },
-          {
-            "value": 90,
-            "label": "90% of the limit",
-            "selected": false
-          },
-          {
-            "value": 95,
-            "label": "95% of the limit",
-            "selected": false
-          }
-        ],
-        "selectedIndex": 1,
+        "description": "When $1,000 or less of credit is left.",
+        "on": true,
+        "fieldLabel": "Credit left at or below",
+        "fieldText": "1000",
+        "placeholder": "500",
+        "paused": false,
         "help": [
           "Everyone in the family with Near credit limit on gets it.",
           "Count in Overview doesn't change this; hidden accounts get no alerts."
         ]
       },
-      "noChange": [
+      "prefill": {
+        "none": 50000,
+        "remembered30000": 30000,
+        "remembered900000": 50000
+      },
+      "parse": [
         {
-          "value": null,
-          "noChange": false
+          "text": "",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 50,
-          "noChange": true
+          "text": "  ",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 75,
-          "noChange": false
+          "text": "500",
+          "cents": 50000
         },
         {
-          "value": 80,
-          "noChange": false
+          "text": "$1,250.50",
+          "cents": 125050
         },
         {
-          "value": 90,
-          "noChange": false
+          "text": "300.5",
+          "cents": 30050
         },
         {
-          "value": 95,
-          "noChange": false
+          "text": "0",
+          "error": "Enter an amount from $0.01 to $1,000,000."
+        },
+        {
+          "text": "-5",
+          "error": "Enter an amount from $0.01 to $1,000,000."
+        },
+        {
+          "text": "abc",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "1.234",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "4999.99",
+          "cents": 499999
+        },
+        {
+          "text": "5000",
+          "error": "Enter an amount less than the $5,000.00 limit."
+        },
+        {
+          "text": "1000000",
+          "error": "Enter an amount less than the $5,000.00 limit."
+        },
+        {
+          "text": "1000000.01",
+          "error": "Enter an amount from $0.01 to $1,000,000."
         }
       ]
     },
@@ -531,87 +629,78 @@
         "subtype": "line of credit",
         "creditLimitCents": 2500000,
         "manualCreditLimitCents": null,
-        "creditAlertPercent": null,
+        "creditAlertLeftCents": null,
         "lowBalanceCents": null
       },
       "item": {
         "kind": "nearLimit",
-        "type": "row",
+        "type": "control",
         "title": "Near-limit alert",
-        "subtitle": "Get an alert before this card reaches its limit.",
-        "trailing": "Off",
-        "accessibilityLabel": "Near-limit alert, Off, Get an alert before this card reaches its limit.",
-        "actionLabel": "Change"
+        "description": "Get an alert before this card reaches its limit.",
+        "on": false,
+        "fieldLabel": "Credit left at or below",
+        "fieldText": "",
+        "placeholder": "2500",
+        "paused": false,
+        "help": []
       },
-      "listKind": "nearLimit",
-      "listKindMember": null,
-      "list": {
-        "kind": "nearLimit",
-        "title": "Near-limit alert",
-        "subtitle": "Home equity line ••7788",
-        "backLabel": "Back to Home equity line ending in 7788 settings",
-        "options": [
-          {
-            "value": null,
-            "label": "Off",
-            "selected": true
-          },
-          {
-            "value": 50,
-            "label": "50% of the limit",
-            "selected": false
-          },
-          {
-            "value": 75,
-            "label": "75% of the limit",
-            "selected": false
-          },
-          {
-            "value": 80,
-            "label": "80% of the limit",
-            "selected": false
-          },
-          {
-            "value": 90,
-            "label": "90% of the limit",
-            "selected": false
-          },
-          {
-            "value": 95,
-            "label": "95% of the limit",
-            "selected": false
-          }
-        ],
-        "selectedIndex": 0,
-        "help": [
-          "Everyone in the family with Near credit limit on gets it.",
-          "Count in Overview doesn't change this; hidden accounts get no alerts."
-        ]
+      "prefill": {
+        "none": 250000,
+        "remembered30000": 30000,
+        "remembered900000": 900000
       },
-      "noChange": [
+      "parse": [
         {
-          "value": null,
-          "noChange": true
+          "text": "",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 50,
-          "noChange": false
+          "text": "  ",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 75,
-          "noChange": false
+          "text": "500",
+          "cents": 50000
         },
         {
-          "value": 80,
-          "noChange": false
+          "text": "$1,250.50",
+          "cents": 125050
         },
         {
-          "value": 90,
-          "noChange": false
+          "text": "300.5",
+          "cents": 30050
         },
         {
-          "value": 95,
-          "noChange": false
+          "text": "0",
+          "error": "Enter an amount from $0.01 to $1,000,000."
+        },
+        {
+          "text": "-5",
+          "error": "Enter an amount from $0.01 to $1,000,000."
+        },
+        {
+          "text": "abc",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "1.234",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "4999.99",
+          "cents": 499999
+        },
+        {
+          "text": "5000",
+          "cents": 500000
+        },
+        {
+          "text": "1000000",
+          "error": "Enter an amount less than the $25,000.00 limit."
+        },
+        {
+          "text": "1000000.01",
+          "error": "Enter an amount from $0.01 to $1,000,000."
         }
       ]
     },
@@ -625,14 +714,12 @@
         "subtype": "auto",
         "creditLimitCents": null,
         "manualCreditLimitCents": null,
-        "creditAlertPercent": null,
+        "creditAlertLeftCents": null,
         "lowBalanceCents": null
       },
       "item": null,
-      "listKind": null,
-      "listKindMember": null,
-      "list": null,
-      "noChange": []
+      "prefill": null,
+      "parse": []
     },
     {
       "name": "checking off",
@@ -644,96 +731,78 @@
         "subtype": "checking",
         "creditLimitCents": null,
         "manualCreditLimitCents": null,
-        "creditAlertPercent": null,
+        "creditAlertLeftCents": null,
         "lowBalanceCents": null
       },
       "item": {
         "kind": "lowBalance",
-        "type": "row",
+        "type": "control",
         "title": "Low balance alert",
-        "subtitle": "Get an alert when this account runs low.",
-        "trailing": "Off",
-        "accessibilityLabel": "Low balance alert, Off, Get an alert when this account runs low.",
-        "actionLabel": "Change"
+        "description": "Get an alert when this account runs low.",
+        "on": false,
+        "fieldLabel": "Balance below",
+        "fieldText": "",
+        "placeholder": "500",
+        "paused": false,
+        "help": []
       },
-      "listKind": "lowBalance",
-      "listKindMember": null,
-      "list": {
-        "kind": "lowBalance",
-        "title": "Low balance alert",
-        "subtitle": "Checking ••0000",
-        "backLabel": "Back to Checking ending in 0000 settings",
-        "options": [
-          {
-            "value": null,
-            "label": "Off",
-            "selected": true
-          },
-          {
-            "value": 5000,
-            "label": "Below $50",
-            "selected": false
-          },
-          {
-            "value": 10000,
-            "label": "Below $100",
-            "selected": false
-          },
-          {
-            "value": 25000,
-            "label": "Below $250",
-            "selected": false
-          },
-          {
-            "value": 50000,
-            "label": "Below $500",
-            "selected": false
-          },
-          {
-            "value": 100000,
-            "label": "Below $1,000",
-            "selected": false
-          },
-          {
-            "value": 250000,
-            "label": "Below $2,500",
-            "selected": false
-          }
-        ],
-        "selectedIndex": 0,
-        "help": [
-          "Everyone in the family with Low balance on gets it.",
-          "Count in Overview doesn't change this; hidden accounts get no alerts."
-        ]
+      "prefill": {
+        "none": 50000,
+        "remembered30000": 30000,
+        "remembered900000": 900000
       },
-      "noChange": [
+      "parse": [
         {
-          "value": null,
-          "noChange": true
+          "text": "",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 5000,
-          "noChange": false
+          "text": "  ",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 10000,
-          "noChange": false
+          "text": "500",
+          "cents": 50000
         },
         {
-          "value": 25000,
-          "noChange": false
+          "text": "$1,250.50",
+          "cents": 125050
         },
         {
-          "value": 50000,
-          "noChange": false
+          "text": "300.5",
+          "cents": 30050
         },
         {
-          "value": 100000,
-          "noChange": false
+          "text": "0",
+          "error": "Enter an amount from $0.01 to $1,000,000."
         },
         {
-          "value": 250000,
-          "noChange": false
+          "text": "-5",
+          "error": "Enter an amount from $0.01 to $1,000,000."
+        },
+        {
+          "text": "abc",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "1.234",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "4999.99",
+          "cents": 499999
+        },
+        {
+          "text": "5000",
+          "cents": 500000
+        },
+        {
+          "text": "1000000",
+          "cents": 100000000
+        },
+        {
+          "text": "1000000.01",
+          "error": "Enter an amount from $0.01 to $1,000,000."
         }
       ]
     },
@@ -747,101 +816,86 @@
         "subtype": "checking",
         "creditLimitCents": null,
         "manualCreditLimitCents": null,
-        "creditAlertPercent": null,
+        "creditAlertLeftCents": null,
         "lowBalanceCents": 50000
       },
       "item": {
         "kind": "lowBalance",
-        "type": "row",
+        "type": "control",
         "title": "Low balance alert",
-        "subtitle": "When a sync brings it below $500.",
-        "trailing": "Below $500",
-        "accessibilityLabel": "Low balance alert, Below $500, When a sync brings it below $500.",
-        "actionLabel": "Change"
-      },
-      "listKind": "lowBalance",
-      "listKindMember": null,
-      "list": {
-        "kind": "lowBalance",
-        "title": "Low balance alert",
-        "subtitle": "Checking ••0000",
-        "backLabel": "Back to Checking ending in 0000 settings",
-        "options": [
-          {
-            "value": null,
-            "label": "Off",
-            "selected": false
-          },
-          {
-            "value": 5000,
-            "label": "Below $50",
-            "selected": false
-          },
-          {
-            "value": 10000,
-            "label": "Below $100",
-            "selected": false
-          },
-          {
-            "value": 25000,
-            "label": "Below $250",
-            "selected": false
-          },
-          {
-            "value": 50000,
-            "label": "Below $500",
-            "selected": true
-          },
-          {
-            "value": 100000,
-            "label": "Below $1,000",
-            "selected": false
-          },
-          {
-            "value": 250000,
-            "label": "Below $2,500",
-            "selected": false
-          }
-        ],
-        "selectedIndex": 4,
+        "description": "When a sync brings it below $500.",
+        "on": true,
+        "fieldLabel": "Balance below",
+        "fieldText": "500",
+        "placeholder": "500",
+        "paused": false,
         "help": [
           "Everyone in the family with Low balance on gets it.",
           "Count in Overview doesn't change this; hidden accounts get no alerts."
         ]
       },
-      "noChange": [
+      "prefill": {
+        "none": 50000,
+        "remembered30000": 30000,
+        "remembered900000": 900000
+      },
+      "parse": [
         {
-          "value": null,
-          "noChange": false
+          "text": "",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 5000,
-          "noChange": false
+          "text": "  ",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 10000,
-          "noChange": false
+          "text": "500",
+          "cents": 50000
         },
         {
-          "value": 25000,
-          "noChange": false
+          "text": "$1,250.50",
+          "cents": 125050
         },
         {
-          "value": 50000,
-          "noChange": true
+          "text": "300.5",
+          "cents": 30050
         },
         {
-          "value": 100000,
-          "noChange": false
+          "text": "0",
+          "error": "Enter an amount from $0.01 to $1,000,000."
         },
         {
-          "value": 250000,
-          "noChange": false
+          "text": "-5",
+          "error": "Enter an amount from $0.01 to $1,000,000."
+        },
+        {
+          "text": "abc",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "1.234",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "4999.99",
+          "cents": 499999
+        },
+        {
+          "text": "5000",
+          "cents": 500000
+        },
+        {
+          "text": "1000000",
+          "cents": 100000000
+        },
+        {
+          "text": "1000000.01",
+          "error": "Enter an amount from $0.01 to $1,000,000."
         }
       ]
     },
     {
-      "name": "checking below $300.50 (saved elsewhere)",
+      "name": "checking below $300.50",
       "account": {
         "id": "acc-chk",
         "name": "Checking",
@@ -850,101 +904,81 @@
         "subtype": "checking",
         "creditLimitCents": null,
         "manualCreditLimitCents": null,
-        "creditAlertPercent": null,
+        "creditAlertLeftCents": null,
         "lowBalanceCents": 30050
       },
       "item": {
         "kind": "lowBalance",
-        "type": "row",
+        "type": "control",
         "title": "Low balance alert",
-        "subtitle": "When a sync brings it below $300.50.",
-        "trailing": "Below $300.50",
-        "accessibilityLabel": "Low balance alert, Below $300.50, When a sync brings it below $300.50.",
-        "actionLabel": "Change"
-      },
-      "listKind": "lowBalance",
-      "listKindMember": null,
-      "list": {
-        "kind": "lowBalance",
-        "title": "Low balance alert",
-        "subtitle": "Checking ••0000",
-        "backLabel": "Back to Checking ending in 0000 settings",
-        "options": [
-          {
-            "value": null,
-            "label": "Off",
-            "selected": false
-          },
-          {
-            "value": 5000,
-            "label": "Below $50",
-            "selected": false
-          },
-          {
-            "value": 10000,
-            "label": "Below $100",
-            "selected": false
-          },
-          {
-            "value": 25000,
-            "label": "Below $250",
-            "selected": false
-          },
-          {
-            "value": 30050,
-            "label": "Below $300.50",
-            "selected": true
-          },
-          {
-            "value": 50000,
-            "label": "Below $500",
-            "selected": false
-          },
-          {
-            "value": 100000,
-            "label": "Below $1,000",
-            "selected": false
-          },
-          {
-            "value": 250000,
-            "label": "Below $2,500",
-            "selected": false
-          }
-        ],
-        "selectedIndex": 4,
+        "description": "When a sync brings it below $300.50.",
+        "on": true,
+        "fieldLabel": "Balance below",
+        "fieldText": "300.50",
+        "placeholder": "500",
+        "paused": false,
         "help": [
           "Everyone in the family with Low balance on gets it.",
           "Count in Overview doesn't change this; hidden accounts get no alerts."
         ]
       },
-      "noChange": [
+      "prefill": {
+        "none": 50000,
+        "remembered30000": 30000,
+        "remembered900000": 900000
+      },
+      "parse": [
         {
-          "value": null,
-          "noChange": false
+          "text": "",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 5000,
-          "noChange": false
+          "text": "  ",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 10000,
-          "noChange": false
+          "text": "500",
+          "cents": 50000
         },
         {
-          "value": 25000,
-          "noChange": false
+          "text": "$1,250.50",
+          "cents": 125050
         },
         {
-          "value": 50000,
-          "noChange": false
+          "text": "300.5",
+          "cents": 30050
         },
         {
-          "value": 100000,
-          "noChange": false
+          "text": "0",
+          "error": "Enter an amount from $0.01 to $1,000,000."
         },
         {
-          "value": 250000,
-          "noChange": false
+          "text": "-5",
+          "error": "Enter an amount from $0.01 to $1,000,000."
+        },
+        {
+          "text": "abc",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "1.234",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "4999.99",
+          "cents": 499999
+        },
+        {
+          "text": "5000",
+          "cents": 500000
+        },
+        {
+          "text": "1000000",
+          "cents": 100000000
+        },
+        {
+          "text": "1000000.01",
+          "error": "Enter an amount from $0.01 to $1,000,000."
         }
       ]
     },
@@ -958,96 +992,81 @@
         "subtype": "savings",
         "creditLimitCents": null,
         "manualCreditLimitCents": null,
-        "creditAlertPercent": null,
+        "creditAlertLeftCents": null,
         "lowBalanceCents": 250000
       },
       "item": {
         "kind": "lowBalance",
-        "type": "row",
+        "type": "control",
         "title": "Low balance alert",
-        "subtitle": "When a sync brings it below $2,500.",
-        "trailing": "Below $2,500",
-        "accessibilityLabel": "Low balance alert, Below $2,500, When a sync brings it below $2,500.",
-        "actionLabel": "Change"
-      },
-      "listKind": "lowBalance",
-      "listKindMember": null,
-      "list": {
-        "kind": "lowBalance",
-        "title": "Low balance alert",
-        "subtitle": "Savings ••2231",
-        "backLabel": "Back to Savings ending in 2231 settings",
-        "options": [
-          {
-            "value": null,
-            "label": "Off",
-            "selected": false
-          },
-          {
-            "value": 5000,
-            "label": "Below $50",
-            "selected": false
-          },
-          {
-            "value": 10000,
-            "label": "Below $100",
-            "selected": false
-          },
-          {
-            "value": 25000,
-            "label": "Below $250",
-            "selected": false
-          },
-          {
-            "value": 50000,
-            "label": "Below $500",
-            "selected": false
-          },
-          {
-            "value": 100000,
-            "label": "Below $1,000",
-            "selected": false
-          },
-          {
-            "value": 250000,
-            "label": "Below $2,500",
-            "selected": true
-          }
-        ],
-        "selectedIndex": 6,
+        "description": "When a sync brings it below $2,500.",
+        "on": true,
+        "fieldLabel": "Balance below",
+        "fieldText": "2500",
+        "placeholder": "500",
+        "paused": false,
         "help": [
           "Everyone in the family with Low balance on gets it.",
           "Count in Overview doesn't change this; hidden accounts get no alerts."
         ]
       },
-      "noChange": [
+      "prefill": {
+        "none": 50000,
+        "remembered30000": 30000,
+        "remembered900000": 900000
+      },
+      "parse": [
         {
-          "value": null,
-          "noChange": false
+          "text": "",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 5000,
-          "noChange": false
+          "text": "  ",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 10000,
-          "noChange": false
+          "text": "500",
+          "cents": 50000
         },
         {
-          "value": 25000,
-          "noChange": false
+          "text": "$1,250.50",
+          "cents": 125050
         },
         {
-          "value": 50000,
-          "noChange": false
+          "text": "300.5",
+          "cents": 30050
         },
         {
-          "value": 100000,
-          "noChange": false
+          "text": "0",
+          "error": "Enter an amount from $0.01 to $1,000,000."
         },
         {
-          "value": 250000,
-          "noChange": true
+          "text": "-5",
+          "error": "Enter an amount from $0.01 to $1,000,000."
+        },
+        {
+          "text": "abc",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "1.234",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "4999.99",
+          "cents": 499999
+        },
+        {
+          "text": "5000",
+          "cents": 500000
+        },
+        {
+          "text": "1000000",
+          "cents": 100000000
+        },
+        {
+          "text": "1000000.01",
+          "error": "Enter an amount from $0.01 to $1,000,000."
         }
       ]
     },
@@ -1061,96 +1080,81 @@
         "subtype": "Money Market",
         "creditLimitCents": null,
         "manualCreditLimitCents": null,
-        "creditAlertPercent": null,
+        "creditAlertLeftCents": null,
         "lowBalanceCents": 100000
       },
       "item": {
         "kind": "lowBalance",
-        "type": "row",
+        "type": "control",
         "title": "Low balance alert",
-        "subtitle": "When a sync brings it below $1,000.",
-        "trailing": "Below $1,000",
-        "accessibilityLabel": "Low balance alert, Below $1,000, When a sync brings it below $1,000.",
-        "actionLabel": "Change"
-      },
-      "listKind": "lowBalance",
-      "listKindMember": null,
-      "list": {
-        "kind": "lowBalance",
-        "title": "Low balance alert",
-        "subtitle": "Money Market ••8080",
-        "backLabel": "Back to Money Market ending in 8080 settings",
-        "options": [
-          {
-            "value": null,
-            "label": "Off",
-            "selected": false
-          },
-          {
-            "value": 5000,
-            "label": "Below $50",
-            "selected": false
-          },
-          {
-            "value": 10000,
-            "label": "Below $100",
-            "selected": false
-          },
-          {
-            "value": 25000,
-            "label": "Below $250",
-            "selected": false
-          },
-          {
-            "value": 50000,
-            "label": "Below $500",
-            "selected": false
-          },
-          {
-            "value": 100000,
-            "label": "Below $1,000",
-            "selected": true
-          },
-          {
-            "value": 250000,
-            "label": "Below $2,500",
-            "selected": false
-          }
-        ],
-        "selectedIndex": 5,
+        "description": "When a sync brings it below $1,000.",
+        "on": true,
+        "fieldLabel": "Balance below",
+        "fieldText": "1000",
+        "placeholder": "500",
+        "paused": false,
         "help": [
           "Everyone in the family with Low balance on gets it.",
           "Count in Overview doesn't change this; hidden accounts get no alerts."
         ]
       },
-      "noChange": [
+      "prefill": {
+        "none": 50000,
+        "remembered30000": 30000,
+        "remembered900000": 900000
+      },
+      "parse": [
         {
-          "value": null,
-          "noChange": false
+          "text": "",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 5000,
-          "noChange": false
+          "text": "  ",
+          "error": "Enter an amount, or turn the alert off."
         },
         {
-          "value": 10000,
-          "noChange": false
+          "text": "500",
+          "cents": 50000
         },
         {
-          "value": 25000,
-          "noChange": false
+          "text": "$1,250.50",
+          "cents": 125050
         },
         {
-          "value": 50000,
-          "noChange": false
+          "text": "300.5",
+          "cents": 30050
         },
         {
-          "value": 100000,
-          "noChange": true
+          "text": "0",
+          "error": "Enter an amount from $0.01 to $1,000,000."
         },
         {
-          "value": 250000,
-          "noChange": false
+          "text": "-5",
+          "error": "Enter an amount from $0.01 to $1,000,000."
+        },
+        {
+          "text": "abc",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "1.234",
+          "error": "Enter an amount like 500 or 500.50."
+        },
+        {
+          "text": "4999.99",
+          "cents": 499999
+        },
+        {
+          "text": "5000",
+          "cents": 500000
+        },
+        {
+          "text": "1000000",
+          "cents": 100000000
+        },
+        {
+          "text": "1000000.01",
+          "error": "Enter an amount from $0.01 to $1,000,000."
         }
       ]
     },
@@ -1164,14 +1168,12 @@
         "subtype": "cd",
         "creditLimitCents": null,
         "manualCreditLimitCents": null,
-        "creditAlertPercent": null,
+        "creditAlertLeftCents": null,
         "lowBalanceCents": null
       },
       "item": null,
-      "listKind": null,
-      "listKindMember": null,
-      "list": null,
-      "noChange": []
+      "prefill": null,
+      "parse": []
     },
     {
       "name": "529",
@@ -1183,14 +1185,12 @@
         "subtype": "529",
         "creditLimitCents": null,
         "manualCreditLimitCents": null,
-        "creditAlertPercent": null,
+        "creditAlertLeftCents": null,
         "lowBalanceCents": null
       },
       "item": null,
-      "listKind": null,
-      "listKindMember": null,
-      "list": null,
-      "noChange": []
+      "prefill": null,
+      "parse": []
     }
   ]
 }

@@ -934,41 +934,46 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   payload adds one key, `accountId` (in `KEYS` and `ROUTING_KEYS`; `PushRoute.accountId`). A tap opens
   `NotificationRoute.Accounts(accountId = …)`: Accounts scrolled to that account's row, focused, never a sheet (owner
   and member alike); a gone or hidden account shows `BalanceAlertDisplay.ACCOUNT_GONE`.
-- **Levels are per account (the household's), set by the owner**: `AccountDto` / `Account.creditAlertPercent` (cards
-  and credit lines; new cards start at 90) and `lowBalanceCents` (checking, savings, money market, cash management;
-  Off by default); null = Off. Each person only chooses whether they hear them: `NotificationSettingsDto
-  .creditLimitEnabled` / `lowBalanceEnabled` (default true, members too; `NotificationSwitch.CreditLimit` / `LowBalance`,
-  shown after Bank needs re-auth). `PATCH /v1/accounts/{id}` errors (400, each with `field`): `bad_request` (a value
-  and its clear), `invalid` (out of range), `not_credit`, `not_depository`; all map to `AppError.Validation` with the
-  server's sentence (`BalanceAlertLevels.Errors`).
-- `model/BalanceAlertLevels`: the only home of the choice lists (`creditChoices` Off, 50, 75, 80, 90, 95;
-  `lowChoices` Off, $50 … $2,500), `creditRange` / `LOW_MIN_CENTS`..`LOW_MAX_CENTS` (the V34 CHECKs; a backend test
-  checks they agree), `CREDIT_DEFAULT`, `canHaveCreditAlert(type, effectiveLimit)`, `canHaveLowBalanceAlert(type,
-  subtype)`, re-arm margins, `Errors`.
+- **Amounts are per account (the household's), set by the owner** (design/balance-alerts/custom-amounts.md):
+  `AccountDto` / `Account.creditAlertLeftCents` (cards and credit lines: alert when this much credit or less is left; a
+  card gets 10% of its limit, rounded to $10, the first time it has a limit) and `lowBalanceCents` (checking, savings,
+  money market, cash management; Off by default); null = Off. Each person only chooses whether they hear them:
+  `NotificationSettingsDto.creditLimitEnabled` / `lowBalanceEnabled` (default true, members too;
+  `NotificationSwitch.CreditLimit` / `LowBalance`, shown after Bank needs re-auth). `PATCH /v1/accounts/{id}` errors
+  (400, each with `field`): `bad_request` (a value and its clear), `invalid` (outside $0.01–$1,000,000), `above_limit`
+  (an amount not less than the card's limit after this PATCH), `no_limit` (an amount on a card with no limit),
+  `not_credit`, `not_depository`; all map to `AppError.Validation` with the server's sentence (`BalanceAlertLevels.Errors`).
+- `model/BalanceAlertLevels`: `MIN_CENTS`..`MAX_CENTS` (the V35 CHECKs; a backend test checks they agree),
+  `LOW_DEFAULT_CENTS` ($500), `defaultLeftCents(limit)` (10% rounded to $10, at least $10, else 10% to the cent; null
+  when nothing fits under the limit), `isPaused(amount, limit)` (amount ≥ limit: kept, never fires),
+  `canHaveCreditAlert(type, effectiveLimit)`, `canHaveLowBalanceAlert(type, subtype)`, `REARM_MIN_CENTS`, `Errors`.
+  `model/BalanceAlertInput.parse(text, limit)` → `Ok(cents)` / `Error(message)` (the field's validation, same
+  sentences as the server) and `text(cents)` ("500", "300.50").
 - `model/BalanceAlertMath`: integer-cents math the server decides episodes with and `Account.balanceDisplay` uses for
   "… available of …" (`creditLeftCents`: manual limit wins; BCU's `available = 0` with no limit is "not reported") and
-  `spendable` (`spendableCents`: depository `available ?: current`). `creditUsedCents` = `max(0, limit − left)`; past
-  when `used × 100 ≥ level × limit` (89.99% isn't 90); re-armed under `level − 5`; low past when `spendable < level`,
+  `spendable` (`spendableCents`: depository `available ?: current`). Near-limit past when `left ≤ amount`, re-armed at
+  `min(amount + max(amount / 10, $25), limit)`, at the limit when `left ≤ 0`; low past when `spendable < level`,
   re-armed at `level + max(level / 10, $25)`. `credit(inputs)` / `low(inputs)` → `Reading(past, rearmed)` or null
-  (can't be measured, or Off).
-- `display/BalanceAlertDisplay` (for the account sheet, P2+): `sheetItem(account)` → `BalanceAlertSheetItem.Row`
-  (title, subtitle, trailing "90%" / "Below $500" / "Off", spoken label, `CHANGE`) or `Helper` ("Add a credit limit to
-  get a near-limit alert.") or null; `nearLimitList` / `lowBalanceList(account, settings?)` → `BalanceAlertList`
-  (title, the account as subtitle, `backLabel` "Back to … ending in 4417 settings", `offNote` only once settings loaded
-  and the viewer's switch is off, `PickerOption`s with the level as id (null = Off; a non-choice level saved elsewhere
-  is an extra checked row), `selectedIndex`, two `help` lines); `SAVE_FAILED`, `TURN_ON_FAILED`, `ACCOUNT_GONE`;
-  snackbar text `saveFailed(AppError.message)` / `turnOnFailed(AppError.message)` ("Couldn't save the alert. …").
-  The list rules both apps call: `listKind(account?, editable)` (the owner's row kind, null for a member, a card with no
-  limit, or no alert: guards opening the list), `nearLimitListFor` / `lowBalanceListFor(account?, settings?, editable)`
-  (the open list or null), `canPick(account?, kind, editable)` and `isNoChange(account, kind, value)` (a tap on the saved
-  level sends nothing; value = percent or cents, null = Off).
+  (can't be measured, Off, or paused).
+- `display/BalanceAlertDisplay` (for the account sheet): `sheetItem(account, settings?)` →
+  `BalanceAlertSheetItem.Control` (kind, title, description "When $500 or less of credit is left." / "When a sync brings
+  it below $500." / the off subtitle / `paused(limit)`, `on`, `fieldLabel`, `fieldText`, `placeholder`, `paused`, and
+  while on the `offNote` (only once settings loaded and the viewer's switch is off) and two `help` lines) or `Helper`
+  ("Add a credit limit to get a near-limit alert.") or null. `prefillCents(account, kind, remembered)` is what turning
+  the switch on saves (the amount last typed this session, else the default); `parse(account, kind, text)`;
+  `SAVE_FAILED`, `TURN_ON_FAILED`, `AMOUNT_NOT_SAVED`, `LIMIT_NOT_SAVED`, `ACCOUNT_GONE`; snackbar text
+  `saveFailed(AppError.message)` / `turnOnFailed(AppError.message)` ("Couldn't save the alert. …").
   `AccountSettingsModel.balanceAlert` carries `sheetItem(account)` for the owner (null on a member's read-only sheet):
-  under the credit limit for cards, after the switches for checking and savings.
+  under the credit limit for cards, after the switches for checking and savings; `withAlertSettings(settings)` adds the
+  off-for-you note.
 - `NotificationCopy` additions: `accountName(institution, type, subtype, mask, name)` ("BCU card ending in 4417"),
-  `nearLimit(name, percent, atLimit)`, `lowBalance(name, levelCents, isOwner)`. Inputs are a level and flags, never a
-  balance (events.md §7: alert levels may appear, balances never; lock screens show neither name nor amount).
+  `nearLimit(name, leftCents, atLimit)` ("It has $500 or less of credit left."), `lowBalance(name, levelCents,
+  isOwner)`. Inputs are an amount and flags, never a balance (events.md §7: alert amounts may appear, balances never;
+  lock screens show neither name nor amount).
 - Server (for reference): one writer of the episodes, `BalanceAlertEpisodes.recompute(tx, accountIds, mode)` under the
-  item's sync lock; sync starts send (an account's first look is silent), edits and baselines are always silent; the
+  item's sync lock; it also reconciles (a never-set card gets its default on its first limit, silently; an owner's Off
+  is sticky, `credit_alert_off`); sync starts send (an account's first look, `credit_alert_checked_at` null, is
+  silent), edits and baselines are always silent; the
   log key is `(person, event, accountId, since)`; quiet hours defer; the send-time re-check drops a row whose episode
   ended, whose level is Off, or whose account is hidden, missing, gone or not USD.
 
@@ -1037,19 +1042,23 @@ interface ConnectionsRepository {
     suspend fun remove(itemId: String): ApiResult<Unit>
     suspend fun setAccountShown(accountId: String, shown: Boolean): ApiResult<Account>
     suspend fun setAccountInOverview(accountId: String, inOverview: Boolean): ApiResult<Account>  // off = Transactions only
-    suspend fun setCreditLimit(accountId: String, limit: Money?): ApiResult<Account>  // typed-in limit; null clears
+    suspend fun setCreditLimit(accountId: String, limit: Money?): ApiResult<Unit>     // typed-in limit; null clears (settings queue)
     suspend fun setPlan529(accountId: String, plan: Plan529?): ApiResult<Unit>
         // 529 projection (projection.md §7.2): every save sends the full plan (null → clearPlan529). Optimistic, one save in
         // flight per account; edits made meanwhile replace the single queued save (latest wins, generation numbers). A
         // failure rolls back to the last confirmed plan only if nothing newer is queued or in flight; Err only then
         // (show `.message`). A refresh while a save is pending keeps the optimistic plan. Fake: FakeBackend.planSaveGate.
         // LatestWinsSaves web twin: web/src/data/latestWins.ts (`useSavePlan529`) — change both.
-    suspend fun setCreditAlert(accountId: String, percent: Int?): ApiResult<Unit>       // Near-limit level; null = Off
-    suspend fun setLowBalanceAlert(accountId: String, cents: Long?): ApiResult<Unit>   // Low balance level; null = Off
-        // Balance alerts (design/balance-alerts/plan.md §3.2): one field per PATCH (`creditAlertPercent` / `clearCreditAlert`,
-        // `lowBalanceCents` / `clearLowBalance`), optimistic, latest-wins per account and field in the same book as the 529
-        // plan (a refresh keeps a pending level); Err only for a rolled-back save: show BalanceAlertDisplay.SAVE_FAILED +
-        // `.message` (the server's BalanceAlertLevels.Errors sentence). The same value again sends nothing. No reload.
+    suspend fun setBalanceAlert(accountId: String, kind: BalanceAlertKind, cents: Long?): ApiResult<Unit> // switch; null = Off
+    suspend fun saveBalanceAlertAmount(accountId: String, kind: BalanceAlertKind, cents: Long): ApiResult<Unit> // typed amount
+        // Balance alerts (design/balance-alerts/custom-amounts.md §5.4): one per-account settings queue
+        // (repo/AccountSettingsQueue) carries the alert switch, its amount and the credit limit: one PATCH at a time, one
+        // field each (`creditAlertLeftCents` / `clearCreditAlert`, `lowBalanceCents` / `clearLowBalance`,
+        // `creditLimitCents` / `clearCreditLimit`), optimistic (values = confirmed + in flight + queued), a queued save of
+        // the same field replaced in place, a save that changes nothing dropped. An amount never turns an alert on: it is
+        // dropped when the alert is off by send time. A failure rolls that field back to confirmed + still-queued saves;
+        // Err only when that leaves it rolled back: show BalanceAlertDisplay.SAVE_FAILED + `.message`. A refresh keeps
+        // pending values. No reload.
     suspend fun devResetAndResync(removeRules: Boolean, removeLabels: Boolean): ApiResult<DevResetOutcome>
         // DEBUG + LOCAL BACKEND ONLY (POST /v1/dev/reset): delete transactions (opt. rules, labels), re-sync from scratch.
         // Not optimistic: on success drops cached transactions, then reloads lists, review queue, budgets, overview

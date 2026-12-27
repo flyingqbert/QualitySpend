@@ -11,7 +11,7 @@
     "drawYears": 4
   },
   "clearPlan529": false,
-  "creditAlertPercent": null,
+  "creditAlertLeftCents": null,
   "clearCreditAlert": false,
   "lowBalanceCents": null,
   "clearLowBalance": false

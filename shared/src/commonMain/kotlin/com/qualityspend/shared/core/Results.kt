@@ -115,6 +115,9 @@ sealed interface AppError {
             "invalid" -> Validation(message ?: "Check what you entered.", field)
             "not_credit" -> Validation(message ?: com.qualityspend.shared.model.BalanceAlertLevels.Errors.NOT_CREDIT, field)
             "not_depository" -> Validation(message ?: com.qualityspend.shared.model.BalanceAlertLevels.Errors.NOT_DEPOSITORY, field)
+            // An alert amount that isn't less than the card's limit, or a card with no limit yet (custom-amounts.md §5.2).
+            "above_limit" -> Validation(message ?: "Enter an amount less than the limit.", field)
+            "no_limit" -> Validation(message ?: com.qualityspend.shared.model.BalanceAlertLevels.Errors.NO_LIMIT, field)
             else -> when (status) {
                 401 -> Unauthorized
                 404 -> NotFound()

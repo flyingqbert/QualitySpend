@@ -151,7 +151,7 @@ fun AccountsRoute(
 
     if (state.manageAccountsOpen) ManageAccountsSheet(state, vm::onAction)
     state.deleteAccount?.let { DeleteAccountSheet(it, vm::onAction) }
-    // A level list's Turn on saves the person's own switch here and asks for the OS permission once (Notifications' VM).
+    // The alert's off-for-you Turn on saves the person's own switch here and asks for the OS permission once (Notifications' VM).
     val onSheetAction: (AccountsAction) -> Unit = { a ->
         if (a is AccountsAction.TurnOnBalanceAlerts) notifications.onAction(NotificationsAction.SwitchTurnedOnElsewhere)
         vm.onAction(a)
@@ -159,7 +159,6 @@ fun AccountsRoute(
     state.accountSettings?.let {
         AccountSettingsSheet(
             it, onSheetAction, countsToward = state.countsToward, countsTowardOpen = state.countsTowardOpen, snackbar = sheetSnackbar,
-            nearLimitList = state.nearLimitList, lowBalanceList = state.lowBalanceList,
         )
     }
 

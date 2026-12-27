@@ -1,95 +1,32 @@
 import SwiftUI
 @preconcurrency import Shared
 
-/// A balance alert's level list as the views use it (design/balance-alerts/plan.md §3.2): shared `BalanceAlertList`
-/// (`<KotlinInt>` for Near-limit, `<KotlinLong>` for Low balance) with the level as one Swift type (nil = Off).
-struct AlertLevelList {
-    let kind: BalanceAlertKind
-    let title: String
-    let subtitle: String
-    let backLabel: String
-    let offNote: BalanceAlertOffNote?
-    let options: [PickOption<Int64?>]
-    let selectedIndex: Int
-    let help: [String]
-
-    init(_ l: BalanceAlertList<KotlinInt>) {
-        self.init(l, options: l.options.map { o in
-            let v = o.id.map { Int64($0.int32Value) }
-            return PickOption(id: v, key: v.map(String.init) ?? "off", name: o.name, selected: o.selected)
-        })
-    }
-
-    init(_ l: BalanceAlertList<KotlinLong>) {
-        self.init(l, options: l.options.map { o in
-            let v = o.id?.int64Value
-            return PickOption(id: v, key: v.map(String.init) ?? "off", name: o.name, selected: o.selected)
-        })
-    }
-
-    private init<T>(_ l: BalanceAlertList<T>, options: [PickOption<Int64?>]) {
-        kind = l.kind
-        title = l.title
-        subtitle = l.subtitle
-        backLabel = l.backLabel
-        offNote = l.offNote
-        self.options = options
-        selectedIndex = Int(l.selectedIndex)
-        help = l.help
-    }
-
-    static func rowId(_ key: String) -> String { "alert-level-\(key)" }
-
-    /// The row the sheet scrolls to when the list opens.
-    var selectedRowId: String? { options.indices.contains(selectedIndex) ? Self.rowId(options[selectedIndex].key) : nil }
-}
-
-/// The account settings sheet's balance alert (§3.1): the Near-limit / Low balance row (one VoiceOver stop, "Change";
-/// at large text its value goes under the subtitle), or a card's no-limit helper line.
+/// The account settings sheet's balance alert (design/balance-alerts/custom-amounts.md §3): the Near-limit / Low balance
+/// switch (one VoiceOver stop; on saves the default amount) and, while it's on, the viewer's off-for-you note and the help
+/// lines; or a card's no-limit helper line. The amount field comes in phase C3.
 struct BalanceAlertItemView: View {
     let item: BalanceAlertSheetItem
-    let onOpen: () -> Void
+    let onSet: (Bool) -> Void
+    let onTurnOn: (NotificationSwitch) -> Void
 
     var body: some View {
         switch onEnum(of: item) {
-        case .row(let row):
-            QsListCard {
-                NavigationRow(title: row.title, subtitle: row.subtitle, trailing: row.trailing, stackTrailing: true, action: onOpen)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(row.accessibilityLabel)
-                    .accessibilityHint(row.actionLabel)
-                    .accessibilityAddTraits(.isButton)
+        case .control(let c):
+            VStack(alignment: .leading, spacing: QsSpacing.m) {
+                QsListCard {
+                    QsLabeledSwitch(label: c.title, isOn: Binding(get: { c.on }, set: onSet), description: c.description_)
+                        .padding(.horizontal, QsSpacing.l).padding(.vertical, QsSpacing.m)
+                }
+                if let note = c.offNote { OffForYouNote(note: note) { onTurnOn(note.`switch`) } }
+                if !c.help.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(c.help, id: \.self) { HelperText(text: $0) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
         case .helper(let helper):
             HelperText(text: helper.text).frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-}
-
-/// A balance alert's level list, swapped in for the account sheet's content (§3.2; no second sheet): back returns to
-/// the sheet, a tap saves and goes back (no Done). The "off for you" note sits above the options and scrolls with them;
-/// the sheet scrolls the selected level into view when the list opens (`AlertLevelList.selectedRowId`).
-struct BalanceAlertListSheet: View {
-    let list: AlertLevelList
-    let onPick: (Int64?) -> Void
-    let onTurnOn: (NotificationSwitch) -> Void
-    let onBack: () -> Void
-    let onClose: () -> Void
-
-    var body: some View {
-        QsSheetContent(title: list.title, subtitle: list.subtitle, onBack: onBack, backLabel: list.backLabel, onClose: onClose) {
-            if let note = list.offNote { OffForYouNote(note: note) { onTurnOn(note.`switch`) } }
-            QsListCard {
-                ForEach(Array(list.options.enumerated()), id: \.element.key) { i, o in
-                    if i > 0 { QsDivider() }
-                    OptionRow(title: o.name, selected: o.selected) { onPick(o.id) }
-                        .id(AlertLevelList.rowId(o.key))
-                }
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                ForEach(list.help, id: \.self) { HelperText(text: $0) }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

@@ -13,6 +13,7 @@ import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.Loadable
 import com.qualityspend.shared.core.map
+import com.qualityspend.shared.display.BalanceAlertKind
 import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.Connection
 import com.qualityspend.shared.model.ConnectionStatus
@@ -153,79 +154,68 @@ internal class ConnectionsRepositoryImpl(
     }
 
     /**
-     * Like `loadFrom`, but the commit goes through [accountSaves]: a 529 plan or alert level with a save pending, or one that changed on
-     * screen after the fetch started, keeps what's on screen rather than the server's possibly older copy.
+     * Like `loadFrom`, but the commit goes through [accountSaves] and [settingsSaves]: a 529 plan, alert or credit limit
+     * with a save pending, or one that changed on screen after the fetch started, keeps what's on screen rather than the
+     * server's possibly older copy.
      */
     override suspend fun refresh(): ApiResult<List<Connection>> {
         val generation = coordinator.generation
         val since = accountSaves.stamp()
+        val settingsSince = settingsSaves.stamp()
         _connections.startLoading()
         val r = api.connections().map { l -> l.map { it.toDomain() } }
         if (coordinator.generation != generation) return r
         return when (r) {
             is ApiResult.Ok -> accountSaves.commit(since) { keep ->
-                if (coordinator.generation != generation) return@commit r
-                val accounts = _connections.value.value.orEmpty().flatMap { it.accounts }.associateBy { it.id }
-                val merged = r.value.map { c ->
-                    c.copy(
-                        accounts = c.accounts.map { a ->
-                            val shown = accounts[a.id] ?: return@map a
-                            var m = a
-                            if (a.id in keep) m = m.copy(plan529 = shown.plan529)
-                            if (AlertField.Credit.key(a.id) in keep) m = m.copy(creditAlertPercent = shown.creditAlertPercent)
-                            if (AlertField.Low.key(a.id) in keep) m = m.copy(lowBalanceCents = shown.lowBalanceCents)
-                            m
-                        },
-                    )
+                settingsSaves.commit(settingsSince) { keepSettings ->
+                    if (coordinator.generation != generation) return@commit r
+                    val accounts = _connections.value.value.orEmpty().flatMap { it.accounts }.associateBy { it.id }
+                    val merged = r.value.map { c ->
+                        c.copy(
+                            accounts = c.accounts.map { a ->
+                                val shown = accounts[a.id] ?: return@map a
+                                var m = a
+                                if (a.id in keep) m = m.copy(plan529 = shown.plan529)
+                                keepSettings[a.id]?.let { m = m.withSettings(it) }
+                                m
+                            },
+                        )
+                    }
+                    _connections.loaded(merged)
+                    ApiResult.Ok(merged)
                 }
-                _connections.loaded(merged)
-                ApiResult.Ok(merged)
             }
             is ApiResult.Err -> r.also { _connections.failed(it.error) }
         }
     }
 
-    /** The two balance alert levels, each its own latest-wins key per account (the percent is held as a Long). */
-    private enum class AlertField {
-        Credit, Low;
+    /** The settings sheet's switch, alert amount and credit limit: one serialized queue per account (custom-amounts.md §3.4). */
+    private val settingsSaves = AccountSettingsQueue(
+        send = { id, u -> api.updateAccount(id, u).map { it.toDomain() } },
+        show = { id, v -> setAccount(id) { it.withSettings(v) } },
+        current = { it == coordinator.generation },
+    )
 
-        fun key(accountId: String) = "$accountId/${name.lowercase()}"
-        fun read(a: Account): Long? = if (this == Credit) a.creditAlertPercent?.toLong() else a.lowBalanceCents
-        fun write(a: Account, v: Long?): Account = if (this == Credit) a.copy(creditAlertPercent = v?.toInt()) else a.copy(lowBalanceCents = v)
-        fun update(v: Long?): AccountUpdate = if (this == Credit) {
-            if (v == null) AccountUpdate(clearCreditAlert = true) else AccountUpdate(creditAlertPercent = v.toInt())
-        } else {
-            if (v == null) AccountUpdate(clearLowBalance = true) else AccountUpdate(lowBalanceCents = v)
-        }
+    private fun account(id: String): Account? = _connections.value.value?.flatMap { it.accounts }?.firstOrNull { it.id == id }
+
+    // Only the account's alert or limit changes; nothing counted moves, so no reload.
+    private suspend fun queueSetting(accountId: String, save: AccountSettingSave): ApiResult<Unit> {
+        val account = account(accountId) ?: return ApiResult.Err(AppError.NotFound())
+        return settingsSaves.save(accountId, coordinator.generation, AccountSettingValues.of(account), save)
     }
 
+    override suspend fun setBalanceAlert(accountId: String, kind: BalanceAlertKind, cents: Long?): ApiResult<Unit> =
+        queueSetting(accountId, if (cents == null) AccountSettingSave.AlertOff(kind) else AccountSettingSave.AlertOn(kind, cents))
 
-    override suspend fun setCreditAlert(accountId: String, percent: Int?): ApiResult<Unit> = saveAlert(accountId, AlertField.Credit, percent?.toLong())
+    override suspend fun saveBalanceAlertAmount(accountId: String, kind: BalanceAlertKind, cents: Long): ApiResult<Unit> =
+        queueSetting(accountId, AccountSettingSave.AlertAmount(kind, cents))
 
-    override suspend fun setLowBalanceAlert(accountId: String, cents: Long?): ApiResult<Unit> = saveAlert(accountId, AlertField.Low, cents)
-
-    // Only the account's level changes; nothing counted moves, so no reload.
-    private suspend fun saveAlert(accountId: String, field: AlertField, value: Long?): ApiResult<Unit> {
-        val account = _connections.value.value?.flatMap { it.accounts }?.firstOrNull { it.id == accountId }
-            ?: return ApiResult.Err(AppError.NotFound())
-        val shown = field.read(account)
-        if (value == shown) return ApiResult.Ok(Unit)
-        val generation = coordinator.generation
-        return accountSaves.save(
-            key = field.key(accountId),
-            value = value,
-            shown = shown,
-            show = { v -> if (coordinator.generation == generation) setAccount(accountId) { field.write(it, v as Long?) } },
-            send = { v -> api.updateAccount(accountId, field.update(v as Long?)).map { it.toDomain() } },
-            confirmedFrom = { field.read(it) },
-            // Only this field: the response's other fields may be older than another pending save's.
-            onConfirmed = { a -> if (coordinator.generation == generation) setAccount(accountId) { field.write(it, field.read(a)) } },
-        )
-    }
+    override suspend fun setCreditLimit(accountId: String, limit: Money?): ApiResult<Unit> =
+        queueSetting(accountId, AccountSettingSave.Limit(limit?.cents))
 
     /**
-     * Every per-account save that's latest-wins: the 529 plan (keyed by the account id) and the two alert levels
-     * ([AlertField.key]). One book, so a refresh keeps every pending or newer on-screen value in one atomic commit.
+     * The 529 plan's latest-wins saves, keyed by the account id. A refresh keeps every pending or newer on-screen plan in
+     * one atomic commit.
      */
     private val accountSaves = LatestWinsSaves<Any?>()
 
@@ -357,12 +347,6 @@ internal class ConnectionsRepositoryImpl(
 
     override suspend fun setPendingReversed(accountId: String, reversed: Boolean): ApiResult<Account> =
         updateAccount(accountId, AccountUpdate(pendingReversed = reversed)) { it.copy(pendingReversed = reversed) }
-
-    // Only the account card changes; nothing counted moves, so no reload.
-    override suspend fun setCreditLimit(accountId: String, limit: Money?): ApiResult<Account> =
-        updateAccount(accountId, AccountUpdate(creditLimitCents = limit?.cents, clearCreditLimit = limit == null), reload = false) {
-            it.copy(manualCreditLimit = limit)
-        }
 
     /** Optimistic: [optimistic] applies at once, the server's copy replaces it, a failure rolls back. */
     private suspend fun updateAccount(accountId: String, update: AccountUpdate, reload: Boolean = true, optimistic: (Account) -> Account): ApiResult<Account> {

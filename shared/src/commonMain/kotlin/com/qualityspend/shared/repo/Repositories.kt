@@ -4,6 +4,7 @@ import com.qualityspend.shared.auth.DevicePlatform
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.Loadable
+import com.qualityspend.shared.display.BalanceAlertKind
 import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.ApplyResult
 import com.qualityspend.shared.model.AddedBillCard
@@ -123,8 +124,12 @@ interface ConnectionsRepository {
      * since the server flips the card's pending amounts.
      */
     suspend fun setPendingReversed(accountId: String, reversed: Boolean): ApiResult<Account>
-    /** A typed-in credit limit, or null to go back to what the bank reports. Optimistic. */
-    suspend fun setCreditLimit(accountId: String, limit: Money?): ApiResult<Account>
+    /**
+     * A typed-in credit limit, or null to go back to what the bank reports. Optimistic, through the account's settings
+     * save queue (see [setBalanceAlert]), so a limit and an alert amount typed one after the other reach the server in
+     * that order. Returns Err only for a failure that was rolled back (show its `AppError.message`).
+     */
+    suspend fun setCreditLimit(accountId: String, limit: Money?): ApiResult<Unit>
     /**
      * A 529 account's projection plan: every save sends the full plan (null clears it). Optimistic, serialized per
      * account and latest-wins (design/529-projection/projection.md §7.2): edits made while one save is in flight replace
@@ -133,14 +138,20 @@ interface ConnectionsRepository {
      */
     suspend fun setPlan529(accountId: String, plan: com.qualityspend.shared.model.Plan529?): ApiResult<Unit>
     /**
-     * The Near-limit alert level (a percent of the limit, one of `BalanceAlertLevels.creditRange`), or null for Off
-     * (balance-alerts plan §3.2). Optimistic, serialized per account and latest-wins like [setPlan529]: a failure rolls
-     * back to the last confirmed level (show `BalanceAlertDisplay.SAVE_FAILED` + `AppError.message`). Nothing counted
-     * moves, so nothing reloads.
+     * A balance alert's switch (design/balance-alerts/custom-amounts.md §3.3, §3.4): [cents] turns [kind] on at that
+     * amount (the pre-fill, `BalanceAlertDisplay.prefillCents`), null turns it off. Optimistic, through one serialized
+     * save queue per account (the switch, the alert amount and the credit limit): one PATCH in flight at a time, queued
+     * saves of one field collapse to the newest, a save equal to what's already saved or queued sends nothing, and a
+     * failure rolls back to the last server-confirmed values with the saves still queued re-applied on top. Returns Err
+     * only for the save that failed (show `BalanceAlertDisplay.SAVE_FAILED` + `AppError.message`). Nothing counted moves,
+     * so nothing reloads.
      */
-    suspend fun setCreditAlert(accountId: String, percent: Int?): ApiResult<Unit>
-    /** The Low balance alert level in cents, or null for Off; the same save as [setCreditAlert]. */
-    suspend fun setLowBalanceAlert(accountId: String, cents: Long?): ApiResult<Unit>
+    suspend fun setBalanceAlert(accountId: String, kind: BalanceAlertKind, cents: Long?): ApiResult<Unit>
+    /**
+     * A typed alert amount (keyboard Done, blur, the sheet closing), through the same queue as [setBalanceAlert]. Never
+     * turns an alert on: dropped (Ok, nothing sent) when the alert is off by then, or a later queued save turns it off.
+     */
+    suspend fun saveBalanceAlertAmount(accountId: String, kind: BalanceAlertKind, cents: Long): ApiResult<Unit>
     /**
      * DEBUG BUILDS + LOCAL BACKEND ONLY: deletes every transaction (optionally every rule and label) and
      * syncs each bank from the beginning. On success every transaction list and derived screen reloads.

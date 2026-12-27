@@ -74,7 +74,7 @@ internal fun AccountDto.toDomain() = Account(
     pendingReversed = pendingReversed,
     setAside = Money(setAsideCents),
     plan529 = plan529?.toDomain(),
-    creditAlertPercent = creditAlertPercent,
+    creditAlertLeftCents = creditAlertLeftCents,
     lowBalanceCents = lowBalanceCents,
 ).let { a -> a.copy(freeToSpendFigures = freeToSpendFigures(a)) }
 

@@ -513,7 +513,7 @@ export async function mockApi(
         clearCreditLimit?: boolean;
         plan529?: Conn["accounts"][number]["plan529"];
         clearPlan529?: boolean;
-        creditAlertPercent?: number;
+        creditAlertLeftCents?: number;
         clearCreditAlert?: boolean;
         lowBalanceCents?: number;
         clearLowBalance?: boolean;
@@ -525,8 +525,8 @@ export async function mockApi(
       if (u.clearCreditLimit) a.manualCreditLimitCents = null;
       if (u.plan529) a.plan529 = u.plan529;
       if (u.clearPlan529) a.plan529 = null;
-      if (typeof u.creditAlertPercent === "number") a.creditAlertPercent = u.creditAlertPercent;
-      if (u.clearCreditAlert) a.creditAlertPercent = null;
+      if (typeof u.creditAlertLeftCents === "number") a.creditAlertLeftCents = u.creditAlertLeftCents;
+      if (u.clearCreditAlert) a.creditAlertLeftCents = null;
       if (typeof u.lowBalanceCents === "number") a.lowBalanceCents = u.lowBalanceCents;
       if (u.clearLowBalance) a.lowBalanceCents = null;
       return json(200, a);

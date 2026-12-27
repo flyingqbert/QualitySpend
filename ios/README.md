@@ -76,9 +76,9 @@ and the four-page walkthrough. `BillsModel` mirrors Android's view model; `bills
 ## Balance alerts (P3)
 
 `design/balance-alerts/plan.md` over shared `BalanceAlertDisplay` and `NotificationOpening.account` (Android's P2 is the
-reference). The owner's account sheet has the Near-limit / Low balance row (`BalanceAlertItemView`, `NavigationRow(stackTrailing:)`
-at large type); its level list (`BalanceAlertListSheet`) swaps in inside the same `qsSheet` (`scrollTarget` centers the
-saved level). A tap saves optimistically and goes back; the "off for you" note's Turn on saves the person's switch and asks
+reference). The owner's account sheet has the Near-limit / Low balance switch (`BalanceAlertItemView`; custom-amounts.md C1:
+on saves shared `prefillCents`, off clears, optimistic with rollback; the amount field comes in C3) with, while on, the
+"off for you" note and help lines. The note's Turn on saves the person's switch and asks
 for the OS permission once (`NotificationsModel.switchTurnedOnElsewhere`). A balance alert's tap opens Accounts scrolled to
 the row with VoiceOver focus (`AccountsRequest.accountId`), never a sheet. Samples: `dev/push/credit_limit.apns`, `low_balance.apns`.
 

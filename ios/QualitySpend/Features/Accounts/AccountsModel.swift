@@ -88,11 +88,6 @@ struct AccountsUiState {
     var countsToward: RetirementCountsToward?
     /// The Counts toward retirement picker replaces the account settings sheet.
     var countsTowardOpen = false
-    /// Screen-local: the open account's balance alert level list replaces the sheet's content (balance-alerts §3.2).
-    var alertListOpen = false
-    /// The open account's level list (with the viewer's "off for you" note) while `alertListOpen`; from shared
-    /// `BalanceAlertDisplay`, owner only.
-    var alertList: AlertLevelList?
     /// One-shot from a balance alert's tap: scroll this account's row into view and move VoiceOver focus to it, then
     /// `accountRevealed()`. Never opens its sheet.
     var revealAccountId: String?
@@ -149,7 +144,7 @@ final class AccountsModel {
             Task { await repos.goals.goals.observe { [weak self] _ in self?.remap() } },
             Task { await repos.family.family.observe { [weak self] _ in self?.remap() } },
             Task { await repos.retirement.retirement.observe { [weak self] _ in self?.remap() } },
-            // A level list's "off for you" note (balance-alerts §3.2): the same settings the Notifications sheet uses.
+            // The balance alert's "off for you" note (custom-amounts.md §3.1): the same settings the Notifications sheet uses.
             Task { await repos.notificationSettings.settings.observe { [weak self] _ in self?.remap() } },
         ]
         while !Task.isCancelled { try? await Task.sleep(for: .seconds(3600)) }
@@ -213,7 +208,7 @@ final class AccountsModel {
             s.settings = AccountsRowsKt.accountSettingsModel(
                 form: form, connections: list ?? [], goals: goals, hideBalances: KotlinBoolean(bool: local.hideBalances), peeking: peeking,
                 today: repos.clock.currentMonth(), editable: s.canEditAccountSettings, ownerName: s.isMember ? s.ownerName : nil
-            )
+            ).map { $0.withAlertSettings(settings: repos.notificationSettings.settings.value.value as? NotificationSettingsDto) }
         } else {
             s.settings = nil
         }
@@ -223,18 +218,6 @@ final class AccountsModel {
             return RetirementBalanceDisplay.shared.countsToward(r: plan, accountId: form.accountId, canEdit: s.canManageBanks)
         }
         s.countsTowardOpen = local.countsTowardOpen && s.countsToward != nil
-        s.alertListOpen = local.alertListOpen && local.settingsForm != nil
-        s.alertList = nil
-        if s.alertListOpen, let form = local.settingsForm, !form.readOnly, let account = (list ?? []).flatMap(\.accounts).first(where: { $0.id == form.accountId }) {
-            let settings = repos.notificationSettings.settings.value.value
-            let display = BalanceAlertDisplay.shared
-            let editable = s.canEditAccountSettings
-            if let l = display.nearLimitListFor(account: account, settings: settings, editable: editable) {
-                s.alertList = AlertLevelList(l)
-            } else if let l = display.lowBalanceListFor(account: account, settings: settings, editable: editable) {
-                s.alertList = AlertLevelList(l)
-            }
-        }
         state = s
     }
 
@@ -361,15 +344,19 @@ final class AccountsModel {
             accountId: account.id, limitText: account.manualLimitText, limitError: nil, savingLimit: false,
             readOnly: !owner, contributionText: nil, contributionError: nil, growthDragBp: nil, drawStartOpen: false, showPlanTable: false
         )
-        update { $0.settingsForm = form; $0.countsTowardOpen = false; $0.alertListOpen = false }
+        update { $0.settingsForm = form; $0.countsTowardOpen = false }
         // Usually cached for Overview; Accounts can be opened first.
         if owner, repos.retirement.retirement.value.value == nil { Task { [repos] in _ = try? await repos.retirement.refresh() } }
+        // The balance alert's "off for you" note shows once settings have loaded; nothing waits on them.
+        if owner, BalanceAlertDisplay.shared.sheetItem(account: account, settings: nil) != nil {
+            Task { [repos] in _ = try? await repos.notificationSettings.refreshIfStale() }
+        }
     }
 
     func closeSettings() {
         // Closing blurs the contribution field: a valid typed amount saves, an invalid one is dropped.
         commitContribution(closing: true)
-        update { $0.settingsForm = nil; $0.countsTowardOpen = false; $0.alertListOpen = false }
+        update { $0.settingsForm = nil; $0.countsTowardOpen = false }
         // A peeked breakdown or projection hides again with its sheet.
         if peeking is AccountsPeekBreakdown || peeking is AccountsPeekProjection { maskAll() }
     }
@@ -399,36 +386,27 @@ final class AccountsModel {
         return allAccounts.first { $0.id == form.accountId }
     }
 
-    /// The sheet's Near-limit / Low balance row: its level list replaces the sheet's content (owner only).
-    func openBalanceAlert() {
-        guard BalanceAlertDisplay.shared.listKind(account: alertAccount, editable: state.canEditAccountSettings) != nil else { return }
-        update { $0.alertListOpen = true; $0.countsTowardOpen = false }
-        // The "off for you" note shows once settings have loaded; nothing waits on them.
-        Task { [repos] in _ = try? await repos.notificationSettings.refreshIfStale() }
-    }
-
-    /// Back from the level list to the sheet.
-    func closeBalanceAlert() { update { $0.alertListOpen = false } }
-
-    /// A level (percent for Near-limit, cents for Low balance) or Off (nil): back to the sheet at once; the repository
-    /// saves optimistically and rolls back on failure, and the failure says why (`AppError.message`).
-    func pickAlertLevel(_ value: Int64?) {
-        let kind = state.alertList?.kind
-        update { $0.alertListOpen = false }
-        let display = BalanceAlertDisplay.shared
-        guard let kind, let account = alertAccount, display.canPick(account: account, kind: kind, editable: state.canEditAccountSettings) else { return }
-        if display.isNoChange(account: account, kind: kind, value: value.map { KotlinLong(value: $0) }) { return }
+    /// The alert's switch (custom-amounts.md §3.3): on sends the default amount (shared `prefillCents`), off its clear.
+    /// The repository's per-account queue saves optimistically and rolls back; a failure says why. (The field: phase C3.)
+    func setBalanceAlert(_ on: Bool) {
+        guard state.canEditAccountSettings, let account = alertAccount,
+              let control = BalanceAlertDisplay.shared.sheetItem(account: account, settings: nil) as? BalanceAlertSheetItemControl else { return }
+        let kind = control.kind
+        let cents: KotlinLong?
+        if on {
+            guard let c = BalanceAlertDisplay.shared.prefillCents(account: account, kind: kind, remembered: nil) else { return }
+            cents = c
+        } else {
+            cents = nil
+        }
         let id = account.id
         Task { [repos, toasts] in
-            let r: ApiResult? = switch kind {
-            case .nearLimit: try? await repos.connections.setCreditAlert(accountId: id, percent: value.map { KotlinInt(int: Int32($0)) })
-            case .lowBalance: try? await repos.connections.setLowBalanceAlert(accountId: id, cents: value.map { KotlinLong(value: $0) })
-            }
-            if let message = Self.failure(r) { toasts.show(display.saveFailed(message: message)) }
+            let r = try? await repos.connections.setBalanceAlert(accountId: id, kind: kind, cents: cents)
+            if let message = Self.failure(r) { toasts.show(BalanceAlertDisplay.shared.saveFailed(message: message)) }
         }
     }
 
-    /// The level list's "off for you" note: turns this person's own switch on (optimistic in the repository, so the
+    /// The alert's "off for you" note: turns this person's own switch on (optimistic in the repository, so the
     /// note goes away at once and comes back if the save fails). The screen also asks for the OS permission once.
     func turnOnBalanceAlerts(_ sw: NotificationSwitch) {
         Task { [repos, toasts] in

@@ -22,6 +22,6 @@
     "drawStartMonth": "2031-08",
     "drawYears": 4
   },
-  "creditAlertPercent": null,
+  "creditAlertLeftCents": null,
   "lowBalanceCents": null
 }

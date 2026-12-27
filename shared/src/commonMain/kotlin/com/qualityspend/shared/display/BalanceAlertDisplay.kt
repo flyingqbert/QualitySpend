@@ -1,70 +1,63 @@
 package com.qualityspend.shared.display
 
 import com.qualityspend.shared.model.Account
+import com.qualityspend.shared.model.BalanceAlertInput
 import com.qualityspend.shared.model.BalanceAlertLevels
 import com.qualityspend.shared.model.Money
 import com.qualityspend.shared.model.NotificationSettings
 import com.qualityspend.shared.model.NotificationSwitch
 
-/** Which balance alert a row or list is about. */
+/** Which balance alert a control is about. */
 enum class BalanceAlertKind(val switch: NotificationSwitch) {
-    /** E5 Near credit limit: a percent of the limit. */
+    /** E5 Near credit limit: dollars left before the limit. */
     NearLimit(NotificationSwitch.CreditLimit),
     /** E6 Low balance: an amount in cents. */
     LowBalance(NotificationSwitch.LowBalance),
 }
 
-/** What the account settings sheet shows for one balance alert (plan §3.1), placed under the credit limit or the switches. */
+/**
+ * What the account settings sheet shows for one balance alert (design/balance-alerts/custom-amounts.md §3): under the
+ * credit limit for cards, after the switches for checking and savings.
+ */
 sealed interface BalanceAlertSheetItem {
     val kind: BalanceAlertKind
 
     /**
-     * A `NavigationRow(trailing = [trailing], stackTrailing = true)` that swaps the sheet to the level list. TalkBack:
-     * one stop, [accessibilityLabel], `onClickLabel` [actionLabel].
+     * A `QsLabeledSwitch` ([title], [description], [on]) in a list card; when [on], the amount field ([fieldLabel], its
+     * saved [fieldText], [placeholder] the default), then [offNote] (the viewer's own switch is off) and the [help]
+     * lines. Off: just the switch card. [paused]: the amount isn't less than a lowered limit; [description] says so
+     * (the field keeps a plain border).
      */
-    data class Row(
+    data class Control(
         override val kind: BalanceAlertKind,
         val title: String,
-        val subtitle: String,
-        val trailing: String,
-        val accessibilityLabel: String,
-        val actionLabel: String,
+        val description: String,
+        val on: Boolean,
+        val fieldLabel: String,
+        val fieldText: String,
+        val placeholder: String,
+        val paused: Boolean,
+        val offNote: BalanceAlertOffNote?,
+        val help: List<String>,
     ) : BalanceAlertSheetItem
 
-    /** A card with no effective limit: one `HelperText` line instead of the row. */
+    /** A card with no effective limit: one `HelperText` line instead of the switch. */
     data class Helper(override val kind: BalanceAlertKind, val text: String) : BalanceAlertSheetItem
 }
 
-/** "Near credit limit alerts are off for you." + **Turn on**: shown above the options when the viewer's own switch is off. */
+/** "Near credit limit alerts are off for you." + **Turn on**: shown under the field when the viewer's own switch is off. */
 data class BalanceAlertOffNote(val text: String, val actionLabel: String, val switch: NotificationSwitch)
 
-/**
- * The level list that replaces the sheet's content (plan §3.2): [title] with a back affordance ([backLabel] spoken),
- * [subtitle] the account, [offNote] (only once settings have loaded and the viewer's switch is off), the options
- * (`OptionRow`s in a `selectableGroup`; the id is the level, null = Off), then the [help] lines. [selectedIndex]:
- * scroll there when the list opens.
- */
-data class BalanceAlertList<T>(
-    val kind: BalanceAlertKind,
-    val title: String,
-    val subtitle: String,
-    val backLabel: String,
-    val offNote: BalanceAlertOffNote?,
-    val options: List<PickerOption<T?>>,
-    val selectedIndex: Int,
-    val help: List<String>,
-)
-
-/** Every word of the balance alert rows and lists (plan §3, §5, §6), shared by Android, iOS and web. */
+/** Every word of the balance alert controls (custom-amounts.md §3, §6), shared by Android, iOS and web. */
 object BalanceAlertDisplay {
     const val NEAR_LIMIT_TITLE = "Near-limit alert"
     const val LOW_BALANCE_TITLE = "Low balance alert"
-    const val OFF = "Off"
-    const val CHANGE = "Change"
     const val TURN_ON = "Turn on"
     const val NO_LIMIT = "Add a credit limit to get a near-limit alert."
     const val NEAR_LIMIT_OFF_SUBTITLE = "Get an alert before this card reaches its limit."
     const val LOW_BALANCE_OFF_SUBTITLE = "Get an alert when this account runs low."
+    const val NEAR_LIMIT_FIELD = "Credit left at or below"
+    const val LOW_BALANCE_FIELD = "Balance below"
     const val NEAR_LIMIT_HELP = "Everyone in the family with Near credit limit on gets it."
     const val LOW_BALANCE_HELP = "Everyone in the family with Low balance on gets it."
     const val VISIBILITY_HELP = "Count in Overview doesn't change this; hidden accounts get no alerts."
@@ -74,121 +67,129 @@ object BalanceAlertDisplay {
     /** Snackbar titles; the body is `AppError.message` (a save). */
     const val SAVE_FAILED = "Couldn't save the alert"
     const val TURN_ON_FAILED = "Couldn't turn on alerts"
+    /** The sheet closed with text that doesn't parse (§3.3): the snackbar's title; its body is the field's error. */
+    const val AMOUNT_NOT_SAVED = "Alert amount not saved."
+    const val LIMIT_NOT_SAVED = "Credit limit not saved."
     /** Tapped a balance alert whose account is gone or hidden (Accounts opens without scrolling). */
     const val ACCOUNT_GONE = NotificationCopy.ACCOUNT_GONE
 
-    /** A level that didn't save (rolled back): "Couldn't save the alert. {AppError.message}". */
+    /** A switch or amount that didn't save (rolled back): "Couldn't save the alert. {AppError.message}". */
     fun saveFailed(message: String): String = "$SAVE_FAILED. $message"
 
     /** The note's Turn on that didn't save: "Couldn't turn on alerts. {AppError.message}". */
     fun turnOnFailed(message: String): String = "$TURN_ON_FAILED. $message"
 
-    /** "90%" / "Off". */
-    fun percentText(percent: Int?): String = percent?.let { "$it%" } ?: OFF
+    /** "When $500 or less of credit is left." */
+    fun nearLimitOn(cents: Long): String = "When ${Money(cents).formatShort()} or less of credit is left."
 
-    /** "Below $500" / "Off" (whole dollars drop ".00"; a typed level elsewhere keeps its cents: "Below $300.50"). */
-    fun lowText(cents: Long?): String = cents?.let { "Below ${Money(it).formatShort()}" } ?: OFF
+    /** "When a sync brings it below $500." */
+    fun lowBalanceOn(cents: Long): String = "When a sync brings it below ${Money(cents).formatShort()}."
 
-    /** "90% of the limit" (a list option). */
-    fun percentOption(percent: Int): String = "$percent% of the limit"
+    /** "Paused: the amount isn't less than the $3,000.00 limit." */
+    fun paused(limitCents: Long): String = "Paused: the amount isn't less than the ${Money(limitCents).format()} limit."
 
     /** "BCU Visa Signature ending in 4417": the account as spoken (no "••"). */
     fun spokenName(account: Account): String = if (account.mask.isNullOrEmpty()) account.name else "${account.name} ending in ${account.mask}"
 
-    /** True when this account gets the Near-limit row or its no-limit helper (cards; credit lines with a limit). */
+    /** True when this account gets the Near-limit alert or its no-limit helper (cards; credit lines with a limit). */
     fun hasNearLimit(account: Account): Boolean = BalanceAlertLevels.canHaveCreditAlert(account.type, account.effectiveCreditLimit?.cents)
 
-    /** True when this account gets the Low balance row (checking, savings, money market, cash management). */
+    /** True when this account gets the Low balance alert (checking, savings, money market, cash management). */
     fun hasLowBalance(account: Account): Boolean = BalanceAlertLevels.canHaveLowBalanceAlert(account.type, account.subtype)
 
-    /** The sheet's balance alert item for [account], or null when it has none (loans without a limit, CDs, 529s…). */
-    fun sheetItem(account: Account): BalanceAlertSheetItem? = when {
+    /** The account's saved amount for [kind] (null = off). */
+    fun savedCents(account: Account, kind: BalanceAlertKind): Long? = when (kind) {
+        BalanceAlertKind.NearLimit -> account.creditAlertLeftCents
+        BalanceAlertKind.LowBalance -> account.lowBalanceCents
+    }
+
+    /** The amount a card's field must stay under: its effective limit (null for Low balance, or a card without one). */
+    fun limitCents(account: Account, kind: BalanceAlertKind): Long? =
+        if (kind == BalanceAlertKind.NearLimit) account.effectiveCreditLimit?.cents?.takeIf { it > 0 } else null
+
+    /** The default the switch turns on with: 10% of a card's limit (rounded to $10), $500 for Low balance. */
+    fun defaultCents(account: Account, kind: BalanceAlertKind): Long? = when (kind) {
+        BalanceAlertKind.NearLimit -> limitCents(account, kind)?.let(BalanceAlertLevels::defaultLeftCents)
+        BalanceAlertKind.LowBalance -> BalanceAlertLevels.LOW_DEFAULT_CENTS
+    }
+
+    /**
+     * What turning the switch on sends (§3.3): the amount this sheet last held ([remembered], if it was turned off in
+     * this session and still fits under the limit), else the default. Null when nothing fits (a card without a limit).
+     */
+    fun prefillCents(account: Account, kind: BalanceAlertKind, remembered: Long?): Long? {
+        val limit = limitCents(account, kind)
+        val fits = remembered?.takeIf { BalanceAlertLevels.amountAllowed(it) && (limit == null || it < limit) }
+        if (kind == BalanceAlertKind.NearLimit && limit == null) return null
+        return fits ?: defaultCents(account, kind)
+    }
+
+    /** The field's text for [account]'s amount: shared [BalanceAlertInput.parse] checks it against [limitCents]. */
+    fun parse(account: Account, kind: BalanceAlertKind, text: String): BalanceAlertInput.Result =
+        BalanceAlertInput.parse(text, limitCents(account, kind))
+
+    /**
+     * The sheet's balance alert item for [account], or null when it has none (loans without a limit, CDs, 529s…).
+     * [settings]: the viewer's notification switches (the off-for-you note waits for them).
+     */
+    fun sheetItem(account: Account, settings: NotificationSettings? = null): BalanceAlertSheetItem? = when {
         hasNearLimit(account) -> {
-            val limit = account.effectiveCreditLimit
-            if (limit == null || limit.cents <= 0) {
+            val limit = limitCents(account, BalanceAlertKind.NearLimit)
+            if (limit == null) {
                 BalanceAlertSheetItem.Helper(BalanceAlertKind.NearLimit, NO_LIMIT)
             } else {
-                val p = account.creditAlertPercent
-                row(
+                val c = account.creditAlertLeftCents
+                val paused = c != null && BalanceAlertLevels.isPaused(c, limit)
+                control(
                     BalanceAlertKind.NearLimit, NEAR_LIMIT_TITLE,
-                    if (p != null) "When this card passes $p% of its limit." else NEAR_LIMIT_OFF_SUBTITLE, percentText(p),
+                    when {
+                        c == null -> NEAR_LIMIT_OFF_SUBTITLE
+                        paused -> paused(limit)
+                        else -> nearLimitOn(c)
+                    },
+                    c, NEAR_LIMIT_FIELD, defaultCents(account, BalanceAlertKind.NearLimit), paused, settings, NEAR_LIMIT_HELP,
                 )
             }
         }
         hasLowBalance(account) -> {
             val c = account.lowBalanceCents
-            row(
-                BalanceAlertKind.LowBalance, LOW_BALANCE_TITLE,
-                if (c != null) "When a sync brings it below ${Money(c).formatShort()}." else LOW_BALANCE_OFF_SUBTITLE, lowText(c),
+            control(
+                BalanceAlertKind.LowBalance, LOW_BALANCE_TITLE, if (c != null) lowBalanceOn(c) else LOW_BALANCE_OFF_SUBTITLE,
+                c, LOW_BALANCE_FIELD, BalanceAlertLevels.LOW_DEFAULT_CENTS, paused = false, settings, LOW_BALANCE_HELP,
             )
         }
         else -> null
     }
 
-    private fun row(kind: BalanceAlertKind, title: String, subtitle: String, trailing: String) =
-        BalanceAlertSheetItem.Row(kind, title, subtitle, trailing, "$title, $trailing, $subtitle", CHANGE)
-
-    /**
-     * Which level list the open account's sheet can swap in: the kind of its alert row, for the owner ([editable]) only.
-     * Null for a member's read-only sheet, a card without a limit (its helper line has no list), or an account with no
-     * alert. Opening a list, building it and saving a pick all go through this guard.
-     */
-    fun listKind(account: Account?, editable: Boolean): BalanceAlertKind? {
-        if (account == null || !editable) return null
-        return (sheetItem(account) as? BalanceAlertSheetItem.Row)?.kind
-    }
-
-    /** True when a pick of [kind] may save for [account] (the owner's open row is of that kind). */
-    fun canPick(account: Account?, kind: BalanceAlertKind, editable: Boolean): Boolean = listKind(account, editable) == kind
-
-    /** The open account's Near-limit list while it's open, or null (another kind, no row, or not the owner). */
-    fun nearLimitListFor(account: Account?, settings: NotificationSettings?, editable: Boolean): BalanceAlertList<Int>? =
-        if (account != null && canPick(account, BalanceAlertKind.NearLimit, editable)) nearLimitList(account, settings) else null
-
-    /** The open account's Low balance list while it's open, or null (another kind, no row, or not the owner). */
-    fun lowBalanceListFor(account: Account?, settings: NotificationSettings?, editable: Boolean): BalanceAlertList<Long>? =
-        if (account != null && canPick(account, BalanceAlertKind.LowBalance, editable)) lowBalanceList(account, settings) else null
-
-    /**
-     * A tap on the level already saved ([value]: percent for Near-limit, cents for Low balance; null = Off): nothing to
-     * send, though the list still goes back to the sheet.
-     */
-    fun isNoChange(account: Account, kind: BalanceAlertKind, value: Long?): Boolean = when (kind) {
-        BalanceAlertKind.NearLimit -> account.creditAlertPercent?.toLong() == value
-        BalanceAlertKind.LowBalance -> account.lowBalanceCents == value
+    private fun control(
+        kind: BalanceAlertKind,
+        title: String,
+        description: String,
+        cents: Long?,
+        fieldLabel: String,
+        default: Long?,
+        paused: Boolean,
+        settings: NotificationSettings?,
+        help: String,
+    ): BalanceAlertSheetItem.Control {
+        val on = cents != null
+        return BalanceAlertSheetItem.Control(
+            kind = kind,
+            title = title,
+            description = description,
+            on = on,
+            fieldLabel = fieldLabel,
+            fieldText = cents?.let(BalanceAlertInput::text).orEmpty(),
+            placeholder = default?.let(BalanceAlertInput::text).orEmpty(),
+            paused = paused,
+            offNote = if (on) offNote(kind, settings) else null,
+            help = if (on) listOf(help, VISIBILITY_HELP) else emptyList(),
+        )
     }
 
     /** The note when [settings] have loaded and the viewer's own switch for [kind] is off; null otherwise. */
     fun offNote(kind: BalanceAlertKind, settings: NotificationSettings?): BalanceAlertOffNote? {
         if (settings == null || kind.switch.read(settings) != false) return null
         return BalanceAlertOffNote(if (kind == BalanceAlertKind.NearLimit) NEAR_LIMIT_OFF_FOR_YOU else LOW_BALANCE_OFF_FOR_YOU, TURN_ON, kind.switch)
-    }
-
-    /** "Back to BCU Visa Signature ending in 4417 settings". */
-    fun backLabel(account: Account): String = "Back to ${spokenName(account)} settings"
-
-    /**
-     * The Near-limit list: Off, 50 … 95% of the limit, the current level checked. A level saved elsewhere that isn't a
-     * choice (85%) shows as an extra checked row in its place by value.
-     */
-    fun nearLimitList(account: Account, settings: NotificationSettings?): BalanceAlertList<Int> {
-        val current = account.creditAlertPercent
-        val choices = BalanceAlertLevels.creditChoices.let { c -> if (current != null && current !in c) (c + current).sortedBy { it ?: -1 } else c }
-        val options = choices.map { p -> PickerOption(p, p?.let(::percentOption) ?: OFF, selected = p == current) }
-        return BalanceAlertList(
-            BalanceAlertKind.NearLimit, NEAR_LIMIT_TITLE, account.displayName, backLabel(account), offNote(BalanceAlertKind.NearLimit, settings),
-            options, options.indexOfFirst { it.selected }.coerceAtLeast(0), listOf(NEAR_LIMIT_HELP, VISIBILITY_HELP),
-        )
-    }
-
-    /** The Low balance list: Off, Below $50 … Below $2,500; a level saved elsewhere ($300) is an extra checked row. */
-    fun lowBalanceList(account: Account, settings: NotificationSettings?): BalanceAlertList<Long> {
-        val current = account.lowBalanceCents
-        val choices = BalanceAlertLevels.lowChoices.let { c -> if (current != null && current !in c) (c + current).sortedBy { it ?: -1L } else c }
-        val options = choices.map { c -> PickerOption(c, lowText(c), selected = c == current) }
-        return BalanceAlertList(
-            BalanceAlertKind.LowBalance, LOW_BALANCE_TITLE, account.displayName, backLabel(account), offNote(BalanceAlertKind.LowBalance, settings),
-            options, options.indexOfFirst { it.selected }.coerceAtLeast(0), listOf(LOW_BALANCE_HELP, VISIBILITY_HELP),
-        )
     }
 }

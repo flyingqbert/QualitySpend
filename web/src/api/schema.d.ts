@@ -17,7 +17,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Show / count in Overview / pending reversed / typed-in credit limit / 529 plan / balance alert levels (`creditAlertPercent` or `clearCreditAlert`, `lowBalanceCents` or `clearLowBalance`; a value and its clear is 400 `bad_request`, out of range 400 `invalid`, the wrong kind of account 400 `not_credit` / `not_depository`, each with `field`) */
+        /** Show / count in Overview / pending reversed / typed-in credit limit / 529 plan / balance alert amounts (`creditAlertLeftCents` or `clearCreditAlert`, `lowBalanceCents` or `clearLowBalance`; an amount turns its alert on, the clear turns it off; a value and its clear is 400 `bad_request`, out of range 400 `invalid`, a near-limit amount not less than the effective limit this PATCH leaves 400 `above_limit`, no limit 400 `no_limit`, the wrong kind of account 400 `not_credit` / `not_depository`, each with `field`) */
         patch: operations["patchAccountsById"];
         trace?: never;
     };
@@ -1383,8 +1383,11 @@ export interface components {
             freeToSpendCents: number | null;
             breakdown: components["schemas"]["BreakdownLineDto"][] | null;
             plan529: components["schemas"]["Plan529Dto"] | null;
-            /** Format: int32 */
-            creditAlertPercent: number | null;
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            creditAlertLeftCents: number | null;
             /**
              * Format: int64
              * @description Integer cents.
@@ -1403,8 +1406,11 @@ export interface components {
             clearCreditLimit?: boolean;
             plan529?: components["schemas"]["Plan529Dto"] | null;
             clearPlan529?: boolean;
-            /** Format: int32 */
-            creditAlertPercent?: number | null;
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            creditAlertLeftCents?: number | null;
             clearCreditAlert?: boolean;
             /**
              * Format: int64

@@ -20,7 +20,8 @@ import com.qualityspend.shared.repo.NotificationOpening
 import com.qualityspend.shared.repo.AccountOpenOutcome
 import com.qualityspend.shared.repo.NotificationSettingsRepository
 import com.qualityspend.shared.display.BalanceAlertDisplay
-import com.qualityspend.shared.display.BalanceAlertKind
+import com.qualityspend.shared.display.BalanceAlertSheetItem
+import com.qualityspend.shared.display.withAlertSettings
 import kotlinx.coroutines.flow.first
 import androidx.lifecycle.viewModelScope
 import com.qualityspend.app.core.auth.SignOutThisDevice
@@ -172,14 +173,11 @@ class AccountsViewModel(
                     today = clock.today().yearMonth,
                     editable = caps.canEditAccountSettings,
                     ownerName = me?.familyOwnerName ?: fam.value?.owner?.displayName,
-                )
+                )?.withAlertSettings(settings)
             },
             countsToward = l.accountSettingsForm?.takeIf { caps.canEditAccountSettings && !it.readOnly }
                 ?.let { f -> plan?.let { RetirementBalanceDisplay.countsToward(it, f.accountId, caps.canManageBanks) } },
             countsTowardOpen = l.countsTowardOpen && l.accountSettingsForm != null,
-            alertListOpen = l.alertListOpen && l.accountSettingsForm != null,
-            nearLimitList = alertListAccount(l, m.connections)?.let { BalanceAlertDisplay.nearLimitListFor(it, settings, caps.canEditAccountSettings) },
-            lowBalanceList = alertListAccount(l, m.connections)?.let { BalanceAlertDisplay.lowBalanceListFor(it, settings, caps.canEditAccountSettings) },
             revealAccountId = l.revealAccountId,
             message = l.message ?: p.message,
         ).withBanks(m.connections, clock.now())
@@ -247,12 +245,6 @@ class AccountsViewModel(
         }
     }
 
-    /** The open account while its level list is open on an editable sheet; shared `BalanceAlertDisplay` picks the list. */
-    private fun alertListAccount(l: AccountsUiState, list: List<com.qualityspend.shared.model.Connection>?): Account? {
-        val form = l.accountSettingsForm?.takeIf { l.alertListOpen && !it.readOnly } ?: return null
-        return list.orEmpty().flatMap { it.accounts }.firstOrNull { it.id == form.accountId }
-    }
-
     /** The open account, while its owner has the sheet open. */
     private fun alertAccount(): Account? {
         val form = local.value.accountSettingsForm ?: return null
@@ -260,14 +252,17 @@ class AccountsViewModel(
         return connections.connections.value.value.orEmpty().flatMap { it.accounts }.firstOrNull { it.id == form.accountId }
     }
 
-    /** A tap in the level list: back to the sheet at once; the repository saves optimistically and rolls back on failure. */
-    private fun pickAlertLevel(kind: BalanceAlertKind, value: Long?, save: suspend (Account) -> ApiResult<Unit>) {
-        local.update { it.copy(alertListOpen = false) }
+    /**
+     * The alert's switch (custom-amounts.md §3.3): on sends the default amount (shared `prefillCents`), off its clear.
+     * The repository's per-account queue saves optimistically and rolls back on failure. (The amount field: phase C2.)
+     */
+    private fun setBalanceAlert(on: Boolean) {
+        if (!capabilities.canEditAccountSettings) return
         val account = alertAccount() ?: return
-        if (!BalanceAlertDisplay.canPick(account, kind, capabilities.canEditAccountSettings)) return
-        if (BalanceAlertDisplay.isNoChange(account, kind, value)) return
+        val kind = (BalanceAlertDisplay.sheetItem(account) as? BalanceAlertSheetItem.Control)?.kind ?: return
+        val cents = if (on) BalanceAlertDisplay.prefillCents(account, kind, remembered = null) ?: return else null
         viewModelScope.launch {
-            val r = save(account)
+            val r = connections.setBalanceAlert(account.id, kind, cents)
             if (r is ApiResult.Err) local.update { it.copy(message = UiMessage.error(BalanceAlertDisplay.saveFailed(r.error.message))) }
         }
     }
@@ -310,25 +305,15 @@ class AccountsViewModel(
                 val owner = capabilities.canEditAccountSettings
                 // Members open 529 rows only, read-only (projection.md §9.4).
                 if (!owner && account.group != AccountGroup.Plans529) return
-                local.update { it.copy(accountSettingsForm = AccountSettingsForm(account.id, account.manualCreditLimit?.toPlainString().orEmpty(), readOnly = !owner), countsTowardOpen = false, alertListOpen = false) }
+                local.update { it.copy(accountSettingsForm = AccountSettingsForm(account.id, account.manualCreditLimit?.toPlainString().orEmpty(), readOnly = !owner), countsTowardOpen = false) }
                 // Usually cached for Overview; Accounts can be opened first.
                 if (owner && retirement.retirement.value.value == null) viewModelScope.launch { retirement.refresh() }
+                // The alert's "off for you" note shows once settings have loaded; nothing waits on them.
+                if (owner && BalanceAlertDisplay.sheetItem(account) != null) viewModelScope.launch { notificationSettings.refreshIfStale() }
             }
             AccountsAction.OpenCountsToward -> if (state.value.countsToward?.canChange == true) local.update { it.copy(countsTowardOpen = true) }
             AccountsAction.CloseCountsToward -> local.update { it.copy(countsTowardOpen = false) }
-            AccountsAction.OpenBalanceAlert -> {
-                if (BalanceAlertDisplay.listKind(alertAccount(), capabilities.canEditAccountSettings) == null) return
-                local.update { it.copy(alertListOpen = true, countsTowardOpen = false) }
-                // The "off for you" note shows once settings have loaded; nothing waits on them.
-                viewModelScope.launch { notificationSettings.refreshIfStale() }
-            }
-            AccountsAction.CloseBalanceAlert -> local.update { it.copy(alertListOpen = false) }
-            is AccountsAction.PickNearLimit -> pickAlertLevel(BalanceAlertKind.NearLimit, action.percent?.toLong()) { a ->
-                connections.setCreditAlert(a.id, action.percent)
-            }
-            is AccountsAction.PickLowBalance -> pickAlertLevel(BalanceAlertKind.LowBalance, action.cents) { a ->
-                connections.setLowBalanceAlert(a.id, action.cents)
-            }
+            is AccountsAction.SetBalanceAlert -> setBalanceAlert(action.on)
             is AccountsAction.TurnOnBalanceAlerts -> viewModelScope.launch {
                 // Optimistic in the repository: the note goes away at once and comes back if the save fails.
                 val r = notificationSettings.setEnabled(action.switch, true)
@@ -348,7 +333,7 @@ class AccountsViewModel(
             AccountsAction.CloseAccountSettings -> {
                 // Closing the sheet blurs the contribution field: a valid typed amount saves, an invalid one is dropped.
                 commitContribution(closing = true)
-                local.update { it.copy(accountSettingsForm = null, countsTowardOpen = false, alertListOpen = false) }
+                local.update { it.copy(accountSettingsForm = null, countsTowardOpen = false) }
                 // A peeked breakdown or projection hides again with its sheet, so reopening the sheet starts masked.
                 if (peek.peeking.value is AccountsPeek.Breakdown || peek.peeking.value is AccountsPeek.Projection) peek.maskAll()
             }

@@ -139,12 +139,13 @@ object NotificationCopy {
     }
 
     /**
-     * E5: "BCU card ending in 4417 is near its limit" / "It passed 90% of its credit limit." [atLimit] (at or past 100%
-     * when it's sent): "… is at its limit" / "New charges may be declined." Inputs are a level and a flag, never a balance.
+     * E5: "BCU card ending in 4417 is near its limit" / "It has $500 or less of credit left." [atLimit] (nothing left
+     * when it's sent): "… is at its limit" / "New charges may be declined." Inputs are the amount the owner set
+     * ([leftCents]) and a flag, never a balance.
      */
-    fun nearLimit(name: String, percent: Int, atLimit: Boolean): NotificationText = NotificationText(
+    fun nearLimit(name: String, leftCents: Long, atLimit: Boolean): NotificationText = NotificationText(
         title = if (atLimit) "$name is at its limit" else "$name is near its limit",
-        body = if (atLimit) "New charges may be declined." else "It passed $percent% of its credit limit.",
+        body = if (atLimit) "New charges may be declined." else "It has ${Money(leftCents).formatShort()} or less of credit left.",
         publicTitle = CREDIT_LIMIT_PUBLIC_TITLE,
         publicBody = CREDIT_LIMIT_PUBLIC_BODY,
     )

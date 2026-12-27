@@ -48,8 +48,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Balance alerts, P1 (design/balance-alerts/plan.md §2, §8, §9): E5 Near credit limit and E6 Low balance over the real
- * app with a fake Plaid and a [RecordingPushSender]. Everyone is in America/Chicago (UTC−6); the clock starts at noon
+ * Balance alerts (design/balance-alerts/plan.md §2, §8, §9, amended by custom-amounts.md: the near-limit alert is dollars
+ * left, default 10% of the limit): E5 Near credit limit and E6 Low balance over the real app with a fake Plaid and a
+ * [RecordingPushSender]. Everyone is in America/Chicago (UTC−6); the clock starts at noon
  * there, and each sync moves it a minute on so every episode has its own whole-second `since`.
  */
 class BalanceAlertsTest {
@@ -71,7 +72,7 @@ class BalanceAlertsTest {
     private fun personId(s: Services, user: String): UUID =
         s.db.txBlocking { one("SELECT id FROM users WHERE firebase_uid = ?", "dev-$user") { it.getObject("id", UUID::class.java) } }!!
 
-    /** Matt, linked (card at 10%, checking at $3,000), the first sync done (each account's silent first look), a phone registered. */
+    /** Matt, linked (card at 10% used, so $9,000 left; its alert at the default $1,000 left; checking at $3,000), the first sync done (each account's silent first look), a phone registered. */
     private suspend fun ApplicationTestBuilder.linked(s: Services, register: Boolean = true): Fam {
         plaid.accounts = listOf(card(1_000.0), checking(3_000.0))
         val matt = clientFor("matt")
@@ -121,7 +122,7 @@ class BalanceAlertsTest {
 
     // ---------- E5: crossing, boundaries, hysteresis
 
-    @Test fun `a sync that crosses 90 percent sends once, and re-syncs send nothing`() = test { s ->
+    @Test fun `a sync that leaves the amount or less sends once, and re-syncs send nothing`() = test { s ->
         val f = linked(s)
         f.sync(card(9_100.0), checking(3_000.0))
         val sent = sender.sent.single()
@@ -130,13 +131,13 @@ class BalanceAlertsTest {
         assertEquals(PushType.CreditLimit, p.type)
         assertEquals("credit_limit", p.channel)
         assertEquals("BCU card ending in 4417 is near its limit", p.title)
-        assertEquals("It passed 90% of its credit limit.", p.body)
+        assertEquals("It has $1,000 or less of credit left.", p.body)
         assertEquals("Card alert" to "A card is near its limit.", p.publicTitle to p.publicBody)
         assertEquals(f.card, p.accountId)
         assertTrue(PushPayload.KEYS.containsAll(p.build().keys))
         assertEquals(p, PushPayload.parse(p.build()))
-        // No balance anywhere in it: not the $9,100 owed, not the $900 left (no amount at all).
-        assertTrue(p.build().values.none { "9,100" in it || "$" in it })
+        // No balance anywhere in it: not the $9,100 owed, not the $900 left (only the amount Matt set).
+        assertTrue(p.build().values.none { "9,100" in it || "900" in it })
         val since = since(s, f.card)!!
         assertEquals(listOf(Row("credit_limit", f.card, since.toString(), "sent")), rows(s, f.mattId))
 
@@ -147,24 +148,24 @@ class BalanceAlertsTest {
         assertEquals(since, since(s, f.card))
     }
 
-    @Test fun `exactly 89_99 percent doesn't cross 90 and exactly 90_00 does`() = test { s ->
+    @Test fun `exactly 1,000_01 dollars left doesn't cross and exactly 1,000 does`() = test { s ->
         val f = linked(s)
-        f.sync(card(8_999.0), checking(3_000.0)) // 89.99% of $10,000
+        f.sync(card(8_999.99), checking(3_000.0)) // $1,000.01 left
         assertEquals(emptyList(), sender.sent)
         assertNull(since(s, f.card))
-        f.sync(card(9_000.0), checking(3_000.0)) // 90.00%
+        f.sync(card(9_000.0), checking(3_000.0)) // $1,000.00 left
         assertEquals(listOf("BCU card ending in 4417 is near its limit"), sender.titles())
     }
 
-    @Test fun `hysteresis, 90 to 88 to 91 is one alert and 90 to 84 to 91 a day later is two`() = test { s ->
+    @Test fun `hysteresis, re-arming at the amount plus a tenth`() = test { s ->
         val f = linked(s)
         f.sync(card(9_000.0), checking(3_000.0))
-        f.sync(card(8_800.0), checking(3_000.0)) // above the 85% re-arm line: the episode goes on
+        f.sync(card(8_950.0), checking(3_000.0)) // $1,050 left, under the $1,100 re-arm line: the episode goes on
         assertNotNull(since(s, f.card))
         f.sync(card(9_100.0), checking(3_000.0))
         assertEquals(1, sender.sent.size)
 
-        f.sync(card(8_400.0), checking(3_000.0)) // under 85%: re-armed
+        f.sync(card(8_900.0), checking(3_000.0)) // $1,100 left: re-armed
         assertNull(since(s, f.card))
         clock.now = clock.now.plusSeconds(25 * 3600)
         f.sync(card(9_100.0), checking(3_000.0))
@@ -181,7 +182,7 @@ class BalanceAlertsTest {
         assertEquals(listOf("sent", "silent"), rows(s, f.mattId).map { it.status })
     }
 
-    @Test fun `at or past 100 percent at send time says it's at its limit`() = test { s ->
+    @Test fun `nothing left at send time says it's at its limit`() = test { s ->
         val f = linked(s)
         f.sync(card(10_050.0), checking(3_000.0))
         assertEquals("BCU card ending in 4417 is at its limit", sender.sent.single().payload.title)
@@ -193,7 +194,7 @@ class BalanceAlertsTest {
         // BCU: no Plaid limit, available 0. Nothing to measure: no episode however much is owed.
         f.sync(card(4_600.0, available = 0.0, limit = null), checking(3_000.0))
         assertNull(since(s, f.card))
-        // A typed-in $5,000 limit: 92% used. An edit never sends; the episode starts silently.
+        // A typed-in $5,000 limit: $400 left, under the $1,000 kept from the bank's old limit. An edit never sends.
         assertEquals(HttpStatusCode.OK, f.patch(f.card, AccountUpdate(creditLimitCents = 500_000)).status)
         assertNotNull(since(s, f.card))
         assertEquals(emptyList(), sender.sent)
@@ -201,13 +202,13 @@ class BalanceAlertsTest {
         // Back down, then up again by a sync: measured against the manual limit, not Plaid's $10,000.
         f.sync(card(1_000.0, available = 0.0, limit = 10_000.0), checking(3_000.0))
         clock.now = clock.now.plusSeconds(25 * 3600)
-        f.sync(card(4_600.0, available = 0.0, limit = 10_000.0), checking(3_000.0)) // 46% of Plaid's, 92% of the manual
+        f.sync(card(4_600.0, available = 0.0, limit = 10_000.0), checking(3_000.0)) // $5,400 of Plaid's left, $400 of the manual
         assertEquals(listOf("BCU card ending in 4417 is near its limit"), sender.titles())
     }
 
     @Test fun `Plaid's available counts over limit minus current`() = test { s ->
         val f = linked(s)
-        f.sync(card(8_000.0, available = 500.0), checking(3_000.0)) // 80% owed, but only $500 left: 95% used
+        f.sync(card(8_000.0, available = 500.0), checking(3_000.0)) // $2,000 from the limit, but only $500 available
         assertEquals(1, sender.sent.size)
     }
 
@@ -279,20 +280,21 @@ class BalanceAlertsTest {
         assertEquals(1, sender.sent.size)
     }
 
-    @Test fun `a level or limit edit writes silent rows and never sends`() = test { s ->
+    @Test fun `an amount or limit edit writes silent rows and never sends`() = test { s ->
         val f = linked(s)
-        f.sync(card(8_500.0), checking(3_000.0)) // 85% at 90: nothing
-        assertEquals(HttpStatusCode.OK, f.patch(f.card, AccountUpdate(creditAlertPercent = 80)).status)
+        f.sync(card(8_500.0), checking(3_000.0)) // $1,500 left at $1,000: nothing
+        assertEquals(HttpStatusCode.OK, f.patch(f.card, AccountUpdate(creditAlertLeftCents = 200_000)).status)
         assertEquals(listOf("silent"), rows(s, f.mattId).map { it.status })
         f.sync(card(8_600.0), checking(3_000.0)) // same episode
         assertEquals(emptyList(), sender.sent)
-        // Raising the level past what's used ends it at once (no margin on an edit).
-        f.patch(f.card, AccountUpdate(creditAlertPercent = 95))
+        // Lowering the amount under what's left ends it at once (no margin on an edit).
+        f.patch(f.card, AccountUpdate(creditAlertLeftCents = 100_000))
         assertNull(since(s, f.card))
-        // Off clears, and the DTO says so.
-        f.patch(f.card, AccountUpdate(creditAlertPercent = 80))
+        // Off clears, and the DTO says so; it's stored as off (sticky), not never set.
+        f.patch(f.card, AccountUpdate(creditAlertLeftCents = 200_000))
         val off: AccountDto = f.patch(f.card, AccountUpdate(clearCreditAlert = true)).body()
-        assertNull(off.creditAlertPercent)
+        assertNull(off.creditAlertLeftCents)
+        assertEquals(true, creditOff(s, f.card))
         assertNull(since(s, f.card))
         assertEquals(emptyList(), sender.sent)
     }
@@ -313,8 +315,8 @@ class BalanceAlertsTest {
         val matt = clientFor("matt")
         matt.register("tok-matt")
         val item: ConnectionDto = matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub1", institutionName = "BCU")) }.body()
-        assertEquals(90, item.accounts.single { it.type == "credit" }.creditAlertPercent)
-        assertNull(item.accounts.single { it.type == "depository" }.creditAlertPercent)
+        assertEquals(100_000L, item.accounts.single { it.type == "credit" }.creditAlertLeftCents) // 10% of $10,000
+        assertNull(item.accounts.single { it.type == "depository" }.creditAlertLeftCents)
         matt.post("/v1/connections/${item.id}/sync")
         assertEquals(emptyList(), sender.sent)
         assertEquals(listOf("silent"), rows(s, personId(s, "matt")).map { it.status })
@@ -364,21 +366,21 @@ class BalanceAlertsTest {
         assertEquals(listOf("BCU card ending in 4417 is near its limit"), sender.titles())
     }
 
-    @Test fun `a deferred row whose level changed before send is rebuilt or dropped`() = test { s ->
+    @Test fun `a deferred row whose amount changed before send is rebuilt or dropped`() = test { s ->
         val f = linked(s)
         clock.set("2026-12-17T05:00:00Z")
-        f.sync(card(9_200.0), checking(3_000.0)) // 92%
-        f.patch(f.card, AccountUpdate(creditAlertPercent = 80)) // still past: the same episode, the text says 80
+        f.sync(card(9_200.0), checking(3_000.0)) // $800 left
+        f.patch(f.card, AccountUpdate(creditAlertLeftCents = 150_000)) // still past: the same episode, the text says $1,500
         clock.set("2026-12-17T13:00:00Z")
         tick(s)
-        assertEquals("It passed 80% of its credit limit.", sender.sent.single().payload.body)
+        assertEquals("It has $1,500 or less of credit left.", sender.sent.single().payload.body)
 
         sender.clear()
         clock.set("2026-12-19T05:00:00Z") // a night later, past the 24-hour flap window
         f.sync(card(1_000.0), checking(3_000.0))
         f.sync(card(9_200.0), checking(3_000.0))
         assertEquals("deferred", rows(s, f.mattId).last().status)
-        f.patch(f.card, AccountUpdate(creditAlertPercent = 95)) // no longer past: the episode ends
+        f.patch(f.card, AccountUpdate(creditAlertLeftCents = 50_000)) // $800 left isn't $500 or less: the episode ends
         clock.set("2026-12-19T13:00:00Z")
         tick(s)
         assertEquals(emptyList(), sender.sent)
@@ -480,8 +482,8 @@ class BalanceAlertsTest {
 
     private suspend fun ApplicationTestBuilder.race(s: Services, patchFirst: Boolean) {
         val f = linked(s)
-        f.sync(card(8_500.0), checking(3_000.0)) // 85% at 90: nothing
-        f.patch(f.card, AccountUpdate(creditAlertPercent = 95))
+        f.sync(card(8_500.0), checking(3_000.0)) // $1,500 left at $1,000: nothing
+        f.patch(f.card, AccountUpdate(creditAlertLeftCents = 50_000))
         plaid.accounts = listOf(card(8_600.0), checking(3_000.0))
         val item = UUID.fromString(f.item)
         val held = CompletableDeferred<Unit>()
@@ -496,7 +498,7 @@ class BalanceAlertsTest {
                 }
             }
             held.await()
-            val patch = suspend { s.connections.updateAccount(f.userId, UUID.fromString(f.card), AccountUpdate(creditAlertPercent = 80)) }
+            val patch = suspend { s.connections.updateAccount(f.userId, UUID.fromString(f.card), AccountUpdate(creditAlertLeftCents = 200_000)) }
             val sync = suspend { s.sync.sync(item) }
             val first = async(Dispatchers.IO) { if (patchFirst) patch() else sync() }
             waiters(s, 1)
@@ -515,70 +517,309 @@ class BalanceAlertsTest {
 
     @Test fun `a sync and a PATCH racing, sync first, end in one silent episode`() = test { s -> race(s, patchFirst = false) }
 
-    // ---------- PATCH errors (plan §8) and the server's CHECKs
+    // ---------- PATCH errors (custom-amounts.md §5.2) and the server's CHECKs
 
     @Test fun `PATCH errors`() = test { s ->
         val f = linked(s)
         suspend fun err(account: String, u: AccountUpdate, client: HttpClient = f.matt): Pair<HttpStatusCode, ErrorResponse> =
             client.patch("/v1/accounts/$account") { setBody(u) }.let { it.status to it.body() }
         assertEquals(
-            HttpStatusCode.BadRequest to ErrorResponse("bad_request", BalanceAlertLevels.Errors.BOTH, "creditAlertPercent"),
-            err(f.card, AccountUpdate(creditAlertPercent = 80, clearCreditAlert = true)),
+            HttpStatusCode.BadRequest to ErrorResponse("bad_request", "Send an amount or clear it, not both.", "creditAlertLeftCents"),
+            err(f.card, AccountUpdate(creditAlertLeftCents = 50_000, clearCreditAlert = true)),
         )
         assertEquals(
             HttpStatusCode.BadRequest to ErrorResponse("bad_request", BalanceAlertLevels.Errors.BOTH, "lowBalanceCents"),
             err(f.checking, AccountUpdate(lowBalanceCents = 100, clearLowBalance = true)),
         )
-        for (p in listOf(45, 87, 100)) {
-            assertEquals(
-                HttpStatusCode.BadRequest to ErrorResponse("invalid", "Pick 50 to 95%, in steps of 5.", "creditAlertPercent"),
-                err(f.card, AccountUpdate(creditAlertPercent = p)), "$p",
-            )
-        }
         for (c in listOf(0L, -1L, 100_000_001L)) {
             assertEquals(
-                HttpStatusCode.BadRequest to ErrorResponse("invalid", "Pick an amount from $0.01 to $1,000,000.", "lowBalanceCents"),
+                HttpStatusCode.BadRequest to ErrorResponse("invalid", "Enter an amount from $0.01 to $1,000,000.", "lowBalanceCents"),
                 err(f.checking, AccountUpdate(lowBalanceCents = c)), "$c",
             )
+            assertEquals(
+                HttpStatusCode.BadRequest to ErrorResponse("invalid", "Enter an amount from $0.01 to $1,000,000.", "creditAlertLeftCents"),
+                err(f.card, AccountUpdate(creditAlertLeftCents = c)), "$c",
+            )
         }
+        for (c in listOf(1_000_000L, 1_000_001L)) {
+            assertEquals(
+                HttpStatusCode.BadRequest to ErrorResponse("above_limit", "Enter an amount less than the $10,000.00 limit.", "creditAlertLeftCents"),
+                err(f.card, AccountUpdate(creditAlertLeftCents = c)), "$c",
+            )
+        }
+        // Checked against the limit the same PATCH leaves.
         assertEquals(
-            HttpStatusCode.BadRequest to ErrorResponse("not_credit", "Only cards and credit lines have this alert.", "creditAlertPercent"),
-            err(f.checking, AccountUpdate(creditAlertPercent = 80)),
+            HttpStatusCode.BadRequest to ErrorResponse("above_limit", "Enter an amount less than the $3,000.00 limit.", "creditAlertLeftCents"),
+            err(f.card, AccountUpdate(creditLimitCents = 300_000, creditAlertLeftCents = 300_000)),
+        )
+        assertEquals(
+            HttpStatusCode.BadRequest to ErrorResponse("not_credit", "Only cards and credit lines have this alert.", "creditAlertLeftCents"),
+            err(f.checking, AccountUpdate(creditAlertLeftCents = 50_000)),
         )
         assertEquals(
             HttpStatusCode.BadRequest to ErrorResponse("not_depository", "Only checking and savings have this alert.", "lowBalanceCents"),
             err(f.card, AccountUpdate(lowBalanceCents = 50_000)),
         )
         // Nothing changed on a failed PATCH (checked before any write).
-        assertEquals(90, f.matt.get("/v1/connections").body<List<ConnectionDto>>().single().accounts.single { it.id == f.card }.creditAlertPercent)
+        assertEquals(100_000L, account(f).creditAlertLeftCents)
+        assertNull(account(f).manualCreditLimitCents)
         val kim = join(f.matt, "kim")
-        assertEquals("owner_only", err(f.card, AccountUpdate(creditAlertPercent = 80), kim).second.code)
-        // Another family's account, or none: 404.
+        assertEquals("owner_only", err(f.card, AccountUpdate(creditAlertLeftCents = 50_000), kim).second.code)
         val other = clientFor("ann")
-        assertEquals(HttpStatusCode.NotFound, err(f.card, AccountUpdate(creditAlertPercent = 80), other).first)
-        assertEquals(HttpStatusCode.NotFound, err(UUID.randomUUID().toString(), AccountUpdate(creditAlertPercent = 80)).first)
-        // The edges are fine.
+        assertEquals(HttpStatusCode.NotFound, err(f.card, AccountUpdate(creditAlertLeftCents = 50_000), other).first)
+        assertEquals(HttpStatusCode.NotFound, err(UUID.randomUUID().toString(), AccountUpdate(creditAlertLeftCents = 50_000)).first)
+        // The edges are fine, and a limit and an amount under it in one PATCH.
         assertEquals(HttpStatusCode.OK, f.patch(f.checking, AccountUpdate(lowBalanceCents = 1)).status)
         assertEquals(HttpStatusCode.OK, f.patch(f.checking, AccountUpdate(lowBalanceCents = 100_000_000)).status)
-        assertEquals(HttpStatusCode.OK, f.patch(f.card, AccountUpdate(creditAlertPercent = 85)).status)
+        assertEquals(HttpStatusCode.OK, f.patch(f.card, AccountUpdate(creditAlertLeftCents = 999_999)).status)
+        assertEquals(HttpStatusCode.OK, f.patch(f.card, AccountUpdate(creditAlertLeftCents = 1)).status)
+        val both: AccountDto = f.patch(f.card, AccountUpdate(creditLimitCents = 300_000, creditAlertLeftCents = 299_999)).body()
+        assertEquals(300_000L to 299_999L, both.manualCreditLimitCents to both.creditAlertLeftCents)
     }
 
-    @Test fun `the V34 CHECKs accept exactly what BalanceAlertLevels allows`() = test { s ->
+    @Test fun `a card with no limit can't take an amount`() = test { s ->
+        plaid.accounts = listOf(card(4_600.0, available = 0.0, limit = null), checking(3_000.0))
+        val matt = clientFor("matt")
+        val item: ConnectionDto = matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub1", institutionName = "BCU")) }.body()
+        val visa = item.accounts.single { it.type == "credit" }
+        val r = matt.patch("/v1/accounts/${visa.id}") { setBody(AccountUpdate(creditAlertLeftCents = 50_000)) }
+        assertEquals(HttpStatusCode.BadRequest to ErrorResponse("no_limit", "Add a credit limit first.", "creditAlertLeftCents"), r.status to r.body<ErrorResponse>())
+    }
+
+    @Test fun `the CHECKs accept exactly what BalanceAlertLevels allows`() = test { s ->
         val f = linked(s)
         fun accepted(column: String, value: Long): Boolean = runCatching {
             s.db.txBlocking { update("UPDATE accounts SET $column = ? WHERE id = ?::uuid", value, f.card) }
         }.isSuccess
-        for (p in 0..100) assertEquals(BalanceAlertLevels.creditAllowed(p), accepted("credit_alert_percent", p.toLong()), "$p%")
         for (c in listOf(-1L, 0L, 1L, 5_000L, 250_000L, 100_000_000L, 100_000_001L)) {
-            assertEquals(BalanceAlertLevels.lowAllowed(c), accepted("low_balance_cents", c), "$c")
+            assertEquals(BalanceAlertLevels.amountAllowed(c), accepted("low_balance_cents", c), "$c")
+            assertEquals(BalanceAlertLevels.amountAllowed(c), accepted("credit_alert_left_cents", c), "$c")
         }
-        assertTrue(BalanceAlertLevels.lowChoices.filterNotNull().all { accepted("low_balance_cents", it) })
-        // The log takes the two new events.
         s.db.txBlocking {
             update(
                 "INSERT INTO notification_log (person_id, event, ref_id, period, status) VALUES (?, 'credit_limit', 'a', 'p', 'silent'), (?, 'low_balance', 'a', 'p', 'silent')",
                 f.mattId, f.mattId,
             )
         }
+    }
+
+    // ---------- custom amounts (custom-amounts.md §2, §9)
+
+    private fun account(f: Fam): AccountDto = kotlinx.coroutines.runBlocking {
+        f.matt.get("/v1/connections").body<List<ConnectionDto>>().single().accounts.single { it.id == f.card }
+    }
+
+    private fun creditOff(s: Services, account: String): Boolean? =
+        s.db.txBlocking { one("SELECT credit_alert_off FROM accounts WHERE id = ?::uuid", account) { it.getBoolean(1) } }
+
+    private fun left(s: Services, account: String): Long? =
+        s.db.txBlocking { one("SELECT credit_alert_left_cents FROM accounts WHERE id = ?::uuid", account) { it.getObject(1) as Long? } }
+
+    @Test fun `crossing 500 dollars left sends once - 520, 480, 540, 470 is one alert (re-arm at 550)`() = test { s ->
+        val f = linked(s)
+        f.patch(f.card, AccountUpdate(creditAlertLeftCents = 50_000))
+        f.sync(card(9_480.0), checking(3_000.0)) // $520 left
+        assertEquals(emptyList(), sender.sent)
+        f.sync(card(9_520.0), checking(3_000.0)) // $480
+        f.sync(card(9_460.0), checking(3_000.0)) // $540: under $550, same episode
+        f.sync(card(9_530.0), checking(3_000.0)) // $470
+        assertEquals(listOf("It has $500 or less of credit left."), sender.sent.map { it.payload.body })
+        f.sync(card(9_450.0), checking(3_000.0)) // $550: re-armed
+        assertNull(since(s, f.card))
+    }
+
+    @Test fun `off is sticky through a limit removed and re-added and a Plaid limit flapping`() = test { s ->
+        val f = linked(s)
+        f.patch(f.card, AccountUpdate(clearCreditAlert = true))
+        f.sync(card(1_000.0, limit = null), checking(3_000.0)) // Plaid's limit goes away
+        f.sync(card(1_000.0, limit = 10_000.0), checking(3_000.0)) // and comes back
+        f.sync(card(1_000.0, limit = null), checking(3_000.0))
+        f.sync(card(9_500.0, limit = 8_000.0), checking(3_000.0))
+        f.patch(f.card, AccountUpdate(creditLimitCents = 500_000))
+        f.patch(f.card, AccountUpdate(clearCreditLimit = true))
+        f.patch(f.card, AccountUpdate(creditLimitCents = 600_000))
+        assertNull(left(s, f.card))
+        assertEquals(true, creditOff(s, f.card))
+        assertNull(since(s, f.card))
+        assertEquals(emptyList(), sender.sent)
+        // Only the owner's switch (an amount) turns it back on.
+        val on: AccountDto = f.patch(f.card, AccountUpdate(creditAlertLeftCents = 60_000)).body()
+        assertEquals(60_000L, on.creditAlertLeftCents)
+        assertEquals(false, creditOff(s, f.card))
+    }
+
+    @Test fun `a BCU card with no limit stays never set until a limit is typed, which fills the default silently, once`() = test { s ->
+        plaid.accounts = listOf(card(4_600.0, available = 0.0, limit = null), checking(3_000.0))
+        val matt = clientFor("matt")
+        matt.register("tok-matt")
+        val item: ConnectionDto = matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub1", institutionName = "BCU")) }.body()
+        val visa = item.accounts.single { it.type == "credit" }.id
+        assertNull(item.accounts.single { it.type == "credit" }.creditAlertLeftCents)
+        repeat(2) { clock.now = clock.now.plusSeconds(60); matt.post("/v1/connections/${item.id}/sync") }
+        assertNull(left(s, visa))
+        assertEquals(false, creditOff(s, visa))
+        assertNull(since(s, visa))
+        // The first typed limit: $500 (10% of $5,000); $400 left is past it, but the start is silent (an edit).
+        val dto: AccountDto = matt.patch("/v1/accounts/$visa") { setBody(AccountUpdate(creditLimitCents = 500_000)) }.body()
+        assertEquals(50_000L, dto.creditAlertLeftCents)
+        assertNotNull(since(s, visa))
+        assertEquals(emptyList(), sender.sent)
+        // A later limit change keeps the amount (no refill).
+        matt.patch("/v1/accounts/$visa") { setBody(AccountUpdate(creditLimitCents = 900_000)) }
+        assertEquals(50_000L, left(s, visa))
+    }
+
+    @Test fun `a never-set card's first Plaid limit fills the default silently, and a flap doesn't change it`() = test { s ->
+        plaid.accounts = listOf(card(9_500.0, available = 0.0, limit = null), checking(3_000.0))
+        val matt = clientFor("matt")
+        matt.register("tok-matt")
+        val item: ConnectionDto = matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub1", institutionName = "BCU")) }.body()
+        val visa = item.accounts.single { it.type == "credit" }.id
+        clock.now = clock.now.plusSeconds(60); matt.post("/v1/connections/${item.id}/sync") // the silent first look
+        assertNull(left(s, visa))
+        plaid.accounts = listOf(card(9_500.0, limit = 10_000.0), checking(3_000.0)) // $500 left, under the new $1,000
+        clock.now = clock.now.plusSeconds(60); matt.post("/v1/connections/${item.id}/sync")
+        assertEquals(100_000L, left(s, visa))
+        assertNotNull(since(s, visa))
+        assertEquals(emptyList(), sender.sent)
+        for (limit in listOf(null, 20_000.0, null, 10_000.0)) {
+            plaid.accounts = listOf(card(9_500.0, limit = limit), checking(3_000.0))
+            clock.now = clock.now.plusSeconds(60); matt.post("/v1/connections/${item.id}/sync")
+        }
+        assertEquals(100_000L, left(s, visa))
+    }
+
+    @Test fun `credit lines start off`() = test { s ->
+        plaid.accounts = listOf(PlaidAccount("acc-heloc", "Home equity", null, "7788", "loan", "line of credit", PlaidBalances(1_000.0, null, 25_000.0, isoCurrencyCode = "USD")))
+        val matt = clientFor("matt")
+        val item: ConnectionDto = matt.post("/v1/plaid/exchange") { setBody(ExchangeRequest("pub1", institutionName = "BCU")) }.body()
+        val heloc = item.accounts.single()
+        assertNull(heloc.creditAlertLeftCents)
+        assertEquals(true, creditOff(s, heloc.id))
+        matt.post("/v1/connections/${item.id}/sync")
+        assertNull(left(s, heloc.id))
+        val on: AccountDto = matt.patch("/v1/accounts/${heloc.id}") { setBody(AccountUpdate(creditAlertLeftCents = 250_000)) }.body()
+        assertEquals(250_000L, on.creditAlertLeftCents)
+    }
+
+    @Test fun `a limit lowered under the amount pauses it - kept, the episode ends, and a sync doesn't alert`() = test { s ->
+        val f = linked(s)
+        f.patch(f.card, AccountUpdate(creditAlertLeftCents = 200_000))
+        f.sync(card(8_500.0), checking(3_000.0)) // $1,500 left: past $2,000
+        assertNotNull(since(s, f.card))
+        sender.clear()
+        val paused: AccountDto = f.patch(f.card, AccountUpdate(creditLimitCents = 150_000)).body() // $1,500 ≤ $2,000
+        assertEquals(200_000L, paused.creditAlertLeftCents)
+        assertNull(since(s, f.card))
+        clock.now = clock.now.plusSeconds(25 * 3600)
+        f.sync(card(1_450.0), checking(3_000.0)) // $50 left of the typed $1,500
+        assertNull(since(s, f.card))
+        // Plaid lowering it is the same.
+        f.patch(f.card, AccountUpdate(clearCreditLimit = true))
+        f.sync(card(1_900.0, limit = 2_000.0), checking(3_000.0))
+        assertNull(since(s, f.card))
+        assertEquals(emptyList(), sender.sent)
+        // A smaller amount clears the pause (an edit: silent).
+        f.patch(f.card, AccountUpdate(creditAlertLeftCents = 15_000))
+        assertNotNull(since(s, f.card))
+        assertEquals(emptyList(), sender.sent)
+    }
+
+    @Test fun `saves apply in arrival order - off then amount is on, amount then off is off, on off on ends on`() = test { s ->
+        val f = linked(s)
+        f.patch(f.card, AccountUpdate(clearCreditAlert = true))
+        f.patch(f.card, AccountUpdate(creditAlertLeftCents = 40_000))
+        assertEquals(40_000L to false, left(s, f.card) to creditOff(s, f.card))
+        f.patch(f.card, AccountUpdate(creditAlertLeftCents = 30_000))
+        f.patch(f.card, AccountUpdate(clearCreditAlert = true))
+        assertEquals(null to true, left(s, f.card) to creditOff(s, f.card))
+        for (u in listOf(AccountUpdate(creditAlertLeftCents = 50_000), AccountUpdate(clearCreditAlert = true), AccountUpdate(creditAlertLeftCents = 60_000))) {
+            f.patch(f.card, u)
+        }
+        assertEquals(60_000L to false, left(s, f.card) to creditOff(s, f.card))
+    }
+
+    @Test fun `the first sync after V35 (no credit_alert_checked_at) is silent even when alerts_checked_at is set`() = test { s ->
+        val f = linked(s)
+        // A V34 instance still serving during the rollout keeps alerts_checked_at set; only new code writes the marker.
+        s.db.txBlocking { update("UPDATE accounts SET credit_alert_checked_at = NULL") }
+        f.sync(card(9_500.0), checking(3_000.0))
+        assertEquals(emptyList(), sender.sent)
+        assertEquals(listOf("silent"), rows(s, f.mattId).map { it.status })
+        assertNotNull(s.db.txBlocking { one("SELECT credit_alert_checked_at FROM accounts WHERE id = ?::uuid", f.card) { it.getTimestamp(1) } })
+        // An open episode stays open through a silent look; it ends only past the re-arm line.
+        s.db.txBlocking { update("UPDATE accounts SET credit_alert_checked_at = NULL") }
+        val open = since(s, f.card)
+        f.sync(card(9_400.0), checking(3_000.0))
+        assertEquals(open, since(s, f.card))
+        f.sync(card(1_000.0), checking(3_000.0))
+        clock.now = clock.now.plusSeconds(25 * 3600)
+        f.sync(card(9_500.0), checking(3_000.0))
+        assertEquals(1, sender.sent.size)
+    }
+
+    // ---------- V35's conversion
+
+    /** V35's two UPDATEs, re-run against whatever rows are set up (they only touch rows still never set). */
+    private fun runV35Updates(s: Services) {
+        val sql = javaClass.getResource("/db/migration/V35__balance_alert_amounts.sql")!!.readText()
+        val statements = sql.lines().filterNot { it.trimStart().startsWith("--") }.joinToString("\n").split(";")
+            .map { it.trim() }.filter { it.startsWith("UPDATE") }
+        assertEquals(2, statements.size)
+        s.db.txBlocking { statements.forEach { update(it) } }
+    }
+
+    /** The conversion's rounding in Kotlin: (100 − percent)% of the limit, like `BalanceAlertLevels.defaultLeftCents`. */
+    private fun leftFromPercent(percent: Int, limit: Long): Long? {
+        if (limit <= 1) return null
+        val share = limit * (100 - percent)
+        val tens = maxOf((share + 50_000) / 100_000 * 1_000, 1_000)
+        return minOf(if (tens < limit) tens else maxOf((share + 50) / 100, 1), BalanceAlertLevels.MAX_CENTS)
+    }
+
+    private fun setV34(s: Services, account: String, type: String, percent: Int?, plaid: Long?, manual: Long?) = s.db.txBlocking {
+        update(
+            """UPDATE accounts SET type = ?, credit_alert_percent = ?, credit_limit = ?, credit_limit_manual = ?,
+                   credit_alert_left_cents = NULL, credit_alert_off = false WHERE id = ?::uuid""",
+            type, percent, plaid, manual, account,
+        )
+    }
+
+    @Test fun `V35 converts each card's percent to dollars left, and keeps off cards and credit lines off`() = test { s ->
+        val f = linked(s)
+        data class Case(val type: String, val percent: Int?, val plaid: Long?, val manual: Long?, val left: Long?, val off: Boolean)
+        val cases = listOf(
+            Case("credit", 90, 500_000, null, 50_000, false), // 90% of $5,000 → $500
+            Case("credit", 80, 735_000, null, 147_000, false), // 80% of $7,350 → $1,470
+            Case("credit", 90, 1_000_000, 300_000, 30_000, false), // the manual limit wins
+            Case("credit", 90, null, null, null, false), // no limit: never set, reconcile fills it later
+            Case("credit", null, 500_000, null, null, true), // off under V34 stays off
+            Case("loan", null, 2_500_000, null, null, true), // a HELOC never turned on
+            Case("credit", 95, 1_000, null, 50, false), // a $10 limit: cents
+        )
+        for (c in cases) {
+            setV34(s, f.card, c.type, c.percent, c.plaid, c.manual)
+            runV35Updates(s)
+            assertEquals(c.left to c.off, left(s, f.card) to creditOff(s, f.card), "$c")
+        }
+        // The SQL agrees with the Kotlin rounding everywhere.
+        for (limit in listOf(2L, 3L, 99L, 1_000L, 1_001L, 1_999L, 10_000L, 25_000L, 333_333L, 500_000L, 735_000L, 1_234_567L, 2_000_000_000L)) {
+            for (p in (50..95 step 5)) {
+                setV34(s, f.card, "credit", p, limit, null)
+                runV35Updates(s)
+                assertEquals(leftFromPercent(p, limit), left(s, f.card), "$p% of $limit")
+                assertTrue(left(s, f.card)!! < limit)
+            }
+        }
+    }
+
+    @Test fun `new code doesn't read or write credit_alert_percent`() = test { s ->
+        val f = linked(s)
+        s.db.txBlocking { update("UPDATE accounts SET credit_alert_percent = 50 WHERE id = ?::uuid", f.card) }
+        f.patch(f.card, AccountUpdate(clearCreditAlert = true))
+        f.patch(f.card, AccountUpdate(creditAlertLeftCents = 70_000))
+        assertEquals(50, s.db.txBlocking { one("SELECT credit_alert_percent FROM accounts WHERE id = ?::uuid", f.card) { it.getInt(1) } })
+        f.sync(card(9_350.0), checking(3_000.0)) // $650 left: past $700 (a 50% level would not be)
+        assertEquals(1, sender.sent.size)
     }
 }

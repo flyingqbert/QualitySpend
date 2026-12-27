@@ -12,6 +12,7 @@ import com.qualityspend.shared.display.BalanceAlertSheetItem
 import com.qualityspend.shared.display.balanceDisplay
 import com.qualityspend.shared.display.spendable
 import com.qualityspend.shared.model.Account
+import com.qualityspend.shared.model.BalanceAlertInput
 import com.qualityspend.shared.model.BalanceAlertLevels
 import com.qualityspend.shared.model.BalanceAlertMath
 import com.qualityspend.shared.model.Money
@@ -21,10 +22,20 @@ import com.qualityspend.shared.repo.CacheCoordinator
 import com.qualityspend.shared.repo.ConnectionsRepositoryImpl
 import com.qualityspend.shared.repo.TransactionStore
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlin.concurrent.Volatile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -32,16 +43,16 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** design/balance-alerts/plan.md §2.1, §3, §5, §9: the math, the levels, the sheet's words and the level saves. */
+/** design/balance-alerts/custom-amounts.md §2, §3, §6, §9: the math, the amounts, the sheet's words and the save queue. */
 class BalanceAlertsTest {
-    private fun card(current: Long?, available: Long? = null, limit: Long? = null, manual: Long? = null, percent: Int? = 90) = Account(
+    private fun card(current: Long?, available: Long? = null, limit: Long? = null, manual: Long? = null, left: Long? = 50_000) = Account(
         "c", "BCU Visa Signature", "4417", "credit", "credit card",
         balance = current?.let(::Money), available = available?.let(::Money), creditLimit = limit?.let(::Money),
-        manualCreditLimit = manual?.let(::Money), creditAlertPercent = percent,
+        manualCreditLimit = manual?.let(::Money), creditAlertLeftCents = left,
     )
 
     private fun Account.inputs() = BalanceAlertMath.Inputs(
-        type, subtype, balance?.cents, available?.cents, creditLimit?.cents, manualCreditLimit?.cents, creditAlertPercent, lowBalanceCents,
+        type, subtype, balance?.cents, available?.cents, creditLimit?.cents, manualCreditLimit?.cents, creditAlertLeftCents, lowBalanceCents,
     )
 
     private fun checking(current: Long?, available: Long? = null, level: Long? = 50_000, subtype: String = "checking") = Account(
@@ -49,28 +60,33 @@ class BalanceAlertsTest {
         lowBalanceCents = level,
     )
 
-    // ---------- BalanceAlertMath (each a §2.1 edge-case vector)
+    // ---------- BalanceAlertMath (§2.1)
 
-    @Test fun `integer boundary, 89_99 percent is not 90 and 90_00 is`() {
-        // $10,000.00 limit: $8,999.00 used is 89.99%, $9,000.00 is exactly 90%.
-        assertFalse(BalanceAlertMath.credit(card(899_900, limit = 1_000_000).inputs())!!.past)
-        assertTrue(BalanceAlertMath.credit(card(900_000, limit = 1_000_000).inputs())!!.past)
-        // One cent under on an odd limit: 90% of $333.33 is $299.997, so $299.99 isn't past and $300.00 is.
-        assertFalse(BalanceAlertMath.creditPast(29_999, 33_333, 90))
-        assertTrue(BalanceAlertMath.creditPast(30_000, 33_333, 90))
+    @Test fun `past at exactly the amount left, not a cent above it`() {
+        // $5,000 limit, $500 alert: $4,500.00 owed leaves exactly $500.00, $4,499.99 leaves $500.01.
+        assertTrue(BalanceAlertMath.credit(card(450_000, limit = 500_000).inputs())!!.past)
+        assertFalse(BalanceAlertMath.credit(card(449_999, limit = 500_000).inputs())!!.past)
+        assertTrue(BalanceAlertMath.creditPast(50_000, 50_000))
+        assertFalse(BalanceAlertMath.creditPast(50_001, 50_000))
+        assertTrue(BalanceAlertMath.creditAtLimit(0))
+        assertTrue(BalanceAlertMath.creditAtLimit(-1))
+        assertFalse(BalanceAlertMath.creditAtLimit(1))
     }
 
-    @Test fun `re-arm is 5 points under the level`() {
-        assertFalse(BalanceAlertMath.creditRearmed(850_000, 1_000_000, 90)) // exactly 85%: still in the episode
-        assertTrue(BalanceAlertMath.creditRearmed(849_999, 1_000_000, 90))
+    @Test fun `re-arm is a tenth past the amount, at least 25 dollars, capped at the limit`() {
+        assertEquals(55_000, BalanceAlertMath.creditRearmCents(50_000, 500_000))
+        assertEquals(12_500, BalanceAlertMath.creditRearmCents(10_000, 500_000))
+        assertEquals(1_000, BalanceAlertMath.creditRearmCents(900, 1_000)) // $9 on a $10 line: paid off
+        assertFalse(BalanceAlertMath.creditRearmed(54_999, 50_000, 500_000))
+        assertTrue(BalanceAlertMath.creditRearmed(55_000, 50_000, 500_000))
         assertEquals(55_000, BalanceAlertMath.lowRearmCents(50_000))
-        assertEquals(7_500, BalanceAlertMath.lowRearmCents(5_000)) // at least $25 above
+        assertEquals(7_500, BalanceAlertMath.lowRearmCents(5_000))
         assertEquals(275_000, BalanceAlertMath.lowRearmCents(250_000))
         assertFalse(BalanceAlertMath.lowRearmed(54_999, 50_000))
         assertTrue(BalanceAlertMath.lowRearmed(55_000, 50_000))
     }
 
-    @Test fun `overpaid card and available above the limit use nothing, so an episode re-arms`() {
+    @Test fun `overpaid card and available above the limit are not past and re-armed`() {
         val overpaid = BalanceAlertMath.credit(card(-12_000, limit = 500_000).inputs())!!
         assertFalse(overpaid.past)
         assertTrue(overpaid.rearmed)
@@ -78,39 +94,41 @@ class BalanceAlertsTest {
         val aboveLimit = BalanceAlertMath.credit(card(100, available = 520_000, limit = 500_000).inputs())!!
         assertFalse(aboveLimit.past)
         assertTrue(aboveLimit.rearmed)
-        assertEquals(0, BalanceAlertMath.creditUsedCents(100, 520_000, 500_000, null))
     }
 
     @Test fun `manual limit wins, BCU's available 0 without a limit isn't reported, Plaid available beats current`() {
-        // A typed-in $5,000 limit: what's left is from it, even when Plaid sends an available.
         assertEquals(50_000, BalanceAlertMath.creditLeftCents(450_000, 300_000, null, 500_000))
         assertTrue(BalanceAlertMath.credit(card(450_000, available = 0, manual = 500_000).inputs())!!.past)
-        // BCU: available 0, no Plaid limit, no manual limit: nothing to measure.
         assertNull(BalanceAlertMath.creditLeftCents(450_000, 0, null, null))
         assertNull(BalanceAlertMath.credit(card(450_000, available = 0).inputs()))
-        // Plaid's available (pending holds) counts over limit − current.
         assertEquals(40_000, BalanceAlertMath.creditLeftCents(400_000, 40_000, 500_000, null))
-        assertTrue(BalanceAlertMath.credit(card(400_000, available = 40_000, limit = 500_000).inputs())!!.past) // 92% used
-        assertFalse(BalanceAlertMath.credit(card(400_000, limit = 500_000).inputs())!!.past) // 80% from current
+        assertTrue(BalanceAlertMath.credit(card(400_000, available = 40_000, limit = 500_000).inputs())!!.past)
+        assertFalse(BalanceAlertMath.credit(card(400_000, limit = 500_000).inputs())!!.past) // $1,000 left from current
     }
 
-    @Test fun `no balance, no limit, a zero limit or Off can't be measured`() {
+    @Test fun `no balance, no limit, a zero limit, Paused or off can't be measured`() {
         assertNull(BalanceAlertMath.credit(card(null, limit = 500_000).inputs()))
         assertNull(BalanceAlertMath.credit(card(400_000).inputs()))
         assertNull(BalanceAlertMath.credit(card(400_000, limit = 0).inputs()))
-        assertNull(BalanceAlertMath.credit(card(400_000, limit = 500_000, percent = null).inputs()))
+        assertNull(BalanceAlertMath.credit(card(400_000, limit = 500_000, left = null).inputs()))
+        // Paused: the limit was lowered to (or under) the amount.
+        assertNull(BalanceAlertMath.credit(card(290_000, limit = 300_000, left = 300_000).inputs()))
+        assertNull(BalanceAlertMath.credit(card(290_000, limit = 300_000, left = 400_000).inputs()))
+        assertTrue(BalanceAlertMath.credit(card(290_000, limit = 300_000, left = 299_999).inputs())!!.past)
+        assertTrue(BalanceAlertLevels.isPaused(300_000, 300_000))
+        assertFalse(BalanceAlertLevels.isPaused(299_999, 300_000))
+        assertFalse(BalanceAlertLevels.isPaused(300_000, null))
         assertNull(BalanceAlertMath.low(checking(null).inputs()))
         assertNull(BalanceAlertMath.low(checking(40_000, level = null).inputs()))
-        // A loan without a limit is no credit line; a CD never gets the row.
-        val loan = Account("l", "Car loan", "1", "loan", "auto", balance = Money(100), creditAlertPercent = 90)
+        val loan = Account("l", "Car loan", "1", "loan", "auto", balance = Money(100), creditAlertLeftCents = 10)
         assertNull(BalanceAlertMath.credit(loan.inputs()))
         assertNull(BalanceAlertMath.low(checking(100, subtype = "cd").inputs()))
     }
 
     @Test fun `low balance is measured on the bank's spendable, available first`() {
         assertTrue(BalanceAlertMath.low(checking(60_000, available = 49_999).inputs())!!.past)
-        assertFalse(BalanceAlertMath.low(checking(60_000, available = 50_000).inputs())!!.past) // at the level isn't below it
-        assertTrue(BalanceAlertMath.low(checking(49_999).inputs())!!.past) // no available: the balance
+        assertFalse(BalanceAlertMath.low(checking(60_000, available = 50_000).inputs())!!.past)
+        assertTrue(BalanceAlertMath.low(checking(49_999).inputs())!!.past)
         assertNull(BalanceAlertMath.spendableCents("credit", 100, 100))
     }
 
@@ -135,205 +153,338 @@ class BalanceAlertsTest {
         }
     }
 
-    // ---------- BalanceAlertLevels
+    // ---------- BalanceAlertLevels and BalanceAlertInput (§2.2, §3.3)
 
-    @Test fun `levels, defaults and who gets which alert`() {
-        assertEquals(listOf(null, 50, 75, 80, 90, 95), BalanceAlertLevels.creditChoices)
-        assertEquals(90, BalanceAlertLevels.CREDIT_DEFAULT)
-        assertTrue(BalanceAlertLevels.creditChoices.filterNotNull().all(BalanceAlertLevels::creditAllowed))
-        assertEquals((50..95 step 5).toList(), (0..100).filter(BalanceAlertLevels::creditAllowed))
-        assertEquals(listOf(null, 5_000L, 10_000L, 25_000L, 50_000L, 100_000L, 250_000L), BalanceAlertLevels.lowChoices)
-        assertFalse(BalanceAlertLevels.lowAllowed(0))
-        assertTrue(BalanceAlertLevels.lowAllowed(1))
-        assertTrue(BalanceAlertLevels.lowAllowed(100_000_000))
-        assertFalse(BalanceAlertLevels.lowAllowed(100_000_001))
-        assertEquals(90, BalanceAlertLevels.defaultCreditPercent("credit"))
-        assertNull(BalanceAlertLevels.defaultCreditPercent("loan"))
+    @Test fun `the default is 10 percent of the limit rounded to 10 dollars, always under the limit`() {
+        assertEquals(50_000L, BalanceAlertLevels.defaultLeftCents(500_000)) // $5,000 → $500
+        assertEquals(74_000L, BalanceAlertLevels.defaultLeftCents(735_000)) // $7,350 → $740 (735 rounds half up)
+        assertEquals(3_000L, BalanceAlertLevels.defaultLeftCents(25_000)) // $250 → $30 (25 rounds half up)
+        assertEquals(120_000L, BalanceAlertLevels.defaultLeftCents(1_200_000))
+        assertEquals(1_000L, BalanceAlertLevels.defaultLeftCents(1_500)) // at least $10
+        assertEquals(100L, BalanceAlertLevels.defaultLeftCents(1_000)) // $10: 10% in cents
+        assertEquals(10L, BalanceAlertLevels.defaultLeftCents(100)) // $1 → 10¢
+        assertEquals(1L, BalanceAlertLevels.defaultLeftCents(2))
+        assertNull(BalanceAlertLevels.defaultLeftCents(1))
+        assertNull(BalanceAlertLevels.defaultLeftCents(0))
+        assertEquals(BalanceAlertLevels.MAX_CENTS, BalanceAlertLevels.defaultLeftCents(2_000_000_000))
+        for (l in listOf(2L, 3L, 99L, 100L, 999L, 1_000L, 1_001L, 1_999L, 9_999L, 10_000L, 500_000L)) {
+            val d = BalanceAlertLevels.defaultLeftCents(l)!!
+            assertTrue(d in 1 until l, "$l → $d")
+        }
+    }
+
+    @Test fun `amounts, defaults and who gets which alert`() {
+        assertEquals(50_000L, BalanceAlertLevels.LOW_DEFAULT_CENTS)
+        assertEquals(2_500L, BalanceAlertLevels.REARM_MIN_CENTS)
+        assertFalse(BalanceAlertLevels.amountAllowed(0))
+        assertTrue(BalanceAlertLevels.amountAllowed(1))
+        assertTrue(BalanceAlertLevels.amountAllowed(100_000_000))
+        assertFalse(BalanceAlertLevels.amountAllowed(100_000_001))
         assertTrue(BalanceAlertLevels.canHaveCreditAlert("loan", 1))
         assertFalse(BalanceAlertLevels.canHaveCreditAlert("loan", null))
         assertFalse(BalanceAlertLevels.canHaveCreditAlert("depository", 1))
         for (s in listOf("checking", "savings", "money market", "cash management", "Checking")) assertTrue(BalanceAlertLevels.canHaveLowBalanceAlert("depository", s), s)
         for (s in listOf("cd", "hsa", null)) assertFalse(BalanceAlertLevels.canHaveLowBalanceAlert("depository", s), "$s")
-        assertFalse(BalanceAlertLevels.canHaveLowBalanceAlert("investment", "529"))
         assertTrue(NotificationSettingsRules.CREDIT_LIMIT_DEFAULT && NotificationSettingsRules.LOW_BALANCE_DEFAULT)
-        val d = NotificationSettingsRules.defaults(isOwner = false, mutesMonth = "2026-12")
-        assertEquals(true to true, d.creditLimitEnabled to d.lowBalanceEnabled)
+        assertEquals("Enter an amount less than the $5,000.00 limit.", BalanceAlertLevels.Errors.belowLimit(500_000))
     }
 
-    // ---------- BalanceAlertDisplay
+    @Test fun `the amount field's parse table`() {
+        val e = BalanceAlertLevels.Errors
+        fun p(t: String, limit: Long? = 500_000) = BalanceAlertInput.parse(t, limit)
+        assertEquals(BalanceAlertInput.Result.Ok(50_000), p("500"))
+        assertEquals(BalanceAlertInput.Result.Ok(125_050), p("$1,250.50"))
+        assertEquals(BalanceAlertInput.Result.Ok(30_050), p("300.50"))
+        assertEquals(BalanceAlertInput.Result.Ok(30_050), p(" 300.5 "))
+        assertEquals(BalanceAlertInput.Result.Error(e.EMPTY), p(""))
+        assertEquals(BalanceAlertInput.Result.Error(e.EMPTY), p("   "))
+        assertEquals(BalanceAlertInput.Result.Error(e.AMOUNT), p("0"))
+        assertEquals(BalanceAlertInput.Result.Error(e.AMOUNT), p("-5"))
+        assertEquals(BalanceAlertInput.Result.Error(e.NOT_A_NUMBER), p("abc"))
+        assertEquals(BalanceAlertInput.Result.Error(e.NOT_A_NUMBER), p("1.234"))
+        assertEquals(BalanceAlertInput.Result.Error(e.AMOUNT), p("1000000.01", limit = null))
+        assertEquals(BalanceAlertInput.Result.Ok(100_000_000), p("1,000,000", limit = null))
+        assertEquals(BalanceAlertInput.Result.Error("Enter an amount less than the $5,000.00 limit."), p("5000"))
+        assertEquals(BalanceAlertInput.Result.Ok(499_999), p("4999.99"))
+        assertEquals("Enter an amount, or turn the alert off.", e.EMPTY)
+        assertEquals("Enter an amount like 500 or 500.50.", e.NOT_A_NUMBER)
+        assertEquals("Enter an amount from $0.01 to $1,000,000.", e.AMOUNT)
+        assertEquals(listOf("500", "300.50", "1250"), listOf(50_000L, 30_050L, 125_000L).map(BalanceAlertInput::text))
+    }
 
-    @Test fun `card sheet row, and the no-limit helper`() {
-        val row = assertIs<BalanceAlertSheetItem.Row>(BalanceAlertDisplay.sheetItem(card(41_238, limit = 500_000)))
-        assertEquals(BalanceAlertKind.NearLimit, row.kind)
-        assertEquals("Near-limit alert", row.title)
-        assertEquals("When this card passes 90% of its limit.", row.subtitle)
-        assertEquals("90%", row.trailing)
-        assertEquals("Near-limit alert, 90%, When this card passes 90% of its limit.", row.accessibilityLabel)
-        assertEquals("Change", row.actionLabel)
-        val off = assertIs<BalanceAlertSheetItem.Row>(BalanceAlertDisplay.sheetItem(card(1, limit = 500_000, percent = null)))
-        assertEquals("Off" to "Get an alert before this card reaches its limit.", off.trailing to off.subtitle)
+    // ---------- BalanceAlertDisplay (§3, §6)
+
+    @Test fun `card switch on, off, paused and the no-limit helper`() {
+        val on = assertIs<BalanceAlertSheetItem.Control>(BalanceAlertDisplay.sheetItem(card(41_238, limit = 500_000)))
+        assertEquals(BalanceAlertKind.NearLimit, on.kind)
+        assertEquals("Near-limit alert" to "When $500 or less of credit is left.", on.title to on.description)
+        assertEquals(listOf("Credit left at or below", "500", "500"), listOf(on.fieldLabel, on.fieldText, on.placeholder))
+        assertTrue(on.on)
+        assertFalse(on.paused)
+        assertEquals(listOf("Everyone in the family with Near credit limit on gets it.", "Count in Overview doesn't change this; hidden accounts get no alerts."), on.help)
+        assertEquals("When $412.50 or less of credit is left.", (BalanceAlertDisplay.sheetItem(card(1, limit = 500_000, left = 41_250)) as BalanceAlertSheetItem.Control).description)
+
+        val off = assertIs<BalanceAlertSheetItem.Control>(BalanceAlertDisplay.sheetItem(card(1, limit = 735_000, left = null)))
+        assertEquals(false to "Get an alert before this card reaches its limit.", off.on to off.description)
+        assertEquals("" to "740", off.fieldText to off.placeholder)
+        assertEquals(emptyList(), off.help)
+        assertNull(off.offNote)
+
+        val paused = assertIs<BalanceAlertSheetItem.Control>(BalanceAlertDisplay.sheetItem(card(1, limit = 300_000, left = 300_000)))
+        assertTrue(paused.on && paused.paused)
+        assertEquals("Paused: the amount isn't less than the $3,000.00 limit.", paused.description)
+        assertEquals("3000", paused.fieldText)
+
         assertEquals(
             BalanceAlertSheetItem.Helper(BalanceAlertKind.NearLimit, "Add a credit limit to get a near-limit alert."),
             BalanceAlertDisplay.sheetItem(card(450_000, available = 0)),
         )
-        // A typed-in limit brings the row in.
-        assertIs<BalanceAlertSheetItem.Row>(BalanceAlertDisplay.sheetItem(card(450_000, available = 0, manual = 500_000)))
+        // A typed-in limit brings the switch in, with the kept amount.
+        assertEquals("When $500 or less of credit is left.", (BalanceAlertDisplay.sheetItem(card(450_000, available = 0, manual = 500_000)) as BalanceAlertSheetItem.Control).description)
     }
 
-    @Test fun `checking sheet row Off and Below 500 dollars, and nothing for a CD or a 529`() {
-        val off = assertIs<BalanceAlertSheetItem.Row>(BalanceAlertDisplay.sheetItem(checking(1, level = null)))
-        assertEquals(listOf("Low balance alert", "Get an alert when this account runs low.", "Off"), listOf(off.title, off.subtitle, off.trailing))
-        val on = assertIs<BalanceAlertSheetItem.Row>(BalanceAlertDisplay.sheetItem(checking(1)))
-        assertEquals("When a sync brings it below $500." to "Below $500", on.subtitle to on.trailing)
-        assertEquals("Low balance alert, Below $500, When a sync brings it below $500.", on.accessibilityLabel)
+    @Test fun `checking switch off and below 500 dollars, nothing for a CD, a 529 or a loan`() {
+        val off = assertIs<BalanceAlertSheetItem.Control>(BalanceAlertDisplay.sheetItem(checking(1, level = null)))
+        assertEquals(listOf("Low balance alert", "Get an alert when this account runs low.", "", "500"), listOf(off.title, off.description, off.fieldText, off.placeholder))
+        assertFalse(off.on)
+        val on = assertIs<BalanceAlertSheetItem.Control>(BalanceAlertDisplay.sheetItem(checking(1, level = 30_050)))
+        assertEquals(listOf("When a sync brings it below $300.50.", "Balance below", "300.50"), listOf(on.description, on.fieldLabel, on.fieldText))
+        assertEquals("Everyone in the family with Low balance on gets it.", on.help.first())
         assertNull(BalanceAlertDisplay.sheetItem(checking(1, subtype = "cd")))
         assertNull(BalanceAlertDisplay.sheetItem(Account("p", "Kids 529", "5521", "investment", "529")))
         assertNull(BalanceAlertDisplay.sheetItem(Account("l", "Car loan", "1", "loan", "auto")))
     }
 
-    @Test fun `the near-limit list, with an off-for-you note only once settings are loaded and the switch is off`() {
+    @Test fun `the off-for-you note only when on, settings loaded and the viewer's switch is off`() {
         val owner = NotificationSettingsRules.defaults(isOwner = true, mutesMonth = "2026-12")
-        val list = BalanceAlertDisplay.nearLimitList(card(1, limit = 500_000), owner)
-        assertEquals("Near-limit alert", list.title)
-        assertEquals("BCU Visa Signature ••4417", list.subtitle)
-        assertEquals("Back to BCU Visa Signature ending in 4417 settings", list.backLabel)
-        assertEquals(listOf("Off", "50% of the limit", "75% of the limit", "80% of the limit", "90% of the limit", "95% of the limit"), list.options.map { it.name })
-        assertEquals(listOf(null, 50, 75, 80, 90, 95), list.options.map { it.id })
-        assertEquals(4, list.selectedIndex)
-        assertEquals(listOf(90), list.options.filter { it.selected }.map { it.id })
-        assertEquals(
-            listOf("Everyone in the family with Near credit limit on gets it.", "Count in Overview doesn't change this; hidden accounts get no alerts."),
-            list.help,
-        )
-        assertNull(list.offNote)
-        assertNull(BalanceAlertDisplay.nearLimitList(card(1, limit = 500_000), null).offNote) // not loaded: nothing waits
-        val note = BalanceAlertDisplay.nearLimitList(card(1, limit = 500_000), owner.copy(creditLimitEnabled = false)).offNote!!
-        assertEquals("Near credit limit alerts are off for you." to "Turn on", note.text to note.actionLabel)
-        assertEquals(NotificationSwitch.CreditLimit, note.switch)
-        // A level saved elsewhere that isn't a choice: an extra checked row, in order.
-        val odd = BalanceAlertDisplay.nearLimitList(card(1, limit = 500_000, percent = 85), owner)
-        assertEquals(listOf(null, 50, 75, 80, 85, 90, 95), odd.options.map { it.id })
-        assertEquals(4, odd.selectedIndex)
-        assertEquals(0, BalanceAlertDisplay.nearLimitList(card(1, limit = 500_000, percent = null), owner).selectedIndex)
+        fun note(a: Account, s: com.qualityspend.shared.model.NotificationSettings?) = (BalanceAlertDisplay.sheetItem(a, s) as BalanceAlertSheetItem.Control).offNote
+        assertNull(note(card(1, limit = 500_000), owner))
+        assertNull(note(card(1, limit = 500_000), null))
+        val n = note(card(1, limit = 500_000), owner.copy(creditLimitEnabled = false))!!
+        assertEquals("Near credit limit alerts are off for you." to "Turn on", n.text to n.actionLabel)
+        assertEquals(NotificationSwitch.CreditLimit, n.switch)
+        assertNull(note(card(1, limit = 500_000, left = null), owner.copy(creditLimitEnabled = false)))
+        assertEquals("Low balance alerts are off for you.", note(checking(1), owner.copy(lowBalanceEnabled = false))!!.text)
     }
 
-    @Test fun `the low balance list, with a level saved elsewhere`() {
-        val member = NotificationSettingsRules.defaults(isOwner = false, mutesMonth = "2026-12")
-        val list = BalanceAlertDisplay.lowBalanceList(checking(1, level = null), member)
-        assertEquals(listOf("Off", "Below $50", "Below $100", "Below $250", "Below $500", "Below $1,000", "Below $2,500"), list.options.map { it.name })
-        assertEquals(0, list.selectedIndex)
-        assertEquals("Everyone in the family with Low balance on gets it.", list.help.first())
-        val odd = BalanceAlertDisplay.lowBalanceList(checking(1, level = 30_000), member.copy(lowBalanceEnabled = false))
-        assertEquals("Below $300", odd.options[4].name)
-        assertTrue(odd.options[4].selected)
-        assertEquals(4, odd.selectedIndex)
-        assertEquals("Low balance alerts are off for you.", odd.offNote!!.text)
-        assertEquals("Below $300.50", BalanceAlertDisplay.lowText(30_050))
-        assertEquals("Couldn't save the alert", BalanceAlertDisplay.SAVE_FAILED)
-        assertEquals("Couldn't turn on alerts", BalanceAlertDisplay.TURN_ON_FAILED)
-        assertEquals("That account isn't in QualitySpend anymore.", BalanceAlertDisplay.ACCOUNT_GONE)
+    @Test fun `pre-fill - remembered amount if it still fits, else the default`() {
+        val visa = card(1, limit = 500_000, left = null)
+        assertEquals(50_000L, BalanceAlertDisplay.prefillCents(visa, BalanceAlertKind.NearLimit, null))
+        assertEquals(30_000L, BalanceAlertDisplay.prefillCents(visa, BalanceAlertKind.NearLimit, 30_000))
+        assertEquals(50_000L, BalanceAlertDisplay.prefillCents(visa, BalanceAlertKind.NearLimit, 500_000)) // not under the limit
+        assertNull(BalanceAlertDisplay.prefillCents(card(1, left = null), BalanceAlertKind.NearLimit, 30_000)) // no limit
+        assertEquals(50_000L, BalanceAlertDisplay.prefillCents(checking(1, level = null), BalanceAlertKind.LowBalance, null))
+        assertEquals(30_050L, BalanceAlertDisplay.prefillCents(checking(1, level = null), BalanceAlertKind.LowBalance, 30_050))
+    }
+
+    @Test fun `words`() {
         assertEquals("Couldn't save the alert. You're offline.", BalanceAlertDisplay.saveFailed("You're offline."))
         assertEquals("Couldn't turn on alerts. You're offline.", BalanceAlertDisplay.turnOnFailed("You're offline."))
+        assertEquals("Alert amount not saved." to "Credit limit not saved.", BalanceAlertDisplay.AMOUNT_NOT_SAVED to BalanceAlertDisplay.LIMIT_NOT_SAVED)
+        assertEquals("That account isn't in QualitySpend anymore.", BalanceAlertDisplay.ACCOUNT_GONE)
     }
 
-    @Test fun `list rules - the owner's row kind guards opening, building and picking`() {
-        val owner = NotificationSettingsRules.defaults(isOwner = true, mutesMonth = "2026-12")
-        val visa = card(1, limit = 500_000)
-        val noLimit = card(1, limit = null)
-        val low = checking(1, level = 50_000)
-        assertEquals(BalanceAlertKind.NearLimit, BalanceAlertDisplay.listKind(visa, editable = true))
-        assertEquals(BalanceAlertKind.LowBalance, BalanceAlertDisplay.listKind(low, editable = true))
-        assertNull(BalanceAlertDisplay.listKind(noLimit, editable = true)) // the helper line has no list
-        assertNull(BalanceAlertDisplay.listKind(visa, editable = false)) // a member's read-only sheet
-        assertNull(BalanceAlertDisplay.listKind(null, editable = true))
-        assertTrue(BalanceAlertDisplay.canPick(visa, BalanceAlertKind.NearLimit, editable = true))
-        assertFalse(BalanceAlertDisplay.canPick(visa, BalanceAlertKind.LowBalance, editable = true))
-        assertFalse(BalanceAlertDisplay.canPick(visa, BalanceAlertKind.NearLimit, editable = false))
-        assertEquals(BalanceAlertDisplay.nearLimitList(visa, owner), BalanceAlertDisplay.nearLimitListFor(visa, owner, editable = true))
-        assertNull(BalanceAlertDisplay.lowBalanceListFor(visa, owner, editable = true))
-        assertNull(BalanceAlertDisplay.nearLimitListFor(visa, owner, editable = false))
-        assertNull(BalanceAlertDisplay.nearLimitListFor(noLimit, owner, editable = true))
-        assertEquals(BalanceAlertDisplay.lowBalanceList(low, owner), BalanceAlertDisplay.lowBalanceListFor(low, owner, editable = true))
-        assertNull(BalanceAlertDisplay.nearLimitListFor(low, owner, editable = true))
-        assertNull(BalanceAlertDisplay.lowBalanceListFor(null, owner, editable = true))
-        // The level already saved is no change; Off is null.
-        assertTrue(BalanceAlertDisplay.isNoChange(visa, BalanceAlertKind.NearLimit, 90))
-        assertFalse(BalanceAlertDisplay.isNoChange(visa, BalanceAlertKind.NearLimit, 80))
-        assertFalse(BalanceAlertDisplay.isNoChange(visa, BalanceAlertKind.NearLimit, null))
-        assertTrue(BalanceAlertDisplay.isNoChange(card(1, limit = 500_000, percent = null), BalanceAlertKind.NearLimit, null))
-        assertTrue(BalanceAlertDisplay.isNoChange(low, BalanceAlertKind.LowBalance, 50_000))
-        assertFalse(BalanceAlertDisplay.isNoChange(low, BalanceAlertKind.LowBalance, null))
-        assertTrue(BalanceAlertDisplay.isNoChange(checking(1, level = null), BalanceAlertKind.LowBalance, null))
-    }
-
-    @Test fun `the account settings sheet carries the alert row for the owner, never for a member`() {
+    @Test fun `the account settings sheet carries the alert for the owner, never for a member`() {
         val data = com.qualityspend.shared.fake.FakeQualitySpendData()
-        val month = data.month
         fun model(id: String, editable: Boolean = true) = com.qualityspend.shared.display.accountSettingsModel(
-            com.qualityspend.shared.display.AccountSettingsForm(id, ""), data.connections + data.plans529, hideBalances = false, today = month, editable = editable,
+            com.qualityspend.shared.display.AccountSettingsForm(id, ""), data.connections + data.plans529, hideBalances = false, today = data.month, editable = editable,
         )
-        assertEquals("90%", assertIs<BalanceAlertSheetItem.Row>(model(com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_BCU)!!.balanceAlert).trailing)
-        assertEquals("Off", assertIs<BalanceAlertSheetItem.Row>(model(com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_SAMPLE)!!.balanceAlert).trailing)
+        val visa = assertIs<BalanceAlertSheetItem.Control>(model(com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_BCU)!!.balanceAlert)
+        assertEquals("When $500 or less of credit is left.", visa.description)
+        assertFalse(assertIs<BalanceAlertSheetItem.Control>(model(com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_SAMPLE)!!.balanceAlert).on)
         assertNull(model(com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_KIDS_529)!!.balanceAlert)
         assertNull(model(com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_KIDS_529, editable = false)!!.balanceAlert)
     }
 
-    // ---------- ConnectionsRepository: optimistic, rolled back on failure
+    // ---------- ConnectionsRepository: the per-account save queue (§3.4)
 
     private class Env {
         val server = FakeServer()
         val connections = ConnectionsRepositoryImpl(testApi(server), TransactionStore(), CacheCoordinator(), CoroutineScope(SupervisorJob()))
-        var fail = false
-        val bodies = ArrayList<AccountUpdate>()
+        /** The server's copy of the account. */
+        val stored = MutableStateFlow(AccountDto("acc-1", "BCU Visa Signature", "4417", "credit", "credit card", balanceCents = 1, creditLimitCents = 500_000))
+        /** Each PATCH, by arrival: (succeed, the gate it waits for first). Missing: succeed at once. */
+        val answers = HashMap<Int, Pair<Boolean, CompletableDeferred<Unit>?>>()
+        val arrived = List(8) { CompletableDeferred<Unit>() }
+        @Volatile var calls = 0
         fun account() = connections.connections.value.value!!.single().accounts.single()
+        fun bodies() = server.requests.filter { it.method.value == "PATCH" }.map { QualitySpendJson.decodeFromString(AccountUpdate.serializer(), server.bodyOf(it)) }
+        fun gate(i: Int, succeed: Boolean = true) = CompletableDeferred<Unit>().also { answers[i] = succeed to it }
     }
 
-    private fun test(block: suspend kotlinx.coroutines.test.TestScope.(Env) -> Unit) = runTest(UnconfinedTestDispatcher()) {
+    private suspend fun <T> StateFlow<T>.await(predicate: (T) -> Boolean): T =
+        withContext(Dispatchers.Default) { withTimeout(5_000) { first(predicate) } }
+
+    private suspend fun Env.shows(predicate: (Account) -> Boolean) = connections.connections.await { predicate(it.value!!.single().accounts.single()) }
+
+    private fun test(left: Long? = 50_000, block: suspend kotlinx.coroutines.test.TestScope.(Env) -> Unit) = runTest(UnconfinedTestDispatcher()) {
         val env = Env()
-        val start = AccountDto("acc-1", "BCU Visa Signature", "4417", "credit", "credit card", balanceCents = 1, creditLimitCents = 500_000, creditAlertPercent = 90)
-        env.server.on("GET /v1/connections") { ok(json(listOf(ConnectionDto("item-1", "BCU", "connected", null, false, listOf(start))))) }
+        env.stored.update { it.copy(creditAlertLeftCents = left) }
+        env.server.on("GET /v1/connections") { ok(json(listOf(ConnectionDto("item-1", "BCU", "connected", null, false, listOf(env.stored.value))))) }
         env.server.on("PATCH /v1/accounts/acc-1") { req ->
-            val body = QualitySpendJson.decodeFromString(AccountUpdate.serializer(), env.server.bodyOf(req))
-            env.bodies += body
-            if (env.fail) {
-                error(HttpStatusCode.BadRequest, "invalid", BalanceAlertLevels.Errors.PERCENT)
-            } else {
-                ok(
-                    json(
-                        start.copy(
-                            creditAlertPercent = if (body.clearCreditAlert) null else body.creditAlertPercent ?: start.creditAlertPercent,
-                            lowBalanceCents = if (body.clearLowBalance) null else body.lowBalanceCents,
-                        ),
-                    ),
+            val i = env.calls++
+            env.arrived.getOrNull(i)?.complete(Unit)
+            val (succeed, gate) = env.answers[i] ?: (true to null)
+            gate?.await()
+            if (!succeed) return@on error(HttpStatusCode.BadRequest, "invalid", BalanceAlertLevels.Errors.AMOUNT)
+            val u = QualitySpendJson.decodeFromString(AccountUpdate.serializer(), env.server.bodyOf(req))
+            env.stored.update { a ->
+                a.copy(
+                    creditAlertLeftCents = if (u.clearCreditAlert) null else u.creditAlertLeftCents ?: a.creditAlertLeftCents,
+                    lowBalanceCents = if (u.clearLowBalance) null else u.lowBalanceCents ?: a.lowBalanceCents,
+                    manualCreditLimitCents = if (u.clearCreditLimit) null else u.creditLimitCents ?: a.manualCreditLimitCents,
                 )
             }
+            ok(json(env.stored.value))
         }
         env.connections.refresh()
         block(env)
     }
 
-    @Test fun `a level saves with one field and Off sends its clear`() = test { env ->
-        assertEquals(ApiResult.Ok(Unit), env.connections.setCreditAlert("acc-1", 80))
-        assertEquals(80, env.account().creditAlertPercent)
-        assertEquals(AccountUpdate(creditAlertPercent = 80), env.bodies.last())
-        assertEquals(ApiResult.Ok(Unit), env.connections.setCreditAlert("acc-1", null))
-        assertNull(env.account().creditAlertPercent)
-        assertEquals(AccountUpdate(clearCreditAlert = true), env.bodies.last())
-        // The same value again sends nothing.
-        env.connections.setCreditAlert("acc-1", null)
-        assertEquals(2, env.bodies.size)
-        env.connections.setLowBalanceAlert("acc-1", 50_000)
-        assertEquals(AccountUpdate(lowBalanceCents = 50_000), env.bodies.last())
-        env.connections.setLowBalanceAlert("acc-1", null)
-        assertEquals(AccountUpdate(clearLowBalance = true), env.bodies.last())
+    private val near = BalanceAlertKind.NearLimit
+
+    @Test fun `each save sends one field, and off sends its clear`() = test { env ->
+        assertEquals(ApiResult.Ok(Unit), env.connections.saveBalanceAlertAmount("acc-1", near, 40_000))
+        assertEquals(40_000L, env.account().creditAlertLeftCents)
+        assertEquals(ApiResult.Ok(Unit), env.connections.setBalanceAlert("acc-1", near, null))
+        assertNull(env.account().creditAlertLeftCents)
+        env.connections.setBalanceAlert("acc-1", near, 50_000)
+        env.connections.setBalanceAlert("acc-1", BalanceAlertKind.LowBalance, 50_000)
+        env.connections.setBalanceAlert("acc-1", BalanceAlertKind.LowBalance, null)
+        env.connections.setCreditLimit("acc-1", Money(600_000))
+        env.connections.setCreditLimit("acc-1", null)
+        assertEquals(
+            listOf(
+                AccountUpdate(creditAlertLeftCents = 40_000), AccountUpdate(clearCreditAlert = true), AccountUpdate(creditAlertLeftCents = 50_000),
+                AccountUpdate(lowBalanceCents = 50_000), AccountUpdate(clearLowBalance = true), AccountUpdate(creditLimitCents = 600_000),
+                AccountUpdate(clearCreditLimit = true),
+            ),
+            env.bodies(),
+        )
+        assertIs<ApiResult.Err>(env.connections.setBalanceAlert("nope", near, null))
     }
 
-    @Test fun `a failed save rolls back to the confirmed level and returns the server's message`() = test { env ->
-        env.fail = true
-        val r = env.connections.setCreditAlert("acc-1", 75)
+    @Test fun `keyboard Done then blur with the same text sends once`() = test { env ->
+        env.connections.saveBalanceAlertAmount("acc-1", near, 30_000)
+        env.connections.saveBalanceAlertAmount("acc-1", near, 30_000)
+        // And while the first is still in flight.
+        val gate = env.gate(1)
+        val a = async(Dispatchers.Default) { env.connections.saveBalanceAlertAmount("acc-1", near, 20_000) }
+        env.arrived[1].await()
+        assertEquals(ApiResult.Ok(Unit), env.connections.saveBalanceAlertAmount("acc-1", near, 20_000))
+        gate.complete(Unit)
+        a.await()
+        assertEquals(listOf(AccountUpdate(creditAlertLeftCents = 30_000), AccountUpdate(creditAlertLeftCents = 20_000)), env.bodies())
+        // The saved amount itself sends nothing.
+        env.connections.saveBalanceAlertAmount("acc-1", near, 20_000)
+        assertEquals(2, env.bodies().size)
+    }
+
+    @Test fun `rapid on, off, on sends in order and ends on`() = test(left = null) { env ->
+        val gate = env.gate(0)
+        val on1 = async(Dispatchers.Default) { env.connections.setBalanceAlert("acc-1", near, 50_000) }
+        env.arrived[0].await()
+        val off = async(Dispatchers.Default) { env.connections.setBalanceAlert("acc-1", near, null) }
+        env.shows { it.creditAlertLeftCents == null }
+        val on2 = async(Dispatchers.Default) { env.connections.setBalanceAlert("acc-1", near, 60_000) }
+        env.shows { it.creditAlertLeftCents == 60_000L }
+        gate.complete(Unit)
+        listOf(on1, off, on2).forEach { assertEquals(ApiResult.Ok(Unit), it.await()) }
+        // The queued off was replaced by the newer on (one queued save per field).
+        assertEquals(listOf(AccountUpdate(creditAlertLeftCents = 50_000), AccountUpdate(creditAlertLeftCents = 60_000)), env.bodies())
+        assertEquals(60_000L, env.account().creditAlertLeftCents)
+        assertEquals(60_000L, env.stored.value.creditAlertLeftCents)
+    }
+
+    @Test fun `an amount queued behind an off is dropped and never turns it on`() = test { env ->
+        val gate = env.gate(0)
+        val off = async(Dispatchers.Default) { env.connections.setBalanceAlert("acc-1", near, null) }
+        env.arrived[0].await()
+        // The field's close-time save after the switch went off: nothing to send.
+        assertEquals(ApiResult.Ok(Unit), env.connections.saveBalanceAlertAmount("acc-1", near, 30_000))
+        assertNull(env.account().creditAlertLeftCents)
+        gate.complete(Unit)
+        off.await()
+        assertEquals(listOf(AccountUpdate(clearCreditAlert = true)), env.bodies())
+        assertNull(env.account().creditAlertLeftCents)
+    }
+
+    @Test fun `an amount queued behind an on that fails is dropped too`() = test(left = null) { env ->
+        val gate = env.gate(0, succeed = false)
+        val on = async(Dispatchers.Default) { env.connections.setBalanceAlert("acc-1", near, 50_000) }
+        env.arrived[0].await()
+        val amount = async(Dispatchers.Default) { env.connections.saveBalanceAlertAmount("acc-1", near, 30_000) }
+        env.shows { it.creditAlertLeftCents == 30_000L }
+        gate.complete(Unit)
+        // The switch reports the failure; the amount had nothing to save once the alert was off on the server.
+        assertIs<ApiResult.Err>(on.await())
+        assertEquals(ApiResult.Ok(Unit), amount.await())
+        assertEquals(listOf(AccountUpdate(creditAlertLeftCents = 50_000)), env.bodies())
+        assertNull(env.account().creditAlertLeftCents)
+    }
+
+    @Test fun `a failure rolls back to confirmed plus still queued, never over a newer save`() = test { env ->
+        val gate = env.gate(0, succeed = false)
+        val first = async(Dispatchers.Default) { env.connections.saveBalanceAlertAmount("acc-1", near, 40_000) }
+        env.arrived[0].await()
+        val second = async(Dispatchers.Default) { env.connections.saveBalanceAlertAmount("acc-1", near, 30_000) }
+        env.shows { it.creditAlertLeftCents == 30_000L }
+        gate.complete(Unit)
+        // The newer amount of the same field reports for both: no error for a value nobody sees any more.
+        assertEquals(ApiResult.Ok(Unit), first.await())
+        assertEquals(ApiResult.Ok(Unit), second.await())
+        assertEquals(30_000L, env.account().creditAlertLeftCents)
+        assertEquals(listOf(AccountUpdate(creditAlertLeftCents = 40_000), AccountUpdate(creditAlertLeftCents = 30_000)), env.bodies())
+
+        // On its own, a failure rolls back to what the server confirmed and returns the server's message.
+        env.answers[2] = false to null
+        val r = env.connections.saveBalanceAlertAmount("acc-1", near, 20_000)
         assertIs<ApiResult.Err>(r)
-        assertEquals(BalanceAlertLevels.Errors.PERCENT, r.error.message)
-        assertEquals(90, env.account().creditAlertPercent)
-        assertIs<ApiResult.Err>(env.connections.setCreditAlert("nope", 75))
+        assertEquals(BalanceAlertLevels.Errors.AMOUNT, r.error.message)
+        assertEquals(30_000L, env.account().creditAlertLeftCents)
+    }
+
+    @Test fun `closing during an in-flight save still sends the close-time save, and the first failing doesn't undo it`() = test { env ->
+        val gate = env.gate(0, succeed = false)
+        val limit = async(Dispatchers.Default) { env.connections.setCreditLimit("acc-1", Money(600_000)) }
+        env.arrived[0].await()
+        // The sheet closes: its alert field's typed amount joins the queue behind the limit.
+        val amount = async(Dispatchers.Default) { env.connections.saveBalanceAlertAmount("acc-1", near, 45_000) }
+        env.shows { it.creditAlertLeftCents == 45_000L && it.manualCreditLimit == Money(600_000) }
+        gate.complete(Unit)
+        assertIs<ApiResult.Err>(limit.await())
+        assertEquals(ApiResult.Ok(Unit), amount.await())
+        // The limit rolled back; the amount, sent after it, stays.
+        assertNull(env.account().manualCreditLimit)
+        assertEquals(45_000L, env.account().creditAlertLeftCents)
+        assertEquals(listOf(AccountUpdate(creditLimitCents = 600_000), AccountUpdate(creditAlertLeftCents = 45_000)), env.bodies())
+    }
+
+    @Test fun `credit limit and alert saves on one account stay in order`() = test { env ->
+        val gate = env.gate(0)
+        val a = async(Dispatchers.Default) { env.connections.setCreditLimit("acc-1", Money(300_000)) }
+        env.arrived[0].await()
+        val b = async(Dispatchers.Default) { env.connections.saveBalanceAlertAmount("acc-1", near, 20_000) }
+        val c = async(Dispatchers.Default) { env.connections.setCreditLimit("acc-1", Money(400_000)) }
+        env.shows { it.manualCreditLimit == Money(400_000) && it.creditAlertLeftCents == 20_000L }
+        gate.complete(Unit)
+        listOf(a, b, c).forEach { assertEquals(ApiResult.Ok(Unit), it.await()) }
+        assertEquals(
+            listOf(AccountUpdate(creditLimitCents = 300_000), AccountUpdate(creditAlertLeftCents = 20_000), AccountUpdate(creditLimitCents = 400_000)),
+            env.bodies(),
+        )
+        assertEquals(Money(400_000), env.account().manualCreditLimit)
+    }
+
+    @Test fun `a refresh while a save is queued keeps what's on screen`() = test { env ->
+        val gate = env.gate(0)
+        val a = async(Dispatchers.Default) { env.connections.saveBalanceAlertAmount("acc-1", near, 20_000) }
+        env.arrived[0].await()
+        env.connections.refresh() // the server still says $500
+        assertEquals(20_000L, env.account().creditAlertLeftCents)
+        gate.complete(Unit)
+        a.await()
+        env.connections.refresh()
+        assertEquals(20_000L, env.account().creditAlertLeftCents)
     }
 }

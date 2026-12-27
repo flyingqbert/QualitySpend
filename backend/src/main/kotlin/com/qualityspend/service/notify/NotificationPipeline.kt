@@ -131,7 +131,7 @@ class NotificationPipeline(
                 base.copy(channel = "bank_stopped", title = it.title, body = it.body, publicTitle = it.publicTitle, publicBody = it.publicBody,
                     action = it.action, actionKind = PushActionKind.Fix, itemId = sampleId)
             }
-            PushType.CreditLimit -> NotificationCopy.nearLimit("BCU card ending in 4417", 90, atLimit = false).let {
+            PushType.CreditLimit -> NotificationCopy.nearLimit("BCU card ending in 4417", 50_000, atLimit = false).let {
                 base.copy(channel = "credit_limit", title = it.title, body = it.body, publicTitle = it.publicTitle, publicBody = it.publicBody,
                     accountId = sampleId)
             }

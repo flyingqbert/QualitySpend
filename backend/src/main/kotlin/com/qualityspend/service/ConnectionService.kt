@@ -83,7 +83,7 @@ class ConnectionService(
      * One account's settings; only the fields sent change. "Show in QualitySpend" (accounts that are off keep
      * syncing; their transactions are left out of every list and total, see VISIBLE_TRANSACTIONS),
      * "Count in Overview & budgets" (see OVERVIEW_TRANSACTIONS), "Pending charges come in reversed" (V23), a
-     * typed-in credit limit, and the balance alert levels (design/balance-alerts/plan.md §8).
+     * typed-in credit limit, and the balance alert amounts (design/balance-alerts/custom-amounts.md §5.2).
      * 404s for someone else's account. Under the item's sync lock (taken before anything is read), so a sync of the
      * same bank waits for this edit and sees its level; a changed level or limit, or the account shown again, re-decides
      * its alert episodes silently (an edit never sends, §2.5).
@@ -105,25 +105,31 @@ class ConnectionService(
         val subtype: String?,
         val plaidLimit: Long?,
         val manualLimit: Long?,
-        val creditPercent: Int?,
+        val creditLeft: Long?,
+        val creditOff: Boolean,
         val lowCents: Long?,
         val shown: Boolean,
     )
 
-    /** Before any change is made: plan §8's errors, every message from shared [BalanceAlertLevels.Errors]. */
+    /**
+     * Before any change is made: custom-amounts.md §5.2's errors, every message from shared [BalanceAlertLevels.Errors].
+     * A near-limit amount is checked against the effective limit this same PATCH leaves.
+     */
     private fun checkAlerts(u: AccountUpdate, a: AlertBefore) {
-        if (u.creditAlertPercent != null && u.clearCreditAlert) throw badRequest(BalanceAlertLevels.Errors.BOTH, field = "creditAlertPercent")
+        if (u.creditAlertLeftCents != null && u.clearCreditAlert) throw badRequest(BalanceAlertLevels.Errors.BOTH, field = "creditAlertLeftCents")
         if (u.lowBalanceCents != null && u.clearLowBalance) throw badRequest(BalanceAlertLevels.Errors.BOTH, field = "lowBalanceCents")
-        u.creditAlertPercent?.let { p ->
-            if (!BalanceAlertLevels.creditAllowed(p)) throw badRequest(BalanceAlertLevels.Errors.PERCENT, code = "invalid", field = "creditAlertPercent")
-            // The limit this PATCH leaves (a HELOC needs one to have the alert).
+        u.creditAlertLeftCents?.let { c ->
+            if (!BalanceAlertLevels.amountAllowed(c)) throw badRequest(BalanceAlertLevels.Errors.AMOUNT, code = "invalid", field = "creditAlertLeftCents")
             val manual = if (u.clearCreditLimit) null else u.creditLimitCents ?: a.manualLimit
-            if (!BalanceAlertLevels.canHaveCreditAlert(a.type, BalanceAlertMath.effectiveLimitCents(a.plaidLimit, manual))) {
-                throw badRequest(BalanceAlertLevels.Errors.NOT_CREDIT, code = "not_credit", field = "creditAlertPercent")
+            val limit = BalanceAlertMath.effectiveLimitCents(a.plaidLimit, manual)
+            if (!BalanceAlertLevels.canHaveCreditAlert(a.type, limit)) {
+                throw badRequest(BalanceAlertLevels.Errors.NOT_CREDIT, code = "not_credit", field = "creditAlertLeftCents")
             }
+            if (limit == null || limit <= 0) throw badRequest(BalanceAlertLevels.Errors.NO_LIMIT, code = "no_limit", field = "creditAlertLeftCents")
+            if (c >= limit) throw badRequest(BalanceAlertLevels.Errors.belowLimit(limit), code = "above_limit", field = "creditAlertLeftCents")
         }
         u.lowBalanceCents?.let { c ->
-            if (!BalanceAlertLevels.lowAllowed(c)) throw badRequest(BalanceAlertLevels.Errors.AMOUNT, code = "invalid", field = "lowBalanceCents")
+            if (!BalanceAlertLevels.amountAllowed(c)) throw badRequest(BalanceAlertLevels.Errors.AMOUNT, code = "invalid", field = "lowBalanceCents")
             if (!BalanceAlertLevels.canHaveLowBalanceAlert(a.type, a.subtype)) {
                 throw badRequest(BalanceAlertLevels.Errors.NOT_DEPOSITORY, code = "not_depository", field = "lowBalanceCents")
             }
@@ -134,12 +140,12 @@ class ConnectionService(
         u.creditLimitCents?.let { if (it <= 0) throw badRequest("Credit limit must be more than \$0", field = "creditLimitCents") }
         if (u.plan529 != null || u.clearPlan529) checkPlan529(userId, accountId, u)
         val before = one(
-            "SELECT type, subtype, credit_limit, credit_limit_manual, credit_alert_percent, low_balance_cents, shown FROM accounts WHERE id = ?",
+            "SELECT type, subtype, credit_limit, credit_limit_manual, credit_alert_left_cents, credit_alert_off, low_balance_cents, shown FROM accounts WHERE id = ?",
             accountId,
         ) {
             AlertBefore(
                 it.getString("type"), it.getString("subtype"), it.longOrNull("credit_limit"), it.longOrNull("credit_limit_manual"),
-                it.longOrNull("credit_alert_percent")?.toInt(), it.longOrNull("low_balance_cents"), it.getBoolean("shown"),
+                it.longOrNull("credit_alert_left_cents"), it.getBoolean("credit_alert_off"), it.longOrNull("low_balance_cents"), it.getBoolean("shown"),
             )
         }!!
         checkAlerts(u, before)
@@ -173,10 +179,15 @@ class ConnectionService(
             u.clearCreditLimit -> update("UPDATE accounts SET credit_limit_manual = NULL WHERE id = ?", accountId)
             u.creditLimitCents != null -> update("UPDATE accounts SET credit_limit_manual = ? WHERE id = ?", u.creditLimitCents, accountId)
         }
-        val creditPercent = if (u.clearCreditAlert) null else u.creditAlertPercent ?: before.creditPercent
+        // Intent (custom-amounts.md §2.4): an amount turns the alert on (and clears a sticky off); the clear turns it off.
+        val creditLeft = if (u.clearCreditAlert) null else u.creditAlertLeftCents ?: before.creditLeft
+        val creditOff = if (u.clearCreditAlert) true else if (u.creditAlertLeftCents != null) false else before.creditOff
         val lowCents = if (u.clearLowBalance) null else u.lowBalanceCents ?: before.lowCents
-        if (creditPercent != before.creditPercent || lowCents != before.lowCents) {
-            update("UPDATE accounts SET credit_alert_percent = ?, low_balance_cents = ? WHERE id = ?", creditPercent, lowCents, accountId)
+        if (creditLeft != before.creditLeft || creditOff != before.creditOff || lowCents != before.lowCents) {
+            update(
+                "UPDATE accounts SET credit_alert_left_cents = ?, credit_alert_off = ?, low_balance_cents = ? WHERE id = ?",
+                creditLeft, creditOff, lowCents, accountId,
+            )
         }
         when {
             u.clearPlan529 -> update("DELETE FROM account_529_plans WHERE account_id = ?", accountId)
@@ -201,7 +212,7 @@ class ConnectionService(
             u.creditLimitCents != null -> u.creditLimitCents
             else -> before.manualLimit
         }
-        val edited = creditPercent != before.creditPercent || lowCents != before.lowCents || manualAfter != before.manualLimit ||
+        val edited = creditLeft != before.creditLeft || lowCents != before.lowCents || manualAfter != before.manualLimit ||
             (u.shown == true && !wasShown)
         val started = if (edited) BalanceAlertEpisodes.recompute(this, listOf(accountId), AlertMode.Edit, clock.instant()) else emptyList()
         val dto = one("SELECT $ACCOUNT_COLUMNS FROM $ACCOUNTS_FROM WHERE id = ?", accountId) { it.accountDto() }!!.withFreeToSpend(goalsOf(userId, today = null))

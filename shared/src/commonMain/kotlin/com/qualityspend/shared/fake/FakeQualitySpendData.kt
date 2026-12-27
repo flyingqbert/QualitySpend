@@ -93,8 +93,8 @@ class FakeQualitySpendData(
     val bcuVisa = Account(
         ACCOUNT_BCU, "BCU Visa Signature", "4417", "credit", "credit card",
         balance = Money(41_238), available = Money(458_762), creditLimit = Money(500_000),
-        // Every card starts at the server's default near-limit level (BalanceAlertLevels.CREDIT_DEFAULT).
-        creditAlertPercent = com.qualityspend.shared.model.BalanceAlertLevels.CREDIT_DEFAULT,
+        // Every card with a limit starts at the server's default: 10% of the limit (BalanceAlertLevels.defaultLeftCents).
+        creditAlertLeftCents = 50_000,
     )
     val bcu = Connection(
         id = ITEM_BCU,

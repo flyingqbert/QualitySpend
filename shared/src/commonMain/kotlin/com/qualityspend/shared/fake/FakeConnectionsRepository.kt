@@ -3,6 +3,8 @@ package com.qualityspend.shared.fake
 import com.qualityspend.shared.core.ApiResult
 import com.qualityspend.shared.core.AppError
 import com.qualityspend.shared.core.Loadable
+import com.qualityspend.shared.display.BalanceAlertKind
+import com.qualityspend.shared.repo.withSettings
 import com.qualityspend.shared.model.Account
 import com.qualityspend.shared.model.Connection
 import com.qualityspend.shared.model.ConnectionStatus
@@ -66,7 +68,6 @@ internal class FakeConnectionsRepository(private val b: FakeBackend) : Connectio
     override suspend fun setAccountShown(accountId: String, shown: Boolean) = editAccount(accountId) { it.copy(shown = shown) }
     override suspend fun setAccountInOverview(accountId: String, inOverview: Boolean) = editAccount(accountId) { it.copy(inOverview = inOverview) }
     override suspend fun setPendingReversed(accountId: String, reversed: Boolean) = editAccount(accountId) { it.copy(pendingReversed = reversed) }
-    override suspend fun setCreditLimit(accountId: String, limit: Money?) = editAccount(accountId) { it.copy(manualCreditLimit = limit) }
 
     private val planSaves = LatestWinsSaves<Plan529?>()
 
@@ -90,21 +91,47 @@ internal class FakeConnectionsRepository(private val b: FakeBackend) : Connectio
         )
     }
 
-    /** Like the real repository: optimistic (the level shows at once), rolled back when [FakeBackend.failNext] fails it. */
-    override suspend fun setCreditAlert(accountId: String, percent: Int?): ApiResult<Unit> =
-        saveAlert(accountId, { it.creditAlertPercent }) { it.copy(creditAlertPercent = percent) }
+    /** Like the real repository: the account's settings save queue; [FakeBackend.failNext] fails a save (rolled back). */
+    private val settingsSaves = com.qualityspend.shared.repo.AccountSettingsQueue(
+        send = { id, u ->
+            b.takeFailure()?.let { ApiResult.Err(it) } ?: run {
+                b.connections.update { l ->
+                    l.map { c ->
+                        c.copy(
+                            accounts = c.accounts.map { a ->
+                                if (a.id != id) a else a.copy(
+                                    creditAlertLeftCents = if (u.clearCreditAlert) null else u.creditAlertLeftCents ?: a.creditAlertLeftCents,
+                                    lowBalanceCents = if (u.clearLowBalance) null else u.lowBalanceCents ?: a.lowBalanceCents,
+                                    manualCreditLimit = if (u.clearCreditLimit) null else u.creditLimitCents?.let(::Money) ?: a.manualCreditLimit,
+                                )
+                            },
+                        )
+                    }
+                }
+                ok(b.connections.value.flatMap { it.accounts }.first { it.id == id })
+            }
+        },
+        show = { id, v ->
+            flow.update { l -> l.copy(value = l.value?.map { c -> c.copy(accounts = c.accounts.map { if (it.id == id) it.withSettings(v) else it }) }) }
+        },
+        current = { true },
+    )
 
-    override suspend fun setLowBalanceAlert(accountId: String, cents: Long?): ApiResult<Unit> =
-        saveAlert(accountId, { it.lowBalanceCents }) { it.copy(lowBalanceCents = cents) }
-
-    private fun saveAlert(accountId: String, read: (Account) -> Any?, f: (Account) -> Account): ApiResult<Unit> {
-        val before = flow.value.value?.flatMap { it.accounts }?.firstOrNull { it.id == accountId } ?: return ApiResult.Err(AppError.NotFound())
-        if (read(f(before)) == read(before)) return ApiResult.Ok(Unit)
-        b.takeFailure()?.let { return ApiResult.Err(it) }
-        b.connections.update { l -> l.map { c -> c.copy(accounts = c.accounts.map { if (it.id == accountId) f(it) else it }) } }
-        publish()
-        return ok(Unit)
+    private suspend fun queueSetting(accountId: String, save: com.qualityspend.shared.repo.AccountSettingSave): ApiResult<Unit> {
+        val account = flow.value.value?.flatMap { it.accounts }?.firstOrNull { it.id == accountId } ?: return ApiResult.Err(AppError.NotFound())
+        return settingsSaves.save(accountId, 0, com.qualityspend.shared.repo.AccountSettingValues.of(account), save)
     }
+
+    override suspend fun setCreditLimit(accountId: String, limit: Money?): ApiResult<Unit> =
+        queueSetting(accountId, com.qualityspend.shared.repo.AccountSettingSave.Limit(limit?.cents))
+
+    override suspend fun setBalanceAlert(accountId: String, kind: BalanceAlertKind, cents: Long?): ApiResult<Unit> = queueSetting(
+        accountId,
+        if (cents == null) com.qualityspend.shared.repo.AccountSettingSave.AlertOff(kind) else com.qualityspend.shared.repo.AccountSettingSave.AlertOn(kind, cents),
+    )
+
+    override suspend fun saveBalanceAlertAmount(accountId: String, kind: BalanceAlertKind, cents: Long): ApiResult<Unit> =
+        queueSetting(accountId, com.qualityspend.shared.repo.AccountSettingSave.AlertAmount(kind, cents))
 
     private fun editAccount(accountId: String, f: (Account) -> Account): ApiResult<Account> {
         b.takeFailure()?.let { return ApiResult.Err(it) }

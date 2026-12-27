@@ -27,7 +27,7 @@ private const val SET_ASIDE_SQL =
 internal const val ACCOUNT_COLUMNS =
     "id, name, mask, type, subtype, shown, in_overview, pending_reversed, balance_current, balance_available, credit_limit, " +
         "credit_limit_manual, balance_updated_at, $SET_ASIDE_SQL AS set_aside_cents, " +
-        "growth_bp, monthly_contribution_cents, draw_start_month, draw_years, credit_alert_percent, low_balance_cents"
+        "growth_bp, monthly_contribution_cents, draw_start_month, draw_years, credit_alert_left_cents, low_balance_cents"
 
 /**
  * What [ACCOUNT_COLUMNS] are selected from: accounts plus their 529 plan, if any. The plan table adds no `id`,
@@ -54,7 +54,7 @@ internal fun ResultSet.accountDto() = AccountDto(
     plan529 = getString("draw_start_month")?.let {
         Plan529Dto(getInt("growth_bp"), getLong("monthly_contribution_cents"), it, getInt("draw_years"))
     },
-    creditAlertPercent = longOrNull("credit_alert_percent")?.toInt(),
+    creditAlertLeftCents = longOrNull("credit_alert_left_cents"),
     lowBalanceCents = longOrNull("low_balance_cents"),
 )
 
@@ -67,8 +67,8 @@ internal fun ResultSet.accountDto() = AccountDto(
  * sync that missed them) and clears on the ones it did (design/retirement-balances/plan.md §2.6).
  *
  * Balance alerts (design/balance-alerts/plan.md §8): `iso_currency_code` is refreshed with the balances (Plaid's
- * unofficial code when there's no ISO one, so it never counts as USD), and a new card starts at the default near-limit
- * level. Episodes are decided by [BalanceAlertEpisodes], which the sync calls right after this.
+ * unofficial code when there's no ISO one, so it never counts as USD), and a new card with a limit starts at the default
+ * near-limit amount (design/balance-alerts/custom-amounts.md §2.2). Episodes are decided by [BalanceAlertEpisodes], which the sync calls right after this.
  */
 internal fun Tx.upsertAccounts(userId: UUID, itemId: UUID, accounts: List<PlaidAccount>, now: Instant = Instant.now()) {
     accounts.forEach { a ->
@@ -76,8 +76,8 @@ internal fun Tx.upsertAccounts(userId: UUID, itemId: UUID, accounts: List<PlaidA
         update(
             """INSERT INTO accounts (user_id, item_id, plaid_account_id, name, mask, type, subtype,
                                      balance_current, balance_available, credit_limit, balance_updated_at, balance_as_of,
-                                     iso_currency_code, credit_alert_percent)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                     iso_currency_code, credit_alert_left_cents, credit_alert_off)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT (plaid_account_id) DO UPDATE SET
                    balance_current = EXCLUDED.balance_current,
                    balance_available = EXCLUDED.balance_available,
@@ -91,7 +91,10 @@ internal fun Tx.upsertAccounts(userId: UUID, itemId: UUID, accounts: List<PlaidA
             b?.current?.let(::plaidDollarsToCents), b?.available?.let(::plaidDollarsToCents), b?.limit?.let(::plaidDollarsToCents), if (b != null) now else null,
             b?.lastUpdatedDatetime?.let(::plaidInstantOrNull),
             (b?.isoCurrencyCode ?: b?.unofficialCurrencyCode)?.trim()?.take(MAX_CURRENCY_CODE)?.ifEmpty { null },
-            BalanceAlertLevels.defaultCreditPercent(a.type),
+            // A new card with a limit starts on at the default; one without waits (never set) for reconcile; credit
+            // lines start off (custom-amounts.md §2.2).
+            if (a.type == "credit") b?.limit?.let(::plaidDollarsToCents)?.takeIf { it > 0 }?.let(BalanceAlertLevels::defaultLeftCents) else null,
+            a.type == "loan",
         )
     }
     update(

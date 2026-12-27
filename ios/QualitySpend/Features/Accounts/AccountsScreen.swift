@@ -108,30 +108,25 @@ struct AccountsScreen: View {
             .qsSheet(isPresented: Binding(get: { s.manageAccountsOpen }, set: { if !$0 { model.closeManageAccounts() } })) {
                 ManageAccountsSheet(state: model.state, onSetShown: model.setShown, onClose: model.closeManageAccounts)
             }
-            .qsSheet(isPresented: Binding(get: { s.settings != nil }, set: { if !$0 { model.closeSettings() } }), scrollTarget: s.alertList?.selectedRowId) {
+            .qsSheet(isPresented: Binding(get: { s.settings != nil }, set: { if !$0 { model.closeSettings() } })) {
                 if let settings = model.state.settings, let editor = settings.plan529?.section.editor {
                     // In place of the settings, as on Android (a second sheet on top stops this one from sizing to its
                     // content). Its X or a month goes back, so a swipe doesn't close both.
                     DrawStartSheet(accountTitle: settings.title, editor: editor, onPick: model.pickDrawStart, onClose: model.closeDrawStart)
                         .interactiveDismissDisabled()
-                } else if let list = model.state.alertList {
-                    // The level list in place of the settings (no second sheet): back returns, a tap saves and goes back.
-                    BalanceAlertListSheet(
-                        list: list, onPick: model.pickAlertLevel,
-                        onTurnOn: { sw in
-                            // Saves the person's own switch, then asks for the OS permission if it was never asked.
-                            model.turnOnBalanceAlerts(sw)
-                            notifications.switchTurnedOnElsewhere()
-                        },
-                        onBack: model.closeBalanceAlert, onClose: model.closeSettings
-                    )
                 } else if let settings = model.state.settings {
                     AccountSettingsSheet(
                         model: settings, onInOverview: { model.setInOverview(settings.accountId, $0) }, onEditLimit: model.editLimit,
                         onSaveLimit: { model.saveLimit() }, onClearLimit: { model.saveLimit(clear: true) },
                         onPendingReversed: { model.setPendingReversed(settings.accountId, $0) }, plan: Plan529Actions(model),
                         onTogglePeek: model.togglePeek, countsToward: model.state.countsToward, onOpenCountsToward: model.openCountsToward,
-                        onOpenBalanceAlert: model.openBalanceAlert, onClose: model.closeSettings
+                        onSetBalanceAlert: model.setBalanceAlert,
+                        onTurnOnBalanceAlerts: { sw in
+                            // Saves the person's own switch, then asks for the OS permission if it was never asked.
+                            model.turnOnBalanceAlerts(sw)
+                            notifications.switchTurnedOnElsewhere()
+                        },
+                        onClose: model.closeSettings
                     )
                     // On top of the account's sheet: a pick, ✕ or a swipe down closes only the picker.
                     .qsSheet(isPresented: Binding(get: { model.state.countsTowardOpen }, set: { if !$0 { model.closeCountsToward() } })) {

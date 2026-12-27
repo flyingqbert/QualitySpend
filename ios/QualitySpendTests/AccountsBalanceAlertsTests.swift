@@ -2,7 +2,7 @@ import XCTest
 @preconcurrency import Shared
 @testable import QualitySpend
 
-/// Account settings' balance alert row and level list, and Accounts opened from a balance alert (balance-alerts §3, §4,
+/// Account settings' balance alert switch (custom-amounts.md C1), and Accounts opened from a balance alert (balance-alerts §3, §4,
 /// §7; Android `AccountsBalanceAlertsTest`).
 @MainActor
 final class AccountsBalanceAlertsTests: XCTestCase {
@@ -29,84 +29,52 @@ final class AccountsBalanceAlertsTests: XCTestCase {
         return m
     }
 
-    private func row(_ m: AccountsModel) -> BalanceAlertSheetItemRow? { m.state.settings?.balanceAlert as? BalanceAlertSheetItemRow }
+    private func control(_ m: AccountsModel) -> BalanceAlertSheetItemControl? { m.state.settings?.balanceAlert as? BalanceAlertSheetItemControl }
 
     private func account(_ id: String) -> Account? {
         ((app.repos.connections.connections.value.value as? [Connection]) ?? []).flatMap(\.accounts).first { $0.id == id }
     }
 
-    func testACardsLevelListOpensInTheSheetAndATapSavesAndGoesBack() async throws {
+    func testACardsSwitchTurnsItOffAndOnAgainAtTenPercentOfTheLimit() async throws {
         let m = try await model()
         m.openSettings(visa)
-        XCTAssertEqual(row(m)?.trailing, "90%")
-        m.openBalanceAlert()
-        let list = try XCTUnwrap(m.state.alertList)
-        XCTAssertEqual(list.kind, .nearLimit)
-        XCTAssertEqual(list.selectedIndex, 4)
-        XCTAssertEqual(list.selectedRowId, "alert-level-90")
-        XCTAssertNil(list.offNote)
-        XCTAssertEqual(list.options.map(\.id), [nil, 50, 75, 80, 90, 95])
-        m.pickAlertLevel(80)
-        XCTAssertNil(m.state.alertList)
-        XCTAssertFalse(m.state.alertListOpen)
-        try await waitUntil { self.row(m)?.trailing == "80%" }
+        XCTAssertEqual(control(m)?.description_, "When $500 or less of credit is left.")
+        m.setBalanceAlert(false)
+        try await waitUntil { self.control(m)?.on == false }
+        XCTAssertNil(account(visa)?.creditAlertLeftCents)
+        m.setBalanceAlert(true)
+        try await waitUntil { self.control(m)?.on == true }
+        XCTAssertEqual(account(visa)?.creditAlertLeftCents?.int64Value, 50_000)
         XCTAssertNil(app.toasts.message)
     }
 
     func testAFailedSaveRollsBackAndSaysWhy() async throws {
         let m = try await model()
         m.openSettings(checking)
-        XCTAssertEqual(row(m)?.trailing, "Off")
-        m.openBalanceAlert()
-        XCTAssertEqual(m.state.alertList?.kind, .lowBalance)
+        XCTAssertEqual(control(m)?.on, false)
         backend.failNext = AppErrorOffline.shared
-        m.pickAlertLevel(50_000)
+        m.setBalanceAlert(true)
         try await waitUntil { self.app.toasts.message != nil }
         XCTAssertEqual(app.toasts.message, "Couldn't save the alert. \(AppErrorOffline.shared.message)")
-        XCTAssertEqual(row(m)?.trailing, "Off")
-    }
-
-    func testTheSameLevelAgainSendsNothing() async throws {
-        let m = try await model()
-        m.openSettings(visa)
-        m.openBalanceAlert()
-        backend.failNext = AppErrorOffline.shared
-        m.pickAlertLevel(90)
-        XCTAssertNil(m.state.alertList)
-        try await Task.sleep(for: .milliseconds(200))
-        XCTAssertNil(app.toasts.message, "nothing was sent, so nothing failed")
-        backend.failNext = nil
+        XCTAssertEqual(control(m)?.on, false)
     }
 
     func testTheOffForYouNotesTurnOnSavesTheSwitchAndAFailureSaysSo() async throws {
         _ = try await app.repos.notificationSettings.setEnabled(switch: .lowBalance, on: false)
         let m = try await model()
         m.openSettings(checking)
-        m.openBalanceAlert()
-        try await waitUntil { m.state.alertList?.offNote != nil }
-        let note = try XCTUnwrap(m.state.alertList?.offNote)
+        XCTAssertNil(control(m)?.offNote, "only while the alert is on")
+        m.setBalanceAlert(true)
+        try await waitUntil { self.control(m)?.offNote != nil }
+        let note = try XCTUnwrap(control(m)?.offNote)
         XCTAssertEqual(note.text, "Low balance alerts are off for you.")
         backend.failNext = AppErrorOffline.shared
         m.turnOnBalanceAlerts(note.`switch`)
         try await waitUntil { self.app.toasts.message != nil }
         XCTAssertEqual(app.toasts.message, "Couldn't turn on alerts. \(AppErrorOffline.shared.message)")
-        XCTAssertNotNil(m.state.alertList?.offNote)
+        XCTAssertNotNil(control(m)?.offNote)
         m.turnOnBalanceAlerts(note.`switch`)
-        try await waitUntil { m.state.alertList?.offNote == nil }
-        XCTAssertNotNil(m.state.alertList)
-    }
-
-    func testClosingTheSheetClosesTheList() async throws {
-        let m = try await model()
-        m.openSettings(visa)
-        m.openBalanceAlert()
-        m.closeBalanceAlert()
-        XCTAssertNil(m.state.alertList)
-        XCTAssertNotNil(m.state.settings)
-        m.openBalanceAlert()
-        m.closeSettings()
-        m.openSettings(visa)
-        XCTAssertNil(m.state.alertList)
+        try await waitUntil { self.control(m)?.offNote == nil }
     }
 
     func testABalanceAlertsTapScrollsToTheRowOnceOpeningItsGroup() async throws {
@@ -128,18 +96,16 @@ final class AccountsBalanceAlertsTests: XCTestCase {
         XCTAssertNil(m.state.revealAccountId)
     }
 
-    func testAMemberIsScrolledToTheRowTooAndGetsNoAlertRowOrList() async throws {
+    func testAMemberIsScrolledToTheRowTooAndGetsNoAlertSwitch() async throws {
         backend.setFamily(f: backend.data.memberFamily)
         let m = try await model(owner: false)
         m.revealFromNotification(visa)
         try await waitUntil { m.state.revealAccountId == self.visa }
         XCTAssertNil(m.state.settings)
         m.openSettings(visa)
-        m.openBalanceAlert()
-        m.pickAlertLevel(50)
-        XCTAssertNil(m.state.alertList)
+        m.setBalanceAlert(false)
         try await Task.sleep(for: .milliseconds(200))
-        XCTAssertEqual(account(visa)?.creditAlertPercent?.int32Value, 90)
+        XCTAssertEqual(account(visa)?.creditAlertLeftCents?.int64Value, 50_000)
     }
 
     func testTheRouterCarriesABalanceAlertsAccount() {

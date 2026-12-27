@@ -38,7 +38,7 @@ internal class LatestWinsSaves<V> {
      * on-screen value must stay (a save is pending, or one showed a value after the fetch started, so the server's copy
      * may be older) and writes the merged data.
      */
-    suspend fun <T> commit(since: Long, block: (keep: Set<String>) -> T): T = book.withLock {
+    suspend fun <T> commit(since: Long, block: suspend (keep: Set<String>) -> T): T = book.withLock {
         block(slots.filterValues { it.pending > 0 || it.touched > since }.keys)
     }
 

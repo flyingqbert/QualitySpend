@@ -32,8 +32,8 @@ struct ManageAccountsSheet: View {
 
 /// One account's settings: Count in Overview & budgets and (cards, credit lines) a typed-in credit limit. A savings
 /// account shows its set-aside breakdown first, a 529 its Projection. A member sees no switches at all. The owner's
-/// balance alert row (`model.balanceAlert`: under the credit limit for cards, after the switches for checking and
-/// savings) swaps in its level list (`BalanceAlertListSheet`) in the same sheet.
+/// balance alert switch (`model.balanceAlert`) sits under the credit limit for cards, after the switches for checking
+/// and savings.
 struct AccountSettingsSheet: View {
     let model: AccountSettingsModel
     var onInOverview: (Bool) -> Void = { _ in }
@@ -46,8 +46,10 @@ struct AccountSettingsSheet: View {
     /// "Counts toward retirement" (eligible accounts while Retirement has someone); nil hides the row.
     var countsToward: RetirementCountsToward? = nil
     var onOpenCountsToward: () -> Void = {}
-    /// The Near-limit / Low balance row: its level list replaces this content.
-    var onOpenBalanceAlert: () -> Void = {}
+    /// The Near-limit / Low balance switch: on saves the default amount, off clears it.
+    var onSetBalanceAlert: (Bool) -> Void = { _ in }
+    /// The alert's "off for you" note: Turn on this person's own switch.
+    var onTurnOnBalanceAlerts: (NotificationSwitch) -> Void = { _ in }
     let onClose: () -> Void
 
     var body: some View {
@@ -77,16 +79,20 @@ struct AccountSettingsSheet: View {
                     }
                 }
                 // Checking and savings: right after the switches (cards: under the credit limit, which it depends on).
-                if !model.canSetLimit, let alert = model.balanceAlert { BalanceAlertItemView(item: alert, onOpen: onOpenBalanceAlert) }
+                if !model.canSetLimit, let alert = model.balanceAlert { alertView(alert) }
                 if let ct = countsToward { countsTowardRow(ct) }
                 if model.canSetLimit {
                     limit
-                    if let alert = model.balanceAlert { BalanceAlertItemView(item: alert, onOpen: onOpenBalanceAlert) }
+                    if let alert = model.balanceAlert { alertView(alert) }
                 }
             }
         } footer: {
             QsPrimaryButton(text: "Done", size: .medium, action: onClose)
         }
+    }
+
+    private func alertView(_ alert: BalanceAlertSheetItem) -> some View {
+        BalanceAlertItemView(item: alert, onSet: onSetBalanceAlert, onTurnOn: onTurnOnBalanceAlerts)
     }
 
     /// The person it counts for ("Matt" / "No"); opens the picker. Read-only (no chevron) for whoever can't change it.

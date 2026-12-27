@@ -3,7 +3,7 @@
   "aps": {
     "alert": {
       "title": "BCU card ending in 4417 is near its limit",
-      "body": "It passed 90% of its credit limit."
+      "body": "It has $500 or less of credit left."
     },
     "category": "CREDIT_LIMIT",
     "thread-id": "credit-limit",

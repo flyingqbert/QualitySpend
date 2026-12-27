@@ -6,7 +6,6 @@ import com.qualityspend.shared.display.accountGroups
 import com.qualityspend.app.feature.common.UiMessage
 import androidx.compose.runtime.Immutable
 import com.qualityspend.shared.display.RetirementCountsToward
-import com.qualityspend.shared.display.BalanceAlertList
 import com.qualityspend.shared.model.NotificationSwitch
 import com.qualityspend.app.core.plaid.LinkTarget
 import com.qualityspend.app.core.plaid.PendingPlaidLink
@@ -133,12 +132,6 @@ data class AccountsUiState(
     val countsToward: RetirementCountsToward? = null,
     /** Screen-local: the Counts toward retirement picker replaces the account settings sheet. */
     val countsTowardOpen: Boolean = false,
-    /** Screen-local: the open account's balance alert level list replaces the sheet's content (balance-alerts §3.2). */
-    val alertListOpen: Boolean = false,
-    /** The open card's Near-limit level list (with the viewer's "off for you" note); null unless [alertListOpen]. */
-    val nearLimitList: BalanceAlertList<Int>? = null,
-    /** The open checking or savings account's Low balance level list; null unless [alertListOpen]. */
-    val lowBalanceList: BalanceAlertList<Long>? = null,
     /**
      * One-shot from a balance alert's tap (`AccountsRoute.accountId`): scroll this account's row into view and move
      * TalkBack focus to it, then [AccountsAction.AccountRevealed]. Never opens its sheet.
@@ -218,15 +211,9 @@ sealed interface AccountsAction {
     data object CloseCountsToward : AccountsAction
     /** A person ([personId]) or "Not counted" (null): saves and goes back to the account settings sheet. */
     data class PickCountsToward(val personId: String?) : AccountsAction
-    /** The sheet's Near-limit / Low balance alert row: its level list replaces the sheet's content (owner only). */
-    data object OpenBalanceAlert : AccountsAction
-    /** Back (button or system) from the level list to the sheet. */
-    data object CloseBalanceAlert : AccountsAction
-    /** A Near-limit level (percent of the limit) or Off (null): saves optimistically and goes back to the sheet. */
-    data class PickNearLimit(val percent: Int?) : AccountsAction
-    /** A Low balance level (cents) or Off (null): saves optimistically and goes back to the sheet. */
-    data class PickLowBalance(val cents: Long?) : AccountsAction
-    /** The level list's "off for you" note: Turn on this person's own switch (the Route also asks for the OS permission once). */
+    /** The sheet's Near-limit / Low balance alert switch (owner only): on saves the default amount, off clears it. */
+    data class SetBalanceAlert(val on: Boolean) : AccountsAction
+    /** The alert's "off for you" note: Turn on this person's own switch (the Route also asks for the OS permission once). */
     data class TurnOnBalanceAlerts(val switch: NotificationSwitch) : AccountsAction
     /** The row from [AccountsUiState.revealAccountId] was scrolled to. */
     data object AccountRevealed : AccountsAction

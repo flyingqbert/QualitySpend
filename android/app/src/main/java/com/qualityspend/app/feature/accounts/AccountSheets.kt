@@ -53,7 +53,6 @@ import com.qualityspend.app.ui.designsystem.components.NavigationRow
 import com.qualityspend.app.ui.designsystem.components.OptionRow
 import com.qualityspend.app.ui.designsystem.components.QsCheckboxRow
 import com.qualityspend.shared.display.RetirementCountsToward
-import com.qualityspend.shared.display.BalanceAlertList
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.SnackbarHostState
 
@@ -62,8 +61,8 @@ import androidx.compose.material3.SnackbarHostState
  * a typed-in credit limit. Show in QualitySpend lives in Manage Plaid accounts. Switches apply at once; the limit saves with
  * Save or the keyboard's Done. 529 accounts start with their Projection ([ProjectionSection]); its draw start grid replaces
  * the sheet while it's open. A family member's 529 sheet ([AccountSettingsModel.readOnly]) shows the projection only:
- * no switches at all. The owner's balance alert row ([BalanceAlertItem]: under the credit limit for cards, after the
- * switches for checking and savings) swaps in its level list ([BalanceAlertListSheet]) the same way.
+ * no switches at all. The owner's balance alert switch ([BalanceAlertItem]) sits under the credit limit for cards, after
+ * the switches for checking and savings.
  * [asSheet] = false renders the inside inline for snapshots.
  */
 @Composable
@@ -77,12 +76,6 @@ fun AccountSettingsSheet(
     countsTowardOpen: Boolean = false,
     /** Messages about what this sheet did (a pick's "Roth IRA ••0912 moved to Kelly." with Undo) show over it. */
     snackbar: SnackbarHostState? = null,
-    /** The open Near-limit level list (replaces the sheet's content), or null. */
-    nearLimitList: BalanceAlertList<Int>? = null,
-    /** The open Low balance level list, or null. */
-    lowBalanceList: BalanceAlertList<Long>? = null,
-    /** The level list's start (snapshots); null scrolls the selected level into view. */
-    alertListScroll: Int? = null,
 ) {
     model.plan529?.section?.editor?.let { editor ->
         DrawStartSheet(model.title, editor, onAction, asSheet)
@@ -90,14 +83,6 @@ fun AccountSettingsSheet(
     }
     if (countsToward != null && countsTowardOpen) {
         CountsTowardSheet(countsToward, onAction, asSheet)
-        return
-    }
-    nearLimitList?.let { list ->
-        BalanceAlertListSheet(list, { onAction(AccountsAction.PickNearLimit(it)) }, onAction, asSheet, snackbar, alertListScroll)
-        return
-    }
-    lowBalanceList?.let { list ->
-        BalanceAlertListSheet(list, { onAction(AccountsAction.PickLowBalance(it)) }, onAction, asSheet, snackbar, alertListScroll)
         return
     }
     val close = { onAction(AccountsAction.CloseAccountSettings) }

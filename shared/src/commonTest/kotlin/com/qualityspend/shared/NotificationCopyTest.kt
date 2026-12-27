@@ -157,8 +157,8 @@ class NotificationCopyTest {
             add(NotificationCopy.reauth("BCU", NotificationCopy.endingIn("4417", true), true))
             add(NotificationCopy.upcoming(listOf(entry("A", 1, true, UpcomingDateKind.Range, dec16, dec16, LocalDate(2027, 1, 2)), entry("B", 2, expected = dec16)), dec16))
             add(NotificationCopy.reviewDigest(4, listOf(ReviewEntry("A", 1), ReviewEntry("B", 2))))
-            add(NotificationCopy.nearLimit(NotificationCopy.accountName("BCU", "credit", "credit card", "4417", "BCU Visa"), 90, atLimit = false))
-            add(NotificationCopy.nearLimit("BCU Visa", 90, atLimit = true))
+            add(NotificationCopy.nearLimit(NotificationCopy.accountName("BCU", "credit", "credit card", "4417", "BCU Visa"), 50_000, atLimit = false))
+            add(NotificationCopy.nearLimit("BCU Visa", 50_000, atLimit = true))
             add(NotificationCopy.lowBalance(NotificationCopy.accountName("BCU", "depository", "checking", "0000", "Checking"), 50000, isOwner = false))
         }
         val words = all.flatMap { listOfNotNull(it.title, it.body, it.publicTitle, it.publicBody, it.action) + it.lines } +
@@ -172,13 +172,14 @@ class NotificationCopyTest {
 
     @Test fun `near credit limit, and at its limit at send time`() {
         assertEquals(
-            NotificationText("BCU card ending in 4417 is near its limit", "It passed 90% of its credit limit.", "Card alert", "A card is near its limit."),
-            NotificationCopy.nearLimit("BCU card ending in 4417", 90, atLimit = false),
+            NotificationText("BCU card ending in 4417 is near its limit", "It has $500 or less of credit left.", "Card alert", "A card is near its limit."),
+            NotificationCopy.nearLimit("BCU card ending in 4417", 50_000, atLimit = false),
         )
         assertEquals(
             NotificationText("BCU card ending in 4417 is at its limit", "New charges may be declined.", "Card alert", "A card is near its limit."),
-            NotificationCopy.nearLimit("BCU card ending in 4417", 90, atLimit = true),
+            NotificationCopy.nearLimit("BCU card ending in 4417", 50_000, atLimit = true),
         )
+        assertEquals("It has $300.50 or less of credit left.", NotificationCopy.nearLimit("X", 30_050, atLimit = false).body)
     }
 
     @Test fun `low balance names the level, with the member's wording`() {
@@ -206,10 +207,10 @@ class NotificationCopyTest {
     }
 
     @Test fun `balance alert copy takes a level and a flag, never a balance`() {
-        // The inputs are names, a percent, a level in cents and flags (events.md §7: alert levels may appear, balances
-        // never). A balance would have to come in as one of these; the server passes the account's level fields only.
-        val near = NotificationCopy.nearLimit("A", 75, atLimit = false)
-        assertTrue("75%" in near.body)
+        // The inputs are names, the amounts the owner set (in cents) and flags (events.md §7: alert levels may appear,
+        // balances never). A balance would have to come in as one of these; the server passes the account's amount fields only.
+        val near = NotificationCopy.nearLimit("A", 75_000, atLimit = false)
+        assertTrue("$750" in near.body)
         val low = NotificationCopy.lowBalance("A", 10_000, isOwner = true)
         assertTrue(low.title.endsWith("below $100"))
         // Lock screens show neither a name nor an amount.

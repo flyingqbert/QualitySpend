@@ -290,9 +290,9 @@ class NotificationDispatcher(
 
     /**
      * E5 / E6 re-check (balance-alerts plan §2.4): dropped when the account is gone, another family's, hidden, missing,
-     * on a broken bank or not USD, its level is Off, the person turned the event off, or its episode ended or restarted
-     * (`since` ≠ the row's period). The text is rebuilt from the current level; E5 says "at its limit" when it's at or
-     * past 100% now. Balances are read only to decide that; none goes in the notification.
+     * on a broken bank or not USD, its alert is off (no amount), the person turned the event off, or its episode ended or restarted
+     * (`since` ≠ the row's period). The text is rebuilt from the current amount; E5 says "at its limit" when nothing is
+     * left now. Balances are read only to decide that; none goes in the notification.
      */
     private suspend fun balance(p: Person, r: Row): Built? = db.tx {
         val accountId = runCatching { UUID.fromString(r.refId) }.getOrNull() ?: return@tx null
@@ -304,7 +304,7 @@ class NotificationDispatcher(
         )
         val a = one(
             """SELECT a.user_id, a.name, a.mask, a.type, a.subtype, a.balance_current, a.balance_available, a.credit_limit,
-                      a.credit_limit_manual, a.credit_alert_percent, a.low_balance_cents, a.credit_alert_since, a.low_balance_since,
+                      a.credit_limit_manual, a.credit_alert_left_cents, a.low_balance_cents, a.credit_alert_since, a.low_balance_since,
                       i.institution_name, ${balanceAlertEligible("a", "i")} AS alert_eligible
                FROM accounts a JOIN plaid_items i ON i.id = a.item_id WHERE a.id = ?""",
             accountId,
@@ -317,7 +317,7 @@ class NotificationDispatcher(
                     type = it.getString("type"), subtype = it.getString("subtype"),
                     currentCents = it.longOrNull("balance_current"), availableCents = it.longOrNull("balance_available"),
                     plaidLimitCents = it.longOrNull("credit_limit"), manualLimitCents = it.longOrNull("credit_limit_manual"),
-                    creditAlertPercent = it.longOrNull("credit_alert_percent")?.toInt(), lowBalanceCents = it.longOrNull("low_balance_cents"),
+                    creditAlertLeftCents = it.longOrNull("credit_alert_left_cents"), lowBalanceCents = it.longOrNull("low_balance_cents"),
                 ),
                 mask = it.getString("mask"),
                 since = it.instantOrNull(if (credit) "credit_alert_since" else "low_balance_since"),
@@ -325,15 +325,15 @@ class NotificationDispatcher(
             )
         } ?: return@tx null
         val i = a.inputs
-        val level = if (credit) i.creditAlertPercent?.toLong() else i.lowBalanceCents
+        val level = if (credit) i.creditAlertLeftCents else i.lowBalanceCents
         val ok = a.owner == p.ownerId && a.eligible && level != null && a.since != null && NotificationPeriods.episode(a.since) == r.period
         if (!ok) return@tx null
         val name = NotificationCopy.accountName(a.institution, i.type, i.subtype, a.mask, a.name)
         val text = if (credit) {
             val limit = i.effectiveLimitCents
-            val used = BalanceAlertMath.creditUsedCents(i.currentCents, i.availableCents, i.plaidLimitCents, i.manualLimitCents)
-            val atLimit = limit != null && limit > 0 && used != null && BalanceAlertMath.creditAtLimit(used, limit)
-            NotificationCopy.nearLimit(name, i.creditAlertPercent!!, atLimit)
+            val left = BalanceAlertMath.creditLeftCents(i.currentCents, i.availableCents, i.plaidLimitCents, i.manualLimitCents)
+            val atLimit = limit != null && limit > 0 && left != null && BalanceAlertMath.creditAtLimit(left)
+            NotificationCopy.nearLimit(name, i.creditAlertLeftCents!!, atLimit)
         } else {
             NotificationCopy.lowBalance(name, i.lowBalanceCents!!, p.isOwner)
         }

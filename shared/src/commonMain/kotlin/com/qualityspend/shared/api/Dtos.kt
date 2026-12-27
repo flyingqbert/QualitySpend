@@ -122,8 +122,11 @@ data class AccountDto(
     val breakdown: List<BreakdownLineDto>? = null,
     /** 529 accounts only: the saved projection inputs; null until the owner sets one up (or from an older server). */
     val plan529: Plan529Dto? = null,
-    /** Near-limit alert level, a percent of the limit (50–95, steps of 5); null = Off (balance-alerts plan §8). */
-    val creditAlertPercent: Int? = null,
+    /**
+     * Near-limit alert: dollars left before the limit, in cents ($0.01–$1,000,000, less than the limit); null = off or
+     * not set yet (balance-alerts custom-amounts.md §5).
+     */
+    val creditAlertLeftCents: Long? = null,
     /** Low balance alert level in cents ($0.01–$1,000,000); null = Off. */
     val lowBalanceCents: Long? = null,
 )
@@ -164,9 +167,12 @@ data class AccountUpdate(
     val plan529: Plan529Dto? = null,
     /** Removes the 529 plan. Sending it with [plan529] is a 400. */
     val clearPlan529: Boolean = false,
-    /** Near-limit alert level (cards and credit lines): one of `BalanceAlertLevels.creditRange`. */
-    val creditAlertPercent: Int? = null,
-    /** Turns the near-limit alert Off. Sending it with [creditAlertPercent] is a 400. */
+    /**
+     * Turns the near-limit alert on at this amount left (cards and credit lines): $0.01 to $1,000,000 and less than the
+     * effective limit this PATCH leaves (custom-amounts.md §5.2).
+     */
+    val creditAlertLeftCents: Long? = null,
+    /** Turns the near-limit alert off (it stays off until the owner turns it on). Sending it with [creditAlertLeftCents] is a 400. */
     val clearCreditAlert: Boolean = false,
     /** Low balance alert level in cents (checking and savings): $0.01 to $1,000,000. */
     val lowBalanceCents: Long? = null,

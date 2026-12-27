@@ -223,7 +223,7 @@
           "freeToSpendCents": null,
           "breakdown": null,
           "plan529": null,
-          "creditAlertPercent": 90,
+          "creditAlertLeftCents": 50000,
           "lowBalanceCents": null
         }
       ],
@@ -282,7 +282,7 @@
             }
           ],
           "plan529": null,
-          "creditAlertPercent": null,
+          "creditAlertLeftCents": null,
           "lowBalanceCents": null
         }
       ],

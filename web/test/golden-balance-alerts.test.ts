@@ -1,46 +1,44 @@
 /**
- * Golden parity for balance alerts (design/balance-alerts P4): src/display/balanceAlerts.ts equals `:shared`
- * `BalanceAlertDisplay` / `BalanceAlertLevels` (test/golden/balance-alerts.json, from BalanceAlertsGolden.kt).
+ * Golden parity for balance alerts (design/balance-alerts/custom-amounts.md): src/display/balanceAlerts.ts equals
+ * `:shared` `BalanceAlertDisplay` / `BalanceAlertLevels` / `BalanceAlertInput` (test/golden/balance-alerts.json, from
+ * BalanceAlertsGolden.kt).
  */
 import { describe, expect, it } from "vitest";
 import {
   BALANCE_ALERT_WORDS,
-  CREDIT_ALERT_CHOICES,
-  LOW_BALANCE_CHOICES,
-  balanceAlertIsNoChange,
-  balanceAlertList,
-  balanceAlertListKind,
+  balanceAlertPrefill,
   balanceAlertSaveFailed,
   balanceAlertSheetItem,
+  defaultLeftCents,
+  parseBalanceAlert,
   type BalanceAlertAccountLike,
-  type BalanceAlertKind,
 } from "@/display/balanceAlerts";
 import golden from "./golden/balance-alerts.json";
 
-describe("words and levels", () => {
+describe("words and defaults", () => {
   it("match BalanceAlertDisplay and BalanceAlertLevels", () => {
     expect(BALANCE_ALERT_WORDS.saveFailed).toBe(golden.words.saveFailedTitle);
     expect(balanceAlertSaveFailed("You're offline.")).toBe(golden.words.saveFailed);
-    expect(BALANCE_ALERT_WORDS.change).toBe(golden.words.change);
-    expect(BALANCE_ALERT_WORDS.off).toBe(golden.words.off);
-    expect(CREDIT_ALERT_CHOICES).toEqual(golden.creditChoices);
-    expect(LOW_BALANCE_CHOICES).toEqual(golden.lowChoices);
+    expect(BALANCE_ALERT_WORDS.amountNotSaved).toBe(golden.words.amountNotSaved);
+    expect(BALANCE_ALERT_WORDS.limitNotSaved).toBe(golden.words.limitNotSaved);
+    for (const d of golden.defaults) expect(defaultLeftCents(d.limitCents)).toBe(d.leftCents);
   });
 });
 
 describe.each(golden.cases)("$name", (c) => {
   const a = c.account as BalanceAlertAccountLike;
   it("sheet item", () => expect(balanceAlertSheetItem(a)).toEqual(c.item));
-  it("list kind (owner, member)", () => {
-    expect(balanceAlertListKind(a, true)).toBe(c.listKind);
-    expect(balanceAlertListKind(a, false)).toBe(c.listKindMember);
-  });
-  it("level list", () => {
-    const kind = balanceAlertListKind(a, true);
-    expect(kind === null ? null : balanceAlertList(a, kind)).toEqual(c.list);
-  });
-  it("no-change picks", () => {
-    const kind = balanceAlertListKind(a, true) as BalanceAlertKind | null;
-    for (const n of c.noChange) expect(balanceAlertIsNoChange(a, kind!, n.value)).toBe(n.noChange);
+  it("pre-fill and parse", () => {
+    const item = balanceAlertSheetItem(a);
+    const kind = item?.type === "control" ? item.kind : null;
+    if (kind === null || c.prefill === null) {
+      expect(c.prefill).toBeNull();
+      expect(c.parse).toEqual([]);
+      return;
+    }
+    expect(balanceAlertPrefill(a, kind, null)).toBe(c.prefill.none);
+    expect(balanceAlertPrefill(a, kind, 30_000)).toBe(c.prefill.remembered30000);
+    expect(balanceAlertPrefill(a, kind, 900_000)).toBe(c.prefill.remembered900000);
+    for (const p of c.parse) expect(parseBalanceAlert(a, kind, p.text)).toEqual("cents" in p ? { cents: p.cents } : { error: p.error });
   });
 });

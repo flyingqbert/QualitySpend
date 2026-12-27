@@ -23,7 +23,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Account settings' balance alert row and level list, and Accounts opened from a balance alert (balance-alerts §3, §4, §7). */
+/** Account settings' balance alert switch (custom-amounts.md C1), and Accounts opened from a balance alert (balance-alerts §3, §4, §7). */
 class AccountsBalanceAlertsTest : VmTest() {
     private val backend = FakeBackend()
     private val groups = MemoryAccountGroupsStore()
@@ -40,62 +40,49 @@ class AccountsBalanceAlertsTest : VmTest() {
 
     private fun TestScope.started(handle: SavedStateHandle = SavedStateHandle()) = vm(handle).also { collect(it.state) }
 
-    private val AccountsViewModel.row get() = assertIs<BalanceAlertSheetItem.Row>(state.value.accountSettings!!.balanceAlert)
+    private val AccountsViewModel.control get() = assertIs<BalanceAlertSheetItem.Control>(state.value.accountSettings!!.balanceAlert)
 
-    @Test fun `a card's level list opens in the sheet, a tap saves and goes back`() = runVm {
+    private fun saved(id: String) = backend.connectionsRepo.connections.value.value!!.flatMap { it.accounts }.first { it.id == id }
+
+    @Test fun `a card's switch turns it off, and on again at 10 percent of the limit`() = runVm {
         val vm = started()
         vm.onAction(AccountsAction.OpenAccountSettings(visa))
-        assertEquals("90%", vm.row.trailing)
-        vm.onAction(AccountsAction.OpenBalanceAlert)
-        val list = assertNotNull(vm.state.value.nearLimitList)
-        assertNull(vm.state.value.lowBalanceList)
-        assertEquals(4, list.selectedIndex)
-        assertNull(list.offNote)
-        vm.onAction(AccountsAction.PickNearLimit(80))
-        assertNull(vm.state.value.nearLimitList)
-        assertFalse(vm.state.value.alertListOpen)
-        assertEquals("80%", vm.row.trailing)
+        assertEquals("When $500 or less of credit is left.", vm.control.description)
+        vm.onAction(AccountsAction.SetBalanceAlert(false))
+        assertFalse(vm.control.on)
+        assertNull(saved(visa).creditAlertLeftCents)
+        vm.onAction(AccountsAction.SetBalanceAlert(true))
+        assertTrue(vm.control.on)
+        assertEquals(50_000L, saved(visa).creditAlertLeftCents)
         assertNull(vm.state.value.message)
     }
 
-    @Test fun `a failed save rolls back and says why`() = runVm {
+    @Test fun `checking turns on at 500 dollars, and a failed save rolls back and says why`() = runVm {
         val vm = started()
         vm.onAction(AccountsAction.OpenAccountSettings(checking))
-        assertEquals("Off", vm.row.trailing)
-        vm.onAction(AccountsAction.OpenBalanceAlert)
-        assertNotNull(vm.state.value.lowBalanceList)
+        assertFalse(vm.control.on)
         backend.failNext = AppError.Offline
-        vm.onAction(AccountsAction.PickLowBalance(50_000))
-        assertEquals("Off", vm.row.trailing)
+        vm.onAction(AccountsAction.SetBalanceAlert(true))
+        assertFalse(vm.control.on)
         assertEquals(UiText.Plain("Couldn't save the alert. You're offline. Changes weren't saved."), vm.state.value.message?.text)
+        vm.onAction(AccountsAction.SetBalanceAlert(true))
+        assertEquals("When a sync brings it below $500.", vm.control.description)
+        assertEquals(50_000L, saved(checking).lowBalanceCents)
     }
 
     @Test fun `the off-for-you note's Turn on saves the switch, and a failure says so`() = runVm {
         backend.notificationSettings.setEnabled(NotificationSwitch.LowBalance, false)
         val vm = started()
         vm.onAction(AccountsAction.OpenAccountSettings(checking))
-        vm.onAction(AccountsAction.OpenBalanceAlert)
-        val note = assertNotNull(vm.state.value.lowBalanceList?.offNote)
+        assertNull(vm.control.offNote) // only while the alert is on
+        vm.onAction(AccountsAction.SetBalanceAlert(true))
+        val note = assertNotNull(vm.control.offNote)
         backend.failNext = AppError.Offline
         vm.onAction(AccountsAction.TurnOnBalanceAlerts(note.switch))
-        assertNotNull(vm.state.value.lowBalanceList?.offNote)
+        assertNotNull(vm.control.offNote)
         assertEquals(UiText.Plain("Couldn't turn on alerts. You're offline. Changes weren't saved."), vm.state.value.message?.text)
         vm.onAction(AccountsAction.TurnOnBalanceAlerts(note.switch))
-        assertNull(vm.state.value.lowBalanceList?.offNote)
-        assertNotNull(vm.state.value.lowBalanceList)
-    }
-
-    @Test fun `closing the sheet closes the list, and a card without a limit has no list`() = runVm {
-        val vm = started()
-        vm.onAction(AccountsAction.OpenAccountSettings(visa))
-        vm.onAction(AccountsAction.OpenBalanceAlert)
-        vm.onAction(AccountsAction.CloseBalanceAlert)
-        assertNull(vm.state.value.nearLimitList)
-        assertNotNull(vm.state.value.accountSettings)
-        vm.onAction(AccountsAction.OpenBalanceAlert)
-        vm.onAction(AccountsAction.CloseAccountSettings)
-        vm.onAction(AccountsAction.OpenAccountSettings(visa))
-        assertNull(vm.state.value.nearLimitList)
+        assertNull(vm.control.offNote)
     }
 
     @Test fun `a balance alert's tap scrolls to the row once, opening its group`() = runVm {
@@ -116,16 +103,14 @@ class AccountsBalanceAlertsTest : VmTest() {
         assertEquals(UiText.Plain("That account isn't in QualitySpend anymore."), vm.state.value.message?.text)
     }
 
-    @Test fun `a member is scrolled to the row too, and gets no alert row or list`() = runVm {
+    @Test fun `a member is scrolled to the row too, and gets no alert switch`() = runVm {
         backend.setFamily(backend.data.memberFamily)
         val vm = started(SavedStateHandle(mapOf("accountId" to visa)))
         assertTrue(vm.state.value.isMember)
         assertEquals(visa, vm.state.value.revealAccountId)
         assertNull(vm.state.value.accountSettings)
         vm.onAction(AccountsAction.OpenAccountSettings(visa))
-        vm.onAction(AccountsAction.OpenBalanceAlert)
-        vm.onAction(AccountsAction.PickNearLimit(50))
-        assertNull(vm.state.value.nearLimitList)
-        assertEquals(90, backend.connectionsRepo.connections.value.value!!.flatMap { it.accounts }.first { it.id == visa }.creditAlertPercent)
+        vm.onAction(AccountsAction.SetBalanceAlert(false))
+        assertEquals(50_000L, saved(visa).creditAlertLeftCents)
     }
 }

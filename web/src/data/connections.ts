@@ -87,7 +87,7 @@ let writeSeq = 0;
 
 /**
  * One account's settings (`PATCH /v1/accounts/{id}`): Show in QualitySpend, Count in Overview & budgets, the typed
- * credit limit, or a balance alert level (`creditAlertPercent` / `clearCreditAlert`, `lowBalanceCents` / `clearLowBalance`).
+ * credit limit, or a balance alert amount (`creditAlertLeftCents` / `clearCreditAlert`, `lowBalanceCents` / `clearLowBalance`).
  * Optimistic, serialized per account; a failure puts back the fields this write changed (only when no newer write
  * touched the account, else it refetches). Shown / counted changes what every list and total includes, so
  * those refetch; a credit limit only changes the card.
@@ -168,8 +168,8 @@ export function applyUpdate(a: Account, u: AccountUpdate): Account {
     ...(u.pendingReversed != null ? { pendingReversed: u.pendingReversed } : {}),
     ...(u.creditLimitCents != null ? { manualCreditLimitCents: u.creditLimitCents } : {}),
     ...(u.clearCreditLimit ? { manualCreditLimitCents: null } : {}),
-    ...(u.creditAlertPercent != null ? { creditAlertPercent: u.creditAlertPercent } : {}),
-    ...(u.clearCreditAlert ? { creditAlertPercent: null } : {}),
+    ...(u.creditAlertLeftCents != null ? { creditAlertLeftCents: u.creditAlertLeftCents } : {}),
+    ...(u.clearCreditAlert ? { creditAlertLeftCents: null } : {}),
     ...(u.lowBalanceCents != null ? { lowBalanceCents: u.lowBalanceCents } : {}),
     ...(u.clearLowBalance ? { lowBalanceCents: null } : {}),
   };
@@ -183,7 +183,7 @@ export function revertUpdate(a: Account, u: AccountUpdate, before: Account): Acc
     ...(u.inOverview != null ? { inOverview: before.inOverview } : {}),
     ...(u.pendingReversed != null ? { pendingReversed: before.pendingReversed } : {}),
     ...(u.creditLimitCents != null || u.clearCreditLimit ? { manualCreditLimitCents: before.manualCreditLimitCents } : {}),
-    ...(u.creditAlertPercent != null || u.clearCreditAlert ? { creditAlertPercent: before.creditAlertPercent } : {}),
+    ...(u.creditAlertLeftCents != null || u.clearCreditAlert ? { creditAlertLeftCents: before.creditAlertLeftCents } : {}),
     ...(u.lowBalanceCents != null || u.clearLowBalance ? { lowBalanceCents: before.lowBalanceCents } : {}),
   };
 }

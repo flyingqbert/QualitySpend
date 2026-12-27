@@ -6,6 +6,7 @@ import com.qualityspend.db.longOrNull
 import com.qualityspend.db.uuid
 import com.qualityspend.service.NotificationService.Companion.EVENT_CREDIT_LIMIT
 import com.qualityspend.service.NotificationService.Companion.EVENT_LOW_BALANCE
+import com.qualityspend.shared.model.BalanceAlertLevels
 import com.qualityspend.shared.model.BalanceAlertMath
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -35,7 +36,8 @@ data class AlertEpisode(
 )
 
 /**
- * The only writer of `accounts.credit_alert_since` / `low_balance_since` (plan §2.2). Decisions are Kotlin, with shared
+ * The only writer of `accounts.credit_alert_since` / `low_balance_since` (plan §2.2), and of the default near-limit
+ * amount a never-set card gets once it has a limit ([reconcile], custom-amounts.md §2.3). Decisions are Kotlin, with shared
  * [BalanceAlertMath] (the same math as the account row); SQL only reads rows and writes `since` by id, conditionally,
  * so a re-run or a second instance starts an episode once.
  */
@@ -47,7 +49,11 @@ object BalanceAlertEpisodes {
         val creditSince: Instant?,
         val lowSince: Instant?,
         val checkedAt: Instant?,
+        val creditCheckedAt: Instant?,
+        val creditOff: Boolean,
         val eligible: Boolean,
+        /** [reconcile] just filled the default amount: an episode it starts is silent (nobody chose that amount yet). */
+        val filled: Boolean = false,
     )
 
     /**
@@ -61,8 +67,9 @@ object BalanceAlertEpisodes {
         items.sorted().forEach { lockItemSync(it) }
         val rows = query(
             """SELECT a.id, a.user_id, a.type, a.subtype, a.balance_current, a.balance_available, a.credit_limit,
-                      a.credit_limit_manual, a.credit_alert_percent, a.low_balance_cents, a.credit_alert_since,
-                      a.low_balance_since, a.alerts_checked_at, ${balanceAlertEligible("a", "i")} AS alert_eligible
+                      a.credit_limit_manual, a.credit_alert_left_cents, a.credit_alert_off, a.low_balance_cents,
+                      a.credit_alert_since, a.low_balance_since, a.alerts_checked_at, a.credit_alert_checked_at,
+                      ${balanceAlertEligible("a", "i")} AS alert_eligible
                FROM accounts a JOIN plaid_items i ON i.id = a.item_id WHERE a.id = ANY(?) ORDER BY a.id""",
             uuids(accountIds.distinct()),
         ) {
@@ -76,21 +83,23 @@ object BalanceAlertEpisodes {
                     availableCents = it.longOrNull("balance_available"),
                     plaidLimitCents = it.longOrNull("credit_limit"),
                     manualLimitCents = it.longOrNull("credit_limit_manual"),
-                    creditAlertPercent = it.longOrNull("credit_alert_percent")?.toInt(),
+                    creditAlertLeftCents = it.longOrNull("credit_alert_left_cents"),
                     lowBalanceCents = it.longOrNull("low_balance_cents"),
                 ),
                 creditSince = it.instantOrNull("credit_alert_since"),
                 lowSince = it.instantOrNull("low_balance_since"),
                 checkedAt = it.instantOrNull("alerts_checked_at"),
+                creditCheckedAt = it.instantOrNull("credit_alert_checked_at"),
+                creditOff = it.getBoolean("credit_alert_off"),
                 eligible = it.getBoolean("alert_eligible"),
             )
-        }
+        }.map { reconcile(it) }
         val since = now.truncatedTo(ChronoUnit.SECONDS)
         val out = ArrayList<AlertEpisode>()
         for (r in rows) {
             if (mode == AlertMode.Baseline) {
                 if (!r.eligible) continue
-                if (r.creditSince != null && r.inputs.creditAlertPercent != null) {
+                if (r.creditSince != null && r.inputs.creditAlertLeftCents != null) {
                     out += AlertEpisode(r.id, r.ownerId, EVENT_CREDIT_LIMIT, r.creditSince, silent = true)
                 }
                 if (r.lowSince != null && r.inputs.lowBalanceCents != null) {
@@ -98,19 +107,39 @@ object BalanceAlertEpisodes {
                 }
                 continue
             }
-            // A first look (alerts_checked_at null: shipping V34, a first link, a relinked bank's new ids) starts silently.
+            // A first look (alerts_checked_at null: shipping V34, a first link, a relinked bank's new ids) starts silently;
+            // so does a card's first near-limit look since V35 (credit_alert_checked_at, which only this code writes).
             val silent = mode == AlertMode.Edit || r.checkedAt == null
-            val credit = decide(mode, r.eligible, r.inputs.creditAlertPercent != null, r.creditSince, BalanceAlertMath.credit(r.inputs))
+            val creditSilent = silent || r.creditCheckedAt == null || r.filled
+            val credit = decide(mode, r.eligible, r.inputs.creditAlertLeftCents != null, r.creditSince, BalanceAlertMath.credit(r.inputs))
             val low = decide(mode, r.eligible, r.inputs.lowBalanceCents != null, r.lowSince, BalanceAlertMath.low(r.inputs))
-            if (apply(r.id, "credit_alert_since", credit, since)) out += AlertEpisode(r.id, r.ownerId, EVENT_CREDIT_LIMIT, since, silent)
+            if (apply(r.id, "credit_alert_since", credit, since)) out += AlertEpisode(r.id, r.ownerId, EVENT_CREDIT_LIMIT, since, creditSilent)
             if (apply(r.id, "low_balance_since", low, since)) out += AlertEpisode(r.id, r.ownerId, EVENT_LOW_BALANCE, since, silent)
             // Looked at: the next sync's starts send. Only once there's a balance to look at, so a first sync that
             // reports none doesn't use up the silent baseline.
             if (r.eligible && r.inputs.currentCents != null) {
-                update("UPDATE accounts SET alerts_checked_at = ? WHERE id = ?", now, r.id)
+                update("UPDATE accounts SET alerts_checked_at = ?, credit_alert_checked_at = ? WHERE id = ?", now, now, r.id)
             }
         }
         out
+    }
+
+    /**
+     * Stored state before deciding (custom-amounts.md §2.2, §2.3): a card whose near-limit alert was never set (no
+     * amount, not turned off) that now has an effective limit gets the default amount, once. On or off cards are never
+     * touched (off is sticky), and credit lines start off, so this only fills. Runs on the rows already read under the
+     * item's lock; the conditional UPDATE makes a second instance's fill a no-op.
+     */
+    private fun Tx.reconcile(r: Row): Row {
+        val i = r.inputs
+        if (i.creditAlertLeftCents != null || r.creditOff || i.type != "credit") return r
+        val limit = i.effectiveLimitCents?.takeIf { it > 0 } ?: return r
+        val amount = BalanceAlertLevels.defaultLeftCents(limit) ?: return r
+        val filled = one(
+            "UPDATE accounts SET credit_alert_left_cents = ? WHERE id = ? AND credit_alert_left_cents IS NULL AND NOT credit_alert_off RETURNING credit_alert_left_cents",
+            amount, r.id,
+        ) { it.getLong(1) } ?: return r
+        return Row(r.id, r.ownerId, i.copy(creditAlertLeftCents = filled), r.creditSince, r.lowSince, r.checkedAt, r.creditCheckedAt, r.creditOff, r.eligible, filled = true)
     }
 
     private enum class Change { Start, End, Keep }

@@ -250,9 +250,11 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
     ),
     Endpoint(
         "PATCH", "/v1/accounts/{id}",
-        "Show / count in Overview / pending reversed / typed-in credit limit / 529 plan / balance alert levels " +
-            "(`creditAlertPercent` or `clearCreditAlert`, `lowBalanceCents` or `clearLowBalance`; a value and its clear is 400 " +
-            "`bad_request`, out of range 400 `invalid`, the wrong kind of account 400 `not_credit` / `not_depository`, each with `field`)",
+        "Show / count in Overview / pending reversed / typed-in credit limit / 529 plan / balance alert amounts " +
+            "(`creditAlertLeftCents` or `clearCreditAlert`, `lowBalanceCents` or `clearLowBalance`; an amount turns its alert on, " +
+            "the clear turns it off; a value and its clear is 400 `bad_request`, out of range 400 `invalid`, a near-limit amount " +
+            "not less than the effective limit this PATCH leaves 400 `above_limit`, no limit 400 `no_limit`, the wrong kind of " +
+            "account 400 `not_credit` / `not_depository`, each with `field`)",
         request = serializer<AccountUpdate>(), response = serializer<AccountDto>(), ownerOnly = true,
     ),
     Endpoint("POST", "/v1/connections/{id}/sync", "Sync now", response = serializer<SyncResultDto>(), conflicts = listOf("needs_reauth"), plaid = true),

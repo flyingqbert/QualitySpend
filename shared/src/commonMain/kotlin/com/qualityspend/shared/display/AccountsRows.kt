@@ -219,8 +219,10 @@ data class AccountSettingsModel(
     /** 529 accounts (`Account.group == Plans529`): the Projection section; null for every other account. */
     val plan529: Plan529SectionModel? = null,
     /**
-     * The Near-limit / Low balance alert row, or a card's no-limit helper (balance-alerts plan §3.1): under the credit
-     * limit for cards, after the switches for checking and savings. Owner only (null for a member's read-only sheet).
+     * The Near-limit / Low balance alert switch and amount, or a card's no-limit helper (balance-alerts
+     * custom-amounts.md §3): under the credit limit for cards, after the switches for checking and savings. Owner only
+     * (null for a member's read-only sheet). Its off-for-you note needs the viewer's settings: see
+     * `BalanceAlertDisplay.offNote`.
      */
     val balanceAlert: BalanceAlertSheetItem? = null,
 ) {
@@ -264,6 +266,15 @@ fun accountSettingsModel(
         plan529 = plan,
         balanceAlert = if (editable) BalanceAlertDisplay.sheetItem(account) else null,
     )
+}
+
+/**
+ * The sheet's balance alert with the viewer's own "off for you" note (custom-amounts.md §3.1): only on an alert that's
+ * on, once [settings] have loaded and the viewer's switch for it is off.
+ */
+fun AccountSettingsModel.withAlertSettings(settings: com.qualityspend.shared.model.NotificationSettings?): AccountSettingsModel {
+    val c = balanceAlert as? BalanceAlertSheetItem.Control ?: return this
+    return copy(balanceAlert = c.copy(offNote = if (c.on) BalanceAlertDisplay.offNote(c.kind, settings) else null))
 }
 
 /**
@@ -316,5 +327,5 @@ fun creditLimitText(cents: Long?): String = cents?.let { Money(it).toPlainString
 /** The account's typed-in limit as the field shows it ("5000.00"), or "". */
 val Account.manualLimitText: String get() = manualCreditLimit?.toPlainString().orEmpty()
 
-suspend fun ConnectionsRepository.setCreditLimitCents(accountId: String, cents: Long?): ApiResult<Account> =
+suspend fun ConnectionsRepository.setCreditLimitCents(accountId: String, cents: Long?): ApiResult<Unit> =
     setCreditLimit(accountId, cents?.let(::Money))
