@@ -27,7 +27,7 @@ Anything iOS would otherwise duplicate (formatting, budget math, review logic) b
 - **Production is Google Cloud** (deploy/PLAN.md): https://qualityspend.web.app (Firebase Hosting; also https://qspend.channelqdevelopment.com, the address
   people see: legal pages, delete-account) → Cloud Run
   `qualityspend-api` → Cloud SQL `qualityspend-db`. Real data lives only there; local is Sandbox. Ship with
-  `./deploy/deploy-backend.sh` and `./deploy/deploy-web.sh` (settings: `./deploy/setup.sh`, alerts: `./deploy/alerts.sh`; runbook: `deploy/README.md`). Never run a local backend
+  `./deploy/deploy-backend.sh` and `./deploy/deploy-web.sh` (settings: `./deploy/setup.sh`, alerts: `./deploy/alerts.sh`; runbook: `deploy/README.md`; a deploy or Play upload hangs: `./deploy/diagnose-network.sh`). Never run a local backend
   on production Plaid keys: two servers syncing one bank fight over its cursor.
 - Firebase project id `qualityspend`; `android/app/google-services.json` is in place (git-ignored; debug key's
   SHA-1 registered). The debug build also offers **Continue as dev user** (`Authorization: Bearer dev-<name>`).

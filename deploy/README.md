@@ -137,6 +137,30 @@ Spending: the billing budget set up in D0 emails you as it fills.
    (`ALLOWED_EMAILS="you@…,test@…" ./deploy/setup.sh`), sign up with it, Accounts → Delete account, confirm it can't
    sign back in to its old data. Don't link a real bank to it.
 
+## Uploads hang (deploy or Play upload stalls)
+
+Symptoms: `deploy-backend.sh` sits silent past ~5 minutes (gcloud logs in `~/.config/gcloud/logs/` show
+`Read timed out` / `Retrying request to url https://storage.googleapis.com/...`), or `android/dev/upload-play.sh`
+keeps retrying chunks. A working deploy takes 2–4 minutes; a Play upload, about a minute.
+
+Run this **while it's hanging** (a pass on a healthy network proves nothing):
+
+```bash
+./deploy/diagnose-network.sh            # 5 checks, read-only; --quick skips the gcloud and Play ones
+```
+
+| Step | Checks | A failure means |
+|---|---|---|
+| 1 | 1500- and 1492-byte pings to 8.8.8.8 | Packet size: try `sudo networksetup -setMTU en0 1400` (set back to 1500 after); fix with router WAN MTU 1492 / MSS clamping |
+| 2 | Cloud Storage over HTTP/1.1 (IPv4, IPv6) and HTTP/2 | Only IPv6: turn IPv6 off on the router. Both: step 3's advice |
+| 3 | 5 MB POST of random bytes to Cloud Storage | Uploads to Google hang here. Hotspot works → home connection (restart modem, router security features off, call the ISP with the output while it's happening). Hotspot hangs too → Google's side: status.cloud.google.com |
+| 4 | `gcloud storage ls gs://qualityspend_cloudbuild/` | curl fine but gcloud hangs: its Python or a proxy (`gcloud info --run-diagnostics`) |
+| 5 | `upload-play.sh --check` (opens a Play edit, discards it) | Read its message: credentials or Play access, not the network |
+
+While it's broken, deploy from a phone hotspot: the same commands work there. History: Dec 23–27, 2026 on the home
+Quantum Fiber Wi-Fi, HTTP/1.1 to `storage.googleapis.com` hung (HTTP/2 and other Google hosts fine), then cleared by
+itself; MTU was ruled out.
+
 ## Later
 
 CI: GitHub Actions on push to `main` with Workload Identity Federation (no JSON keys), after `verifyPaparazziDebug`.
