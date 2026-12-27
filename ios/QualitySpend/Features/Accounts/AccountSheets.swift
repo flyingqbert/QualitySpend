@@ -106,19 +106,22 @@ struct AccountSettingsSheet: View {
         }
     }
 
+    /// The field differs from the saved limit (until phase C3 drops Save limit for save-on-Done / blur / close).
+    private var limitChanged: Bool { model.form.limitText.trimmingCharacters(in: .whitespaces) != (model.savedLimit ?? "") }
+
     private var limit: some View {
         VStack(alignment: .leading, spacing: QsSpacing.s) {
             QsTextField(
                 label: "Credit limit", text: Binding(get: { model.form.limitText }, set: onEditLimit),
                 placeholder: model.bankLimit.map { String($0.drop(while: { $0 == "$" })) } ?? "5,000.00", error: model.form.limitError,
-                keyboard: .decimalPad, onSubmit: { if model.limitChanged { onSaveLimit() } }, prefix: "$"
+                keyboard: .decimalPad, onSubmit: { if limitChanged { onSaveLimit() } }, prefix: "$"
             )
             HelperText(text: model.bankLimit.map { "Your bank reports \($0). Enter a different limit to use yours instead." }
                 ?? "Your bank doesn't report a limit. Enter it to see how much credit is left.")
             HStack(spacing: QsSpacing.s) {
-                QsSecondaryButton(text: "Save limit", size: .small, loading: model.form.savingLimit, loadingText: "Saving…", action: onSaveLimit)
+                QsSecondaryButton(text: "Save limit", size: .small, action: onSaveLimit)
                     .fixedSize()
-                    .disabled(!model.limitChanged || model.form.limitText.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(!limitChanged || model.form.limitText.trimmingCharacters(in: .whitespaces).isEmpty)
                 if model.savedLimit != nil {
                     QsTextButton(text: "Remove limit", muted: true, action: onClearLimit)
                 }

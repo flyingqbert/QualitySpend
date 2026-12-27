@@ -59,6 +59,13 @@ class FakeBackend(val data: FakeQualitySpendData = FakeQualitySpendData()) {
      */
     var planSaveGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
     /**
+     * While set, account settings saves (alert switch and amount, credit limit) wait for it before they "reach the
+     * server" (and take [failNext] then), so a test can queue more saves behind one in flight.
+     */
+    var settingsSaveGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+    /** Every account settings PATCH that reached the "server", in order. */
+    val settingsSent = mutableListOf<com.qualityspend.shared.api.AccountUpdate>()
+    /**
      * Bills' server: the imported November ([FakeBills.sample]). Replace it before first use: `FakeBillsServer()` is a
      * household's first visit, with suggestions and no cards.
      */

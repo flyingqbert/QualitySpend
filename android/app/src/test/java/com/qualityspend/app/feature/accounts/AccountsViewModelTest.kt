@@ -284,7 +284,7 @@ class AccountsViewModelTest {
         assertNull(vm.state.value.accountSettings!!.form.limitError)
         vm.onAction(AccountsAction.SaveCreditLimit)
         assertEquals("5000.00", vm.state.value.accountSettings!!.savedLimit)
-        assertFalse(vm.state.value.accountSettings!!.limitChanged)
+        assertEquals("5000.00", vm.state.value.accountSettings!!.form.limitText)
         vm.onAction(AccountsAction.ClearCreditLimit)
         assertNull(vm.state.value.accountSettings!!.savedLimit)
 

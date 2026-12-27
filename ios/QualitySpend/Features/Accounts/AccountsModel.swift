@@ -341,8 +341,8 @@ final class AccountsModel {
         // Members open 529 rows only, read-only.
         if !owner && account.group != .plans529 { return }
         let form = AccountSettingsForm(
-            accountId: account.id, limitText: account.manualLimitText, limitError: nil, savingLimit: false,
-            readOnly: !owner, contributionText: nil, contributionError: nil, growthDragBp: nil, drawStartOpen: false, showPlanTable: false
+            accountId: account.id, limitText: account.manualLimitText, limitError: nil, alertText: nil, alertError: nil,
+            rememberedAlertCents: nil, readOnly: !owner, contributionText: nil, contributionError: nil, growthDragBp: nil, drawStartOpen: false, showPlanTable: false
         )
         update { $0.settingsForm = form; $0.countsTowardOpen = false }
         // Usually cached for Overview; Accounts can be opened first.
@@ -478,21 +478,19 @@ final class AccountsModel {
 
     /// A typed-in credit limit: more than $0, or `clear` to go back to what the bank reports.
     func saveLimit(clear: Bool = false) {
-        guard state.canEditAccountSettings, let form = local.settingsForm, !form.savingLimit else { return }
+        guard state.canEditAccountSettings, let form = local.settingsForm else { return }
         let cents: Int64? = clear ? nil : AccountsRowsKt.parseCreditLimitCents(text: form.limitText)?.int64Value
         if !clear && cents == nil {
             update { $0.settingsForm = form.with(limitError: AccountsDisplay.shared.LIMIT_INVALID) }
             return
         }
-        update { $0.settingsForm = form.with(limitError: nil, savingLimit: true) }
+        update { $0.settingsForm = form.with(limitError: nil) }
         Task { [repos] in
             let r = try? await AccountsRowsKt.setCreditLimitCents(repos.connections, accountId: form.accountId, cents: cents.map { KotlinLong(value: $0) })
             let ok: Bool = if let r, case .ok = onEnum(of: r) { true } else { false }
             self.update { l in
                 guard let f = l.settingsForm, f.accountId == form.accountId else { return }
-                l.settingsForm = ok
-                    ? f.with(limitText: AccountsRowsKt.creditLimitText(cents: cents.map { KotlinLong(value: $0) }), savingLimit: false)
-                    : f.with(savingLimit: false)
+                if ok { l.settingsForm = f.with(limitText: AccountsRowsKt.creditLimitText(cents: cents.map { KotlinLong(value: $0) })) }
             }
             if !ok { Self.toastIfFailed(r, self.toasts) }
         }
@@ -664,12 +662,12 @@ final class AccountsModel {
 extension AccountSettingsForm {
     /// Kotlin `copy` with Swift defaults (SKIE's `doCopy` needs every argument). `.some(nil)` clears an optional.
     func with(
-        limitText: String? = nil, limitError: String?? = nil, savingLimit: Bool? = nil, contributionText: String?? = nil,
+        limitText: String? = nil, limitError: String?? = nil, contributionText: String?? = nil,
         contributionError: String?? = nil, growthDragBp: KotlinInt?? = nil, drawStartOpen: Bool? = nil, showPlanTable: Bool? = nil
     ) -> AccountSettingsForm {
         doCopy(
             accountId: accountId, limitText: limitText ?? self.limitText, limitError: limitError ?? self.limitError,
-            savingLimit: savingLimit ?? self.savingLimit, readOnly: readOnly, contributionText: contributionText ?? self.contributionText,
+            alertText: alertText, alertError: alertError, rememberedAlertCents: rememberedAlertCents, readOnly: readOnly, contributionText: contributionText ?? self.contributionText,
             contributionError: contributionError ?? self.contributionError, growthDragBp: growthDragBp ?? self.growthDragBp,
             drawStartOpen: drawStartOpen ?? self.drawStartOpen, showPlanTable: showPlanTable ?? self.showPlanTable
         )

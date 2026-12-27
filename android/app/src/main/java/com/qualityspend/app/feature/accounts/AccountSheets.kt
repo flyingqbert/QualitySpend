@@ -15,6 +15,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.onFocusChanged
+import com.qualityspend.app.ui.designsystem.theme.isLargeFontScale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -41,7 +46,6 @@ import com.qualityspend.app.ui.designsystem.components.QsDivider
 import com.qualityspend.app.ui.designsystem.components.QsLabeledSwitch
 import com.qualityspend.app.ui.designsystem.components.QsListCard
 import com.qualityspend.app.ui.designsystem.components.QsPrimaryButton
-import com.qualityspend.app.ui.designsystem.components.QsSecondaryButton
 import com.qualityspend.app.ui.designsystem.components.QsTextButton
 import com.qualityspend.app.ui.designsystem.components.QsTextField
 import com.qualityspend.app.ui.designsystem.theme.QsTheme
@@ -58,8 +62,8 @@ import androidx.compose.material3.SnackbarHostState
 
 /**
  * One account's settings, from tapping its row: Count in Overview & budgets and (cards and credit lines)
- * a typed-in credit limit. Show in QualitySpend lives in Manage Plaid accounts. Switches apply at once; the limit saves with
- * Save or the keyboard's Done. 529 accounts start with their Projection ([ProjectionSection]); its draw start grid replaces
+ * a typed-in credit limit. Show in QualitySpend lives in Manage Plaid accounts. Switches apply at once; the limit and the
+ * alert amount save on the keyboard's Done, blur and the sheet closing (no Save button). 529 accounts start with their Projection ([ProjectionSection]); its draw start grid replaces
  * the sheet while it's open. A family member's 529 sheet ([AccountSettingsModel.readOnly]) shows the projection only:
  * no switches at all. The owner's balance alert switch ([BalanceAlertItem]) sits under the credit limit for cards, after
  * the switches for checking and savings.
@@ -138,27 +142,34 @@ fun AccountSettingsSheet(
             }
             if (model.canSetLimit) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    var limitFocused by remember { mutableStateOf(false) }
                     QsTextField(
                         value = model.form.limitText,
                         onValueChange = { onAction(AccountsAction.EditCreditLimit(it)) },
                         label = stringResource(R.string.accounts_credit_limit),
+                        // Blur saves too, like the alert amount (custom-amounts.md §3.3): no Save button.
+                        modifier = Modifier.onFocusChanged {
+                            if (limitFocused && !it.hasFocus) onAction(AccountsAction.SaveCreditLimit)
+                            limitFocused = it.hasFocus
+                        },
                         placeholder = model.bankLimit?.removePrefix("$") ?: "5,000.00",
                         prefix = "$",
                         numeric = true,
                         error = model.form.limitError,
-                        onImeAction = { if (model.limitChanged) onAction(AccountsAction.SaveCreditLimit) },
+                        onImeAction = { onAction(AccountsAction.SaveCreditLimit) },
                     )
-                    HelperText(
-                        model.bankLimit?.let { stringResource(R.string.accounts_credit_limit_bank, it) }
-                            ?: stringResource(R.string.accounts_credit_limit_none),
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        QsSecondaryButton(
-                            stringResource(R.string.accounts_save_limit), { onAction(AccountsAction.SaveCreditLimit) },
-                            enabled = model.limitChanged && model.form.limitText.isNotBlank(),
-                            loading = model.form.savingLimit, loadingText = stringResource(R.string.accounts_saving), size = QsButtonSize.Small,
-                        )
-                        if (model.savedLimit != null) {
+                    val helper = model.bankLimit?.let { stringResource(R.string.accounts_credit_limit_bank, it) }
+                        ?: stringResource(R.string.accounts_credit_limit_none)
+                    if (model.savedLimit == null) {
+                        HelperText(helper)
+                    } else if (isLargeFontScale()) {
+                        Column {
+                            HelperText(helper)
+                            QsTextButton(stringResource(R.string.accounts_remove_limit), { onAction(AccountsAction.ClearCreditLimit) }, muted = true)
+                        }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            HelperText(helper, Modifier.weight(1f))
                             QsTextButton(stringResource(R.string.accounts_remove_limit), { onAction(AccountsAction.ClearCreditLimit) }, muted = true)
                         }
                     }

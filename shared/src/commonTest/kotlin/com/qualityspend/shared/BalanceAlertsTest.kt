@@ -281,6 +281,7 @@ class BalanceAlertsTest {
         assertEquals("Couldn't save the alert. You're offline.", BalanceAlertDisplay.saveFailed("You're offline."))
         assertEquals("Couldn't turn on alerts. You're offline.", BalanceAlertDisplay.turnOnFailed("You're offline."))
         assertEquals("Alert amount not saved." to "Credit limit not saved.", BalanceAlertDisplay.AMOUNT_NOT_SAVED to BalanceAlertDisplay.LIMIT_NOT_SAVED)
+        assertEquals("Alert amount not saved. Enter an amount like 500 or 500.50.", BalanceAlertDisplay.amountNotSaved("Enter an amount like 500 or 500.50."))
         assertEquals("That account isn't in QualitySpend anymore.", BalanceAlertDisplay.ACCOUNT_GONE)
     }
 
@@ -294,6 +295,52 @@ class BalanceAlertsTest {
         assertFalse(assertIs<BalanceAlertSheetItem.Control>(model(com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_SAMPLE)!!.balanceAlert).on)
         assertNull(model(com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_KIDS_529)!!.balanceAlert)
         assertNull(model(com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_KIDS_529, editable = false)!!.balanceAlert)
+    }
+
+    // ---------- AccountSettingsFields: keyboard Done, blur, close (§3.3)
+
+    @Test fun `alert amount commit - saves only parsed, changed text, bad text is an error or a closed message`() {
+        val fields = com.qualityspend.shared.display.AccountSettingsFields
+        val visa = card(1, limit = 500_000, left = 50_000)
+        assertEquals(com.qualityspend.shared.display.FieldCommit.Unchanged, fields.alert(visa, null))
+        assertEquals(com.qualityspend.shared.display.FieldCommit.Unchanged, fields.alert(visa, "500.00"))
+        assertEquals(com.qualityspend.shared.display.FieldCommit.Save(30_050), fields.alert(visa, "$300.50"))
+        val above = assertIs<com.qualityspend.shared.display.FieldCommit.Invalid>(fields.alert(visa, "5,000"))
+        assertEquals("Enter an amount less than the $5,000.00 limit.", above.error)
+        assertEquals("Alert amount not saved. Enter an amount less than the $5,000.00 limit.", above.closedMessage)
+        assertEquals("Enter an amount, or turn the alert off.", assertIs<com.qualityspend.shared.display.FieldCommit.Invalid>(fields.alert(visa, " ")).error)
+        // Off, or a card with no limit: no field, so a typed amount never turns it on.
+        assertEquals(com.qualityspend.shared.display.FieldCommit.Unchanged, fields.alert(card(1, limit = 500_000, left = null), "300"))
+        assertEquals(com.qualityspend.shared.display.FieldCommit.Unchanged, fields.alert(card(1, left = 50_000), "300"))
+        assertEquals(com.qualityspend.shared.display.FieldCommit.Save(2_000_000), fields.alert(checking(1), "20000")) // no limit to stay under
+    }
+
+    @Test fun `credit limit commit - cleared removes it, bad text says so`() {
+        val fields = com.qualityspend.shared.display.AccountSettingsFields
+        val typed = card(1, limit = 500_000, manual = 300_000)
+        assertEquals(com.qualityspend.shared.display.FieldCommit.Unchanged, fields.limit(typed, "3,000"))
+        assertEquals(com.qualityspend.shared.display.FieldCommit.Save(null), fields.limit(typed, ""))
+        assertEquals(com.qualityspend.shared.display.FieldCommit.Unchanged, fields.limit(card(1, limit = 500_000), ""))
+        assertEquals(com.qualityspend.shared.display.FieldCommit.Save(250_050), fields.limit(typed, "2500.50"))
+        val bad = assertIs<com.qualityspend.shared.display.FieldCommit.Invalid>(fields.limit(typed, "0"))
+        assertEquals("Enter a limit like 5,000", bad.error)
+        assertEquals("Credit limit not saved. Enter a limit like 5,000", bad.closedMessage)
+    }
+
+    @Test fun `the sheet's field shows typed text and its error while the alert is on`() {
+        val data = com.qualityspend.shared.fake.FakeQualitySpendData()
+        val id = com.qualityspend.shared.fake.FakeQualitySpendData.ACCOUNT_BCU
+        fun item(form: com.qualityspend.shared.display.AccountSettingsForm, connections: List<com.qualityspend.shared.model.Connection> = data.connections) =
+            assertIs<BalanceAlertSheetItem.Control>(
+                com.qualityspend.shared.display.accountSettingsModel(form, connections, hideBalances = false, today = data.month)!!.balanceAlert,
+            )
+        val saved = item(com.qualityspend.shared.display.AccountSettingsForm(id, ""))
+        assertEquals("500" to null, saved.fieldText to saved.fieldError)
+        val typed = item(com.qualityspend.shared.display.AccountSettingsForm(id, "", alertText = "abc", alertError = "Enter an amount like 500 or 500.50."))
+        assertEquals("abc" to "Enter an amount like 500 or 500.50.", typed.fieldText to typed.fieldError)
+        val off = data.connections.map { c -> c.copy(accounts = c.accounts.map { if (it.id == id) it.copy(creditAlertLeftCents = null) else it }) }
+        val offItem = item(com.qualityspend.shared.display.AccountSettingsForm(id, "", alertText = "abc", alertError = "x"), off)
+        assertEquals("" to null, offItem.fieldText to offItem.fieldError)
     }
 
     // ---------- ConnectionsRepository: the per-account save queue (§3.4)

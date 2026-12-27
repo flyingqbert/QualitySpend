@@ -26,7 +26,8 @@ sealed interface BalanceAlertSheetItem {
      * A `QsLabeledSwitch` ([title], [description], [on]) in a list card; when [on], the amount field ([fieldLabel], its
      * saved [fieldText], [placeholder] the default), then [offNote] (the viewer's own switch is off) and the [help]
      * lines. Off: just the switch card. [paused]: the amount isn't less than a lowered limit; [description] says so
-     * (the field keeps a plain border).
+     * (the field keeps a plain border). [fieldText] / [fieldError]: what's typed and its error, once the account settings
+     * form is applied (`accountSettingsModel`); [sheetItem] alone gives the saved amount and no error.
      */
     data class Control(
         override val kind: BalanceAlertKind,
@@ -39,6 +40,7 @@ sealed interface BalanceAlertSheetItem {
         val paused: Boolean,
         val offNote: BalanceAlertOffNote?,
         val help: List<String>,
+        val fieldError: String? = null,
     ) : BalanceAlertSheetItem
 
     /** A card with no effective limit: one `HelperText` line instead of the switch. */
@@ -72,6 +74,12 @@ object BalanceAlertDisplay {
     const val LIMIT_NOT_SAVED = "Credit limit not saved."
     /** Tapped a balance alert whose account is gone or hidden (Accounts opens without scrolling). */
     const val ACCOUNT_GONE = NotificationCopy.ACCOUNT_GONE
+
+    /** Closed with bad text: "Alert amount not saved. Enter an amount like 500 or 500.50." */
+    fun amountNotSaved(error: String): String = "$AMOUNT_NOT_SAVED $error"
+
+    /** Closed with a bad credit limit: "Credit limit not saved. Enter a limit like 5,000" */
+    fun limitNotSaved(error: String): String = "$LIMIT_NOT_SAVED $error"
 
     /** A switch or amount that didn't save (rolled back): "Couldn't save the alert. {AppError.message}". */
     fun saveFailed(message: String): String = "$SAVE_FAILED. $message"

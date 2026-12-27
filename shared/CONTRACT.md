@@ -963,9 +963,18 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   the switch on saves (the amount last typed this session, else the default); `parse(account, kind, text)`;
   `SAVE_FAILED`, `TURN_ON_FAILED`, `AMOUNT_NOT_SAVED`, `LIMIT_NOT_SAVED`, `ACCOUNT_GONE`; snackbar text
   `saveFailed(AppError.message)` / `turnOnFailed(AppError.message)` ("Couldn't save the alert. …").
-  `AccountSettingsModel.balanceAlert` carries `sheetItem(account)` for the owner (null on a member's read-only sheet):
-  under the credit limit for cards, after the switches for checking and savings; `withAlertSettings(settings)` adds the
+  `amountNotSaved(error)` / `limitNotSaved(error)` (bad text when the sheet closed: Accounts' snackbar).
+  `AccountSettingsModel.balanceAlert` carries `sheetItem(account)` for the owner (null on a member's read-only sheet),
+  with the form's typed `alertText` and `alertError` as the control's `fieldText` / `fieldError` while it's on: under the
+  credit limit for cards, after the switches for checking and savings; `withAlertSettings(settings)` adds the
   off-for-you note.
+- `display/AccountSettingsFields` (one save model for the sheet's fields, §3.3: keyboard Done, blur, the sheet closing;
+  no Save button): `alert(account, text?)` / `limit(account, text)` → `FieldCommit.Unchanged` (nothing to send: same
+  value, alert off, no field), `Save(cents)` (the limit's null = Remove limit, the field cleared) or `Invalid(error,
+  closedMessage)` (show `error` under the field; closing drops the text and shows `closedMessage` on Accounts).
+  `AccountSettingsForm` holds `limitText` / `limitError`, `alertText` (null = the saved amount) / `alertError` (a
+  parse error, or a failed save's `AppError.message` until edited) and `rememberedAlertCents` (what the switch turns
+  back on with, `prefillCents(…, remembered)`); there is no Save-limit state.
 - `NotificationCopy` additions: `accountName(institution, type, subtype, mask, name)` ("BCU card ending in 4417"),
   `nearLimit(name, leftCents, atLimit)` ("It has $500 or less of credit left."), `lowBalance(name, levelCents,
   isOwner)`. Inputs are an amount and flags, never a balance (events.md §7: alert amounts may appear, balances never;

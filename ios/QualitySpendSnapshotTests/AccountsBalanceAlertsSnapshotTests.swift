@@ -35,7 +35,8 @@ final class AccountsBalanceAlertsSnapshotTests: XCTestCase {
             )
         }
         let form = AccountSettingsForm(
-            accountId: account.id, limitText: account.manualLimitText, limitError: nil, savingLimit: false, readOnly: false,
+            accountId: account.id, limitText: account.manualLimitText, limitError: nil, alertText: nil, alertError: nil,
+            rememberedAlertCents: nil, readOnly: false,
             contributionText: nil, contributionError: nil, growthDragBp: nil, drawStartOpen: false, showPlanTable: false
         )
         let m = try XCTUnwrap(AccountsRowsKt.accountSettingsModel(

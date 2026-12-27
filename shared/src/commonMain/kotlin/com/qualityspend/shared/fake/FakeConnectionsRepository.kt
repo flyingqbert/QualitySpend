@@ -94,7 +94,9 @@ internal class FakeConnectionsRepository(private val b: FakeBackend) : Connectio
     /** Like the real repository: the account's settings save queue; [FakeBackend.failNext] fails a save (rolled back). */
     private val settingsSaves = com.qualityspend.shared.repo.AccountSettingsQueue(
         send = { id, u ->
+            b.settingsSaveGate?.await()
             b.takeFailure()?.let { ApiResult.Err(it) } ?: run {
+                b.settingsSent += u
                 b.connections.update { l ->
                     l.map { c ->
                         c.copy(

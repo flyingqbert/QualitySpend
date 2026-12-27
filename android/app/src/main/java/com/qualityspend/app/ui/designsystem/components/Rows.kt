@@ -123,9 +123,6 @@ fun TransactionRow(
  * [amount]: money the row is about ("$15.49", "about $84"; Upcoming's rows), drawn like a transaction's amount (ink,
  * tabular, `MoneyText`) before the chevron. At large text ([isLargeFontScale]) it moves under the subtitle, left-aligned,
  * so the title keeps the width. [trailing] stays a muted caption (counts, values), never money.
- *
- * [stackTrailing]: a value that can be long ("Below $2,500", a balance alert level). At large text it moves to its own
- * muted caption line under the subtitle and the chevron stays beside the title's first line; at 1× it's inline.
  */
 @Composable
 fun NavigationRow(
@@ -144,12 +141,10 @@ fun NavigationRow(
     /** What TalkBack says the tap does ("Edit"), when it isn't obvious from the title. */
     onClickLabel: String? = null,
     amount: String? = null,
-    stackTrailing: Boolean = false,
 ) {
     val c = QsTheme.colors
     val large = isLargeFontScale()
     val stackAmount = amount != null && large
-    val stackValue = stackTrailing && trailing != null && large
     val tint = when {
         destructive -> c.danger
         accent -> c.accent
@@ -162,25 +157,18 @@ fun NavigationRow(
             .clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
             .semantics(mergeDescendants = true) {}
             .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-        // A stacked value: the chevron stays beside the title's first line while the lines grow under it.
-        verticalAlignment = if (stackValue) Alignment.Top else Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (icon != null) Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = if (accent && !destructive) QsTheme.type.bodyStrong else QsTheme.type.bodyMedium, color = tint)
             if (subtitle != null) Text(subtitle, style = QsTheme.type.caption, color = c.muted)
-            if (stackValue) Text(trailing!!, style = QsTheme.type.caption, color = c.muted, modifier = Modifier.padding(top = 2.dp))
             if (stackAmount) MoneyText(amount!!, Modifier.padding(top = 2.dp))
         }
-        if (trailing != null && !stackValue) Text(trailing, style = QsTheme.type.caption, color = c.muted)
+        if (trailing != null) Text(trailing, style = QsTheme.type.caption, color = c.muted)
         if (amount != null && !stackAmount) MoneyText(amount)
-        if (showChevron) {
-            Icon(
-                trailingIcon, contentDescription = null, tint = c.muted,
-                modifier = (if (stackValue) Modifier.padding(top = 4.dp) else Modifier).size(18.dp),
-            )
-        }
+        if (showChevron) Icon(trailingIcon, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
     }
 }
 

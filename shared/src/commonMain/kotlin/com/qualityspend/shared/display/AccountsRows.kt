@@ -169,12 +169,22 @@ fun shownDeviceGroups(expanded: Set<DevicePlatform>, devices: DeviceListDisplay?
     return devices.entries.filterIsInstance<DeviceEntry.Group>().map { it.platform }.filterTo(mutableSetOf()) { it in expanded }
 }
 
-/** What's typed in the account settings sheet, and the 529 projection's screen-local bits. */
+/**
+ * What's typed in the account settings sheet, and the 529 projection's screen-local bits. Every field saves on keyboard
+ * Done, blur and the sheet closing (balance-alerts custom-amounts.md §3.3; [AccountSettingsFields]): no Save button.
+ */
 data class AccountSettingsForm(
     val accountId: String,
+    /** The credit limit field's text (the saved limit when the sheet opens; "" for none). */
     val limitText: String,
+    /** Its error: text that doesn't parse, or a failed save's `AppError.message` (until edited). */
     val limitError: String? = null,
-    val savingLimit: Boolean = false,
+    /** The balance alert amount as typed; null = showing the saved amount. */
+    val alertText: String? = null,
+    /** Its error: shared `BalanceAlertInput` on Done / blur, or a failed save's `AppError.message` (until edited). */
+    val alertError: String? = null,
+    /** The amount the alert held when it was turned off in this sheet: turning it back on pre-fills it (§3.3). */
+    val rememberedAlertCents: Long? = null,
     /** A family member's view of a 529 account: the projection only, nothing to change. */
     val readOnly: Boolean = false,
     /** "Added each month" as typed; null = showing the saved amount. */
@@ -225,10 +235,7 @@ data class AccountSettingsModel(
      * `BalanceAlertDisplay.offNote`.
      */
     val balanceAlert: BalanceAlertSheetItem? = null,
-) {
-    /** Save is offered only when the field differs from what's saved. */
-    val limitChanged: Boolean get() = form.limitText.trim() != savedLimit.orEmpty()
-}
+)
 
 fun accountSettingsModel(
     form: AccountSettingsForm,
@@ -264,8 +271,14 @@ fun accountSettingsModel(
             .let { h -> h.value?.let { Hideable(it, h.hidden, h.peekable) } },
         readOnly = !editable,
         plan529 = plan,
-        balanceAlert = if (editable) BalanceAlertDisplay.sheetItem(account) else null,
+        balanceAlert = if (editable) BalanceAlertDisplay.sheetItem(account)?.withTyped(form) else null,
     )
+}
+
+/** The field shows what's typed ([AccountSettingsForm.alertText]) and its error, while the alert is on. */
+private fun BalanceAlertSheetItem.withTyped(form: AccountSettingsForm): BalanceAlertSheetItem {
+    if (this !is BalanceAlertSheetItem.Control || !on) return this
+    return copy(fieldText = form.alertText ?: fieldText, fieldError = form.alertError)
 }
 
 /**

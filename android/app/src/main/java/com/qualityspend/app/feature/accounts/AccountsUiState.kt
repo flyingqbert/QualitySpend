@@ -121,7 +121,7 @@ data class AccountsUiState(
     val manageAccountsOpen: Boolean = false,
     /** The Delete account confirmation sheet; null = closed. */
     val deleteAccount: DeleteAccountForm? = null,
-    /** Screen-local: which account's settings sheet is open and the limit being typed. */
+    /** Screen-local: which account's settings sheet is open and the limit and alert amount being typed. */
     val accountSettingsForm: AccountSettingsForm? = null,
     /** The open account settings sheet, built from [accountSettingsForm] and the account. */
     val accountSettings: AccountSettingsModel? = null,
@@ -211,8 +211,15 @@ sealed interface AccountsAction {
     data object CloseCountsToward : AccountsAction
     /** A person ([personId]) or "Not counted" (null): saves and goes back to the account settings sheet. */
     data class PickCountsToward(val personId: String?) : AccountsAction
-    /** The sheet's Near-limit / Low balance alert switch (owner only): on saves the default amount, off clears it. */
+    /**
+     * The sheet's Near-limit / Low balance alert switch (owner only): on saves the pre-fill (the amount it held before it
+     * was turned off in this sheet, else the default), off clears it.
+     */
     data class SetBalanceAlert(val on: Boolean) : AccountsAction
+    /** The alert's amount field, as typed (clears its error). */
+    data class EditAlertAmount(val text: String) : AccountsAction
+    /** Keyboard Done or blur on the amount: saves when it parses and differs from what's saved, else shows its error. */
+    data object SaveAlertAmount : AccountsAction
     /** The alert's "off for you" note: Turn on this person's own switch (the Route also asks for the OS permission once). */
     data class TurnOnBalanceAlerts(val switch: NotificationSwitch) : AccountsAction
     /** The row from [AccountsUiState.revealAccountId] was scrolled to. */
@@ -228,7 +235,9 @@ sealed interface AccountsAction {
     data class SetAccountInOverview(val accountId: String, val inOverview: Boolean) : AccountsAction
     data class SetPendingReversed(val accountId: String, val reversed: Boolean) : AccountsAction
     data class EditCreditLimit(val text: String) : AccountsAction
+    /** Keyboard Done or blur on the credit limit: saves when it parses and differs (cleared = Remove limit). */
     data object SaveCreditLimit : AccountsAction
+    /** Remove limit: back to what the bank reports. */
     data object ClearCreditLimit : AccountsAction
     // ---- 529 projection (owner only, except the table) ----
     /** "Draws start" row, "Pick when draws start" or "Pick a new start": the month grid replaces the sheet. */

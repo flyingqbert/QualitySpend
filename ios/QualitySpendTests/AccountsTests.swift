@@ -82,11 +82,10 @@ final class AccountsTests: XCTestCase {
         m.openSettings(visa)
         m.editLimit("7500")
         m.saveLimit()
-        try await waitUntil { m.state.settings?.savedLimit != nil && m.state.settings?.form.savingLimit == false }
-        XCTAssertEqual(m.state.settings?.form.limitText, "7500.00")
-        XCTAssertFalse(m.state.settings?.limitChanged ?? true)
+        try await waitUntil { m.state.settings?.savedLimit != nil && m.state.settings?.form.limitText == "7500.00" }
+        XCTAssertEqual(m.state.settings?.savedLimit, "7500.00")
         m.saveLimit(clear: true)
-        try await waitUntil { m.state.settings?.savedLimit == nil && m.state.settings?.form.savingLimit == false }
+        try await waitUntil { m.state.settings?.savedLimit == nil && m.state.settings?.form.limitText == "" }
         XCTAssertEqual(m.state.settings?.form.limitText, "")
     }
 
