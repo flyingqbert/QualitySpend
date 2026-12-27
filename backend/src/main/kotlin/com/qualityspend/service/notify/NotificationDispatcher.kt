@@ -6,7 +6,11 @@ import com.qualityspend.db.instantOrNull
 import com.qualityspend.db.uuid
 import com.qualityspend.service.ItemStatus
 import com.qualityspend.service.NotificationPeriods
+import com.qualityspend.db.longOrNull
 import com.qualityspend.service.NotificationService.Companion.EVENT_BUDGET_WARN
+import com.qualityspend.service.NotificationService.Companion.EVENT_CREDIT_LIMIT
+import com.qualityspend.service.balanceAlertEligible
+import com.qualityspend.shared.model.BalanceAlertMath
 import com.qualityspend.service.NotificationService.Companion.EVENT_OVER_BUDGET
 import com.qualityspend.service.UpcomingPlanner
 import com.qualityspend.service.UpcomingService
@@ -88,6 +92,7 @@ class NotificationDispatcher(
         val itemId: String? = null,
         val seriesId: String? = null,
         val transactionId: String? = null,
+        val accountId: String? = null,
         val highPriority: Boolean = true,
         val ttl: Duration,
         val digestBuiltAt: Instant? = null,
@@ -141,7 +146,7 @@ class NotificationDispatcher(
         title = b.text.title, body = b.text.body, publicTitle = b.text.publicTitle, publicBody = b.text.publicBody,
         lines = b.text.lines, action = b.text.action, actionKind = b.actionKind,
         categoryId = b.categoryId, categoryIds = b.categoryIds, categoryName = b.categoryName, month = b.month,
-        itemId = b.itemId, seriesId = b.seriesId, transactionId = b.transactionId, sentAt = sentAt.toEpochMilli(),
+        itemId = b.itemId, seriesId = b.seriesId, transactionId = b.transactionId, accountId = b.accountId, sentAt = sentAt.toEpochMilli(),
     )
 
     private suspend fun finish(claim: Claim, built: Built, outcomes: List<Pair<PushDevice, SendOutcome>>, attempts: Int) {
@@ -201,6 +206,7 @@ class NotificationDispatcher(
         EventFamily.Reauth -> reauth(p, rows.single())
         EventFamily.Upcoming -> upcoming(p, rows)
         EventFamily.Digest -> digest(p, rows.single())
+        EventFamily.CreditLimit, EventFamily.LowBalance -> balance(p, rows.single())
     }
 
     private suspend fun budget(p: Person, rows: List<Row>): Built? {
@@ -282,6 +288,65 @@ class NotificationDispatcher(
         )
     }
 
+    /**
+     * E5 / E6 re-check (balance-alerts plan §2.4): dropped when the account is gone, another family's, hidden, missing,
+     * on a broken bank or not USD, its level is Off, the person turned the event off, or its episode ended or restarted
+     * (`since` ≠ the row's period). The text is rebuilt from the current level; E5 says "at its limit" when it's at or
+     * past 100% now. Balances are read only to decide that; none goes in the notification.
+     */
+    private suspend fun balance(p: Person, r: Row): Built? = db.tx {
+        val accountId = runCatching { UUID.fromString(r.refId) }.getOrNull() ?: return@tx null
+        val credit = r.event == EVENT_CREDIT_LIMIT
+        if (!(if (credit) p.creditLimit else p.lowBalance)) return@tx null
+        data class Acc(
+            val owner: UUID, val name: String, val institution: String?, val inputs: BalanceAlertMath.Inputs,
+            val mask: String?, val since: Instant?, val eligible: Boolean,
+        )
+        val a = one(
+            """SELECT a.user_id, a.name, a.mask, a.type, a.subtype, a.balance_current, a.balance_available, a.credit_limit,
+                      a.credit_limit_manual, a.credit_alert_percent, a.low_balance_cents, a.credit_alert_since, a.low_balance_since,
+                      i.institution_name, ${balanceAlertEligible("a", "i")} AS alert_eligible
+               FROM accounts a JOIN plaid_items i ON i.id = a.item_id WHERE a.id = ?""",
+            accountId,
+        ) {
+            Acc(
+                owner = it.uuid("user_id"),
+                name = it.getString("name"),
+                institution = it.getString("institution_name"),
+                inputs = BalanceAlertMath.Inputs(
+                    type = it.getString("type"), subtype = it.getString("subtype"),
+                    currentCents = it.longOrNull("balance_current"), availableCents = it.longOrNull("balance_available"),
+                    plaidLimitCents = it.longOrNull("credit_limit"), manualLimitCents = it.longOrNull("credit_limit_manual"),
+                    creditAlertPercent = it.longOrNull("credit_alert_percent")?.toInt(), lowBalanceCents = it.longOrNull("low_balance_cents"),
+                ),
+                mask = it.getString("mask"),
+                since = it.instantOrNull(if (credit) "credit_alert_since" else "low_balance_since"),
+                eligible = it.getBoolean("alert_eligible"),
+            )
+        } ?: return@tx null
+        val i = a.inputs
+        val level = if (credit) i.creditAlertPercent?.toLong() else i.lowBalanceCents
+        val ok = a.owner == p.ownerId && a.eligible && level != null && a.since != null && NotificationPeriods.episode(a.since) == r.period
+        if (!ok) return@tx null
+        val name = NotificationCopy.accountName(a.institution, i.type, i.subtype, a.mask, a.name)
+        val text = if (credit) {
+            val limit = i.effectiveLimitCents
+            val used = BalanceAlertMath.creditUsedCents(i.currentCents, i.availableCents, i.plaidLimitCents, i.manualLimitCents)
+            val atLimit = limit != null && limit > 0 && used != null && BalanceAlertMath.creditAtLimit(used, limit)
+            NotificationCopy.nearLimit(name, i.creditAlertPercent!!, atLimit)
+        } else {
+            NotificationCopy.lowBalance(name, i.lowBalanceCents!!, p.isOwner)
+        }
+        Built(
+            keep = listOf(r),
+            type = if (credit) PushType.CreditLimit else PushType.LowBalance,
+            channel = if (credit) CHANNEL_CREDIT_LIMIT else CHANNEL_LOW_BALANCE,
+            text = text,
+            accountId = accountId.toString(),
+            ttl = 24.hours,
+        )
+    }
+
     private suspend fun upcoming(p: Person, rows: List<Row>): Built? {
         val now = clock.instant()
         val today = p.today(now)
@@ -343,5 +408,7 @@ class NotificationDispatcher(
 
     companion object {
         private const val CHANNEL_BUDGET = "over_budget"
+        private const val CHANNEL_CREDIT_LIMIT = "credit_limit"
+        private const val CHANNEL_LOW_BALANCE = "low_balance"
     }
 }

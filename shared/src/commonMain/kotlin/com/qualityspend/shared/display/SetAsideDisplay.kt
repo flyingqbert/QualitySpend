@@ -1,6 +1,7 @@
 package com.qualityspend.shared.display
 
 import com.qualityspend.shared.model.Account
+import com.qualityspend.shared.model.BalanceAlertMath
 import com.qualityspend.shared.model.BreakdownAmount
 import com.qualityspend.shared.model.BreakdownRole
 import com.qualityspend.shared.model.Money
@@ -15,7 +16,7 @@ import com.qualityspend.shared.model.sum
 val Account.spendable: Money? get() = serverFreeToSpend?.spendable ?: localSpendable
 
 /** [spendable] worked out here (what the server sends as `spendableCents`). */
-internal val Account.localSpendable: Money? get() = if (type == "depository") available ?: balance else null
+internal val Account.localSpendable: Money? get() = BalanceAlertMath.spendableCents(type, balance?.cents, available?.cents)?.let(::Money)
 
 /** The goals whose money sits in this account (active and reached; paused ones too: the money is still set aside). */
 fun Account.goalsIn(goals: List<SavingsGoal>): List<SavingsGoal> = goals.filter { it.accountId == id && it.status.holdsMoney }

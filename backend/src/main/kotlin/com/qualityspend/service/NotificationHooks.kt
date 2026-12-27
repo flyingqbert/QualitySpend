@@ -33,6 +33,12 @@ interface NotificationHooks {
     /** A PATCH turned events on or the warning on / lower: that event's baseline, so the change itself sends nothing. */
     suspend fun settingsEnabled(personId: UUID, events: Set<String>) {}
 
+    /**
+     * Balance alert episodes that started ([BalanceAlertEpisodes.recompute], after its transaction committed: a sync or
+     * an account PATCH): the E5 / E6 evaluator writes one log row per recipient, `silent` for [AlertEpisode.silent].
+     */
+    suspend fun balanceAlertsStarted(started: List<AlertEpisode>) {}
+
     object None : NotificationHooks
 
     /** Calls each of [all] in turn; one failing doesn't stop the rest. */
@@ -49,6 +55,7 @@ interface NotificationHooks {
             each { spendingChanged(ownerId, touched, actor, historyReady) }
         override suspend fun joinedFamily(personId: UUID) = each { joinedFamily(personId) }
         override suspend fun settingsEnabled(personId: UUID, events: Set<String>) = each { settingsEnabled(personId, events) }
+        override suspend fun balanceAlertsStarted(started: List<AlertEpisode>) = each { balanceAlertsStarted(started) }
     }
 }
 
@@ -75,6 +82,12 @@ internal fun Tx.spendingKeysByPlaid(userId: UUID, plaidIds: Collection<String>):
 
 /** The `notification_log.period` of each event, written the same way by Kotlin and by SQL (V29's backfill). */
 object NotificationPeriods {
-    /** E2: the episode's start, whole seconds, as `Instant.toString()` prints it ("2026-12-16T09:30:00Z"). */
-    fun reauth(reauthSince: Instant): String = reauthSince.truncatedTo(ChronoUnit.SECONDS).toString()
+    /**
+     * An episode's start (E2 `reauth_since`, E5 `credit_alert_since`, E6 `low_balance_since`), whole seconds, as
+     * `Instant.toString()` prints it ("2026-12-16T09:30:00Z").
+     */
+    fun episode(since: Instant): String = since.truncatedTo(ChronoUnit.SECONDS).toString()
+
+    /** E2: [episode] of `reauth_since`. */
+    fun reauth(reauthSince: Instant): String = episode(reauthSince)
 }

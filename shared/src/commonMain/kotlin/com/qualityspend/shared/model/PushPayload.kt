@@ -10,6 +10,10 @@ enum class PushType(val wire: String, val iosCategory: String, val threadId: Str
     BudgetWarn("budget_warn", "OVER_BUDGET", "over-budget"),
     OverBudgetMany("over_budget_many", "OVER_BUDGET_MANY", "over-budget"),
     Reauth("reauth", "REAUTH", "bank"),
+    /** E5: one account per notification ([PushPayload.accountId]). */
+    CreditLimit("credit_limit", "CREDIT_LIMIT", "credit-limit"),
+    /** E6: one account per notification ([PushPayload.accountId]). */
+    LowBalance("low_balance", "LOW_BALANCE", "low-balance"),
     Upcoming("upcoming", "UPCOMING", "upcoming"),
     UpcomingMany("upcoming_many", "UPCOMING", "upcoming"),
     ReviewDigest("review_digest", "REVIEW", "review", passive = true);
@@ -52,6 +56,8 @@ data class PushPayload(
     val itemId: String? = null,
     val seriesId: String? = null,
     val transactionId: String? = null,
+    /** E5 / E6: the account the alert is about (routing only: never a balance). */
+    val accountId: String? = null,
     /** Epoch milliseconds of the send (Android `setWhen`). */
     val sentAt: Long,
 ) {
@@ -76,6 +82,7 @@ data class PushPayload(
         itemId?.let { put(ITEM_ID, it) }
         seriesId?.let { put(SERIES_ID, it) }
         transactionId?.let { put(TRANSACTION_ID, it) }
+        accountId?.let { put(ACCOUNT_ID, it) }
         put(SENT_AT, sentAt.toString())
     }
 
@@ -106,12 +113,13 @@ data class PushPayload(
         const val ITEM_ID = "itemId"
         const val SERIES_ID = "seriesId"
         const val TRANSACTION_ID = "transactionId"
+        const val ACCOUNT_ID = "accountId"
         const val SENT_AT = "sentAt"
 
         /** Every key a payload may carry (events.md §7): anything else is a bug, and the server's test fails on it. */
         val KEYS: Set<String> = setOf(
             V, TYPE, NID, TO, CHANNEL, TITLE, BODY, LINES, PUBLIC_TITLE, PUBLIC_BODY, ACTION, ACTION_KIND,
-            CATEGORY_ID, CATEGORY_IDS, CATEGORY_NAME, MONTH, ITEM_ID, SERIES_ID, TRANSACTION_ID, SENT_AT,
+            CATEGORY_ID, CATEGORY_IDS, CATEGORY_NAME, MONTH, ITEM_ID, SERIES_ID, TRANSACTION_ID, ACCOUNT_ID, SENT_AT,
         )
 
         /**
@@ -119,7 +127,7 @@ data class PushPayload(
          * every key in [KEYS] and parses with [parse]; iOS gets only these and parses with [parseRouting].
          */
         val ROUTING_KEYS: Set<String> = setOf(
-            V, TYPE, NID, TO, CATEGORY_ID, CATEGORY_IDS, CATEGORY_NAME, MONTH, ITEM_ID, SERIES_ID, TRANSACTION_ID,
+            V, TYPE, NID, TO, CATEGORY_ID, CATEGORY_IDS, CATEGORY_NAME, MONTH, ITEM_ID, SERIES_ID, TRANSACTION_ID, ACCOUNT_ID,
         )
 
         /** The routing part of a push (an iOS `userInfo`), or null for an unknown version or type, or no `nid` / `to`. */
@@ -136,11 +144,12 @@ data class PushPayload(
                 itemId = map[ITEM_ID],
                 seriesId = map[SERIES_ID],
                 transactionId = map[TRANSACTION_ID],
+                accountId = map[ACCOUNT_ID],
             )
         }
 
         /** The Android channel ids (events.md §4.4). */
-        val CHANNELS: Set<String> = setOf("over_budget", "bank_stopped", "bank_soon", "upcoming", "review")
+        val CHANNELS: Set<String> = setOf("over_budget", "bank_stopped", "bank_soon", "credit_limit", "low_balance", "upcoming", "review")
 
         /** FCM's data payload limit is 4 KB; ours stays under this (pinned by a test). */
         const val MAX_BYTES = 2048
@@ -171,6 +180,7 @@ data class PushPayload(
                 itemId = map[ITEM_ID],
                 seriesId = map[SERIES_ID],
                 transactionId = map[TRANSACTION_ID],
+                accountId = map[ACCOUNT_ID],
                 sentAt = map[SENT_AT]?.toLongOrNull() ?: return null,
             )
         }
@@ -192,4 +202,5 @@ data class PushRoute(
     val itemId: String? = null,
     val seriesId: String? = null,
     val transactionId: String? = null,
+    val accountId: String? = null,
 )

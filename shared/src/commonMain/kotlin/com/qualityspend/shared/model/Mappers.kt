@@ -74,6 +74,8 @@ internal fun AccountDto.toDomain() = Account(
     pendingReversed = pendingReversed,
     setAside = Money(setAsideCents),
     plan529 = plan529?.toDomain(),
+    creditAlertPercent = creditAlertPercent,
+    lowBalanceCents = lowBalanceCents,
 ).let { a -> a.copy(freeToSpendFigures = freeToSpendFigures(a)) }
 
 /** Null when the month isn't "YYYY-MM" (the server never sends one; nothing to project from). */

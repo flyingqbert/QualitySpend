@@ -10,6 +10,8 @@ enum class NotificationChannelId(val id: String) {
     BankSoon("bank_soon"),
     Upcoming("upcoming"),
     Review("review"),
+    CreditLimit("credit_limit"),
+    LowBalance("low_balance"),
     ;
 
     companion object {

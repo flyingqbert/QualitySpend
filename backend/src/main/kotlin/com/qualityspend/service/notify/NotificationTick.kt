@@ -55,7 +55,7 @@ class NotificationTick(
         }
     }
 
-    /** 1. Deferred rows due now, one batch per person and family (E2 and E4: per row). */
+    /** 1. Deferred rows due now, one batch per person and family (E2, E4, E5, E6: per row). */
     private suspend fun release(open: () -> Boolean): Int {
         val now = clock.instant()
         val due = db.tx {
@@ -66,7 +66,7 @@ class NotificationTick(
         }
         val groups = due.groupBy { k ->
             val family = EventFamily.of(k.event)
-            Triple(k.personId, family, if (family == EventFamily.Reauth || family == EventFamily.Digest) k else null)
+            Triple(k.personId, family, if (family.perRow) k else null)
         }
         var n = 0
         for ((group, keys) in groups) {

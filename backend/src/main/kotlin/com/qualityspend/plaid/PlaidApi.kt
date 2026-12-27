@@ -118,6 +118,10 @@ data class PlaidBalances(
     val limit: Double? = null,
     /** When the institution last updated the balance (ISO-8601), for some institutions only; null otherwise. */
     @SerialName("last_updated_datetime") val lastUpdatedDatetime: String? = null,
+    /** ISO-4217 ("USD"); null when Plaid sends an unofficial code instead (or none). Balance alerts are USD only. */
+    @SerialName("iso_currency_code") val isoCurrencyCode: String? = null,
+    /** Plaid's code for a currency without an ISO one (crypto); stored in place of [isoCurrencyCode] so it never counts as USD. */
+    @SerialName("unofficial_currency_code") val unofficialCurrencyCode: String? = null,
 )
 
 @Serializable

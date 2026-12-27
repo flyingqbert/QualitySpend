@@ -102,6 +102,8 @@ object NotificationSettingsDisplay {
     fun title(switch: NotificationSwitch): String = when (switch) {
         NotificationSwitch.OverBudget -> "Over budget"
         NotificationSwitch.Reauth -> "Bank needs re-auth"
+        NotificationSwitch.CreditLimit -> "Near credit limit"
+        NotificationSwitch.LowBalance -> "Low balance"
         NotificationSwitch.Upcoming -> "Upcoming charges"
         NotificationSwitch.ReviewDigest -> "Purchases to review"
         NotificationSwitch.QuietHours -> "Quiet hours"
@@ -110,6 +112,8 @@ object NotificationSettingsDisplay {
     fun description(switch: NotificationSwitch): String = when (switch) {
         NotificationSwitch.OverBudget -> "When a category goes over its budget this month."
         NotificationSwitch.Reauth -> "When a bank stops syncing until you sign in again."
+        NotificationSwitch.CreditLimit -> "When a card passes the alert level in its settings."
+        NotificationSwitch.LowBalance -> "When checking or savings drops below its alert level."
         NotificationSwitch.Upcoming -> "A reminder before a recurring charge is due."
         NotificationSwitch.ReviewDigest -> "A daily note when new purchases are waiting."
         NotificationSwitch.QuietHours -> "Alerts wait until quiet hours end."
@@ -119,6 +123,8 @@ object NotificationSettingsDisplay {
     fun spokenName(switch: NotificationSwitch): String = when (switch) {
         NotificationSwitch.OverBudget -> "Over budget alerts"
         NotificationSwitch.Reauth -> "Bank needs re-auth alerts"
+        NotificationSwitch.CreditLimit -> "Near credit limit alerts"
+        NotificationSwitch.LowBalance -> "Low balance alerts"
         NotificationSwitch.Upcoming -> "Upcoming charge reminders"
         NotificationSwitch.ReviewDigest -> "Daily review reminder"
         NotificationSwitch.QuietHours -> "Quiet hours"

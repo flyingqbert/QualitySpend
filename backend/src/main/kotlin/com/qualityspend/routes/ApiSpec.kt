@@ -181,7 +181,8 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
     ),
     Endpoint(
         "PATCH", "/v1/notifications/settings",
-        "Change scalar settings (send only what changes; `clearWarnPercent` turns the warning off). A member sending `reauthEnabled` gets 403 `owner_only`",
+        "Change scalar settings (send only what changes; `clearWarnPercent` turns the warning off; `creditLimitEnabled` and " +
+            "`lowBalanceEnabled` are everyone's). A member sending `reauthEnabled` gets 403 `owner_only`",
         request = serializer<NotificationSettingsUpdate>(), response = serializer<NotificationSettingsDto>(), ownerOnly = true,
     ),
     Endpoint("PUT", "/v1/notifications/off-categories/{categoryId}", "Never send budget alerts for this category (idempotent; archived is fine)"),
@@ -247,7 +248,13 @@ val API_ENDPOINTS: List<Endpoint> = listOf(
         request = serializer<ExchangeRequest>(), response = serializer<ConnectionDto>(), status = 201,
         conflicts = listOf("already_linked"), plaid = true, ownerOnly = true,
     ),
-    Endpoint("PATCH", "/v1/accounts/{id}", "Show / count in Overview / pending reversed / typed-in credit limit / 529 plan", request = serializer<AccountUpdate>(), response = serializer<AccountDto>(), ownerOnly = true),
+    Endpoint(
+        "PATCH", "/v1/accounts/{id}",
+        "Show / count in Overview / pending reversed / typed-in credit limit / 529 plan / balance alert levels " +
+            "(`creditAlertPercent` or `clearCreditAlert`, `lowBalanceCents` or `clearLowBalance`; a value and its clear is 400 " +
+            "`bad_request`, out of range 400 `invalid`, the wrong kind of account 400 `not_credit` / `not_depository`, each with `field`)",
+        request = serializer<AccountUpdate>(), response = serializer<AccountDto>(), ownerOnly = true,
+    ),
     Endpoint("POST", "/v1/connections/{id}/sync", "Sync now", response = serializer<SyncResultDto>(), conflicts = listOf("needs_reauth"), plaid = true),
     Endpoint("POST", "/v1/connections/{id}/reauth-complete", "Call after Plaid Link update mode succeeds", response = serializer<ConnectionDto>(), ownerOnly = true),
     Endpoint("DELETE", "/v1/connections/{id}", "Unlink a bank and delete its data", ownerOnly = true),

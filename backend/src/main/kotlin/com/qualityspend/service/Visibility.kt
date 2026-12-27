@@ -104,3 +104,14 @@ internal val RETIREMENT_ACCOUNTS: String = "(SELECT ra.* FROM accounts ra WHERE 
  * as a column (`${accountShown("a")} AS shown`), since a hidden link still counts at its last balance.
  */
 internal fun accountShown(alias: String): String = "$alias.shown"
+
+/**
+ * Balance alerts (design/balance-alerts/plan.md §2.1) look only at accounts that are shown, still listed by Plaid, on a
+ * connected bank, and in USD (a null currency counts as USD): a condition on an `accounts` row aliased [account]
+ * joined to its `plaid_items` row aliased [item]. "Count in Overview" doesn't matter (a card left out of budget totals
+ * can still max out). The episode writer reads it as a column (`… AS alert_eligible`), so a hidden account keeps its
+ * episode as it is; the send-time re-check drops a row whose account fails it.
+ */
+internal fun balanceAlertEligible(account: String, item: String): String =
+    "(${accountShown(account)} AND $account.missing_since IS NULL AND $item.status = '${ItemStatus.Connected.db}' " +
+        "AND ($account.iso_currency_code IS NULL OR upper($account.iso_currency_code) = 'USD'))"

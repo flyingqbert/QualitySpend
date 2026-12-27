@@ -86,7 +86,9 @@
             "spendableCents": null,
             "freeToSpendCents": null,
             "breakdown": null,
-            "plan529": null
+            "plan529": null,
+            "creditAlertPercent": null,
+            "lowBalanceCents": null
           }
         ],
         "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -155,7 +157,9 @@
                 "goalId": "goal-trip"
               }
             ],
-            "plan529": null
+            "plan529": null,
+            "creditAlertPercent": null,
+            "lowBalanceCents": null
           }
         ],
         "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
@@ -199,7 +203,9 @@
             "spendableCents": null,
             "freeToSpendCents": null,
             "breakdown": null,
-            "plan529": null
+            "plan529": null,
+            "creditAlertPercent": null,
+            "lowBalanceCents": null
           }
         ],
         "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -243,7 +249,9 @@
             "spendableCents": null,
             "freeToSpendCents": null,
             "breakdown": null,
-            "plan529": null
+            "plan529": null,
+            "creditAlertPercent": null,
+            "lowBalanceCents": null
           }
         ],
         "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -287,7 +295,9 @@
             "spendableCents": null,
             "freeToSpendCents": null,
             "breakdown": null,
-            "plan529": null
+            "plan529": null,
+            "creditAlertPercent": null,
+            "lowBalanceCents": null
           },
           {
             "id": "acc-two",
@@ -307,7 +317,9 @@
             "spendableCents": 325019,
             "freeToSpendCents": 325019,
             "breakdown": null,
-            "plan529": null
+            "plan529": null,
+            "creditAlertPercent": null,
+            "lowBalanceCents": null
           }
         ],
         "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -351,7 +363,9 @@
             "spendableCents": null,
             "freeToSpendCents": null,
             "breakdown": null,
-            "plan529": null
+            "plan529": null,
+            "creditAlertPercent": null,
+            "lowBalanceCents": null
           },
           {
             "id": "acc-two",
@@ -371,7 +385,9 @@
             "spendableCents": 325019,
             "freeToSpendCents": 325019,
             "breakdown": null,
-            "plan529": null
+            "plan529": null,
+            "creditAlertPercent": null,
+            "lowBalanceCents": null
           }
         ],
         "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -415,7 +431,9 @@
             "spendableCents": null,
             "freeToSpendCents": null,
             "breakdown": null,
-            "plan529": null
+            "plan529": null,
+            "creditAlertPercent": null,
+            "lowBalanceCents": null
           }
         ],
         "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -482,7 +500,9 @@
             "spendableCents": null,
             "freeToSpendCents": null,
             "breakdown": null,
-            "plan529": null
+            "plan529": null,
+            "creditAlertPercent": null,
+            "lowBalanceCents": null
           }
         ],
         "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -687,7 +707,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -744,7 +766,9 @@
                     "goalId": "goal-trip"
                   }
                 ],
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
@@ -793,7 +817,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -850,7 +876,9 @@
                     "goalId": "goal-trip"
                   }
                 ],
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
@@ -887,7 +915,9 @@
                   "monthlyContributionCents": 25000,
                   "drawStartMonth": "2031-08",
                   "drawYears": 4
-                }
+                },
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               },
               {
                 "id": "acc-529-7710",
@@ -907,7 +937,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": null,
@@ -956,7 +988,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -1013,7 +1047,9 @@
                     "goalId": "goal-trip"
                   }
                 ],
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
@@ -1050,7 +1086,9 @@
                   "monthlyContributionCents": 25000,
                   "drawStartMonth": "2031-08",
                   "drawYears": 4
-                }
+                },
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               },
               {
                 "id": "acc-529-7710",
@@ -1070,7 +1108,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": null,
@@ -1119,7 +1159,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -1176,7 +1218,9 @@
                     "goalId": "goal-trip"
                   }
                 ],
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
@@ -1225,7 +1269,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -1282,7 +1328,9 @@
                     "goalId": "goal-trip"
                   }
                 ],
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
@@ -1319,7 +1367,9 @@
                   "monthlyContributionCents": 25000,
                   "drawStartMonth": "2031-08",
                   "drawYears": 4
-                }
+                },
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               },
               {
                 "id": "acc-529-7710",
@@ -1339,7 +1389,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": null,
@@ -1388,7 +1440,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -1445,7 +1499,9 @@
                     "goalId": "goal-trip"
                   }
                 ],
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
@@ -1482,7 +1538,9 @@
                   "monthlyContributionCents": 25000,
                   "drawStartMonth": "2031-08",
                   "drawYears": 4
-                }
+                },
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               },
               {
                 "id": "acc-529-7710",
@@ -1502,7 +1560,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": null,
@@ -1551,7 +1611,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -1608,7 +1670,9 @@
                     "goalId": "goal-trip"
                   }
                 ],
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
@@ -1645,7 +1709,9 @@
                   "monthlyContributionCents": 25000,
                   "drawStartMonth": "2031-08",
                   "drawYears": 4
-                }
+                },
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               },
               {
                 "id": "acc-529-7710",
@@ -1665,7 +1731,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": null,
@@ -1720,7 +1788,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -1777,7 +1847,9 @@
                     "goalId": "goal-trip"
                   }
                 ],
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
@@ -1814,7 +1886,9 @@
                   "monthlyContributionCents": 25000,
                   "drawStartMonth": "2031-08",
                   "drawYears": 4
-                }
+                },
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               },
               {
                 "id": "acc-529-7710",
@@ -1834,7 +1908,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": null,
@@ -1889,7 +1965,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -1946,7 +2024,9 @@
                     "goalId": "goal-trip"
                   }
                 ],
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
@@ -1983,7 +2063,9 @@
                   "monthlyContributionCents": 25000,
                   "drawStartMonth": "2031-08",
                   "drawYears": 4
-                }
+                },
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               },
               {
                 "id": "acc-529-7710",
@@ -2003,7 +2085,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": null,
@@ -2063,7 +2147,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -2120,7 +2206,9 @@
                     "goalId": "goal-trip"
                   }
                 ],
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
@@ -2157,7 +2245,9 @@
                   "monthlyContributionCents": 25000,
                   "drawStartMonth": "2031-08",
                   "drawYears": 4
-                }
+                },
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               },
               {
                 "id": "acc-529-7710",
@@ -2177,7 +2267,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": null,
@@ -2237,7 +2329,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -2294,7 +2388,9 @@
                     "goalId": "goal-trip"
                   }
                 ],
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
@@ -2331,7 +2427,9 @@
                   "monthlyContributionCents": 25000,
                   "drawStartMonth": "2031-08",
                   "drawYears": 4
-                }
+                },
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               },
               {
                 "id": "acc-529-7710",
@@ -2351,7 +2449,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": null,
@@ -2406,7 +2506,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -2463,7 +2565,9 @@
                     "goalId": "goal-trip"
                   }
                 ],
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
@@ -2500,7 +2604,9 @@
                   "monthlyContributionCents": 25000,
                   "drawStartMonth": "2031-08",
                   "drawYears": 4
-                }
+                },
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               },
               {
                 "id": "acc-529-7710",
@@ -2520,7 +2626,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": null,
@@ -2585,7 +2693,9 @@
                 "spendableCents": null,
                 "freeToSpendCents": null,
                 "breakdown": null,
-                "plan529": null
+                "plan529": null,
+                "creditAlertPercent": null,
+                "lowBalanceCents": null
               }
             ],
             "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -2619,7 +2729,9 @@
         "spendableCents": null,
         "freeToSpendCents": null,
         "breakdown": null,
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "title": "BCU Visa Signature ••4417",
       "typeLabel": "Credit card",
@@ -2667,7 +2779,9 @@
         "spendableCents": null,
         "freeToSpendCents": null,
         "breakdown": null,
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "title": "BCU Visa Signature ••4417",
       "typeLabel": "Credit card",
@@ -2715,7 +2829,9 @@
         "spendableCents": null,
         "freeToSpendCents": null,
         "breakdown": null,
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "title": "BCU Visa Signature ••4417",
       "typeLabel": "Credit card",
@@ -2763,7 +2879,9 @@
         "spendableCents": null,
         "freeToSpendCents": null,
         "breakdown": null,
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "title": "BCU Visa Signature ••4417",
       "typeLabel": "Credit card",
@@ -2811,7 +2929,9 @@
         "spendableCents": null,
         "freeToSpendCents": null,
         "breakdown": null,
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "title": "BCU Visa Signature ••4417",
       "typeLabel": "Credit card",
@@ -2859,7 +2979,9 @@
         "spendableCents": null,
         "freeToSpendCents": null,
         "breakdown": null,
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "title": "BCU Visa Signature ••4417",
       "typeLabel": "Credit card",
@@ -2907,7 +3029,9 @@
         "spendableCents": null,
         "freeToSpendCents": null,
         "breakdown": null,
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "title": "BCU Visa Signature ••4417",
       "typeLabel": "Credit card",
@@ -2980,7 +3104,9 @@
             "goalId": "goal-trip"
           }
         ],
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "title": "Checking ••0000",
       "typeLabel": "Checking",
@@ -3084,7 +3210,9 @@
         "spendableCents": 713407,
         "freeToSpendCents": 713407,
         "breakdown": null,
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "title": "Checking ••0000",
       "typeLabel": "Checking",
@@ -3132,7 +3260,9 @@
         "spendableCents": 718407,
         "freeToSpendCents": 718407,
         "breakdown": null,
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "title": "Checking ••0000",
       "typeLabel": "Checking",
@@ -3199,7 +3329,9 @@
             "goalId": "goal-big"
           }
         ],
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "title": "Checking ••0000",
       "typeLabel": "Checking",
@@ -3312,7 +3444,9 @@
             "goalId": "goal-rainy"
           }
         ],
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "title": "Savings ••1234",
       "typeLabel": "Savings",
@@ -3419,7 +3553,9 @@
             "goalId": "goal-avail"
           }
         ],
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "title": "Checking ••5555",
       "typeLabel": "Checking",
@@ -3510,7 +3646,9 @@
             "goalId": "goal-paused"
           }
         ],
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "title": "Checking ••7777",
       "typeLabel": "Checking",
@@ -3584,7 +3722,9 @@
         "spendableCents": null,
         "freeToSpendCents": null,
         "breakdown": null,
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "title": "Line of credit ••8080",
       "typeLabel": "Line of credit loan",
@@ -3632,7 +3772,9 @@
         "spendableCents": null,
         "freeToSpendCents": null,
         "breakdown": null,
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "title": "Student loan ••9090",
       "typeLabel": "Student loan",
@@ -3680,7 +3822,9 @@
         "spendableCents": null,
         "freeToSpendCents": null,
         "breakdown": null,
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "title": "Home",
       "typeLabel": "Mortgage",
@@ -3728,7 +3872,9 @@
         "spendableCents": 40000,
         "freeToSpendCents": 40000,
         "breakdown": null,
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "title": "Health savings ••3131",
       "typeLabel": "HSA",

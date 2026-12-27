@@ -12,5 +12,7 @@
   "reviewDigestTime": null,
   "quietHoursEnabled": null,
   "quietStart": "23:00",
-  "quietEnd": null
+  "quietEnd": null,
+  "creditLimitEnabled": null,
+  "lowBalanceEnabled": null
 }

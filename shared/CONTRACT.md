@@ -902,7 +902,7 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   `owner_only` rolls back, returns `OwnerOnly("Only the family owner gets bank alerts.")` and refetches. Quiet start =
   end or a time off the half hour fails locally (`Validation`). Cleared at sign-out. Per-category and per-series calls
   (`setCategoryOff`, mutes) aren't in the repository yet: v1's sheet has no such controls.
-- `model/NotificationSwitch` (`OverBudget`, `Reauth`, `Upcoming`, `ReviewDigest`, `QuietHours`: `read` / `write` /
+- `model/NotificationSwitch` (`OverBudget`, `Reauth`, `CreditLimit`, `LowBalance`, `Upcoming`, `ReviewDigest`, `QuietHours`: `read` / `write` /
   `update(on)`, Android `channels`) and `QuietEdge` (`Start`, `End`, `other`). `NotificationSettingsRules.defaults(isOwner,
   mutesMonth)` for fakes and previews.
 - `model/NotificationPermission` (settings.md §3.2): `NotificationPermission.from(PermissionInputs.Android(sdkInt,
@@ -922,6 +922,45 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   "Quiet hours start then", `selectedIndex` to scroll to); `timeLabel(time, is24Hour)`; `entryTrailing(settings,
   permission)` ("Off" when this phone can't show any: permission not granted, or every event off here or in the phone's
   settings; else null). `PickerOption.enabled` (default true) is new for the time list.
+
+### Balance alerts (design/balance-alerts/plan.md, build P1: server, wire, shared)
+
+- **E5 Near credit limit** (`credit_limit`) and **E6 Low balance** (`low_balance`): `PushType.CreditLimit` /
+  `LowBalance` (iOS categories `CREDIT_LIMIT` / `LOW_BALANCE`, `.active`, no actions), Android channels `credit_limit`
+  ("Near credit limit") and `low_balance` ("Low balance", `NotificationChannelId.CreditLimit` / `LowBalance`). The
+  payload adds one key, `accountId` (in `KEYS` and `ROUTING_KEYS`; `PushRoute.accountId`). A tap opens
+  `NotificationRoute.Accounts(accountId = …)`: Accounts scrolled to that account's row, focused, never a sheet (owner
+  and member alike); a gone or hidden account shows `BalanceAlertDisplay.ACCOUNT_GONE`.
+- **Levels are per account (the household's), set by the owner**: `AccountDto` / `Account.creditAlertPercent` (cards
+  and credit lines; new cards start at 90) and `lowBalanceCents` (checking, savings, money market, cash management;
+  Off by default); null = Off. Each person only chooses whether they hear them: `NotificationSettingsDto
+  .creditLimitEnabled` / `lowBalanceEnabled` (default true, members too; `NotificationSwitch.CreditLimit` / `LowBalance`,
+  shown after Bank needs re-auth). `PATCH /v1/accounts/{id}` errors (400, each with `field`): `bad_request` (a value
+  and its clear), `invalid` (out of range), `not_credit`, `not_depository`; all map to `AppError.Validation` with the
+  server's sentence (`BalanceAlertLevels.Errors`).
+- `model/BalanceAlertLevels`: the only home of the choice lists (`creditChoices` Off, 50, 75, 80, 90, 95;
+  `lowChoices` Off, $50 … $2,500), `creditRange` / `LOW_MIN_CENTS`..`LOW_MAX_CENTS` (the V34 CHECKs; a backend test
+  checks they agree), `CREDIT_DEFAULT`, `canHaveCreditAlert(type, effectiveLimit)`, `canHaveLowBalanceAlert(type,
+  subtype)`, re-arm margins, `Errors`.
+- `model/BalanceAlertMath`: integer-cents math the server decides episodes with and `Account.balanceDisplay` uses for
+  "… available of …" (`creditLeftCents`: manual limit wins; BCU's `available = 0` with no limit is "not reported") and
+  `spendable` (`spendableCents`: depository `available ?: current`). `creditUsedCents` = `max(0, limit − left)`; past
+  when `used × 100 ≥ level × limit` (89.99% isn't 90); re-armed under `level − 5`; low past when `spendable < level`,
+  re-armed at `level + max(level / 10, $25)`. `credit(inputs)` / `low(inputs)` → `Reading(past, rearmed)` or null
+  (can't be measured, or Off).
+- `display/BalanceAlertDisplay` (for the account sheet, P2+): `sheetItem(account)` → `BalanceAlertSheetItem.Row`
+  (title, subtitle, trailing "90%" / "Below $500" / "Off", spoken label, `CHANGE`) or `Helper` ("Add a credit limit to
+  get a near-limit alert.") or null; `nearLimitList` / `lowBalanceList(account, settings?)` → `BalanceAlertList`
+  (title, the account as subtitle, `backLabel` "Back to … ending in 4417 settings", `offNote` only once settings loaded
+  and the viewer's switch is off, `PickerOption`s with the level as id (null = Off; a non-choice level saved elsewhere
+  is an extra checked row), `selectedIndex`, two `help` lines); `SAVE_FAILED`, `TURN_ON_FAILED`, `ACCOUNT_GONE`.
+- `NotificationCopy` additions: `accountName(institution, type, subtype, mask, name)` ("BCU card ending in 4417"),
+  `nearLimit(name, percent, atLimit)`, `lowBalance(name, levelCents, isOwner)`. Inputs are a level and flags, never a
+  balance (events.md §7: alert levels may appear, balances never; lock screens show neither name nor amount).
+- Server (for reference): one writer of the episodes, `BalanceAlertEpisodes.recompute(tx, accountIds, mode)` under the
+  item's sync lock; sync starts send (an account's first look is silent), edits and baselines are always silent; the
+  log key is `(person, event, accountId, since)`; quiet hours defer; the send-time re-check drops a row whose episode
+  ended, whose level is Off, or whose account is hidden, missing, gone or not USD.
 
 ## Preferences (`shared.prefs`)
 
@@ -995,6 +1034,12 @@ interface ConnectionsRepository {
         // failure rolls back to the last confirmed plan only if nothing newer is queued or in flight; Err only then
         // (show `.message`). A refresh while a save is pending keeps the optimistic plan. Fake: FakeBackend.planSaveGate.
         // LatestWinsSaves web twin: web/src/data/latestWins.ts (`useSavePlan529`) — change both.
+    suspend fun setCreditAlert(accountId: String, percent: Int?): ApiResult<Unit>       // Near-limit level; null = Off
+    suspend fun setLowBalanceAlert(accountId: String, cents: Long?): ApiResult<Unit>   // Low balance level; null = Off
+        // Balance alerts (design/balance-alerts/plan.md §3.2): one field per PATCH (`creditAlertPercent` / `clearCreditAlert`,
+        // `lowBalanceCents` / `clearLowBalance`), optimistic, latest-wins per account and field in the same book as the 529
+        // plan (a refresh keeps a pending level); Err only for a rolled-back save: show BalanceAlertDisplay.SAVE_FAILED +
+        // `.message` (the server's BalanceAlertLevels.Errors sentence). The same value again sends nothing. No reload.
     suspend fun devResetAndResync(removeRules: Boolean, removeLabels: Boolean): ApiResult<DevResetOutcome>
         // DEBUG + LOCAL BACKEND ONLY (POST /v1/dev/reset): delete transactions (opt. rules, labels), re-sync from scratch.
         // Not optimistic: on success drops cached transactions, then reloads lists, review queue, budgets, overview

@@ -99,11 +99,14 @@ class PushNotifier(private val context: Context) {
             "over_budget" to NotificationManagerCompat.IMPORTANCE_DEFAULT,
             "bank_stopped" to NotificationManagerCompat.IMPORTANCE_HIGH,
             "bank_soon" to NotificationManagerCompat.IMPORTANCE_DEFAULT,
+            // Balance alerts (design/balance-alerts/plan.md §2.7).
+            "credit_limit" to NotificationManagerCompat.IMPORTANCE_DEFAULT,
+            "low_balance" to NotificationManagerCompat.IMPORTANCE_DEFAULT,
             "upcoming" to NotificationManagerCompat.IMPORTANCE_DEFAULT,
             "review" to NotificationManagerCompat.IMPORTANCE_LOW,
         )
 
-        /** The five channels, at app start. Idempotent (an existing channel keeps the person's choices); never deleted. */
+        /** The channels (one per `NotificationCopy.channelNames` entry), at app start. Idempotent (an existing channel keeps the person's choices); never deleted. */
         fun createChannels(context: Context) {
             val channels = NotificationCopy.channelNames.map { (id, name) ->
                 NotificationChannelCompat.Builder(id, importance.getValue(id))

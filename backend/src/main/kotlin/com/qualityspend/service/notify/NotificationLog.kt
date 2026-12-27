@@ -7,13 +7,15 @@ import java.util.UUID
 
 /**
  * Which rows go out together (delivery.md §3.3): every E1 row of a person in one run is one notification (combined if
- * 2+), every E3 row one; E2 and E4 are one row each.
+ * 2+), every E3 row one; E2, E4, E5 and E6 are one row each ([perRow]: one notification per bank or account).
  */
-enum class EventFamily(val events: List<String>) {
+enum class EventFamily(val events: List<String>, val perRow: Boolean = false) {
     Budget(listOf(NotificationService.EVENT_OVER_BUDGET, NotificationService.EVENT_BUDGET_WARN)),
-    Reauth(listOf(NotificationService.EVENT_REAUTH)),
+    Reauth(listOf(NotificationService.EVENT_REAUTH), perRow = true),
     Upcoming(listOf(NotificationService.EVENT_UPCOMING)),
-    Digest(listOf(NotificationService.EVENT_REVIEW_DIGEST));
+    Digest(listOf(NotificationService.EVENT_REVIEW_DIGEST), perRow = true),
+    CreditLimit(listOf(NotificationService.EVENT_CREDIT_LIMIT), perRow = true),
+    LowBalance(listOf(NotificationService.EVENT_LOW_BALANCE), perRow = true);
 
     companion object {
         fun of(event: String): EventFamily = entries.first { event in it.events }

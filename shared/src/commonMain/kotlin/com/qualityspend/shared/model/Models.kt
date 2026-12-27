@@ -189,6 +189,10 @@ data class Account(
     val freeToSpendFigures: FreeToSpendFigures? = null,
     /** 529 accounts: the saved projection inputs; null until set up. */
     val plan529: Plan529? = null,
+    /** Near-limit alert level (cards and credit lines), a percent of the limit; null = Off. The household's, set by the owner. */
+    val creditAlertPercent: Int? = null,
+    /** Low balance alert level (checking and savings) in cents; null = Off. */
+    val lowBalanceCents: Long? = null,
 ) {
     /** [freeToSpendFigures] while this account still has the numbers they were worked out from. */
     internal val serverFreeToSpend: FreeToSpendFigures?

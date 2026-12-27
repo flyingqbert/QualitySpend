@@ -110,6 +110,11 @@ sealed interface AppError {
             "label_in_use" -> Validation(message ?: "Another card already uses that label. Pick another label.")
             "card_removed" -> Validation(message ?: "This card was removed, so it can't be changed.")
             "undo_name_taken", "undo_label_taken", "undo_changed" -> Validation(message ?: "Can't undo. The card has changed since.")
+            // A value out of range (529 plan, balance alert levels) and an alert on the wrong kind of account: the server's
+            // sentence is shared (Plan529Math, BalanceAlertLevels.Errors), so it's fine to show.
+            "invalid" -> Validation(message ?: "Check what you entered.", field)
+            "not_credit" -> Validation(message ?: com.qualityspend.shared.model.BalanceAlertLevels.Errors.NOT_CREDIT, field)
+            "not_depository" -> Validation(message ?: com.qualityspend.shared.model.BalanceAlertLevels.Errors.NOT_DEPOSITORY, field)
             else -> when (status) {
                 401 -> Unauthorized
                 404 -> NotFound()

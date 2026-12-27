@@ -8,7 +8,7 @@ import com.qualityspend.shared.core.AppError
  * - [CategoryMonth]: one category's purchases for [month] ("YYYY-MM"), over Budgets › Spending (E1, a failed mute).
  * - [Budgets]: Budgets › Spending on [month] (E1 combined).
  * - [Accounts]: Accounts with the re-auth row pinned; [fixConnectionId] (the Fix connection action only) also launches
- *   the bank's update flow once.
+ *   the bank's update flow once; [accountId] (E5 / E6) scrolls that account's row into view and focuses it (no sheet).
  * - [Upcoming]: Upcoming over Overview, with [seriesId]'s sheet open when set (E3 one series).
  * - [Review]: Transactions on Needs review, with [transactionId] open in review mode when set (E4).
  *
@@ -17,7 +17,7 @@ import com.qualityspend.shared.core.AppError
 sealed interface NotificationRoute {
     data class CategoryMonth(val categoryId: String, val month: String) : NotificationRoute
     data class Budgets(val month: String? = null) : NotificationRoute
-    data class Accounts(val fixConnectionId: String? = null) : NotificationRoute
+    data class Accounts(val fixConnectionId: String? = null, val accountId: String? = null) : NotificationRoute
     data class Upcoming(val seriesId: String? = null) : NotificationRoute
     data class Review(val transactionId: String? = null) : NotificationRoute
 
@@ -26,7 +26,7 @@ sealed interface NotificationRoute {
         when (val r = this@NotificationRoute) {
             is CategoryMonth -> { put(KIND, "category"); put(ID, r.categoryId); put(MONTH, r.month) }
             is Budgets -> { put(KIND, "budgets"); r.month?.let { put(MONTH, it) } }
-            is Accounts -> { put(KIND, "accounts"); r.fixConnectionId?.let { put(ID, it) } }
+            is Accounts -> { put(KIND, "accounts"); r.fixConnectionId?.let { put(ID, it) }; r.accountId?.let { put(ACCOUNT, it) } }
             is Upcoming -> { put(KIND, "upcoming"); r.seriesId?.let { put(ID, it) } }
             is Review -> { put(KIND, "review"); r.transactionId?.let { put(ID, it) } }
         }
@@ -36,6 +36,7 @@ sealed interface NotificationRoute {
         const val KIND = "route"
         const val ID = "routeId"
         const val MONTH = "routeMonth"
+        const val ACCOUNT = "routeAccountId"
 
         fun decode(map: Map<String, String?>): NotificationRoute? {
             val id = map[ID]?.takeIf { it.isNotEmpty() }
@@ -43,7 +44,7 @@ sealed interface NotificationRoute {
             return when (map[KIND]) {
                 "category" -> if (id != null && month != null) CategoryMonth(id, month) else Budgets(month)
                 "budgets" -> Budgets(month)
-                "accounts" -> Accounts(id)
+                "accounts" -> Accounts(id, map[ACCOUNT]?.takeIf { it.isNotEmpty() })
                 "upcoming" -> Upcoming(id)
                 "review" -> Review(id)
                 else -> null
@@ -56,6 +57,7 @@ sealed interface NotificationRoute {
                 if (r.categoryId != null && r.month != null) CategoryMonth(r.categoryId, r.month) else Budgets(r.month)
             PushType.OverBudgetMany -> Budgets(r.month)
             PushType.Reauth -> Accounts()
+            PushType.CreditLimit, PushType.LowBalance -> Accounts(accountId = r.accountId)
             PushType.Upcoming -> Upcoming(r.seriesId)
             PushType.UpcomingMany -> Upcoming()
             PushType.ReviewDigest -> Review(r.transactionId)
@@ -74,7 +76,7 @@ sealed interface NotificationRoute {
 /** The routing part of an Android payload (the same fields iOS reads with [PushPayload.parseRouting]). */
 fun PushPayload.route(): PushRoute = PushRoute(
     type = type, nid = nid, to = to, categoryId = categoryId, categoryIds = categoryIds, categoryName = categoryName,
-    month = month, itemId = itemId, seriesId = seriesId, transactionId = transactionId,
+    month = month, itemId = itemId, seriesId = seriesId, transactionId = transactionId, accountId = accountId,
 )
 
 /**

@@ -30,6 +30,11 @@ class NotificationRouteTest {
         assertEquals(NotificationRoute.Upcoming(), NotificationRoute.tap(r(PushType.UpcomingMany, seriesId = "s1")))
         assertEquals(NotificationRoute.Review("t1"), NotificationRoute.tap(r(PushType.ReviewDigest, transactionId = "t1")))
         assertEquals(NotificationRoute.Review(), NotificationRoute.tap(r(PushType.ReviewDigest)))
+        // E5 / E6: Accounts, scrolled to that account's row (never a sheet), for owner and member alike.
+        val near = PushRoute(PushType.CreditLimit, nid = "n", to = "d", accountId = "a1")
+        assertEquals(NotificationRoute.Accounts(accountId = "a1"), NotificationRoute.tap(near))
+        assertEquals(NotificationRoute.Accounts(accountId = "a2"), NotificationRoute.tap(PushRoute(PushType.LowBalance, nid = "n", to = "d", accountId = "a2")))
+        assertNull(NotificationRoute.fix(near))
     }
 
     @Test fun fixConnectionCarriesTheItem() {
@@ -47,7 +52,8 @@ class NotificationRouteTest {
         listOf(
             NotificationRoute.CategoryMonth("c1", "2026-12"), NotificationRoute.Budgets(), NotificationRoute.Budgets("2026-11"),
             NotificationRoute.Accounts(), NotificationRoute.Accounts("i1"), NotificationRoute.Upcoming(), NotificationRoute.Upcoming("s1"),
-            NotificationRoute.Review(), NotificationRoute.Review("t1"),
+            NotificationRoute.Review(), NotificationRoute.Review("t1"), NotificationRoute.Accounts(accountId = "a1"),
+            NotificationRoute.Accounts("i1", "a1"),
         ).forEach { assertEquals(it, NotificationRoute.decode(it.encode())) }
         assertNull(NotificationRoute.decode(emptyMap()))
         assertNull(NotificationRoute.decode(mapOf(NotificationRoute.KIND to "bogus")))

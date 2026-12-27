@@ -8,6 +8,7 @@ import com.qualityspend.plaid.PlaidAccount
 import com.qualityspend.plaid.plaidDollarsToCents
 import com.qualityspend.shared.api.AccountDto
 import com.qualityspend.shared.api.Plan529Dto
+import com.qualityspend.shared.model.BalanceAlertLevels
 import org.slf4j.LoggerFactory
 import java.sql.ResultSet
 import java.time.Instant
@@ -26,7 +27,7 @@ private const val SET_ASIDE_SQL =
 internal const val ACCOUNT_COLUMNS =
     "id, name, mask, type, subtype, shown, in_overview, pending_reversed, balance_current, balance_available, credit_limit, " +
         "credit_limit_manual, balance_updated_at, $SET_ASIDE_SQL AS set_aside_cents, " +
-        "growth_bp, monthly_contribution_cents, draw_start_month, draw_years"
+        "growth_bp, monthly_contribution_cents, draw_start_month, draw_years, credit_alert_percent, low_balance_cents"
 
 /**
  * What [ACCOUNT_COLUMNS] are selected from: accounts plus their 529 plan, if any. The plan table adds no `id`,
@@ -53,6 +54,8 @@ internal fun ResultSet.accountDto() = AccountDto(
     plan529 = getString("draw_start_month")?.let {
         Plan529Dto(getInt("growth_bp"), getLong("monthly_contribution_cents"), it, getInt("draw_years"))
     },
+    creditAlertPercent = longOrNull("credit_alert_percent")?.toInt(),
+    lowBalanceCents = longOrNull("low_balance_cents"),
 )
 
 /**
@@ -62,25 +65,33 @@ internal fun ResultSet.accountDto() = AccountDto(
  * `balance_as_of` is Plaid's own time for the balance (`balances.last_updated_datetime`, only some institutions send
  * it; null otherwise). `missing_since` marks this item's accounts Plaid didn't list this time (kept from the first
  * sync that missed them) and clears on the ones it did (design/retirement-balances/plan.md §2.6).
+ *
+ * Balance alerts (design/balance-alerts/plan.md §8): `iso_currency_code` is refreshed with the balances (Plaid's
+ * unofficial code when there's no ISO one, so it never counts as USD), and a new card starts at the default near-limit
+ * level. Episodes are decided by [BalanceAlertEpisodes], which the sync calls right after this.
  */
 internal fun Tx.upsertAccounts(userId: UUID, itemId: UUID, accounts: List<PlaidAccount>, now: Instant = Instant.now()) {
     accounts.forEach { a ->
         val b = a.balances
         update(
             """INSERT INTO accounts (user_id, item_id, plaid_account_id, name, mask, type, subtype,
-                                     balance_current, balance_available, credit_limit, balance_updated_at, balance_as_of)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                     balance_current, balance_available, credit_limit, balance_updated_at, balance_as_of,
+                                     iso_currency_code, credit_alert_percent)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT (plaid_account_id) DO UPDATE SET
                    balance_current = EXCLUDED.balance_current,
                    balance_available = EXCLUDED.balance_available,
                    credit_limit = EXCLUDED.credit_limit,
                    balance_updated_at = EXCLUDED.balance_updated_at,
                    balance_as_of = EXCLUDED.balance_as_of,
+                   iso_currency_code = COALESCE(EXCLUDED.iso_currency_code, accounts.iso_currency_code),
                    missing_since = NULL
                WHERE accounts.user_id = EXCLUDED.user_id""",
             userId, itemId, a.accountId, a.name, a.mask, a.type, a.subtype,
             b?.current?.let(::plaidDollarsToCents), b?.available?.let(::plaidDollarsToCents), b?.limit?.let(::plaidDollarsToCents), if (b != null) now else null,
             b?.lastUpdatedDatetime?.let(::plaidInstantOrNull),
+            (b?.isoCurrencyCode ?: b?.unofficialCurrencyCode)?.trim()?.take(MAX_CURRENCY_CODE)?.ifEmpty { null },
+            BalanceAlertLevels.defaultCreditPercent(a.type),
         )
     }
     update(
@@ -102,3 +113,4 @@ internal fun plaidInstantOrNull(s: String): Instant? {
 }
 
 private const val MAX_LOGGED_DATE = 40
+private const val MAX_CURRENCY_CODE = 16

@@ -130,9 +130,17 @@ class SyncService(
         val bankCheckedAt = runCatching { plaid.getItem(item.token).status?.transactions?.lastSuccessfulUpdate }
             .onFailure { log.warn("Item {}: /item/get failed: {}", itemId, it.message) }
             .getOrNull()?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant() }.getOrNull() }
-        db.tx {
+        // Balance alerts are decided right where balances are written, under the same lock (balance-alerts plan §2.2).
+        val started = db.tx {
             lockItem(itemId)
             upsertAccounts(item.userId, itemId, accounts)
+            val ids = query("SELECT id FROM accounts WHERE item_id = ? AND user_id = ?", itemId, item.userId) { it.uuid("id") }
+            BalanceAlertEpisodes.recompute(this, ids, AlertMode.Sync, clock.instant())
+        }
+        // After that commit: the evaluator writes the log rows and sends (never throws back into the sync).
+        if (started.isNotEmpty()) {
+            runCatching { notifications.balanceAlertsStarted(started) }
+                .onFailure { log.error("Balance alert notification hook failed for item {}", itemId, it) }
         }
 
         // Every page of this sync is applied in this one transaction, under the item's lock.
@@ -198,13 +206,8 @@ class SyncService(
         return SyncResultDto(newCount, modified.size, removed.size)
     }
 
-    /**
-     * Takes the item's transaction-scoped advisory lock (released at commit/rollback), waiting if another
-     * transaction holds it. Keyed on a 64-bit hash of the item id, namespaced so other locks can't collide.
-     */
-    private fun Tx.lockItem(itemId: UUID) {
-        one("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", "plaid_item_sync:$itemId") { }
-    }
+    /** The item's sync lock ([lockItemSync]). */
+    private fun Tx.lockItem(itemId: UUID) = lockItemSync(itemId)
 
     /**
      * The only writer of `plaid_items.status` (webhooks, sync, re-auth complete). Its own transaction; a move from

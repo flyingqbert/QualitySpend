@@ -22,7 +22,9 @@ data class NotificationText(
 /**
  * Every notification string (events.md §2, §4.4; delivery.md §5), built on the server from current data and used by
  * the apps for local notifications and their channel / category registration. Written to be read aloud: no "••",
- * "·" or en dashes, full weekday names. Amounts are spending only: nothing here takes a balance.
+ * "·" or en dashes, full weekday names. Amounts are spending only: nothing here takes a balance. Balance alerts (E5, E6)
+ * may name the alert level a person set ("below $500", "90% of its limit"), never a balance or available credit
+ * (events.md §7, Matt's rule of Dec 27 2026: "alert levels may appear, balances never").
  */
 object NotificationCopy {
     // ---------- E1: over budget and the warning
@@ -117,6 +119,55 @@ object NotificationCopy {
     const val REAUTH_PUBLIC_TITLE = "Bank connection"
     const val REAUTH_PUBLIC_BODY = "A bank needs re-auth."
 
+    // ---------- E5 / E6: balance alerts (design/balance-alerts/plan.md §5)
+
+    /**
+     * An account as a notification names it, safe to read aloud: "BCU card ending in 4417", "BCU checking ending in
+     * 0000" (kind: card, checking, savings, else account). Without a mask, the account's [name]; without an
+     * institution, "Card ending in 4417".
+     */
+    fun accountName(institution: String?, type: String, subtype: String?, mask: String?, name: String): String {
+        if (mask.isNullOrBlank()) return name
+        val kind = when {
+            type == "credit" -> "card"
+            type == "depository" && subtype?.lowercase() == "checking" -> "checking"
+            type == "depository" && subtype?.lowercase() == "savings" -> "savings"
+            else -> "account"
+        }
+        val inst = institution?.trim()?.takeIf { it.isNotEmpty() }
+        return if (inst != null) "$inst $kind ending in $mask" else "${kind.replaceFirstChar { it.uppercase() }} ending in $mask"
+    }
+
+    /**
+     * E5: "BCU card ending in 4417 is near its limit" / "It passed 90% of its credit limit." [atLimit] (at or past 100%
+     * when it's sent): "… is at its limit" / "New charges may be declined." Inputs are a level and a flag, never a balance.
+     */
+    fun nearLimit(name: String, percent: Int, atLimit: Boolean): NotificationText = NotificationText(
+        title = if (atLimit) "$name is at its limit" else "$name is near its limit",
+        body = if (atLimit) "New charges may be declined." else "It passed $percent% of its credit limit.",
+        publicTitle = CREDIT_LIMIT_PUBLIC_TITLE,
+        publicBody = CREDIT_LIMIT_PUBLIC_BODY,
+    )
+
+    /**
+     * E6: "BCU checking ending in 0000 is below $500" / "A sync brought it under the alert level you set." (a member:
+     * "… the alert level set for it."). [levelCents] is the level, never the balance.
+     */
+    fun lowBalance(name: String, levelCents: Long, isOwner: Boolean): NotificationText = NotificationText(
+        title = "$name is below ${Money(levelCents).formatShort()}",
+        body = if (isOwner) "A sync brought it under the alert level you set." else "A sync brought it under the alert level set for it.",
+        publicTitle = LOW_BALANCE_PUBLIC_TITLE,
+        publicBody = LOW_BALANCE_PUBLIC_BODY,
+    )
+
+    const val CREDIT_LIMIT_PUBLIC_TITLE = "Card alert"
+    const val CREDIT_LIMIT_PUBLIC_BODY = "A card is near its limit."
+    const val LOW_BALANCE_PUBLIC_TITLE = "Balance alert"
+    const val LOW_BALANCE_PUBLIC_BODY = "An account is running low."
+
+    /** Tapped a balance alert, but the account is gone or hidden. */
+    const val ACCOUNT_GONE = "That account isn't in QualitySpend anymore."
+
     // ---------- E3: upcoming charges
 
     /** One series in an Upcoming notification, as the server planned it. */
@@ -209,6 +260,8 @@ object NotificationCopy {
         "over_budget" to "Over budget",
         "bank_stopped" to "Bank stopped syncing",
         "bank_soon" to "Bank needs re-auth soon",
+        "credit_limit" to "Near credit limit",
+        "low_balance" to "Low balance",
         "upcoming" to "Upcoming charges",
         "review" to "Purchases to review",
     )
@@ -218,6 +271,8 @@ object NotificationCopy {
         "over_budget" to "When a category goes over its budget, or nears it if the warning is on.",
         "bank_stopped" to "When a bank connection stops syncing until you sign in to the bank again.",
         "bank_soon" to "When a bank connection will stop syncing soon unless you sign in to the bank again.",
+        "credit_limit" to "When a card passes the alert level set for it.",
+        "low_balance" to "When a checking or savings account drops below the level set for it.",
         "upcoming" to "Recurring charges expected in the next few days.",
         "review" to "A daily reminder of purchases waiting for review.",
     )
@@ -235,6 +290,8 @@ object NotificationCopy {
         "OVER_BUDGET" to ("Budget alert" to "%u budget alerts"),
         "OVER_BUDGET_MANY" to ("Budget alert" to "%u budget alerts"),
         "REAUTH" to ("Bank connection" to "%u bank alerts"),
+        "CREDIT_LIMIT" to ("Card alert" to "%u card alerts"),
+        "LOW_BALANCE" to ("Balance alert" to "%u balance alerts"),
         "UPCOMING" to ("Upcoming charge" to "%u upcoming charges"),
         "REVIEW" to ("Purchases to review" to "%u reminders"),
         "MUTE_DONE" to ("Budget alert" to "%u budget alerts"),

@@ -4301,7 +4301,9 @@
             "spendableCents": null,
             "freeToSpendCents": null,
             "breakdown": null,
-            "plan529": null
+            "plan529": null,
+            "creditAlertPercent": null,
+            "lowBalanceCents": null
           }
         ],
         "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -4342,7 +4344,9 @@
             "spendableCents": null,
             "freeToSpendCents": null,
             "breakdown": null,
-            "plan529": null
+            "plan529": null,
+            "creditAlertPercent": null,
+            "lowBalanceCents": null
           }
         ],
         "logoUrl": "/v1/institutions/ins_900002/logo?v=a83d22c4f0b19e57",
@@ -4383,7 +4387,9 @@
             "spendableCents": null,
             "freeToSpendCents": null,
             "breakdown": null,
-            "plan529": null
+            "plan529": null,
+            "creditAlertPercent": null,
+            "lowBalanceCents": null
           }
         ],
         "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -4424,7 +4430,9 @@
             "spendableCents": null,
             "freeToSpendCents": null,
             "breakdown": null,
-            "plan529": null
+            "plan529": null,
+            "creditAlertPercent": null,
+            "lowBalanceCents": null
           }
         ],
         "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -4465,7 +4473,9 @@
             "spendableCents": null,
             "freeToSpendCents": null,
             "breakdown": null,
-            "plan529": null
+            "plan529": null,
+            "creditAlertPercent": null,
+            "lowBalanceCents": null
           },
           {
             "id": "acc-two",
@@ -4485,7 +4495,9 @@
             "spendableCents": null,
             "freeToSpendCents": null,
             "breakdown": null,
-            "plan529": null
+            "plan529": null,
+            "creditAlertPercent": null,
+            "lowBalanceCents": null
           }
         ],
         "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",
@@ -4546,7 +4558,9 @@
             "spendableCents": null,
             "freeToSpendCents": null,
             "breakdown": null,
-            "plan529": null
+            "plan529": null,
+            "creditAlertPercent": null,
+            "lowBalanceCents": null
           }
         ],
         "logoUrl": "/v1/institutions/ins_900001/logo?v=5c1e0b7d9a2f4e60",

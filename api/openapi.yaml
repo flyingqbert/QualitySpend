@@ -13,7 +13,7 @@ paths:
   "/v1/accounts/{id}":
     patch:
       operationId: patchAccountsById
-      summary: Show / count in Overview / pending reversed / typed-in credit limit / 529 plan
+      summary: "Show / count in Overview / pending reversed / typed-in credit limit / 529 plan / balance alert levels (`creditAlertPercent` or `clearCreditAlert`, `lowBalanceCents` or `clearLowBalance`; a value and its clear is 400 `bad_request`, out of range 400 `invalid`, the wrong kind of account 400 `not_credit` / `not_depository`, each with `field`)"
       tags: [accounts]
       parameters:
         - name: id
@@ -2270,7 +2270,7 @@ paths:
           "$ref": "#/components/responses/E426"
     patch:
       operationId: patchNotificationsSettings
-      summary: "Change scalar settings (send only what changes; `clearWarnPercent` turns the warning off). A member sending `reauthEnabled` gets 403 `owner_only`"
+      summary: "Change scalar settings (send only what changes; `clearWarnPercent` turns the warning off; `creditLimitEnabled` and `lowBalanceEnabled` are everyone's). A member sending `reauthEnabled` gets 403 `owner_only`"
       tags: [notifications]
       parameters:
         - "$ref": "#/components/parameters/XDeviceId"
@@ -3704,7 +3704,7 @@ components:
   schemas:
     AccountDto:
       type: object
-      required: [id, name, mask, type, subtype, shown, balanceCents, availableCents, creditLimitCents, manualCreditLimitCents, inOverview, pendingReversed, balanceUpdatedAt, setAsideCents, spendableCents, freeToSpendCents, breakdown, plan529]
+      required: [id, name, mask, type, subtype, shown, balanceCents, availableCents, creditLimitCents, manualCreditLimitCents, inOverview, pendingReversed, balanceUpdatedAt, setAsideCents, spendableCents, freeToSpendCents, breakdown, plan529, creditAlertPercent, lowBalanceCents]
       properties:
         id:
           type: string
@@ -3760,6 +3760,13 @@ components:
           oneOf:
             - "$ref": "#/components/schemas/Plan529Dto"
             - type: "null"
+        creditAlertPercent:
+          type: [integer, "null"]
+          format: int32
+        lowBalanceCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
     AccountUpdate:
       type: object
       properties:
@@ -3780,6 +3787,17 @@ components:
             - "$ref": "#/components/schemas/Plan529Dto"
             - type: "null"
         clearPlan529:
+          type: boolean
+        creditAlertPercent:
+          type: [integer, "null"]
+          format: int32
+        clearCreditAlert:
+          type: boolean
+        lowBalanceCents:
+          type: [integer, "null"]
+          format: int64
+          description: Integer cents.
+        clearLowBalance:
           type: boolean
     AddEntryRequest:
       type: object
@@ -4662,7 +4680,7 @@ components:
           type: string
     NotificationSettingsDto:
       type: object
-      required: [overBudgetEnabled, warnPercent, reauthEnabled, upcomingEnabled, upcomingDaysBefore, upcomingMinCents, upcomingIncludeWeekly, upcomingTime, reviewDigestEnabled, reviewDigestTime, quietHoursEnabled, quietStart, quietEnd, offCategoryIds, mutesMonth, mutedCategoryIds, mutedSeries]
+      required: [overBudgetEnabled, warnPercent, reauthEnabled, upcomingEnabled, upcomingDaysBefore, upcomingMinCents, upcomingIncludeWeekly, upcomingTime, reviewDigestEnabled, reviewDigestTime, quietHoursEnabled, quietStart, quietEnd, creditLimitEnabled, lowBalanceEnabled, offCategoryIds, mutesMonth, mutedCategoryIds, mutedSeries]
       properties:
         overBudgetEnabled:
           type: boolean
@@ -4694,6 +4712,10 @@ components:
           type: string
         quietEnd:
           type: string
+        creditLimitEnabled:
+          type: boolean
+        lowBalanceEnabled:
+          type: boolean
         offCategoryIds:
           type: array
           items:
@@ -4743,6 +4765,10 @@ components:
           type: [string, "null"]
         quietEnd:
           type: [string, "null"]
+        creditLimitEnabled:
+          type: [boolean, "null"]
+        lowBalanceEnabled:
+          type: [boolean, "null"]
     OverviewDto:
       type: object
       required: [month, budget, needsReviewCount, uncategorizedCount, reviewPreview, connections, goalsSummary, needsReviewElsewhereCount, spendingDays]

@@ -58,11 +58,13 @@ class NotificationService(
                 """UPDATE notification_settings SET over_budget_enabled = ?, warn_percent = ?, reauth_enabled = ?,
                        upcoming_enabled = ?, upcoming_days_before = ?, upcoming_min_cents = ?, upcoming_include_weekly = ?,
                        upcoming_time = ?::time, review_digest_enabled = ?, review_digest_time = ?::time,
-                       quiet_hours_enabled = ?, quiet_start = ?::time, quiet_end = ?::time, updated_at = now()
+                       quiet_hours_enabled = ?, quiet_start = ?::time, quiet_end = ?::time, credit_limit_enabled = ?,
+                       low_balance_enabled = ?, updated_at = now()
                    WHERE person_id = ?""",
                 after.overBudget, after.warnPercent, after.reauth, after.upcoming, after.upcomingDaysBefore,
                 after.upcomingMinCents, after.upcomingIncludeWeekly, after.upcomingTime, after.reviewDigest,
-                after.reviewDigestTime, after.quietHours, after.quietStart, after.quietEnd, ctx.personId,
+                after.reviewDigestTime, after.quietHours, after.quietStart, after.quietEnd, after.creditLimit,
+                after.lowBalance, ctx.personId,
             )
             read(ctx) to enabledEvents(before, after, ctx.role)
         }
@@ -151,6 +153,8 @@ class NotificationService(
         val quietHours: Boolean,
         val quietStart: String,
         val quietEnd: String,
+        val creditLimit: Boolean,
+        val lowBalance: Boolean,
     ) {
         fun merge(u: NotificationSettingsUpdate) = Scalars(
             overBudget = u.overBudgetEnabled ?: overBudget,
@@ -166,6 +170,8 @@ class NotificationService(
             quietHours = u.quietHoursEnabled ?: quietHours,
             quietStart = u.quietStart ?: quietStart,
             quietEnd = u.quietEnd ?: quietEnd,
+            creditLimit = u.creditLimitEnabled ?: creditLimit,
+            lowBalance = u.lowBalanceEnabled ?: lowBalance,
         )
     }
 
@@ -176,6 +182,8 @@ class NotificationService(
         if (role == FamilyRole.Owner && a.reauth && !b.reauth) add(EVENT_REAUTH)
         if (a.upcoming && !b.upcoming) add(EVENT_UPCOMING)
         if (a.reviewDigest && !b.reviewDigest) add(EVENT_REVIEW_DIGEST)
+        if (a.creditLimit && !b.creditLimit) add(EVENT_CREDIT_LIMIT)
+        if (a.lowBalance && !b.lowBalance) add(EVENT_LOW_BALANCE)
     }
 
     /** Locks the row (concurrent PATCHes of different fields both land). */
@@ -183,7 +191,8 @@ class NotificationService(
         """SELECT over_budget_enabled, warn_percent, reauth_enabled, upcoming_enabled, upcoming_days_before,
                   upcoming_min_cents, upcoming_include_weekly, to_char(upcoming_time, 'HH24:MI') AS upcoming_time,
                   review_digest_enabled, to_char(review_digest_time, 'HH24:MI') AS review_digest_time, quiet_hours_enabled,
-                  to_char(quiet_start, 'HH24:MI') AS quiet_start, to_char(quiet_end, 'HH24:MI') AS quiet_end
+                  to_char(quiet_start, 'HH24:MI') AS quiet_start, to_char(quiet_end, 'HH24:MI') AS quiet_end,
+                  credit_limit_enabled, low_balance_enabled
            FROM notification_settings WHERE person_id = ? FOR UPDATE""",
         personId,
     ) {
@@ -201,6 +210,8 @@ class NotificationService(
             quietHours = it.getBoolean("quiet_hours_enabled"),
             quietStart = it.getString("quiet_start"),
             quietEnd = it.getString("quiet_end"),
+            creditLimit = it.getBoolean("credit_limit_enabled"),
+            lowBalance = it.getBoolean("low_balance_enabled"),
         )
     }!!
 
@@ -236,6 +247,8 @@ class NotificationService(
             quietHoursEnabled = s.quietHours,
             quietStart = s.quietStart,
             quietEnd = s.quietEnd,
+            creditLimitEnabled = s.creditLimit,
+            lowBalanceEnabled = s.lowBalance,
             offCategoryIds = off,
             mutesMonth = month.toString(),
             mutedCategoryIds = mutedCategories,
@@ -251,6 +264,10 @@ class NotificationService(
         const val EVENT_REAUTH = "reauth"
         const val EVENT_UPCOMING = "upcoming"
         const val EVENT_REVIEW_DIGEST = "review_digest"
+        /** E5 Near credit limit (design/balance-alerts/plan.md). */
+        const val EVENT_CREDIT_LIMIT = "credit_limit"
+        /** E6 Low balance. */
+        const val EVENT_LOW_BALANCE = "low_balance"
 
         /** A person with no zone yet, whose family owner has none either (events.md §3.2). */
         val FALLBACK_ZONE: ZoneId = ZoneId.of("America/Chicago")

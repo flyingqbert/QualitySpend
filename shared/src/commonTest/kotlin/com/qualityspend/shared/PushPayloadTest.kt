@@ -17,6 +17,8 @@ class PushPayloadTest {
             PushType.Reauth -> "bank_stopped"
             PushType.Upcoming, PushType.UpcomingMany -> "upcoming"
             PushType.ReviewDigest -> "review"
+            PushType.CreditLimit -> "credit_limit"
+            PushType.LowBalance -> "low_balance"
             else -> "over_budget"
         },
         title = "Title for ${type.wire}", body = "Body", publicTitle = "Public",
@@ -36,6 +38,7 @@ class PushPayloadTest {
         itemId = "i1".takeIf { type == PushType.Reauth },
         seriesId = "s_abc".takeIf { type == PushType.Upcoming },
         transactionId = "t1".takeIf { type == PushType.ReviewDigest },
+        accountId = "a1".takeIf { type == PushType.CreditLimit || type == PushType.LowBalance },
         sentAt = 1_797_000_000_000,
     )
 
@@ -58,7 +61,7 @@ class PushPayloadTest {
             val expected = PushRoute(
                 type = p.type, nid = p.nid, to = p.to, categoryId = p.categoryId, categoryIds = p.categoryIds,
                 categoryName = p.categoryName, month = p.month, itemId = p.itemId, seriesId = p.seriesId,
-                transactionId = p.transactionId,
+                transactionId = p.transactionId, accountId = p.accountId,
             )
             assertEquals(expected, PushPayload.parseRouting(routing), type.wire)
             // FCM adds its own keys (gcm.message_id, aps) beside ours on iOS: ignored.
@@ -85,6 +88,17 @@ class PushPayloadTest {
         assertEquals(setOf("v", "type", "nid", "to", "channel", "title", "body", "publicTitle", "transactionId", "sentAt"), digest.keys)
         // No balance-shaped key could ever slip in.
         assertTrue(PushPayload.KEYS.none { "balance" in it.lowercase() || "available" in it.lowercase() || "saved" in it.lowercase() })
+    }
+
+    @Test fun `balance alerts carry only their type and account id beyond the text`() {
+        for (type in listOf(PushType.CreditLimit, PushType.LowBalance)) {
+            val map = sample(type).build()
+            assertEquals(setOf("v", "type", "nid", "to", "channel", "title", "body", "publicTitle", "accountId", "sentAt"), map.keys, type.wire)
+            assertEquals(setOf("v", "type", "nid", "to", "accountId"), sample(type).routing().keys, type.wire)
+        }
+        assertEquals("credit_limit", PushType.CreditLimit.wire)
+        assertEquals("LOW_BALANCE", PushType.LowBalance.iosCategory)
+        assertTrue("credit_limit" in PushPayload.CHANNELS && "low_balance" in PushPayload.CHANNELS)
     }
 
     @Test fun `the worst case stays under 2 KB`() {

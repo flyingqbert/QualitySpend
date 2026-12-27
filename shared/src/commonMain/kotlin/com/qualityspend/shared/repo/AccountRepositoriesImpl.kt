@@ -153,21 +153,30 @@ internal class ConnectionsRepositoryImpl(
     }
 
     /**
-     * Like `loadFrom`, but the commit goes through [planSaves]: a 529 plan with a save pending, or one that changed on
+     * Like `loadFrom`, but the commit goes through [accountSaves]: a 529 plan or alert level with a save pending, or one that changed on
      * screen after the fetch started, keeps what's on screen rather than the server's possibly older copy.
      */
     override suspend fun refresh(): ApiResult<List<Connection>> {
         val generation = coordinator.generation
-        val since = planSaves.stamp()
+        val since = accountSaves.stamp()
         _connections.startLoading()
         val r = api.connections().map { l -> l.map { it.toDomain() } }
         if (coordinator.generation != generation) return r
         return when (r) {
-            is ApiResult.Ok -> planSaves.commit(since) { keep ->
+            is ApiResult.Ok -> accountSaves.commit(since) { keep ->
                 if (coordinator.generation != generation) return@commit r
-                val onScreen = _connections.value.value.orEmpty().flatMap { it.accounts }.filter { it.id in keep }.associate { it.id to it.plan529 }
-                val merged = if (onScreen.isEmpty()) r.value else r.value.map { c ->
-                    c.copy(accounts = c.accounts.map { a -> if (a.id in onScreen) a.copy(plan529 = onScreen[a.id]) else a })
+                val accounts = _connections.value.value.orEmpty().flatMap { it.accounts }.associateBy { it.id }
+                val merged = r.value.map { c ->
+                    c.copy(
+                        accounts = c.accounts.map { a ->
+                            val shown = accounts[a.id] ?: return@map a
+                            var m = a
+                            if (a.id in keep) m = m.copy(plan529 = shown.plan529)
+                            if (AlertField.Credit.key(a.id) in keep) m = m.copy(creditAlertPercent = shown.creditAlertPercent)
+                            if (AlertField.Low.key(a.id) in keep) m = m.copy(lowBalanceCents = shown.lowBalanceCents)
+                            m
+                        },
+                    )
                 }
                 _connections.loaded(merged)
                 ApiResult.Ok(merged)
@@ -176,7 +185,49 @@ internal class ConnectionsRepositoryImpl(
         }
     }
 
-    private val planSaves = LatestWinsSaves<Plan529?>()
+    /** The two balance alert levels, each its own latest-wins key per account (the percent is held as a Long). */
+    private enum class AlertField {
+        Credit, Low;
+
+        fun key(accountId: String) = "$accountId/${name.lowercase()}"
+        fun read(a: Account): Long? = if (this == Credit) a.creditAlertPercent?.toLong() else a.lowBalanceCents
+        fun write(a: Account, v: Long?): Account = if (this == Credit) a.copy(creditAlertPercent = v?.toInt()) else a.copy(lowBalanceCents = v)
+        fun update(v: Long?): AccountUpdate = if (this == Credit) {
+            if (v == null) AccountUpdate(clearCreditAlert = true) else AccountUpdate(creditAlertPercent = v.toInt())
+        } else {
+            if (v == null) AccountUpdate(clearLowBalance = true) else AccountUpdate(lowBalanceCents = v)
+        }
+    }
+
+
+    override suspend fun setCreditAlert(accountId: String, percent: Int?): ApiResult<Unit> = saveAlert(accountId, AlertField.Credit, percent?.toLong())
+
+    override suspend fun setLowBalanceAlert(accountId: String, cents: Long?): ApiResult<Unit> = saveAlert(accountId, AlertField.Low, cents)
+
+    // Only the account's level changes; nothing counted moves, so no reload.
+    private suspend fun saveAlert(accountId: String, field: AlertField, value: Long?): ApiResult<Unit> {
+        val account = _connections.value.value?.flatMap { it.accounts }?.firstOrNull { it.id == accountId }
+            ?: return ApiResult.Err(AppError.NotFound())
+        val shown = field.read(account)
+        if (value == shown) return ApiResult.Ok(Unit)
+        val generation = coordinator.generation
+        return accountSaves.save(
+            key = field.key(accountId),
+            value = value,
+            shown = shown,
+            show = { v -> if (coordinator.generation == generation) setAccount(accountId) { field.write(it, v as Long?) } },
+            send = { v -> api.updateAccount(accountId, field.update(v as Long?)).map { it.toDomain() } },
+            confirmedFrom = { field.read(it) },
+            // Only this field: the response's other fields may be older than another pending save's.
+            onConfirmed = { a -> if (coordinator.generation == generation) setAccount(accountId) { field.write(it, field.read(a)) } },
+        )
+    }
+
+    /**
+     * Every per-account save that's latest-wins: the 529 plan (keyed by the account id) and the two alert levels
+     * ([AlertField.key]). One book, so a refresh keeps every pending or newer on-screen value in one atomic commit.
+     */
+    private val accountSaves = LatestWinsSaves<Any?>()
 
     // Only the account's plan changes; nothing counted moves, so no reload.
     override suspend fun setPlan529(accountId: String, plan: Plan529?): ApiResult<Unit> {
@@ -184,12 +235,13 @@ internal class ConnectionsRepositoryImpl(
             ?: return ApiResult.Err(AppError.NotFound())
         // A sign-out (or joining a family) in between drops the cache: nothing from this save may write into the next one.
         val generation = coordinator.generation
-        return planSaves.save(
+        return accountSaves.save(
             key = accountId,
             value = plan,
             shown = account.plan529,
-            show = { p -> if (coordinator.generation == generation) setAccount(accountId) { it.copy(plan529 = p) } },
-            send = { p ->
+            show = { p -> if (coordinator.generation == generation) setAccount(accountId) { it.copy(plan529 = p as Plan529?) } },
+            send = { v ->
+                val p = v as Plan529?
                 api.updateAccount(accountId, if (p == null) AccountUpdate(clearPlan529 = true) else AccountUpdate(plan529 = p.toDto()))
                     .map { it.toDomain() }
             },

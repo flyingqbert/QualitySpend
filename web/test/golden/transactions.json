@@ -486,7 +486,9 @@
         "spendableCents": null,
         "freeToSpendCents": null,
         "breakdown": null,
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "displayName": "BCU Visa Signature ••4417"
     },
@@ -509,7 +511,9 @@
         "spendableCents": null,
         "freeToSpendCents": null,
         "breakdown": null,
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "displayName": "Checking ••0000"
     },
@@ -532,7 +536,9 @@
         "spendableCents": null,
         "freeToSpendCents": null,
         "breakdown": null,
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "displayName": "Joint savings"
     },
@@ -555,7 +561,9 @@
         "spendableCents": null,
         "freeToSpendCents": null,
         "breakdown": null,
-        "plan529": null
+        "plan529": null,
+        "creditAlertPercent": null,
+        "lowBalanceCents": null
       },
       "displayName": "Brokerage"
     }

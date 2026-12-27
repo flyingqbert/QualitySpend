@@ -133,6 +133,15 @@ interface ConnectionsRepository {
      */
     suspend fun setPlan529(accountId: String, plan: com.qualityspend.shared.model.Plan529?): ApiResult<Unit>
     /**
+     * The Near-limit alert level (a percent of the limit, one of `BalanceAlertLevels.creditRange`), or null for Off
+     * (balance-alerts plan §3.2). Optimistic, serialized per account and latest-wins like [setPlan529]: a failure rolls
+     * back to the last confirmed level (show `BalanceAlertDisplay.SAVE_FAILED` + `AppError.message`). Nothing counted
+     * moves, so nothing reloads.
+     */
+    suspend fun setCreditAlert(accountId: String, percent: Int?): ApiResult<Unit>
+    /** The Low balance alert level in cents, or null for Off; the same save as [setCreditAlert]. */
+    suspend fun setLowBalanceAlert(accountId: String, cents: Long?): ApiResult<Unit>
+    /**
      * DEBUG BUILDS + LOCAL BACKEND ONLY: deletes every transaction (optionally every rule and label) and
      * syncs each bank from the beginning. On success every transaction list and derived screen reloads.
      */

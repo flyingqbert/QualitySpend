@@ -109,7 +109,7 @@ class PushSenderContractTest {
         id = UUID.randomUUID(), ownerId = UUID.randomUUID(), zone = ZoneId.of(zone), overBudget = true, warnPercent = null,
         reauth = true, upcoming = true, daysBefore = 2, minCents = 2500, includeWeekly = false, upcomingTime = LocalTime.of(9, 0),
         digest = false, digestTime = LocalTime.of(19, 0), quiet = quiet, quietStart = LocalTime.parse(quietStart),
-        quietEnd = LocalTime.parse(quietEnd), upcomingRanOn = null, digestRanOn = null, lastDigestAt = null,
+        quietEnd = LocalTime.parse(quietEnd), creditLimit = true, lowBalance = true, upcomingRanOn = null, digestRanOn = null, lastDigestAt = null,
     )
 
     @Test fun `quiet hours cross midnight, end at the local wall-clock time, and can be off`() {

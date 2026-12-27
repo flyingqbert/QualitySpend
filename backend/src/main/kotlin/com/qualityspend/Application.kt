@@ -122,7 +122,7 @@ class Services(
     val sync = SyncService(db, plaid, cipher, categorizer, savingsJob, institutions = institutions, notifications = notificationHooks)
     val savingsTicker = SavingsTicker(savingsJob)
     val scheduler = schedulerFactory(sync)
-    val connections = ConnectionService(db, plaid, cipher, scheduler, sync, plaidWebhookUrl, clock, plaidWebRedirectUris, institutions)
+    val connections = ConnectionService(db, plaid, cipher, scheduler, sync, plaidWebhookUrl, clock, plaidWebRedirectUris, institutions, notificationHooks)
     val overview = OverviewService(db, budgets, transactions, connections, savings)
     val dev = DevService(db, sync)
     val accountDeletion = AccountDeletionService(db, plaid, cipher, authUsers)

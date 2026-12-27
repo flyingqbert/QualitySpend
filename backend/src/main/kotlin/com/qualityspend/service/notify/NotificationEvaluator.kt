@@ -9,7 +9,12 @@ import com.qualityspend.db.uuidOrNull
 import com.qualityspend.service.BudgetService
 import com.qualityspend.service.ItemStatus
 import com.qualityspend.service.NotificationPeriods
+import com.qualityspend.service.AlertEpisode
+import com.qualityspend.service.AlertMode
+import com.qualityspend.service.BalanceAlertEpisodes
 import com.qualityspend.service.NotificationService.Companion.EVENT_BUDGET_WARN
+import com.qualityspend.service.NotificationService.Companion.EVENT_CREDIT_LIMIT
+import com.qualityspend.service.NotificationService.Companion.EVENT_LOW_BALANCE
 import com.qualityspend.service.NotificationService.Companion.EVENT_OVER_BUDGET
 import com.qualityspend.service.NotificationService.Companion.EVENT_REAUTH
 import com.qualityspend.service.NotificationService.Companion.EVENT_REVIEW_DIGEST
@@ -51,6 +56,10 @@ internal data class Person(
     val quiet: Boolean,
     val quietStart: LocalTime,
     val quietEnd: LocalTime,
+    /** E5 Near credit limit. */
+    val creditLimit: Boolean,
+    /** E6 Low balance. */
+    val lowBalance: Boolean,
     val upcomingRanOn: LocalDate?,
     val digestRanOn: LocalDate?,
     val lastDigestAt: Instant?,
@@ -108,6 +117,8 @@ internal fun Tx.loadPerson(personId: UUID): Person? {
             quiet = it.getBoolean("quiet_hours_enabled"),
             quietStart = it.getObject("quiet_start", LocalTime::class.java),
             quietEnd = it.getObject("quiet_end", LocalTime::class.java),
+            creditLimit = it.getBoolean("credit_limit_enabled"),
+            lowBalance = it.getBoolean("low_balance_enabled"),
             upcomingRanOn = it.getObject("upcoming_ran_on", LocalDate::class.java),
             digestRanOn = it.getObject("digest_ran_on", LocalDate::class.java),
             lastDigestAt = it.instantOrNull("last_digest_at"),
@@ -175,7 +186,7 @@ class NotificationEvaluator(
     ) { it.uuid("category_id") }.toSet()
 
     /** [ownerId] and their family's members. */
-    private fun Tx.recipients(ownerId: UUID): List<UUID> =
+    internal fun Tx.recipients(ownerId: UUID): List<UUID> =
         listOf(ownerId) + query("SELECT member_id FROM family_members WHERE owner_id = ? ORDER BY joined_at", ownerId) { it.uuid("member_id") }
 
     /**
@@ -252,6 +263,50 @@ class NotificationEvaluator(
 
     // ---------- E3: upcoming charges
 
+    // ---------- E5 / E6: balance alerts (design/balance-alerts/plan.md §2.2, §2.6)
+
+    /**
+     * The episodes [BalanceAlertEpisodes] started, after their transaction committed: for the account's owner and every
+     * member, one row each, by their own switch. A silent episode (a first look, an edit), a switched-off event, and
+     * a new episode within 24 hours of the last sent one for the same account (flapping) are `silent`; quiet hours
+     * `deferred`; everyone else `pending`. One notification per account (each its own claim).
+     */
+    suspend fun balanceAlerts(started: List<AlertEpisode>): List<Claim> {
+        if (started.isEmpty()) return emptyList()
+        val now = clock.instant()
+        return db.tx {
+            val people = HashMap<UUID, List<Person>>()
+            started.flatMap { e ->
+                val w = LogWriter(this, now)
+                for (p in people.getOrPut(e.ownerId) { recipients(e.ownerId).mapNotNull { loadPerson(it) } }) {
+                    val enabled = if (e.event == EVENT_CREDIT_LIMIT) p.creditLimit else p.lowBalance
+                    val ref = e.accountId.toString()
+                    val flapped = !e.silent && enabled && exists(
+                        """SELECT 1 FROM notification_log WHERE person_id = ? AND event = ? AND ref_id = ?
+                               AND status = '${LogStatus.SENT}' AND sent_at > ?""",
+                        p.id, e.event, ref, now.minus(FLAP_WINDOW),
+                    )
+                    val quietUntil = p.quietUntil(now)
+                    val decision = when {
+                        e.silent || !enabled || flapped -> Decision.Silent
+                        quietUntil != null -> Decision.Deferred
+                        else -> Decision.Pending
+                    }
+                    w.write(LogKey(p.id, e.event, ref, NotificationPeriods.episode(e.since)), decision, quietUntil)
+                }
+                w.claims
+            }
+        }
+    }
+
+    /** Silent rows for [p]'s family's open balance alert episodes of [events] (a baseline: nothing old is ever sent). */
+    private fun Tx.balanceBaseline(p: Person, events: Set<String>, w: LogWriter, now: Instant) {
+        val ids = query("SELECT id FROM accounts WHERE user_id = ?", p.ownerId) { it.uuid("id") }
+        for (e in BalanceAlertEpisodes.recompute(this, ids, AlertMode.Baseline, now)) {
+            if (e.event in events) w.write(LogKey(p.id, e.event, e.accountId.toString(), NotificationPeriods.episode(e.since)), Decision.Silent)
+        }
+    }
+
     /** The person's muted series' merchant keys. */
     private fun Tx.mutedSeries(p: Person): Set<String> = query(
         "SELECT merchant_key FROM notification_muted_series WHERE person_id = ? AND owner_id = ?", p.id, p.ownerId,
@@ -311,8 +366,8 @@ class NotificationEvaluator(
 
     /**
      * Writes `silent` rows for whatever is already past or due for [events] (events.md §2, §5 Rules): E1 categories
-     * already past a level this month, E2 items already broken (owners), E3 series already in their window today; E4
-     * moves "new since" to now. So turning something on, a first device, or joining a family never sends anything old.
+     * already past a level this month, E2 items already broken (owners), E3 series already in their window today, E5 / E6
+     * episodes already open on the family's accounts; E4 moves "new since" to now. So turning something on, a first device, or joining a family never sends anything old.
      */
     suspend fun baseline(personId: UUID, events: Set<String>) {
         val now = clock.instant()
@@ -335,6 +390,7 @@ class NotificationEvaluator(
                     w.write(LogKey(p.id, EVENT_REAUTH, item.toString(), NotificationPeriods.reauth(since)), Decision.Silent)
                 }
             }
+            if (EVENT_CREDIT_LIMIT in events || EVENT_LOW_BALANCE in events) balanceBaseline(p, events, w, now)
             if (EVENT_UPCOMING in events) upcomingRun(p, p.today(now), now, w, baseline = true)
             if (EVENT_REVIEW_DIGEST in events) {
                 update("UPDATE notification_settings SET last_digest_at = now() WHERE person_id = ?", p.id)

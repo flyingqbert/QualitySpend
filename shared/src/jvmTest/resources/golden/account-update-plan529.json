@@ -10,5 +10,9 @@
     "drawStartMonth": "2036-08",
     "drawYears": 4
   },
-  "clearPlan529": false
+  "clearPlan529": false,
+  "creditAlertPercent": null,
+  "clearCreditAlert": false,
+  "lowBalanceCents": null,
+  "clearLowBalance": false
 }

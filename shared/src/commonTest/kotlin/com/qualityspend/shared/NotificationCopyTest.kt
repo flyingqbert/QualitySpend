@@ -11,6 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Every notification string (design/push-notifications/events.md §2, §11; delivery.md §5). */
 class NotificationCopyTest {
@@ -133,7 +134,16 @@ class NotificationCopyTest {
     }
 
     @Test fun `channels and iOS categories`() {
-        assertEquals(listOf("over_budget", "bank_stopped", "bank_soon", "upcoming", "review"), NotificationCopy.channelNames.keys.toList())
+        assertEquals(
+            listOf("over_budget", "bank_stopped", "bank_soon", "credit_limit", "low_balance", "upcoming", "review"),
+            NotificationCopy.channelNames.keys.toList(),
+        )
+        assertEquals("Near credit limit", NotificationCopy.channelNames["credit_limit"])
+        assertEquals("Low balance", NotificationCopy.channelNames["low_balance"])
+        assertEquals("When a card passes the alert level set for it.", NotificationCopy.channelDescriptions["credit_limit"])
+        assertEquals("When a checking or savings account drops below the level set for it.", NotificationCopy.channelDescriptions["low_balance"])
+        assertEquals("Card alert" to "%u card alerts", NotificationCopy.iosCategories["CREDIT_LIMIT"])
+        assertEquals("Balance alert" to "%u balance alerts", NotificationCopy.iosCategories["LOW_BALANCE"])
         assertEquals("Bank stopped syncing", NotificationCopy.channelNames["bank_stopped"])
         assertEquals("Budget alert" to "%u budget alerts", NotificationCopy.iosCategories["OVER_BUDGET"])
         assertEquals("Purchases to review" to "%u reminders", NotificationCopy.iosCategories["REVIEW"])
@@ -147,11 +157,64 @@ class NotificationCopyTest {
             add(NotificationCopy.reauth("BCU", NotificationCopy.endingIn("4417", true), true))
             add(NotificationCopy.upcoming(listOf(entry("A", 1, true, UpcomingDateKind.Range, dec16, dec16, LocalDate(2027, 1, 2)), entry("B", 2, expected = dec16)), dec16))
             add(NotificationCopy.reviewDigest(4, listOf(ReviewEntry("A", 1), ReviewEntry("B", 2))))
+            add(NotificationCopy.nearLimit(NotificationCopy.accountName("BCU", "credit", "credit card", "4417", "BCU Visa"), 90, atLimit = false))
+            add(NotificationCopy.nearLimit("BCU Visa", 90, atLimit = true))
+            add(NotificationCopy.lowBalance(NotificationCopy.accountName("BCU", "depository", "checking", "0000", "Checking"), 50000, isOwner = false))
         }
         val words = all.flatMap { listOfNotNull(it.title, it.body, it.publicTitle, it.publicBody, it.action) + it.lines } +
             NotificationCopy.channelNames.values + NotificationCopy.iosCategories.values.flatMap { it.toList() }
         for (w in words) {
             assertFalse("••" in w || "·" in w || "–" in w, w)
+        }
+    }
+
+    // ---------- E5 / E6 (design/balance-alerts/plan.md §5)
+
+    @Test fun `near credit limit, and at its limit at send time`() {
+        assertEquals(
+            NotificationText("BCU card ending in 4417 is near its limit", "It passed 90% of its credit limit.", "Card alert", "A card is near its limit."),
+            NotificationCopy.nearLimit("BCU card ending in 4417", 90, atLimit = false),
+        )
+        assertEquals(
+            NotificationText("BCU card ending in 4417 is at its limit", "New charges may be declined.", "Card alert", "A card is near its limit."),
+            NotificationCopy.nearLimit("BCU card ending in 4417", 90, atLimit = true),
+        )
+    }
+
+    @Test fun `low balance names the level, with the member's wording`() {
+        assertEquals(
+            NotificationText(
+                "BCU checking ending in 0000 is below $500", "A sync brought it under the alert level you set.", "Balance alert",
+                "An account is running low.",
+            ),
+            NotificationCopy.lowBalance("BCU checking ending in 0000", 50_000, isOwner = true),
+        )
+        assertEquals("A sync brought it under the alert level set for it.", NotificationCopy.lowBalance("X", 50_000, isOwner = false).body)
+        assertEquals("X is below $2,500", NotificationCopy.lowBalance("X", 250_000, isOwner = true).title)
+        assertEquals("X is below $300.50", NotificationCopy.lowBalance("X", 30_050, isOwner = true).title)
+    }
+
+    @Test fun `account names read aloud, and without a mask use the account's name`() {
+        assertEquals("BCU card ending in 4417", NotificationCopy.accountName("BCU", "credit", "credit card", "4417", "BCU Visa Signature"))
+        assertEquals("BCU checking ending in 0000", NotificationCopy.accountName("BCU", "depository", "checking", "0000", "Checking"))
+        assertEquals("BCU savings ending in 1234", NotificationCopy.accountName("BCU", "depository", "savings", "1234", "Savings"))
+        assertEquals("BCU account ending in 9", NotificationCopy.accountName("BCU", "depository", "money market", "9", "MM"))
+        assertEquals("BCU account ending in 7", NotificationCopy.accountName("BCU", "loan", "home equity", "7", "HELOC"))
+        assertEquals("Card ending in 4417", NotificationCopy.accountName(null, "credit", null, "4417", "Visa"))
+        assertEquals("BCU Visa Signature", NotificationCopy.accountName("BCU", "credit", "credit card", null, "BCU Visa Signature"))
+        assertEquals("Checking", NotificationCopy.accountName("BCU", "depository", "checking", "", "Checking"))
+    }
+
+    @Test fun `balance alert copy takes a level and a flag, never a balance`() {
+        // The inputs are names, a percent, a level in cents and flags (events.md §7: alert levels may appear, balances
+        // never). A balance would have to come in as one of these; the server passes the account's level fields only.
+        val near = NotificationCopy.nearLimit("A", 75, atLimit = false)
+        assertTrue("75%" in near.body)
+        val low = NotificationCopy.lowBalance("A", 10_000, isOwner = true)
+        assertTrue(low.title.endsWith("below $100"))
+        // Lock screens show neither a name nor an amount.
+        for (t in listOf(near, low)) {
+            assertFalse("A" == t.publicTitle || "$" in t.publicTitle || "$" in t.publicBody.orEmpty() || "%" in t.publicBody.orEmpty(), t.publicTitle)
         }
     }
 }

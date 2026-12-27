@@ -3,7 +3,10 @@ package com.qualityspend.service.notify
 import com.qualityspend.db.Db
 import com.qualityspend.service.BudgetService
 import com.qualityspend.service.NotificationHooks
+import com.qualityspend.service.AlertEpisode
 import com.qualityspend.service.NotificationService.Companion.EVENT_BUDGET_WARN
+import com.qualityspend.service.NotificationService.Companion.EVENT_CREDIT_LIMIT
+import com.qualityspend.service.NotificationService.Companion.EVENT_LOW_BALANCE
 import com.qualityspend.service.NotificationService.Companion.EVENT_OVER_BUDGET
 import com.qualityspend.service.NotificationService.Companion.EVENT_REAUTH
 import com.qualityspend.service.NotificationService.Companion.EVENT_REVIEW_DIGEST
@@ -49,11 +52,17 @@ class NotificationPipeline(
 
     override suspend fun reauthStarted(itemId: UUID) = safely("re-auth") { sendAll(evaluator.reauth(itemId)) }
 
+    override suspend fun balanceAlertsStarted(started: List<AlertEpisode>) = safely("balance") { sendAll(evaluator.balanceAlerts(started)) }
+
     override suspend fun firstDeviceRegistered(personId: UUID) =
-        safely("first device") { evaluator.baseline(personId, setOf(EVENT_OVER_BUDGET, EVENT_BUDGET_WARN, EVENT_REAUTH, EVENT_UPCOMING)) }
+        safely("first device") {
+            evaluator.baseline(personId, setOf(EVENT_OVER_BUDGET, EVENT_BUDGET_WARN, EVENT_REAUTH, EVENT_UPCOMING, EVENT_CREDIT_LIMIT, EVENT_LOW_BALANCE))
+        }
 
     override suspend fun joinedFamily(personId: UUID) =
-        safely("family join") { evaluator.baseline(personId, setOf(EVENT_OVER_BUDGET, EVENT_BUDGET_WARN, EVENT_UPCOMING, EVENT_REVIEW_DIGEST)) }
+        safely("family join") {
+            evaluator.baseline(personId, setOf(EVENT_OVER_BUDGET, EVENT_BUDGET_WARN, EVENT_UPCOMING, EVENT_REVIEW_DIGEST, EVENT_CREDIT_LIMIT, EVENT_LOW_BALANCE))
+        }
 
     override suspend fun settingsEnabled(personId: UUID, events: Set<String>) = safely("settings") { evaluator.baseline(personId, events) }
 
@@ -121,6 +130,14 @@ class NotificationPipeline(
             PushType.Reauth -> NotificationCopy.reauth("BCU", null, soon = false).let {
                 base.copy(channel = "bank_stopped", title = it.title, body = it.body, publicTitle = it.publicTitle, publicBody = it.publicBody,
                     action = it.action, actionKind = PushActionKind.Fix, itemId = sampleId)
+            }
+            PushType.CreditLimit -> NotificationCopy.nearLimit("BCU card ending in 4417", 90, atLimit = false).let {
+                base.copy(channel = "credit_limit", title = it.title, body = it.body, publicTitle = it.publicTitle, publicBody = it.publicBody,
+                    accountId = sampleId)
+            }
+            PushType.LowBalance -> NotificationCopy.lowBalance("BCU checking ending in 0000", 50000, isOwner = true).let {
+                base.copy(channel = "low_balance", title = it.title, body = it.body, publicTitle = it.publicTitle, publicBody = it.publicBody,
+                    accountId = sampleId)
             }
             PushType.Upcoming -> NotificationCopy.upcoming(listOf(entry("Netflix", 1549, 1)), kToday).let {
                 base.copy(channel = "upcoming", title = it.title, body = it.body, publicTitle = it.publicTitle, seriesId = "s_sample")

@@ -1,6 +1,7 @@
 package com.qualityspend.shared.display
 
 import com.qualityspend.shared.model.Account
+import com.qualityspend.shared.model.BalanceAlertMath
 import com.qualityspend.shared.model.Connection
 import com.qualityspend.shared.model.Money
 
@@ -61,10 +62,9 @@ fun Account.balanceDisplay(setAside: Money = this.setAside, visibility: AmountVi
         balance == null -> "Balance not reported yet"
         isCreditLine -> {
             val limit = effectiveCreditLimit
-            // Some banks (BCU) send "available" as 0 with no limit: that's "not reported", not $0 left.
-            val reported = available?.takeUnless { it.cents == 0L && creditLimit == null }
-            // A typed-in limit is the person's own number: work out what's left from it.
-            val left = if (manualCreditLimit != null) manualCreditLimit - balance else reported ?: limit?.let { it - balance }
+            // The balance alert's own math (BalanceAlertMath): a typed-in limit wins; BCU's "available" 0 with no limit
+            // is "not reported", not $0 left. So the row and the Near-limit alert can't disagree.
+            val left = BalanceAlertMath.creditLeftCents(balance.cents, available?.cents, creditLimit?.cents, manualCreditLimit?.cents)?.let(::Money)
             if (limit != null && limit.cents > 0) used = (balance.cents.toFloat() / limit.cents).coerceIn(0f, 1f)
             when {
                 left == null -> null

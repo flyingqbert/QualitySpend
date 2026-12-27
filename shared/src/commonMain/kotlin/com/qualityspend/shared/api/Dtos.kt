@@ -122,6 +122,10 @@ data class AccountDto(
     val breakdown: List<BreakdownLineDto>? = null,
     /** 529 accounts only: the saved projection inputs; null until the owner sets one up (or from an older server). */
     val plan529: Plan529Dto? = null,
+    /** Near-limit alert level, a percent of the limit (50–95, steps of 5); null = Off (balance-alerts plan §8). */
+    val creditAlertPercent: Int? = null,
+    /** Low balance alert level in cents ($0.01–$1,000,000); null = Off. */
+    val lowBalanceCents: Long? = null,
 )
 
 /**
@@ -160,6 +164,14 @@ data class AccountUpdate(
     val plan529: Plan529Dto? = null,
     /** Removes the 529 plan. Sending it with [plan529] is a 400. */
     val clearPlan529: Boolean = false,
+    /** Near-limit alert level (cards and credit lines): one of `BalanceAlertLevels.creditRange`. */
+    val creditAlertPercent: Int? = null,
+    /** Turns the near-limit alert Off. Sending it with [creditAlertPercent] is a 400. */
+    val clearCreditAlert: Boolean = false,
+    /** Low balance alert level in cents (checking and savings): $0.01 to $1,000,000. */
+    val lowBalanceCents: Long? = null,
+    /** Turns the low balance alert Off. Sending it with [lowBalanceCents] is a 400. */
+    val clearLowBalance: Boolean = false,
 )
 
 @Serializable
@@ -1391,6 +1403,10 @@ data class NotificationSettingsDto(
     val quietHoursEnabled: Boolean,
     val quietStart: String,
     val quietEnd: String,
+    /** E5 Near credit limit (owner and members; the levels are each account's). */
+    val creditLimitEnabled: Boolean = true,
+    /** E6 Low balance (owner and members). */
+    val lowBalanceEnabled: Boolean = true,
     /** Categories with budget alerts turned off for good. */
     val offCategoryIds: List<String>,
     /** The caller's current month in their time zone ("YYYY-MM"): label mutes with it and send it to unmute. */
@@ -1424,6 +1440,8 @@ data class NotificationSettingsUpdate(
     val quietHoursEnabled: Boolean? = null,
     val quietStart: String? = null,
     val quietEnd: String? = null,
+    val creditLimitEnabled: Boolean? = null,
+    val lowBalanceEnabled: Boolean? = null,
 )
 
 /** `POST /v1/devices/push-token`: this device's FCM registration token (1–4096 characters). Never returned. */

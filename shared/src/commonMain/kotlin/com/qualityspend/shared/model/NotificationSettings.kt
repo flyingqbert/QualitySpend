@@ -26,6 +26,9 @@ object NotificationSettingsRules {
     const val QUIET_HOURS_DEFAULT = true
     const val QUIET_START_DEFAULT = "22:00"
     const val QUIET_END_DEFAULT = "07:00"
+    /** E5 Near credit limit and E6 Low balance: on for everyone (owner and members); the levels are per account. */
+    const val CREDIT_LIMIT_DEFAULT = true
+    const val LOW_BALANCE_DEFAULT = true
     const val PUSH_TOKEN_MAX_LENGTH = 4096
 
     /** Every pickable time: "00:00", "00:30", … "23:30". */
@@ -61,6 +64,7 @@ object NotificationSettingsRules {
         upcomingIncludeWeekly = UPCOMING_INCLUDE_WEEKLY_DEFAULT, upcomingTime = UPCOMING_TIME_DEFAULT,
         reviewDigestEnabled = REVIEW_DIGEST_DEFAULT, reviewDigestTime = REVIEW_DIGEST_TIME_DEFAULT,
         quietHoursEnabled = QUIET_HOURS_DEFAULT, quietStart = QUIET_START_DEFAULT, quietEnd = QUIET_END_DEFAULT,
+        creditLimitEnabled = CREDIT_LIMIT_DEFAULT, lowBalanceEnabled = LOW_BALANCE_DEFAULT,
         offCategoryIds = emptyList(), mutesMonth = mutesMonth, mutedCategoryIds = emptyList(), mutedSeries = emptyList(),
     )
 
@@ -73,12 +77,14 @@ typealias NotificationSettings = com.qualityspend.shared.api.NotificationSetting
 
 /** One on/off setting the Accounts sheet shows (design/push-notifications/settings-sheet.md), with its field. */
 enum class NotificationSwitch {
-    OverBudget, Reauth, Upcoming, ReviewDigest, QuietHours;
+    OverBudget, Reauth, CreditLimit, LowBalance, Upcoming, ReviewDigest, QuietHours;
 
     /** Null: not this person's setting (a family member's [Reauth]). */
     fun read(s: NotificationSettings): Boolean? = when (this) {
         OverBudget -> s.overBudgetEnabled
         Reauth -> s.reauthEnabled
+        CreditLimit -> s.creditLimitEnabled
+        LowBalance -> s.lowBalanceEnabled
         Upcoming -> s.upcomingEnabled
         ReviewDigest -> s.reviewDigestEnabled
         QuietHours -> s.quietHoursEnabled
@@ -87,6 +93,8 @@ enum class NotificationSwitch {
     fun write(s: NotificationSettings, on: Boolean): NotificationSettings = when (this) {
         OverBudget -> s.copy(overBudgetEnabled = on)
         Reauth -> s.copy(reauthEnabled = on)
+        CreditLimit -> s.copy(creditLimitEnabled = on)
+        LowBalance -> s.copy(lowBalanceEnabled = on)
         Upcoming -> s.copy(upcomingEnabled = on)
         ReviewDigest -> s.copy(reviewDigestEnabled = on)
         QuietHours -> s.copy(quietHoursEnabled = on)
@@ -96,6 +104,8 @@ enum class NotificationSwitch {
     fun update(on: Boolean): NotificationSettingsUpdate = when (this) {
         OverBudget -> NotificationSettingsUpdate(overBudgetEnabled = on)
         Reauth -> NotificationSettingsUpdate(reauthEnabled = on)
+        CreditLimit -> NotificationSettingsUpdate(creditLimitEnabled = on)
+        LowBalance -> NotificationSettingsUpdate(lowBalanceEnabled = on)
         Upcoming -> NotificationSettingsUpdate(upcomingEnabled = on)
         ReviewDigest -> NotificationSettingsUpdate(reviewDigestEnabled = on)
         QuietHours -> NotificationSettingsUpdate(quietHoursEnabled = on)
@@ -106,14 +116,16 @@ enum class NotificationSwitch {
         get() = when (this) {
             OverBudget -> listOf(NotificationChannelId.OverBudget)
             Reauth -> listOf(NotificationChannelId.BankStopped, NotificationChannelId.BankSoon)
+            CreditLimit -> listOf(NotificationChannelId.CreditLimit)
+            LowBalance -> listOf(NotificationChannelId.LowBalance)
             Upcoming -> listOf(NotificationChannelId.Upcoming)
             ReviewDigest -> listOf(NotificationChannelId.Review)
             QuietHours -> emptyList()
         }
 
     companion object {
-        /** The event switches, in the sheet's order (quiet hours has its own card). */
-        val events: List<NotificationSwitch> = listOf(OverBudget, Reauth, Upcoming, ReviewDigest)
+        /** The event switches, in the sheet's order (quiet hours has its own card); the account events sit together. */
+        val events: List<NotificationSwitch> = listOf(OverBudget, Reauth, CreditLimit, LowBalance, Upcoming, ReviewDigest)
     }
 }
 

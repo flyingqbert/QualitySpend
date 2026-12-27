@@ -17,7 +17,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Show / count in Overview / pending reversed / typed-in credit limit / 529 plan */
+        /** Show / count in Overview / pending reversed / typed-in credit limit / 529 plan / balance alert levels (`creditAlertPercent` or `clearCreditAlert`, `lowBalanceCents` or `clearLowBalance`; a value and its clear is 400 `bad_request`, out of range 400 `invalid`, the wrong kind of account 400 `not_credit` / `not_depository`, each with `field`) */
         patch: operations["patchAccountsById"];
         trace?: never;
     };
@@ -880,7 +880,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Change scalar settings (send only what changes; `clearWarnPercent` turns the warning off). A member sending `reauthEnabled` gets 403 `owner_only` */
+        /** Change scalar settings (send only what changes; `clearWarnPercent` turns the warning off; `creditLimitEnabled` and `lowBalanceEnabled` are everyone's). A member sending `reauthEnabled` gets 403 `owner_only` */
         patch: operations["patchNotificationsSettings"];
         trace?: never;
     };
@@ -1383,6 +1383,13 @@ export interface components {
             freeToSpendCents: number | null;
             breakdown: components["schemas"]["BreakdownLineDto"][] | null;
             plan529: components["schemas"]["Plan529Dto"] | null;
+            /** Format: int32 */
+            creditAlertPercent: number | null;
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            lowBalanceCents: number | null;
         };
         AccountUpdate: {
             shown?: boolean | null;
@@ -1396,6 +1403,15 @@ export interface components {
             clearCreditLimit?: boolean;
             plan529?: components["schemas"]["Plan529Dto"] | null;
             clearPlan529?: boolean;
+            /** Format: int32 */
+            creditAlertPercent?: number | null;
+            clearCreditAlert?: boolean;
+            /**
+             * Format: int64
+             * @description Integer cents.
+             */
+            lowBalanceCents?: number | null;
+            clearLowBalance?: boolean;
         };
         AddEntryRequest: {
             /** @enum {string} */
@@ -1990,6 +2006,8 @@ export interface components {
             quietHoursEnabled: boolean;
             quietStart: string;
             quietEnd: string;
+            creditLimitEnabled: boolean;
+            lowBalanceEnabled: boolean;
             offCategoryIds: string[];
             mutesMonth: string;
             mutedCategoryIds: string[];
@@ -2016,6 +2034,8 @@ export interface components {
             quietHoursEnabled?: boolean | null;
             quietStart?: string | null;
             quietEnd?: string | null;
+            creditLimitEnabled?: boolean | null;
+            lowBalanceEnabled?: boolean | null;
         };
         OverviewDto: {
             month: string;

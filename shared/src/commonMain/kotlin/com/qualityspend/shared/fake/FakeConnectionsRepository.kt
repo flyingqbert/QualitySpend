@@ -90,6 +90,22 @@ internal class FakeConnectionsRepository(private val b: FakeBackend) : Connectio
         )
     }
 
+    /** Like the real repository: optimistic (the level shows at once), rolled back when [FakeBackend.failNext] fails it. */
+    override suspend fun setCreditAlert(accountId: String, percent: Int?): ApiResult<Unit> =
+        saveAlert(accountId, { it.creditAlertPercent }) { it.copy(creditAlertPercent = percent) }
+
+    override suspend fun setLowBalanceAlert(accountId: String, cents: Long?): ApiResult<Unit> =
+        saveAlert(accountId, { it.lowBalanceCents }) { it.copy(lowBalanceCents = cents) }
+
+    private fun saveAlert(accountId: String, read: (Account) -> Any?, f: (Account) -> Account): ApiResult<Unit> {
+        val before = flow.value.value?.flatMap { it.accounts }?.firstOrNull { it.id == accountId } ?: return ApiResult.Err(AppError.NotFound())
+        if (read(f(before)) == read(before)) return ApiResult.Ok(Unit)
+        b.takeFailure()?.let { return ApiResult.Err(it) }
+        b.connections.update { l -> l.map { c -> c.copy(accounts = c.accounts.map { if (it.id == accountId) f(it) else it }) } }
+        publish()
+        return ok(Unit)
+    }
+
     private fun editAccount(accountId: String, f: (Account) -> Account): ApiResult<Account> {
         b.takeFailure()?.let { return ApiResult.Err(it) }
         if (b.connections.value.none { c -> c.accounts.any { it.id == accountId } }) return ApiResult.Err(AppError.NotFound())

@@ -34,12 +34,25 @@ class NotificationSettingsDisplayTest {
     @Test fun `owner defaults`() {
         val c = D.content(owner, granted, is24Hour = false)
         assertNull(c.banner)
-        assertEquals(listOf(NotificationSwitch.OverBudget, NotificationSwitch.Reauth, NotificationSwitch.Upcoming, NotificationSwitch.ReviewDigest), c.events.map { it.switch })
+        assertEquals(
+            listOf(
+                NotificationSwitch.OverBudget, NotificationSwitch.Reauth, NotificationSwitch.CreditLimit, NotificationSwitch.LowBalance,
+                NotificationSwitch.Upcoming, NotificationSwitch.ReviewDigest,
+            ),
+            c.events.map { it.switch },
+        )
         val rows = c.events.map { assertIs<NotificationEventRow.Toggle>(it) }
-        assertEquals(listOf(true, true, true, false), rows.map { it.checked })
+        assertEquals(listOf(true, true, true, true, true, false), rows.map { it.checked })
         assertEquals("Over budget", rows[0].title)
         assertEquals("When a category goes over its budget this month.", rows[0].description)
-        assertEquals("Daily review reminder", rows[3].accessibilityLabel)
+        assertEquals("Daily review reminder", rows[5].accessibilityLabel)
+        // The balance alerts (balance-alerts plan §3.3, §5).
+        assertEquals("Near credit limit", rows[2].title)
+        assertEquals("When a card passes the alert level in its settings.", rows[2].description)
+        assertEquals("Near credit limit alerts", rows[2].accessibilityLabel)
+        assertEquals("Low balance", rows[3].title)
+        assertEquals("When checking or savings drops below its alert level.", rows[3].description)
+        assertEquals("Low balance alerts", rows[3].accessibilityLabel)
         assertTrue(c.quietHours.checked)
         assertEquals(listOf("Starts" to "10:00 PM", "Ends" to "7:00 AM"), c.quietHours.times.map { it.title to it.value })
         assertEquals("Starts, 10:00 PM", c.quietHours.times[0].accessibilityLabel)
@@ -47,7 +60,11 @@ class NotificationSettingsDisplayTest {
 
     @Test fun `member has no re-auth row`() {
         assertTrue(D.content(member, granted, false).events.none { it.switch == NotificationSwitch.Reauth })
-        assertEquals(3, D.content(member, granted, false).events.size)
+        // Members get both balance alerts (their own switches; the levels are the owner's).
+        assertEquals(
+            listOf(NotificationSwitch.OverBudget, NotificationSwitch.CreditLimit, NotificationSwitch.LowBalance, NotificationSwitch.Upcoming, NotificationSwitch.ReviewDigest),
+            D.content(member, granted, false).events.map { it.switch },
+        )
     }
 
     @Test fun `quiet hours off hides the times`() {
@@ -110,12 +127,25 @@ class NotificationSettingsDisplayTest {
         assertNull(D.entryTrailing(owner, granted))
         assertNull(D.entryTrailing(null, granted))
         assertNull(D.entryTrailing(owner, NotificationPermission(PermissionStatus.Quiet)))
-        val allOff = owner.copy(overBudgetEnabled = false, reauthEnabled = false, upcomingEnabled = false, reviewDigestEnabled = false)
+        val allOff = owner.copy(
+            overBudgetEnabled = false, reauthEnabled = false, upcomingEnabled = false, reviewDigestEnabled = false,
+            creditLimitEnabled = false, lowBalanceEnabled = false,
+        )
         assertEquals("Off", D.entryTrailing(allOff, granted))
         // Quiet hours isn't an event: on alone still means nothing arrives.
         assertEquals("Off", D.entryTrailing(allOff.copy(quietHoursEnabled = true), granted))
         val onlyOverBudget = allOff.copy(overBudgetEnabled = true)
         assertEquals("Off", D.entryTrailing(onlyOverBudget, NotificationPermission(PermissionStatus.Granted, setOf(NotificationChannelId.OverBudget))))
         assertNull(D.entryTrailing(onlyOverBudget, granted))
+    }
+
+    @Test fun `a balance alert channel off in the phone's settings`() {
+        val p = NotificationPermission(PermissionStatus.Granted, setOf(NotificationChannelId.LowBalance))
+        val row = D.content(owner, p, false).events.single { it.switch == NotificationSwitch.LowBalance }
+        val off = assertIs<NotificationEventRow.ChannelOff>(row)
+        assertEquals(NotificationChannelId.LowBalance, off.channel)
+        assertEquals("Low balance alerts, off in this phone's settings", off.accessibilityLabel)
+        assertEquals("low_balance", NotificationChannelId.LowBalance.id)
+        assertEquals("credit_limit", NotificationChannelId.CreditLimit.id)
     }
 }

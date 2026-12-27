@@ -41,7 +41,7 @@ class PushNotifierTest {
     private fun posted(tag: String): Notification =
         assertNotNull(shadowOf(manager).getNotification(tag, PushNotifier.ID))
 
-    @Test fun `five channels with the shared names and their importance`() {
+    @Test fun `every shared channel with its name and importance`() {
         PushNotifier.createChannels(app) // idempotent
         val channels = manager.notificationChannels.associateBy { it.id }
         assertEquals(PushPayload.CHANNELS, channels.keys)
@@ -50,6 +50,8 @@ class PushNotifierTest {
         assertEquals(NotificationManager.IMPORTANCE_HIGH, channels.getValue("bank_stopped").importance)
         assertEquals(NotificationManager.IMPORTANCE_LOW, channels.getValue("review").importance)
         assertEquals(NotificationManager.IMPORTANCE_DEFAULT, channels.getValue("over_budget").importance)
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, channels.getValue("credit_limit").importance)
+        assertEquals("Low balance", channels.getValue("low_balance").name)
     }
 
     @Test fun `an over-budget alert - private with a public version, a tap into the app and Mute as a broadcast`() {
