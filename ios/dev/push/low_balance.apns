@@ -1,0 +1,18 @@
+{
+  "Simulator Target Bundle": "com.qualityspend.app.dev",
+  "aps": {
+    "alert": {
+      "title": "BCU checking ending in 0000 is below $500",
+      "body": "A sync brought it under the alert level you set."
+    },
+    "category": "LOW_BALANCE",
+    "thread-id": "low-balance",
+    "interruption-level": "active",
+    "sound": "default"
+  },
+  "v": "1",
+  "to": "simulator",
+  "type": "low_balance",
+  "nid": "sample-low-balance",
+  "accountId": "ACCOUNT_ID"
+}

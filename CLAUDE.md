@@ -117,6 +117,9 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
   built. B3 iOS built. B4 web deployed Dec 21, 2026. Edit mode (`design/bills-setup/edit-mode.md`): E-1 (shared, Android)
   and E-2 (iOS) built. The web has it too (B4).
 - Push notifications (`design/push-notifications/`, phases N1–N4): N1–N4 built (Accounts › Notifications sheet on Android and iOS); production sends through FCM since Dec 23, 2026 (`PUSH_SENDER=off` is the kill switch); iOS delivery waits on gate G1. Deploy CI (GitHub Actions, deploy/PLAN.md D6) comes later.
+- Balance alerts (`design/balance-alerts/plan.md`, P1–P4): E5 Near credit limit (per card, default 90%) and E6 Low balance
+  (per checking/savings level, off by default), set in each account's settings sheet. P1 backend/shared + P2 Android deployed
+  Dec 27, 2026 (V34, Play 323); P3 iOS built; P4 web (account sheet levels) not started.
 - Plaid production (real BCU card) uses the free Trial plan; switching to paid Production ends Trial.
 - Changing one category's budget for a single month is desktop web only (wireframe 5), on purpose: phone web and
   Android open the category's transactions instead.

@@ -27,10 +27,12 @@ struct JoinFamilyRequest: Identifiable {
     var code: String?
 }
 
-/// A notification's Accounts: the re-auth row's bank, and (Fix connection) the bank whose update flow opens once.
+/// A notification's Accounts: the re-auth row's bank, (Fix connection) the bank whose update flow opens once, and (a
+/// balance alert) the account whose row is scrolled to and focused once.
 struct AccountsRequest: Equatable {
     let id = UUID()
     var fixConnectionId: String?
+    var accountId: String?
 
     static func == (a: Self, b: Self) -> Bool { a.id == b.id }
 }
@@ -56,7 +58,7 @@ final class AppRouter {
     var budgetsPath = NavigationPath()
     /// The screens pushed on the Transactions tab (a notification's purchase to review).
     var transactionsPath = NavigationPath()
-    /// Read and cleared by Accounts (a re-auth notification).
+    /// Read and cleared by Accounts (a re-auth notification or a balance alert).
     var accountsRequest: AccountsRequest?
     /// Read and cleared by Overview, which pushes Upcoming (an Upcoming notification).
     var upcomingRequest: UpcomingRequest?
@@ -109,7 +111,7 @@ final class AppRouter {
         case .budgets(let r):
             openBudgets(.spending, month: r.month.flatMap(Self.month))
         case .accounts(let r):
-            accountsRequest = AccountsRequest(fixConnectionId: r.fixConnectionId)
+            accountsRequest = AccountsRequest(fixConnectionId: r.fixConnectionId, accountId: r.accountId)
             tab = .accounts
         case .upcoming(let r):
             upcomingRequest = UpcomingRequest(seriesId: r.seriesId)

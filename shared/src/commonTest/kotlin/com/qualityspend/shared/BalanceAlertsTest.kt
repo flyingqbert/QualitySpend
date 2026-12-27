@@ -236,6 +236,36 @@ class BalanceAlertsTest {
         assertEquals("Couldn't turn on alerts. You're offline.", BalanceAlertDisplay.turnOnFailed("You're offline."))
     }
 
+    @Test fun `list rules - the owner's row kind guards opening, building and picking`() {
+        val owner = NotificationSettingsRules.defaults(isOwner = true, mutesMonth = "2026-12")
+        val visa = card(1, limit = 500_000)
+        val noLimit = card(1, limit = null)
+        val low = checking(1, level = 50_000)
+        assertEquals(BalanceAlertKind.NearLimit, BalanceAlertDisplay.listKind(visa, editable = true))
+        assertEquals(BalanceAlertKind.LowBalance, BalanceAlertDisplay.listKind(low, editable = true))
+        assertNull(BalanceAlertDisplay.listKind(noLimit, editable = true)) // the helper line has no list
+        assertNull(BalanceAlertDisplay.listKind(visa, editable = false)) // a member's read-only sheet
+        assertNull(BalanceAlertDisplay.listKind(null, editable = true))
+        assertTrue(BalanceAlertDisplay.canPick(visa, BalanceAlertKind.NearLimit, editable = true))
+        assertFalse(BalanceAlertDisplay.canPick(visa, BalanceAlertKind.LowBalance, editable = true))
+        assertFalse(BalanceAlertDisplay.canPick(visa, BalanceAlertKind.NearLimit, editable = false))
+        assertEquals(BalanceAlertDisplay.nearLimitList(visa, owner), BalanceAlertDisplay.nearLimitListFor(visa, owner, editable = true))
+        assertNull(BalanceAlertDisplay.lowBalanceListFor(visa, owner, editable = true))
+        assertNull(BalanceAlertDisplay.nearLimitListFor(visa, owner, editable = false))
+        assertNull(BalanceAlertDisplay.nearLimitListFor(noLimit, owner, editable = true))
+        assertEquals(BalanceAlertDisplay.lowBalanceList(low, owner), BalanceAlertDisplay.lowBalanceListFor(low, owner, editable = true))
+        assertNull(BalanceAlertDisplay.nearLimitListFor(low, owner, editable = true))
+        assertNull(BalanceAlertDisplay.lowBalanceListFor(null, owner, editable = true))
+        // The level already saved is no change; Off is null.
+        assertTrue(BalanceAlertDisplay.isNoChange(visa, BalanceAlertKind.NearLimit, 90))
+        assertFalse(BalanceAlertDisplay.isNoChange(visa, BalanceAlertKind.NearLimit, 80))
+        assertFalse(BalanceAlertDisplay.isNoChange(visa, BalanceAlertKind.NearLimit, null))
+        assertTrue(BalanceAlertDisplay.isNoChange(card(1, limit = 500_000, percent = null), BalanceAlertKind.NearLimit, null))
+        assertTrue(BalanceAlertDisplay.isNoChange(low, BalanceAlertKind.LowBalance, 50_000))
+        assertFalse(BalanceAlertDisplay.isNoChange(low, BalanceAlertKind.LowBalance, null))
+        assertTrue(BalanceAlertDisplay.isNoChange(checking(1, level = null), BalanceAlertKind.LowBalance, null))
+    }
+
     @Test fun `the account settings sheet carries the alert row for the owner, never for a member`() {
         val data = com.qualityspend.shared.fake.FakeQualitySpendData()
         val month = data.month

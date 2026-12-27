@@ -73,6 +73,15 @@ and the four-page walkthrough. `BillsModel` mirrors Android's view model; `bills
   back chevron returns; `SizedSheet(scrollTarget:)` centers the current time). The OS prompt is asked only from the
   sheet (banner, or turning a switch on while `.notDetermined`) and from Getting started's last page, always on a tap.
 
+## Balance alerts (P3)
+
+`design/balance-alerts/plan.md` over shared `BalanceAlertDisplay` and `NotificationOpening.account` (Android's P2 is the
+reference). The owner's account sheet has the Near-limit / Low balance row (`BalanceAlertItemView`, `NavigationRow(stackTrailing:)`
+at large type); its level list (`BalanceAlertListSheet`) swaps in inside the same `qsSheet` (`scrollTarget` centers the
+saved level). A tap saves optimistically and goes back; the "off for you" note's Turn on saves the person's switch and asks
+for the OS permission once (`NotificationsModel.switchTurnedOnElsewhere`). A balance alert's tap opens Accounts scrolled to
+the row with VoiceOver focus (`AccountsRequest.accountId`), never a sheet. Samples: `dev/push/credit_limit.apns`, `low_balance.apns`.
+
 ## Getting started and Developer options (W3)
 
 `design/onboarding/plan.md` over shared `WelcomeGuide.kt`, `ShellSheetOrder`, `DevOptionsUnlock` and `markGuideSeen`.

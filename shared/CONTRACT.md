@@ -958,6 +958,10 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   and the viewer's switch is off, `PickerOption`s with the level as id (null = Off; a non-choice level saved elsewhere
   is an extra checked row), `selectedIndex`, two `help` lines); `SAVE_FAILED`, `TURN_ON_FAILED`, `ACCOUNT_GONE`;
   snackbar text `saveFailed(AppError.message)` / `turnOnFailed(AppError.message)` ("Couldn't save the alert. …").
+  The list rules both apps call: `listKind(account?, editable)` (the owner's row kind, null for a member, a card with no
+  limit, or no alert: guards opening the list), `nearLimitListFor` / `lowBalanceListFor(account?, settings?, editable)`
+  (the open list or null), `canPick(account?, kind, editable)` and `isNoChange(account, kind, value)` (a tap on the saved
+  level sends nothing; value = percent or cents, null = Off).
   `AccountSettingsModel.balanceAlert` carries `sheetItem(account)` for the owner (null on a member's read-only sheet):
   under the credit limit for cards, after the switches for checking and savings.
 - `NotificationCopy` additions: `accountName(institution, type, subtype, mask, name)` ("BCU card ending in 4417"),

@@ -179,24 +179,34 @@ struct NavigationRow: View {
     var accent = false
     /// Only for what can't be undone (Delete account): danger icon and title.
     var destructive = false
+    /// A value that can be long ("Below $2,500", a balance alert level): at large text it moves to its own muted caption
+    /// line under the subtitle and the chevron stays beside the title's first line; at 1× it's inline (Android's
+    /// `stackTrailing`).
+    var stackTrailing = false
     let action: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let tint = destructive ? QsColors.danger : accent ? QsColors.accent : nil
         let stackAmount = typeSize.isLargeFontScale
+        let stackValue = stackTrailing && trailing != nil && typeSize.isLargeFontScale
         Button(action: action) {
-            HStack(spacing: QsSpacing.m) {
+            HStack(alignment: stackValue ? .top : .center, spacing: QsSpacing.m) {
                 if let icon { QsIconView(icon).foregroundStyle(tint ?? QsColors.muted) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).qsStyle(QsType.bodyMedium).foregroundStyle(tint ?? QsColors.ink)
                     if let subtitle { Text(subtitle).qsStyle(QsType.caption).foregroundStyle(QsColors.muted) }
+                    if let trailing, stackValue { Text(trailing).qsStyle(QsType.caption).foregroundStyle(QsColors.muted).padding(.top, 2) }
                     if let amount, stackAmount { MoneyText(text: amount).padding(.top, 2) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if let trailing { Text(trailing).qsStyle(QsType.body).foregroundStyle(QsColors.muted) }
+                if let trailing, !stackValue { Text(trailing).qsStyle(QsType.body).foregroundStyle(QsColors.muted) }
                 if let amount, !stackAmount { MoneyText(text: amount) }
-                if let trailingIcon { QsIconView(trailingIcon, size: 18).foregroundStyle(QsColors.muted) } else if showChevron { QsIconView(.chevronRight, size: 18).foregroundStyle(QsColors.muted) }
+                if let trailingIcon {
+                    QsIconView(trailingIcon, size: 18).foregroundStyle(QsColors.muted)
+                } else if showChevron {
+                    QsIconView(.chevronRight, size: 18).foregroundStyle(QsColors.muted).padding(.top, stackValue ? 4 : 0)
+                }
             }
             .padding(.horizontal, QsSpacing.l)
             .padding(.vertical, QsSpacing.s)

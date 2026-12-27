@@ -1,0 +1,18 @@
+{
+  "Simulator Target Bundle": "com.qualityspend.app.dev",
+  "aps": {
+    "alert": {
+      "title": "BCU card ending in 4417 is near its limit",
+      "body": "It passed 90% of its credit limit."
+    },
+    "category": "CREDIT_LIMIT",
+    "thread-id": "credit-limit",
+    "interruption-level": "active",
+    "sound": "default"
+  },
+  "v": "1",
+  "to": "simulator",
+  "type": "credit_limit",
+  "nid": "sample-credit-limit",
+  "accountId": "ACCOUNT_ID"
+}

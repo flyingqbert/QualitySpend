@@ -159,7 +159,13 @@ final class NotificationsModel {
         }
     }
 
-    /// Asked only from this sheet (settings.md §2.7), never at launch.
+    /// A switch turned on somewhere else (a balance alert list's Turn on, which saves through the same repository): ask
+    /// for the OS permission if it was never asked, as a switch turned on here does.
+    func switchTurnedOnElsewhere() {
+        if permission?.shouldAskOnSwitchOn == true { requestPermission() }
+    }
+
+    /// Asked only from this sheet (settings.md §2.7) or a balance alert list's Turn on, always on a tap, never at launch.
     func requestPermission() {
         prefs.notificationPermissionRequested = true
         Task {

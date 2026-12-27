@@ -52,6 +52,8 @@ struct AccountsActions {
     var openWelcome: () -> Void = {}
     /// A tap on the version line (7 quick ones turn on Developer options).
     var tapVersion: () -> Void = {}
+    /// The row from `AccountsUiState.revealAccountId` was scrolled to and focused.
+    var accountRevealed: () -> Void = {}
 }
 
 extension AccountsActions {
@@ -64,7 +66,7 @@ extension AccountsActions {
             toggleGroup: m.toggleGroup, togglePeek: m.togglePeek, openSettings: m.openSettings, openManage: m.openManageAccounts,
             setHideBalances: m.setHideBalances, navigate: navigate, toggleDevices: m.toggleDevices, toggleDeviceGroup: m.toggleDeviceGroup,
             retryDevices: m.retryDevices, requestSignOut: m.requestSignOut, openDelete: m.openDeleteAccount,
-            openNotifications: openNotifications, openWelcome: openWelcome, tapVersion: tapVersion
+            openNotifications: openNotifications, openWelcome: openWelcome, tapVersion: tapVersion, accountRevealed: m.accountRevealed
         )
     }
 }
@@ -106,19 +108,30 @@ struct AccountsScreen: View {
             .qsSheet(isPresented: Binding(get: { s.manageAccountsOpen }, set: { if !$0 { model.closeManageAccounts() } })) {
                 ManageAccountsSheet(state: model.state, onSetShown: model.setShown, onClose: model.closeManageAccounts)
             }
-            .qsSheet(isPresented: Binding(get: { s.settings != nil }, set: { if !$0 { model.closeSettings() } })) {
+            .qsSheet(isPresented: Binding(get: { s.settings != nil }, set: { if !$0 { model.closeSettings() } }), scrollTarget: s.alertList?.selectedRowId) {
                 if let settings = model.state.settings, let editor = settings.plan529?.section.editor {
                     // In place of the settings, as on Android (a second sheet on top stops this one from sizing to its
                     // content). Its X or a month goes back, so a swipe doesn't close both.
                     DrawStartSheet(accountTitle: settings.title, editor: editor, onPick: model.pickDrawStart, onClose: model.closeDrawStart)
                         .interactiveDismissDisabled()
+                } else if let list = model.state.alertList {
+                    // The level list in place of the settings (no second sheet): back returns, a tap saves and goes back.
+                    BalanceAlertListSheet(
+                        list: list, onPick: model.pickAlertLevel,
+                        onTurnOn: { sw in
+                            // Saves the person's own switch, then asks for the OS permission if it was never asked.
+                            model.turnOnBalanceAlerts(sw)
+                            notifications.switchTurnedOnElsewhere()
+                        },
+                        onBack: model.closeBalanceAlert, onClose: model.closeSettings
+                    )
                 } else if let settings = model.state.settings {
                     AccountSettingsSheet(
                         model: settings, onInOverview: { model.setInOverview(settings.accountId, $0) }, onEditLimit: model.editLimit,
                         onSaveLimit: { model.saveLimit() }, onClearLimit: { model.saveLimit(clear: true) },
                         onPendingReversed: { model.setPendingReversed(settings.accountId, $0) }, plan: Plan529Actions(model),
                         onTogglePeek: model.togglePeek, countsToward: model.state.countsToward, onOpenCountsToward: model.openCountsToward,
-                        onClose: model.closeSettings
+                        onOpenBalanceAlert: model.openBalanceAlert, onClose: model.closeSettings
                     )
                     // On top of the account's sheet: a pick, ✕ or a swipe down closes only the picker.
                     .qsSheet(isPresented: Binding(get: { model.state.countsTowardOpen }, set: { if !$0 { model.closeCountsToward() } })) {
@@ -148,7 +161,8 @@ struct AccountsScreen: View {
                 model.maskAll()
                 app.devOptions.resetCount()
             }
-            // A re-auth notification: Accounts with nothing pushed, and (Fix connection) that bank's update flow once.
+            // A re-auth notification: Accounts with nothing pushed, and (Fix connection) that bank's update flow once. A
+            // balance alert: that account's row scrolled to and focused once.
             .onAppear(perform: consumeRequest)
             .onChange(of: app.router.accountsRequest) { consumeRequest() }
     }
@@ -162,6 +176,7 @@ struct AccountsScreen: View {
         app.router.accountsRequest = nil
         destination = nil
         if let id = r.fixConnectionId { model.fixFromNotification(id) }
+        if let id = r.accountId { model.revealFromNotification(id) }
     }
 }
 
@@ -176,8 +191,28 @@ struct AccountsContent: View {
     var notificationsTrailing: String? = nil
     /// The Developer options row (debug builds, or turned on on this device).
     var devOptionsRow = false
+    /// VoiceOver focus for a balance alert's account row.
+    @AccessibilityFocusState private var focusedAccount: String?
+
+    static func accountRowId(_ id: String) -> String { "account-\(id)" }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            scroll.onChange(of: state.revealAccountId, initial: true) { _, id in
+                guard let id else { return }
+                Task { @MainActor in
+                    // After the opened group's first layout.
+                    try? await Task.sleep(for: .milliseconds(150))
+                    withAnimation { proxy.scrollTo(Self.accountRowId(id), anchor: .center) }
+                    try? await Task.sleep(for: .milliseconds(350))
+                    focusedAccount = id
+                    actions.accountRevealed()
+                }
+            }
+        }
+    }
+
+    private var scroll: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: QsSpacing.m) {
                 QsTopBar(title: "Accounts")
@@ -225,7 +260,7 @@ struct AccountsContent: View {
                     QsCard { ConnectionCardContent(card: card, state: state, actions: actions) }
                 }
             }
-            AccountsInAppCard(state: state, actions: actions)
+            AccountsInAppCard(state: state, actions: actions, focus: $focusedAccount)
             if state.isMember {
                 InfoNote(text: "\(state.ownerName) manages the family's banks and account settings.", icon: .info)
             }
@@ -336,6 +371,8 @@ struct ConnectionCardContent: View {
 private struct AccountsInAppCard: View {
     let state: AccountsUiState
     let actions: AccountsActions
+    /// A balance alert's account row takes VoiceOver focus.
+    var focus: AccessibilityFocusState<String?>.Binding
 
     var body: some View {
         QsListCard {
@@ -374,8 +411,9 @@ private struct AccountsInAppCard: View {
                 AccountBalanceRow(
                     row: value, hidden: item.hidden, peekable: item.peekable,
                     onTogglePeek: { actions.togglePeek(AccountsPeekRow(accountId: value.id)) },
-                    onOpen: state.canOpen(value.id) ? { actions.openSettings(value.id) } : nil
+                    onOpen: state.canOpen(value.id) ? { actions.openSettings(value.id) } : nil, focus: focus
                 )
+                .id(AccountsContent.accountRowId(value.id))
             }
         }
     }
@@ -388,6 +426,8 @@ struct AccountBalanceRow: View {
     var peekable = false
     var onTogglePeek: () -> Void = {}
     var onOpen: (() -> Void)?
+    /// Where a balance alert's tap moves VoiceOver focus (this row's id), or nil.
+    var focus: AccessibilityFocusState<String?>.Binding? = nil
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -398,6 +438,7 @@ struct AccountBalanceRow: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(row.accessibilityLabel)
                 .accessibilityAddTraits(onOpen != nil ? .isButton : [])
+                .modifier(FocusTarget(focus: focus, id: row.id))
             if peekable {
                 PeekButton(hidden: hidden, label: hidden ? "Show balance for \(row.title)" : "Hide balance for \(row.title)", action: onTogglePeek)
             }
@@ -446,6 +487,16 @@ struct AccountBalanceRow: View {
         .padding(.vertical, QsSpacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
+    }
+}
+
+/// `accessibilityFocused` when there's a focus binding.
+private struct FocusTarget: ViewModifier {
+    let focus: AccessibilityFocusState<String?>.Binding?
+    let id: String
+
+    func body(content: Content) -> some View {
+        if let focus { content.accessibilityFocused(focus, equals: id) } else { content }
     }
 }
 

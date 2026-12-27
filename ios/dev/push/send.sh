@@ -3,6 +3,7 @@
 #   ios/dev/push/send.sh over_budget CATEGORY_ID=<uuid>
 #   ios/dev/push/send.sh reauth ITEM_ID=<connection id>
 #   ios/dev/push/send.sh review_digest TRANSACTION_ID=<uuid>
+#   ios/dev/push/send.sh low_balance ACCOUNT_ID=<account id>     (credit_limit too)
 # Placeholders left unfilled still show the alert; tapping it then opens a screen with nothing to find.
 # Debug in the simulator accepts `to: "simulator"` while signed in (no Apple team, so no real registration; see
 # ios/README.md › Push notifications).

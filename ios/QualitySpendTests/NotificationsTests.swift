@@ -83,13 +83,17 @@ final class NotificationResponderTests: XCTestCase {
         await r.respond(action: PushIds.fix, info: remote("reauth", ["itemId": "item-1"]))
         await r.respond(action: UNNotificationDefaultActionIdentifier, info: remote("upcoming", ["seriesId": "s-1"]))
         await r.respond(action: UNNotificationDefaultActionIdentifier, info: remote("review_digest", ["transactionId": "t-1"]))
+        await r.respond(action: UNNotificationDefaultActionIdentifier, info: remote("credit_limit", ["accountId": "acc-1"]))
+        await r.respond(action: UNNotificationDefaultActionIdentifier, info: remote("low_balance", ["accountId": "acc-2"]))
         XCTAssertEqual(opened.map { $0.encode() }, [
             NotificationRouteCategoryMonth(categoryId: "groc", month: "2026-12").encode(),
             NotificationRouteBudgets(month: "2026-12").encode(),
-            NotificationRouteAccounts(fixConnectionId: nil).encode(),
-            NotificationRouteAccounts(fixConnectionId: "item-1").encode(),
+            NotificationRouteAccounts(fixConnectionId: nil, accountId: nil).encode(),
+            NotificationRouteAccounts(fixConnectionId: "item-1", accountId: nil).encode(),
             NotificationRouteUpcoming(seriesId: "s-1").encode(),
             NotificationRouteReview(transactionId: "t-1").encode(),
+            NotificationRouteAccounts(fixConnectionId: nil, accountId: "acc-1").encode(),
+            NotificationRouteAccounts(fixConnectionId: nil, accountId: "acc-2").encode(),
         ])
     }
 
@@ -175,7 +179,7 @@ final class NotificationResponderTests: XCTestCase {
 
     func testCategoriesUseTheShortIosLabels() {
         let categories = Dictionary(uniqueKeysWithValues: NotificationCategories.all().map { ($0.identifier, $0) })
-        XCTAssertEqual(Set(categories.keys), ["OVER_BUDGET", "OVER_BUDGET_MANY", "REAUTH", "UPCOMING", "REVIEW", "MUTE_DONE"])
+        XCTAssertEqual(Set(categories.keys), ["OVER_BUDGET", "OVER_BUDGET_MANY", "REAUTH", "CREDIT_LIMIT", "LOW_BALANCE", "UPCOMING", "REVIEW", "MUTE_DONE"])
         XCTAssertEqual(categories["OVER_BUDGET"]?.actions.map(\.title), ["Mute for this month"])
         XCTAssertEqual(categories["OVER_BUDGET_MANY"]?.actions.map(\.title), ["Mute all for this month"])
         XCTAssertEqual(categories["REAUTH"]?.actions.first?.options, [.foreground])
@@ -183,6 +187,11 @@ final class NotificationResponderTests: XCTestCase {
         XCTAssertEqual(categories["MUTE_DONE"]?.actions.map(\.title), ["Undo"])
         XCTAssertEqual(categories["REAUTH"]?.hiddenPreviewsBodyPlaceholder, "Bank connection")
         XCTAssertEqual(categories["UPCOMING"]?.categorySummaryFormat, "%u upcoming charges")
+        // Balance alerts: no actions; lock screens show neither name nor amount.
+        XCTAssertEqual(categories["CREDIT_LIMIT"]?.actions.count, 0)
+        XCTAssertEqual(categories["LOW_BALANCE"]?.actions.count, 0)
+        XCTAssertEqual(categories["CREDIT_LIMIT"]?.hiddenPreviewsBodyPlaceholder, "Card alert")
+        XCTAssertEqual(categories["LOW_BALANCE"]?.hiddenPreviewsBodyPlaceholder, "Balance alert")
     }
 }
 
@@ -201,7 +210,7 @@ final class NotificationRoutingTests: XCTestCase {
         XCTAssertEqual(router.transactionsRequest?.view, .needsReview)
         XCTAssertEqual(router.transactionsPath.count, 1)
 
-        router.open(NotificationRouteAccounts(fixConnectionId: "item-1"))
+        router.open(NotificationRouteAccounts(fixConnectionId: "item-1", accountId: nil))
         XCTAssertEqual(router.tab, .accounts)
         XCTAssertEqual(router.accountsRequest?.fixConnectionId, "item-1")
 
@@ -316,6 +325,26 @@ final class NotificationsModelTests: XCTestCase {
         m.setEnabled(.upcoming, false)
         try await waitUntil { self.toggle(m, .upcoming)?.checked == false }
         XCTAssertEqual(device.requests, 1)
+    }
+
+    func testTheBalanceAlertSwitchesShowForOwnerAndMember() async throws {
+        let m = try await model()
+        XCTAssertEqual(toggle(m, .creditLimit)?.title, "Near credit limit")
+        XCTAssertEqual(toggle(m, .lowBalance)?.title, "Low balance")
+        m.setEnabled(.lowBalance, false)
+        try await waitUntil { self.toggle(m, .lowBalance)?.checked == false }
+    }
+
+    func testATurnOnElsewhereAsksTheOsOnlyWhenNeverAsked() async throws {
+        let m = try await model()
+        m.switchTurnedOnElsewhere()
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(device.requests, 0, "already allowed")
+        device.status = .notDetermined
+        await m.readDevice()
+        m.switchTurnedOnElsewhere()
+        try await waitUntil { self.device.requests == 1 }
+        XCTAssertTrue(app.prefs.notificationPermissionRequested)
     }
 
     func testAFailedSaveRollsBackAndSaysWhy() async throws {

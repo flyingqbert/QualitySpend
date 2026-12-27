@@ -128,6 +128,36 @@ object BalanceAlertDisplay {
     private fun row(kind: BalanceAlertKind, title: String, subtitle: String, trailing: String) =
         BalanceAlertSheetItem.Row(kind, title, subtitle, trailing, "$title, $trailing, $subtitle", CHANGE)
 
+    /**
+     * Which level list the open account's sheet can swap in: the kind of its alert row, for the owner ([editable]) only.
+     * Null for a member's read-only sheet, a card without a limit (its helper line has no list), or an account with no
+     * alert. Opening a list, building it and saving a pick all go through this guard.
+     */
+    fun listKind(account: Account?, editable: Boolean): BalanceAlertKind? {
+        if (account == null || !editable) return null
+        return (sheetItem(account) as? BalanceAlertSheetItem.Row)?.kind
+    }
+
+    /** True when a pick of [kind] may save for [account] (the owner's open row is of that kind). */
+    fun canPick(account: Account?, kind: BalanceAlertKind, editable: Boolean): Boolean = listKind(account, editable) == kind
+
+    /** The open account's Near-limit list while it's open, or null (another kind, no row, or not the owner). */
+    fun nearLimitListFor(account: Account?, settings: NotificationSettings?, editable: Boolean): BalanceAlertList<Int>? =
+        if (account != null && canPick(account, BalanceAlertKind.NearLimit, editable)) nearLimitList(account, settings) else null
+
+    /** The open account's Low balance list while it's open, or null (another kind, no row, or not the owner). */
+    fun lowBalanceListFor(account: Account?, settings: NotificationSettings?, editable: Boolean): BalanceAlertList<Long>? =
+        if (account != null && canPick(account, BalanceAlertKind.LowBalance, editable)) lowBalanceList(account, settings) else null
+
+    /**
+     * A tap on the level already saved ([value]: percent for Near-limit, cents for Low balance; null = Off): nothing to
+     * send, though the list still goes back to the sheet.
+     */
+    fun isNoChange(account: Account, kind: BalanceAlertKind, value: Long?): Boolean = when (kind) {
+        BalanceAlertKind.NearLimit -> account.creditAlertPercent?.toLong() == value
+        BalanceAlertKind.LowBalance -> account.lowBalanceCents == value
+    }
+
     /** The note when [settings] have loaded and the viewer's own switch for [kind] is off; null otherwise. */
     fun offNote(kind: BalanceAlertKind, settings: NotificationSettings?): BalanceAlertOffNote? {
         if (settings == null || kind.switch.read(settings) != false) return null

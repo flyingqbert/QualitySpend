@@ -88,9 +88,10 @@ extension View {
         }
     }
 
-    func qsSheet<Sheet: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Sheet) -> some View {
+    /// `scrollTarget`: a row to center whenever it changes (`SizedSheet`), e.g. a swapped-in list's selected row.
+    func qsSheet<Sheet: View>(isPresented: Binding<Bool>, scrollTarget: String? = nil, @ViewBuilder content: @escaping () -> Sheet) -> some View {
         sheet(isPresented: isPresented) {
-            SizedSheet { content() }
+            SizedSheet(scrollTarget: scrollTarget) { content() }
         }
     }
 }
