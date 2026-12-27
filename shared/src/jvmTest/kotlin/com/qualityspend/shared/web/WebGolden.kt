@@ -61,6 +61,7 @@ import com.qualityspend.shared.display.connectionTitle
 import com.qualityspend.shared.display.display
 import com.qualityspend.shared.display.hasBudgets
 import com.qualityspend.shared.display.summary
+import com.qualityspend.shared.display.totalBudgetModel
 import com.qualityspend.shared.display.topCategories
 import com.qualityspend.shared.display.totalText
 import com.qualityspend.shared.model.ConnectionStatus
@@ -754,8 +755,41 @@ object WebGolden {
             ),
         )
         val empty = nov.copy(lines = nov.lines.map { it.copy(spent = Money.ZERO, remaining = it.budget) }, totalSpent = Money.ZERO, uncategorized = Money.ZERO)
+        // The Total budget card's cases (design/total-budget/plan.md §7); each total is its lines' budgets added up.
+        fun summed(lines: List<BudgetLine>) = nov.copy(lines = lines, totalBudget = Money(lines.sumOf { it.budget?.cents ?: 0L }))
+        fun BudgetLine.noBudget() = copy(budget = null, remaining = null, spent = Money.ZERO, rollover = false)
+        val over = summed(nov.lines.map { if (it.categoryId == FakeQualitySpendData.CAT_DINING) it.copy(spent = Money(120_000), remaining = Money(-85_000)) else it })
+        val groceries = nov.lines.first { it.categoryId == FakeQualitySpendData.CAT_GROCERIES }
+        val single = summed(listOf(groceries) + nov.lines.filter { it.categoryId != groceries.categoryId }.map { it.noBudget() })
+        val singleSuffix = summed(
+            single.lines + first.copy(
+                categoryId = "cat-odd", categoryName = "Kids & \"school\" 100%", budget = null, remaining = null, carryIn = Money.ZERO,
+                spent = Money(2_500), rollover = false, colorSlot = null,
+            ),
+        )
+        val zeroBudget = summed(
+            nov.lines + first.copy(
+                categoryId = "cat-coffee", categoryName = "Coffee", budget = Money.ZERO, remaining = Money(-1_200), carryIn = Money.ZERO,
+                spent = Money(1_200), rollover = false, colorSlot = null,
+            ),
+        )
+        val allZero = summed(nov.lines.map { it.copy(budget = Money.ZERO, remaining = Money(-it.spent.cents)) })
+        val rollover = summed(nov.lines.map {
+            when (it.categoryId) {
+                FakeQualitySpendData.CAT_GROCERIES -> it.copy(carryIn = Money(12_000), remaining = Money(it.remaining!!.cents + 12_000))
+                FakeQualitySpendData.CAT_HOUSEHOLD -> it.copy(carryIn = Money(-4_000), remaining = Money(it.remaining!!.cents - 4_000))
+                else -> it
+            }
+        })
+        val noBudgets = summed(nov.lines.map { it.copy(budget = null, remaining = null, rollover = false) })
+        val pastToday = LocalDate(2026, 12, 1)
         put("months", buildJsonArray {
-            listOf("november" to nov, "shapes" to shapes, "empty" to empty).forEach { (name, b) ->
+            listOf(
+                Triple("november", nov, today), Triple("shapes", shapes, today), Triple("empty", empty, today),
+                Triple("over", over, today), Triple("single", single, today), Triple("singleSuffix", singleSuffix, today),
+                Triple("zeroBudget", zeroBudget, today), Triple("allZero", allZero, today), Triple("rollover", rollover, today),
+                Triple("noBudgets", noBudgets, today), Triple("pastMonth", nov, pastToday),
+            ).forEach { (name, b, today) ->
                 val dto = b.toWire().withFigures(today)
                 val m = dto.toDomain()
                 val s = m.summary(today)
@@ -764,6 +798,14 @@ object WebGolden {
                     put("today", today.toString())
                     put("budget", QualitySpendJson.encodeToJsonElement(dto))
                     put("summaryLine", s.line)
+                    put("daysLeftText", s.daysLeftText?.let(::JsonPrimitive) ?: JsonNull)
+                    put("totalBudget", m.totalBudgetModel(today)?.let { t ->
+                        buildJsonObject {
+                            put("spentText", t.spentText); put("ofText", t.ofText); put("leftText", t.leftText); put("over", t.over)
+                            put("percent", t.percent); put("progress", t.progress.toDouble()); put("caption", t.caption)
+                            put("barLabel", t.barLabel); put("barState", t.barState); put("accessibilityText", t.accessibilityText)
+                        }
+                    } ?: JsonNull)
                     put("spentText", m.categoriesSpentText())
                     put("linesBySpent", buildJsonArray { m.linesBySpent().forEach { add(JsonPrimitive(it.categoryId)) } })
                     put("segments", buildJsonArray {

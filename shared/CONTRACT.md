@@ -555,7 +555,24 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   the total while its card shows no amount.
 - Overview (Android and iOS): `display/OverviewRows` (`BudgetMonth.monthSummary` → `MonthSummaryModel`,
   `BudgetLine.toOverviewRow` → `BudgetRowModel`, `syncRows` (re-auth first) → `SyncRowModel`, `recentDayRows` for the
-  Recent sheet). Android's `OverviewUiState` keeps typealiases to these.
+  Recent sheet). Android's `OverviewUiState` keeps typealiases to these. `MonthSummaryModel.budgetSpent/budgetOf/left/over/
+  progress/percent/hasBudget` and `OverviewDisplay.budgetBarLabel/budgetBarState` (the Spent card's budget bar) are removed
+  in T5 of `design/total-budget/plan.md`: the bar moves to Budgets' Total budget card.
+- Budgets › Spending (Android and iOS): `display/BudgetsRows` (`BudgetMonth.budgetsContent(today, uncategorizedCount)` →
+  `BudgetsContent`: rows, track-only rows, the spending bar, `totalBudget: TotalBudgetModel?` and `daysLeftText` ("2 days
+  left", "Last day", null for another month: the month switcher's subtitle). `summaryLine` is removed in T5.)
+  `BudgetMonth.totalBudgetModel(today)` → `TotalBudgetModel(spentText, ofText, leftText, over, progress, percent, caption,
+  barLabel "Total budget, November 2026", barState "78% of budget used, $615.63 left", accessibilityText "$2,184.37 of
+  $2,800, 78%, $615.63 left. Sum of all 7 category budgets.")`. Rules (plan §3a): shown only when `hasBudgets`
+  (`totalBudget > 0`; all $0 → null). Every amount is copied from `summary(today)` (no new math): total is the server's
+  `totalBudgetCents` and left is `leftCents`, both **without** rollover carry-in, so the rows' remainders (which include
+  carry-in) add up to card left + Σ carry-in. Spent includes lines budgeted at $0. `totalBudgetCaption(lines)`: N = lines
+  budgeted above $0; N ≥ 2 "Sum of all 7 category budgets", N = 1 "Only Groceries has a budget" (the name verbatim, built
+  by concatenation, never a format string; show it as plain text: Android `Text(String)`, iOS `Text(verbatim:)`), plus
+  `TOTAL_BUDGET_UNCOUNTED` ". Spending in categories without a budget isn't counted." when a no-budget line has spending
+  (Uncategorized isn't a line). Golden `budgets.json` › `months[]` carries `daysLeftText` and `totalBudget` (null, or the
+  model's fields) for the cases november, shapes, empty, over, single, singleSuffix, zeroBudget, allZero, rollover,
+  noBudgets, pastMonth; its `summaryLine` key is removed in T5.
 - Manage categories (iOS; Android keeps its own list): `display/CategoriesRows` (`manageCategoryRows(all)` → active in the
   person's order with `canMoveUp/Down`, archived by name; `Category.budgetCaption` "$900 a month · Rolls over";
   `movedIds(ids, id, delta)` for the up/down arrows, null at an end; `activeNameClash` for "Use Groceries";
@@ -574,7 +591,7 @@ Screens call `refresh()` (or `ensureLoaded()`, which only fetches if nothing is 
   "$157.82 left" | "No budget", status: BudgetStatus /*Under, Over, NoBudget*/, progress: Float 0..1 (capped),
   percent: Int (uncapped, 111), accessibilityText "Dining out, $389.40 of $350, over by $39.40, 111% of budget")`.
   Remaining includes rollover carry-in.
-- `BudgetMonth.summary(today)` → `"$2,184.37 of $2,800 · 78% · 2 days left"`, `leftText "$615.63 left"`,
+- `BudgetMonth.summary(today)` → `"$2,184.37 of $2,800 · 78% · 2 days left"` (`line`, removed in T5), `leftText "$615.63 left"`,
   `rolloverText "3 of 7 roll over."`; `BudgetMonth.topCategories(n = 4)` (budgeted, by spent desc).
 - `Formatters`: `dayHeader(date, today)` → `"Today · Sat, Nov 28"`, `"Yesterday · Fri, Nov 27"`, `"Tue, Nov 24"`;
   `ago(instant, now)` → `"just now"`, `"2 min ago"`, `"3 hours ago"`, `"yesterday"`;
