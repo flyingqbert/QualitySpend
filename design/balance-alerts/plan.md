@@ -367,6 +367,8 @@ a level and a flag, never a balance, so the existing "no balance-typed inputs" t
 
 ## 10. Open questions for Matt
 
+**Decided (Matt, Dec 27 2026): all five recommendations accepted.** Q1's rule is written into events.md §7.
+
 1. **Rule change: "alert levels may appear, balances never"** (replaces [M] "notifications never show balances").
    A level bounds the balance ("below $500" says it's under $500). *Recommend:* yes; lock screens show no name or
    amount. After a yes, the sentence goes into events.md §7 before shipping. Strict alternative if no:

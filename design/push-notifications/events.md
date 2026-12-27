@@ -537,6 +537,9 @@ only when a digest is sent, to the moment its text was built).
   charge's usual amount [M].
 - It never contains a balance, available credit, Free to spend, set-aside, savings-goal saved amount or retirement
   number (hide-balances §10, row "Notifications").
+  - **Exception (Matt, Dec 27 2026): alert levels may appear, balances never.** Balance alerts
+    (`design/balance-alerts/plan.md`) may name the level the person set ("below $500", "90% of its limit"), never the
+    balance or available credit itself; lock-screen public versions show neither name nor amount.
   - Test: `NotificationCopy` takes no balance-typed inputs, and a payload check fails on any field outside the
     allowlist (§9).
 - **Hide balances is a per-device display pref and doesn't change notifications.** Nothing it masks ever appears in
