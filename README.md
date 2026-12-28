@@ -22,7 +22,7 @@ with bank and credit card transactions pulled in through [Plaid](https://plaid.c
 - New transactions arrive through `/transactions/sync` with a saved cursor. The sync runs when Plaid's
   `SYNC_UPDATES_AVAILABLE` webhook fires, when someone taps **Sync now**, and right after linking.
   Plaid pulls from the bank on its own schedule (about once a day for some banks), so Sync now first asks it to check
-  right away (`/transactions/refresh`, at most every 10 minutes per bank; skipped where Plaid doesn't offer it), and
+  right away (`/transactions/refresh`, at most once an hour per bank; skipped where Plaid doesn't offer it), and
   apps show when Plaid last checked the bank (`/item/get`, read on every sync) rather than when we last asked.
   Each transaction gets a category from, in order: your own choice, your rules (first match wins),
   Plaid's category mapped onto yours, or Uncategorized. Card payments, transfers and income are

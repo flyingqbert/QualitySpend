@@ -15,7 +15,7 @@ https://plaid.com/pricing/) and how the backend uses Plaid today. Some answers a
 - [ ] List the products to request. On a paid plan you keep **only the products named on the Production request form**.
   The backend uses:
   - **Transactions**: the sync (`products = ["transactions"]` in `ConnectionService.kt` / `PlaidApi.kt`).
-  - **Transactions Refresh**: `/transactions/refresh`, at most once per item every 10 minutes (`REFRESH_EVERY` in
+  - **Transactions Refresh**: `/transactions/refresh`, at most once per item an hour (`REFRESH_EVERY` in
     `ConnectionService.kt`) when someone syncs.
   - **Balance**: retirement balances call `/accounts/get` (`HttpPlaidApi.kt`). **Check** on the form whether that's covered
     by Transactions or needs Balance requested on its own.

@@ -480,7 +480,7 @@ internal const val CONNECTIONS_SQL =
        FROM plaid_items i LEFT JOIN institutions ins ON ins.institution_id = i.institution_id
        WHERE i.user_id = ? ORDER BY i.created_at"""
 
-private val REFRESH_EVERY: java.time.Duration = java.time.Duration.ofMinutes(10)
+private val REFRESH_EVERY: java.time.Duration = java.time.Duration.ofHours(1) // Refresh is billed per call: at most hourly per bank
 private const val MAX_INSTITUTION_NAME = 100
 private const val MAX_INPUT_ID = 64
 private val LINK_PLATFORMS = listOf("android", "ios", "web")

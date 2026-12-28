@@ -48,7 +48,7 @@ class SyncRefreshTest {
         }
     }
 
-    @Test fun `Sync now asks Plaid to refresh, at most once every 10 minutes per bank`() {
+    @Test fun `Sync now asks Plaid to refresh, at most once an hour per bank`() {
         val plaid = FakePlaid().apply { refreshError = null }
         apiTest(plaid) { s ->
             val matt = clientFor("matt")
