@@ -51,6 +51,2380 @@
       "leftCents": 100000000
     }
   ],
+  "closeCommits": [
+    {
+      "name": "limit and amount: the limit first, the amount checked against it",
+      "account": {
+        "id": "acc-visa",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": null,
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null
+      },
+      "limitText": "8000",
+      "alertText": "6000",
+      "sent": [
+        {
+          "creditLimitCents": 800000
+        },
+        {
+          "creditAlertLeftCents": 600000
+        }
+      ],
+      "notSaved": []
+    },
+    {
+      "name": "an amount over the current limit, no limit typed",
+      "account": {
+        "id": "acc-visa",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": null,
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null
+      },
+      "limitText": null,
+      "alertText": "6000",
+      "sent": [],
+      "notSaved": [
+        "Alert amount not saved. Enter an amount less than the $5,000.00 limit."
+      ]
+    },
+    {
+      "name": "an amount over the new, lower limit",
+      "account": {
+        "id": "acc-visa",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": null,
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null
+      },
+      "limitText": "3000",
+      "alertText": "4000",
+      "sent": [
+        {
+          "creditLimitCents": 300000
+        }
+      ],
+      "notSaved": [
+        "Alert amount not saved. Enter an amount less than the $3,000.00 limit."
+      ]
+    },
+    {
+      "name": "the limit cleared (removed), the amount checked against the bank's",
+      "account": {
+        "id": "acc-visa",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": 800000,
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null
+      },
+      "limitText": "",
+      "alertText": "600",
+      "sent": [
+        {
+          "clearCreditLimit": true
+        },
+        {
+          "creditAlertLeftCents": 60000
+        }
+      ],
+      "notSaved": []
+    },
+    {
+      "name": "the limit cleared with no bank limit: no alert field left",
+      "account": {
+        "id": "acc-visa",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "creditLimitCents": null,
+        "manualCreditLimitCents": 735000,
+        "creditAlertLeftCents": 74000,
+        "lowBalanceCents": null
+      },
+      "limitText": "",
+      "alertText": "500",
+      "sent": [
+        {
+          "clearCreditLimit": true
+        }
+      ],
+      "notSaved": []
+    },
+    {
+      "name": "bad limit text: not saved, the amount still saves",
+      "account": {
+        "id": "acc-visa",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": null,
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null
+      },
+      "limitText": "abc",
+      "alertText": "600",
+      "sent": [
+        {
+          "creditAlertLeftCents": 60000
+        }
+      ],
+      "notSaved": [
+        "Credit limit not saved. Enter a limit like 5,000"
+      ]
+    },
+    {
+      "name": "bad text in both",
+      "account": {
+        "id": "acc-visa",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": null,
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null
+      },
+      "limitText": "abc",
+      "alertText": "abc",
+      "sent": [],
+      "notSaved": [
+        "Credit limit not saved. Enter a limit like 5,000",
+        "Alert amount not saved. Enter an amount like 500 or 500.50."
+      ]
+    },
+    {
+      "name": "only the limit typed",
+      "account": {
+        "id": "acc-visa",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": null,
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null
+      },
+      "limitText": "8000",
+      "alertText": null,
+      "sent": [
+        {
+          "creditLimitCents": 800000
+        }
+      ],
+      "notSaved": []
+    },
+    {
+      "name": "the bank's limit typed in as the manual one",
+      "account": {
+        "id": "acc-visa",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": null,
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null
+      },
+      "limitText": "5000",
+      "alertText": "500",
+      "sent": [
+        {
+          "creditLimitCents": 500000
+        }
+      ],
+      "notSaved": []
+    },
+    {
+      "name": "checking: only the amount",
+      "account": {
+        "id": "acc-chk",
+        "name": "Checking",
+        "mask": "0000",
+        "type": "depository",
+        "subtype": "checking",
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "creditAlertLeftCents": null,
+        "lowBalanceCents": 50000
+      },
+      "limitText": null,
+      "alertText": "300.50",
+      "sent": [
+        {
+          "lowBalanceCents": 30050
+        }
+      ],
+      "notSaved": []
+    },
+    {
+      "name": "checking: empty amount",
+      "account": {
+        "id": "acc-chk",
+        "name": "Checking",
+        "mask": "0000",
+        "type": "depository",
+        "subtype": "checking",
+        "creditLimitCents": null,
+        "manualCreditLimitCents": null,
+        "creditAlertLeftCents": null,
+        "lowBalanceCents": 50000
+      },
+      "limitText": null,
+      "alertText": "",
+      "sent": [],
+      "notSaved": [
+        "Alert amount not saved. Enter an amount, or turn the alert off."
+      ]
+    },
+    {
+      "name": "an alert that's off saves no amount",
+      "account": {
+        "id": "acc-visa",
+        "name": "BCU Visa Signature",
+        "mask": "4417",
+        "type": "credit",
+        "subtype": "credit card",
+        "creditLimitCents": 500000,
+        "manualCreditLimitCents": null,
+        "creditAlertLeftCents": null,
+        "lowBalanceCents": null
+      },
+      "limitText": "8000",
+      "alertText": "600",
+      "sent": [
+        {
+          "creditLimitCents": 800000
+        }
+      ],
+      "notSaved": []
+    }
+  ],
+  "queue": [
+    {
+      "name": "rapid on, off, on ends on and sends once",
+      "start": {
+        "creditAlertLeftCents": null,
+        "lowBalanceCents": null,
+        "manualCreditLimitCents": null
+      },
+      "steps": [
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertOn",
+              "kind": "nearLimit",
+              "cents": 50000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 50000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 50000
+            }
+          ],
+          "results": [
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertOff",
+              "kind": "nearLimit"
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": null,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 50000
+            }
+          ],
+          "results": [
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertOn",
+              "kind": "nearLimit",
+              "cents": 50000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 50000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 50000
+            }
+          ],
+          "results": [
+            "pending",
+            "pending",
+            "ok"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 50000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 50000
+            }
+          ],
+          "results": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 50000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 50000
+            }
+          ],
+          "results": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rapid off, on, off ends off",
+      "start": {
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null,
+        "manualCreditLimitCents": null
+      },
+      "steps": [
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertOff",
+              "kind": "nearLimit"
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": null,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "clearCreditAlert": true
+            }
+          ],
+          "results": [
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertOn",
+              "kind": "nearLimit",
+              "cents": 50000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 50000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "clearCreditAlert": true
+            }
+          ],
+          "results": [
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertOff",
+              "kind": "nearLimit"
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": null,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "clearCreditAlert": true
+            }
+          ],
+          "results": [
+            "pending",
+            "pending",
+            "ok"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": null,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "clearCreditAlert": true
+            }
+          ],
+          "results": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": null,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "clearCreditAlert": true
+            }
+          ],
+          "results": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "off then on while the off is in flight ends on",
+      "start": {
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null,
+        "manualCreditLimitCents": null
+      },
+      "steps": [
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertOff",
+              "kind": "nearLimit"
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": null,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "clearCreditAlert": true
+            }
+          ],
+          "results": [
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertOn",
+              "kind": "nearLimit",
+              "cents": 50000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 50000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "clearCreditAlert": true
+            }
+          ],
+          "results": [
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 50000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "clearCreditAlert": true
+            },
+            {
+              "creditAlertLeftCents": 50000
+            }
+          ],
+          "results": [
+            "ok",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 50000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "clearCreditAlert": true
+            },
+            {
+              "creditAlertLeftCents": 50000
+            }
+          ],
+          "results": [
+            "ok",
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an amount behind an off is dropped",
+      "start": {
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null,
+        "manualCreditLimitCents": null
+      },
+      "steps": [
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertOff",
+              "kind": "nearLimit"
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": null,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "clearCreditAlert": true
+            }
+          ],
+          "results": [
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "nearLimit",
+              "cents": 60000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": null,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "clearCreditAlert": true
+            }
+          ],
+          "results": [
+            "pending",
+            "ok"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": null,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "clearCreditAlert": true
+            }
+          ],
+          "results": [
+            "ok",
+            "ok"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": null,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "clearCreditAlert": true
+            }
+          ],
+          "results": [
+            "ok",
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "keyboard Done then blur with the same text sends once",
+      "start": {
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null,
+        "manualCreditLimitCents": null
+      },
+      "steps": [
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "nearLimit",
+              "cents": 60000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 60000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 60000
+            }
+          ],
+          "results": [
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "nearLimit",
+              "cents": 60000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 60000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 60000
+            }
+          ],
+          "results": [
+            "pending",
+            "ok"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 60000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 60000
+            }
+          ],
+          "results": [
+            "ok",
+            "ok"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 60000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 60000
+            }
+          ],
+          "results": [
+            "ok",
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the same amount after it landed sends nothing",
+      "start": {
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null,
+        "manualCreditLimitCents": null
+      },
+      "steps": [
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "nearLimit",
+              "cents": 60000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 60000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 60000
+            }
+          ],
+          "results": [
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 60000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 60000
+            }
+          ],
+          "results": [
+            "ok"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "nearLimit",
+              "cents": 60000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 60000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 60000
+            }
+          ],
+          "results": [
+            "ok",
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an amount equal to the saved one sends nothing",
+      "start": {
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null,
+        "manualCreditLimitCents": null
+      },
+      "steps": [
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "nearLimit",
+              "cents": 50000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 50000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [],
+          "results": [
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a failure rolls back to confirmed plus queued",
+      "start": {
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null,
+        "manualCreditLimitCents": null
+      },
+      "steps": [
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "nearLimit",
+              "cents": 60000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 60000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 60000
+            }
+          ],
+          "results": [
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "limit",
+              "cents": 800000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 60000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 60000
+            }
+          ],
+          "results": [
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": false
+          },
+          "shown": {
+            "creditAlertLeftCents": 50000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 60000
+            },
+            {
+              "creditLimitCents": 800000
+            }
+          ],
+          "results": [
+            "err",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 50000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 60000
+            },
+            {
+              "creditLimitCents": 800000
+            }
+          ],
+          "results": [
+            "err",
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a failure never undoes a newer save of the field",
+      "start": {
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null,
+        "manualCreditLimitCents": null
+      },
+      "steps": [
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "nearLimit",
+              "cents": 60000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 60000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 60000
+            }
+          ],
+          "results": [
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "nearLimit",
+              "cents": 70000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 70000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 60000
+            }
+          ],
+          "results": [
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": false
+          },
+          "shown": {
+            "creditAlertLeftCents": 70000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 60000
+            },
+            {
+              "creditAlertLeftCents": 70000
+            }
+          ],
+          "results": [
+            "ok",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 70000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 60000
+            },
+            {
+              "creditAlertLeftCents": 70000
+            }
+          ],
+          "results": [
+            "ok",
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "queued saves of one field collapse to the newest",
+      "start": {
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null,
+        "manualCreditLimitCents": null
+      },
+      "steps": [
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "limit",
+              "cents": 800000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 50000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditLimitCents": 800000
+            }
+          ],
+          "results": [
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "nearLimit",
+              "cents": 60000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 60000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditLimitCents": 800000
+            }
+          ],
+          "results": [
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "nearLimit",
+              "cents": 70000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 70000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditLimitCents": 800000
+            }
+          ],
+          "results": [
+            "pending",
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 70000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditLimitCents": 800000
+            },
+            {
+              "creditAlertLeftCents": 70000
+            }
+          ],
+          "results": [
+            "ok",
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 70000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditLimitCents": 800000
+            },
+            {
+              "creditAlertLeftCents": 70000
+            }
+          ],
+          "results": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 70000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditLimitCents": 800000
+            },
+            {
+              "creditAlertLeftCents": 70000
+            }
+          ],
+          "results": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "collapsing back to the in-flight value drops the queued save",
+      "start": {
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null,
+        "manualCreditLimitCents": null
+      },
+      "steps": [
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "nearLimit",
+              "cents": 60000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 60000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 60000
+            }
+          ],
+          "results": [
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "nearLimit",
+              "cents": 70000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 70000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 60000
+            }
+          ],
+          "results": [
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "nearLimit",
+              "cents": 60000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 60000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 60000
+            }
+          ],
+          "results": [
+            "pending",
+            "pending",
+            "ok"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 60000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 60000
+            }
+          ],
+          "results": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 60000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 60000
+            }
+          ],
+          "results": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a failed switch-on drops the amount behind it",
+      "start": {
+        "creditAlertLeftCents": null,
+        "lowBalanceCents": null,
+        "manualCreditLimitCents": null
+      },
+      "steps": [
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertOn",
+              "kind": "nearLimit",
+              "cents": 50000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 50000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 50000
+            }
+          ],
+          "results": [
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "nearLimit",
+              "cents": 60000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 60000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 50000
+            }
+          ],
+          "results": [
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": false
+          },
+          "shown": {
+            "creditAlertLeftCents": null,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 50000
+            }
+          ],
+          "results": [
+            "err",
+            "ok"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": null,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 50000
+            }
+          ],
+          "results": [
+            "err",
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an amount behind a queued switch-on becomes its amount",
+      "start": {
+        "creditAlertLeftCents": null,
+        "lowBalanceCents": null,
+        "manualCreditLimitCents": 500000
+      },
+      "steps": [
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "limit",
+              "cents": 800000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": null,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditLimitCents": 800000
+            }
+          ],
+          "results": [
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertOn",
+              "kind": "nearLimit",
+              "cents": 50000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 50000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditLimitCents": 800000
+            }
+          ],
+          "results": [
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "nearLimit",
+              "cents": 60000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 60000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditLimitCents": 800000
+            }
+          ],
+          "results": [
+            "pending",
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 60000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditLimitCents": 800000
+            },
+            {
+              "creditAlertLeftCents": 60000
+            }
+          ],
+          "results": [
+            "ok",
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 60000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditLimitCents": 800000
+            },
+            {
+              "creditAlertLeftCents": 60000
+            }
+          ],
+          "results": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "closing during an in-flight save: limit, then amount, after it",
+      "start": {
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null,
+        "manualCreditLimitCents": 500000
+      },
+      "steps": [
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "nearLimit",
+              "cents": 45000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 45000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 500000
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 45000
+            }
+          ],
+          "results": [
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "limit",
+              "cents": 800000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 45000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 45000
+            }
+          ],
+          "results": [
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "nearLimit",
+              "cents": 600000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 600000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 45000
+            }
+          ],
+          "results": [
+            "pending",
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 600000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 45000
+            },
+            {
+              "creditLimitCents": 800000
+            }
+          ],
+          "results": [
+            "ok",
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 600000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 45000
+            },
+            {
+              "creditLimitCents": 800000
+            },
+            {
+              "creditAlertLeftCents": 600000
+            }
+          ],
+          "results": [
+            "ok",
+            "ok",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 600000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 45000
+            },
+            {
+              "creditLimitCents": 800000
+            },
+            {
+              "creditAlertLeftCents": 600000
+            }
+          ],
+          "results": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "closing: a failed first save doesn't undo the next",
+      "start": {
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null,
+        "manualCreditLimitCents": 500000
+      },
+      "steps": [
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "nearLimit",
+              "cents": 45000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 45000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 500000
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 45000
+            }
+          ],
+          "results": [
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "limit",
+              "cents": 800000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 45000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 45000
+            }
+          ],
+          "results": [
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "nearLimit",
+              "cents": 600000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 600000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 45000
+            }
+          ],
+          "results": [
+            "pending",
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": false
+          },
+          "shown": {
+            "creditAlertLeftCents": 600000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 45000
+            },
+            {
+              "creditLimitCents": 800000
+            }
+          ],
+          "results": [
+            "ok",
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 600000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 45000
+            },
+            {
+              "creditLimitCents": 800000
+            },
+            {
+              "creditAlertLeftCents": 600000
+            }
+          ],
+          "results": [
+            "ok",
+            "ok",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 600000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditAlertLeftCents": 45000
+            },
+            {
+              "creditLimitCents": 800000
+            },
+            {
+              "creditAlertLeftCents": 600000
+            }
+          ],
+          "results": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "closing: the limit fails, the amount still goes",
+      "start": {
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null,
+        "manualCreditLimitCents": null
+      },
+      "steps": [
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "limit",
+              "cents": 800000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 50000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditLimitCents": 800000
+            }
+          ],
+          "results": [
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "nearLimit",
+              "cents": 600000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 600000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 800000
+          },
+          "sent": [
+            {
+              "creditLimitCents": 800000
+            }
+          ],
+          "results": [
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": false
+          },
+          "shown": {
+            "creditAlertLeftCents": 600000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditLimitCents": 800000
+            },
+            {
+              "creditAlertLeftCents": 600000
+            }
+          ],
+          "results": [
+            "err",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 600000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "creditLimitCents": 800000
+            },
+            {
+              "creditAlertLeftCents": 600000
+            }
+          ],
+          "results": [
+            "err",
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "remove limit, then a limit again",
+      "start": {
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null,
+        "manualCreditLimitCents": 500000
+      },
+      "steps": [
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "limit",
+              "cents": null
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 50000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "clearCreditLimit": true
+            }
+          ],
+          "results": [
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "limit",
+              "cents": 700000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": 50000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 700000
+          },
+          "sent": [
+            {
+              "clearCreditLimit": true
+            }
+          ],
+          "results": [
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 50000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 700000
+          },
+          "sent": [
+            {
+              "clearCreditLimit": true
+            },
+            {
+              "creditLimitCents": 700000
+            }
+          ],
+          "results": [
+            "ok",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 50000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": 700000
+          },
+          "sent": [
+            {
+              "clearCreditLimit": true
+            },
+            {
+              "creditLimitCents": 700000
+            }
+          ],
+          "results": [
+            "ok",
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "low balance: on, a typed amount, off",
+      "start": {
+        "creditAlertLeftCents": null,
+        "lowBalanceCents": null,
+        "manualCreditLimitCents": null
+      },
+      "steps": [
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertOn",
+              "kind": "lowBalance",
+              "cents": 50000
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": null,
+            "lowBalanceCents": 50000,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "lowBalanceCents": 50000
+            }
+          ],
+          "results": [
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertAmount",
+              "kind": "lowBalance",
+              "cents": 30050
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": null,
+            "lowBalanceCents": 30050,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "lowBalanceCents": 50000
+            }
+          ],
+          "results": [
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertOff",
+              "kind": "lowBalance"
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": null,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "lowBalanceCents": 50000
+            }
+          ],
+          "results": [
+            "pending",
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": null,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "lowBalanceCents": 50000
+            },
+            {
+              "clearLowBalance": true
+            }
+          ],
+          "results": [
+            "ok",
+            "pending",
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": null,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "lowBalanceCents": 50000
+            },
+            {
+              "clearLowBalance": true
+            }
+          ],
+          "results": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": null,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "lowBalanceCents": 50000
+            },
+            {
+              "clearLowBalance": true
+            }
+          ],
+          "results": [
+            "ok",
+            "ok",
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "low balance off fails: back on at the confirmed amount",
+      "start": {
+        "creditAlertLeftCents": null,
+        "lowBalanceCents": 50000,
+        "manualCreditLimitCents": null
+      },
+      "steps": [
+        {
+          "do": {
+            "op": "save",
+            "save": {
+              "type": "alertOff",
+              "kind": "lowBalance"
+            }
+          },
+          "shown": {
+            "creditAlertLeftCents": null,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "clearLowBalance": true
+            }
+          ],
+          "results": [
+            "pending"
+          ]
+        },
+        {
+          "do": {
+            "op": "respond",
+            "ok": false
+          },
+          "shown": {
+            "creditAlertLeftCents": null,
+            "lowBalanceCents": 50000,
+            "manualCreditLimitCents": null
+          },
+          "sent": [
+            {
+              "clearLowBalance": true
+            }
+          ],
+          "results": [
+            "err"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a response with nothing in flight changes nothing",
+      "start": {
+        "creditAlertLeftCents": 50000,
+        "lowBalanceCents": null,
+        "manualCreditLimitCents": null
+      },
+      "steps": [
+        {
+          "do": {
+            "op": "respond",
+            "ok": true
+          },
+          "shown": {
+            "creditAlertLeftCents": 50000,
+            "lowBalanceCents": null,
+            "manualCreditLimitCents": null
+          },
+          "sent": [],
+          "results": []
+        }
+      ]
+    }
+  ],
   "cases": [
     {
       "name": "card at $500",
@@ -85,6 +2459,166 @@
         "remembered30000": 30000,
         "remembered900000": 50000
       },
+      "alertCommits": [
+        {
+          "text": null,
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount, or turn the alert off.",
+            "closedMessage": "Alert amount not saved. Enter an amount, or turn the alert off."
+          }
+        },
+        {
+          "text": "500",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "500.00",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "$500",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "412.5",
+          "commit": {
+            "type": "save",
+            "cents": 41250
+          }
+        },
+        {
+          "text": "600",
+          "commit": {
+            "type": "save",
+            "cents": 60000
+          }
+        },
+        {
+          "text": "4999.99",
+          "commit": {
+            "type": "save",
+            "cents": 499999
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount less than the $5,000.00 limit.",
+            "closedMessage": "Alert amount not saved. Enter an amount less than the $5,000.00 limit."
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount like 500 or 500.50.",
+            "closedMessage": "Alert amount not saved. Enter an amount like 500 or 500.50."
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount from $0.01 to $1,000,000.",
+            "closedMessage": "Alert amount not saved. Enter an amount from $0.01 to $1,000,000."
+          }
+        }
+      ],
+      "limitCommits": [
+        {
+          "text": "",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "  ",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "5,000.00",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "7350",
+          "commit": {
+            "type": "save",
+            "cents": 735000
+          }
+        },
+        {
+          "text": "7,350.00",
+          "commit": {
+            "type": "save",
+            "cents": 735000
+          }
+        },
+        {
+          "text": "4500",
+          "commit": {
+            "type": "save",
+            "cents": 450000
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "-1",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "1.234",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        }
+      ],
       "parse": [
         {
           "text": "",
@@ -170,6 +2704,155 @@
         "remembered30000": 30000,
         "remembered900000": 50000
       },
+      "alertCommits": [
+        {
+          "text": null,
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "500",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "500.00",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "$500",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "412.5",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "600",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "4999.99",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "unchanged"
+          }
+        }
+      ],
+      "limitCommits": [
+        {
+          "text": "",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "  ",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "5,000.00",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "7350",
+          "commit": {
+            "type": "save",
+            "cents": 735000
+          }
+        },
+        {
+          "text": "7,350.00",
+          "commit": {
+            "type": "save",
+            "cents": 735000
+          }
+        },
+        {
+          "text": "4500",
+          "commit": {
+            "type": "save",
+            "cents": 450000
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "-1",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "1.234",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        }
+      ],
       "parse": [
         {
           "text": "",
@@ -258,6 +2941,168 @@
         "remembered30000": 30000,
         "remembered900000": 50000
       },
+      "alertCommits": [
+        {
+          "text": null,
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount, or turn the alert off.",
+            "closedMessage": "Alert amount not saved. Enter an amount, or turn the alert off."
+          }
+        },
+        {
+          "text": "500",
+          "commit": {
+            "type": "save",
+            "cents": 50000
+          }
+        },
+        {
+          "text": "500.00",
+          "commit": {
+            "type": "save",
+            "cents": 50000
+          }
+        },
+        {
+          "text": "$500",
+          "commit": {
+            "type": "save",
+            "cents": 50000
+          }
+        },
+        {
+          "text": "412.5",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "600",
+          "commit": {
+            "type": "save",
+            "cents": 60000
+          }
+        },
+        {
+          "text": "4999.99",
+          "commit": {
+            "type": "save",
+            "cents": 499999
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount less than the $5,000.00 limit.",
+            "closedMessage": "Alert amount not saved. Enter an amount less than the $5,000.00 limit."
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount like 500 or 500.50.",
+            "closedMessage": "Alert amount not saved. Enter an amount like 500 or 500.50."
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount from $0.01 to $1,000,000.",
+            "closedMessage": "Alert amount not saved. Enter an amount from $0.01 to $1,000,000."
+          }
+        }
+      ],
+      "limitCommits": [
+        {
+          "text": "",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "  ",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "5,000.00",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "7350",
+          "commit": {
+            "type": "save",
+            "cents": 735000
+          }
+        },
+        {
+          "text": "7,350.00",
+          "commit": {
+            "type": "save",
+            "cents": 735000
+          }
+        },
+        {
+          "text": "4500",
+          "commit": {
+            "type": "save",
+            "cents": 450000
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "-1",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "1.234",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        }
+      ],
       "parse": [
         {
           "text": "",
@@ -346,6 +3191,170 @@
         "remembered30000": 30000,
         "remembered900000": 30000
       },
+      "alertCommits": [
+        {
+          "text": null,
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount, or turn the alert off.",
+            "closedMessage": "Alert amount not saved. Enter an amount, or turn the alert off."
+          }
+        },
+        {
+          "text": "500",
+          "commit": {
+            "type": "save",
+            "cents": 50000
+          }
+        },
+        {
+          "text": "500.00",
+          "commit": {
+            "type": "save",
+            "cents": 50000
+          }
+        },
+        {
+          "text": "$500",
+          "commit": {
+            "type": "save",
+            "cents": 50000
+          }
+        },
+        {
+          "text": "412.5",
+          "commit": {
+            "type": "save",
+            "cents": 41250
+          }
+        },
+        {
+          "text": "600",
+          "commit": {
+            "type": "save",
+            "cents": 60000
+          }
+        },
+        {
+          "text": "4999.99",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount less than the $3,000.00 limit.",
+            "closedMessage": "Alert amount not saved. Enter an amount less than the $3,000.00 limit."
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount less than the $3,000.00 limit.",
+            "closedMessage": "Alert amount not saved. Enter an amount less than the $3,000.00 limit."
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount like 500 or 500.50.",
+            "closedMessage": "Alert amount not saved. Enter an amount like 500 or 500.50."
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount from $0.01 to $1,000,000.",
+            "closedMessage": "Alert amount not saved. Enter an amount from $0.01 to $1,000,000."
+          }
+        }
+      ],
+      "limitCommits": [
+        {
+          "text": "",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "  ",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "5,000.00",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "7350",
+          "commit": {
+            "type": "save",
+            "cents": 735000
+          }
+        },
+        {
+          "text": "7,350.00",
+          "commit": {
+            "type": "save",
+            "cents": 735000
+          }
+        },
+        {
+          "text": "4500",
+          "commit": {
+            "type": "save",
+            "cents": 450000
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "-1",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "1.234",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        }
+      ],
       "parse": [
         {
           "text": "",
@@ -434,6 +3443,168 @@
         "remembered30000": 30000,
         "remembered900000": 74000
       },
+      "alertCommits": [
+        {
+          "text": null,
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount, or turn the alert off.",
+            "closedMessage": "Alert amount not saved. Enter an amount, or turn the alert off."
+          }
+        },
+        {
+          "text": "500",
+          "commit": {
+            "type": "save",
+            "cents": 50000
+          }
+        },
+        {
+          "text": "500.00",
+          "commit": {
+            "type": "save",
+            "cents": 50000
+          }
+        },
+        {
+          "text": "$500",
+          "commit": {
+            "type": "save",
+            "cents": 50000
+          }
+        },
+        {
+          "text": "412.5",
+          "commit": {
+            "type": "save",
+            "cents": 41250
+          }
+        },
+        {
+          "text": "600",
+          "commit": {
+            "type": "save",
+            "cents": 60000
+          }
+        },
+        {
+          "text": "4999.99",
+          "commit": {
+            "type": "save",
+            "cents": 499999
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount like 500 or 500.50.",
+            "closedMessage": "Alert amount not saved. Enter an amount like 500 or 500.50."
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount from $0.01 to $1,000,000.",
+            "closedMessage": "Alert amount not saved. Enter an amount from $0.01 to $1,000,000."
+          }
+        }
+      ],
+      "limitCommits": [
+        {
+          "text": "",
+          "commit": {
+            "type": "save",
+            "cents": null
+          }
+        },
+        {
+          "text": "  ",
+          "commit": {
+            "type": "save",
+            "cents": null
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "5,000.00",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "7350",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "7,350.00",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "4500",
+          "commit": {
+            "type": "save",
+            "cents": 450000
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "-1",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "1.234",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        }
+      ],
       "parse": [
         {
           "text": "",
@@ -508,6 +3679,155 @@
         "text": "Add a credit limit to get a near-limit alert."
       },
       "prefill": null,
+      "alertCommits": [
+        {
+          "text": null,
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "500",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "500.00",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "$500",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "412.5",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "600",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "4999.99",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "unchanged"
+          }
+        }
+      ],
+      "limitCommits": [
+        {
+          "text": "",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "  ",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "5,000.00",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "7350",
+          "commit": {
+            "type": "save",
+            "cents": 735000
+          }
+        },
+        {
+          "text": "7,350.00",
+          "commit": {
+            "type": "save",
+            "cents": 735000
+          }
+        },
+        {
+          "text": "4500",
+          "commit": {
+            "type": "save",
+            "cents": 450000
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "-1",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "1.234",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        }
+      ],
       "parse": []
     },
     {
@@ -529,6 +3849,155 @@
         "text": "Add a credit limit to get a near-limit alert."
       },
       "prefill": null,
+      "alertCommits": [
+        {
+          "text": null,
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "500",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "500.00",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "$500",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "412.5",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "600",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "4999.99",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "unchanged"
+          }
+        }
+      ],
+      "limitCommits": [
+        {
+          "text": "",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "  ",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "5,000.00",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "7350",
+          "commit": {
+            "type": "save",
+            "cents": 735000
+          }
+        },
+        {
+          "text": "7,350.00",
+          "commit": {
+            "type": "save",
+            "cents": 735000
+          }
+        },
+        {
+          "text": "4500",
+          "commit": {
+            "type": "save",
+            "cents": 450000
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "-1",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "1.234",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        }
+      ],
       "parse": []
     },
     {
@@ -564,6 +4033,169 @@
         "remembered30000": 30000,
         "remembered900000": 50000
       },
+      "alertCommits": [
+        {
+          "text": null,
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount, or turn the alert off.",
+            "closedMessage": "Alert amount not saved. Enter an amount, or turn the alert off."
+          }
+        },
+        {
+          "text": "500",
+          "commit": {
+            "type": "save",
+            "cents": 50000
+          }
+        },
+        {
+          "text": "500.00",
+          "commit": {
+            "type": "save",
+            "cents": 50000
+          }
+        },
+        {
+          "text": "$500",
+          "commit": {
+            "type": "save",
+            "cents": 50000
+          }
+        },
+        {
+          "text": "412.5",
+          "commit": {
+            "type": "save",
+            "cents": 41250
+          }
+        },
+        {
+          "text": "600",
+          "commit": {
+            "type": "save",
+            "cents": 60000
+          }
+        },
+        {
+          "text": "4999.99",
+          "commit": {
+            "type": "save",
+            "cents": 499999
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount less than the $5,000.00 limit.",
+            "closedMessage": "Alert amount not saved. Enter an amount less than the $5,000.00 limit."
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount like 500 or 500.50.",
+            "closedMessage": "Alert amount not saved. Enter an amount like 500 or 500.50."
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount from $0.01 to $1,000,000.",
+            "closedMessage": "Alert amount not saved. Enter an amount from $0.01 to $1,000,000."
+          }
+        }
+      ],
+      "limitCommits": [
+        {
+          "text": "",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "  ",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "5,000.00",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "7350",
+          "commit": {
+            "type": "save",
+            "cents": 735000
+          }
+        },
+        {
+          "text": "7,350.00",
+          "commit": {
+            "type": "save",
+            "cents": 735000
+          }
+        },
+        {
+          "text": "4500",
+          "commit": {
+            "type": "save",
+            "cents": 450000
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "-1",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "1.234",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        }
+      ],
       "parse": [
         {
           "text": "",
@@ -649,6 +4281,155 @@
         "remembered30000": 30000,
         "remembered900000": 900000
       },
+      "alertCommits": [
+        {
+          "text": null,
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "500",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "500.00",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "$500",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "412.5",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "600",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "4999.99",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "unchanged"
+          }
+        }
+      ],
+      "limitCommits": [
+        {
+          "text": "",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "  ",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "5,000.00",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "7350",
+          "commit": {
+            "type": "save",
+            "cents": 735000
+          }
+        },
+        {
+          "text": "7,350.00",
+          "commit": {
+            "type": "save",
+            "cents": 735000
+          }
+        },
+        {
+          "text": "4500",
+          "commit": {
+            "type": "save",
+            "cents": 450000
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "-1",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        },
+        {
+          "text": "1.234",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter a limit like 5,000",
+            "closedMessage": "Credit limit not saved. Enter a limit like 5,000"
+          }
+        }
+      ],
       "parse": [
         {
           "text": "",
@@ -719,6 +4500,75 @@
       },
       "item": null,
       "prefill": null,
+      "alertCommits": [
+        {
+          "text": null,
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "500",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "500.00",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "$500",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "412.5",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "600",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "4999.99",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "unchanged"
+          }
+        }
+      ],
+      "limitCommits": [],
       "parse": []
     },
     {
@@ -751,6 +4601,75 @@
         "remembered30000": 30000,
         "remembered900000": 900000
       },
+      "alertCommits": [
+        {
+          "text": null,
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "500",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "500.00",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "$500",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "412.5",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "600",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "4999.99",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "unchanged"
+          }
+        }
+      ],
+      "limitCommits": [],
       "parse": [
         {
           "text": "",
@@ -839,6 +4758,85 @@
         "remembered30000": 30000,
         "remembered900000": 900000
       },
+      "alertCommits": [
+        {
+          "text": null,
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount, or turn the alert off.",
+            "closedMessage": "Alert amount not saved. Enter an amount, or turn the alert off."
+          }
+        },
+        {
+          "text": "500",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "500.00",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "$500",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "412.5",
+          "commit": {
+            "type": "save",
+            "cents": 41250
+          }
+        },
+        {
+          "text": "600",
+          "commit": {
+            "type": "save",
+            "cents": 60000
+          }
+        },
+        {
+          "text": "4999.99",
+          "commit": {
+            "type": "save",
+            "cents": 499999
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount like 500 or 500.50.",
+            "closedMessage": "Alert amount not saved. Enter an amount like 500 or 500.50."
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount from $0.01 to $1,000,000.",
+            "closedMessage": "Alert amount not saved. Enter an amount from $0.01 to $1,000,000."
+          }
+        }
+      ],
+      "limitCommits": [],
       "parse": [
         {
           "text": "",
@@ -927,6 +4925,88 @@
         "remembered30000": 30000,
         "remembered900000": 900000
       },
+      "alertCommits": [
+        {
+          "text": null,
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount, or turn the alert off.",
+            "closedMessage": "Alert amount not saved. Enter an amount, or turn the alert off."
+          }
+        },
+        {
+          "text": "500",
+          "commit": {
+            "type": "save",
+            "cents": 50000
+          }
+        },
+        {
+          "text": "500.00",
+          "commit": {
+            "type": "save",
+            "cents": 50000
+          }
+        },
+        {
+          "text": "$500",
+          "commit": {
+            "type": "save",
+            "cents": 50000
+          }
+        },
+        {
+          "text": "412.5",
+          "commit": {
+            "type": "save",
+            "cents": 41250
+          }
+        },
+        {
+          "text": "600",
+          "commit": {
+            "type": "save",
+            "cents": 60000
+          }
+        },
+        {
+          "text": "4999.99",
+          "commit": {
+            "type": "save",
+            "cents": 499999
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount like 500 or 500.50.",
+            "closedMessage": "Alert amount not saved. Enter an amount like 500 or 500.50."
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount from $0.01 to $1,000,000.",
+            "closedMessage": "Alert amount not saved. Enter an amount from $0.01 to $1,000,000."
+          }
+        }
+      ],
+      "limitCommits": [],
       "parse": [
         {
           "text": "",
@@ -1015,6 +5095,88 @@
         "remembered30000": 30000,
         "remembered900000": 900000
       },
+      "alertCommits": [
+        {
+          "text": null,
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount, or turn the alert off.",
+            "closedMessage": "Alert amount not saved. Enter an amount, or turn the alert off."
+          }
+        },
+        {
+          "text": "500",
+          "commit": {
+            "type": "save",
+            "cents": 50000
+          }
+        },
+        {
+          "text": "500.00",
+          "commit": {
+            "type": "save",
+            "cents": 50000
+          }
+        },
+        {
+          "text": "$500",
+          "commit": {
+            "type": "save",
+            "cents": 50000
+          }
+        },
+        {
+          "text": "412.5",
+          "commit": {
+            "type": "save",
+            "cents": 41250
+          }
+        },
+        {
+          "text": "600",
+          "commit": {
+            "type": "save",
+            "cents": 60000
+          }
+        },
+        {
+          "text": "4999.99",
+          "commit": {
+            "type": "save",
+            "cents": 499999
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount like 500 or 500.50.",
+            "closedMessage": "Alert amount not saved. Enter an amount like 500 or 500.50."
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount from $0.01 to $1,000,000.",
+            "closedMessage": "Alert amount not saved. Enter an amount from $0.01 to $1,000,000."
+          }
+        }
+      ],
+      "limitCommits": [],
       "parse": [
         {
           "text": "",
@@ -1103,6 +5265,88 @@
         "remembered30000": 30000,
         "remembered900000": 900000
       },
+      "alertCommits": [
+        {
+          "text": null,
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount, or turn the alert off.",
+            "closedMessage": "Alert amount not saved. Enter an amount, or turn the alert off."
+          }
+        },
+        {
+          "text": "500",
+          "commit": {
+            "type": "save",
+            "cents": 50000
+          }
+        },
+        {
+          "text": "500.00",
+          "commit": {
+            "type": "save",
+            "cents": 50000
+          }
+        },
+        {
+          "text": "$500",
+          "commit": {
+            "type": "save",
+            "cents": 50000
+          }
+        },
+        {
+          "text": "412.5",
+          "commit": {
+            "type": "save",
+            "cents": 41250
+          }
+        },
+        {
+          "text": "600",
+          "commit": {
+            "type": "save",
+            "cents": 60000
+          }
+        },
+        {
+          "text": "4999.99",
+          "commit": {
+            "type": "save",
+            "cents": 499999
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "save",
+            "cents": 500000
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount like 500 or 500.50.",
+            "closedMessage": "Alert amount not saved. Enter an amount like 500 or 500.50."
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "invalid",
+            "error": "Enter an amount from $0.01 to $1,000,000.",
+            "closedMessage": "Alert amount not saved. Enter an amount from $0.01 to $1,000,000."
+          }
+        }
+      ],
+      "limitCommits": [],
       "parse": [
         {
           "text": "",
@@ -1173,6 +5417,75 @@
       },
       "item": null,
       "prefill": null,
+      "alertCommits": [
+        {
+          "text": null,
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "500",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "500.00",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "$500",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "412.5",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "600",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "4999.99",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "unchanged"
+          }
+        }
+      ],
+      "limitCommits": [],
       "parse": []
     },
     {
@@ -1190,6 +5503,75 @@
       },
       "item": null,
       "prefill": null,
+      "alertCommits": [
+        {
+          "text": null,
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "500",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "500.00",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "$500",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "412.5",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "600",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "4999.99",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "5000",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "abc",
+          "commit": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "text": "0",
+          "commit": {
+            "type": "unchanged"
+          }
+        }
+      ],
+      "limitCommits": [],
       "parse": []
     }
   ]

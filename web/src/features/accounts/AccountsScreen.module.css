@@ -107,11 +107,13 @@
 
 /* ---------- Account settings panel ---------- */
 .settings { display: flex; flex-direction: column; gap: var(--s-4); }
-/* A balance alert level list's help lines, under its options. */
-.alertHelp { display: flex; flex-direction: column; gap: var(--s-1); margin-top: calc(var(--s-3) - var(--s-4)); }
+/* A balance alert: its switch card, then (on) the amount field and the help lines, 12px apart. */
+.alert { display: flex; flex-direction: column; gap: var(--s-3); }
+.alertHelp { display: flex; flex-direction: column; gap: var(--s-1); }
 .switchRow { padding: var(--s-3) var(--s-4); }
 .limit { display: flex; flex-direction: column; gap: var(--s-2); }
-.limitActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+/* Remove limit: under the helper line, at the end (no Save button: the field saves on Enter, blur and close). */
+.limitActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s-2); }
 .breakdown { display: flex; flex-direction: column; gap: var(--s-2); font-size: var(--t-body); }
 .breakdownLine,
 .breakdownFree { display: flex; justify-content: space-between; gap: var(--s-3); }

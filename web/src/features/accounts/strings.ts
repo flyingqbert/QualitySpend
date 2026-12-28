@@ -37,8 +37,6 @@ export const ACCOUNTS = {
   pendingReversedDesc: "For banks that send pending purchases as credits. On: they count as spending until they post",
   creditLimit: "Credit limit",
   creditLimitPlaceholder: "5,000.00",
-  saveLimit: "Save limit",
-  saving: "Saving…",
   removeLimit: "Remove limit",
   /** Under the last shown account's locked switch (why it can't be turned off). */
   keepOneShown: "Keep at least one account shown",

@@ -9,11 +9,14 @@ import { useApi } from "@/auth/SessionProvider";
 import { setupKeys } from "./transactions";
 import { LatestWinsSaves } from "./latestWins";
 import { WriteQueue } from "./writeQueue";
+import { AccountSettingsQueue, settingValuesOf, type AccountSettingResult, type AccountSettingSave, type AccountSettingValues } from "./accountSettingsQueue";
 import type { SyncTotals } from "./overview";
 
 export type Connection = components["schemas"]["ConnectionDto"];
 export type Account = components["schemas"]["AccountDto"];
 export type AccountUpdate = components["schemas"]["AccountUpdate"];
+/** What [useUpdateAccount] may change: the switches. Alerts and the typed limit only go through [useQueueAccountSetting]. */
+export type AccountSwitchUpdate = Pick<AccountUpdate, "shown" | "inOverview" | "pendingReversed">;
 export type LinkedAccount = components["schemas"]["LinkedAccountDto"];
 export type Plan529 = components["schemas"]["Plan529Dto"];
 
@@ -37,8 +40,9 @@ export function useConnections() {
     queryKey: setupKeys.connections,
     queryFn: async ({ signal }) => {
       const since = plan529Saves.stamp();
+      const settingsSince = settingsSaves.stamp();
       const list = await unwrap(api.GET("/v1/connections", { signal }));
-      return keepNewerPlans(list, qc.getQueryData<Connection[]>(setupKeys.connections), plan529Saves.kept(since));
+      return keepSettings(keepNewerPlans(list, qc.getQueryData<Connection[]>(setupKeys.connections), plan529Saves.kept(since)), settingsSaves.kept(settingsSince));
     },
   });
 }
@@ -51,6 +55,12 @@ export function keepNewerPlans(list: Connection[], onScreen: readonly Connection
     ...c,
     accounts: c.accounts.map((a) => (keep.has(a.id) && shown.has(a.id) ? { ...a, plan529: shown.get(a.id) ?? null } : a)),
   }));
+}
+
+/** A refresh never overwrites an alert or credit limit save that's pending (or showed values after it started). */
+export function keepSettings(list: Connection[], keep: ReadonlyMap<string, AccountSettingValues>): Connection[] {
+  if (keep.size === 0) return list;
+  return list.map((c) => ({ ...c, accounts: c.accounts.map((a) => (keep.has(a.id) ? { ...a, ...keep.get(a.id)! } : a)) }));
 }
 
 function patchConnections(qc: QueryClient, f: (list: Connection[]) => Connection[]) {
@@ -86,16 +96,16 @@ const latestWrite = new Map<string, number>();
 let writeSeq = 0;
 
 /**
- * One account's settings (`PATCH /v1/accounts/{id}`): Show in QualitySpend, Count in Overview & budgets, the typed
- * credit limit, or a balance alert amount (`creditAlertLeftCents` / `clearCreditAlert`, `lowBalanceCents` / `clearLowBalance`).
+ * One account's switches (`PATCH /v1/accounts/{id}`): Show in QualitySpend, Count in Overview & budgets, Pending
+ * charges come in reversed. (The balance alert and the typed credit limit go through [useQueueAccountSetting].)
  * Optimistic, serialized per account; a failure puts back the fields this write changed (only when no newer write
  * touched the account, else it refetches). Shown / counted changes what every list and total includes, so
- * those refetch; a credit limit only changes the card.
+ * those refetch.
  */
 export function useUpdateAccount() {
   const api = useApi();
   const qc = useQueryClient();
-  return useMutation<Account, AppError, { id: string; update: AccountUpdate }, { before: Account | null; seq: number }>({
+  return useMutation<Account, AppError, { id: string; update: AccountSwitchUpdate }, { before: Account | null; seq: number }>({
     mutationFn: ({ id, update }) => accountWrites.run(id, () => unwrap(api.PATCH("/v1/accounts/{id}", { params: { path: { id } }, body: update }))),
     onMutate: async ({ id, update }) => {
       await qc.cancelQueries({ queryKey: setupKeys.connections });
@@ -110,8 +120,10 @@ export function useUpdateAccount() {
       else void qc.invalidateQueries({ queryKey: setupKeys.connections });
     },
     onSuccess: (account, { id }, ctx) => {
-      // A 529 plan saved meanwhile stays as shown (its own save settles it).
-      if (latestWrite.get(id) === ctx.seq) patchAccount(qc, id, (a) => (plan529Saves.pending(id) ? { ...account, plan529: a.plan529 } : account));
+      // A 529 plan or an alert / limit saved meanwhile stays as shown (its own save settles it).
+      if (latestWrite.get(id) === ctx.seq) {
+        patchAccount(qc, id, (a) => ({ ...account, ...(plan529Saves.pending(id) ? { plan529: a.plan529 } : {}), ...(settingsSaves.pending(id) ?? {}) }));
+      }
     },
     onSettled: (_a, _e, { update }) => {
       if (update.shown != null || update.inOverview != null || update.pendingReversed != null) {
@@ -120,6 +132,34 @@ export function useUpdateAccount() {
       return undefined;
     },
   });
+}
+
+const settingsSaves = new AccountSettingsQueue<AppError>();
+
+/**
+ * The account settings sheet's balance alert switch, its amount and the typed credit limit (shared
+ * `ConnectionsRepository.setBalanceAlert` / `saveBalanceAlertAmount` / `setCreditLimit`; custom-amounts.md §3.4): one
+ * serialized queue per account ([AccountSettingsQueue]), optimistic, one field per PATCH, rollback to the confirmed
+ * values plus what's still queued. The values on screen change, and the save is queued, before this returns: two calls
+ * in a row (the panel closing: limit, then amount) reach the server in that order. Resolves to the error only when this
+ * save failed and was rolled back (say `.message`). Only these fields change: nothing counted moves, so no refetch.
+ */
+export function useQueueAccountSetting() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useCallback(
+    (id: string, save: AccountSettingSave): Promise<AccountSettingResult<AppError>> => {
+      const account = qc.getQueryData<Connection[]>(setupKeys.connections)?.flatMap((c) => c.accounts).find((a) => a.id === id);
+      if (!account) return Promise.resolve({ ok: true });
+      return settingsSaves.save(id, settingValuesOf(account), save, {
+        send: (accountId, body) => accountWrites.run(accountId, () => unwrap(api.PATCH("/v1/accounts/{id}", { params: { path: { id: accountId } }, body }))),
+        show: (accountId, values) => patchAccount(qc, accountId, (a) => ({ ...a, ...values })),
+        // unwrap throws the AppError (offline included).
+        error: (thrown) => thrown as AppError,
+      });
+    },
+    [api, qc],
+  );
 }
 
 const plan529Saves = new LatestWinsSaves<Plan529 | null>();
@@ -160,31 +200,22 @@ const samePlan = (a: Plan529, b: Plan529) =>
   a.growthBp === b.growthBp && a.monthlyContributionCents === b.monthlyContributionCents && a.drawStartMonth === b.drawStartMonth && a.drawYears === b.drawYears;
 
 /** What the server will say after [update], so the switch moves at once. */
-export function applyUpdate(a: Account, u: AccountUpdate): Account {
+export function applyUpdate(a: Account, u: AccountSwitchUpdate): Account {
   return {
     ...a,
     ...(u.shown != null ? { shown: u.shown } : {}),
     ...(u.inOverview != null ? { inOverview: u.inOverview } : {}),
     ...(u.pendingReversed != null ? { pendingReversed: u.pendingReversed } : {}),
-    ...(u.creditLimitCents != null ? { manualCreditLimitCents: u.creditLimitCents } : {}),
-    ...(u.clearCreditLimit ? { manualCreditLimitCents: null } : {}),
-    ...(u.creditAlertLeftCents != null ? { creditAlertLeftCents: u.creditAlertLeftCents } : {}),
-    ...(u.clearCreditAlert ? { creditAlertLeftCents: null } : {}),
-    ...(u.lowBalanceCents != null ? { lowBalanceCents: u.lowBalanceCents } : {}),
-    ...(u.clearLowBalance ? { lowBalanceCents: null } : {}),
   };
 }
 
 /** The inverse of [applyUpdate]: only the fields [u] set go back to [before]'s. */
-export function revertUpdate(a: Account, u: AccountUpdate, before: Account): Account {
+export function revertUpdate(a: Account, u: AccountSwitchUpdate, before: Account): Account {
   return {
     ...a,
     ...(u.shown != null ? { shown: before.shown } : {}),
     ...(u.inOverview != null ? { inOverview: before.inOverview } : {}),
     ...(u.pendingReversed != null ? { pendingReversed: before.pendingReversed } : {}),
-    ...(u.creditLimitCents != null || u.clearCreditLimit ? { manualCreditLimitCents: before.manualCreditLimitCents } : {}),
-    ...(u.creditAlertLeftCents != null || u.clearCreditAlert ? { creditAlertLeftCents: before.creditAlertLeftCents } : {}),
-    ...(u.lowBalanceCents != null || u.clearLowBalance ? { lowBalanceCents: before.lowBalanceCents } : {}),
   };
 }
 

@@ -1,9 +1,11 @@
 import { formatMoney, formatMoneyShort, moneyPlain, parseMoney } from "./money";
+import { ACCOUNTS_LIMIT_INVALID } from "./accounts";
 
 /**
  * Port of `:shared`'s `BalanceAlertDisplay`, `BalanceAlertLevels` and `BalanceAlertInput`
  * (design/balance-alerts/custom-amounts.md §2.2, §3, §6): the account settings sheet's Near-limit / Low balance switch
- * and amount (or the no-limit helper line), the switch's pre-fill, the amount field's parse, and the save words. The web
+ * and amount (or the no-limit helper line), the switch's pre-fill, the amount field's parse, the save words, and (port of
+ * `AccountSettingsFields`) what Enter, blur or the panel closing does with the amount and credit limit fields. The web
  * has no notification settings (events.md §12), so there's never an "off for you" note. Tested word for word against
  * test/golden/balance-alerts.json.
  */
@@ -173,4 +175,83 @@ export function balanceAlertSheetItem(a: BalanceAlertAccountLike): BalanceAlertS
     return control("lowBalance", W.lowBalanceTitle, description, c, W.lowBalanceField, LOW_DEFAULT_CENTS, false, W.lowBalanceHelp);
   }
   return null;
+}
+
+/** `BalanceAlertDisplay.savedCents`: the alert's saved amount (null = off). */
+export const balanceAlertSavedCents = (a: BalanceAlertAccountLike, kind: BalanceAlertKind) =>
+  kind === "nearLimit" ? a.creditAlertLeftCents : a.lowBalanceCents;
+
+/** "Alert amount not saved. {error}": bad amount text when the panel closed (Accounts' toast). */
+export const balanceAlertAmountNotSaved = (error: string) => `${W.amountNotSaved} ${error}`;
+/** "Credit limit not saved. {error}": bad limit text when the panel closed. */
+export const balanceAlertLimitNotSaved = (error: string) => `${W.limitNotSaved} ${error}`;
+
+/**
+ * `FieldCommit`: what Enter, blur or the panel closing does with a typed field (custom-amounts.md §3.3). `unchanged`:
+ * nothing to send; `save`: send [cents] (the credit limit's null removes it); `invalid`: [error] under the field, nothing
+ * sent (closing drops the text and Accounts says [closedMessage]).
+ */
+export type FieldCommit = { type: "unchanged" } | { type: "save"; cents: number | null } | { type: "invalid"; error: string; closedMessage: string };
+
+const UNCHANGED: FieldCommit = { type: "unchanged" };
+
+/**
+ * `AccountSettingsFields.alert`: the alert amount [text] for [a] (null = the field shows the saved amount). An alert
+ * that's off (or a card without a limit) has no field, so nothing is sent: a typed amount never turns an alert on.
+ */
+export function alertFieldCommit(a: BalanceAlertAccountLike, text: string | null): FieldCommit {
+  if (text === null) return UNCHANGED;
+  const item = balanceAlertSheetItem(a);
+  if (item?.type !== "control") return UNCHANGED;
+  const saved = balanceAlertSavedCents(a, item.kind);
+  if (saved === null) return UNCHANGED;
+  const r = parseBalanceAlert(a, item.kind, text);
+  if ("error" in r) return { type: "invalid", error: r.error, closedMessage: balanceAlertAmountNotSaved(r.error) };
+  return r.cents === saved ? UNCHANGED : { type: "save", cents: r.cents };
+}
+
+/** `parseCreditLimitCents`: a typed-in credit limit in cents, more than $0, else null. */
+export function parseCreditLimitCents(text: string): number | null {
+  const cents = parseMoney(text.trim());
+  return cents !== null && cents > 0 ? cents : null;
+}
+
+/** `AccountSettingsFields.limit`: the credit limit field's [text] for [a]: cleared removes a saved limit; else more than $0. */
+export function limitFieldCommit(a: BalanceAlertAccountLike, text: string): FieldCommit {
+  const saved = a.manualCreditLimitCents;
+  if (text.trim() === "") return saved === null ? UNCHANGED : { type: "save", cents: null };
+  const cents = parseCreditLimitCents(text);
+  if (cents === null) return { type: "invalid", error: ACCOUNTS_LIMIT_INVALID, closedMessage: balanceAlertLimitNotSaved(ACCOUNTS_LIMIT_INVALID) };
+  return cents === saved ? UNCHANGED : { type: "save", cents };
+}
+
+/** `accountWithManualLimit`: [a] with a typed-in limit of [cents], so an amount closing with it is checked against it. */
+export const withManualLimit = <A extends BalanceAlertAccountLike>(a: A, cents: number | null): A => ({ ...a, manualCreditLimitCents: cents });
+
+/** One save the panel closing makes (the queue's `limit` / `alertAmount` saves). */
+export type ClosingSave = { type: "limit"; cents: number | null } | { type: "alertAmount"; kind: BalanceAlertKind; cents: number };
+
+/**
+ * The panel closing with typed text (shared `saveClosingFields`, custom-amounts.md §3.3): [limitText] / [alertText] are
+ * the typed fields (null: untouched); [item] the open panel's alert item (null: none, or a member's read-only panel).
+ * The limit's save comes first and the amount is checked against it (`accountWithManualLimit`); bad text is dropped and
+ * its `closedMessage` returned in [notSaved]. Queue [saves] in this order. Golden: `closeCommits`.
+ */
+export function closingSaves(
+  a: BalanceAlertAccountLike,
+  limitText: string | null,
+  alertText: string | null,
+  item: BalanceAlertSheetItem | null,
+): { saves: ClosingSave[]; notSaved: string[] } {
+  // `Account.canSetCreditLimit` (display/accounts' canSetCreditLimit): cards, and credit lines the bank gives a limit.
+  const takesLimit = a.type === "credit" || (a.type === "loan" && a.creditLimitCents !== null);
+  const limit = limitText !== null && takesLimit ? limitFieldCommit(a, limitText) : null;
+  const checked = limit?.type === "save" ? withManualLimit(a, limit.cents) : a;
+  const alert = item?.type === "control" && alertText !== null ? alertFieldCommit(checked, alertText) : null;
+  const checkedItem = balanceAlertSheetItem(checked);
+  const saves: ClosingSave[] = [];
+  if (limit?.type === "save") saves.push({ type: "limit", cents: limit.cents });
+  if (alert?.type === "save" && alert.cents !== null && checkedItem?.type === "control") saves.push({ type: "alertAmount", kind: checkedItem.kind, cents: alert.cents });
+  const notSaved = [limit, alert].flatMap((c) => (c?.type === "invalid" ? [c.closedMessage] : []));
+  return { saves, notSaved };
 }

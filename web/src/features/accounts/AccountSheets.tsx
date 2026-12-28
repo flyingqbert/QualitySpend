@@ -1,36 +1,25 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { PLAN529_WORDS } from "@/display";
-import { useUpdateAccount, type Account, type AccountUpdate, type Connection } from "@/data/connections";
+import { useUpdateAccount, type Account, type AccountSwitchUpdate, type Connection } from "@/data/connections";
 import { useCapabilities } from "@/data/family";
 import { useRetirement } from "@/data/overview";
 import { retirementKeys, useRetirementWriter, type RetirementPlan } from "@/data/retirement";
 import { countsToward, linkOutcome, pickTarget, type RetirementCountsToward } from "@/display/retirementBalance";
 import {
-  balanceAlertPrefill,
-  balanceAlertSaveFailed,
-  balanceAlertSheetItem,
-  type BalanceAlertSheetItem,
-} from "@/display/balanceAlerts";
-import {
-  ACCOUNTS_LIMIT_INVALID,
   accountDisplayName,
   accountsActiveSummary,
-  accountsCreditLimitHelp,
   accountsShowLabel,
-  canSetCreditLimit,
-  formatMoney,
-  moneyPlain,
-  parseMoney,
   setAsideBreakdown,
   typeLabel,
   type SetAsideBreakdown,
 } from "@/display";
 import type { AmountPeek } from "@/shell/hideBalances";
-import { Button, Card, LabeledSwitch, ListCard, MoneyField, NavigationRow, OptionGroup, OptionRow, OverByText, PeekButton, Sheet, useToast } from "@/ui";
+import { Card, LabeledSwitch, ListCard, NavigationRow, OptionGroup, OptionRow, OverByText, PeekButton, Sheet, useToast } from "@/ui";
 import { DrawStartEditor, isPlan529, Plan529Projection } from "./Plan529Section";
+import { BalanceAlertItem, CreditLimitField, useSettingsFields } from "./SettingsFields";
 import { ACCOUNTS } from "./strings";
 import styles from "./AccountsScreen.module.css";
 
@@ -38,16 +27,16 @@ import styles from "./AccountsScreen.module.css";
 function useAccountSwitch() {
   const update = useUpdateAccount();
   const toast = useToast();
-  return (id: string, change: AccountUpdate) => update.mutate({ id, update: change }, { onError: (e) => toast.show({ message: e.message }) });
+  return (id: string, change: AccountSwitchUpdate) => update.mutate({ id, update: change }, { onError: (e) => toast.show({ message: e.message }) });
 }
 
 /**
  * One account's settings, from its row (Android `AccountSettingsSheet`, a right-side panel from 640px): a 529's
  * Projection, what's set aside and Free to spend, Show in QualitySpend, Count in Overview & budgets, Pending charges come in reversed (cards) and (cards and
- * credit lines) a typed-in credit limit. Switches apply at once (no Done: the header's Close shuts it); the limit saves
- * with Save limit or Enter. A 529's draw start opens its month grid in place (Close goes back). The owner's balance
- * alert switch (design/balance-alerts/custom-amounts.md §3: Near-limit under a card's limit, Low balance after
- * checking/savings' switches) saves at once; its amount field comes in phase C4.
+ * credit lines) a typed-in credit limit. Switches apply at once (no Done: the header's Close shuts it). The owner's
+ * balance alert (design/balance-alerts/custom-amounts.md §3: Near-limit under a card's limit, Low balance after
+ * checking/savings' switches) is a switch plus, while on, its amount; the amount and the credit limit save on Enter,
+ * blur or the panel closing (SettingsFields). A 529's draw start opens its month grid in place (Close goes back).
  * [editable] false: a family member's read-only 529 (projection and breakdown only, no switches at all).
  */
 export function AccountSettingsSheet({
@@ -113,6 +102,7 @@ export function AccountSettingsSheet({
         </ListCard>
       ) : (
         <AccountSettings
+          key={account.id}
           account={account}
           shownCount={shownCount}
           peek={peek}
@@ -125,53 +115,6 @@ export function AccountSettingsSheet({
         />
       )}
     </Sheet>
-  );
-}
-
-/**
- * A balance alert's switch (shared `ConnectionsRepository.setBalanceAlert`): on sends the default amount (shared
- * `prefillCents`), off its clear. Optimistic in [useUpdateAccount]; a failure rolls the switch back and says "Couldn't
- * save the alert. {AppError.message}".
- */
-function useBalanceAlertSwitch() {
-  const update = useUpdateAccount();
-  const toast = useToast();
-  return (a: Account, item: BalanceAlertSheetItem, on: boolean) => {
-    if (item.type !== "control" || item.on === on) return;
-    const cents = on ? balanceAlertPrefill(a, item.kind, null) : null;
-    if (on && cents === null) return;
-    const change: AccountUpdate =
-      item.kind === "nearLimit"
-        ? cents === null
-          ? { clearCreditAlert: true }
-          : { creditAlertLeftCents: cents }
-        : cents === null
-          ? { clearLowBalance: true }
-          : { lowBalanceCents: cents };
-    update.mutate({ id: a.id, update: change }, { onError: (e) => toast.show({ message: balanceAlertSaveFailed(e.message) }) });
-  };
-}
-
-/** The sheet's Near-limit / Low balance switch (one stop) and, while on, the help lines; or a card's no-limit line. */
-function BalanceAlertItem({ item, onCheckedChange }: { item: BalanceAlertSheetItem; onCheckedChange: (on: boolean) => void }) {
-  if (item.type === "helper") return <p className={styles.caption}>{item.text}</p>;
-  return (
-    <>
-      <ListCard>
-        <div className={styles.switchRow}>
-          <LabeledSwitch label={item.title} description={item.description} checked={item.on} onCheckedChange={onCheckedChange} />
-        </div>
-      </ListCard>
-      {item.help.length > 0 ? (
-        <div className={styles.alertHelp}>
-          {item.help.map((h) => (
-            <p key={h} className={styles.caption}>
-              {h}
-            </p>
-          ))}
-        </div>
-      ) : null}
-    </>
   );
 }
 
@@ -242,11 +185,10 @@ export function AccountSettings({
   onOpenCountsToward?: () => void;
 }) {
   const setSwitch = useAccountSwitch();
-  const setAlert = useBalanceAlertSwitch();
-  // Owner only, as the credit limit: alerts are the household's, set by the owner.
-  const alertItem = editable ? balanceAlertSheetItem(a) : null;
-  const alert = alertItem ? <BalanceAlertItem item={alertItem} onCheckedChange={(on) => setAlert(a, alertItem, on)} /> : null;
-  const limitBlock = editable && canSetCreditLimit(a);
+  // Owner only: alerts and the limit are the household's, set by the owner.
+  const fields = useSettingsFields(a, editable);
+  const alert = fields.alert ? <BalanceAlertItem {...fields.alert} /> : null;
+  const limitBlock = fields.limit !== null;
   const group = breakdownGroup(a.id);
   // Masked unless the pref is off or this breakdown peeks: the real lines are never worded while hidden.
   const breakdown = setAsideBreakdown(a, peek.visibility(group));
@@ -301,59 +243,9 @@ export function AccountSettings({
           <NavigationRow title={countsToward.title} subtitle={countsToward.subtitle} onClick={onOpenCountsToward} />
         </ListCard>
       ) : null}
-      {limitBlock ? <CreditLimit key={a.id} account={a} /> : null}
+      {fields.limit ? <CreditLimitField {...fields.limit} /> : null}
       {limitBlock ? alert : null}
     </div>
-  );
-}
-
-/** A typed-in limit (more than $0) replaces what the bank reports; Remove limit goes back to the bank's. */
-function CreditLimit({ account: a }: { account: Account }) {
-  const update = useUpdateAccount();
-  const toast = useToast();
-  const saved = a.manualCreditLimitCents === null ? "" : moneyPlain(a.manualCreditLimitCents);
-  const [text, setText] = useState(saved);
-  const [error, setError] = useState<string | undefined>();
-  // A save (or another device's change, on refetch) moves the saved limit: the field follows it.
-  useEffect(() => setText(saved), [saved]);
-  const bankLimit = a.creditLimitCents === null ? null : formatMoney(a.creditLimitCents);
-  const changed = text.trim() !== saved;
-  const save = (change: AccountUpdate) =>
-    update.mutate({ id: a.id, update: change }, { onError: (e) => toast.show({ message: e.message }) });
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!changed || update.isPending) return;
-    const cents = parseMoney(text.trim());
-    if (cents === null || cents <= 0) {
-      setError(ACCOUNTS_LIMIT_INVALID);
-      return;
-    }
-    save({ creditLimitCents: cents });
-  };
-  return (
-    <form className={styles.limit} onSubmit={onSubmit} noValidate>
-      <MoneyField
-        label={ACCOUNTS.creditLimit}
-        value={text}
-        onValueChange={(t) => {
-          setText(t);
-          setError(undefined);
-        }}
-        placeholder={bankLimit?.replace(/^\$/, "") ?? ACCOUNTS.creditLimitPlaceholder}
-        description={accountsCreditLimitHelp(bankLimit)}
-        error={error}
-      />
-      <div className={styles.limitActions}>
-        <Button type="submit" size="small" disabled={!changed || text.trim() === ""} loading={update.isPending} loadingText={ACCOUNTS.saving}>
-          {ACCOUNTS.saveLimit}
-        </Button>
-        {saved !== "" ? (
-          <Button variant="text" muted onClick={() => save({ clearCreditLimit: true })} disabled={update.isPending}>
-            {ACCOUNTS.removeLimit}
-          </Button>
-        ) : null}
-      </div>
-    </form>
   );
 }
 

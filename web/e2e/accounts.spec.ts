@@ -66,6 +66,10 @@ const checking = golden.accounts.find((a) => a.account.id === "acc-sample-0000")
 const withLowBalance = (l: Conn[], cents: number): Conn[] =>
   l.map((c) => ({ ...c, accounts: c.accounts.map((a) => (a.id === "acc-sample-0000" ? { ...a, lowBalanceCents: cents } : a)) }));
 
+/** The fixture with the BCU card's fields changed. */
+const withCard = (l: Conn[], change: Partial<Conn["accounts"][number]>): Conn[] =>
+  l.map((c) => ({ ...c, accounts: c.accounts.map((a) => (a.id === "acc-bcu-4417" ? { ...a, ...change } : a)) }));
+
 /** Banks loaded: the summary header (2+ banks) or the one bank's card. */
 async function loaded(page: Page) {
   await expect(page.getByRole("button", { name: /^\d banks connected\./ }).or(page.getByRole("heading", { level: 3, name: "BCU Visa Signature ••4417" })).first()).toBeVisible();
@@ -201,6 +205,59 @@ for (const mode of MODES) {
       const panel = page.getByRole("dialog", { name: "BCU Visa Signature ••4417" });
       await expect(panel.getByText("Add a credit limit to get a near-limit alert.")).toBeVisible();
       await expect(panel).toHaveScreenshot(`accounts-alert-no-limit-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+    });
+
+    test("balance alerts: a card's alert off (switch only) matches the snapshot and is axe-clean", async ({ page }, info) => {
+      await open(page, { ...mode, connections: (l: Conn[]) => withCard(l, { creditAlertLeftCents: null }) });
+      await page.getByRole("button", { name: /^BCU Visa Signature ••4417, credit card/ }).click();
+      const panel = page.getByRole("dialog", { name: "BCU Visa Signature ••4417" });
+      const sw = panel.getByRole("switch", { name: /^Near-limit alert/ });
+      await expect(sw).not.toBeChecked();
+      await expect(panel.getByRole("textbox", { name: "Credit left at or below" })).toHaveCount(0);
+      await sw.scrollIntoViewIfNeeded();
+      await expect(panel).toHaveScreenshot(`accounts-alert-card-off-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+    });
+
+    test("balance alerts: a card's alert paused under a lowered limit matches the snapshot and is axe-clean", async ({ page }, info) => {
+      await open(page, { ...mode, connections: (l: Conn[]) => withCard(l, { creditLimitCents: 40_000 }) });
+      await page.getByRole("button", { name: /^BCU Visa Signature ••4417, credit card/ }).click();
+      const panel = page.getByRole("dialog", { name: "BCU Visa Signature ••4417" });
+      await expect(panel.getByText("Paused: the amount isn't less than the $400.00 limit.")).toBeVisible();
+      const field = panel.getByRole("textbox", { name: "Credit left at or below" });
+      await expect(field).not.toHaveAttribute("aria-invalid");
+      await field.scrollIntoViewIfNeeded();
+      await expect(panel).toHaveScreenshot(`accounts-alert-card-paused-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+    });
+
+    test("balance alerts: an amount over the limit shows its field error (snapshot, axe-clean)", async ({ page }, info) => {
+      await open(page, mode);
+      await page.getByRole("button", { name: visa.accessibilityLabel }).click();
+      const panel = page.getByRole("dialog", { name: "BCU Visa Signature ••4417" });
+      const field = panel.getByRole("textbox", { name: "Credit left at or below" });
+      await field.fill("6,000");
+      await field.press("Enter");
+      const error = panel.getByText("Enter an amount less than the $5,000.00 limit.");
+      await expect(error).toBeVisible();
+      await field.blur();
+      await error.scrollIntoViewIfNeeded();
+      await expect(panel).toHaveScreenshot(`accounts-alert-error-limit-${info.project.name}-${mode.name}.png`);
+      await expectAxeClean(page);
+    });
+
+    test("balance alerts: checking's amount cleared shows its field error (snapshot)", async ({ page }, info) => {
+      await open(page, { ...mode, connections: (l: Conn[]) => withLowBalance(l, 50_000) });
+      await page.getByRole("button", { name: checking.accessibilityLabel }).click();
+      const panel = page.getByRole("dialog", { name: "Checking ••0000" });
+      const field = panel.getByRole("textbox", { name: "Balance below" });
+      await field.fill("");
+      await field.blur();
+      const error = panel.getByText("Enter an amount, or turn the alert off.");
+      await expect(error).toBeVisible();
+      await error.scrollIntoViewIfNeeded();
+      await expect(panel).toHaveScreenshot(`accounts-alert-error-empty-${info.project.name}-${mode.name}.png`);
       await expectAxeClean(page);
     });
 
@@ -701,16 +758,17 @@ test.describe("account settings", () => {
     await expect.poll(() => sent.filter((r) => r.method === "PATCH").at(-1)?.body).toEqual({ clearCreditAlert: true });
   });
 
-  test("credit limit: a bad amount says how; Save sends cents; Remove goes back to the bank's", async ({ page }) => {
+  test("credit limit: a bad amount says how; Enter sends cents (no Save button); Remove goes back to the bank's", async ({ page }) => {
     const { sent } = await open(page);
     await page.getByRole("button", { name: visa.accessibilityLabel }).click();
     const panel = page.getByRole("dialog", { name: "BCU Visa Signature ••4417" });
+    await expect(panel.getByRole("button", { name: "Save limit" })).toHaveCount(0);
     const field = panel.getByRole("textbox", { name: "Credit limit" });
     await field.fill("0");
     await field.press("Enter");
     await expect(panel.getByText(golden.words.limitInvalid)).toBeVisible();
     await field.fill("4,500");
-    await panel.getByRole("button", { name: "Save limit" }).click();
+    await field.press("Enter");
     await expect.poll(() => sent.find((r) => r.method === "PATCH")?.body).toEqual({ creditLimitCents: 450000 });
     await expect(field).toHaveValue("4500.00");
     const manual = golden.accounts.find((a) => a.account.id === "acc-manual")!;
@@ -720,6 +778,49 @@ test.describe("account settings", () => {
     await panel.getByRole("button", { name: "Remove limit" }).click();
     await expect.poll(() => sent.filter((r) => r.method === "PATCH").at(-1)?.body).toEqual({ clearCreditLimit: true });
     await expect(field).toHaveValue("");
+  });
+
+  test("alert amount: Enter and blur save once; closing saves typed text (limit first); bad text on close says so", async ({ page }) => {
+    const { sent } = await open(page);
+    const patches = () => sent.filter((r) => r.method === "PATCH").map((r) => r.body);
+    await page.getByRole("button", { name: visa.accessibilityLabel }).click();
+    const panel = page.getByRole("dialog", { name: "BCU Visa Signature ••4417" });
+    const field = panel.getByRole("textbox", { name: "Credit left at or below" });
+    await expect(field).toHaveValue("500");
+    await expect(field).toHaveAttribute("inputmode", "decimal");
+    await field.fill("412.50");
+    await field.press("Enter");
+    await field.blur();
+    await expect(panel.getByText("When $412.50 or less of credit is left.")).toBeVisible();
+    await expect.poll(patches).toEqual([{ creditAlertLeftCents: 41250 }]);
+
+    // Both fields typed, then Escape: the limit is saved first, so the amount is checked against it.
+    await panel.getByRole("textbox", { name: "Credit limit" }).fill("8000");
+    await field.fill("6000");
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    await expect.poll(patches).toEqual([{ creditAlertLeftCents: 41250 }, { creditLimitCents: 800000 }, { creditAlertLeftCents: 600000 }]);
+
+    await page.getByRole("button", { name: /^BCU Visa Signature ••4417, credit card/ }).click();
+    await panel.getByRole("textbox", { name: "Credit left at or below" }).fill("abc");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("status").filter({ hasText: "Alert amount not saved. Enter an amount like 500 or 500.50." })).toBeVisible();
+    expect(patches()).toHaveLength(3);
+  });
+
+  test("alert amount: a failed save keeps the typed text with the error under the field", async ({ page }) => {
+    await open(page, {
+      connections: (l: Conn[]) => withLowBalance(l, 50_000),
+      override: (method, path) => (method === "PATCH" && path.startsWith("/v1/accounts/") ? { status: 500, body: { code: "internal", message: "boom", field: null } } : undefined),
+    });
+    await page.getByRole("button", { name: checking.accessibilityLabel }).click();
+    const panel = page.getByRole("dialog", { name: "Checking ••0000" });
+    const field = panel.getByRole("textbox", { name: "Balance below" });
+    await field.fill("300");
+    await field.press("Enter");
+    await expect(panel.getByText(errorWords("internal").message)).toBeVisible();
+    await expect(field).toHaveValue("300");
+    await expect(panel.getByText("When a sync brings it below $500.")).toBeVisible();
   });
 });
 

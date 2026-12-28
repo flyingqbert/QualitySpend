@@ -120,6 +120,8 @@ OkHttp 5.5+ need compileSdk 37 / AGP 9 (Gradle 9). OkHttp is held at 5.4.0 with 
 - Balance alerts (`design/balance-alerts/plan.md`, P1–P4): E5 Near credit limit (per card, default 90%) and E6 Low balance
   (per checking/savings level, off by default), set in each account's settings sheet. P1 backend/shared + P2 Android deployed
   Dec 27, 2026 (V34, Play 323); P3 iOS built; P4 web (account sheet levels) deployed Dec 27, 2026.
+  Custom amounts (`design/balance-alerts/custom-amounts.md`, C1–C4, V35): each alert is a switch plus a typed amount (cards: dollars
+  left before the limit), Credit limit has no Save button; built on every platform, not deployed.
 - Plaid production (real BCU card) uses the free Trial plan; switching to paid Production ends Trial.
 - Changing one category's budget for a single month is desktop web only (wireframe 5), on purpose: phone web and
   Android open the category's transactions instead.

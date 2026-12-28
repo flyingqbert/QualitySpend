@@ -1072,6 +1072,9 @@ interface ConnectionsRepository {
         // dropped when the alert is off by send time. A failure rolls that field back to confirmed + still-queued saves;
         // Err only when that leaves it rolled back: show BalanceAlertDisplay.SAVE_FAILED + `.message`. A refresh keeps
         // pending values. No reload.
+        // AccountSettingsQueue web twin: web/src/data/accountSettingsQueue.ts (`useQueueAccountSetting`), replayed step for
+        // step against BalanceAlertsGolden's `queue` scenarios; AccountSettingsFields' twin is web/src/display/balanceAlerts.ts
+        // (`alertFieldCommit` / `limitFieldCommit`, golden `alertCommits` / `limitCommits`) — change both.
     suspend fun devResetAndResync(removeRules: Boolean, removeLabels: Boolean): ApiResult<DevResetOutcome>
         // DEBUG + LOCAL BACKEND ONLY (POST /v1/dev/reset): delete transactions (opt. rules, labels), re-sync from scratch.
         // Not optimistic: on success drops cached transactions, then reloads lists, review queue, budgets, overview
